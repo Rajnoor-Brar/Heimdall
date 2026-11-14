@@ -1,6 +1,6 @@
 # Implementation round 03a: `plot --no-stats`, one drawing at a time, `[plot] make_report`
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order.
+Status: planned 2026-11-14 against the code at `e6c695a`. Implemented 2026-11-14, every step done; waiting for review (stage 4).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 03](../../design_plans/03_plot_command/00_Plan.md), its phases P1–P3 ("round 03a" in its [Implementation](../../design_plans/03_plot_command/Implementation.md)). Its P4–P5 are [round 03b](../03b_plot_jobs/00_Plan.md). [Functional](../../design_plans/03_plot_command/Functional.md) §1–3 say what the user meets, and this round does not restate them. Where this file and a design file disagree, this file is the later decision, and [Found while planning](#found-while-planning-verified-at-e6c695a) says why.
 
@@ -87,8 +87,8 @@ Frontier: 1.1 and 2.1 are independent, but both edit `cli.py`: one at a time, in
 | 0.1 | done | (log only) |
 | 1.1 | done | c086fa2 |
 | 2.1 | done | cfd4c93 |
-| 3.1 | done | (this commit) |
-| 3.2 | not started | |
+| 3.1 | done | a6621b8 |
+| 3.2 | done | (this commit) |
 
 ## The ledger
 

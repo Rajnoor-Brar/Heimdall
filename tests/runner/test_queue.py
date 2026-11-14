@@ -395,3 +395,44 @@ def test_the_queue_decides_on_the_state_word_and_not_on_how_it_is_written(quick,
     assert runs.entry(behind).held is True                               # a forgotten one holds
     assert runs.ask_queue(behind, "forget")
     settled(thread)
+
+
+@pytest.fixture
+def queued_file():
+    """Demo/jetsq: Demo/jets with `[heimdall.run] queued-to` (its value written by the test), removed after."""
+    path = paths.work_root() / "configs" / "Demo" / "jetsq.toml"
+    jets = (paths.work_root() / "configs" / "Demo" / "jets.toml").read_text(encoding="utf-8")
+
+    def write(value: str) -> str:
+        path.write_text(jets + f"\n[heimdall.run]\nqueued-to = {value}\n", encoding="utf-8")
+        return "Demo/jetsq"
+
+    yield write
+    path.unlink(missing_ok=True)
+
+
+def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monkeypatch, capsys, queued_file):
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    before = runs.new_id()
+    runs.begin(before, {})
+    spawned = []
+
+    def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
+        spawned.append(argv)
+        runs.begin(run_id, {"queued": True, "queued_to": before, "queue": before})
+        return subprocess.Popen(["sleep", "1"])
+
+    monkeypatch.setattr(runs, "spawn", spawn)
+    name = queued_file("1")
+    assert cli.main(["run", name, "single"]) == 0
+    assert spawned[-1][-2:] == ["--queued-to", before] and ", after [1] " in capsys.readouterr().out
+    name = queued_file("3")                         # [1] and the run queued to it, [2], are live
+    assert cli.main(["run", name, "single"]) == 2
+    err = capsys.readouterr().err
+    assert "[heimdall.run] queued-to = 3 names no live run: no live run [3]" in err
+    assert "--set heimdall.run.queued-to=false runs it now" in err and len(spawned) == 1
+    assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
+    assert spawned[-1][-2:] == ["--queued-to", before]
+    ran = []
+    monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
+    assert cli.main(["run", name, "single", "--set", "heimdall.run.queued-to=false"]) == 0 and ran == [False]

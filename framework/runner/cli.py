@@ -1061,7 +1061,13 @@ def queue_run(args, errand, keys: list[str], nothing_runs: bool) -> int:
     if nothing_runs:
         raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --only plot run nothing",
                             hint="leave --queued-to out")
-    target, state, number = run_ref(args.queued_to)
+    try:
+        target, state, number = run_ref(args.queued_to)
+    except HeimdallError as e:
+        if "queued_to" not in getattr(args, "from_file", ()):
+            raise
+        raise HeimdallError(f"[heimdall.run] queued-to = {args.queued_to} names no live run: {e.message}",
+                            hint="--set heimdall.run.queued-to=false runs it now") from None
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: a run here is not queued to Slurm's jobs")
@@ -3256,13 +3262,13 @@ FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
 UNFLAGGED = {"set", "worker", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
-PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep")
+PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
                      "no_wait", "stats_only"), ("a mode: what this one command does", "type it on the command line")),
-    **dict.fromkeys(("card", "pid", "file", "plot_file", "index", "resume", "forget", "dispatch", "queued_to"),
+    **dict.fromkeys(("card", "pid", "file", "plot_file", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),
                     ("a selection: a part of the run, chosen when it is run",
@@ -3299,6 +3305,8 @@ def _flag_value(action, value, where: str):
     switch = action.nargs == 0
     many = isinstance(action, argparse._AppendAction) or action.nargs in ("*", "+")
     name = action.option_strings[-1]
+    if action.dest == "queued_to" and value is False:      # not queued: a relaunch's, or a --set for this once
+        return False
     if switch:
         if not isinstance(value, bool):
             raise HeimdallError(f"{where}: {name} is a switch: true or false", where=where)
@@ -3382,11 +3390,14 @@ def config_flags(args) -> list[str]:
     given = []
     for dest, (value, typed) in heimdall_flags(table, f"{path}: [heimdall]", args.command).items():
         action = options[dest]
+        if dest == "queued_to" and getattr(args, "worker", None):      # read once, by the command typed: a worker
+            continue                                                    # waits for the id its argv names, or none
         if getattr(args, dest, action.default) not in (action.default, None, []):   # the command line said
             continue
         if getattr(args, dest, None) == value:
             continue
         setattr(args, dest, value)
+        args.from_file = {*getattr(args, "from_file", ()), dest}
         given.append(typed if value is True else f"{typed} {' '.join(map(str, value))}" if isinstance(value, list)
                      else "" if value is False else f"{typed} {value}")
     return [g for g in given if g]

@@ -31,3 +31,4 @@ Verified when: [Functional §2](../../design_plans/01_run_references/Functional.
 - **Blocked by:** 2.2, 3.2.
 
 ## Log
+- **3.1 done.** `queued_to` is in `PREFERENCES` and out of `NOT_PREFERENCES`' targets; `_flag_value` gives `False` for it (R4). `config_flags` records what it set in `args.from_file`, and `queue_run` turns a refused reference from the file into `[heimdall.run] queued-to = N names no live run: …`, hint `--set heimdall.run.queued-to=false runs it now`. A worker never takes the key from its file (below). New tests `test_flags.py::test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins` (on the old code: `a target … which a file does not set`) and `test_queue.py::test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused`, on a scratch `Demo/jetsq` (Demo/jets with the key) removed after. Check: `test_flags.py test_queue.py`, 37 passed.

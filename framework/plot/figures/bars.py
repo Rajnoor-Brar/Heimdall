@@ -519,13 +519,13 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
 # ── the leaderboard: ranked by stats/ranking.py ────────────────────────────────────────────────────────────
 
 #: The polarity legend, every table's first note: a glyph a way of being better (stats/metrics.py).
-LEGEND = " · ".join(f"{M.GLYPH[p]} {M.PHRASE[p]}" for p in M.POLARITIES) + "."
-LOWER = M.GLYPH["lower"]
+LEGEND = "; ".join(f"{glyph} {name}: {means}" for glyph, _, name, means in M.FORMS.values()) + "."
+LOWER = "↓"                       # a loss, a cost, a level: lower is better (a metric says its own, _glyph)
 CUT_AT = 25                       # the PDF's leaderboard: its first 25 points and every vetoed one; the HTML holds all
 
 
 def _glyph(name: str) -> str:
-    return M.GLYPH[M.REGISTRY[name].polarity]
+    return M.glyph(M.REGISTRY[name])
 
 
 def _on(rows: list[dict], st) -> list[str]:
@@ -650,7 +650,7 @@ def _category_sections(rows: list[dict], names: list[str], st, notes: dict, rank
         for n in here:
             _notes_of(n, st, notes)                       # a report's "How the numbers are made" defines each from these
         asks = [("", M.QUESTIONS[category], "", False)] + [
-            ("", f"{n} {_glyph(n)} ({M.PHRASE[M.REGISTRY[n].polarity]}). {M.describe(n, st.thresholds.get(n))}", "", False)
+            ("", f"{n} {_glyph(n)} ({M.shown_name(M.REGISTRY[n])}: {M.phrase(M.REGISTRY[n])}). {M.describe(n, st.thresholds.get(n))}", "", False)
             for n in here]
         items = [paper.Text(f"category-{category}-asks", M.CATEGORIES[category], asks)]
         have = [s for s in shown if category in s.categories]

@@ -250,16 +250,18 @@ def test_a_terminal_that_is_not_utf8_gets_ascii_and_never_an_encoding_error(resu
         raw = io.BytesIO()
         shown = io.TextIOWrapper(raw, encoding="ascii")                   # a real ASCII stream: it refuses what it cannot encode
         monkeypatch.setattr("sys.stdout", shown)
-        assert rankcmd.run(args("A/E/R1", method=method)) == 0
+        assert rankcmd.run(args("A/E/R1", method=method, detail=True)) == 0
         shown.flush()
         text = raw.getvalue().decode("ascii")
         if not method:
             header = next(l for l in text.splitlines() if "point loss" in l)
             assert "point loss [v]" in header
+            assert "chi2_ndf [v0]" in text                                    # a metric's own: floored at 0
         assert "A/E/R1" in text
     monkeypatch.setattr("sys.stdout", real)
-    assert rankcmd.run(args("A/E/R1")) == 0
-    assert "point loss ↓" in capsys.readouterr().out                            # pytest's capture is UTF-8
+    assert rankcmd.run(args("A/E/R1", detail=True)) == 0
+    out = capsys.readouterr().out
+    assert "point loss ↓" in out and "chi2_ndf ↓0" in out                     # pytest's capture is UTF-8
 
 
 def test_head_to_head_all_adds_the_matches_and_the_record_names_the_flag(results, capsys):

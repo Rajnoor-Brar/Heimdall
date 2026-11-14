@@ -80,13 +80,39 @@ ALIASES = {
     "lambda": "tail_slope",
 }
 
-#: Which way a metric is better, and how each is said: a glyph, its form for a terminal that is not UTF-8, a phrase.
+#: Which way a metric is better. How each is said is the metric's own (glyph, shown_name, phrase): a lower metric
+#: with a floor of 0 is said apart from one without.
 POLARITIES = ("lower", "higher", "one", "zero", "descriptor")
-GLYPH = {"lower": "↓", "higher": "↑", "one": "→1", "zero": "→0", "descriptor": "○"}
-ASCII = {"lower": "[v]", "higher": "[^]", "one": "[=1]", "zero": "[=0]", "descriptor": "[o]"}
-PHRASE = {"lower": "lower is better", "higher": "higher is better", "one": "closest to 1 is better", "zero": "closest to 0 is better",
-          "descriptor": "a descriptor, not scored"}
+#: Each form a polarity is said in, by (polarity, floored): its glyph, the glyph's form for a terminal that is not UTF-8,
+#: its name in every header and key, and what it means.
+FORMS = {
+    ("lower", True): ("↓0", "[v0]", "Lower the Better · floor 0", "the smaller the better, and it cannot go below 0"),
+    ("lower", False): ("↓", "[v]", "Lower the Better · no floor", "the smaller the better, toward −∞"),
+    ("higher", False): ("↑", "[^]", "Higher the Better", "the larger the better"),
+    ("one", False): ("→1", "[=1]", "Target One", "closest to 1, either side"),
+    ("zero", False): ("→0", "[=0]", "Target Zero", "closest to 0, either side"),
+    ("descriptor", False): ("○", "[o]", "Descriptor", "shown, never scored"),
+}
 SCALES = ("linear", "log")
+
+
+def _form(m: "Metric") -> tuple[str, str, str, str]:
+    return FORMS[(m.polarity, m.polarity == "lower" and m.floor is not None)]
+
+
+def glyph(m: "Metric", ascii: bool = False) -> str:
+    """A metric's polarity mark: ↓0 ↓ ↑ →1 →0 ○, or (`ascii`) [v0] [v] [^] [=1] [=0] [o]."""
+    return _form(m)[1 if ascii else 0]
+
+
+def shown_name(m: "Metric") -> str:
+    """A metric's polarity as every header and key names it: Lower the Better · floor 0, Target Zero, …"""
+    return _form(m)[2]
+
+
+def phrase(m: "Metric") -> str:
+    """What a metric's polarity means, in words."""
+    return _form(m)[3]
 
 
 def resolve(name: str) -> str:

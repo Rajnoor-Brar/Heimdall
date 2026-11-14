@@ -479,7 +479,7 @@ def test_a_categorys_section_says_what_it_asks_and_each_metric_what_it_is_and_ho
     assert document.notes["stat-chi2_sigma"] == metrics.describe("chi2_sigma")
     asks = [line[1] for line in item_of(document, "category-normalisation-asks").lines]
     assert asks[0] == metrics.QUESTIONS["normalisation"]
-    assert asks[1].startswith("log_yield_ratio ↓ (lower is better). ")
+    assert asks[1].startswith("log_yield_ratio ↓0 (Lower the Better · floor 0: the smaller the better, and it cannot go below 0). ")
     assert "Scored from 0.1 (cost 0) to 0.5 (cost 1)" in asks[1]                # the setting's thresholds, not the registry's
     ranked = item_of(document, "category-accuracy-ranking")
     assert ranked.notes == ("legend", "category-accuracy")
@@ -669,7 +669,7 @@ def test_every_table_has_its_made_by_under_it_and_the_legend_as_its_first_note(f
                 assert after.key == f"{item.key}-made" and after.aside and after.title == "Made by" and after.lines, item.key
                 assert item.notes[0] == "legend", item.key
                 seen += 1
-    assert seen > 10 and document.notes["legend"].startswith("↓ lower is better · ↑ higher is better")
+    assert seen > 10 and document.notes["legend"].startswith("↓0 Lower the Better · floor 0: the smaller the better, and it cannot go below 0; ↓ Lower the Better · no floor")
     contents = paper._front(document).items[1]
     assert not any(line[1].strip() == "Made by" for line in contents.lines)        # an aside is not in the contents
 
@@ -710,7 +710,7 @@ def test_no_title_says_lower_is_better_and_each_number_column_carries_its_glyph(
                                  "Statistical compatibility ↓"]
     assert board.headers[-1] == "n_eff ↑"
     values = item_of(document, "metric-values")
-    assert values.headers == [f"{n} {metrics.GLYPH[metrics.REGISTRY[n].polarity]}" for n in HAVE]
+    assert values.headers == [f"{n} {metrics.glyph(metrics.REGISTRY[n])}" for n in HAVE]
     assert next(r for r in board.rows if not r.band).cells[1].text in PDFS          # the quantity's value, as given
 
 

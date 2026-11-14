@@ -582,7 +582,7 @@ def test_by_default_a_broken_curve_is_ranked_by_its_cost_not_vetoed_and_costs_mo
                              yield_sign=0.0)], ranking.settings_of({})).points
     assert [(p.point, p.vetoed) for p in negative] == [("pos", False), ("neg", False)] and negative[1].loss > 0
     lines = out.method.lines("metrics")
-    assert "peak_bin_ratio: lower, linear scale (registry). category integrity" in lines
+    assert "peak_bin_ratio: Lower the Better · floor 0, linear scale (registry). category integrity" in lines
     assert any(l.startswith("thresholds of yield_sign: 0, 1 (registry).") for l in lines)
 
 
@@ -688,7 +688,7 @@ def test_the_record_names_each_metric_its_thresholds_weight_and_what_is_computed
     st = ranking.settings_of({"metrics": {"chi2_ndf": 2, "log_yield_ratio": 1, "chi2_sigma": 1},
                               "thresholds": {"log_yield_ratio": [0.01, 0.1]}})
     lines = ranking.rank(rows, st).method.lines("metrics")
-    assert "chi2_ndf: lower, linear scale (registry). category compatibility" in lines
+    assert "chi2_ndf: Lower the Better · floor 0, linear scale (registry). category compatibility" in lines
     assert any(l.startswith("thresholds of chi2_ndf: 1, 3 (registry).") for l in lines)
     assert "thresholds of log_yield_ratio: 0.01, 0.1 ([ranking])." in lines
     assert "weight of chi2_ndf: 2 ([ranking])." in lines

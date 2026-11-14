@@ -22,8 +22,11 @@ issue: I-151
 - **V296** The leaderboard's rank is a column, so the label is the point's name; a vetoed row has an empty rank under a band "vetoed". "Metric values" follows it: each point's median of each metric over its pages, the record's choice "values shown".
 - **V297** `--head-to-head` on `plot` and `report` reaches the summary through the command, and the sidecar keeps it with the source `--head-to-head`, so a later `rank` still says where it came from. `rank --detail` adds a "Metric values" table to the terminal; a crossed table has no terminal form.
 - **V298** `yield_sign`'s thresholds are (0, 1): a page with a non-positive yield costs bad, every such page alike; its size is `log_yield_ratio`'s, clamped at 1 % of the reference.
+- **V305** A fifth polarity, Target Zero (`zero`, →0, `[=0]`): scored on |value|, its thresholds on |value| as given. `pull_autocorr` is Target Zero, thresholds unchanged (0.35, 0.8): a negative autocorrelation (pulls alternating sign bin to bin) costs as much as a positive one. A stored `statistics.csv` re-ranked by `rank` or a report uses this (V282), so an older Run whose pages had a negative `pull_autocorr` gets a larger loss than before and may move down; the values in the CSV do not change.
+- **V306** A lower metric has a floor, 0 by default (`Metric.floor`), and is said by it: ↓0 `[v0]` "Lower the Better · floor 0", or ↓ `[v]` "Lower the Better · no floor" (`chi2_sigma`, a z). The names are the metric's own (`metrics.glyph`, `shown_name`, `phrase`): Higher the Better ↑, Target One →1, Target Zero →0, Descriptor ○. The reading key lists the six forms; a loss, a cost and a level keep ↓. The record's polarity line reads `<name>, <scale> scale`; the sidecar holds `phrase` and `polarity_name`.
+- **V307** One orientation: the summary's per-metric order and its best cell use `Metric.oriented`, as the cost does; a Target Zero metric's order reads "closest to 0 first". A gate compares the value, never its orientation.
 
 **Stable pages need:**
-- [plots-statistics](../stable/guide/plots-statistics.md): V287, V288, V291–V298 where it describes `rank`, the summary and the metrics.
+- [plots-statistics](../stable/guide/plots-statistics.md): V287, V288, V291–V298, V305–V307 where it describes `rank`, the summary and the metrics.
 - [reports](../stable/guide/reports.md): V289's folder name; V297's `--head-to-head`.
-- The decision notes V287–V298 into `stable/design/decisions/plots.md` with V276–V286.
+- The decision notes V287–V298, V305–V307 into `stable/design/decisions/plots.md` with V276–V286.

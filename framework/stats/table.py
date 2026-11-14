@@ -101,7 +101,7 @@ def sidecar_of(names, ranking: dict | None = None, values: dict | None = None, m
     from . import metrics
     columns = columns_for(names, run)
     out = {"format": FORMAT, "columns": columns,
-           "metrics": {n: {"category": m.category, "polarity": m.polarity, "phrase": metrics.PHRASE[m.polarity], "scale": m.scale,
+           "metrics": {n: {"category": m.category, "polarity": m.polarity, "phrase": metrics.phrase(m), "polarity_name": metrics.shown_name(m), "scale": m.scale,
                            "thresholds": list(m.thresholds) if m.thresholds else None, "default": m.default, "shown": m.shown,
                            "gate": m.gate, "note": m.note,
                            "why": m.why}

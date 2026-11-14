@@ -558,7 +558,7 @@ def _stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
         if name not in columns:
             stage.append(Choice(name, "not in this table", "table", "its column is missing: it is skipped, not scored as zero"))
             continue
-        stage.append(Choice(name, f"{m.polarity}, {m.scale} scale", "registry", f"category {m.category}"))
+        stage.append(Choice(name, f"{metrics.shown_name(m)}, {m.scale} scale", "registry", f"category {m.category}"))
         good_bad = st.thresholds_of(name)
         if good_bad is not None:
             mine = name in st.thresholds

@@ -118,7 +118,7 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
                                     "pull_autocorr", "peak_pull2", "log_ratio_roughness", "n_eff", "peak_bin_ratio",
                                     "yield_sign"}   # the old columns that are metrics too, the nine, n_eff, the gates
     norm = side["metrics"]["log_yield_ratio"]
-    assert norm["polarity"] == "lower" and norm["phrase"] == "lower is better" and norm["scale"] == "linear"
+    assert norm["polarity"] == "lower" and norm["phrase"] == "the smaller the better, and it cannot go below 0" and norm["polarity_name"] == "Lower the Better · floor 0" and norm["scale"] == "linear"
     assert norm["category"] == "normalisation" and norm["thresholds"] == [0.02, 0.15] and norm["default"] and norm["note"]
     assert norm["gate"] is None and not norm["shown"] and side["metrics"]["yield_sign"]["gate"] == 1.0
 

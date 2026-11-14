@@ -119,11 +119,10 @@ def _grid(headers: list[str], rows: list[list[str]], left: int = 1) -> list[str]
     return [line(headers), line(["-" * w for w in widths]), *(line(r) for r in rows)]
 
 
-def glyphs() -> dict:
-    """A polarity's mark as this terminal can print it: the Unicode glyphs when stdout is UTF-8, else the ASCII forms."""
-    from stats import metrics
+def plain_terminal() -> bool:
+    """Whether stdout cannot print the Unicode glyphs (it is not UTF-8): the ASCII forms are printed then."""
     encoding = (getattr(sys.stdout, "encoding", None) or "").lower().replace("-", "").replace("_", "")
-    return metrics.GLYPH if encoding == "utf8" else metrics.ASCII
+    return encoding != "utf8"
 
 
 def leaderboard_of(result) -> list[dict]:
@@ -213,8 +212,8 @@ def method_lines(report: dict) -> list[str]:
 
 def lines_of(report: dict) -> list[str]:
     from stats import metrics
-    g = glyphs()
-    down = g["lower"]
+    ascii = plain_terminal()
+    down = "[v]" if ascii else "↓"                    # a loss or a level; a metric says its own (metrics.glyph)
     head = f"{report['run']}" + (f" (run {report['serial']})" if report["serial"] else "") + f" · {report['set']}"
     out = [head, f"metrics: {', '.join(report['metrics'])}", ""]
     board = report["leaderboard"]
@@ -229,7 +228,7 @@ def lines_of(report: dict) -> list[str]:
     if report.get("detail"):
         names = [n for n in report["metrics"] if n in metrics.REGISTRY]
         rows = [[s["point"], *(_num(s["values"].get(n, math.nan)) for n in names)] for s in board]
-        out += ["Metric values:", *_grid(["point", *(f"{n} {g[metrics.REGISTRY[n].polarity]}" for n in names)], rows)]
+        out += ["Metric values:", *_grid(["point", *(f"{n} {metrics.glyph(metrics.REGISTRY[n], ascii)}" for n in names)], rows)]
         out += _made(report["made_by"]["values"]) + [""]
     for m in report.get("marginals", []):
         rows = [[v["value"], _times(v["effect"]) + (f" ({v['mark']})" if v["mark"] else ""), _num(v["effect_se"], 2),

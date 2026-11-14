@@ -94,9 +94,14 @@ def test_a_metric_describes_itself_with_its_thresholds_and_a_setting_overrides_t
         assert metrics.describe(name, (0.5, 2.0)).endswith("Scored from 0.5 (cost 0) to 2 (cost 1), compressed beyond: log₂(1 + excess).")
 
 
-def test_every_polarity_has_a_glyph_an_ascii_form_and_a_phrase():
-    for table in (metrics.GLYPH, metrics.ASCII, metrics.PHRASE):
-        assert set(table) == set(metrics.POLARITIES)
+def test_every_polarity_has_a_glyph_an_ascii_form_a_name_and_a_phrase():
+    assert {p for p, _ in metrics.FORMS} == set(metrics.POLARITIES) and len(metrics.FORMS) == 6
+    said = {(metrics.glyph(m), metrics.glyph(m, ascii=True), metrics.shown_name(m)) for m in metrics.REGISTRY.values()}
+    assert ("↓0", "[v0]", "Lower the Better · floor 0") in said and ("↓", "[v]", "Lower the Better · no floor") in said
+    assert metrics.glyph(metrics.REGISTRY["chi2_sigma"]) == "↓" and metrics.glyph(metrics.REGISTRY["tilt"]) == "↓0"
+    assert metrics.glyph(metrics.REGISTRY["pull_autocorr"], ascii=True) == "[=0]"
+    assert metrics.shown_name(metrics.REGISTRY["pull_autocorr"]) == "Target Zero"
+    assert all(metrics.phrase(m) for m in metrics.REGISTRY.values())
     assert metrics.REGISTRY["n_eff"].scale == "log"
     assert {n for n, m in metrics.REGISTRY.items() if m.scale == "log"} == {"n_eff"}
 

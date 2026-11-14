@@ -87,7 +87,7 @@ Frontier: 1.1 → 1.4, then 2.0 → 2.3. Phase 2 does not need the profile, but 
 | 2.0 | done | 3c47914 |
 | 2.1 | done | 95053b8 |
 | 2.2 | done | bf1fefb |
-| 2.3 | done | |
+| 2.3 | done | 0f560a4 |
 
 ## The ledger
 

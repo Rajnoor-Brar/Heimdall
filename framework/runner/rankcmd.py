@@ -15,7 +15,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import plotdoc, statstable
+from . import derived, plotdoc, statstable
 from .errors import HeimdallError
 from .paths import results_root
 
@@ -92,7 +92,17 @@ def settings_for(table: Table, flags: dict | None = None):
     from stats import ranking
     side = statstable.sidecar(table.csv) or {}
     values = dict(side.get("values") or {}) or statstable.point_values(table.csv.parent)   # a table from before the sidecar held them
-    return ranking.settings_of(side.get("ranking"), flags, side.get("ranking_sources")), values
+    settings = ranking.settings_of(side.get("ranking"), flags, side.get("ranking_sources"))
+    derived.refuse_in_by(settings.by, _plot_of(table.csv.parent.parent.parent), "--by" if (flags or {}).get("by") else None)
+    return settings, values
+
+
+def _plot_of(folder: Path) -> dict:
+    """The [plot] of the plot document in `folder` ({} without one): what its derived axes are."""
+    try:
+        return tomllib.loads((folder / plotdoc.FILE).read_text(encoding="utf-8")).get("plot", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
 
 
 def ranked(table: Table, flags: dict | None = None, rows: list | None = None):

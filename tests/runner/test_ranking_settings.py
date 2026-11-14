@@ -190,3 +190,38 @@ def test_trim_min_is_a_whole_number_its_default_five_and_its_source_kept():
     for bad in (-1, 2.5, True, "5"):
         with pytest.raises(HeimdallError, match="trim_min is a whole number"):
             ranking.settings_of({"trim_min": bad})
+
+
+DERIVED = {"beam_e": {"from": "energies", "part": 1}}
+ENERGIES = {"values": [[41, 5], [275, 18]], "tags": ["5x41", "18x275"]}
+
+
+@pytest.mark.parametrize("given", [{"ranking": {"by": ["beam_e"]}},
+                                   {"ranking": {"by": "beam_e"}},
+                                   {"plot__sets": {"mine": {"points": ["all"], "ranking": {"by": ["pdf", "beam_e"]}}}}])
+def test_a_derived_axis_in_ranking_by_is_refused_naming_its_source(scratch, given):
+    from runner import plot
+    changes = {"quantities__energies": ENERGIES, "plot__derived": DERIVED, **given}
+    errand = config.parse(raw(**changes), scratch / "t.toml")
+    with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
+        plot.validate(errand)
+    plot.validate(config.parse(raw(**{**changes, "plot__derived": None}), scratch / "u.toml"))     # no such axis: not refused here
+
+
+def test_a_derived_axis_in_by_is_refused_where_a_drawing_ranks_and_by_heimdall_rank(scratch):
+    import json
+    from types import SimpleNamespace
+    from runner import plotdoc, rankcmd, statstable
+    doc = SimpleNamespace(plot={"derived": DERIVED, "sets": {"mine": {"points": ["all"]}}}, ranking={"by": ["beam_e"]}, path="p.toml")
+    with pytest.raises(HeimdallError, match="beam_e is a derived axis"):
+        statstable.ranking_of(doc, "mine")
+    assert statstable.ranking_of(SimpleNamespace(plot={"sets": {}}, ranking={"by": ["beam_e"]}, path="p"), "x") == {"by": ["beam_e"]}
+    run = scratch / "derived_rank" / "R"
+    (run / "statistics" / "totality").mkdir(parents=True, exist_ok=True)
+    (run / plotdoc.FILE).write_text('[plot.derived.beam_e]\nfrom = "energies"\npart = 1\n', encoding="utf-8")
+    (run / "statistics" / "totality" / "statistics.csv").write_text("page\n", encoding="utf-8")
+    (run / "statistics" / "totality" / "statistics.json").write_text(json.dumps({"format": 2}), encoding="utf-8")
+    table = rankcmd.Table("R", "", "totality", run / "statistics" / "totality" / "statistics.csv")
+    with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
+        rankcmd.settings_for(table, {"by": ["beam_e"]})
+    assert rankcmd.settings_for(table, {"by": ["pdf"]})[0].by == ("pdf",)

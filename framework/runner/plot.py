@@ -170,6 +170,9 @@ def validate(errand) -> None:
         raise HeimdallError("[plot].backend names no backend", where=f"{where}.backend", hint='"root", "mpl" or both in a list')
     errand_style(errand)
     derived.axes(settings, errand.quantities, where)                   # its refusals at plan time, before any point runs
+    derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
+    for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
+        derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
     for figure in figures(errand):
         check_style(figure.table.get("style", {}), f"{figure.where}.style")
     for name in names[1:] if names[0] == "root" else names:

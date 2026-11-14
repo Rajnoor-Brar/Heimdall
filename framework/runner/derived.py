@@ -80,3 +80,14 @@ def axes(plot: dict | None, quantities: dict, where: str) -> dict[str, tuple[Qua
                                     hint="a tag format tells every part apart: {} keeps the part as it is")
         out[name] = (Quantity(name, parts, tags=tags, labels=labels, derived_from=source), index)
     return out
+
+
+def refuse_in_by(by, plot: dict | None, where: str | None = None) -> None:
+    """`[ranking].by` (or `--by`) naming a derived axis of `plot`: refused, for now. A marginal is over a quantity's
+    values, the axes a sweep chose."""
+    table = (plot or {}).get("derived") or {}
+    for name in [by] if isinstance(by, str) else list(by or ()):
+        if isinstance(table, dict) and name in table:
+            source = (table[name] or {}).get("from") if isinstance(table[name], dict) else None
+            raise HeimdallError(f"{name} is a derived axis; marginals take quantities ({source})", where=where,
+                                hint=f"by = [\"{source}\"] shows the marginal of its source")

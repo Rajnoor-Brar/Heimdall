@@ -88,8 +88,8 @@ Frontier: in order. Phase 4's 4.1 is independent and may run any time after 0.
 | Step | Status | Commit |
 |---|---|---|
 | 0.1 | done | b22dd74 |
-| 1.1 | done | |
-| 1.2 | not started | |
+| 1.1 | done | c258023 |
+| 1.2 | done | |
 | 2.1 | not started | |
 | 3.1 | not started | |
 | 3.2 | not started | |

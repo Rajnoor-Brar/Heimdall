@@ -89,7 +89,10 @@ def own_ranking(errand, set_: str) -> dict:
 def ranking_of(errand, set_: str) -> dict:
     """The [ranking] a set is ranked with: the errand's, a set's own `ranking` laid over it (a plain dict)."""
     from stats import ranking
-    return ranking.overlaid(errand.ranking, own_ranking(errand, set_))
+    from .derived import refuse_in_by
+    table = ranking.overlaid(errand.ranking, own_ranking(errand, set_))
+    refuse_in_by(table.get("by"), getattr(errand, "plot", None), f"{getattr(errand, 'path', '')}: [ranking].by")
+    return table
 
 
 #: A command's flags over every ranking it writes or reads (`heimdall plot` and `heimdall report`'s `--head-to-head`), each

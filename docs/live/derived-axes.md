@@ -24,6 +24,8 @@ Its values are the distinct parts of the source's values, in the order they firs
 - two parts whose tags format the same;
 - a key other than `from`, `part`, `tag` and `label`, and a `part` that is not a whole number from 0.
 
+**Refused in `[ranking].by`** (the errand's, a set's own, `heimdall rank --by`): `<name> is a derived axis; marginals take quantities (<from>)` (`derived.refuse_in_by`). It is checked at plan time (`plot.validate`), where a drawing ranks a set (`statstable.ranking_of`) and where `heimdall rank` reads a table's settings (`rankcmd.settings_for`, with the Run's `[plot.derived]`).
+
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.
 
 **Decisions:**

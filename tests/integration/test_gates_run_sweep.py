@@ -138,7 +138,8 @@ def test_ctrl_c_starts_no_more_runs(scratch):
     text, _ = runner.communicate(timeout=60)
     assert runner.returncode == 6, text
     assert "run 02 - Bee -" in text and "run 03" not in text
-    assert not (base(scratch) / "d").exists()
+    d = base(scratch) / "d"                                             # accepted with the sweep: its config/ alone
+    assert not d.exists() or [p.name for p in d.iterdir()] == ["config"]
     assert "next" not in records(journal)[-1]
 
 

@@ -92,7 +92,7 @@ Frontier: in order. 2.1 needs only 0.
 | 2.1 | done | 1ee5895 |
 | 2.2 | done ⏸ (shown; the developer said go on) | 3721daa |
 | 3.1 | done | bc2899d |
-| 3.2 | done | (this commit) |
+| 3.2 | done | d2c1f1e |
 
 ## The ledger
 

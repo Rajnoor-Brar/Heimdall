@@ -469,7 +469,7 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     target = p.every[0].folders.results / plotdoc.FILE
     drawn = []
 
-    def draw(errand, configuration, plans, say, others=None, stats=True) -> int:
+    def draw(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
         drawn.append(target.parent in cli._DRAWING)
         return 0
 

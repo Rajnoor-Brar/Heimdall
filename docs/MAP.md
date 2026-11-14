@@ -16,7 +16,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## reference
 
-- [commands](reference/commands.md): every heimdall command and its arguments (24 KB) ⟵ live: live-plot-command
+- [commands](reference/commands.md): every heimdall command and its arguments (24 KB) ⟵ live: live-plot-command, live-stats-kept
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (11 KB)
 - [legacy](reference/legacy.md): the errand file's older (v2) names and today's (2 KB)
 
@@ -50,7 +50,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB)
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-grand-ranking-choices, live-grand-ranking
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-grand-ranking-choices, live-grand-ranking, live-stats-kept
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (2 KB)
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
@@ -107,7 +107,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; the run registry, an entry and its state as values; signals, pausing, resuming, again, jobs, the listing (10 KB) ⟵ live: live-phases, live-plot-command, live-run-references, live-runs-ends
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (4 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages, what they honour and refuse (2 KB)
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and stand-in plans, the merged sweep, page documents, drawing, what a record gives a drawing (5 KB) ⟵ live: live-plot-command
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and stand-in plans, the merged sweep, page documents, drawing, what a record gives a drawing (5 KB) ⟵ live: live-plot-command, live-stats-kept
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, tag, identity.json (4 KB) ⟵ live: live-canonical-cards
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives (6 KB) ⟵ live: live-phases, live-serial-question
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits for it; a sweep of runs is such a queue; dispatch, forget and a queue lost to a reboot (6 KB) ⟵ live: live-phases, live-run-references
@@ -147,3 +147,4 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
 - [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)
+- [live-stats-kept](live/stats-kept.md): a set whose numbers' inputs are unchanged keeps its statistics/ as it is; inputs.sha256, the stamp; heimdall plot --restat (3 KB)

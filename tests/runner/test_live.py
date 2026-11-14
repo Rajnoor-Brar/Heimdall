@@ -243,8 +243,9 @@ def test_a_detached_run_takes_the_id_it_is_given(monkeypatch, capsys):
         monkeypatch.setenv(runs.ID_VAR, given)
         if not taken:
             runs.begin(given, {})
-        assert cli.main(["run", "Demo/jets", "single", "--detach"]) == 0     # the worker ended before its run began
+        assert cli.main(["run", "Demo/jets", "single", "--detach"]) == 1     # the worker ended before taking its entry
         assert (spawned[-1][0] == given) is taken and spawned[-1][1] is None
+        assert runs.entry(spawned[-1][0]).verdict == "its worker never began"     # configuration's entry, finished
 
 
 def test_again_keeps_what_a_paused_rerun_completed():
@@ -663,3 +664,77 @@ def test_a_spawned_worker_ignores_sigusr2_until_its_handler_is_in():
     finally:
         signal.signal(signal.SIGUSR2, previous)
         signal.signal(signal.SIGUSR1, signal.SIG_DFL)
+
+
+# ── configuration, then execution: every refusal before a worker; the entry from acceptance ───────────────
+
+def spawned_by(monkeypatch) -> list[tuple[list[str], str, object]]:
+    """runs.spawn faked: (argv, id, the entry as the worker found it) of each worker, which takes its entry over."""
+    spawned = []
+
+    def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
+        proc = subprocess.Popen(["sleep", "0.5"])
+        spawned.append((argv, run_id, runs.entry(run_id)))
+        to = argv[argv.index("--queued-to") + 1] if "--queued-to" in argv else None
+        runs.update(run_id, **runs.here(proc.pid), **({"queued": True, "queued_to": to} if to else {}))
+        return proc
+
+    monkeypatch.setattr(runs, "spawn", spawn)
+    return spawned
+
+
+@pytest.mark.parametrize("how", ["terminal", "detach", "queued", "sweep"])
+def test_a_refusal_is_said_before_any_worker_on_every_path(how, monkeypatch, capsys, no_sockets):
+    """A configuration whose run would be refused (--only post, and it has no post tools): no worker, no entry."""
+    from test_queue import sweep_of
+    spawned = spawned_by(monkeypatch)
+    before = runs.new_id()
+    runs.begin(before, {})
+    known = {e.id for e in runs.entries()}
+    monkeypatch.setattr(cli, "live", lambda args: how == "terminal")
+    argv = {"terminal": [], "detach": ["--detach"], "queued": ["--queued-to", before], "sweep": ["--detach"]}[how]
+    if how == "sweep":                                   # a sweep refuses for its one configuration with no post
+        sweep_of(monkeypatch, ["single", "pdf"])
+        monkeypatch.setattr(cli, "refusals", lambda args, planned, alone=True: (_ for _ in ()).throw(
+            cli.HeimdallError("refused")) if planned.configuration.key == "pdf" else None)
+    assert cli.main(["run", "Demo/jets", *([] if how == "sweep" else ["single"]), "--only", "post", *argv]) == 2
+    assert not spawned and {e.id for e in runs.entries()} == known
+    err = capsys.readouterr().err
+    assert ("configuration 'pdf': refused" if how == "sweep" else "has no post tools") in err
+
+
+def test_a_plan_writes_nothing(monkeypatch, capsys, no_sockets):
+    known = {e.id for e in runs.entries()}
+    monkeypatch.setattr(record, "write_snapshot", lambda *a, **k: pytest.fail("--plan wrote config/"))
+    assert cli.main(["run", "Demo/jets", "single", "--plan"]) == 0
+    assert {e.id for e in runs.entries()} == known and "configuring" not in capsys.readouterr().out
+
+
+def test_an_accepted_run_is_listed_and_recorded_before_its_worker_and_the_worker_takes_it_over(monkeypatch, capsys,
+                                                                                            no_sockets):
+    spawned = spawned_by(monkeypatch)
+    assert cli.main(["run", "Demo/jets", "single", "--detach"]) == 0
+    (argv, run_id, found), = spawned
+    assert found is not None and found.pid == os.getpid() and runs.state_of(found).word == "running"
+    assert argv[argv.index("--configured") + 1] == run_id
+    taken = runs.entry(run_id)
+    assert taken.pid != os.getpid() and taken.started == found.started          # its pid; when it was accepted stays
+    snapshot = paths.records_root() / "Demo" / "jets"
+    assert any(snapshot.glob(f"*/config/{record.SNAPSHOT}"))                    # config/ written at acceptance
+    out = capsys.readouterr().out
+    assert out.startswith("configuring Demo/jets · single: 1 point(s) … ")
+    assert "\nconfigured: Demo/jets/" in out and run_id in out.split("\nconfigured: ")[1].splitlines()[0]
+
+
+def test_a_sweep_is_configured_whole_before_its_first_worker(monkeypatch, capsys, no_sockets):
+    from test_queue import sweep_of
+    sweep_of(monkeypatch, ["single", "pdf", "energies"])
+    spawned = spawned_by(monkeypatch)
+    assert cli.main(["run", "Demo/jets", "--detach"]) == 0
+    first = spawned[0][2]
+    ids = [run_id for _, run_id, _ in spawned]
+    assert all(runs.entry(i) for i in ids) and first is not None
+    assert [runs.entry(i).queued_to for i in ids] == [None, *ids[:2]]
+    out = capsys.readouterr().out
+    assert out.count("configuring Demo/jets · ") == 3 and "configured: 3 run(s): " in out
+    assert out.index("configuring Demo/jets · energies") < out.index("configured: 3 run(s)")

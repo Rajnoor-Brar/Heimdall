@@ -9,7 +9,8 @@ import time
 from types import SimpleNamespace
 import pytest
 
-from runner import cli, execute
+from runner import cli, configure, execute
+from runner import config as configmod
 
 
 @pytest.fixture
@@ -353,15 +354,19 @@ def test_the_runs_own_view_takes_p_too(fake, keys, pauses, interrupts, monkeypat
     """the run's own terminal view (its worker followed) pauses on p, and its hint names it."""
     proc = fake()
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: proc)
-    args, errand = SimpleNamespace(argv=["run", "x"], plain=True), SimpleNamespace(name="a")
+    args = cli.parse(["run", "Demo/jets", "single", "--plain"])
+    errand = configmod.load(args.config)
+
+    def configured():                        # configured as `heimdall run` does it, before its worker
+        return configure.configure(args, errand, ["single"], plan=cli.configured_plan)
     os.write(keys, b"pd")
-    assert cli.background(args, errand, ["one"], attach=True) == 0 and proc.poll() is None
+    assert cli.background(args, errand, configured(), attach=True) == 0 and proc.poll() is None
     out = capsys.readouterr().out
     assert "p: pause it" in out and "running point" in out and "p again discards them" in out and "left running" in out
     assert pauses == [proc.pid] and interrupts == []
     time.sleep(0.5)                          # the first SIGUSR1 handled: two pending at once are one
     os.write(keys, b"pp")
-    assert cli.background(args, errand, ["one"], attach=True) == 6
+    assert cli.background(args, errand, configured(), attach=True) == 6
     assert pauses == [proc.pid] * 3
 
 

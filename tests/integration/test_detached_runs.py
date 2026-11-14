@@ -99,8 +99,11 @@ def test_detach_returns_once_started_and_watch_follows_it_to_its_verdict(where):
     done = heimdall(environment, "run", config_of(scratch, 3), "--detach")
     assert done.returncode == 0, done.stdout + done.stderr
     assert "running in the background" in done.stdout and time.monotonic() - started < 30
+    assert "\nconfigured: Demo/det/" in done.stdout and "(4 to run, 0 complete)" in done.stdout
     (entry,) = entries(scratch)
     assert entry["detached"] and Path(entry["log"]).is_file() and "finished" not in entry
+    worker = Path(f"/proc/{entry['pid']}/cmdline").read_bytes().split(b"\0")         # the worker took it over
+    assert b"--configured" in worker and entry["id"].encode() in worker
     listed = heimdall(environment, "runs").stdout
     assert listed.startswith("live\n[1] ") and entry["log"] in listed          # the live runs, indexed
     number = next(block.split("]")[0].split("[")[-1] for block in listed.split("\n\n") if entry["log"] in block)
@@ -158,6 +161,7 @@ def test_a_detached_run_that_does_not_plan_says_why(where):
                       encoding="utf-8")
     done = heimdall(environment, "run", config, "--detach")
     assert done.returncode == 2 and "sleepless" in done.stderr, done.stdout + done.stderr
+    assert not entries(scratch)                                    # refused in configuration: no worker, no entry
 
 
 def test_a_plain_run_is_recorded_too(where):
@@ -215,3 +219,4 @@ def test_ctrl_c_at_a_live_run_stops_its_worker(where):
     assert os.waitstatus_to_exitcode(status) == 6
     (entry,) = entries(scratch)
     assert entry["code"] == 6 and entry["verdict"] == "stopped"
+

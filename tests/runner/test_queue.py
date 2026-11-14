@@ -148,12 +148,11 @@ def test_queued_to_checks_the_run_now_and_starts_a_waiting_worker(monkeypatch, c
 
     def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
         spawned.append(argv)
-        runs.begin(run_id, {"queued": True, "queued_to": before, "queue": before})
-        return subprocess.Popen(["sleep", "1"])
+        return taken(run_id, subprocess.Popen(["sleep", "1"]), {"queued": True, "queued_to": before, "queue": before})
 
     monkeypatch.setattr(runs, "spawn", spawn)
     assert cli.main(["run", "Demo/jets", "single", "--queued-to", "id:" + before[-4:], "--detach"]) == 0
-    assert spawned[-1][-2:] == ["--queued-to", before] and "--detach" not in spawned[-1]
+    assert queued_to(spawned[-1]) == before and "--detach" not in spawned[-1]
     out = capsys.readouterr().out
     assert f"{before}\n" in out and ", after [" in out and str(runs.folder()) in out
     runs.finish(before, 0)
@@ -239,9 +238,19 @@ def sweep_of(monkeypatch, keys: list[str]) -> None:
     monkeypatch.setattr(config.Errand, "runs", lambda self, name: list(keys))
 
 
+def taken(run_id: str, proc: subprocess.Popen, fields: dict) -> subprocess.Popen:
+    """A fake worker's start as a real one's: the entry its command began at acceptance, its pid and `fields` over it."""
+    runs.update(run_id, **runs.here(proc.pid), **fields)
+    return proc
+
+
+def queued_to(argv: list[str]) -> str:
+    return argv[argv.index("--queued-to") + 1]
+
+
 def chained_spawn(monkeypatch, *, held_at: int | None = None, slow_at: int | None = None,
                   slow: list | None = None) -> list[tuple[list[str], str]]:
-    """runs.spawn faked: each worker's entry begins as its real one would (the head running, the rest queued to the one
+    """runs.spawn faked: each worker takes its entry over as its real one would (the head running, the rest queued to the one
     named by --queued-to); `held_at`: that one (1-based) is held, its worker waiting on; `slow_at`: that one's worker
     never begins. Those two sleep, their processes put in `slow`."""
     spawned: list[tuple[list[str], str]] = []
@@ -256,11 +265,10 @@ def chained_spawn(monkeypatch, *, held_at: int | None = None, slow_at: int | Non
         fields = {"queue": ((runs.entry(to) or runs.RunEntry()).queue_id or to), "queued_to": to, "queued": True} if to else {}
         if held_at == len(spawned):
             fields["held"] = True
-        runs.begin(run_id, fields)
         if held_at == len(spawned):                                # a held waiter waits on, as a real one does
             slow.append(subprocess.Popen(["sleep", "30"]))
-            return slow[-1]
-        return subprocess.Popen(["sleep", "0.2"])
+            return taken(run_id, slow[-1], fields)
+        return taken(run_id, subprocess.Popen(["sleep", "0.2"]), fields)
 
     monkeypatch.setattr(runs, "spawn", spawn)
     return spawned
@@ -343,7 +351,7 @@ def test_a_sweep_worker_that_never_begins_is_ended_and_the_queue_forgotten(monke
     assert cli.main(["run", "Demo/jets", "--detach"]) == 1
     assert slow[0].poll() is not None                                 # ended, not left to begin later
     ids = [i for _, i in spawned]
-    assert runs.entry(ids[2]) is None and runs.queue_asked(ids[1]) == "forget"
+    assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1]) == "forget"
     err = capsys.readouterr().err
     assert "had not begun after 0.3 s" in err and "heimdall stop --pid" in err and ids[0] in err
 
@@ -419,20 +427,19 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
 
     def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
         spawned.append(argv)
-        runs.begin(run_id, {"queued": True, "queued_to": before, "queue": before})
-        return subprocess.Popen(["sleep", "1"])
+        return taken(run_id, subprocess.Popen(["sleep", "1"]), {"queued": True, "queued_to": before, "queue": before})
 
     monkeypatch.setattr(runs, "spawn", spawn)
     name = queued_file("1")
     assert cli.main(["run", name, "single"]) == 0
-    assert spawned[-1][-2:] == ["--queued-to", before] and ", after [1] " in capsys.readouterr().out
+    assert queued_to(spawned[-1]) == before and ", after [1] " in capsys.readouterr().out
     name = queued_file("3")                         # [1] and the run queued to it, [2], are live
     assert cli.main(["run", name, "single"]) == 2
     err = capsys.readouterr().err
     assert "[heimdall.run] queued-to = 3 names no live run: no live run [3]" in err
     assert "--set heimdall.run.queued-to=false runs it now" in err and len(spawned) == 1
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
-    assert spawned[-1][-2:] == ["--queued-to", before]
+    assert queued_to(spawned[-1]) == before
     ran = []
     monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
     assert cli.main(["run", name, "single", "--set", "heimdall.run.queued-to=false"]) == 0 and ran == [False]

@@ -1,6 +1,6 @@
 # Implementation round 12: two phases, configuration then execution
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14: stopped at the ⏸ after 1.2.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14: 1.2's ⏸ shown; the developer said go on and keep going (run through ⏸).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 12](../../design_plans/12_phases/00_Plan.md), its [Functional](../../design_plans/12_phases/Functional.md) (what the user sees; not restated here), [Design](../../design_plans/12_phases/Design.md) and [Implementation](../../design_plans/12_phases/Implementation.md). It builds on [round 11a](../11a_auto_serial/00_Plan.md) (`serials.choose`, `config/`) and comes before [round 11b](../11b_auto_serial/00_Plan.md) (the question, asked inside `configure`) and [round 03b](../03b_plot_jobs/00_Plan.md) (a plot job, configured by the same function: design P6's plot half is homed there). Where this file and a design file disagree, this file is the later decision.
 
@@ -92,8 +92,8 @@ Frontier: in order.
 |---|---|---|
 | 0.1 | done | (log only) |
 | 1.1 | done | b6d9a6a |
-| 1.2 | done ⏸ (milestone: the timing in P1's log; stopped here for the developer) | (this commit) |
-| 2.1 | not started | |
+| 1.2 | done ⏸ (shown; the developer said go on and keep going) | a91ad4d |
+| 2.1 | done | (this commit) |
 | 3.1 | not started | |
 | 4.1 | not started | |
 | 4.2 | not started | |

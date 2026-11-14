@@ -352,6 +352,16 @@ def begin(run_id: str, fields: dict) -> str | None:
     return run_id
 
 
+def take_over(run_id: str, fields: dict) -> str | None:
+    """A worker's start in the entry its command began at acceptance (doc:run-flow): this process's who and where, and
+    `fields`, over it (when it was begun stays). Begun when there is none. The id, or None when nothing was written."""
+    if _entry_dict(run_id) is None:
+        return begin(run_id, fields)
+    if cluster_job() and fields.get("kind", "run") == "run":
+        return None
+    return run_id if update(run_id, **here(), **fields) else None
+
+
 def update(run_id: str | None, **fields) -> bool:
     """Fields over a run's entry (its record folders as they come, a cluster's state)."""
     if run_id is None or (got := _entry_dict(run_id)) is None:
@@ -605,10 +615,10 @@ def paused(data: RunEntry) -> bool:
 
 
 def again(data: RunEntry) -> list[str]:
-    """A paused run's own command again, detached: its argv as typed, without a worker's `--worker <id>` and
-    a `--detach`, then `--detach`; a `--rerun` becomes `--rerun-since <its start>`, so the points the paused job
-    completed are not run again (one already resumed keeps its first start). [] when the entry holds no `heimdall
-    run` command."""
+    """A paused run's own command again, detached: its argv as typed, without a worker's `--worker <id>`, its
+    `--configured <id>` and a `--detach`, then `--detach`; a `--rerun` becomes `--rerun-since <its start>`, so the
+    points the paused job completed are not run again (one already resumed keeps its first start). [] when the entry
+    holds no `heimdall run` command."""
     argv = [str(arg) for arg in data.argv or []]
     if argv[:1] != ["run"]:
         return []
@@ -617,11 +627,11 @@ def again(data: RunEntry) -> list[str]:
     for arg in argv:
         if skip:
             skip = False
-        elif arg in ("--worker", "--queued-to"):             # a queue's place is not run again
+        elif arg in ("--worker", "--queued-to", "--configured"):     # a queue's place, an entry taken, not again
             skip = True
         elif arg == "--rerun" and not since and data.started:
             out += ["--rerun-since", repr(float(data.started))]
-        elif not arg.startswith(("--worker=", "--queued-to=")) and arg != "--detach" and not (arg == "--rerun" and since):
+        elif not arg.startswith(("--worker=", "--queued-to=", "--configured=")) and arg != "--detach" and not (arg == "--rerun" and since):
             out.append(arg)
     return [*out, "--detach"]
 

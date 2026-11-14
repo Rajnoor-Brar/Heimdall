@@ -28,7 +28,7 @@ from pathlib import Path
 
 from . import cluster as clustermod
 from . import config as configmod
-from . import execute, house, library, paths, plot, plotdoc, post, record, runs, statstable, sweep, tools
+from . import execute, house, library, paths, plot, plotdoc, post, record, runs, serials, statstable, sweep, tools
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
@@ -489,6 +489,7 @@ def build_plans(args, key: str | None) -> Planned:
         pre_plan, plans = _numbered(errand, configuration, master, points)
     else:
         pre_plan, plans = _planned_points(errand, configuration, master, points)
+    serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
     again = getattr(args, "rerun", False) and getattr(args, "only", None) is None   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
                                          and record.stale(p, args.rerun)))
@@ -1625,6 +1626,13 @@ def not_run(path: Path | None, title: str, message: str, following: Path | None,
         journal.close()
 
 
+def given_stages(planned: Planned) -> list:
+    """The stages a Run's config/ records beside its points: (folder, plan) of pre, post and each combined group."""
+    return [*((("pre", planned.pre),) if planned.pre is not None else ()),
+            *((("post", planned.post),) if planned.post is not None else ()),
+            *((group.point.name, group) for group in planned.combined)]
+
+
 def pool_points(plans: list, errand, rerun, bus) -> None:
     """The points library at a run's start (points-library P4): each pooled point of this run is linked into it
     (`library.link`), a Run that links an entry the index does not yet name for it is noted (`used`), and what the
@@ -1774,6 +1782,12 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         bus.say(f"   note: {note}")
     for warning in tools.meta_notes(errand):                    # V97
         bus.say(f"   warning: {warning}")
+    dropped = dropped_points(every) if every and stages != {"points"} and not only_library else []     # read before it is rewritten
+    if every and stages != {"points"} and not only_library:   # V158: the config it ran with, and what it was given, before any link
+        if record.write_snapshot(errand, configuration, every, given_stages(planned)) is not None and dropped:
+            bus.say(f"   note: {len(dropped)} point(s) recorded in {tools.run_dir(errand, configuration)} are not in the config now "
+                    f"({', '.join(dropped[:4])}{', …' if len(dropped) > 4 else ''}): its snapshot and points.json describe "
+                    "the config as it is; give the configuration a serial of its own to keep a run whole")
     if "points" in stages:
         if own := library.own_line(every, configuration):
             bus.say(f"   {own}")
@@ -1783,13 +1797,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         if plans and stages != {"points"} and not only_library:
             record.write_atomic(record.manifest_file(every), json.dumps(
                 record.points_manifest(every, errand, configuration, known), indent=1, default=str) + "\n")
-    dropped = dropped_points(every) if every and stages != {"points"} and not only_library else []     # read before it is rewritten
     manifest()
-    if every and stages != {"points"} and not only_library:              # V158: the config it ran with, beside points.json
-        if record.write_snapshot(errand, configuration, every) is not None and dropped:
-            bus.say(f"   note: {len(dropped)} point(s) recorded in {tools.run_dir(errand, configuration)} are not in the config now "
-                    f"({', '.join(dropped[:4])}{', …' if len(dropped) > 4 else ''}): its snapshot and points.json describe "
-                    "the config as it is; give the configuration a serial of its own to keep a run whole")
     failed = done = lost = 0                 # lost: the points failed (`failed` counts the later stages' too)
     verdict = "stopped"
 
@@ -1924,6 +1932,9 @@ def cmd_cluster(args) -> int:
                 print(f"note: {note}")
             for warning in tools.meta_notes(errand):
                 print(f"warning: {warning}")
+            if not getattr(args, "dry_run", False):       # what the Run was given, before its points' jobs run
+                record.write_snapshot(planned[key].errand, planned[key].configuration, planned[key].every,
+                                      given_stages(planned[key]))
             code = max(code, clustermod.submit(planned[key], args))
     return code
 

@@ -1,6 +1,6 @@
 ---
 id: live-auto-serial
-summary: a Run's baseline (serials.baseline); serial an integer or { auto_mode }
+summary: a Run's baseline (serials.baseline); serial an integer or { auto_mode }; config/ records what a Run was given
 affects: errand-file, results-python, housekeeping, identity
 ---
 
@@ -8,8 +8,12 @@ affects: errand-file, results-python, housekeeping, identity
 
 *`serial`'s two forms.* `[errand] serial` and a configuration's `serial` (which overrides it, either form) are an integer, a fixed serial as before, or in a v3 file a table `{ auto_mode = "append_last" | "occupy_first" }` (`config.SERIAL_MODES`), which, like no serial, lets the runner number the Run: `Configuration.serial` is then `None`, `serial_auto` true and `serial_mode` the mode, `"append_last"` by default. Another mode is refused, listing both; another key is refused; a table in a v2 file is refused (a v2 file without a serial writes `<label>`). `Errand.serial` is the file's integer, else `None`. Nothing reads the mode yet: the runner numbers as before.
 
+*What a Run was given* (`record.write_given`, inside `write_snapshot`). A run writes into `records/<A>/<E>/<R>/config/`, beside the snapshot, before any library link and before any point runs (`run_one` writes the snapshot before `pool_points`; `heimdall cluster` at a submission, not a dry run; a points-only job writes nothing): `baseline.toml` (`sha256` and `parts`, the baseline above), `<tag>.base.<ext>` for each tool with a base card (its base cards merged, before any point's lines), and a folder a point by its name, and `pre/`, `post/` and a combined group's alike: `point.toml` (`name`, `index`, `identity`, `library` when pooled, `seed`; `[values.<quantity>]` its swept values' tag and value; `[writes.<tag>]` the card lines its values wrote, `options`, `flags`, `config_values`; `[given.<tag>]` the rest of the tool's identity parts but the card, with `runner_lines`, the lines the runner wrote that no swept value did: events, threads, fixed values) and each tool's final card and config as the tool reads them (`pythia.cmnd`). Inputs only: no state. Files of the Run, never links, a pooled point's too, so two Runs compare by `diff -r` of their `config/`. A point whose identity is its folder's already keeps that folder as it was. A run of its own snapshot writes these in place and leaves `snapshot.toml` and `config/<A>/` alone. `--plan` writes nothing. A point named as the Assignment, `snapshot`, `baseline`, `pre`, `post` or `<tag>.base` is refused when planned: `<name>: a point named <name> would clash with config/<name>: retag the quantity value <tag>`.
+
 **Decisions:**
 - **V322** A chain chosen by a quantity puts every tool its values can choose in the baseline, so a change to a tool's base card changes the baseline of a configuration that fixes the quantity to another tool.
 - **V323** `serial = {}` is `append_last`; the mode is a configuration's, inherited like the serial, so a configuration's table replaces `[errand]`'s whole.
+- **V324** `config/` is written before `pool_points` and the points.json, and a cluster's submission writes it, so a point that fails, or runs on a node, has its record of what it was given.
+- **V325** `[writes.<tag>].card` holds the lines of the point's swept values alone (an entry whose origin is `[quantities.<swept>]`); the runner's other lines are `[given.<tag>].runner_lines`.
 
-**Stable pages need:** [runner](../stable/internals/runner.md): the rank table gains `serials` (rank 3), the baseline; `test_docs.py::test_the_rank_table_is_the_runners` now also names it, beside the baseline's `scorecmd`. [errand-file](../stable/guide/errand-file.md): `serial`'s table form, beside the number the runner picks.
+**Stable pages need:** [runner](../stable/internals/runner.md): the rank table gains `serials` (rank 3), the baseline; `test_docs.py::test_the_rank_table_is_the_runners` now also names it, beside the baseline's `scorecmd`. [errand-file](../stable/guide/errand-file.md): `serial`'s table form, beside the number the runner picks. [outputs](../stable/guide/outputs.md): `config/` beside the snapshot: `baseline.toml`, the base cards, a folder a point.

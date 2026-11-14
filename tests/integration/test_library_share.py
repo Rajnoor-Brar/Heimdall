@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -78,6 +79,9 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     assert (results / "first" / "01_one" / "points" / "mstw").resolve().parent == (results / "library").resolve()
     assert (results / "first" / "01_one" / "points" / "mstw" / "jets.yoda").is_file()          # through the link
     assert all(attempts(records / "library" / e / "attempts.jsonl") == 1 for e in entries)
+    given = records / "first" / "01_one" / "config" / "mstw"                # what the Run was given: its own folder
+    assert given.is_dir() and not given.is_symlink() and (given / "pythia.cmnd").is_file()
+    assert tomllib.loads((given / "point.toml").read_text(encoding="utf-8"))["library"] in entries
 
     shared = run(work, scratch, "second")                                  # the same physics under other names
     assert shared.returncode == 0, shared.stdout[-2000:] + shared.stderr[-2000:]

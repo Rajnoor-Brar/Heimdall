@@ -720,17 +720,20 @@ def config_name(errand) -> str:
         return f"{errand.assignment}/{path.stem}"
 
 
-def write_snapshot(errand, configuration, plans: list) -> Path | None:
+def write_snapshot(errand, configuration, plans: list, stages: list = ()) -> Path | None:
     """records/<A>/<E>/<R>/config/ (V158): the files the run read from its configs, as configs/ holds them (an errand file
     given by path goes in as <A>/<its name>, the files beside it beside it), and snapshot.toml: the config's name, the configuration,
     the --set overrides, each file's sha256, the files read from elsewhere (./… and absolute: datasets,
-    modules, tool folders, read live), Heimdall's revision and when. Written whole, then put in place; a run
-    of its own snapshot writes nothing (it is what it ran with). Returns the folder, or None."""
+    modules, tool folders, read live), Heimdall's revision and when; and what the Run was given (`write_given`, with
+    `stages`: (folder, plan) of its pre, post and combined stages). Written whole, then put in place; a run of its own
+    snapshot writes only what it was given, in place (its config files and snapshot.toml are what it ran with). Returns
+    the folder, or None."""
     from .paths import configs_root
     if not plans:
         return None
     target = plans[0].folders.config
     if Path(errand.path).resolve().is_relative_to(target.resolve()):
+        write_given(errand, configuration, plans, target, target, stages)
         return None
     root = configs_root().resolve()
     name = config_name(errand)
@@ -758,10 +761,99 @@ def write_snapshot(errand, configuration, plans: list) -> Path | None:
     (staging / SNAPSHOT).write_text("# A run's snapshot: the config it ran with. heimdall plot|run|status "
                                     "<A>/<E>/<R> read it; edit it to restyle that run alone.\n"
                                     + tomli_w.dumps(meta), encoding="utf-8")
+    write_given(errand, configuration, plans, staging, target, stages)
     if target.exists():
         shutil.rmtree(target)
     staging.rename(target)
     return target
+
+
+BASELINE = "baseline.toml"
+POINT = "point.toml"
+
+
+def _plain(value):
+    """A value TOML can hold: None dropped from tables and lists, a path or other object as its text."""
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items() if v is not None}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value if v is not None]
+    return value if isinstance(value, (str, int, float, bool)) else str(value)
+
+
+def _toml(data: dict) -> str:
+    import tomli_w
+    return tomli_w.dumps(_plain(data))
+
+
+def write_given(errand, configuration, plans: list, into: Path, old: Path, stages: list = ()) -> None:
+    """What a Run was given, its own files in records/<A>/<E>/<R>/config/ (auto-serial), written before any point runs:
+    `baseline.toml` (`serials.baseline_parts` and its sha256), each tool's processed base card `<tag>.base.<ext>`
+    (its base cards merged, before any point's values), and a folder a point by its name (`stages`: (folder, plan) of
+    the pre, post and combined stages alike): `point.toml` (its values, identity, library key, seed, what its values
+    wrote and the rest it was given) and each tool's final card and config as the tool reads them. A point whose
+    identity is its folder's in `old` keeps that folder as it was. Every file by `write_atomic`."""
+    from . import cards, serials
+    into.mkdir(parents=True, exist_ok=True)
+    parts = serials.baseline_parts(errand, configuration)
+    write_atomic(into / BASELINE, "# The Run's baseline: what every point is given before its own values.\n"
+                 + _toml({"sha256": serials.digest(parts), "parts": parts}))
+    based: set[str] = set()
+    for plan in [*plans, *(p for _, p in stages)]:
+        for step in plan.rendered.values():
+            if step.tag in based or step.card_combined is None or not step.card_base:
+                continue
+            based.add(step.tag)
+            rules = step.folder.spec.get("card", {})
+            if step.card_sources:                         # style append: the bases merged, no point's lines
+                text = "\n".join(cards.write(cards.merge(step.card_sources[:len(step.card_base)], rules), rules)) + "\n"
+            else:                                         # render.py writes the whole card: the bases as they are
+                text = "".join(b.read_text(encoding="utf-8") for b in step.card_base)
+            write_atomic(into / f"{step.tag}.base{step.card_combined.suffix}", text)
+    for name, plan in [*((p.point.name, p) for p in plans), *stages]:
+        folder = into / name
+        was = old / name
+        if _given_identity(was) == plan.identity and was.resolve() != folder.resolve():
+            shutil.rmtree(folder, ignore_errors=True)
+            shutil.copytree(was, folder)
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        write_atomic(folder / POINT, _toml(_point_given(errand, plan)))
+        for step in plan.rendered.values():
+            for path in (step.card_combined, step.config_path):
+                if path is not None and path in plan.writes:
+                    write_atomic(folder / path.name, plan.writes[path])
+
+
+def _given_identity(folder: Path) -> str | None:
+    try:
+        return tomllib.loads((folder / POINT).read_text(encoding="utf-8")).get("identity")
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+
+
+def _point_given(errand, plan: PointPlan) -> dict:
+    """A point's point.toml: inputs only, never its state."""
+    values = {}
+    for name, index in getattr(plan.point, "choice", {}).items():
+        quantity = errand.quantities.get(name)
+        if quantity is not None:
+            values[name] = {"tag": quantity.tags[index] if index < len(quantity.tags) else str(index),
+                            "value": quantity.values[index]}
+    writes, given = {}, {}
+    swept = tuple(f"[quantities.{name}]" for name in values)
+    for tag, step in plan.rendered.items():
+        parts = dict(step.identity_parts)
+        point_card = step.card_sources[len(step.card_base)] if len(step.card_sources) > len(step.card_base) else None
+        entries = point_card.entries if point_card is not None else ()
+        writes[tag] = {"card": [e.line for e in entries if e.origin.startswith(swept)],   # what its values wrote
+                       **{k: parts.pop(k) for k in ("options", "flags", "config_values") if k in parts}}
+        parts.pop("card", None)
+        runner = [e.line for e in entries if not e.origin.startswith(swept)]   # events, threads, fixed values
+        given[tag] = {**parts, **({"runner_lines": runner} if runner else {})}
+    return {"name": plan.point.name, "index": getattr(plan.point, "index", 0), "identity": plan.identity,
+            **({"library": plan.library[:16]} if plan.library else {}), "seed": plan.seed,
+            "values": values, "writes": writes, "given": given}
 
 
 #: A configuration folder's tag (V223): records/<A>/<E>/<R>/tag, one line, the source of truth; its plot document's

@@ -18,6 +18,7 @@ import json
 
 from . import quantities as qmod
 from .config import fragment_tags
+from .errors import HeimdallError
 from .tools import executable_of, folder_of, resolve, sha256_file
 
 # a tool table's keys that say how it runs, not what it is given: never in a baseline
@@ -69,7 +70,24 @@ def baseline_parts(errand, configuration) -> dict:
             "post": configuration.post, "swept": swept}
 
 
-def baseline(errand, configuration) -> str:
-    """The sha256 of `baseline_parts`, as JSON with sorted keys: equal for two runs a Run may hold."""
-    parts = baseline_parts(errand, configuration)
+def digest(parts: dict) -> str:
+    """The sha256 of baseline parts, as JSON with sorted keys."""
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def baseline(errand, configuration) -> str:
+    """The sha256 of `baseline_parts`: equal for two runs a Run may hold."""
+    return digest(baseline_parts(errand, configuration))
+
+
+def check_names(errand, plans: list) -> None:
+    """A point named as a file or folder of its Run's config/ (the Assignment's config files, snapshot, baseline, a
+    tool's base card, the pre and post stages) is refused at plan time: its folder there would clash."""
+    taken = {errand.assignment, "snapshot", "baseline", "pre", "post", *(f"{tag}.base" for tag in errand.tools)}
+    for plan in plans:
+        name = plan.point.name
+        if name in taken:
+            tags = [errand.quantities[q].tags[i] for q, i in plan.point.choice.items()
+                    if q in errand.quantities and i < len(errand.quantities[q].tags)]
+            raise HeimdallError(f"{name}: a point named {name} would clash with config/{name}: "
+                                f"retag the quantity value {' or '.join(tags) or name}", where=str(errand.path))

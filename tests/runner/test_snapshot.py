@@ -47,11 +47,17 @@ def recorded_run(name: str, key: str, sets=()):
     return p
 
 
+def snapshot_part(folder, pattern="*") -> list[str]:
+    """config/'s snapshot: snapshot.toml and the config files under their Assignment, not what the Run was given."""
+    given = {record.BASELINE, *(d.name for d in folder.iterdir() if (d / record.POINT).is_file())}
+    return sorted(str(rel) for f in folder.rglob(pattern) if f.is_file()
+                  and (rel := f.relative_to(folder)).parts[0] not in given and ".base." not in rel.name)
+
+
 def test_a_snapshot_holds_what_the_run_read(trees):
     p = recorded_run("Demo/jets", "pdf", ["errand.events=300"])
     folder = p.every[0].folders.config
-    assert sorted(str(f.relative_to(folder)) for f in folder.rglob("*") if f.is_file()) == \
-        ["Demo/ep.cmnd", "Demo/jets.toml", "snapshot.toml"]
+    assert snapshot_part(folder) == ["Demo/ep.cmnd", "Demo/jets.toml", "snapshot.toml"]
     meta = tomllib.loads((folder / record.SNAPSHOT).read_text(encoding="utf-8"))
     assert meta["snapshot"]["config"] == "Demo/jets" and meta["snapshot"]["configuration"] == "pdf"
     assert meta["snapshot"]["sets"] == ["errand.events=300"] and set(meta["files"]) == {"Demo/jets.toml", "Demo/ep.cmnd"}
@@ -153,8 +159,7 @@ def test_a_snapshot_holds_every_file_the_run_imports(scratch, monkeypatch):
         assert errand.imported == [(configs / "common.toml").resolve(), (configs / "base.toml").resolve()]
         p = planned("P/run", "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)
-        assert sorted(str(f.relative_to(folder)) for f in folder.rglob("*.toml")) == \
-            ["P/base.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]
+        assert snapshot_part(folder, "*.toml") == ["P/base.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]
     finally:
         paths.reset()
 
@@ -181,8 +186,7 @@ def test_an_errand_file_given_by_path_takes_what_is_beside_it(scratch, monkeypat
                                             'run = "c"\nevents = 1\nchain = ["x"]\n\n[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         p = planned(str(elsewhere / "run.toml"), "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)
-        assert sorted(str(f.relative_to(folder)) for f in folder.rglob("*.toml")) == \
-            ["P/common.toml", "P/run.toml", "snapshot.toml"]
+        assert snapshot_part(folder, "*.toml") == ["P/common.toml", "P/run.toml", "snapshot.toml"]
     finally:
         paths.reset()
 
@@ -497,3 +501,76 @@ def test_make_report_reaches_the_plot_document_and_style_sync_carries_it(trees, 
                               style_sync="Demo/jets", plan=False, replot=False, plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
     assert "[plot].make_report" in capsys.readouterr().out and plotdoc.load(target)[0].plot["make_report"] is True
+
+
+# ── what a Run was given: config/'s own files (auto-serial) ────────────────────────────────────────
+
+def test_a_run_records_what_it_was_given_before_any_point_runs_or_links(trees, monkeypatch):
+    """config/ holds baseline.toml, the base card and a folder a point (point.toml, the final card) when the first point
+    would run, before the library links it; the folders are the Run's own, so two Runs differ by diff -r alone."""
+    import subprocess
+
+    class Stop(Exception):
+        pass
+
+    seen = {}
+
+    def pool_points(plans, errand, rerun, bus):
+        folder = plans[0].folders.config
+        seen["files"] = sorted(str(f.relative_to(folder)) for f in folder.rglob("*") if f.is_file())
+        seen["linked"] = any((p.folders.points / p.point.name).is_symlink() for p in plans)
+        raise Stop
+
+    monkeypatch.setattr(cli, "pool_points", pool_points)
+    with pytest.raises(Stop):
+        cli.main(["run", "Demo/jets", "pdf", "--plain"])
+    p = planned("Demo/jets", "pdf")
+    names = [q.point.name for q in p.every]
+    assert {"baseline.toml", "pythia.base.cmnd", *(f"{n}/point.toml" for n in names), *(f"{n}/pythia.cmnd" for n in names)} \
+        <= set(seen["files"]) and not seen["linked"]
+    folder = p.every[0].folders.config
+    given = tomllib.loads((folder / names[0] / record.POINT).read_text(encoding="utf-8"))
+    assert given["identity"] == p.every[0].identity and given["library"] == p.every[0].library[:16]
+    assert given["values"]["pdf"]["tag"] == names[0] and [l for l in given["writes"]["pythia"]["card"]] == \
+        [l for l in given["writes"]["pythia"]["card"] if l.startswith("PDF:pSet")] != []          # its values' lines alone
+    assert any(l.startswith("Main:numberOfEvents") for l in given["given"]["pythia"]["runner_lines"])
+    assert "card" not in given["given"]["pythia"] and given["given"]["pythia"]["exe_sha256"]
+    assert (folder / names[0] / "pythia.cmnd").read_text(encoding="utf-8") == p.every[0].writes[p.every[0].rendered["pythia"].card_combined]
+    base = tomllib.loads((folder / record.BASELINE).read_text(encoding="utf-8"))
+    from runner import serials
+    assert base["sha256"] == serials.baseline(p.errand, p.configuration) and base["parts"]["swept"] == ["pdf"]
+    base_card = (folder / "pythia.base.cmnd").read_text(encoding="utf-8")
+    assert "PDF:pSet = 15" in base_card and str(p.errand.quantities["pdf"].values[0]) not in base_card   # no point's values
+    assert not any(f.is_symlink() for f in folder.rglob("*"))
+    import shutil
+    first = trees / "first-config"
+    shutil.copytree(folder, first)                                         # the first Run's, as it was
+    other = planned("Demo/jets", "pdf", ["errand.events=300"])
+    record.write_snapshot(other.errand, other.configuration, other.every)
+    shown = subprocess.run(["diff", "-r", str(first), str(folder)], capture_output=True, text=True)
+    assert shown.returncode == 1 and "baseline.toml" in shown.stdout
+
+
+def test_plan_writes_nothing_and_a_run_of_its_own_snapshot_records_in_place(trees, monkeypatch):
+    assert cli.main(["run", "Demo/jets", "pdf", "--plan"]) == 0
+    assert not planned("Demo/jets", "pdf").every[0].folders.config.exists()
+    p = recorded_run("Demo/jets", "pdf")
+    folder = p.every[0].folders.config
+    snapshot = (folder / record.SNAPSHOT).read_bytes()
+    point = folder / p.every[0].point.name
+    import shutil
+    shutil.rmtree(point)
+    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
+    args = argparse.Namespace(command="run", config=rel, configuration=None, set=[])
+    monkeypatch.setenv("HEIMDALL_CONFIGS", os.environ.get("HEIMDALL_CONFIGS", ""))
+    cli.opened(args)
+    again = planned(args.config, args.configuration, args.set)
+    assert record.write_snapshot(again.errand, again.configuration, again.every) is None      # its own snapshot
+    assert (point / record.POINT).is_file() and (folder / record.SNAPSHOT).read_bytes() == snapshot
+
+
+def test_a_point_named_as_a_file_of_config_is_refused(scratch):
+    from test_v3 import V3, written
+    path = written(scratch, V3.replace('tag = "NNPDF23lo"', 'tag = "baseline"'), "clash.toml")
+    with pytest.raises(HeimdallError, match="a point named baseline would clash with config/baseline: retag the quantity value baseline"):
+        planned(path, "pdf")

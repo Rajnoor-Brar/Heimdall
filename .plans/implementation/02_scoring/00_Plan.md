@@ -1,6 +1,6 @@
 # Implementation round 02: scoring — Target Zero, the trim's floor, a key-metrics table
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order.
+Status: planned 2026-11-14 against `e6c695a`. Implemented 2026-11-14, every step done; waiting for review (stage 4).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 02](../../design_plans/02_scoring/00_Plan.md), with its [Functional](../../design_plans/02_scoring/Functional.md) (what a reader sees; not restated here) and [Design](../../design_plans/02_scoring/Design.md). Where this file and a design file disagree, this file is the later decision, and [Found while planning](#found-while-planning-verified-at-e6c695a) says why.
 
@@ -93,8 +93,8 @@ Frontier: 1.1 → 1.2 → 2.1 → 3.1 → 3.2, one at a time (1 and 2 both edit 
 | 1.1 | done | 2501963 |
 | 1.2 | done | 553575a |
 | 2.1 | done | 8acf91f |
-| 3.1 | done | (this commit) |
-| 3.2 | not started | |
+| 3.1 | done | 94f8f02 |
+| 3.2 | done | 01957fe, and the report's commit |
 
 ## The ledger
 

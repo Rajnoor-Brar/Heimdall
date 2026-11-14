@@ -1,0 +1,32 @@
+---
+id: live-derived-axes
+summary: "[plot.derived]: an axis cut from the parts of a quantity's list values, built when a plot document is loaded"
+affects: plots-sets, settings-plot
+---
+
+**Now holds:** `[plot.derived.<name>]` makes a plot-time quantity out of another whose values are lists:
+
+```toml
+[plot.derived.beam_e]
+from  = "energies"     # a quantity whose values are lists
+part  = 1              # which element of each, from 0: the part's meaning is the quantity's own
+tag   = "e_{:02d}"     # Python's format of the part; left out, the part as text
+label = "$E_e$ = {} GeV"   # left out, "<name> = <part>"
+```
+
+Its values are the distinct parts of the source's values, in the order they first appear. Each member that has the source gets the index of its value's part; a member without the source has none. It is built by `plotdoc.with_derived` when a plot document is loaded (`plotdoc.load`, a single Run's and the Runs together), and it is a `Quantity` whose `derived_from` names its source. It is in no identity and no `[members]` or `[axes]` table. As a key of `[plot]` it is written into the Run's plot document and carried by `--style-sync`.
+
+**Refused** at plan time (`plot.validate`, which a run calls before it plans) and at load (`derived.axes`, a module of rank 1), each refusal naming the source and the value by its tag:
+- a name that is already a quantity's;
+- a `from` that is no quantity;
+- a value that is not a list, or whose list is too short for `part`;
+- a `tag` or `label` format that fails on a part (`{:02d}` on `27.5`);
+- two parts whose tags format the same;
+- a key other than `from`, `part`, `tag` and `label`, and a `part` that is not a whole number from 0.
+
+`--style-sync` checks the config's sets against the config's derived axes, not the document's.
+
+**Decisions:**
+- **V356** A derived axis is a quantity of the loaded document, built at load, never written into `[quantities]` or `[members]`: a document stays what its run wrote.
+
+**Stable pages need:** [plots-sets](../stable/guide/plots-sets.md): `[plot.derived]`; [runner](../stable/internals/runner.md): `derived` at rank 1; [settings-plot](../reference/settings/plot.md) is generated.

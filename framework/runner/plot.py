@@ -38,7 +38,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import hepfiles, plugins, progress, schema, statstable
+from . import derived, hepfiles, plugins, progress, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of, root_text, tlatex
 from .paths import apps_dir, cache_root, heimdall_root, log_settings, resolve, results_root
@@ -169,6 +169,7 @@ def validate(errand) -> None:
     if not names:
         raise HeimdallError("[plot].backend names no backend", where=f"{where}.backend", hint='"root", "mpl" or both in a list')
     errand_style(errand)
+    derived.axes(settings, errand.quantities, where)                   # its refusals at plan time, before any point runs
     for figure in figures(errand):
         check_style(figure.table.get("style", {}), f"{figure.where}.style")
     for name in names[1:] if names[0] == "root" else names:

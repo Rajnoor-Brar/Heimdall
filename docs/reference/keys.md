@@ -110,6 +110,7 @@ plot.min_entries | integer | 0
 plot.range_pad | integer | 0
 plot.sets | list of integers or strings or lists or tables or table | -
 plot.looks | table | -
+plot.derived | table | -
 plot.across | table | -
 plot.across_from | table | -
 plot.draw | list of strings | -

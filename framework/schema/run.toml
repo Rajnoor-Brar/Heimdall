@@ -915,6 +915,17 @@ notes = """\
   a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's \
   styled values, over it; a set's automatic look leaves an axis with looks alone"""
 
+[plot.derived]
+type = "table"
+doc  = "axes cut from a quantity whose values are lists: [plot.derived.beam1] from = \"energies\", part = 0, tag = \"b1_{}\", label = \"E = {} GeV\""
+notes = """\
+  [plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, \
+  `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of \
+  each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python \
+  formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<name> = <part>`. \
+  Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a \
+  value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`"""
+
 [plot.across]
 type = "table"
 doc  = "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities"

@@ -28,7 +28,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import schema
+from . import derived, schema
 from .config import Quantity, check_read_for, renamed
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
@@ -300,6 +300,17 @@ def _quantity_of(name: str, table: dict) -> Quantity:
     return Quantity(name, list(table.get("values", [])), tags=list(table.get("tags", [])),
                     labels=list(table.get("labels", [])), styles=list(table.get("styles", [])),
                     exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
+
+
+def with_derived(doc, members: list) -> None:
+    """A loaded document's derived axes: each a quantity of `doc`, and each member that has the source its index
+    in it (a member without the source has none)."""
+    for name, (quantity, index) in derived.axes(doc.plot, doc.quantities, f"{doc.path}: [plot]").items():
+        doc.quantities[name] = quantity
+        for member in members:
+            at = member.values.get(quantity.derived_from)
+            if isinstance(at, int) and 0 <= at < len(index):
+                member.values[name] = index[at]
 
 
 def needs_upgrade(path: Path) -> bool:
@@ -684,6 +695,7 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
         members.append(Member(point, values, folders or own, yoda, dict(entry.get("texts", {})), context,
                               entry.get("identity", ""), recorded))
     check_indices(path, quantities, members)
+    with_derived(doc, members)
     return doc, configuration, members
 
 
@@ -965,6 +977,7 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     doc = Doc(path, assignment, errand, dict(data.get("plot", {})), dict(data.get("stats", {})), quantities, configuration,
               {**source, "shadowed": shadowed, **({"ignored": kept} if kept else {})}, ranking=dict(data.get("ranking", {})),
               left={f"{run_name}__{name}": why for run_name, run_doc, _, _ in loaded for name, why in run_doc.left.items()})
+    with_derived(doc, members)
     return doc, configuration, members
 
 

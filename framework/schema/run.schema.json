@@ -1004,6 +1004,10 @@
      "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
      "type": "object"
     },
+    "derived": {
+     "description": "axes cut from a quantity whose values are lists: [plot.derived.beam1] from = \"energies\", part = 0, tag = \"b1_{}\", label = \"E = {} GeV\"\n\n[plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<name> = <part>`. Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`",
+     "type": "object"
+    },
     "across": {
      "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E> --across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
      "type": "object"
@@ -2324,6 +2328,10 @@
          },
          "looks": {
           "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
+          "type": "object"
+         },
+         "derived": {
+          "description": "axes cut from a quantity whose values are lists: [plot.derived.beam1] from = \"energies\", part = 0, tag = \"b1_{}\", label = \"E = {} GeV\"\n\n[plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<name> = <part>`. Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`",
           "type": "object"
          },
          "across": {

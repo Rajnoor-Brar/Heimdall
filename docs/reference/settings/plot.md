@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`title`](#title) · [`title_left`](#title_left) · [`title_right`](#title_right) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`title`](#title) · [`title_left`](#title_left) · [`title_right`](#title_right) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
 
 ## `backend`
 
@@ -209,6 +209,14 @@ The pages' cells, instead of the `plot_points` grid. An entry is a selector, a l
 | table | — | — |
 
 [plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`"#rrggbb"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone.
+
+## `derived`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+[plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<name> = <part>`. Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`
 
 ## `across`
 

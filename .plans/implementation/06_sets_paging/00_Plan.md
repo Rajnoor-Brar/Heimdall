@@ -1,6 +1,6 @@
 # Implementation round 06: derived axes, `where`, a list of `pages`; short figures inline
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: go on and keep going).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 06](../../design_plans/06_sets_paging/00_Plan.md), its [Functional](../../design_plans/06_sets_paging/Functional.md) (the forms a user writes, not restated here) and [Design](../../design_plans/06_sets_paging/Design.md). Where this file and a design file disagree, this file is the later decision.
 
@@ -87,8 +87,8 @@ Frontier: in order. Phase 4's 4.1 is independent and may run any time after 0.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | b22dd74 |
+| 1.1 | done | |
 | 1.2 | not started | |
 | 2.1 | not started | |
 | 3.1 | not started | |

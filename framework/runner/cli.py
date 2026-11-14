@@ -2435,7 +2435,10 @@ def style_sync(args) -> int:
             continue
         try:
             from dataclasses import replace as with_
-            plot.check_figures(with_(doc, plot=new_plot, stats=new_stats), configuration)
+            trial = with_(doc, plot=new_plot, stats=new_stats,              # its derived axes the config's, not the document's
+                          quantities={k: q for k, q in doc.quantities.items() if q.derived_from is None})
+            plotdoc.with_derived(trial, [])
+            plot.check_figures(trial, configuration)
         except HeimdallError as error:
             print(f"left    {rel}: the config's [plot] cannot draw its points: {error.message}")
             left += 1

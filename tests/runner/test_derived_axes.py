@@ -22,9 +22,10 @@ ENERGIES = tomllib.loads((REPO / "tests" / "fixtures" / "work" / "configs" / "De
 PDF = [{"tag": "MSTW08lo", "value": "LHAPDF6:MSTW2008lo68cl"}, {"tag": "NNPDF23lo", "value": "LHAPDF6:NNPDF23_lo_as_0130_qed"}]
 
 
-def a_document(derived: dict, *, energies: list | None = None, name: str = "derived", bare: bool = True) -> plotdoc.Path:
+def a_document(derived: dict, *, energies: list | None = None, name: str = "derived", bare: bool = True,
+               plot: dict | None = None, yodas: bool = False) -> plotdoc.Path:
     """results/Demo/<name>/01_one/plot.toml: energies × pdf, every member complete, and (`bare`) one member that never
-    names energies; its [plot] holds `derived`."""
+    names energies; its [plot] holds `derived` and `plot`; `yodas`: each member's YODA there (empty), so it is drawable."""
     rows = energies if energies is not None else ENERGIES
     members = {}
     for e, row in enumerate(rows):
@@ -38,10 +39,13 @@ def a_document(derived: dict, *, energies: list | None = None, name: str = "deri
                            "assignment": "Demo", "folder": f"Demo/{name}/01_one"},
                 "axes": {"vary": [["energies"], ["pdf"]], "plot_points": [], "combine": [], "fixed": {}},
                 "quantities": {"energies": {"points": rows}, "pdf": {"points": PDF}}, "members": members,
-                "plot": {"derived": derived}}
+                "plot": {"derived": derived, **(plot or {})}}
     where = results_root() / "Demo" / name / "01_one"
     shutil.rmtree(where.parent, ignore_errors=True)
     where.mkdir(parents=True)
+    for member in members.values() if yodas else ():
+        (where / member["yoda"]).parent.mkdir(parents=True, exist_ok=True)
+        (where / member["yoda"]).write_text("", encoding="utf-8")
     (where / plotdoc.FILE).write_text(plotdoc.dumps(document), encoding="utf-8")
     return where / plotdoc.FILE
 

@@ -30,6 +30,8 @@ Its values are the distinct parts of the source's values, in the order they firs
 
 **A list of `pages`**, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`: each filter makes its cells in turn, as a set of that filter alone would (`SetSpec.page_groups`); the set's cells are the union, in order, a cell never made twice. With `curves` left out, a cell's curves are its points, labelled by what varies among them (on `e18`, `beam_p`). `"none"` in the list is refused.
 
+**`heimdall plot … --plan`** names a set's derived axes and their sources once, on the set's line: `set by_beam ([plot]): 4 page cell(s), 8 curve(s), from [plot.derived] beam_e (energies, part 1) and beam_p (energies, part 0)`; its cells and their curves are listed as any cells.
+
 **Refused in `[ranking].by`** (the errand's, a set's own, `heimdall rank --by`): `<name> is a derived axis; marginals take quantities (<from>)` (`derived.refuse_in_by`). It is checked at plan time (`plot.validate`), where a drawing ranks a set (`statstable.ranking_of`) and where `heimdall rank` reads a table's settings (`rankcmd.settings_for`, with the Run's `[plot.derived]`).
 
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.

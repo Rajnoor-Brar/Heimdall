@@ -1842,8 +1842,13 @@ def plan_lines(errand, configuration, plans) -> list[str]:
             cells, notes = set_cells(errand, complete, spec, list(palette))
             roles = cells[0].roles if cells else {}
             look = ", ".join(f"{role} by {q}" for role, q in roles.items())
+            names = [*spec.held, *(spec.pages or {}), *(q for c in spec.curves for q in c), *(spec.reference or {})]
+            derived_ = [q for q in dict.fromkeys(names) if getattr(errand.quantities.get(q), "derived_from", None)]
+            made_from = " and ".join(f"{q} ({errand.quantities[q].derived_from}, part {settings['derived'][q].get('part', 0)})"
+                                     for q in derived_)
             lines.append(f"set {spec.name} ({at}): {len(cells)} page cell(s), {sum(len(c.members) for c in cells)} "
-                         f"curve(s){extra}" + (f"; {look}" if look else ""))
+                         f"curve(s){extra}" + (f", from [plot.derived] {made_from}" if made_from else "")
+                         + (f"; {look}" if look else ""))
             for c in cells:
                 labels = [_curve_label(errand, m, c.labelled)
                           + (f" (merges {', '.join(leaf.point.name for leaf in m.leaves)}; {m.entry.how})" if isinstance(m, Group) else "")

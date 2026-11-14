@@ -349,3 +349,21 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     assert [bool(p.changed) for p in again.every] == [False, True, False, False]
     assert again.every[1].changed.startswith("inputs changed since configuration: heimdall run ")
     assert again.configuration.serial == planned.configuration.serial
+
+
+def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
+    from runner import plot, plotdoc
+    from test_derived_axes import a_document
+    grid = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 18]},
+            {"tag": "5x275", "value": [275, 5]}, {"tag": "5x100", "value": [100, 5]}]
+    derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}", "label": "E_p = {}"},
+               "beam_e": {"from": "energies", "part": 1, "tag": "e{}", "label": "E_e = {}"}}
+    sets = {"by_beam": {"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}}
+    target = a_document(derived, energies=grid, bare=False, plot={"sets": sets}, yodas=True)
+    doc, configuration, members = plotdoc.load(target)
+    lines = plot.plan_lines(doc, configuration, members)
+    head = next((line for line in lines if line.startswith("set by_beam")), str(lines))     # all of them, when it is not
+    assert head.startswith("set by_beam ([plot]): 4 page cell(s), 8 curve(s), from [plot.derived] beam_e (energies, part 1) "
+                           "and beam_p (energies, part 0)")
+    assert "  by_beam/e18: 2 curve(s): E_p = 275; E_p = 100" in lines
+    assert "  by_beam/p100: 2 curve(s): E_e = 18; E_e = 5" in lines

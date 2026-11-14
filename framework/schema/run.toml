@@ -893,7 +893,8 @@ notes = """\
   curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), \
   `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's \
   name), `pages` (a filter whose quantities are the page axes: a cell per combination of \
-  their values among the set's points, `<set>/<cell>/<object>`), `curves` (a filter, or a list of them: \
+  their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, \
+  a cell made once), `curves` (a filter, or a list of them: \
   the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", \
   band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the \
   points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; \

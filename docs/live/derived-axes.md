@@ -28,6 +28,8 @@ Its values are the distinct parts of the source's values, in the order they firs
 
 **`where`**, a set's key: a filter, `where = { pdf = "X", generator = "py8" }`, that keeps the points it matches before `pages` and does nothing else: no page per value, nothing in a cell's name, and its quantities do not page by themselves (`SetSpec.held`). A set of `where` alone draws its points, its curves by what varies. A quantity in `where` and in `pages`, `curves` or `merge` is refused: "a quantity has one role in a set". A one-valued `pages` filter still names the cell; `where` is the form that does not.
 
+**A list of `pages`**, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`: each filter makes its cells in turn, as a set of that filter alone would (`SetSpec.page_groups`); the set's cells are the union, in order, a cell never made twice. With `curves` left out, a cell's curves are its points, labelled by what varies among them (on `e18`, `beam_p`). `"none"` in the list is refused.
+
 **Refused in `[ranking].by`** (the errand's, a set's own, `heimdall rank --by`): `<name> is a derived axis; marginals take quantities (<from>)` (`derived.refuse_in_by`). It is checked at plan time (`plot.validate`), where a drawing ranks a set (`statstable.ranking_of`) and where `heimdall rank` reads a table's settings (`rankcmd.settings_for`, with the Run's `[plot.derived]`).
 
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.

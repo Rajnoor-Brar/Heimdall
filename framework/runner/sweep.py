@@ -280,6 +280,7 @@ class SetSpec:
     keys: dict = field(default_factory=dict)    # the [plot] page keys it sets for its pages
     where: str = ""                             # where it is written, for its errors
     held: dict = field(default_factory=dict)    # its `where`, a filter: the points it keeps, neither paged nor named
+    page_groups: list = field(default_factory=list)  # `pages` as a list of filters: each makes its cells in turn
 
     @property
     def axes(self) -> bool:
@@ -325,7 +326,13 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             selectors = entry.get("points", [])
             if not isinstance(selectors, list):
                 raise HeimdallError("a set's points are a list of selectors", where=f"{at}.points")
-            spec.pages = _pages_shape(entry["pages"], f"{at}.pages") if "pages" in entry else None
+            if isinstance(entry.get("pages"), list) and entry["pages"]:   # a list of filters, each its cells in turn
+                spec.page_groups = [_pages_shape(g, f"{at}.pages[{i}]") for i, g in enumerate(entry["pages"], 1)]
+                if {} in spec.page_groups:
+                    raise HeimdallError("a list of pages is of filters: \"none\" is the set's pages alone", where=f"{at}.pages")
+                spec.pages = {q: what for g in spec.page_groups for q, what in g.items()}   # every page axis, for the checks
+            else:
+                spec.pages = _pages_shape(entry["pages"], f"{at}.pages") if "pages" in entry else None
             spec.held = _filter_shape(entry["where"], f"{at}.where") if "where" in entry else {}
             curves = entry.get("curves", [])
             curves = [curves] if isinstance(curves, dict) else curves
@@ -448,7 +455,7 @@ NO_PAGES = ("none", [], {})
 
 
 def _pages_shape(pages, where: str) -> dict:
-    """A set's pages as written: a filter, or NO_PAGES (as {})."""
+    """A set's pages as written: a filter, or NO_PAGES (as {}); a list of filters is set_entries'."""
     if any(pages == none and type(pages) is type(none) for none in NO_PAGES):
         return {}
     if not isinstance(pages, dict):
@@ -696,6 +703,14 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
     `look`'s colour axis takes `palette` by the value's place in the set (the same on every page), its line
     axis CURVE_LINES; with no look, two varying curve axes, one with at most 4 values: that one the line. A
     curves filter's styled value ({ tag, colour, line, width }) gives the curves it draws their look, over the set's."""
+    if len(spec.page_groups) > 1:                     # a list of pages: each filter's cells in turn, a cell made once
+        cells, notes = [], []
+        for group in spec.page_groups:
+            found, said = set_cells(errand, members, replace(spec, pages=group, page_groups=[]), palette,
+                                    values=values, looked=looked)
+            cells += [c for c in found if c.key not in {k.key for k in cells}]
+            notes += [n for n in said if n not in notes]
+        return cells, notes
     where = spec.where
     picked = list(members)
     if spec.selectors:
@@ -830,7 +845,8 @@ def check_set(errand, spec: SetSpec, points: list, combined=(), *, values=values
     for m in points:
         for q, i in values(m).items():
             present.setdefault(q, set()).add(i)
-    filters = [("where", spec.held), ("pages", spec.pages or {})] + [(f"curves[{k}]", c) for k, c in enumerate(spec.curves, 1)] + \
+    pages = [(f"pages[{k}]", g) for k, g in enumerate(spec.page_groups, 1)] or [("pages", spec.pages or {})]
+    filters = [("where", spec.held), *pages] + [(f"curves[{k}]", c) for k, c in enumerate(spec.curves, 1)] + \
         [("reference", spec.reference or {})]
     for at, flt in filters:
         for q, what in flt.items():

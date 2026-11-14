@@ -479,3 +479,18 @@ def test_a_quantity_in_where_and_in_pages_or_curves_is_refused_and_where_s_value
     spec = sweep.set_entries({"s": {"where": {"pdf": "CT18"}}}, "[plot.sets]")[0]
     with pytest.raises(HeimdallError, match="CT18"):
         sweep.check_set(doc, spec, members)
+
+
+GRID = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 18]},
+        {"tag": "5x275", "value": [275, 5]}, {"tag": "5x100", "value": [100, 5]}]
+
+
+def test_a_pages_list_makes_each_filters_cells_in_turn_labelled_by_what_varies():
+    cells, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}, energies=GRID)
+    assert list(cells) == ["e18", "e5", "p275", "p100"] and not said
+    assert cells["e18"] == (["18x275_MSTW08lo", "18x100_MSTW08lo"], ["beam_p"])      # curves left out: by what varies
+    assert cells["p100"] == (["18x100_MSTW08lo", "5x100_MSTW08lo"], ["beam_e"])
+    twice, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_e": "e5"}]}, energies=GRID)
+    assert list(twice) == ["e18", "e5"]                                              # a cell is made once
+    with pytest.raises(HeimdallError, match="a list of pages is of filters"):
+        sweep.set_entries({"s": {"pages": [{"beam_e": "all"}, "none"]}}, "[plot.sets]")

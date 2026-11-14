@@ -129,8 +129,8 @@ def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
 
 @pytest.mark.parametrize(("argv", "said"), [
     (["watch", "-i", "2"], "heimdall: [2] is paused: heimdall runs --resume 2"),
-    (["watch", "-i", "9"], "heimdall: no live job [9]: there are 4"),
-    (["watch", "--index", "0"], "heimdall: no live job [0]: there are 4"),
+    (["watch", "-i", "9"], "heimdall: no live run [9]: there are 4"),
+    (["watch", "--index", "0"], "heimdall: no live run [0]: there are 4"),
     (["watch", "-i", "1", "--pid", "7"], "heimdall: -i names the job itself"),
 ])
 def test_watch_i_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, said):
@@ -363,7 +363,7 @@ def test_stop_i_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkey
     assert cli.main(["stop", "-i", "2"]) == 2                      # [2] is the pause
     assert "[2] is paused: heimdall runs --resume 2" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "9"]) == 2
-    assert "no live job [9]" in capsys.readouterr().err
+    assert "no live run [9]" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "3", "--pid", "4"]) == 2
     assert "-i names the job itself" in capsys.readouterr().err
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}

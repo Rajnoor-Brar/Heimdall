@@ -1059,7 +1059,7 @@ def queue_run(args, errand, keys: list[str], nothing_runs: bool) -> int:
     if nothing_runs:
         raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --only plot run nothing",
                             hint="leave --queued-to out")
-    target, state, number = entry_of(args.queued_to)
+    target, state, number = run_ref(args.queued_to)
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: a run here is not queued to Slurm's jobs")
@@ -2196,9 +2196,60 @@ def live_at(index: int) -> tuple[runs.RunEntry, runs.RunState]:
     listed = house.live_entries(runs.entries(), house.live_runs())
     if not 1 <= index <= len(listed):
         there = "; ".join(house.live_line(n, e, s) for n, (e, s) in enumerate(listed, 1))
-        raise HeimdallError(f"no live job [{index}]: " + (f"there are {len(listed)}" if listed else "none is live"),
+        raise HeimdallError(f"no live run [{index}]: " + (f"there are {len(listed)}" if listed else "none is live"),
                             hint=f"the live ones: {there}" if listed else "heimdall runs --5 lists the latest, of any state")
     return listed[index - 1]
+
+
+#: The forms of a run's name, for a refusal of one that is none (doc:run-queue).
+RUN_FORMS = "a run is N, pid:N or id:<tail>"
+
+
+def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
+    """A run named by its form alone (doc:run-queue), never by its size or by what is live: digits are the live
+    [N] of `heimdall runs`; `pid:N` or `p:N` the live run of that worker; `id:<t>`, or text holding a letter or a
+    dash, the run whose id is <t> or ends in it. Anything else is refused with the forms. (entry, state, its live
+    number or None)."""
+    text = str(ref).strip()
+    if re.fullmatch(r"\d+", text):
+        try:
+            entry, state = live_at(int(text))
+        except HeimdallError as e:
+            tails = [x.id for x in runs.entries() if x.id.endswith(text)]
+            if len(tails) == 1:
+                e.hint = f"id:{text} is the run {tails[0]}"
+            elif tails:
+                e.hint = f"id:{text} matches {len(tails)} runs; name more of it"
+            raise
+        return entry, state, int(text)
+    pid = re.fullmatch(r"(?:pid|p):(\d+)", text)
+    if pid:
+        listed = house.live_entries(runs.entries(), house.live_runs())
+        found = [(n, e, s) for n, (e, s) in enumerate(listed, 1) if e.pid == int(pid[1])]
+        if not found:
+            raise HeimdallError(f"no live run of pid {pid[1]}",
+                                hint="heimdall runs lists the live ones, each with its pid")
+        number, entry, state = found[0]
+        if runs.paused(entry):
+            raise HeimdallError(f"[{number}] {entry.id} is paused: a paused run has no worker",
+                                hint=f"heimdall runs shows its [N]: {number}")
+        return entry, state, number
+    named = re.fullmatch(r"id:(.+)", text)
+    if not named and (":" in text or not re.search(r"[A-Za-z-]", text) or re.fullmatch(r"(?:pid|p)\d+", text)):
+        raise HeimdallError(f"'{text}' names no run: {RUN_FORMS}",
+                            hint="heimdall runs shows each live run's [N] and pid, and its id")
+    tail = named[1] if named else text
+    entries = runs.entries()
+    found = [e for e in entries if e.id == tail] or [e for e in entries if e.id.endswith(tail)]
+    if len(found) != 1:
+        raise HeimdallError(f"no run '{tail}'" if not found else f"{len(found)} runs match '{tail}': "
+                            + ", ".join(e.id for e in found[:5]),
+                            hint="name more of it" if found else "its id as heimdall runs --week shows it, or its live [N]")
+    entry = found[0]
+    live = house.live_runs()
+    by_pid = {hello.get("pid"): hello for _, hello in live}
+    numbers = {id(e): n for n, (e, _) in enumerate(house.live_entries(entries, live), 1)}
+    return entry, house._states([entry], by_pid)[0][1], numbers.get(id(entry))
 
 
 def running_at(index: int, verb: str) -> int:
@@ -2294,34 +2345,10 @@ def resume_run(index: int) -> int:
     return relaunch_entry(entry, index, True)
 
 
-def entry_of(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
-    """A run `heimdall runs` names: its live [N] (digits), or its id, whole or the tail of it (`…-e17e`) when one
-    entry has it. (entry, state, its live number or None)."""
-    text = str(ref).strip()
-    entries = runs.entries()
-    if text.isdigit():
-        try:
-            entry, state = live_at(int(text))
-            return entry, state, int(text)
-        except HeimdallError:                    # past the live list: the tail of an id may be digits (…-5322)
-            if not any(e.id.endswith(text) for e in entries):
-                raise
-    found = [e for e in entries if e.id == text] or [e for e in entries if text and e.id.endswith(text)] \
-        or [e for e in entries if text and text in e.id]
-    if len(found) != 1:
-        raise HeimdallError(f"no run '{text}'" if not found else f"{len(found)} runs match '{text}': "
-                            + ", ".join(e.id for e in found[:5]),
-                            hint="its id as heimdall runs --week shows it, or its live [N]")
-    by_pid = {hello.get("pid"): hello for _, hello in house.live_runs()}
-    entry = found[0]
-    numbers = {id(e): n for n, (e, _) in enumerate(house.live_entries(entries, house.live_runs()), 1)}
-    return entry, house._states([entry], by_pid)[0][1], numbers.get(id(entry))
-
-
 def again_run(ref: str | int) -> int:
     """`heimdall runs --again ID|N`: a failed, stopped or lost run's own command again (relaunch_entry); refused, with
     its state, for a run that goes or is paused (heimdall runs --resume), and a cluster submission's."""
-    entry, state, number = entry_of(ref)
+    entry, state, number = run_ref(ref)
     refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
     if entry.cluster:
@@ -2341,7 +2368,7 @@ def resume_queue(ref: str | int) -> int:
     queue's order: one that began from its record's snapshot (as --again does), one that never began from its own argv against
     today's `configs/`. Each is queued to the nearest earlier run that is live after this (a relaunched one, or an original
     still running, queued or held), or starts at once. Done, failed, stopped, paused and forgotten runs are left alone."""
-    entry, _, _ = entry_of(ref)
+    entry, _, _ = run_ref(ref)
     refuse_newer(entry)
     queue = entry.queue_id or entry.id
     members = runs.queue_of(runs.entries(), queue)
@@ -2409,7 +2436,7 @@ def read_key() -> str:
 def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_reader=None) -> int:
     """`heimdall runs -i N|ID`: the run's block; on a terminal (or with readers given) the keys that fit it, one read; the
     ones that change something ask for their word typed (`stop`, `resume`, `again`, `forget`) and anything else cancels."""
-    entry, state, number = entry_of(ref)
+    entry, state, number = run_ref(ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     color = house.wants_colour(sys.stdout, plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
@@ -2459,7 +2486,7 @@ def set_jobs(ref: str | int, count: int) -> int:
     pause, an ended run; the registry lists this user's runs alone, so another uid's is none) and a count below 1; a note when M of its costliest points want more cores than
     the machine has."""
     from .events import namespace
-    entry, state, number = entry_of(ref)
+    entry, state, number = run_ref(ref)
     refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
     if count < 1 or count > execute.Stopper.CEILING:
@@ -2492,7 +2519,7 @@ def set_jobs(ref: str | int, count: int) -> int:
 def forget_run(ref: str | int) -> int:
     """`heimdall runs --forget N|ID`: a paused job out of the live list; a queued or held one out of its queue, unrun
     (its waiting worker ends it: wait_turn), the run after it then waiting for the one before it."""
-    entry, state, number = entry_of(ref)
+    entry, state, number = run_ref(ref)
     refuse_newer(entry)
     index = number or entry.id
     if state.word in ("queued", "held"):
@@ -2512,7 +2539,7 @@ def forget_run(ref: str | int) -> int:
 def dispatch_run(ref: str | int) -> int:
     """`heimdall runs --dispatch ID|N`: a queued or held run started now (its waiting worker asked: wait_turn), heading
     a queue of its own with the runs after it."""
-    entry, state, number = entry_of(ref)
+    entry, state, number = run_ref(ref)
     refuse_newer(entry)
     shown = f"[{number}] {entry.id}" if number else entry.id
     if state.word not in ("queued", "held"):

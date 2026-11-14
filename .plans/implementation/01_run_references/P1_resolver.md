@@ -23,3 +23,4 @@ Verified when: [Functional §1](../../design_plans/01_run_references/Functional.
 - **Blocked by:** 1.1.
 
 ## Log
+- **1.1 done.** `cli.run_ref` replaces `entry_of` at every caller (`grep -rn entry_of framework tests` is empty). Digits are `live_at` alone, its refusal's hint naming `id:<digits>` by R9; `pid:`/`p:` reads the live list and refuses a pause (R11); `id:` or text with a letter or dash is an exact id, else a tail (no substring); `p12`, `pid12`, `pid:`, `p:`, `id:`, `""` and any other text with a colon get `a run is N, pid:N or id:<tail>`. `live_at`'s refusal now says `no live run [N]` (Functional §1), and `test_live.py`'s three lines that read it moved with it. New test `test_runs.py::test_a_run_is_named_by_its_form_alone`; on the old code it fails first with `AttributeError: module 'runner.cli' has no attribute 'run_ref'`. Check: `test_runs.py test_queue.py test_live.py`, 118 passed.

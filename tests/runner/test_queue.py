@@ -224,7 +224,7 @@ def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_w
     before, me = runs.new_id(), runs.new_id()
     runs.begin(before, {})
     runs.begin(me, {"queue": before, "queued_to": before, "queued": True})
-    entry_, state, number = cli.entry_of(me)
+    entry_, state, number = cli.run_ref(me)
     assert state.word == "queued" and cli.offered(entry_, state, number) == ["d", "s", "f", "q"]
     assert cli.act_on(me, {}, plain=True, key_reader=lambda: "d", line_reader=lambda prompt: "dispatch") == 0
     assert runs.queue_asked(me) == "dispatch"

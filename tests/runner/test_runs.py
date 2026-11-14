@@ -642,3 +642,47 @@ def test_a_lost_run_without_a_log_ends_at_its_entrys_last_write_never_now(tmp_pa
     assert "    11-09 08:00 · 1h 00m · lost ~09:00" in lines
     (runs.folder() / f"{run_id}.json").unlink()
     assert house.ended_at(lost, runs.RunState("lost")) == (day, True)        # nothing left of it: its start
+
+
+def test_a_run_is_named_by_its_form_alone(monkeypatch):
+    """Digits are the live [N], never an id's tail nor a guess from the size; `pid:`/`p:` a live worker; `id:` or text
+    with a letter or a dash an id, whole or its tail, never a substring; any other text is refused with the forms."""
+    now = time.time()
+    workers = [("h1", {"pid": 2 ** 22 + 11, "started": now + 5}), ("h2", {"pid": 2 ** 22 + 12, "started": now + 6})]
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: list(workers))
+    first = "20261114-093000-lab-5322"
+    runs.begin(first, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w", "started": now + 1})
+    paused = "20261114-093100-lab-e17e"
+    runs.begin(paused, {"config": "/w/configs/P/b.toml", "configurations": ["c"], "work": "/w", "started": now + 2,
+                        "pid": 2 ** 22 + 13})
+    runs.update(paused, finished=now + 3, state="paused", verdict="paused")
+    for twin in ("20261114-093200-lab-0e17", "20261114-093300-lab-1e17"):
+        runs.begin(twin, {"config": "/w/configs/P/c.toml", "work": "/w", "pid": 2 ** 22 + 14})
+        runs.update(twin, finished=now + 4, code=0, verdict="done")
+    listed = [e.id for e, _ in house.live_entries(runs.entries(), house.live_runs())]
+    assert len(listed) == 4 and listed[0] == first
+    for typed in ("1", " 1 ", "id:5322", "lab-5322", first, "id:" + first):
+        assert cli.run_ref(typed)[0].id == first, typed
+    assert cli.run_ref("2")[0].id == paused and cli.run_ref("2")[2] == 2
+    assert cli.run_ref("e17e")[0].id == paused and cli.run_ref("e17e")[2] == 2
+    entry, state, number = cli.run_ref(f"pid:{2 ** 22 + 12}")
+    assert entry.pid == 2 ** 22 + 12 and number == 4 and state.word == "running"
+    assert cli.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
+    with pytest.raises(cli.HeimdallError) as refused:
+        cli.run_ref("5322")                                     # past the live list: refused, the id hinted
+    assert refused.value.message.startswith("no live run [5322]") and refused.value.hint == f"id:5322 is the run {first}"
+    with pytest.raises(cli.HeimdallError) as refused:
+        cli.run_ref("1114")                                     # only a date holds it: no id ends in it
+    assert refused.value.message.startswith("no live run [1114]") and "id:" not in refused.value.hint
+    with pytest.raises(cli.HeimdallError, match="no run '0930'"):
+        cli.run_ref("id:0930")                                  # a substring, not a tail
+    with pytest.raises(cli.HeimdallError) as refused:
+        cli.run_ref("e17")                                      # two ids end in it: listed
+    assert "2 runs match 'e17'" in refused.value.message and refused.value.hint == "name more of it"
+    with pytest.raises(cli.HeimdallError, match="a paused run has no worker"):
+        cli.run_ref(f"pid:{2 ** 22 + 13}")
+    with pytest.raises(cli.HeimdallError, match="no live run of pid 7"):
+        cli.run_ref("pid:7")
+    for typed in ("p12", "pid12", "pid:", "p:", "id:", "", "pid:x1"):
+        with pytest.raises(cli.HeimdallError, match="a run is N, pid:N or id:<tail>"):
+            cli.run_ref(typed)

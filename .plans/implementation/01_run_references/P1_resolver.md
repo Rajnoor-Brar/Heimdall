@@ -1,0 +1,25 @@
+# Phase 1 · The resolver
+
+Verified when: [Functional §1](../../design_plans/01_run_references/Functional.md)'s table holds for every `runs` option and for `run --queued-to`, and no substring match is left.
+
+### Step 1.1 · `run_ref` replaces `entry_of` (S)
+- **Acceptance:**
+  - Every row of Functional §1's form table holds, by R2, R9, R10 and R11.
+  - With three live runs, `--again 5322` is refused, and the hint names `id:5322` when one id ends in `5322`. `--forget 1114`, which only a date contains, is refused.
+  - `entry_of` is gone. Its callers (`again_run`, `resume_queue`, `act_on`, `set_jobs`, `forget_run`, `dispatch_run`, `queue_run`; `grep -n entry_of framework/` is empty) call `run_ref`.
+- **Files:** `framework/runner/cli.py` (`entry_of` at `:2297`; callers at `:1062, 2324, 2344, 2412, 2462, 2495, 2515`); `tests/runner/test_queue.py` (`:227` moves to `run_ref`); new tests in `tests/runner/test_runs.py`.
+- **Test seam:** `cli.run_ref` with the registry under `forge/scratch/` (as `test_queue.py` sets it up) and `house.live_runs` monkeypatched to return real hello dicts. Cases: digits in range; digits past the list with one id ending in them (refused, hint `id:`); `1114` in a date only (refused); `pid:<live>`; `p:<live>`; `pid:` of a paused run (R11); `id:<tail>` with two matches (listed); `p12`, `pid12`, `pid:`, `id:`, `""` (the grammar).
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_runs.py tests/runner/test_queue.py`
+- **Blocked by:** 0.1.
+
+### Step 1.2 · Every `runs` option takes the forms (S)
+- **Acceptance:**
+  - `--resume` drops `type=int` (`cli.py:279`); `resume_run` takes a reference and refuses one that is not paused, as today.
+  - `--resume`, `--forget`, `--dispatch`, `--again`, `--resume-queue`, `-i` and `run --queued-to` each reach the same entry given `N`, `pid:<n>` and `id:<tail>`. Their `metavar` is `RUN` and their help says "a run: N, pid:N or id:<tail>".
+  - `docs/live/run-references.md` is written: **Now holds** the grammar; **No longer holds** "digits past the list may be an id's tail" and substring matching; **Decisions** R1, R2, R9.
+- **Files:** `framework/runner/cli.py` (parser `:72, :279-295`; `resume_run` `:2286`); `docs/live/run-references.md`; `tests/runner/test_runs.py`.
+- **Test seam:** one test parametrised over the seven options and the three forms, calling `cli.main([...])` with the action stubbed at its entry (the stub records the entry it got, and has the real signature).
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_runs.py tests/runner/test_docs.py`
+- **Blocked by:** 1.1.
+
+## Log

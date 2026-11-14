@@ -1,0 +1,29 @@
+# Phase 4 · Steps and their events
+
+Verified when: from recorded events, `LiveView` shows a stage as a section with a row a step, and `PlainView` a block a stage when it ends; Paint's pages are counted while a batch runs; the report counts figures and then its passes.
+
+### Step 4.1 · `Reporter`, the `step` event, the reducer (M)
+- **Acceptance:**
+  - R1–R4 and R8. Every `say` the plot stage is handed becomes a `Reporter`, whose `say` keeps today's lines: `plot.draw`, `plot.measure`, `_draw`, `_tables`, `_metric_figures`, the mpl loop, `statstable.write_set` (`grep -n "say(" framework/runner/plot.py framework/runner/statstable.py`).
+  - A first test shows that today's `State.apply` returns `[]` for an unknown `k`.
+  - Plain lines are byte for byte today's, but for the labels Functional §4 names (`plot (root): …`, `stats: …`).
+- **Files:** new `framework/runner/progress.py`; `framework/runner/plot.py`, `statstable.py`, `events.py` (docstring), `watch.py` (`State.apply` `:152`), `runner/__init__.py` (`RANKS`); `cli.py` where `draw_run` and `cmd_plot` build the reporter; `tests/runner/test_live.py`, `test_plot_logs.py`, `test_plot.py`, `test_imports.py`.
+- **Test seam:** a list of events fed to `State.apply`, then `LiveView._rows` and `PlainView` read; `plot.draw` with Paint stubbed (its real signature) for the plain lines.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_live.py tests/runner/test_plot_logs.py tests/runner/test_plot.py tests/runner/test_imports.py`
+- **Blocked by:** 0.1.
+
+### Step 4.2 · Paint read line by line (S)
+- **Acceptance:** R5–R7. `count` events arrive while a three-page batch runs (their times are before the process's end). Outcomes and failure logs are as today. A page that writes 1 MB to stderr does not block.
+- **Files:** `framework/runner/plot.py` (`_paint` `:1589-1625`); `src/Apps/Paint/` only by R7.
+- **Test seam:** a real Paint on three fixture pages, the events recorded with their times.
+- **Check:** alone: `taskset -c 0-5 nice -n 10 python -m pytest -q tests/integration/test_paint.py`
+- **Blocked by:** 4.1.
+
+### Step 4.3 · The report's and mpl's counts (S)
+- **Acceptance:** `report` counts figures as they are placed, then `pass 1 of 2`, `pass 2 of 2` around pdflatex, in the `reporting` stage; mpl counts its pages in `plot (mpl)`.
+- **Files:** `framework/runner/report.py` (`build` `:2419` and its pdflatex calls), `framework/runner/plot.py` (the mpl loop); `cli.report_after` (03a) hands the report its reporter.
+- **Test seam:** a real report from a drawing, its events recorded.
+- **Check:** alone: `taskset -c 0-5 nice -n 10 python -m pytest -q tests/integration/test_report_draw.py`
+- **Blocked by:** 4.1.
+
+## Log

@@ -1,0 +1,30 @@
+# Phase 2 · Skipping a set whose numbers' inputs have not changed
+
+Verified when: every row of [Functional P2](../../design_plans/04_stats_efficiency/Functional.md)'s table holds on a fixture Run drawn with Paint, and the round's suite matches its baseline.
+
+### Step 2.0 · Baseline (XS)
+- **Acceptance:** the fast suite's counts and any failing test, in this log.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner -m 'not slow'`
+- **Blocked by:** 1.4.
+
+### Step 2.1 · The stamp (S)
+- **Acceptance:** R1, R4. `statstable.stamp_of(pages, errand, set_) -> str` and `statstable.CODE_FILES`. After a drawing that measures, each set has `inputs.sha256`, written last (R2). Equal inputs give equal stamps; each input changed in turn (a page's `stats.json`, `[stats]`, `[ranking]`, the set's own ranking, the formats, a code file) changes it.
+- **Files:** `framework/runner/statstable.py`, `framework/runner/plot.py` (`_tables` `:1897`); `tests/runner/test_statstable.py`.
+- **Test seam:** `stamp_of` on real `stats.json` files written in scratch; `CODE` with `CODE_FILES` monkeypatched to scratch files for the code case.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_statstable.py -k stamp`
+- **Blocked by:** 2.0.
+
+### Step 2.2 · The skip, `--restat`, `--stats-only` (S)
+- **Acceptance:** R2, R3, R5, R6. On the fixture Run: a title-only change keeps `statistics.csv`, the sidecar, the bar graphs and the summary byte for byte and prints the line; a touched member YODA remeasures; `--restat` remeasures; `--stats-only` remeasures. The skip is per set.
+- **Files:** `framework/runner/plot.py` (`_tables`, `measure`, `_measure`), `framework/runner/cli.py` (`--restat`, `NOT_PREFERENCES`, `cmd_stats`'s `force=True`); `tests/integration/test_plot_stage.py`.
+- **Test seam:** real drawings with Paint: draw; change a title in the Run's `plot.toml`; draw; compare sha256; then each other row.
+- **Check:** alone: `taskset -c 0-5 nice -n 10 python -m pytest -q tests/integration/test_plot_stage.py -k unchanged`
+- **Blocked by:** 2.1.
+
+### Step 2.3 · The live doc, the full suite, the report (XS) ⏸
+- **Acceptance:** `docs/live/plot-command.md` gains the stamp's inputs, R2's line, R3, R5, with `heimdall docs` regenerating the reference for `--restat`; the fast suite, then the slow suite alone, against 2.0; Progress current; the report says what holds and that the fixes and the store wait for the developer's reading of `Profile.md`.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner -m 'not slow'`, then alone `taskset -c 0-5 nice -n 10 python -m pytest -q -m slow`
+- **Files:** `docs/live/plot-command.md`, `docs/reference/`.
+- **Blocked by:** 2.2.
+
+## Log

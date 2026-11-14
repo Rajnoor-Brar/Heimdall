@@ -1,0 +1,22 @@
+# Phase 1 · `[plot.derived]`
+
+Verified when: a plot document with `[plot.derived.beam1]` loads with a `beam1` quantity and each member's index into it; each refusal of R4 names its point and source; `[ranking].by = ["beam1"]` is refused.
+
+### Step 1.1 · The schema and the loader (S)
+- **Acceptance:**
+  - R1, R2, R4. On the fixture's `energies` (`[E_p, E_e]`): `part = 1` gives values in first-appearance order with their tags and labels; `part = 0` the other beam; a member without the source gets no index.
+  - Each refusal, including `{:02d}` on 27.5 and a non-list value, names the source and the value's tag.
+  - `--style-sync` carries `[plot.derived]` into the Run's plot document (a test); the identity golden test passes.
+  - `docs/live/derived-axes.md` begun.
+- **Files:** `framework/schema/run.toml`, `framework/runner/config.py` (`Quantity` `:67`), `framework/runner/plotdoc.py` (after `_quantity_of` `:286` and the run-level quantities `:883-902`), `docs/live/derived-axes.md`, `docs/reference/` (regenerated); `tests/runner/test_derived_axes.py` (new).
+- **Test seam:** `plotdoc.load` on a plot document written in the test's scratch from the fixture's quantities.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_derived_axes.py tests/runner/test_identity_golden.py tests/runner/test_docs.py`
+- **Blocked by:** 0.1.
+
+### Step 1.2 · Refused in `[ranking].by` (XS)
+- **Acceptance:** R5.
+- **Files:** `framework/stats/ranking.py` or `framework/runner/statstable.py` (R5 says how to choose); `tests/runner/test_ranking_settings.py`.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_ranking_settings.py -k derived`
+- **Blocked by:** 1.1.
+
+## Log

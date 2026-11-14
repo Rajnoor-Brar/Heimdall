@@ -1,0 +1,41 @@
+# Phase 5 · The stage, and `heimdall plot` as a job
+
+Verified when: `heimdall runs` shows a run's stage (`running`, `plotting`, `reporting`), `--state live` lists all three, `heimdall plot --detach` returns and `heimdall watch N` shows its blocks, and the round's suite matches the baseline.
+
+### Step 5.1 · What an older checkout makes of a plot job's entry (XS)
+- **Acceptance:** an entry with `kind = "plot"` and `stage = "plotting"`, read by the code at `e6c695a` (a `git worktree` under `forge/scratch/03b/old/`, its `runs.entries`, `house.runs_listing`, `runs.state_of`, `runs.again` called in a subprocess with `HEIMDALL_*` pointed at scratch): the listing does not crash; what it shows and what `--again` says are written in the log and the live doc's **No longer holds**. A crash is a finding for Implementation_Issues and blocks 5.4.
+- **Files:** a test in `tests/runner/test_runs.py` for this round's reader (the stage in `extra` is not lost on `as_dict`); `docs/live/plot-command.md`.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_runs.py -k plot`
+- **Blocked by:** 0.1.
+
+### Step 5.2 · `live`, stages and the status line (S) ⏸
+- **Acceptance:**
+  - R9–R13. Every comparison with the state `"running"` (16 lines, Found while planning) reads `"live"`, but `house.py:1085, 1095`. `draw_run` sets the stage (R10) on the run's entry.
+  - `--state running`, `plotting`, `reporting` and `live` list as Functional §6; completion offers the stages, then the states, and `--state ru` still completes to `running` (`tests/runner/test_complete.py:185`).
+  - An entry with no `stage` reads `running`; a live socket with no entry, `running (unrecorded)`.
+  - `docs/reference/commands.md` regenerated. Tests that assert the old word change in this step, each named in the log.
+- **Files:** `framework/runner/runs.py`, `house.py`, `cli.py`, `complete.py`; `docs/reference/`; `docs/live/plot-command.md`; `tests/runner/test_runs.py`, `test_house.py`, `test_complete.py`, `test_live.py`, and any test the grep finds.
+- **Test seam:** `house.runs_listing` and `house.check_states` on real `RunEntry` values in a scratch registry.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner -m 'not slow'`
+- **Blocked by:** 5.1.
+- **⏸ Milestone:** after its commit, the round's report so far (what holds, the suite's counts), then 5.3.
+
+### Step 5.3 · "The current list"; finished plot jobs out of history (S)
+- **Acceptance:** R14; `grep -rn 'live list\|live job\|live ones' framework/runner/ docs/reference/` is empty; `heimdall runs --5` leaves out a finished plot job and `--5 --plots` shows it; a live plot job is in the current list.
+- **Files:** `cli.py` (`--plots` on `runs`), `house.py` (`runs_listing` `:639`); the tests that assert the strings; `docs/reference/` regenerated.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_live.py tests/runner/test_runs.py tests/runner/test_house.py tests/runner/test_docs.py`
+- **Blocked by:** 5.2.
+
+### Step 5.4 · `heimdall plot` as a worker and a client (M)
+- **Acceptance:** R15–R19. `plot --detach` returns once its entry has begun; `runs` lists it `plotting`; `watch N` shows its blocks; it ends `done` or `failed`; `p` and `--resume` are refused; `--again N` draws it again (`runs.again` takes a `plot` argv); a stop names the half-drawn sets; a config error is refused before any worker starts.
+- **Files:** `cli.py` (`cmd_plot`, the plot parser's `--worker`, the client path shared with `cmd_run`), `runs.py` (`again`); `docs/live/plot-command.md`.
+- **Test seam:** `tests/integration/test_detached_runs.py`, a real worker drawing a fixture Run. Say in the log what it fakes, if anything.
+- **Check:** alone: `taskset -c 0-5 nice -n 10 python -m pytest -q tests/integration/test_detached_runs.py -k plot`
+- **Blocked by:** 4.1, 5.2, round 12's `configure` (its step Q2).
+
+### Step 5.5 · The full suite and the round's report (XS)
+- **Acceptance:** fast suite, then the slow suite alone, with no other run live (I-129), against 0.1; Progress current; items marked; report.
+- **Check:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner -m 'not slow'`, then alone `taskset -c 0-5 nice -n 10 python -m pytest -q -m slow`
+- **Blocked by:** 4.2, 4.3, 5.3, 5.4.
+
+## Log

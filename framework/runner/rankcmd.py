@@ -149,7 +149,11 @@ def report_of(table: Table, flags: dict | None = None) -> dict:
     if values:
         out["marginals"] = [{"quantity": m.quantity, "headline": m.headline, "strata": list(m.strata), "confounded": m.confounded,
                              "values": [dataclasses.asdict(r) for r in m.rows],
-                             "made_by": method.made_by("marginal", quantity=m.quantity)} for m in result.marginals]
+                             "made_by": method.made_by("marginal", quantity=m.quantity),
+                             "key_metrics": {value: {n: v if math.isfinite(v) else None for n, v in cells.items()}
+                                             for value, cells in ranking.key_metrics(result, values, m, list(st.metrics)).items()},
+                             "key_metrics_made_by": method.made_by("key_metrics", list(st.metrics), m.quantity)}
+                            for m in result.marginals]
         if result.baseline is not None:
             b = result.baseline
             out["baseline"] = {"filter": b.filter, "unmatched": [{"cell": c, "point": p, "why": w} for c, p, w in b.unmatched],
@@ -239,6 +243,13 @@ def lines_of(report: dict) -> list[str]:
                 *_grid([m["quantity"], f"× vs strata {down}", "± SE", f"vs best {down}", f"level {down}", "n", "trimmed", "vetoed",
                         "unmatched"], rows)]
         out += ([f"  confounded: {m['confounded']}"] if m["confounded"] else []) + _made(m["made_by"]) + [""]
+        if report.get("detail") and m.get("key_metrics"):
+            names = [n for n in report["metrics"] if n in metrics.REGISTRY]
+            rows = [[value, *(_num(cells.get(n) if cells.get(n) is not None else math.nan) for n in names)]
+                    for value, cells in m["key_metrics"].items()]
+            out += [f"Key metrics by {m['quantity']}:",
+                    *_grid([m["quantity"], *(f"{n} {metrics.glyph(metrics.REGISTRY[n], ascii)}" for n in names)], rows)]
+            out += _made(m["key_metrics_made_by"]) + [""]
     if "baseline" in report:
         b = report["baseline"]
         given = ", ".join(f"{k} = {v}" for k, v in b["filter"].items())

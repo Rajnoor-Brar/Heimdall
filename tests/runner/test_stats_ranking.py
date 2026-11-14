@@ -87,11 +87,12 @@ def test_a_metric_weight_counts_within_its_category():
     assert p.categories["accuracy"] == pytest.approx(math.sqrt(0.75)) and p.categories["trend"] == 0.0
 
 
-def test_a_points_values_are_the_median_over_its_pages_of_each_default_and_shown_metric():
+def test_a_points_values_are_the_median_over_its_pages_of_each_scored_default_and_shown_metric():
     rows = [row("a", page=f"p{i}", chi2_sigma=v, n_eff=e) for i, (v, e) in enumerate([(1.0, 500.0), (3.0, NAN), (8.0, 900.0)])]
     (p,) = ranking.rank(rows, ranking.settings_of(CHI2)).points
     assert p.values["chi2_sigma"] == 3.0 and p.values["n_eff"] == pytest.approx(700.0)      # NaN skipped
-    assert set(p.values) == {n for n, m in metrics.REGISTRY.items() if m.default or m.shown} and math.isnan(p.values["poisson_dev"])
+    told = {n for n, m in metrics.REGISTRY.items() if m.default or m.shown}
+    assert set(p.values) == told | set(CHI2["metrics"]) and math.isnan(p.values["poisson_dev"])   # the scored ones too
 
 
 def test_adding_a_curve_leaves_the_others_threshold_scores_unchanged():

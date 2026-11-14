@@ -572,7 +572,8 @@ def test_marginals_and_a_baseline_are_sections_when_the_points_axes_are_known():
     st = ranking.settings_of({"baseline": {"shower": "on"}})
     document = summary(rows, "", st, axes)
     keys = shown_keys(document)
-    assert keys["marginals"] == ["marginal-headlines", "marginal-pdf", "marginal-lepton", "marginal-shower"]
+    assert keys["marginals"] == ["marginal-headlines", "marginal-pdf", "key-metrics-pdf", "marginal-lepton",
+                                  "key-metrics-lepton", "marginal-shower", "key-metrics-shower"]
     assert keys["baseline"] == ["baseline"]
     assert list(keys)[:2] == ["leaderboard", "marginals"] and list(keys)[-1] == "baseline"
     pdf = item_of(document, "marginal-pdf")
@@ -593,7 +594,7 @@ def test_a_confounded_marginal_says_so_and_an_unmatched_point_is_listed():
     rows = [r for r in rows if r["point"] != "NNPDF23lo_lpdfon_on"]
     st = ranking.settings_of({"by": ["shower"], "baseline": {"shower": "on"}})
     document = summary(rows, "", st, axes)
-    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower"]
+    assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower"]
     shower = item_of(document, "marginal-shower")
     unmatched = {r.label: r.cells[shower.headers.index("unmatched")].text for r in shower.rows}
     assert unmatched == {"on": "0", "off": "1"}                                   # NNPDF23lo_lpdfon holds its "off" point alone
@@ -735,3 +736,27 @@ def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_man
     assert len([r for r in printed.rows if not r.band]) == 25 and more in printed.rows
     text, _ = page_of(document)
     assert "51 more points" not in text                                          # the web page holds them all
+
+
+def test_under_each_marginal_its_key_metrics_the_median_of_each_points_median_over_its_pages():
+    """Three points over two pages, two values of `pdf`: a cell is the median over the value's points of each point's own
+    median over its pages, worked here by hand; shaded by cost; its "Made by" the record's sentence."""
+    given = {("a1", 1): 0.1, ("a1", 2): 0.3, ("a2", 1): 0.5, ("a2", 2): 0.9, ("b1", 1): 2.0, ("b1", 2): 4.0}
+    rows = []
+    for (point, page), tilt in given.items():
+        rows.append({"page": f"c/d0{page}", "cell": "c", "object": f"/A/d0{page}-x01-y01", "curve": point, "point": point,
+                     "reference": "data", "is_reference": False, "bins": 10, "tilt": tilt, "log_yield_ratio": 1.0 + tilt})
+    values = {"a1": {"pdf": "a", "gen": "x"}, "a2": {"pdf": "a", "gen": "y"}, "b1": {"pdf": "b", "gen": "x"}}
+    document = summary(rows, "", ranking.settings_of({"metrics": ["tilt", "log_yield_ratio"]}), values)
+    table = item_of(document, "key-metrics-pdf")
+    assert table.headers == item_of(document, "metric-values").headers == ["log_yield_ratio ↓0", "tilt ↓0"]   # its columns
+    cells = {r.label: [c.text for c in r.cells] for r in table.rows}
+    # a1: median(0.1, 0.3) = 0.2; a2: median(0.5, 0.9) = 0.7; value a: median(0.2, 0.7) = 0.45; b: median(2, 4) = 3
+    assert cells["a"][1] == bars._shown(0.45) and cells["b"][1] == bars._shown(3.0)
+    assert cells["a"][0] == bars._shown(1.45) and cells["b"][0] == bars._shown(4.0)
+    fills = {r.label: r.cells[1].fill for r in table.rows}
+    assert fills["a"] != fills["b"]                                            # shaded by cost
+    said = made_by(document, "key-metrics-pdf")
+    assert "the median over this value's points of each point's median over its pages; a plain level" in said
+    assert "tilt: Lower the Better · floor 0" in said and "strata of" not in said
+    assert "key metrics" not in made_by(document, "marginal-pdf")

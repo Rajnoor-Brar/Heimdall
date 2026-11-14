@@ -733,7 +733,24 @@ def _times(x) -> str:
     return f"×{math.exp(x):.2f}" if _finite(x) else "–"
 
 
-def _marginals(rows: list[dict], st, notes: dict, ranked) -> list:
+def _key_metrics(marginal, names: list[str], st, ranked) -> list:
+    """The key metrics under a marginal: a row a value, a column a metric of the leaderboard's "Metric values", each cell
+    the median over the value's points of their medians over their pages (ranking.key_metrics), shaded by cost as there."""
+    found = S.key_metrics(ranked, ranked.values, marginal, names)
+    scales = {n: _fraction(n, st, "cost", [v for cells in found.values() if _finite(v := cells[n])]) for n in names}
+
+    def cell(n, v):
+        if not _finite(v):
+            return ("–", SURFACE, MUTED)
+        f = scales[n](v)
+        return (_shown(v), _shade(f), "white" if f > 0.55 else INK)
+    table = _table(f"key-metrics-{marginal.quantity}", f"Key metrics by {marginal.quantity}\n{SHADING['cost']}", list(found),
+                   [f"{n} {_glyph(n)}" for n in names], [[cell(n, cells[n]) for n in names] for cells in found.values()],
+                   ("legend",))
+    return _made(table, ranked.method.made_by("key_metrics", names, marginal.quantity))
+
+
+def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ()) -> list:
     """The marginals section: a headline a quantity above the tables, then for each quantity (`[ranking].by`, else every varied
     one) a row a value, ordered by the matched effect: e^E against its strata with its SE, against the best, the level e^M, the
     strata matched, those trimmed, the slice's vetoed points and its unmatched strata; ≈ best shaded with the best."""
@@ -758,6 +775,8 @@ def _marginals(rows: list[dict], st, notes: dict, ranked) -> list:
                        [r.value for r in marginal.rows], MARGINAL_HEADERS, styled,
                        ("legend",) + ((f"confounded-{marginal.quantity}",) if marginal.confounded else ()))
         items += _made(table, ranked.method.made_by("marginal", quantity=marginal.quantity))
+        if names:
+            items += _key_metrics(marginal, list(names), st, ranked)
     return [paper.Section("marginals", "Marginals", items)]
 
 
@@ -874,7 +893,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
         board = _leaderboard(rows, names, st, notes, ranked)
         if board:
             sections.append(paper.Section("leaderboard", "Leaderboard", board))
-        sections += _marginals(rows, st, notes, ranked)
+        sections += _marginals(rows, st, notes, ranked, names)
         sections += _category_sections(rows, names, st, notes, ranked, set(detail))
         others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
         sections += [d for k in others if any(_number(r.get(k)) is not None for r in _rows_of(rows))

@@ -285,3 +285,19 @@ def test_the_parser_takes_the_flags_that_reach_the_engine():
     assert rankcmd.flags_of(got) == {"trim": 0.1, "head_to_head": "all", "detail": True}
     assert p.parse_args(["plot", "A/E/R", "--stats-only", "--head-to-head", "em/d01"]).head_to_head == "em/d01"
     assert p.parse_args(["report", "A/E/R", "--head-to-head", "all"]).head_to_head == "all"
+
+
+def test_key_metrics_under_each_marginal_in_json_and_with_detail(results, capsys):
+    """Each marginal's key metrics: a value's median over its points of each point's median (here one page each, so the
+    point's χ²/ndf), as JSON and, with --detail, as a table with its "Made by"."""
+    make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
+    assert rankcmd.run(args("A/E/R1", json=True)) == 0
+    data = json.loads(capsys.readouterr().out)["tables"][0]
+    gen = next(m for m in data["marginals"] if m["quantity"] == "generator")
+    assert gen["key_metrics"] == {"py8": {"chi2_ndf": 1.5}, "hw7": {"chi2_ndf": 4.5}}      # median(1, 2), median(4, 5)
+    assert any("a plain level, not matched against peers" in line for line in gen["key_metrics_made_by"])
+    assert rankcmd.run(args("A/E/R1", detail=True)) == 0
+    out = capsys.readouterr().out
+    block = out.split("Key metrics by generator:\n", 1)[1].split("\n\n", 1)[0].splitlines()
+    assert block[0].split() == ["generator", "chi2_ndf", "↓0"] and block[2].split() == ["py8", "1.5"]
+    assert rankcmd.run(args("A/E/R1")) == 0 and "Key metrics" not in capsys.readouterr().out    # --detail's alone

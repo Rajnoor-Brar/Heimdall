@@ -426,7 +426,8 @@ class Method:
     def made_by(self, kind: str, metrics=(), quantity: str = "") -> list[str]:
         """The sentences under a table, the choices that shaped its numbers, by its kind: "leaderboard"; "values" (the metric
         values of `metrics`); "category" (a category's ranking, its `metrics`); "detail" (a metric's own tables); "marginal"
-        (`quantity`'s); "baseline"; "head_to_head"; "key" (the reading key: the cost, the gates, the order)."""
+        (`quantity`'s); "key_metrics" (the key metrics under `quantity`'s marginal, its `metrics`); "baseline";
+        "head_to_head"; "key" (the reading key: the cost, the gates, the order)."""
         def of_metrics(c):
             return c.name == "values shown" or any(c.name == n or c.name.endswith(f" of {n}") for n in metrics)
 
@@ -439,7 +440,9 @@ class Method:
                  "values": [("metrics", of_metrics)],
                  "category": [("metrics", of_metrics), ("category",), ("pages",)],
                  "detail": [("metrics", of_metrics), ("pages", over_pages), ("optin", lambda c: c.name == "detail")],
-                 "marginal": [("marginals", lambda c: not c.name.startswith("strata of ") or c.name == f"strata of {quantity}")],
+                 "marginal": [("marginals", lambda c: c.name != "key metrics"
+                               and (not c.name.startswith("strata of ") or c.name == f"strata of {quantity}"))],
+                 "key_metrics": [("metrics", of_metrics), ("marginals", lambda c: c.name == "key metrics")],
                  "baseline": [("optin", lambda c: c.name == "baseline"), ("pages", over_pages)],
                  "head_to_head": [("optin", lambda c: c.name == "head_to_head")],
                  "key": [("cost",), ("gates", not_vetoed), ("order",)]}[kind]
@@ -490,7 +493,8 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
     for (cell, point), group in groups.items():
         good = [o for o in group if not math.isnan(o.loss)]
         ps = PointLoss(cell=cell, point=point, n_pages=len(good), pages={o.page: o.loss for o in good},
-                       values={name: _median([o.row.get(name, math.nan) for o in group]) for name in TOLD})
+                       values={name: _median([o.row.get(name, math.nan) for o in group])
+                               for name in dict.fromkeys((*TOLD, *st.metrics))})
         if good:
             weights = [o.weight for o in good]
             ps.loss = _weighted(st.over_pages, [o.loss for o in good], weights)
@@ -572,7 +576,7 @@ def _stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
         stage.append(Choice(f"weight of {name}", result.weights.get(name, weight), st.source("metrics") if st.weights_by == "equal"
                             else st.source("weights_by"), "" if st.weights_by == "equal" else f"given {weight:g}, times CRITIC's"))
     stage.append(Choice("values shown", "median over a point's pages", "default",
-                        "each default and shown metric's value beside the loss: it explains the loss and is not in it"))
+                        "each scored, default and shown metric's value beside the loss: it explains the loss and is not in it"))
     gates = set(st.gate_ids())
     for name in sorted(columns - set(st.metrics) - gates, key=list(metrics.REGISTRY).index):
         stage.append(Choice(name, "computed, not scored", "registry", _why_not(name)))
@@ -949,6 +953,19 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
     return out, _marginals_stage(settings, out, floored)
 
 
+def key_metrics(result: "Ranking", values: dict, marginal: "Marginal", names) -> dict[str, dict[str, float]]:
+    """The key metrics under a marginal: for each of its values (in its order), each metric of `names` as the median over the
+    value's points of each point's median over its pages (`Point.values`); NaN when none of them has a number."""
+    out = {}
+    for row in marginal.rows:
+        mine = [p for p in result.points if str(values.get(p.point, {}).get(marginal.quantity)) == row.value]
+        out[row.value] = {}
+        for name in names:
+            found = [v for p in mine if (v := p.values.get(name, math.nan)) == v]
+            out[row.value][name] = float(np.median(found)) if found else math.nan
+    return out
+
+
 def _headline(quantity: str, rows: list, key: str) -> str:
     """A quantity's headline: the best value, its ratio to the next, the strata it holds, and those indistinguishable from it."""
     ranked = [r for r in rows if getattr(r, key) == getattr(r, key)]
@@ -979,7 +996,10 @@ def _marginals_stage(settings: Settings, found: list, floored: dict | None = Non
              Choice("against the best", "paired", "default",
                     "each value against the best over the strata both hold, its differences trimmed; ≈ best within 2 SE; "
                     "one test a value, not corrected for multiplicity"),
-             Choice("vetoed", "out", "default", "a vetoed point is in no slice and no stratum's mean; each row counts its own")]
+             Choice("vetoed", "out", "default", "a vetoed point is in no slice and no stratum's mean; each row counts its own"),
+             Choice("key metrics", "median of medians", "default",
+                    "the median over this value's points of each point's median over its pages; a plain level, not matched "
+                    "against peers as the marginal above is")]
     for m in found:
         stage.append(Choice(f"strata of {m.quantity}", list(m.strata) or ["none"], "table",
                             "; ".join(f"{r.value}: n {r.n}, g {r.g}, vetoed {r.vetoed}, unmatched {r.unmatched}"

@@ -171,6 +171,14 @@ def test_stats_only_will_not_mix_with_plan_or_style_sync():
         cli.cmd_plot(got)
 
 
+def test_restat_is_a_plot_mode_and_will_not_mix_with_no_stats():
+    got = cli.parser().parse_args(["plot", "A/E/R1", "--restat"])
+    assert got.restat is True and cli.parser().parse_args(["plot", "A/E/R1"]).restat is False
+    assert cli.NOT_PREFERENCES["restat"][0].startswith("a mode")
+    with pytest.raises(HeimdallError, match="--no-stats and --restat ask for opposite things"):
+        cli.cmd_plot(cli.parser().parse_args(["plot", "A/E/R1", "--restat", "--no-stats"]))
+
+
 def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(results, capsys):
     names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", "peak_bin_ratio", "yield_sign"]
     rows = [reference(), row("blown", 1.0, peak_bin_ratio=10.7, yield_sign=0.0), row("fine", 3.0, peak_bin_ratio=0.1, yield_sign=0.0)]

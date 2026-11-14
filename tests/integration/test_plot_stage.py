@@ -773,6 +773,49 @@ def test_plot_stats_only_measures_a_runs_document(stage, capsys):
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
 
 
+def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_measure_it(stage, capsys):
+    """A drawing again after a title alone changed: Paint's numbers are the same, so the set's statistics/ is kept
+    byte for byte, and one line says since when; a member's YODA changed measures it again, and so do --restat and
+    --stats-only, whatever its stamp says."""
+    import argparse
+    import hashlib
+    from runner import cli, plotdoc
+    errand, configuration, plans = stage
+    assert cli.draw_run(errand, configuration, plans, lambda line: None) == 0
+    numbers, target = plans[0].folders.statistics, plans[0].folders.results / "plot.toml"
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+
+    def heimdall_plot(**flags) -> str:
+        capsys.readouterr()
+        given = {"stats_only": False, "no_stats": False, "restat": False, **flags}
+        args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
+                                  draw_sets=None, **given)
+        assert cli.cmd_plot(args) == 0
+        return capsys.readouterr().out
+
+    before = sums()
+    assert {"totality/statistics.csv", f"totality/{statstable.STAMP}", "totality/summary.html"} <= set(before)
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "title": "a title alone"}, {})
+    out = heimdall_plot()
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / statstable.STAMP).stat().st_mtime))
+    assert f"stats: totality: unchanged since {when}: kept" in out and "stats: statistics of" not in out
+    assert sums() == before                                                   # kept byte for byte
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert page["page"]["title"] == "a title alone"                            # the pages drawn as asked
+    for forced in ({"restat": True}, {"stats_only": True}):
+        out = heimdall_plot(**forced)
+        assert "stats: statistics of" in out and "unchanged since" not in out, forced
+    other = "mini_27x920_ep_NNLO.yoda" if "MSTW" in plans[0].point.name else "mini_27x920_ep_MSTW.yoda"
+    shutil.copy(LEGACY / other, plot.yoda_of(plans[0]))                      # a member's numbers changed
+    stamp = (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8")
+    out = heimdall_plot()
+    assert "stats: statistics of" in out and "unchanged since" not in out
+    assert (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8") != stamp
+
+
 def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
     """`heimdall plot RUN --no-stats` after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend_metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""

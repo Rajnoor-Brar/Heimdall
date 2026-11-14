@@ -137,6 +137,8 @@ def parser() -> argparse.ArgumentParser:
                            "no page drawn (--sets: these sets only; target also <A>/<E>, each of its Runs)")
     draw.add_argument("--no-stats", action="store_true", dest="no_stats",
                       help="draw every page and measure nothing: statistics/ is left as it is, and one line says how old it is")
+    draw.add_argument("--restat", action="store_true", dest="restat",
+                      help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     draw.add_argument("--keep", action="append", default=[], metavar="WHAT",
@@ -717,20 +719,21 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
 
 
 def draw_document(doc, target: Path, configuration, members: list, say, *, draw: bool = True, stats=True,
-                  narrowed: str | None = None) -> int:
+                  narrowed: str | None = None, force: bool = False) -> int:
     """One plot document drawn, under its lock (`drawing`): its pages and statistics, a `plotting` stage, then its
     report (`[plot] make_report`), a `reporting` stage; with `draw` false its statistics alone (`stats`: true or the
-    sets measured). The pages that failed, and the report's 1 when it failed."""
+    sets measured); `force`: every set measured, unchanged or not (--restat, --stats-only). The pages that failed, and
+    the report's 1 when it failed."""
     say = progress.of(say)
     say.of = say.of or shown_target(target)
     failed, reporting = 0, say.stage_of("reporting")
     try:
         with drawing(target):
             if not draw:
-                failed = plot.measure(doc, configuration, members, say,
-                                      picked=stats if isinstance(stats, list) else None) if stats else 0
+                failed = plot.measure(doc, configuration, members, say, picked=stats if isinstance(stats, list) else None,
+                                      force=force) if stats else 0
                 return failed
-            failed = plot.draw(doc, configuration, members, say, stats=stats)
+            failed = plot.draw(doc, configuration, members, say, stats=stats, force=force)
             say.close("FAILED" if failed else "ok")              # the plotting section, a block, before the report's
             made = report_after(doc, target, reporting, narrowed=narrowed, failed=failed)
             reporting.close("FAILED" if made else "ok")
@@ -2186,6 +2189,8 @@ def cmd_plot(args) -> int:
     args.points = None
     if getattr(args, "no_stats", False) and getattr(args, "stats_only", False):
         raise HeimdallError("--no-stats and --stats-only ask for opposite things", hint="leave one out")
+    if getattr(args, "no_stats", False) and getattr(args, "restat", False):
+        raise HeimdallError("--no-stats and --restat ask for opposite things", hint="leave one out")
     if getattr(args, "stats_only", False):
         if getattr(args, "style_sync", None) or getattr(args, "plan", False):
             raise HeimdallError("--stats-only measures; --plan and --style-sync draw nothing and measure nothing",
@@ -2375,7 +2380,8 @@ def plot_here(args, say, voice) -> int:
             continue
         plot.check_texts(doc, members)
         failed = draw_document(doc, target, configuration, members, voice(target),
-                               stats=not getattr(args, "no_stats", False), narrowed=narrowed_by(args)) or failed
+                               stats=not getattr(args, "no_stats", False), narrowed=narrowed_by(args),
+                               force=getattr(args, "restat", False)) or failed
         if getattr(args, "no_stats", False):
             stats_age(target.parent, say)
     return 1 if failed else 0
@@ -2445,7 +2451,8 @@ def style_sync(args) -> int:
         doc, configuration, members = plotdoc.load(target)
         if doc.plot:
             with drawing(target):
-                bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False))
+                bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False),
+                                force=getattr(args, "restat", False))
                 failed = report_after(doc, target, print, narrowed=None, failed=bad) or bad or failed
             if getattr(args, "no_stats", False):
                 stats_age(target.parent, print)
@@ -2469,7 +2476,8 @@ def cmd_stats(args, say=print, voice=None) -> int:
             continue
         plot.validate(doc)
         plot.check_figures(plot.measured(doc, picked), configuration)
-        failed += draw_document(doc, target, configuration, members, voice(target), draw=False, stats=picked or True)
+        failed += draw_document(doc, target, configuration, members, voice(target), draw=False, stats=picked or True,
+                                force=True)
     return 1 if failed else 0
 
 
@@ -3829,7 +3837,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", 
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
-                     "no_wait", "stats_only"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "stats_only", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "pid", "file", "plot_file", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),

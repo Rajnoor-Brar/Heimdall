@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -1695,22 +1696,23 @@ def for_backend(page: Page, name: str) -> Page:
     return replace(page, output=page.root / name / page.rel) if page.root else page
 
 
-def draw(errand, configuration, plans, say, others=None, stats=True) -> int:
+def draw(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages. Returns the
     number of pages that failed, summed over the backends. Then each compare figure that names this
     configuration (V83), once all of its configurations have complete points: `others(key)` gives
     another configuration's plans. A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
-    `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line."""
+    `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line. `force`: every set
+    measured, its stamp or not (--restat; _tables)."""
     say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
-        return _draw_stage(errand, configuration, plans, say, others, stats)
+        return _draw_stage(errand, configuration, plans, say, others, stats, force)
     finally:
         _LOGS.reset(token)
 
 
-def _draw_stage(errand, configuration, plans, say, others=None, stats=True) -> int:
+def _draw_stage(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
     if not errand.plot:
         return 0
     paint = apps_dir() / "Paint.exe"
@@ -1726,9 +1728,10 @@ def _draw_stage(errand, configuration, plans, say, others=None, stats=True) -> i
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
     separate = bool(getattr(errand, "stats", None)) or isinstance(stats, list)   # V168: [stats], or sets picked: a pass of its own
-    failed = _draw(errand, paint, todo, f"{errand.name} · {configuration.label}", say, table=bool(stats) and not separate) if todo else 0
+    failed = _draw(errand, paint, todo, f"{errand.name} · {configuration.label}", say, table=bool(stats) and not separate,
+                   force=force) if todo else 0
     if todo and stats and separate:
-        failed += measure(errand, configuration, plans, say, picked=stats if isinstance(stats, list) else None)
+        failed += measure(errand, configuration, plans, say, picked=stats if isinstance(stats, list) else None, force=force)
     elif todo and stats:                                # V160: from what was drawn
         failed += _metric_figures(errand, configuration, todo, plans, paint, say)
     elif todo and (kept := [f.name for f in figures(errand) if f.kind == "metric"]):   # --no-stats: as they were
@@ -1927,9 +1930,10 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
     return index
 
 
-def _tables(errand, groups: dict, outcomes: dict, say) -> int:
+def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> int:
     """Each set's statistics (V160, V164): statistics/<set>/statistics.csv, cleared first, its bar graphs and
-    summary; the rows written."""
+    summary, then its stamp (statstable.stamp_of); a set whose stamp is what its inputs give now is kept as it is,
+    and says so, unless `force` (--restat, --stats-only). The rows written or kept."""
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
     counted, images, tables = 0, 0, []
@@ -1937,18 +1941,27 @@ def _tables(errand, groups: dict, outcomes: dict, say) -> int:
     total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
     if measured_:
         say.step("stats", total, "page")
-    done = 0
+    done, kept = 0, []
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
-        _clear(numbers)
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
+        stamp = statstable.stamp_of(pages_, errand, set_, formats_of(errand.plot),
+                                    measured=lambda page: outcomes[str(page.config)][0])
+        stamped = numbers / statstable.STAMP
+        if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
+                and stamped.read_text(encoding="utf-8").strip() == stamp):
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
+            say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept")
+            kept.append(len(statstable.read(numbers / "statistics.csv")))
+            done += len(read)
+            say.count("stats", done)
+            continue
+        _clear(numbers)
         own = statstable.own_ranking(errand, set_)
 
         def counting(n: int, before: int = done) -> None:
             say.count("stats", before + n)
 
-        stamp = statstable.stamp_of(pages_, errand, set_, formats_of(errand.plot),
-                                    measured=lambda page: outcomes[str(page.config)][0])
         count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                             statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                             ranking=errand.ranking, over=own, set_name=set_, counted=counting)
@@ -1960,12 +1973,15 @@ def _tables(errand, groups: dict, outcomes: dict, say) -> int:
             tables.append(numbers)
             images += drawn
             say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {images} bar graph(s)")
+    also = f", {len(kept)} set(s) kept" if kept else ""
     if counted:
         shown = tables[0] if len(tables) == 1 else tables[0].parent
-        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s) → {shown}")
+        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s){also} → {shown}")
+    elif kept:
+        say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
     elif measured_:
         say.end("stats")
-    return counted
+    return counted + sum(kept)
 
 
 #: The page keys [stats] may set for its numbers (V168).
@@ -1995,18 +2011,18 @@ def measured(errand, picked=None):
     return replace(errand, plot=settings)
 
 
-def measure(errand, configuration, plans, say, picked=None) -> int:
+def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     """`heimdall stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
     say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans) or _LOGS.get())
     try:
-        return _measure(errand, configuration, plans, say, picked)
+        return _measure(errand, configuration, plans, say, picked, force)
     finally:
         _LOGS.reset(token)
 
 
-def _measure(errand, configuration, plans, say, picked=None) -> int:
+def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     """The statistics alone (V168): the pages [plot] defines (as `measured` reads them), their documents in the
     working folder's stats/, read by Paint --ranges-only (numbers, no images); each set's statistics/<set>/,
     its bar graphs, and the metric figures' pages. The pages Paint could not read."""
@@ -2036,7 +2052,7 @@ def _measure(errand, configuration, plans, say, picked=None) -> int:
     groups: dict[tuple, list[Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    if not _tables(numbers, groups, outcomes, say):
+    if not _tables(numbers, groups, outcomes, say, force):
         say("stats: no page has numbers (heat maps and unread pages have none)")
     read = [p for p in todo if outcomes[str(p.config)][0]]
     failed += _metric_figures(numbers, configuration, read, plans, paint, say)
@@ -2057,7 +2073,7 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
     return failed
 
 
-def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = True) -> int:
+def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = True, force: bool = False) -> int:
     """Paint on these pages, then the other backends on the same pages, an index each, and the statistics of
     each set (V164: plots/<set>/<backend>/ and statistics/<set>/, cleared first)."""
     say = progress.of(say)
@@ -2090,7 +2106,7 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
         say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
     if table and chosen("statistics", True, True, (errand.plot,)) is not False:       # V160, V164: a set's own
-        _tables(errand, groups, outcomes, say)
+        _tables(errand, groups, outcomes, say, force)
     if "root" in names:
         for (root, set_), pages_ in groups.items():             # V70: the ROOT pages' own index, a set's
             drawn = [(p.cell, p.rel, p.output) for p in pages_ if outcomes[str(p.config)][0]]

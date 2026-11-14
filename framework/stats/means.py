@@ -207,19 +207,20 @@ class Trimmed(NamedTuple):
     g: int                # trimmed at each end
 
 
-def trim_count(n: int, alpha: float) -> int:
-    """g(n): none for n ≤ 2 or α = 0, else ⌊α n⌋ and at least one."""
-    return 0 if n <= 2 or alpha == 0 else max(1, math.floor(alpha * n))
+def trim_count(n: int, alpha: float, minimum: int = 0) -> int:
+    """g(n): none for n ≤ 2, n < `minimum` or α = 0, else ⌊α n⌋ and at least one."""
+    return 0 if n <= 2 or n < minimum or alpha == 0 else max(1, math.floor(alpha * n))
 
 
-def trimmed_se(values, alpha: float = 0.2) -> Trimmed:
-    """The α-trimmed mean of `values` and its standard error, for a marginal: g values off each end, the mean of the rest,
+def trimmed_se(values, alpha: float = 0.2, minimum: int = 0) -> Trimmed:
+    """The α-trimmed mean of `values` and its standard error, for a marginal: g values off each end (none when there are
+    fewer than `minimum`), the mean of the rest,
     and the SE s_w / ((1 − 2g/n) √n) from the SD of the winsorised sample (the values clamped to the kept range)."""
     if not 0 <= alpha < 0.5:
         raise HeimdallError(f"a trim is 0 or more and under 0.5, not {alpha!r}", hint="[ranking].trim = 0.2 trims a fifth off each end")
     x = np.sort(np.array([v for v in values if v == v], dtype=float))
     n = len(x)
-    g = trim_count(n, alpha)
+    g = trim_count(n, alpha, minimum)
     if n == 0:
         return Trimmed(math.nan, math.nan, 0, 0)
     mean = float(np.mean(x[g:n - g]))

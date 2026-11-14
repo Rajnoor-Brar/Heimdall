@@ -40,6 +40,9 @@ def test_ranking_is_a_section_with_its_keys(scratch):
     ({"gates": "peak_bin_ratio"}, "true or false"),
     ({"trim": 0.5}, "under 0.5"),
     ({"trim": -0.1}, "at least"),
+    ({"trim_min": -1}, "at least"),
+    ({"trim_min": 2.5}, "int|whole"),
+    ({"trim_min": True}, "int|whole"),
 ])
 def test_a_bad_ranking_is_refused_with_a_hint(scratch, bad, message):
     with pytest.raises(HeimdallError, match=message):
@@ -177,3 +180,13 @@ def test_the_old_legend_and_figure_names_in_a_users_file_are_refused(given, plac
     with pytest.raises(HeimdallError, match=f"renamed: {re.escape(old)} is {re.escape(new)}") as caught:
         config.renamed(given, "configs/T/t.toml", recorded=False)
     assert caught.value.where == f"configs/T/t.toml: {place}"
+
+
+def test_trim_min_is_a_whole_number_its_default_five_and_its_source_kept():
+    from stats import ranking
+    assert ranking.settings_of({}).trim_min == 5 and ranking.settings_of({}).source("trim_min") == "default"
+    st = ranking.settings_of({"trim_min": 0})
+    assert st.trim_min == 0 and st.source("trim_min") == "[ranking]"
+    for bad in (-1, 2.5, True, "5"):
+        with pytest.raises(HeimdallError, match="trim_min is a whole number"):
+            ranking.settings_of({"trim_min": bad})

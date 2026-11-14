@@ -49,6 +49,7 @@ class Settings:
     aggregate: str = "rms"
     dominated: bool = False
     trim: float = 0.2                                  # α of a marginal's trimmed means
+    trim_min: int = 5                                  # fewer values than this, and a trimmed mean trims nothing
     by: tuple = ()
     baseline: object = None
     head_to_head: str | None = None                    # "<cell>/<object>" or "all": the pages the summary plays as matches
@@ -71,7 +72,7 @@ class Settings:
 
 #: The keys of [ranking], in Settings' order: what a source is kept for.
 KEYS = ("metrics", "cost", "thresholds", "weights", "weights_by", "over_pages", "veto_loss", "gates", "aggregate", "dominated",
-        "trim", "by", "baseline", "head_to_head", "detail")
+        "trim", "trim_min", "by", "baseline", "head_to_head", "detail")
 
 
 def overlaid(table: dict | None = None, over: dict | None = None) -> dict:
@@ -118,7 +119,11 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     trim = merged.get("trim", 0.2)
     if isinstance(trim, bool) or not isinstance(trim, (int, float)) or not 0 <= trim < 0.5:
         raise HeimdallError("[ranking].trim is 0 or more and under 0.5", hint=f"got {trim!r}; 0.2 trims a fifth off each end")
-    return Settings(trim=float(trim), metrics=weights, cost=merged.get("cost", "thresholds"), thresholds=thresholds,
+    trim_min = merged.get("trim_min", 5)
+    if isinstance(trim_min, bool) or not isinstance(trim_min, int) or trim_min < 0:
+        raise HeimdallError("[ranking].trim_min is a whole number, 0 or more",
+                            hint=f"got {trim_min!r}; 5 trims nothing below five values, 0 trims from three")
+    return Settings(trim=float(trim), trim_min=trim_min, metrics=weights, cost=merged.get("cost", "thresholds"), thresholds=thresholds,
                     weights=dict(merged.get("weights") or {}), weights_by=merged.get("weights_by", "equal"), over_pages=mean,
                     veto_loss=merged.get("veto_loss"), gates=gates_of(merged.get("gates", False)),
                     aggregate=merged.get("aggregate", "rms"), dominated=bool(merged.get("dominated", False)),
@@ -882,7 +887,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
     effect E (the trimmed mean of ℓ(p) − ℓ̄(stratum) over the slice's points whose stratum holds another value), its level M
     (the trimmed mean of ℓ over the slice) and the paired test against the best row; vetoed points are out and counted.
     ℓ = ln(δ + L), a stratum a point's values on the other varied quantities. (the Marginals, the record's Marginals stage)."""
-    alpha = settings.trim
+    alpha, least = settings.trim, settings.trim_min
     known = [p for p in points if p.point in values and p.loss == p.loss]
     every = varied(values, {p.point for p in known})
     names = list(settings.by) or list(every)
@@ -890,7 +895,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
         if quantity not in every:
             raise HeimdallError(f"[ranking].by: '{quantity}' is not a quantity these points vary",
                                 hint=("quantities varied: " + ", ".join(every)) if every else "no quantity is varied among the ranked points")
-    out = []
+    out, floored = [], {}                                 # (quantity, value) → what the floor left untrimmed
     for quantity in names:
         others = tuple(q for q in every if q != quantity)
         stratum = {p.point: tuple(str(values[p.point].get(q)) for q in others) for p in known}
@@ -909,8 +914,12 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
                 cells.setdefault(stratum[p.point], []).append(_ell(p.loss))
             per_value[value] = {r: float(np.mean(v)) for r, v in cells.items()}
             matched = {r: float(np.mean([v - mean_of[r] for v in vs])) for r, vs in cells.items() if len(members[r]) >= 2}
-            effect = means.trimmed_se(list(matched.values()), alpha)
-            level = means.trimmed_se([_ell(p.loss) for p in slice_], alpha)
+            effect = means.trimmed_se(list(matched.values()), alpha, least)
+            level = means.trimmed_se([_ell(p.loss) for p in slice_], alpha, least)
+            for counted, what in ((effect.n, "strata"), (level.n, "points")):
+                if alpha and 3 <= counted < least:
+                    floored.setdefault((quantity, value), []).append(
+                        f"not trimmed: {counted} {what}, fewer than trim_min = {least}")
             vetoed = len(mine) - len(slice_)
             n = effect.n
             if n == 0:
@@ -932,12 +941,12 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
                 done.append(MarginalRow(**r, vs_best=0.0, vs_best_se=0.0, same_as_best=True))
                 continue
             shared = [per_value[r["value"]][k] - per_value[best][k] for k in per_value[r["value"]] if k in per_value[best]]
-            d = means.trimmed_se(shared, alpha)
+            d = means.trimmed_se(shared, alpha, least)
             same = d.se == d.se and abs(d.mean) <= 2 * d.se
             done.append(MarginalRow(**r, vs_best=d.mean, vs_best_se=d.se, same_as_best=same))
         confounded = "" if matched_any else "; ".join(_confounded(quantity, every, values, {p.point for p in known}))
         out.append(Marginal(quantity, tuple(done), others, _headline(quantity, done, key), confounded))
-    return out, _marginals_stage(settings, out)
+    return out, _marginals_stage(settings, out, floored)
 
 
 def _headline(quantity: str, rows: list, key: str) -> str:
@@ -956,10 +965,13 @@ def _headline(quantity: str, rows: list, key: str) -> str:
     return line + (f"; indistinguishable from the best: {', '.join(same)}" if same else "")
 
 
-def _marginals_stage(settings: Settings, found: list) -> tuple:
+def _marginals_stage(settings: Settings, found: list, floored: dict | None = None) -> tuple:
     stage = [Choice("by", list(settings.by) or "every varied quantity", settings.source("by"), "the quantities whose marginals are shown"),
              Choice("trim", settings.trim, settings.source("trim"),
-                    "α: g = ⌊α n⌋ values off each end, at least one at n ≥ 3, none at n ≤ 2; the error is Tukey and McLaughlin's"),
+                    "α: g = ⌊α n⌋ values off each end, at least one at n ≥ trim_min (and n ≥ 3), none below; "
+                    "the error is Tukey and McLaughlin's"),
+             Choice("trim_min", settings.trim_min, settings.source("trim_min"),
+                    "fewer values than this and nothing is trimmed: the plain mean"),
              Choice("δ", DELTA, "default", "a point's log loss is ln(δ + L): a ratio of losses, finite at 0"),
              Choice("order", "the matched effect E", "default",
                     "E: the trimmed mean of ℓ(p) − ℓ̄(its stratum), over the slice's points whose stratum holds another value; "
@@ -970,7 +982,9 @@ def _marginals_stage(settings: Settings, found: list) -> tuple:
              Choice("vetoed", "out", "default", "a vetoed point is in no slice and no stratum's mean; each row counts its own")]
     for m in found:
         stage.append(Choice(f"strata of {m.quantity}", list(m.strata) or ["none"], "table",
-                            "; ".join(f"{r.value}: n {r.n}, g {r.g}, vetoed {r.vetoed}, unmatched {r.unmatched}" for r in m.rows)))
+                            "; ".join(f"{r.value}: n {r.n}, g {r.g}, vetoed {r.vetoed}, unmatched {r.unmatched}"
+                                      + "".join(f", {said}" for said in (floored or {}).get((m.quantity, r.value), []))
+                                      for r in m.rows)))
     return tuple(stage)
 
 

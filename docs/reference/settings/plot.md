@@ -632,7 +632,7 @@ Where a bin sits in x for tilt and roughness: its middle, or the centre of gravi
 
 # `[ranking]`
 
-[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
+[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
 
 ## `metrics`
 
@@ -728,7 +728,15 @@ How metrics and pages combine: RMS over categories (default), or Fisher's combin
 |---|---|---|
 | number | `0.2` | at least 0 |
 
-A marginal's trim α: ⌊α n⌋ values off each end of its trimmed means, at least one at n ≥ 3 (under 0.5)
+A marginal's trim α: ⌊α n⌋ values off each end of its trimmed means, at least one once there are trim_min (under 0.5)
+
+## `trim_min`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `5` | at least 0 |
+
+A marginal's trimmed means trim nothing below this many values, and its record says so; 0 trims from three.
 
 ## `dominated`
 

@@ -1162,7 +1162,13 @@ doc     = "how metrics and pages combine: RMS over categories (default), or Fish
 type    = "float"
 min     = 0
 default = 0.2
-doc     = "a marginal's trim α: ⌊α n⌋ values off each end of its trimmed means, at least one at n ≥ 3 (under 0.5)"
+doc     = "a marginal's trim α: ⌊α n⌋ values off each end of its trimmed means, at least one once there are trim_min (under 0.5)"
+
+[ranking.trim_min]
+type    = "int"
+min     = 0
+default = 5
+doc     = "a marginal's trimmed means trim nothing below this many values, and its record says so; 0 trims from three"
 
 [ranking.dominated]
 type    = "bool"

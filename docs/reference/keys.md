@@ -170,6 +170,7 @@ ranking.veto_loss | number | -
 ranking.gates | true or false or list of strings | false
 ranking.aggregate | string | "rms"
 ranking.trim | number | 0.2
+ranking.trim_min | integer | 5
 ranking.dominated | true or false | false
 ranking.head_to_head | string | -
 ranking.detail | true or false | false

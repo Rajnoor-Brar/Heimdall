@@ -362,6 +362,9 @@ def test_two_values_or_fewer_are_not_trimmed_and_a_bad_alpha_is_refused():
     pair = means.trimmed_se([1.0, 3.0])
     assert pair.mean == 2.0 and pair.se == pytest.approx(math.sqrt(2) / math.sqrt(2))       # s = √2, over √2
     assert means.trimmed_se([1.0, 2.0, 3.0]).g == 1                              # n ≥ 3: at least one off each end
+    assert [means.trimmed_se([1.0, 2.0, 3.0, 9.0][:n], minimum=5).g for n in (3, 4)] == [0, 0]   # below the floor
+    assert means.trimmed_se([1.0, 2.0, 3.0, 9.0]).mean != means.trimmed_se([1.0, 2.0, 3.0, 9.0], minimum=5).mean == 3.75
+    assert means.trim_count(5, 0.2, 5) == 1 and means.trim_count(4, 0.2, 5) == 0 and means.trim_count(4, 0.2) == 1
     for bad in (-0.1, 0.5, 0.7):
         with pytest.raises(HeimdallError, match="trim"):
             means.trimmed_se([1.0, 2.0], alpha=bad)

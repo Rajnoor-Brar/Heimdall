@@ -3,6 +3,8 @@ checked against a hand calculation, and the properties the plan names are tested
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import math
 
 import pytest
@@ -402,8 +404,14 @@ def test_balanced_the_effect_is_the_level_less_a_constant_and_orders_alike():
     assert len(offsets) == 1                                              # one constant: the mean of the strata means
     assert [r.value for r in sorted(pdf.values(), key=lambda r: r.effect)] == [r.value for r in sorted(pdf.values(), key=lambda r: r.level)]
     found, stage = ranking.marginals(*design(losses), ONE)
-    assert all(r.n == 4 and r.g == 1 for r in rows_of(found, "pdf").values())    # four strata, a fifth trimmed and at least one
+    assert all(r.n == 4 and r.g == 0 for r in rows_of(found, "pdf").values())    # four strata: fewer than trim_min, untrimmed
     assert any(c.name == "trim" and c.value == 0.2 for c in stage)
+    assert any(c.name == "trim_min" and c.value == 5 and c.source == "default" for c in stage)
+    said = next(c.note for c in stage if c.name == "strata of pdf")
+    assert "not trimmed: 4 strata, fewer than trim_min = 5" in said
+    found, stage = ranking.marginals(*design(losses), replace(ONE, trim_min=0))
+    assert all(r.n == 4 and r.g == 1 for r in rows_of(found, "pdf").values())    # trim_min = 0: today's, at least one
+    assert "not trimmed" not in next(c.note for c in stage if c.name == "strata of pdf")
 
 
 def test_a_constant_added_to_one_strata_leaves_every_effect_and_moves_a_level():
@@ -435,7 +443,7 @@ def test_a_value_whose_only_survivor_is_in_the_easy_stratum_has_the_best_level_a
     assert min(pdf, key=lambda v: pdf[v].effect) == "nn" and pdf["qed"].effect > pdf["ms"].effect
 
 
-@pytest.mark.parametrize("strata,g,mark", [(1, 0, "one stratum"), (2, 0, "n = 2: not robust"), (3, 1, ""), (5, 1, "")])
+@pytest.mark.parametrize("strata,g,mark", [(1, 0, "one stratum"), (2, 0, "n = 2: not robust"), (3, 0, ""), (4, 0, ""), (5, 1, "")])
 def test_the_small_n_marks_and_trims(strata, g, mark):
     losses = {(a, f"g{i}"): 1.0 + 0.1 * i + (0.5 if a == "p2" else 0.0) for a in ("p1", "p2") for i in range(strata)}
     row = rows_of(ranking.marginals(*design(losses), ONE)[0], "pdf")["p1"]
@@ -742,7 +750,7 @@ RECORD = record_table()
 #: A value a test gives each `[ranking]` key, off its default. A key of the schema without one fails the test by name.
 EXAMPLES = {"metrics": ["chi2_sigma", "tilt", "peak_pull2"], "cost": "median", "thresholds": {"tilt": [0.05, 0.3]},
             "weights": {"*d02*": 3.0}, "weights_by": "critic", "over_pages": "median", "veto_loss": 1.0, "gates": False,
-            "aggregate": "fisher", "dominated": True, "trim": 0.0, "by": ["a"], "baseline": {"b": "b1"},
+            "aggregate": "fisher", "dominated": True, "trim": 0.0, "trim_min": 0, "by": ["a"], "baseline": {"b": "b1"},
             "head_to_head": "all", "detail": True}
 FLAGS = ("by", "baseline", "trim", "head_to_head", "detail")       # the flags of `heimdall rank` that reach the engine
 

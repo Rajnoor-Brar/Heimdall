@@ -833,8 +833,17 @@ def _given_identity(folder: Path) -> str | None:
         return None
 
 
+def given_of(plan: PointPlan) -> dict:
+    """What configuration recorded of a point, its Run's config/<point>/point.toml; {} when there is none."""
+    try:
+        return tomllib.loads((plan.folders.config / plan.point.name / POINT).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
 def _point_given(errand, plan: PointPlan) -> dict:
-    """A point's point.toml: inputs only, never its state."""
+    """A point's point.toml: inputs only, never its state; `card_checked`: its cards read in configuration (else at its
+    start), not an identity part."""
     values = {}
     for name, index in getattr(plan.point, "choice", {}).items():
         quantity = errand.quantities.get(name)
@@ -854,7 +863,7 @@ def _point_given(errand, plan: PointPlan) -> dict:
         given[tag] = {**parts, **({"runner_lines": runner} if runner else {})}
     return {"name": plan.point.name, "index": getattr(plan.point, "index", 0), "identity": plan.identity,
             **({"library": plan.library[:16]} if plan.library else {}), "seed": plan.seed,
-            "values": values, "writes": writes, "given": given}
+            "card_checked": plan.card_checked, "values": values, "writes": writes, "given": given}
 
 
 #: A configuration folder's tag (V223): records/<A>/<E>/<R>/tag, one line, the source of truth; its plot document's

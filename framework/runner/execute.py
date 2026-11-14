@@ -670,6 +670,10 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
     results: dict[str, ToolResult] = {}
     bus.emit(plan.point.name, "", {"k": "point", "state": "started", "index": plan.point.index,
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
+    if plan.changed:                                  # its inputs differ from what configuration recorded: not run
+        result = PointResult(False, cause="changed", message=plan.changed)
+        _finished(plan, result, bus, started)
+        return result
     if not plan.card_checked:                         # not among configuration's covering points: its cards now
         try:
             check_cards(plan)
@@ -864,13 +868,13 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
 
 def blame(result: PointResult) -> tuple[str, str]:
     """(the tool to blame, how it ended) for an attempt (V200): ("", "") when it went well, ("", "stopped") when
-    the user stopped it, ("", "prelim") for [prelim], ("", "card") for a card its tool rejected at the point's start; a
-    prepare step's failure blames "<tag>:prepare"."""
+    the user stopped it, ("", "prelim") for [prelim], ("", "card") for a card its tool rejected at the point's start,
+    ("", "changed") for a point whose inputs changed since configuration; a prepare step's failure blames "<tag>:prepare"."""
     if result.ok:
         return "", ""
     if result.stopped:
         return "", "stopped"
-    if result.cause in ("prelim", "card"):
+    if result.cause in ("prelim", "card", "changed"):
         return "", result.cause
     tag = result.cause
     for candidate in (f"{tag}:prepare", tag):          # a prepare step's run is under its own tag

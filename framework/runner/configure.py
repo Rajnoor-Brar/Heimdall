@@ -26,11 +26,16 @@ class Configured:
     fields: dict = field(default_factory=dict)
 
 
-def entry_fields(args, errand, keys: list[str], *, detached: bool, log: str | None) -> dict:
-    """A run's entry as it begins (runs.begin): what it runs, from where, its progress not yet counted."""
+def entry_fields(args, errand, keys: list[str], *, detached: bool, log: str | None,
+                 configured: list[Configured] | None = None) -> dict:
+    """A run's entry as it begins (runs.begin): what it runs, from where, its progress not yet counted; `configured`:
+    the serials configuration chose and its Runs (`records`, whose config/ its worker executes)."""
     work = paths.find_work()
+    chosen = {each.key: each for each in configured or ()}
     return {"config": str(errand.path), "run": errand.name, "configurations": keys, "argv": getattr(args, "argv", []),
-            "configuration_serials": {key: errand.configurations[key].serial for key in keys},
+            "configuration_serials": {key: chosen[key].planned.configuration.serial if key in chosen
+                                      else errand.configurations[key].serial for key in keys},
+            **({"records": [str(chosen[key].run) for key in keys if key in chosen]} if chosen else {}),
             "points_completed": 0, "points_total": None, "active_parallel_points": 0,
             "work": str(work) if work else None, "checkout": str(paths.heimdall_root()), "detached": detached, "log": log}
 
@@ -55,6 +60,8 @@ def configure(args, errand, keys: list[str], *, plan, say: bool = True) -> list[
         if say:
             print(f"configuring {errand.assignment}/{errand.name} · {key}: {len(planned.every)} point(s) … "
                   f"{time.monotonic() - began:.1f} s", flush=True)
+            for line in planned.configuration.serial_lines:      # the Run its baseline chose (auto-serial)
+                print(f"   {line}", flush=True)
         out.append(Configured(key, planned, tools.run_folders(planned.errand, planned.configuration).record))
     return out
 

@@ -324,3 +324,28 @@ def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_i
     with pytest.raises(HeimdallError, match=r"rejects 1 line.*MultipartonInteractions:pT0Ref = x"):
         _grid(scratch, GRID.replace("value = 3.2", 'value = "x"'))
     assert len(calls) <= 2                                                     # configuration reads two cards, not four
+
+
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_marking_a_changed_one(scratch, monkeypatch):
+    """Execution plans into the Run configuration chose (`into`): no card read, each point's card_checked as its
+    point.toml says, and a point whose identity is not the recorded one marked, not run."""
+    import argparse
+    import tomllib
+    from runner import cli, record, tools
+    from test_v3 import V3, written
+    monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    planned = _grid(scratch, GRID)
+    record.write_snapshot(planned.errand, planned.configuration, planned.every)
+    run = planned.every[0].folders.record
+    given = run / "config" / planned.every[1].point.name / record.POINT
+    assert tomllib.loads(given.read_text(encoding="utf-8"))["card_checked"] is False
+    given.write_text(given.read_text(encoding="utf-8").replace(planned.every[1].identity, "0" * 64), encoding="utf-8")
+    monkeypatch.setattr(tools, "check_cards", lambda plan: pytest.fail("a card read in execution's plan"))
+    path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
+    again = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None, into=run), "grid")
+    assert [p.card_checked for p in again.every] == [True, False, False, True]
+    assert [bool(p.changed) for p in again.every] == [False, True, False, False]
+    assert again.every[1].changed.startswith("inputs changed since configuration: heimdall run ")
+    assert again.configuration.serial == planned.configuration.serial

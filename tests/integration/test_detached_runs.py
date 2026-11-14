@@ -220,3 +220,40 @@ def test_ctrl_c_at_a_live_run_stops_its_worker(where):
     (entry,) = entries(scratch)
     assert entry["code"] == 6 and entry["verdict"] == "stopped"
 
+
+def named(scratch: Path, name: str, sleep: float, fails=(0, 0)) -> Path:
+    """config_of under another name, with a script of its own: its points are its own Run's, its binary its own."""
+    config = config_of(scratch, sleep, fails)
+    script = scratch / f"{name}.py"
+    script.write_text(SLEEPY, encoding="utf-8")
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    text = config.read_text(encoding="utf-8").replace('name          = "det"', f'name          = "{name}"')
+    other = scratch / f"{name}.toml"
+    other.write_text(text.replace(str(scratch / "sleepy.py"), str(script)), encoding="utf-8")
+    return other
+
+
+def test_a_queued_run_runs_what_was_queued_and_a_changed_input_fails_its_point(where):
+    """Execution from the Run's config/: a queued run's config edited after it was queued runs as queued; a binary
+    changed after configuration fails its points before they run, cause changed, named."""
+    scratch, environment = where
+    first = heimdall(environment, "run", named(scratch, "head", 6, fails=(0,)), "--detach")
+    assert first.returncode == 0, first.stdout + first.stderr
+    (head,) = entries(scratch)
+    edited, rebuilt = named(scratch, "edited", 0), named(scratch, "rebuilt", 0)
+    for config in (edited, rebuilt):
+        done = heimdall(environment, "run", config, "--queued-to", head["id"])
+        assert done.returncode == 0 and " queued after " in done.stdout, done.stdout + done.stderr
+    edited.write_text(edited.read_text(encoding="utf-8").replace("values = [0, 0]", "values = [1, 1]"), encoding="utf-8")
+    script = scratch / "rebuilt.py"
+    script.write_text(SLEEPY + "# rebuilt\n", encoding="utf-8")          # a scratch binary, its sha256 another
+    by_name = lambda: {Path(e["config"]).stem: e for e in entries(scratch)}
+    wait_until(lambda: all("finished" in e for e in by_name().values()), timeout=120)
+    got = by_name()
+    assert (got["edited"]["code"], got["edited"]["counts"]["done"]) == (0, 2), got["edited"]   # the values queued
+    assert got["rebuilt"]["code"] == 1 and got["rebuilt"]["counts"]["done"] == 0
+    log = Path(got["rebuilt"]["log"]).read_text(encoding="utf-8")
+    assert "inputs changed since configuration" in log, log
+    attempts = [json.loads(line) for path in (scratch / "records").glob("Demo/rebuilt/*/points/*/attempts.jsonl")
+                for line in path.read_text(encoding="utf-8").splitlines()]
+    assert attempts and {a["cause"] for a in attempts} == {"changed"}

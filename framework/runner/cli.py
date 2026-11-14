@@ -489,19 +489,28 @@ def build_plans(args, key: str | None) -> Planned:
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
     chosen = {p.index for p in sweep.select_points(errand, configuration, points, args.points)}
-    if configuration.serial_auto:                # the Run by its recorded baseline, before one plan (auto-serial)
+    into = getattr(args, "into", None)          # a worker's: the Run configuration chose, its config/ what it wrote
+    if into is not None and into.name.split("_", 1)[0].isdigit():
+        configuration.serial = int(into.name.split("_", 1)[0])
+        configuration.serial_note = f"folder {configuration.serial:02d}: as configured"
+    elif configuration.serial_auto:              # the Run by its recorded baseline, before one plan (auto-serial)
         serials.choose(errand, configuration)
     pre_plan, plans = _planned_points(errand, configuration, master, points)
-    if configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
+    if into is None and configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
         configuration.serial_lines.append(changed)
     serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
     again = getattr(args, "rerun", False) and getattr(args, "only", None) is None   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
                                          and record.stale(p, args.rerun)))
-    covering = {id(p) for p in tools.covering_points(plans)} if plans else set()
+    covering = {id(p) for p in tools.covering_points(plans)} if plans and into is None else set()
     for plan in plans:
         tools.finalise(plan, plan.seed)
-        if id(plan) in covering:
+        if into is not None:                     # as configured: checked there or at its start; changed, not run
+            given = record.given_of(plan)
+            plan.card_checked = bool(given.get("card_checked"))
+            if given and given.get("identity") != plan.identity:
+                plan.changed = CHANGED.format(config=getattr(args, "configured_config", None) or args.config)
+        elif id(plan) in covering:
             tools.check_cards(plan)              # the tools read their cards (V59), cached by text
         else:                                    # every value's lines are read in the covering points: the rest at its start
             plan.card_checked = False
@@ -1021,6 +1030,8 @@ def _cmd_run(args, worker) -> int:
         catch_pause(stopper)                # a p while the worker plans: a pause, never SIGUSR1's default death
         catch_control(stopper)              # a --jobs likewise: never SIGUSR2's
     _ask_keep(args)
+    if worker and getattr(args, "configured", None):        # execution: from what configuration wrote
+        from_configured(args)
     if getattr(args, "tag", None) is not None:              # refused here, before a worker is started
         configmod.check_tag(args.tag, "--tag")
     errand = configmod.load(args.config, sets=args.set)
@@ -1068,7 +1079,9 @@ def _cmd_run(args, worker) -> int:
         worker = getattr(args, "worker", None)
         opened = runs.log_of(worker) if worker else None    # the log its parent opened, wherever it is
         log = str(opened) if opened else None
-        fields = configuremod.entry_fields(args, errand, keys, detached=bool(worker), log=log)
+        fields = configuremod.entry_fields(args, errand, keys, detached=bool(worker), log=log, configured=configured)
+        if getattr(args, "configured_config", None):        # executed from its Run's config/: named as it was typed
+            fields["config"] = args.configured_config
         work, configuration_serials = fields["work"], fields["configuration_serials"]
         if worker and getattr(args, "queued_to", None):     # its turn first: then the run, its entry the same
             fields.update(wait_turn(worker, args.queued_to, fields))
@@ -1081,7 +1094,7 @@ def _cmd_run(args, worker) -> int:
                   f"configured: {len(configured)} run(s) · {configuremod.shown(entry)}", flush=True)
         else:                                               # a worker: the entry its command began, taken over
             entry = runs.take_over(worker or runs.new_id(), fields)    # the registry (V182): nothing on a read-only root
-        hub = Hub({"config": str(errand.path), "run": errand.name, "configurations": keys, "id": entry, "log": log,
+        hub = Hub({"config": fields["config"], "run": errand.name, "configurations": keys, "id": entry, "log": log,
                    "configuration_serials": configuration_serials,
                    "work": str(work) if work else None, "detached": bool(worker)})
         recorder = runs.Recorder(
@@ -1123,6 +1136,30 @@ def _cmd_run(args, worker) -> int:
             if following:
                 print(f"queue: {', '.join(following)} " + ("held: this run was stopped" if code == 6 and not paused
                       else "waits: this run is paused" if paused else "starts now"), flush=True)
+
+
+def from_configured(args) -> Path | None:
+    """A worker's execution from its Run's config/ (doc:run-flow), never from today's configs/: the Run its command's
+    entry names (`records`), read as `heimdall run <A>/<E>/<R>` reads one (configs/ at its config/, its config, its
+    --set overrides), into that Run (`args.into`: build_plans keeps its serial and compares each point with its
+    point.toml). None, and today's configs, for an entry that names no Run with a snapshot (a command from before)."""
+    got = runs.entry(args.configured)
+    named = [r for r in (got.records or []) if isinstance(r, str)] if got else []
+    folder = Path(named[-1]) if named else None
+    if folder is None or not (folder / "config" / record.SNAPSHOT).is_file():
+        return None
+    snap = record.read_snapshot(folder)
+    os.environ[paths.CONFIGS_VAR] = str(folder / "config")
+    args.configured_config = got.config
+    args.config, args.set, args.into = snap["config"], list(snap.get("sets", [])), folder
+    if not getattr(args, "sweep_member", None):
+        args.configuration = snap["configuration"]
+    print(f"executing what was configured: {folder.relative_to(records_root()) if folder.is_relative_to(records_root()) else folder}"
+          f" ({folder / 'config'})", flush=True)
+    return folder
+
+
+CHANGED = "inputs changed since configuration: heimdall run {config} configures it again"
 
 
 def live(args, stdin=None, stdout=None, environ=None) -> bool:
@@ -1193,7 +1230,8 @@ def queue_run(args, errand, configured: list) -> int:
     argv = _with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", target.id), "--detach", None)
     log = runs.log_file(run_id)
     configured[0].id = run_id
-    configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log)),
+    configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
+                                                                     configured=configured),
                                       "argv": argv, **_queued_fields(target.id)}], write=stages_of(args) != {"points"})
     proc = runs.spawn(_with_option(argv, "--configured", run_id), run_id, log)
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
@@ -1263,7 +1301,8 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
         log = runs.log_file(each.id)
         argv = _with_option(base, "--sweep-member", each.key)
         argv = _with_option(argv, "--queued-to", before) if before else argv
-        given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log)), "argv": argv}
+        given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log), configured=[each]),
+                 "argv": argv}
         if before:
             queue = queue or _queued_fields(before)["queue"]
             given.update(queue=queue, queued_to=before, queued=True)
@@ -1395,7 +1434,8 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
     log = runs.log_file(run_id)
     keys = [each.key for each in configured]
     configured[0].id = run_id
-    configuremod.commit(configured, [configuremod.entry_fields(args, errand, keys, detached=True, log=str(log))],
+    configuremod.commit(configured, [configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
+                                                               configured=configured)],
                         write=stages_of(args) != {"points"})
     proc = runs.spawn(_with_option(list(getattr(args, "argv", [])), "--configured", run_id), run_id, log)
     what = f"{errand.name} · {', '.join(keys)}"

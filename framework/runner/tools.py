@@ -601,6 +601,7 @@ class PointPlan:
     manual_seed: int | None = None
     seed_kept: bool = False                                 # random: a complete point's seed, from its provenance
     card_checked: bool = True                               # its cards read by their tools in configuration; else at its start
+    changed: str = ""                                       # its inputs changed since configuration: why it is not run
     seed_range: tuple[int, int] = DEFAULT_SEED_RANGE        # what every seeded step accepts (V54)
     notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
 

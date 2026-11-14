@@ -93,8 +93,8 @@ Frontier: in order.
 | 0.1 | done | (log only) |
 | 1.1 | done | b6d9a6a |
 | 1.2 | done ⏸ (shown; the developer said go on and keep going) | a91ad4d |
-| 2.1 | done | (this commit) |
-| 3.1 | not started | |
+| 2.1 | done | a9e8607 |
+| 3.1 | done | (this commit) |
 | 4.1 | not started | |
 | 4.2 | not started | |
 | 4.3 | not started | |

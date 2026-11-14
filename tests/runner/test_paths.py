@@ -204,3 +204,22 @@ def test_machine_settings_are_read_from_the_himinbjorg(tmp_path, monkeypatch):
     (tmp_path / "machine.toml").write_text('[cluster\n', encoding="utf-8")
     with pytest.raises(HeimdallError, match="this machine's settings"):
         paths.machine_settings()
+
+
+def test_the_work_dir_is_found_once_a_process_for_a_start_and_a_heimdall_work(monkeypatch, tmp_path):
+    from runner import paths
+    from runner.errors import HeimdallError
+    one, two = tmp_path / "one", tmp_path / "two"
+    for folder in (one, two):
+        folder.mkdir()
+        (folder / "heimdall.toml").write_text('[work]\nname = "w"\n', encoding="utf-8")
+    monkeypatch.setenv("HEIMDALL_WORK", str(one))
+    assert paths.find_work() == one.resolve()
+    (one / "heimdall.toml").unlink()
+    assert paths.find_work() == one.resolve()                        # the answer kept
+    monkeypatch.setenv("HEIMDALL_WORK", str(two))
+    assert paths.find_work() == two.resolve()                        # another HEIMDALL_WORK: found again
+    monkeypatch.setenv("HEIMDALL_WORK", str(one))
+    paths.forget_work()
+    with pytest.raises(HeimdallError, match="is not a work dir"):
+        paths.find_work()

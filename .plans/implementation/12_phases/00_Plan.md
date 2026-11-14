@@ -1,6 +1,6 @@
 # Implementation round 12: two phases, configuration then execution
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after round 11a.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14.
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 12](../../design_plans/12_phases/00_Plan.md), its [Functional](../../design_plans/12_phases/Functional.md) (what the user sees; not restated here), [Design](../../design_plans/12_phases/Design.md) and [Implementation](../../design_plans/12_phases/Implementation.md). It builds on [round 11a](../11a_auto_serial/00_Plan.md) (`serials.choose`, `config/`) and comes before [round 11b](../11b_auto_serial/00_Plan.md) (the question, asked inside `configure`) and [round 03b](../03b_plot_jobs/00_Plan.md) (a plot job, configured by the same function: design P6's plot half is homed there). Where this file and a design file disagree, this file is the later decision.
 
@@ -90,8 +90,8 @@ Frontier: in order.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | (log only) |
+| 1.1 | done | (this commit) |
 | 1.2 | not started | |
 | 2.1 | not started | |
 | 3.1 | not started | |

@@ -215,16 +215,30 @@ def _search(start: str) -> Path | None:
     return None
 
 
+_FOUND: dict[tuple[str, str | None], Path | None] = {}
+
+
 def find_work(start: Path | None = None) -> Path | None:
-    """The work dir: $HEIMDALL_WORK, or the walk up from `start` (the working directory); None outside one."""
+    """The work dir: $HEIMDALL_WORK, or the walk up from `start` (the working directory); None outside one. One answer a
+    process for a start and a $HEIMDALL_WORK (a plan asks it for every point): `forget_work` forgets them."""
     given = os.environ.get(WORK_VAR)
+    key = (str(start or Path.cwd()), given)
+    if key in _FOUND:
+        return _FOUND[key]
     if given:
         root = Path(given).expanduser().resolve()
         if not is_work(root):
             raise HeimdallError(f"${WORK_VAR} = {root} is not a work dir",
                            hint=f"a work dir has a {MARKER_FILE} with a [work] table: heimdall setup <dir>")
-        return root
-    return _search(str((start or Path.cwd()).resolve()))
+    else:
+        root = _search(str((start or Path.cwd()).resolve()))
+    _FOUND[key] = root
+    return root
+
+
+def forget_work() -> None:
+    """Forget every `find_work` answer: a work dir made, moved or marked since."""
+    _FOUND.clear()
 
 
 def work_root() -> Path:
@@ -237,6 +251,7 @@ def work_root() -> Path:
 
 def reset() -> None:
     """Forget the cached search (tests that make and move work dirs, or tool folders)."""
+    forget_work()
     _search.cache_clear()
     heimdall_root.cache_clear()
     _tool_chains.cache_clear()

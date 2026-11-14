@@ -3131,6 +3131,7 @@ def migrate_names(args) -> int:
             changes[today] = changes.pop(marker)
         marker.rename(today)
         paths._search.cache_clear()                  # the walk up finds it now
+        paths.forget_work()
     migrate.apply(changes)
     print(f"migrated {len(changes)} file(s)" + (f", {migrate.OLD_MARKER} → {paths.MARKER_FILE}" if moving else "")
           + ": heimdall setup . --refresh brings the framework's own files (Makefile, CLAUDE.md, …) to today's")

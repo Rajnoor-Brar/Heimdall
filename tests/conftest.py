@@ -150,6 +150,15 @@ def the_live_himinbjorg_is_left_alone():
     assert not changed, "tests changed the live Himinbjorg:\n  " + "\n  ".join(changed[:20])
 
 
+@pytest.fixture(autouse=True)
+def the_work_dir_is_found_afresh():
+    """`paths.find_work` answers once a process: each test finds its own work dir, whatever it changes."""
+    from runner import paths
+    paths.forget_work()
+    yield
+    paths.forget_work()
+
+
 def pytest_collection_modifyitems(items):
     for item in items:
         if item.get_closest_marker("slow"):

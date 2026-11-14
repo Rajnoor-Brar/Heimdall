@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 from .errors import HeimdallError
-from .paths import MARKER_FILE, STACK_VAR, find_work, heimdall_root, is_work, himinbjorg, stack_dir, work_meta
+from .paths import MARKER_FILE, STACK_VAR, find_work, forget_work, heimdall_root, is_work, himinbjorg, stack_dir, work_meta
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "work"
 STARTER = "starter"
@@ -233,6 +233,7 @@ def setup(target: Path, *, assignment: str | None = None, git: bool = False, ado
         _commit(target, [a for a in added if not a.endswith("/")] + changed, values,
                 new=git == "new", out=out)
     _recognise(target, out)
+    forget_work()                                                   # a work dir is here now
     return added
 
 

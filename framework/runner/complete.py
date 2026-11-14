@@ -49,7 +49,8 @@ KINDS = {
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "plot_file"): "file", ("watch", "file"): "file",
-    **{("runs", d): "run" for d in ("dispatch", "forget", "again", "resume_queue", "index")},
+    **{("runs", d): "run" for d in ("dispatch", "forget", "again", "resume_queue", "index", "resume")},
+    ("watch", "index"): "run", ("stop", "index"): "run",
     ("run", "queued_to"): "run_going", ("watch", "pid"): "pid", ("stop", "pid"): "pid",
     ("runs", "state"): "states",
 }
@@ -63,8 +64,8 @@ FREE = {
     ("plot", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),
     ("status", "set"), ("clean", "set"), ("check", "set"), ("migrate", "set"), ("cluster", "points"), ("cluster", "set"),
-    ("cluster", "keep"), ("diff", "points"), ("watch", "index"), ("stop", "index"),
-    ("runs", "resume"), ("runs", "jobs"), ("log", "attempt"), ("show", "attempt"),
+    ("cluster", "keep"), ("diff", "points"),
+    ("runs", "jobs"), ("log", "attempt"), ("show", "attempt"),
     ("setup", "old_project"), ("setup", "name"), ("setup", "example"),
     ("tag", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
@@ -392,13 +393,35 @@ def _registry():
     return sorted(found, key=lambda e: e.started or 0, reverse=True)
 
 
+def _run_forms(current: str, ids: list[str]) -> tuple[list[str], str]:
+    """A run's name in its forms (cli.run_ref): nothing or digits, the live numbers and the prefixes `id:` and `pid:`;
+    after `id:`, the ids; after `pid:` or `p:`, the live workers' pids; text with a letter or a dash, the ids."""
+    from . import house
+    head, colon, rest = current.partition(":")
+    if colon and head == "id":
+        return _with(["id:" + i for i in ids], current), "plain"
+    if colon and head in ("pid", "p"):
+        live = house.live_entries(_registry(), house.live_runs())
+        return _with([f"{head}:{e.pid}" for e, _ in live if e.pid and _going(e)], current), "plain"
+    if current and not current.isdigit():
+        return _with(ids, current), "plain"
+    live = house.live_entries(_registry(), house.live_runs())
+    found = _with([str(n) for n in range(1, len(live) + 1)], current)
+    return (found, "plain") if current else (found + ["id:", "pid:"], "nospace")
+
+
+def _going(entry) -> bool:
+    from . import runs
+    return not runs.paused(entry)
+
+
 def run(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    """A run's id. A live `[N]` is not offered: the numbering takes the sockets and Slurm's queue."""
-    return _with([e.id for e in _registry()], current), "plain"
+    """A run in its forms: a live `[N]`, `pid:N`, `id:<tail>`, or its id."""
+    return _run_forms(current, [e.id for e in _registry()])
 
 
 def run_going(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    return _with([e.id for e in _registry() if e.finished is None], current), "plain"
+    return _run_forms(current, [e.id for e in _registry() if e.finished is None])
 
 
 def pid(current: str, typed: list[str], command: str) -> tuple[list[str], str]:

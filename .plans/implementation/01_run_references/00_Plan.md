@@ -96,8 +96,8 @@ Frontier: one step at a time, in order. Every step edits `cli.py`.
 | 0.1 | done | (log only) |
 | 1.1 | done | 9bc9b5d |
 | 1.2 | done | a8fa0f5 |
-| 2.1 | done | (this commit) |
-| 2.2 | not started | |
+| 2.1 | done | 9617cd2 |
+| 2.2 | done | (this commit) |
 | 3.1 | not started | |
 | 3.2 | not started | |
 | 3.3 | not started | |

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, complete, paths, runs
+from runner import cli, complete, house, paths, runs
 from runner.paths import records_root, results_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -169,15 +169,19 @@ def test_names_of_the_schema_the_tools_and_the_commands():
     assert ask("help", "ru")[0] == ["run", "runs"]
 
 
-def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry):
+def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, monkeypatch):
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])        # the machine's own live runs are not numbered
     running, done, lost = registry
     before = sorted(p.name for p in runs.folder().iterdir())
     everyone = sorted([running, done, lost])
-    assert ask("runs", "--again", "")[0] == everyone and ask("runs", "-i", "")[0] == everyone
-    assert ask("runs", "--resume-queue", running[:15])[0] == [running]
-    assert ask("run", "Demo/jets", "--queued-to", "")[0] == sorted([running, lost])          # the ones that have not finished
+    for argv in (["runs", "--again"], ["runs", "-i"], ["runs", "--resume"], ["watch", "-i"], ["stop", "-i"]):
+        assert ask(*argv, "") == (["1", "id:", "pid:"], "nospace"), argv                 # [1] is the running one
+        assert ask(*argv, "id:")[0] == ["id:" + i for i in everyone], argv
+        assert ask(*argv, "pid:") == ([f"pid:{os.getpid()}"], "plain") and ask(*argv, "p:")[0] == [f"p:{os.getpid()}"]
+    assert ask("runs", "--again", running[:15])[0] == [running]                         # an id typed bare, as before
+    assert ask("runs", "--resume-queue", "id:" + running[:15])[0] == ["id:" + running]
+    assert ask("run", "Demo/jets", "--queued-to", "id:")[0] == sorted("id:" + i for i in (running, lost))   # not finished
     assert ask("stop", "--pid", "")[0] == sorted({str(os.getpid()), str(2 ** 22 + 7)})
-    assert ask("runs", "--resume", "")[0] == [] and ask("watch", "-i", "")[0] == []        # a live number is not offered
     assert sorted(p.name for p in runs.folder().iterdir()) == before
 
 

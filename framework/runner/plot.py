@@ -1590,11 +1590,13 @@ def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[st
            counted=None) -> dict[str, tuple[bool, str]]:
     """Paint on many pages, PAINT_BATCH per process (V64): each config's (ok, why). A batch with a failed page
     leaves its output's digest in the drawing's log folder (V204), <set>.root.log for each set its pages are of
-    (`sets`: config → set), and a failed page's why names it."""
+    (`sets`: config → set), and a failed page's why names it. Paint's stdout is read as it writes, a JSON line a
+    page, and `counted(n)` hears the pages done so far (a one-page batch, when it ends); its stderr goes to a
+    temporary file, so neither pipe can block."""
     outcomes: dict[str, tuple[bool, str]] = {}
     for number, start in enumerate(range(0, len(configs), PAINT_BATCH), 1):
         batch = [str(c) for c in configs[start:start + PAINT_BATCH]]
-        done = subprocess.run([str(paint), *batch, *mode], capture_output=True, text=True, encoding="utf-8")
+        done = _paint_batch(paint, batch, mode, start, counted)
         if len(batch) == 1:
             outcomes[batch[0]] = (done.returncode == 0, _why(done) if done.returncode else "")
         else:
@@ -1614,6 +1616,24 @@ def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[st
         if counted is not None:
             counted(min(start + PAINT_BATCH, len(configs)))
     return outcomes
+
+
+def _paint_batch(paint: Path, batch: list[str], mode, before: int, counted) -> subprocess.CompletedProcess:
+    """One Paint process on a batch: its stdout read line by line (`counted(before + pages)` at each page's JSON
+    line), its stderr into a temporary file; what `subprocess.run` would give."""
+    import tempfile
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as err:
+        proc = subprocess.Popen([str(paint), *batch, *mode], stdout=subprocess.PIPE, stderr=err, text=True,
+                                encoding="utf-8", errors="replace")
+        lines, pages = [], 0
+        for line in proc.stdout:
+            lines.append(line)
+            if counted is not None and len(batch) > 1 and line.startswith("{"):
+                pages += 1
+                counted(before + pages)
+        code = proc.wait()
+        err.seek(0)
+        return subprocess.CompletedProcess(proc.args, code, "".join(lines), err.read())
 
 
 def _why(done: subprocess.CompletedProcess) -> str:

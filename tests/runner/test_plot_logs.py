@@ -83,3 +83,36 @@ def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypat
     p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False, only=None), "single")
     assert plot.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot.logs_of([]) is None
     assert "plot" in house.KEEP_NAMES
+
+
+def test_a_batch_is_counted_page_by_page_while_paint_runs(scratch):
+    """Paint's stdout is read as it writes: a page counted at its JSON line, before the process ends."""
+    import time
+    paint = script(scratch / "Paint.exe", r'''for page in "$@"; do
+  echo '{"page": "'"$page"'", "ok": true, "error": ""}'
+  sleep 0.4
+done''')
+    heard = []
+    configs = [scratch / f"{n}.toml" for n in "abc"]
+    outcomes = plot._paint(paint, configs, counted=lambda n: heard.append((n, time.monotonic())))
+    ended = time.monotonic()
+    assert all(ok for ok, _ in outcomes.values())
+    assert [n for n, _ in heard][:3] == [1, 2, 3] and heard[0][1] < ended - 0.6     # the first, well before the end
+
+
+def test_a_page_that_writes_a_megabyte_to_stderr_does_not_block(scratch, logs):
+    paint = script(scratch / "Paint.exe", r'''head -c 1100000 /dev/zero | tr '\0' 'x' >&2
+echo '{"page": "'"$1"'", "ok": true, "error": ""}'
+echo '{"page": "'"$2"'", "ok": false, "error": "bad"}'
+exit 1''')
+    configs = [scratch / "a.toml", scratch / "b.toml"]
+    outcomes = plot._paint(paint, configs, sets={str(c): "" for c in configs})
+    assert outcomes[str(configs[0])] == (True, "") and outcomes[str(configs[1])][0] is False
+    assert "Paint's output" in outcomes[str(configs[1])][1]
+
+
+def test_a_one_page_batch_is_counted_when_it_ends(scratch):
+    paint = script(scratch / "Paint.exe", 'echo "drawing"')
+    heard = []
+    plot._paint(paint, [scratch / "a.toml"], counted=heard.append)
+    assert heard == [1]

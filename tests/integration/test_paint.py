@@ -620,3 +620,23 @@ def test_a_band_curve_spans_its_members(v1):
     path.write_text(tomli_w.dumps(document), encoding="utf-8")
     assert alone["largest"] == pytest.approx(4.0) and dump(path)["largest"] == pytest.approx(5.0)
     assert subprocess.run([str(PAINT), str(path)], capture_output=True).returncode == 0
+
+
+def test_a_real_batch_is_counted_while_it_runs(scratch, monkeypatch):
+    """Paint writes a page's JSON line, and flushes, as it finishes the page: the first count is heard while the
+    later pages are still drawn, well before its stdout ends."""
+    import time
+    from runner import plot
+    configs = [small_page(scratch, f"page{n}", [v1_curve(scratch, f"c{n}", [1.0, 2.0, 3.0, 4.0])], formats=["png", "pdf"])
+               for n in range(3)]
+    heard, waited, real = [], [], subprocess.Popen.wait
+
+    def wait(self, *args, **kwargs):                     # called once its stdout has ended
+        waited.append(time.monotonic())
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess.Popen, "wait", wait)
+    outcomes = plot._paint(PAINT, configs, counted=lambda n: heard.append((n, time.monotonic())))
+    assert all(ok for ok, _ in outcomes.values()), outcomes
+    assert [n for n, _ in heard][:3] == [1, 2, 3]
+    assert waited[0] - heard[0][1] > 0.01, (heard, waited)      # two pages drawn after the first was counted

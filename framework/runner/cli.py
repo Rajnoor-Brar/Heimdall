@@ -69,8 +69,8 @@ def parser() -> argparse.ArgumentParser:
                      help="start the job in the background and return: heimdall watch follows it, heimdall stop stops it "
                           "(on a terminal, a job started without it leaves on d too)")
     run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
-    run.add_argument("--queued-to", metavar="ID|N",
-                     help="queue the run after another (its id, or its [N] in heimdall runs): it starts, detached, when that "
+    run.add_argument("--queued-to", metavar="RUN",
+                     help="queue the run after another (a run: N, pid:N or id:<tail>): it starts, detached, when that "
                           "one ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch); queues chain")
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     run.add_argument("--set", metavar="KEY=VALUE", action="append", default=[],
@@ -276,23 +276,23 @@ def parser() -> argparse.ArgumentParser:
                             help="show all jobs from the last 7 days")
     run_limits.add_argument("--month", dest="days", action="store_const", const=28,
                             help="show all jobs from the last 28 days")
-    run_limits.add_argument("--resume", type=int, metavar="N",
-                            help="resume the paused job [N]: its own command again, detached, in its work dir and "
+    run_limits.add_argument("--resume", metavar="RUN",
+                            help="resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and "
                                  "checkout (its complete points skipped)")
-    run_limits.add_argument("--forget", metavar="N|ID",
-                            help="drop the paused job [N] from the live list (its entry is kept); a queued or held one leaves "
+    run_limits.add_argument("--forget", metavar="RUN",
+                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the live list (its entry is kept); a queued or held one leaves "
                                  "its queue unrun, the run after it queued to the one before it")
-    run_limits.add_argument("--dispatch", metavar="ID|N",
-                            help="start a queued or held run now, before its turn: it heads a queue of its own, the runs "
+    run_limits.add_argument("--dispatch", metavar="RUN",
+                            help="start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs "
                                  "after it following it")
-    run_limits.add_argument("--again", metavar="ID|N",
-                            help="run a failed, stopped or lost run's own command again, detached, from its records' "
+    run_limits.add_argument("--again", metavar="RUN",
+                            help="run a failed, stopped or lost run's (a run: N, pid:N or id:<tail>) own command again, detached, from its records' "
                                  "config snapshot (its complete points skipped); not a running or paused one")
-    run_limits.add_argument("--resume-queue", metavar="ID|N",
-                            help="relaunch the lost runs of the queue this run belongs to, in order, each queued to the "
+    run_limits.add_argument("--resume-queue", metavar="RUN",
+                            help="relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the "
                                  "one before it (a run that never began from its own command, against today's configs/)")
-    run_limits.add_argument("-i", "--index", metavar="N|ID",
-                            help="the run [N] of the live list (or an id): its block, and on a terminal a prompt of what "
+    run_limits.add_argument("-i", "--index", metavar="RUN",
+                            help="a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what "
                                  "to do with it: watch, stop, resume, run again, forget (the word typed to confirm)")
     listed.add_argument("--jobs", type=int, metavar="M",
                         help="with -i N: change the running job's points at once to M, while it runs (never stops a running "
@@ -2334,15 +2334,16 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     return 0
 
 
-def resume_run(index: int) -> int:
-    """`heimdall runs --resume N`: the paused job [N] resumed (relaunch_entry)."""
-    entry, state = live_at(index)
+def resume_run(ref: str | int) -> int:
+    """`heimdall runs --resume RUN`: a paused job resumed (relaunch_entry); a paused job is live, so any form names it."""
+    entry, state, number = run_ref(ref)
     refuse_newer(entry)
-    if not runs.paused(entry):
-        raise HeimdallError(f"[{index}] is {state}, not paused: only a paused job is resumed",
-                            hint=f"heimdall watch -i {index} follows it" if state.word == "running" else
+    if not runs.paused(entry) or number is None:
+        shown = f"[{number}]" if number else entry.id
+        raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
+                            hint=f"heimdall watch -i {number} follows it" if state.word == "running" and number else
                             "heimdall runs lists the live ones")
-    return relaunch_entry(entry, index, True)
+    return relaunch_entry(entry, number, True)
 
 
 def again_run(ref: str | int) -> int:

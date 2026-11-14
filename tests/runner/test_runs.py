@@ -686,3 +686,29 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     for typed in ("p12", "pid12", "pid:", "p:", "id:", "", "pid:x1"):
         with pytest.raises(cli.HeimdallError, match="a run is N, pid:N or id:<tail>"):
             cli.run_ref(typed)
+
+
+@pytest.mark.parametrize("option", ["--resume", "--forget", "--dispatch", "--again", "--resume-queue", "-i", "--queued-to"])
+@pytest.mark.parametrize("form", ["number", "pid", "id"])
+def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, option, form):
+    """`runs --resume/--forget/--dispatch/--again/--resume-queue/-i` and `run --queued-to` reach the same run by its
+    [N], its worker's pid and its id's tail, through the one resolver."""
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    target = runs.new_id()
+    runs.begin(target, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w"})
+    reached = []
+    real = cli.run_ref
+
+    def recorded(ref):
+        got = real(ref)
+        reached.append(got[0].id)
+        return got
+
+    monkeypatch.setattr(cli, "run_ref", recorded)
+    monkeypatch.setattr(cli, "relaunch_entry", lambda entry, ref, resuming, *a, **k: 0)
+    monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: subprocess.Popen(["true"]))
+    typed = {"number": "1", "pid": f"pid:{os.getpid()}", "id": "id:" + target[-4:]}[form]
+    argv = ["run", "Demo/jets", "single", "--queued-to", typed] if option == "--queued-to" else ["runs", option, typed]
+    cli.main(argv)
+    capsys.readouterr()
+    assert reached and reached[0] == target, (argv, reached)

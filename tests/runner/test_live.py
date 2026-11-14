@@ -412,7 +412,7 @@ def test_again_runs_a_failed_runs_command_from_its_snapshot_and_leaves_its_entry
     assert "resumed_by" not in runs.entry(failed_run).as_dict()      # a finished run's entry is left as it is
     out = capsys.readouterr().out
     assert f"running again {failed_run}" in out and "run again as" in out
-    assert cli.main(["runs", "--again", failed_run[-4:]]) == 0          # the tail of the id names it too
+    assert cli.main(["runs", "--again", "id:" + failed_run[-4:]]) == 0          # the tail of the id names it too
     assert len(launched) == 2
 
 

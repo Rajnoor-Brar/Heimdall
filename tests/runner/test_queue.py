@@ -152,7 +152,7 @@ def test_queued_to_checks_the_run_now_and_starts_a_waiting_worker(monkeypatch, c
         return subprocess.Popen(["sleep", "1"])
 
     monkeypatch.setattr(runs, "spawn", spawn)
-    assert cli.main(["run", "Demo/jets", "single", "--queued-to", before[-4:], "--detach"]) == 0
+    assert cli.main(["run", "Demo/jets", "single", "--queued-to", "id:" + before[-4:], "--detach"]) == 0
     assert spawned[-1][-2:] == ["--queued-to", before] and "--detach" not in spawned[-1]
     out = capsys.readouterr().out
     assert f"{before}\n" in out and ", after [" in out and str(runs.folder()) in out
@@ -194,7 +194,7 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(runs, "relaunch", relaunch)
-    assert cli.main(["runs", "--resume-queue", third[-4:]]) == 0
+    assert cli.main(["runs", "--resume-queue", "id:" + third[-4:]]) == 0
     (one, env_one), (two, env_two) = launched
     new_one, new_two = env_one[runs.ID_VAR], env_two[runs.ID_VAR]
     assert one[1:4] == ["run", "P/z", "b"] and "--queued-to" not in one and env_one[paths.CONFIGS_VAR].endswith("01_saved/config")
@@ -204,7 +204,7 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
     assert f"requeued …{third[-4:]} → {new_two}, after {new_one} (it never began" in out
     assert f"…{first[-4:]} done" in out and runs.entry(first) == kept
     assert runs.entry(second).resumed_by == new_one and runs.entry(third).resumed_by == new_two
-    assert cli.main(["runs", "--resume-queue", third[-4:]]) == 2
+    assert cli.main(["runs", "--resume-queue", "id:" + third[-4:]]) == 2
     assert "nothing in this queue was lost" in capsys.readouterr().err and len(launched) == 2
 
 

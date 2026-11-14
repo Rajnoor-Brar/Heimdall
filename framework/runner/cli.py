@@ -1893,6 +1893,10 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     return 1 if failed else 0
 
 
+CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a cluster file system that does not share locks "
+                   "between nodes, two tasks may fill one entry (see the guide's housekeeping page)")
+
+
 def cmd_cluster(args) -> int:
     """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) planned as heimdall run
     plans it, then submitted, or its latest submission's state shown, or cancelled (runner/cluster.py)."""
@@ -1906,6 +1910,8 @@ def cmd_cluster(args) -> int:
         for key in keys:
             refuse_overwrites(planned[key], args)
     code = 0
+    if not (args.status or args.cancel) and any(planned[key].configuration.library for key in keys):
+        print(CLUSTER_LIBRARY)
     for number, key in enumerate(keys, 1):
         if number > 1:
             print()

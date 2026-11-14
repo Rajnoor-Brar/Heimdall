@@ -215,6 +215,17 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     assert "#SBATCH --cpus-per-task=1" in (folder / "finish.sbatch").read_text(encoding="utf-8")
 
 
+def test_a_pooling_configuration_says_the_librarys_lock_once_and_one_that_does_not_never(work):
+    from runner import cli
+    done = work.heimdall("cluster", "P/c", "--dry-run")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.count(cli.CLUSTER_LIBRARY) == 1                 # the default pools
+    work.config(own="library = false")
+    done = work.heimdall("cluster", "P/c", "--dry-run")
+    assert done.returncode == 0, done.stderr
+    assert "flock" not in done.stdout
+
+
 def test_the_points_then_the_finish_after_any(work):
     done = work.heimdall("cluster", "P/c")
     assert done.returncode == 0, done.stderr

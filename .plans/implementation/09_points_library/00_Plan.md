@@ -81,8 +81,8 @@ Frontier: in order.
 | 0.1 | done | (log only) |
 | 1.1 | done | a97e4d4 |
 | 2.1 | done | 09440e6 |
-| 3.1 | done | (this commit) |
-| 3.2 | not started | |
+| 3.1 | done | fbcbe3e |
+| 3.2 | done | (this commit) |
 | 3.3 | not started | |
 
 ## The ledger

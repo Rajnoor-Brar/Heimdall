@@ -47,7 +47,7 @@ from .status import clean_text, digest
 from .statstable import statistics_of
 from .tools import merge_files, run_folders, sha256_file
 from .sweep import (Group, Listed, axes, check_set, chosen_points, group_key, group_labels, group_tag, label_of, set_cells,
-                    set_entries, split_axes, tag_of)
+                    set_entries, split_axes, tag_of, CURVE_FILLS)
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
@@ -65,7 +65,9 @@ def formats_of(settings: dict) -> list[str]:
     value = settings.get("formats", schema.default("plot", "formats"))
     return ["pdf"] if value == DEFAULT else list(value)
 STYLE_CHOICES = {"page.font": ("serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
-                 "legend.position": LEGENDS}
+                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
+#: The style's numbers that have a range, (low, high), both allowed.
+STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1)}
 COUNTERS = hepfiles.COUNTERS
 #: Pages per Paint process (V64): ROOT starts once per batch, and argv stays short.
 PAINT_BATCH = 200
@@ -232,6 +234,21 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             raise HeimdallError(f"style '{name}' = {value!r} is not of the kind base.toml gives it ({mine!r})", where=where)
         if name in STYLE_CHOICES and isinstance(value, str) and value not in STYLE_CHOICES[name]:
             raise HeimdallError(f"style '{name}' must be one of {', '.join(STYLE_CHOICES[name])}, not '{value}'", where=where)
+        if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
+            raise HeimdallError(f"style '{name}' = {value!r} must be from {STYLE_RANGES[name][0]} to {STYLE_RANGES[name][1]}",
+                                where=where)
+
+
+def _check_fills(name: str, document: dict, style: dict) -> None:
+    """A page's fills: `fill = "zero"` (a curve's look's, else its style's curves.fill) needs a linear y axis, since
+    y = 0 is not on a log one."""
+    if not document["page"].get("logy"):
+        return
+    for curve in document["curve"]:
+        fill = curve.get("style", {}).get("fill", DEFAULT)
+        if (style["curves"]["fill"] if fill == DEFAULT else fill) == "zero":
+            raise HeimdallError(f'{name}: fill = "zero" needs a linear y axis: "axis" fills to the frame\'s bottom',
+                                where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or logy = false')
 
 
 def merge_style(*layers: dict) -> dict:
@@ -976,6 +993,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             for plan, full, folded_members in folded]}
         if data_entry:
             document["data"] = data_entry
+        _check_fills(name, document, merge_style(base, layer))
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
         return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,

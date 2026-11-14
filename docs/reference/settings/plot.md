@@ -208,7 +208,7 @@ The pages' cells, instead of the `plot_points` grid. An entry is a selector, a l
 |---|---|---|
 | table | — | — |
 
-[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`"#rrggbb"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone.
+[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`"#rrggbb"`, a ROOT name or number) or a look, as `[quantity].styles` holds one. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone.
 
 ## `derived`
 

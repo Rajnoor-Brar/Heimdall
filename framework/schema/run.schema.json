@@ -664,7 +664,7 @@
       ]
      },
      "styles": {
-      "description": "one per value: its curves' look, { colour, line, width }\n\none per value: its curves' look, `{ colour, line, width }`. `colour` is `\"#rrggbb\"`, a ROOT name (`\"kBlue+1\"`) or number (the mpl backend draws `#rrggbb` only); `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win",
+      "description": "one per value: its curves' look, { colour, line, width, fill, fill_alpha, fill_colour }\n\none per value: its curves' look, `{ colour, line, width, fill, fill_alpha, fill_colour }`. `colour` is `\"#rrggbb\"`, a ROOT name (`\"kBlue+1\"`) or number (the mpl backend draws `#rrggbb` only); `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's colour when left out). A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win",
       "type": "array",
       "items": {
        "type": "object"
@@ -1001,7 +1001,7 @@
      }
     },
     "looks": {
-     "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
+     "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width, fill, … })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or a look, as `[quantity].styles` holds one. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
      "type": "object"
     },
     "derived": {
@@ -2327,7 +2327,7 @@
           }
          },
          "looks": {
-          "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or `{ colour, line, width }`. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
+          "description": "each value's look on every page, by quantity and tag: [plot.looks.pdf] NNPDF23lo = \"#0067A5\" (or { colour, line, width, fill, … })\n\n[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`\"#rrggbb\"`, a ROOT name or number) or a look, as `[quantity].styles` holds one. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone",
           "type": "object"
          },
          "derived": {

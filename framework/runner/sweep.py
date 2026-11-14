@@ -171,29 +171,41 @@ RESERVED_SETS = ("root", "mpl", "yoda", "statistics")
 SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", "look", "ranking")
 #: The line styles a curve may take (Paint's, src/Apps/Paint/Page.hh), in the order a look's line axis takes them.
 CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
+#: What a curve's fill reaches down to (src/Apps/Paint/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
+CURVE_FILLS = ("none", "zero", "axis")
+#: A look's keys: its line's, then its fill's.
+LOOK_KEYS = ("colour", "line", "width", "fill", "fill_alpha", "fill_colour")
 
 
 def check_curve_style(look, where: str) -> None:
     """A quantity value's curve look (V67): colour ("#rrggbb", a ROOT name or number), line, width
-    (points); "default" for a key is the style's, as if left out."""
+    (points); its fill (CURVE_FILLS), fill_alpha (0 to 1) and fill_colour (a colour; the curve's own when left
+    out); "default" for a key is the style's, as if left out."""
     if not isinstance(look, dict):
-        raise HeimdallError("a style is a table, { colour, line, width }", where=where)
+        raise HeimdallError(f"a style is a table, {{ {', '.join(LOOK_KEYS)} }}", where=where)
     for key, value in look.items():
         if value == schema.DEFAULT:
             continue
-        if key == "colour":
+        number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        if key in ("colour", "fill_colour"):
             ok = isinstance(value, str) and value or isinstance(value, int) and not isinstance(value, bool)
         elif key == "line":
             ok = value in CURVE_LINES
         elif key == "width":
-            ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+            ok = number and value > 0
+        elif key == "fill":
+            ok = value in CURVE_FILLS
+        elif key == "fill_alpha":
+            ok = number and 0 <= value <= 1
         else:
-            raise HeimdallError(f"a style has no key '{key}'", where=where, hint=did_you_mean(key, ["colour", "line", "width"])
-                           or "its keys: colour, line, width")
+            raise HeimdallError(f"a style has no key '{key}'", where=where, hint=did_you_mean(key, list(LOOK_KEYS))
+                           or f"its keys: {', '.join(LOOK_KEYS)}")
         if not ok:
+            colour = '"#rrggbb", a ROOT colour name ("kBlue+1") or number'
             raise HeimdallError(f"style {key} = {value!r} is not one", where=where,
-                           hint={"colour": '"#rrggbb", a ROOT colour name ("kBlue+1") or number',
-                                 "line": " | ".join(CURVE_LINES), "width": "a number of points > 0"}[key])
+                           hint={"colour": colour, "fill_colour": colour, "line": " | ".join(CURVE_LINES),
+                                 "width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
+                                 "fill_alpha": "a number from 0 (clear) to 1 (opaque)"}[key])
 
 
 #: What a merge entry may carry besides its quantity.
@@ -392,7 +404,7 @@ def set_entries(sets, where: str) -> list[SetSpec]:
 
 
 #: What a styled value of a curves filter holds besides its tag (or value): its curves' look …
-STYLE_KEYS = ("colour", "line", "width")
+STYLE_KEYS = LOOK_KEYS
 #: … and a styled list of values besides its tags: their looks, in their order.
 LIST_KEYS = {"colours": "colour", "lines": "line", "widths": "width"}
 #: The spellings a styled value may use for these.
@@ -499,7 +511,7 @@ def _filter_shape(table, where: str, styled: bool = False) -> dict:
                     continue
                 tagged = [k for k in ("tag", "value") if k in item]
                 if len(tagged) != 1 or set(item) - {*tagged, *STYLE_KEYS} or len(item) < 2:
-                    raise HeimdallError(f"{name}: a value with its own look is {{ tag = \"<tag>\", colour, line, width }}",
+                    raise HeimdallError(f"{name}: a value with its own look is {{ tag = \"<tag>\", {', '.join(STYLE_KEYS)} }}",
                                    where=f"{where}.{name}", hint=f"got {item!r}")
                 check_curve_style({k: v for k, v in item.items() if k in STYLE_KEYS}, f"{where}.{name}")
                 items.append(item)

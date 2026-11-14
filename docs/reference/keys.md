@@ -244,6 +244,7 @@ style.text.corner | number | 9.0
 style.curves.palette | list | ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 style.curves.width | number | 1.0
 style.curves.errors | string | "bars"
+style.curves.fill | string | "none"
 style.curves.band_alpha | number | 0.25
 style.curves.fill_alpha | number | 0.25
 style.data.colour | string | "kBlack"

@@ -511,6 +511,46 @@ def test_a_curve_look_is_checked(scratch, styles, message):
         parse(raw(quantities__pdf__styles=styles), scratch)
 
 
+@pytest.mark.parametrize("styles, message", [
+    ([{"fill": "under"}, {}], "style fill = 'under' is not one"), ([{"fill_alpha": -0.1}, {}], "fill_alpha = -0.1 is not one"),
+    ([{"fill_colour": ""}, {}], "fill_colour = '' is not one"), ([{"fill_color": "#000000"}, {}], "did you mean 'fill_colour'")])
+def test_a_curve_looks_fill_is_checked(scratch, styles, message):
+    with pytest.raises(HeimdallError, match=message):
+        parse(raw(quantities__pdf__styles=styles), scratch)
+
+
+def test_a_curve_looks_fill_reaches_its_curve(scratch):
+    """The fill keys are a look's: they reach the page document's curve style as colour, line and width do."""
+    from helpers import plan
+    styles = [{"fill": "axis", "fill_alpha": 0.4, "fill_colour": "#99c2e0"}, {"fill": "default"}]
+    errand, _, first = plan(raw(errand__cfgs__one__sweeps=["pdf"], quantities__pdf__styles=styles), scratch)
+    assert plot._curve_look(errand, first, [["pdf"]]) == {"fill": "axis", "fill_alpha": 0.4, "fill_colour": "#99c2e0"}
+
+
+def test_the_styles_fill_and_alphas_are_checked():
+    plot.check_style({"curves": {"fill": "zero", "fill_alpha": 0, "band_alpha": 1}}, "here")
+    for layer, message in (({"curves": {"fill": "under"}}, "curves.fill' must be one of none, zero, axis"),
+                           ({"curves": {"band_alpha": 1.5}}, "curves.band_alpha' = 1.5 must be from 0 to 1"),
+                           ({"curves": {"fill_alpha": -1}}, "curves.fill_alpha' = -1 must be from 0 to 1")):
+        with pytest.raises(HeimdallError, match=message):
+            plot.check_style(layer, "here")
+
+
+@pytest.mark.parametrize("own, styled, refused", [
+    ({"fill": "zero"}, "none", True), ({}, "zero", True), ({"fill": "default"}, "zero", True),
+    ({"fill": "axis"}, "zero", False), ({"fill": "none"}, "zero", False), ({}, "axis", False)])
+def test_fill_zero_on_a_log_axis_is_refused_naming_the_page(own, styled, refused):
+    style = plot.merge_style(plot.base_style(), {"curves": {"fill": styled}})
+    document = {"page": {"logy": True}, "curve": [{"label": "a", "style": {"fill": "none"}}, {"label": "b", **({"style": own} if own else {})}]}
+    if refused:
+        with pytest.raises(HeimdallError, match='em/d01: fill = "zero" needs a linear y axis: "axis" fills to the frame') as caught:
+            plot._check_fills("em/d01", document, style)
+        assert caught.value.where == "em/d01: curve 'b'"
+    else:
+        plot._check_fills("em/d01", document, style)
+    plot._check_fills("em/d01", {**document, "page": {"logy": False}}, style)     # a linear axis takes any fill
+
+
 def test_the_mpl_backend_draws_hex_colours_only(scratch):
     errand = parse(raw(plot={"backend": "mpl"}, quantities__pdf__styles=[{"colour": "kRed"}, {}]), scratch)
     with pytest.raises(HeimdallError, match="cannot draw the curve colour"):

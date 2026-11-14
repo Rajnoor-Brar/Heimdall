@@ -125,7 +125,7 @@ Title_left and title_right, just above the frame's corners.
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`errors`](#errors) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
+[`palette`](#palette) · [`width`](#width) · [`errors`](#errors) · [`fill`](#fill) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
 
 ## `palette`
 
@@ -150,6 +150,14 @@ Points: the steps and their error bars.
 | string | `"bars"` | — |
 
 Bars (at the bin centres) | band | none.
+
+## `fill`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"none"` | `none`, `zero`, `axis` |
+
+: a curve's fill, down to y = 0 or to the frame's bottom.
 
 ## `band_alpha`
 

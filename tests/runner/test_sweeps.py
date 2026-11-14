@@ -347,6 +347,19 @@ def test_a_curves_value_may_carry_its_own_look(scratch):
             cells_of(errand, points, bad)
 
 
+def test_a_curves_value_may_carry_its_own_fill(scratch):
+    """A styled value's look takes the fill keys too: fill, fill_alpha, fill_colour, each checked as a look's."""
+    errand, points = four(scratch)
+    entry = {"pages": {"events": "10M", "energies": "10x20", "generator": "py8"},
+             "curves": {"pdf": [{"tag": "pdf1", "fill": "zero", "fill_alpha": 0.15, "fill_colour": "#99c2e0"}, "pdf2"]}}
+    (cell,), _ = cells_of(errand, points, entry)
+    assert cell.looks["py8_10x20_10M_pdf1"] == {"fill": "zero", "fill_alpha": 0.15, "fill_colour": "#99c2e0"}
+    for look, message in (({"fill": "under"}, "style fill = 'under' is not one"), ({"fill_alpha": 1.5}, "fill_alpha = 1.5 is not one"),
+                          ({"fill_colour": True}, "fill_colour = True is not one")):
+        with pytest.raises(HeimdallError, match=message):
+            cells_of(errand, points, {**entry, "curves": {"pdf": [{"tag": "pdf1", **look}]}})
+
+
 @pytest.mark.parametrize("entry, message", [
     ({"pages": {"generatr": "all"}}, "'generatr', which is not a quantity"),
     ({"curves": {"events": ["10M", "1M"]}}, r"events = '1M', which is no value of it"),

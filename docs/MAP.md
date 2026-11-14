@@ -46,7 +46,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (5 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @tag, [from], prefer and ignore (3 KB)
-- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (1 KB)
+- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (1 KB) ⟵ live: live-titles-fills
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB) ⟵ live: live-derived-axes
@@ -149,4 +149,4 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
 - [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)
 - [live-stats-kept](live/stats-kept.md): a set whose numbers' inputs are unchanged keeps its statistics/ as it is; inputs.sha256, the stamp; heimdall plot --restat (3 KB)
-- [live-titles-fills](live/titles-fills.md): a band's and a fill's opacity, curves.band_alpha and curves.fill_alpha, one default in both backends (2 KB)
+- [live-titles-fills](live/titles-fills.md): a band's and a fill's opacity, curves.band_alpha and curves.fill_alpha, one default in both backends; a curve's fill, curves.fill and a look's fill keys (3 KB)

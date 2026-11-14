@@ -2,8 +2,10 @@
 
 (a) The config each ran with (a record's snapshot): the errand file key by key, `old → new`, and the other files it read (cards,
 imports) by their hash, a text file's lines shown (the first `LINES`, all with `--full`). (b) Each point both Runs have, by name
-(a name is its quantities' tags, so equal names are equal coordinates): the parts its identity hashed, tool by tool (card lines,
-options, the binary's sha256, argv), as `heimdall run --why` says them. What a difference is not a quantity shows here.
+(a name is its quantities' tags, so equal names are equal coordinates): what each Run recorded it gave the point,
+`config/<point>/point.toml` (its values, the card lines they wrote, the rest each tool was given), so a point that failed
+or never ran is compared too; for a Run without it, the parts its identity hashed (`points/<name>/identity.json`), tool by
+tool, as `heimdall run --why` says them. What a difference is not a quantity shows here.
 """
 
 from __future__ import annotations
@@ -105,9 +107,22 @@ def _identity(folder: Path, name: str) -> dict | None:
     return data
 
 
+def _given(folder: Path, name: str) -> dict | None:
+    """What a Run recorded it gave a point, `config/<name>/point.toml` (its values, what they wrote, the rest each tool
+    was given), written before the point ran: so a point that failed or never ran has it. None for a Run without it."""
+    try:
+        data = tomllib.loads((folder / "config" / name / "point.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    return None if data.get("stage") else {k: data[k] for k in ("values", "writes", "given") if k in data}
+
+
 def _points(folder: Path) -> list[str]:
-    root = folder / "points"
-    return sorted(p.name for p in root.iterdir() if p.is_dir() and (p / "identity.json").is_file()) if root.is_dir() else []
+    """The points a Run recorded: by its config/ (every point it was given) and by its points/ (those that ran)."""
+    root, given = folder / "points", folder / "config"
+    ran = {p.name for p in root.iterdir() if p.is_dir() and (p / "identity.json").is_file()} if root.is_dir() else set()
+    told = {p.name for p in given.iterdir() if _given(folder, p.name) is not None} if given.is_dir() else set()
+    return sorted(ran | told)
 
 
 def points_diff(one: Path, two: Path, picked: list[str] | None, full: bool) -> tuple[dict, dict]:
@@ -118,13 +133,16 @@ def points_diff(one: Path, two: Path, picked: list[str] | None, full: bool) -> t
     both = [n for n in a if n in b and (not picked or any(fnmatch.fnmatchcase(n, g) for g in picked))]
     changed = {}
     for name in both:
-        old, new = _identity(one, name), _identity(two, name)
+        old, new = _given(one, name), _given(two, name)           # config/ first: a failed point's too
+        if old is None or new is None:
+            old, new = _identity(one, name), _identity(two, name)
+            old, new = (record._by_tag(old) if old is not None else None), (record._by_tag(new) if new is not None else None)
         if old is None or new is None:
             changed[name] = ["its identity was not recorded"]
             continue
         if old == new:
             continue
-        lines = record._diff(record._by_tag(old), record._by_tag(new), "")
+        lines = record._diff(old, new, "")
         changed[name] = lines if full or len(lines) <= LINES else lines[:LINES] + [f"… and {len(lines) - LINES} more (--full)"]
     return changed, {"first": [n for n in a if n not in b], "second": [n for n in b if n not in a]}
 

@@ -28,7 +28,8 @@ from . import quantities as qmod
 from . import sweep
 from .config import fragment_tags
 from .errors import HeimdallError
-from .tools import executable_of, folder_of, resolve, run_folders, serials_taken, sha256_file
+from .paths import SNAPSHOT, config_name
+from .tools import executable_of, folder_of, resolve as resolve_path, run_folders, serials_taken, sha256_file
 
 # a tool table's keys that say how it runs, not what it is given: never in a baseline
 RUNTIME = ("tag", "timeout", "stall_after", "status", "cores")
@@ -56,7 +57,7 @@ def _tool_part(errand, tag: str) -> dict:
         exe_sha = sha256_file(exe) if exe.is_file() else None
     except Exception:                        # not built yet: planning a point says so; a baseline has no binary
         exe_sha = None
-    cards = [resolve(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].baseconfig")
+    cards = [resolve_path(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].baseconfig")
              for b in tool.baseconfig]
     table = {k: v for k, v in dataclasses.asdict(tool).items() if k not in RUNTIME and k != "baseconfig"}
     return {"tool": tool.tool, "exe_sha256": exe_sha,
@@ -156,6 +157,118 @@ def choose(errand, configuration) -> None:
     configuration.serial_note = (f"folder {new:02d}: new, by {configuration.serial_mode}" if taken
                                  else f"folder {new:02d}: the first")
     configuration.serial_lines = lines
+
+
+
+def _recorded_runs(errand, configuration) -> list[tuple[int, Path, dict | None]]:
+    """The label's Runs on disk: (number, its config/, its baseline.toml read, None without one)."""
+    out = []
+    for number in sorted(serials_taken(errand, configuration)):
+        folder = run_folders(errand, dataclasses.replace(configuration, serial=number)).config
+        try:
+            out.append((number, folder, tomllib.loads((folder / "baseline.toml").read_text(encoding="utf-8"))))
+        except (OSError, tomllib.TOMLDecodeError):
+            out.append((number, folder, None))
+    return out
+
+
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def resolve(errand, configuration, reader: str = "plot") -> tuple[int | None, str]:
+    """The Run a reader of a configuration takes (doc:errand-file), planning nothing: the newest whose recorded
+    baseline is the config's now; else the newest this file last ran into (its snapshot's config, record.config_name),
+    with a line, `<reader>: no Run of <label> has this baseline; drawing <R>, where this file last ran`; else None
+    (no Run: the reader's refusal). A tool whose executable is not here takes its sha256 from the newest Run's
+    baseline.toml that has it, so a reader needs no tool installed. An integer serial is itself, with no line."""
+    if not configuration.serial_auto:
+        return configuration.serial, ""
+    found = _recorded_runs(errand, configuration)
+    if not found:
+        return None, ""
+    newest = sorted(((_mtime(f / "baseline.toml"), n, data) for n, f, data in found if data), reverse=True)
+    parts = baseline_parts(errand, configuration)
+    for tag, part in parts["tools"].items():
+        if part["exe_sha256"] is None:
+            part["exe_sha256"] = next((had for _, _, data in newest
+                                       if (had := ((data.get("parts") or {}).get("tools") or {}).get(tag, {}).get("exe_sha256"))),
+                                      None)
+    sha = digest(parts)
+    matching = [n for _, n, data in newest if data.get("sha256") == sha]
+    if matching:
+        return matching[0], ""
+    name, mine = config_name(errand), []
+    for number, folder, _ in found:
+        try:
+            snap = tomllib.loads((folder / SNAPSHOT).read_text(encoding="utf-8")).get("snapshot", {})
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        if snap.get("config") == name:
+            mine.append((_mtime(folder / SNAPSHOT), number))
+    if not mine:
+        return None, ""
+    number = max(mine)[1]
+    return number, (f"{reader}: no Run of {configuration.label} has this baseline; drawing {number:02d}_"
+                    f"{configuration.label}, where this file last ran")
+
+
+
+#: How `--why` names a tool's part that differs.
+TOOL_PARTS = {"exe_sha256": "executable", "base_cards": "base card", "table": "table", "tool": "tool"}
+
+
+def differing(parts: dict, other: dict) -> list[str]:
+    """What differs between two baselines' parts, in words: each top-level part by its name, a tool's by
+    `<tag>'s <part>` (its executable, base card, table), a tool one has and the other not by its tag."""
+    out = []
+    for key in dict.fromkeys([*parts, *other]):
+        if key != "tools":
+            if parts.get(key) != other.get(key):
+                out.append(key)
+            continue
+        mine, theirs = parts.get("tools") or {}, other.get("tools") or {}
+        for tag in dict.fromkeys([*mine, *theirs]):
+            if tag not in mine or tag not in theirs:
+                out.append(tag)
+                continue
+            out += [f"{tag}'s {TOOL_PARTS.get(k, k)}" for k in dict.fromkeys([*mine[tag], *theirs[tag]])
+                    if mine[tag].get(k) != theirs[tag].get(k)]
+    return out
+
+
+def _held(value):
+    """Parts as baseline.toml holds them (record._plain writes it): None dropped from tables and lists."""
+    if isinstance(value, dict):
+        return {k: _held(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_held(v) for v in value if v is not None]
+    return value
+
+
+def nearest(errand, configuration) -> str:
+    """`--why`'s line when no Run of the label has this baseline (doc:errand-file): the Run whose baseline differs in
+    fewest parts (ties: the newest), and what differs; "" when one matches or none has a recorded baseline."""
+    if not configuration.serial_auto:
+        return ""
+    parts = baseline_parts(errand, configuration)
+    sha = digest(parts)
+    parts = _held(json.loads(json.dumps(parts, default=str)))
+    near = []
+    for number, folder, data in _recorded_runs(errand, configuration):
+        if not data:
+            continue
+        if data.get("sha256") == sha:
+            return ""
+        near.append((len(diff := differing(parts, data.get("parts") or {})), -_mtime(folder / "baseline.toml"), number, diff))
+    if not near:
+        return ""
+    _, _, number, diff = min(near)
+    return (f"serial: no Run of {configuration.label} has this baseline; nearest {number:02d}_{configuration.label}: "
+            f"{', '.join(diff) or 'parts the TOML cannot tell apart'}")
 
 
 @dataclasses.dataclass

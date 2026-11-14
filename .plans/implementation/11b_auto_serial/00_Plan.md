@@ -83,8 +83,8 @@ Frontier: 1 and 2 after 0, in order (both edit `cli.py`); 3 last.
 | Step | Status | Commit |
 |---|---|---|
 | 0.1 | done | (log only) |
-| 1.1 | done ⏸ (shown in its log; the standing order: go on) | (this commit) |
-| 2.1 | not started | |
+| 1.1 | done ⏸ (shown in its log; the standing order: go on) | 2de74c5 |
+| 2.1 | done | (this commit) |
 | 3.1 | not started | |
 
 ## The ledger

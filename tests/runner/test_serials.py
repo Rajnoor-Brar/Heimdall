@@ -213,3 +213,42 @@ def test_a_worker_carries_the_answer_and_refuses_a_run_changed_since(wider_ran, 
     args = argparse.Namespace(configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1], sweep_member=None)
     with pytest.raises(HeimdallError, match="serial: 01_pdf changed since it was configured: heimdall run .* asks again"):
         cli.from_configured(args)
+
+
+# ── which Run a reader takes (serials.resolve), and --why's nearest (serials.nearest) ─────────────────────
+
+def test_a_reader_takes_the_run_of_its_baseline_else_where_this_file_last_ran_else_none(scratch, trees_of_its_own, monkeypatch):
+    from runner import results
+    path = numbered(scratch)
+    errand = config.load(path)
+    assert serials.resolve(errand, errand.configuration("pdf")) == (None, "")        # no Run: the reader's refusal
+    _ran(_planned(path, "pdf"))                                                      # 01: this baseline
+    _ran(_planned(path, "pdf", sets=["errand.events=20"]))                           # 02: another, newer
+    assert serials.resolve(errand, errand.configuration("pdf")) == (1, "")
+    assert results.manifest(path, "pdf") == trees_of_its_own / "records" / "Demo" / "numbered" / "01_pdf" / "points.json"
+    other = config.load(path, sets=["errand.events=30"])                             # no Run has it: the file's last
+    assert serials.resolve(other, other.configuration("pdf"), "plot") == (
+        2, "plot: no Run of pdf has this baseline; drawing 02_pdf, where this file last ran")
+    stranger = config.load(numbered(scratch, name="other.toml"), sets=["errand.events=30"])
+    assert serials.resolve(stranger, stranger.configuration("pdf")) == (None, "")    # Runs, none this file's
+    first = _planned(path, "pdf")                                                    # results.load of a no-serial config
+    record.manifest_file(first.every).write_text(json.dumps(record.points_manifest(first.every, first.errand,
+                                                                                   first.configuration), default=str))
+    assert [q.name for q in results.load(path, "pdf")] == [q.point.name for q in first.every]
+    monkeypatch.setattr(serials, "executable_of", lambda *a: (_ for _ in ()).throw(FileNotFoundError()))
+    assert serials.resolve(errand, errand.configuration("pdf"))[0] == 1             # no binary here: the Run's sha256
+
+
+def test_why_names_the_nearest_run_and_what_differs(scratch, trees_of_its_own, capsys):
+    path = numbered(scratch)
+    _ran(_planned(path, "pdf"))
+    _ran(_planned(path, "pdf", sets=["errand.events=20", "errand.threads=2"]))
+    errand = config.load(path, sets=["errand.events=30"])
+    assert serials.nearest(errand, errand.configuration("pdf")) == "serial: no Run of pdf has this baseline; nearest 01_pdf: events"
+    same = config.load(path)
+    assert serials.nearest(same, same.configuration("pdf")) == ""                    # one matches: nothing to say
+    assert cli.main(["run", path, "pdf", "--why", "--set", "errand.events=30"]) == 0
+    assert "serial: no Run of pdf has this baseline; nearest 01_pdf: events" in capsys.readouterr().out
+    assert serials.differing({"tools": {"pythia": {"exe_sha256": "a", "table": 1}}, "events": 1},
+                             {"tools": {"pythia": {"exe_sha256": "b", "table": 1}, "rivet": {}}, "events": 1}) == [
+        "pythia's executable", "rivet"]

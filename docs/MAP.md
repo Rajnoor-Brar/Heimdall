@@ -39,7 +39,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-run-references
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-run-references, live-serial-question
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (3 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, migrate, reproduce, and pinning which stack a study was made with (3 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-library-default
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (5 KB) ⟵ live: live-adopted-runs, live-canonical-cards, live-library-default
@@ -109,7 +109,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages, what they honour and refuse (2 KB)
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and stand-in plans, the merged sweep, page documents, drawing, what a record gives a drawing (5 KB) ⟵ live: live-plot-command
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, tag, identity.json (4 KB) ⟵ live: live-canonical-cards
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives (6 KB) ⟵ live: live-phases
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives (6 KB) ⟵ live: live-phases, live-serial-question
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits for it; a sweep of runs is such a queue; dispatch, forget and a queue lost to a reboot (6 KB) ⟵ live: live-phases, live-run-references
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (9 KB) ⟵ live: live-grand-ranking
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (4 KB)
@@ -146,3 +146,4 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-plot-command](live/plot-command.md): heimdall plot --no-stats draws and measures nothing; one drawing of a Run at a time; [plot] make_report (4 KB)
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
+- [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)

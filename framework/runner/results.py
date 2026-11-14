@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config as configmod
+from . import serials
 from .errors import HeimdallError
 from .paths import records_root
 from .record import check_format
@@ -56,7 +57,10 @@ class Point:
 def manifest(config: str, configuration: str | None = None) -> Path:
     """Where a configuration's points.json is."""
     errand = configmod.load(config)
-    return records_root() / run_dir(errand, errand.configuration(configuration)) / "points.json"
+    chosen = errand.configuration(configuration)
+    if chosen.serial_auto:                              # the Run of its baseline, else where this file last ran
+        chosen.serial, _ = serials.resolve(errand, chosen, "results")
+    return records_root() / run_dir(errand, chosen) / "points.json"
 
 
 def load(config: str, configuration: str | None = None) -> list[Point]:

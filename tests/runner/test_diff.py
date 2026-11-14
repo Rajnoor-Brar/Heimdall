@@ -144,3 +144,21 @@ def test_the_lines_say_what_differs_and_the_cli_prints_them_or_json(capsys):
     assert cli.cmd_diff(cli.parser().parse_args(["diff", "Demo/t/01_a", "02_b"])) == 0
     text = capsys.readouterr().out
     assert "Demo/t/01_a  →  Demo/t/02_b" in text and "errand.events: 1 → 2" in text and "points that differ (1 of 1 both have):" in text
+
+
+def test_a_point_is_compared_by_what_its_run_was_given_a_failed_one_too():
+    """config/<point>/point.toml first: written before the point ran, so a point with no identity.json is compared."""
+    one, two = make_run("01_a"), make_run("02_b", points={"p1": parts()})
+    for folder, value in ((one, "NNPDF23"), (two, "CT14")):
+        given = folder / "config" / "p1"
+        given.mkdir(parents=True)
+        (given / "point.toml").write_text(tomli_w.dumps({
+            "name": "p1", "index": 1, "identity": value, "values": {"pdf": {"tag": "a", "value": value}},
+            "writes": {"pythia": {"card": [f"PDF:pSet = {value}"]}}, "given": {"pythia": {"exe_sha256": "sha1"}}}),
+            encoding="utf-8")
+    (one / "config" / "pre").mkdir()
+    (one / "config" / "pre" / "point.toml").write_text('name = "pre"\nstage = "pre"\n', encoding="utf-8")
+    data = diff("01_a", "02_b")
+    assert data["only"] == {"first": [], "second": []}                 # a stage is no point
+    lines = data["points"]["p1"]
+    assert 'values.pdf.value: "NNPDF23" → "CT14"' in lines and any(l.startswith("writes.pythia.card") for l in lines)

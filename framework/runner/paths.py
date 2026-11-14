@@ -304,6 +304,15 @@ def configs_root() -> Path:
     return _rooted(CONFIGS_VAR, "configs")
 
 
+def config_name(errand) -> str:
+    """How `heimdall run` names a run's config: <A>/<E>, its path under configs/ without .toml."""
+    path = Path(errand.path).resolve()
+    try:
+        return str(path.relative_to(configs_root().resolve()).with_suffix(""))
+    except ValueError:
+        return f"{errand.assignment}/{path.stem}"
+
+
 #: A record's snapshot file, in its config/ folder (record.py writes it).
 SNAPSHOT = "snapshot.toml"
 

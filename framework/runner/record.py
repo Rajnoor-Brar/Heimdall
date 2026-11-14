@@ -44,7 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .errors import HeimdallError
-from .paths import SNAPSHOT as _SNAPSHOT, find_work, heimdall_root, portable, work_meta
+from .paths import SNAPSHOT as _SNAPSHOT, config_name, find_work, heimdall_root, portable, work_meta
 from .image import inside
 from .tools import DEFAULT_SEED_RANGE, PointPlan, package_states, version_of
 
@@ -708,16 +708,6 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     if errand.master_toml:
         wanted.append(resolve(errand.master_toml, "master", assignment=errand.assignment, folder=errand.folder))
     return list(dict.fromkeys(p.resolve() for p in wanted if p.is_file()))
-
-
-def config_name(errand) -> str:
-    """How `heimdall run` names a run's config: <A>/<E>, its path under configs/ without .toml."""
-    from .paths import configs_root
-    path = Path(errand.path).resolve()
-    try:
-        return str(path.relative_to(configs_root().resolve()).with_suffix(""))
-    except ValueError:
-        return f"{errand.assignment}/{path.stem}"
 
 
 def write_snapshot(errand, configuration, plans: list, stages: list = ()) -> Path | None:

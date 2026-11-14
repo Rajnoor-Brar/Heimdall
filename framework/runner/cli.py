@@ -830,6 +830,8 @@ def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combi
     stages = [*([pre_plan] if pre_plan else []), *plans, *combined, *([post_plan] if post_plan else [])]
     todo = [p for p in stages if not record.is_complete(p)]
     print(f"run {errand.name} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
+    if line := serials.nearest(errand, configuration):              # no Run of its baseline: the nearest, and why
+        print(line)
     for plan in stages:
         if plan.library and record.is_complete(plan):
             print(f"{plan.point.name}   from the library (first by {library.first(plan) or '?'})")
@@ -2388,10 +2390,10 @@ def documents_of(args) -> list[Path]:
     out, read = [], errand
     for key in read.runs(args.configuration):
         errand, configuration = configmod.for_configuration(read, key)     # V179: its own vars and data
-        if configuration.serial_auto:                       # the newest folder: what a run last made
-            taken = tools.serials_taken(errand, configuration)
-            if taken:
-                configuration.serial = max(taken)
+        if configuration.serial_auto:                       # the Run of its baseline, else where this file last ran
+            configuration.serial, line = serials.resolve(errand, configuration, "plot")
+            if line:
+                print(line, file=sys.stderr)
         folders = tools.run_folders(errand, configuration)
         target = plotdoc.path_of(folders.results)
         if not target.is_file():

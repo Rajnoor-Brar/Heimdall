@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 import datetime
 import hashlib
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -88,11 +89,14 @@ class Doc:
             target = results_root() / ref / FILE
         elif ":" in ref:
             from .config import load as load_config
-            from .tools import run_folders, serials_taken
+            from .serials import resolve
+            from .tools import run_folders
             owner = load_config(ref.rsplit(":", 1)[0])
             configuration = owner.configuration(ref.rsplit(":", 1)[1])
-            if configuration.serial_auto and (taken := serials_taken(owner, configuration)):
-                configuration.serial = max(taken)
+            if configuration.serial_auto:                   # the Run of its baseline, else where that file last ran
+                configuration.serial, line = resolve(owner, configuration, "plot")
+                if line:
+                    print(line, file=sys.stderr)
             target = path_of(run_folders(owner, configuration).results)
         else:
             import tomllib

@@ -84,8 +84,8 @@ Frontier: 1.1 → 1.4, then 2.0 → 2.3. Phase 2 does not need the profile, but 
 | 1.2 | blocked (by 1.1) | |
 | 1.3 | blocked (by 1.1) | |
 | 1.4 | blocked (by 1.1) | |
-| 2.0 | done | |
-| 2.1 | not started | |
+| 2.0 | done | 3c47914 |
+| 2.1 | done | |
 | 2.2 | not started | |
 | 2.3 | not started | |
 

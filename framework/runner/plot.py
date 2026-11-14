@@ -1947,9 +1947,13 @@ def _tables(errand, groups: dict, outcomes: dict, say) -> int:
         def counting(n: int, before: int = done) -> None:
             say.count("stats", before + n)
 
+        stamp = statstable.stamp_of(pages_, errand, set_, formats_of(errand.plot),
+                                    measured=lambda page: outcomes[str(page.config)][0])
         count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                             statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                             ranking=errand.ranking, over=own, set_name=set_, counted=counting)
+        if count:                                               # last: a measurement stopped half way has none
+            (numbers / statstable.STAMP).write_text(stamp + "\n", encoding="utf-8")
         done += len(read)
         if count:
             counted += count

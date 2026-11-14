@@ -589,6 +589,9 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert plot.draw(shown, configuration, plans, said.append) == 0
     table = plans[0].folders.statistics / "totality" / "statistics.csv"       # V164: a set's own
     assert any(line.startswith("stats: statistics of") and str(table.parent) in line for line in said)
+    stamp = table.parent / statstable.STAMP                                   # what the numbers were made from, written last
+    assert len(stamp.read_text(encoding="utf-8").strip()) == 64
+    assert max(table.parent.rglob("*"), key=lambda f: f.stat().st_mtime_ns) == stamp
     rows = list(csv.DictReader(open(table, encoding="utf-8")))
     d01 = [r for r in rows if r["page"] == "em/d01-x01-y01"]
     assert [r["point"] for r in d01] == ["em_MSTW08lo", "em_NNPDF23lo"] and all(r["reference"] == "legacy" for r in d01)

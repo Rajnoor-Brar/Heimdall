@@ -8,6 +8,10 @@ document, curves' plain labels, name, cell, object and set.
 
 from __future__ import annotations
 
+import functools
+import glob
+import hashlib
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -17,6 +21,46 @@ from stats.table import (COUNTS, FORMAT, SIDECAR, STATISTIC_COLUMNS, TEXT, colum
 
 from . import plugins
 from .paths import heimdall_root, results_root
+
+
+#: The code a set's numbers are made by (doc:plot-stage): a change to any of these files measures every set again.
+#: Patterns under the checkout; each names at least one file (a test holds it), so deleting one changes this.
+CODE_FILES = ("framework/stats/*.py", "framework/plot/figures/bars.py", "framework/plot/figures/paper.py",
+              "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py", "framework/runner/statstable.py")
+#: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
+STAMP = "inputs.sha256"
+
+
+def code_files() -> list[Path]:
+    """The files CODE_FILES names, in path order."""
+    root = heimdall_root()
+    return sorted({Path(found) for pattern in CODE_FILES for found in glob.glob(str(root / pattern))})
+
+
+@functools.cache
+def code_hash() -> str:
+    """One sha256 over the bytes of code_files(), in path order: once a process."""
+    digest = hashlib.sha256()
+    for path in code_files():
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None) -> str:
+    """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
+    sha256 of the `stats.json` Paint wrote for it (None when it wrote none, or `measured(page)` is false: a page
+    Paint failed on this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
+    formats its bar graphs are made in; the statistics code (code_hash). Style alone (a colour, a title) is in none
+    of these: Paint's numbers are what it measured, not how a page looks."""
+    listed = []
+    for page in sorted(pages, key=lambda p: p.name):
+        path = page.config.with_name(page.config.name + ".stats.json")
+        ok = path.is_file() and (measured is None or measured(page))
+        listed.append([page.name, hashlib.sha256(path.read_bytes()).hexdigest() if ok else None])
+    body = {"pages": listed, "stats": dict(getattr(errand, "stats", None) or {}),
+            "ranking": dict(getattr(errand, "ranking", None) or {}), "own": own_ranking(errand, set_),
+            "formats": list(formats), "code": code_hash()}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
 
 
 def bars():

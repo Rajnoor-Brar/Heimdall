@@ -263,3 +263,52 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
     pages_stage = ranking.Method(**{k: tuple(ranking.Choice(**c) for c in v) for k, v in side["method"].items()}).lines("pages")
     assert "page d01-x01-y01: 3 (figure). over [ranking].weights' 'd01-*' = 5" in pages_stage     # the figure's weight won
     assert "over_pages: rms (set totality). the mean of a point's page losses, page weights counting" in pages_stage
+
+
+def stamp_errand(**over):
+    from types import SimpleNamespace
+    fields = {"plot": {"sets": {"mine": {"points": ["a=1"], "ranking": {"veto_loss": 2.0}}}},
+              "stats": {"metrics": ["log_yield_ratio"]}, "ranking": {"over_pages": "median"}}
+    return SimpleNamespace(**{**fields, **over})
+
+
+def test_a_sets_stamp_is_the_same_for_the_same_inputs_and_changes_with_each_of_them(tmp_path, monkeypatch):
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    base = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    assert statstable.stamp_of(list(reversed(pages)), stamp_errand(), "mine", ["png"]) == base      # pages in any order
+    assert len(base) == 64
+    changed = {
+        "[stats]": statstable.stamp_of(pages, stamp_errand(stats={"metrics": ["chi2_ndf"]}), "mine", ["png"]),
+        "[ranking]": statstable.stamp_of(pages, stamp_errand(ranking={"over_pages": "mean"}), "mine", ["png"]),
+        "own ranking": statstable.stamp_of(pages, stamp_errand(), "totality", ["png"]),
+        "formats": statstable.stamp_of(pages, stamp_errand(), "mine", ["png", "pdf"]),
+        "a page Paint failed on": statstable.stamp_of(pages, stamp_errand(), "mine", ["png"],
+                                                      measured=lambda page: page is not pages[0]),
+    }
+    stats = pages[0].config.with_name(pages[0].config.name + ".stats.json")
+    stats.write_text(json.dumps({"reference": "curves", "curves": NUMBERS[:1]}), encoding="utf-8")
+    changed["a page's stats.json"] = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    assert all(stamp != base for stamp in changed.values()), [k for k, v in changed.items() if v == base]
+    assert len(set(changed.values())) == len(changed)
+
+
+def test_a_sets_stamp_changes_with_the_statistics_code(tmp_path, monkeypatch):
+    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
+    code = tmp_path / "code" / "metrics.py"
+    code.parent.mkdir()
+    code.write_text("a = 1\n", encoding="utf-8")
+    monkeypatch.setattr(statstable, "heimdall_root", lambda: tmp_path)
+    monkeypatch.setattr(statstable, "CODE_FILES", ("code/*.py",))
+    statstable.code_hash.cache_clear()
+    before = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    code.write_text("a = 2\n", encoding="utf-8")
+    statstable.code_hash.cache_clear()
+    after = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    statstable.code_hash.cache_clear()
+    assert before != after
+
+
+def test_every_pattern_the_stamps_code_names_has_a_file():
+    from runner.paths import heimdall_root
+    import glob
+    assert all(glob.glob(str(heimdall_root() / pattern)) for pattern in statstable.CODE_FILES)

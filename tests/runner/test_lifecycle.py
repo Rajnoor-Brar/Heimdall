@@ -22,8 +22,11 @@ def trees(scratch, monkeypatch):
     return scratch
 
 
-def planned(name: str, key: str):
-    return cli.build_plans(argparse.Namespace(config=name, set=[], points=None, rerun=False, only=None), key)
+def planned(name: str, key: str, sets=()):
+    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False, only=None), key)
+
+
+OWN = ["errand.library=false"]                   # the points in the Run's own folders, not pooled
 
 
 def finished(plan) -> None:
@@ -38,7 +41,7 @@ def finished(plan) -> None:
 
 def test_deleting_logs_and_cache_reruns_nothing(trees):
     """V157: what a run recorded is in records/<run>/points/, so records/<run>/logs/ and .cache/ may go."""
-    p = planned("Demo/jets", "pdf")
+    p = planned("Demo/jets", "pdf", OWN)
     for plan in p.every:
         finished(plan)
     first = p.every[0]
@@ -48,7 +51,7 @@ def test_deleting_logs_and_cache_reruns_nothing(trees):
     shutil.rmtree(first.folders.logs)
     (cache_root() / "Demo").mkdir(parents=True, exist_ok=True)
     shutil.rmtree(cache_root())
-    again = planned("Demo/jets", "pdf")
+    again = planned("Demo/jets", "pdf", OWN)
     assert all(record.is_complete(plan) for plan in again.every)
     assert house.status([again], {})[0].endswith(f"{len(again.every)} complete")
 

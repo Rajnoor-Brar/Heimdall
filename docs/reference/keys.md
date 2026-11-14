@@ -23,7 +23,7 @@ errand.serial | integer | -
 errand.events | integer | -
 errand.threads | integer | 1
 errand.parallelism | integer or string | 1
-errand.library | true or false or string | false
+errand.library | true or false or string | true
 errand.plot | true or false or list of strings | true
 errand.stats | true or false or list of strings | true
 errand.description | string | -

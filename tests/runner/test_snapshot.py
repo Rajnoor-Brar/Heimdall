@@ -11,7 +11,7 @@ import tomllib
 
 import pytest
 
-from runner import cli, paths, plot, record
+from runner import cli, library, paths, plot, record
 from runner.errors import HeimdallError
 
 
@@ -29,10 +29,12 @@ def planned(name: str, key: str, sets=()):
 
 
 def finished(plan) -> None:
-    """A point as a completed run leaves it: its YODA and its records."""
+    """A point as a completed run leaves it: its YODA and its records (a pooled point's in its entry, which the Run links)."""
+    if plan.library:
+        library.link(plan)
     plan.res.mkdir(parents=True, exist_ok=True)
     plot.yoda_of(plan).write_text("# a YODA\n", encoding="utf-8")
-    record.write_atomic(record.complete_marker(plan), plan.identity + "\n")
+    record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
 def recorded_run(name: str, key: str, sets=()):
@@ -105,7 +107,7 @@ def test_the_live_config_draws_recorded_points_and_names_those_that_changed(tree
     as recorded, and named; one never complete is not drawn."""
     recorded_run("Demo/jets", "pdf")
     now = planned("Demo/jets", "pdf", ["errand.events=999"])                 # another identity for every point
-    record.complete_marker(now.every[0]).unlink()
+    (now.every[0].folders.points / now.every[0].point.name / ".complete").unlink()   # through the Run's link, if pooled
     drawn, other = plot.drawable(now.every)
     assert [p.point.name for p in drawn] == [p.point.name for p in now.every[1:]] and other == drawn
 

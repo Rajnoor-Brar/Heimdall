@@ -78,6 +78,7 @@ assignment    = "Demo"
 configuration = "one"
 event_count   = 1
 parallelism   = 3
+library       = false                # a, c and d differ in name only: each runs
 
 [errand.cfgs.one]
 sweeps = ["{sweep}"]

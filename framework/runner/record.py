@@ -354,8 +354,8 @@ def state_of(plan: PointPlan) -> tuple[str, dict | None]:
         return "stale", last                     # a library point's link to an entry made for another key is stale too
     if last is not None and last.get("verdict") in ("failed", "stopped"):
         return last["verdict"], last
-    if (plan.out.exists() and any(p.name != LOCK_FILE for p in plan.out.iterdir())) or record_dir(plan).exists():
-        return "incomplete", last
+    if any(at.exists() and any(p.name != LOCK_FILE for p in at.iterdir()) for at in (plan.out, record_dir(plan))):
+        return "incomplete", last                # a library point's lock is in its entry: the entry alone is not begun
     return "to run", last
 
 

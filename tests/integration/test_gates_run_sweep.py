@@ -38,6 +38,7 @@ name        = "sw"
 assignment  = "Demo"
 sweep_runs  = ["a", "b", "d"]                # V79: c is not in the sweep
 event_count = 1
+library     = false                          # a and d are one physics: each runs
 
 [errand.cfgs.a]
 tools = ["check"]
@@ -148,6 +149,7 @@ assignment  = "Demo"
 sweep_runs  = true
 event_count = 1
 parallelism = 2
+library     = false                          # x and y are one physics: each runs
 
 [errand.cfgs.x]
 sweeps = ["slot"]

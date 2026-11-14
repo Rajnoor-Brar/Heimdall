@@ -39,6 +39,7 @@ assignment    = "Demo"
 configuration = "one"
 event_count   = 1
 parallelism   = 2
+library       = false                # its points differ in name only: each runs
 
 [errand.cfgs.one]
 sweeps = ["fail"]

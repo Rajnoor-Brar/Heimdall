@@ -106,7 +106,7 @@ def test_the_manifest_names_the_library_and_its_key_is_the_identity_it_holds(tre
     made = record.points_manifest([plan], p.errand, p.configuration)
     entry = made["points"][0]
     assert entry["library"] == plan.library[:16] and entry["identity"] == plan.library and entry["complete"] is True
-    unlinked = planned("Demo/jets", "pdf").every[1]                  # [0]'s folder is a link now, so it plans as a library point
+    unlinked = planned("Demo/jets", "pdf", ["errand.library=false"]).every[1]   # [0]'s folder is a link now: a library point
     assert "library" not in record.points_manifest([unlinked], p.errand, p.configuration)["points"][0]
 
 
@@ -170,8 +170,10 @@ def lib_configs(trees):
         second = second.replace(f'tag = "{tag}"', f'tag = "x_{tag}"').replace(f'fixed  = "{tag}"', f'fixed  = "x_{tag}"')
     (configs / "lib_a.toml").write_text(first, encoding="utf-8")
     (configs / "lib_b.toml").write_text(second, encoding="utf-8")
-    (configs / "plain_a.toml").write_text(first.replace("name = \"lib_a\"\nlibrary = true", 'name = "plain_a"'), encoding="utf-8")
-    (configs / "plain_b.toml").write_text(second.replace("name = \"lib_b\"\nlibrary = true", 'name = "plain_b"'), encoding="utf-8")
+    (configs / "plain_a.toml").write_text(first.replace("name = \"lib_a\"\nlibrary = true", 'name = "plain_a"\nlibrary = false'),
+                                         encoding="utf-8")
+    (configs / "plain_b.toml").write_text(second.replace("name = \"lib_b\"\nlibrary = true", 'name = "plain_b"\nlibrary = false'),
+                                         encoding="utf-8")
     yield
     for name in ("lib_a", "lib_b", "plain_a", "plain_b"):
         (configs / f"{name}.toml").unlink(missing_ok=True)
@@ -180,7 +182,8 @@ def lib_configs(trees):
 def test_the_setting_is_true_false_or_only(lib_configs):
     from runner import config
     assert config.load("Demo/lib_a").configuration("pdf").library is True
-    assert config.load("Demo/jets").configuration("pdf").library is False
+    assert config.load("Demo/jets").configuration("pdf").library is True            # the default
+    assert config.load("Demo/plain_a").configuration("pdf").library is False
     bad = Path(paths.configs_root()) / "Demo" / "lib_a.toml"
     bad.write_text(bad.read_text(encoding="utf-8").replace("library = true", 'library = "yes"'), encoding="utf-8")
     with pytest.raises(HeimdallError, match="library must be one of"):
@@ -191,7 +194,7 @@ def test_two_errands_plan_one_physics_as_one_library_point(lib_configs):
     a, b = planned("Demo/lib_a", "pdf"), planned("Demo/lib_b", "pdf")
     assert [p.library for p in a.every] == [p.library for p in b.every] and all(p.library for p in a.every)
     assert [p.point.name for p in b.every] == [f"x_{p.point.name}" for p in a.every]
-    assert planned("Demo/jets", "pdf").every[0].library == ""
+    assert planned("Demo/plain_a", "pdf").every[0].library == ""
 
 
 def test_a_point_the_first_errand_made_is_complete_for_the_second_with_the_seed_it_had(lib_configs):
@@ -426,8 +429,7 @@ def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new
     import hashlib
     p, run = own_run("Demo/plain_a")
     config = paths.configs_root() / "Demo" / "plain_a.toml"
-    config.write_text(config.read_text(encoding="utf-8").replace('name = "plain_a"', 'name = "plain_a"\nlibrary = true'),
-                      encoding="utf-8")
+    config.write_text(config.read_text(encoding="utf-8").replace("library = false", "library = true"), encoding="utf-8")
     new = p.every[-1]
     shutil.rmtree(new.folders.points / new.point.name)                  # a point the Run has not made yet
     shutil.rmtree(new.res)

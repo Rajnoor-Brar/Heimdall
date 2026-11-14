@@ -328,11 +328,14 @@ def trees_of_its_own(scratch, monkeypatch):
 
 
 def _complete(planned) -> None:
-    """Each point as a finished run leaves it: its .complete marker, holding its identity."""
-    from runner import record
+    """Each point as a finished run leaves it: its .complete marker, holding its identity (a pooled point's, the library
+    key, in its entry, which the Run links)."""
+    from runner import library, record
     for plan in planned.plans:
         plan.out.mkdir(parents=True, exist_ok=True)
-        record.write_atomic(record.complete_marker(plan), plan.identity + "\n")
+        if plan.library:
+            library.link(plan)
+        record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
 def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own):

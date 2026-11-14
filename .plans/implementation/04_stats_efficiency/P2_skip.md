@@ -28,3 +28,4 @@ Verified when: every row of [Functional P2](../../design_plans/04_stats_efficien
 - **Blocked by:** 2.2.
 
 ## Log
+- **2.0 done.** Phase 1 is blocked (1.1, Implementation_Issues), and the stop rule sends the round on to phase 2; 2.0's "blocked by 1.4" was order only (the plan: so the profile measures today's code, which it now cannot). Baseline: `tests/runner -m 'not slow'` at `743e0c1`, run for round 03b's 5.5 (no code changed since; `b505365` changed plan files only): **2448 passed, 2 failed, 11 skipped**; the two: `test_docs.py::test_the_code_a_page_names_exists[stable/guide/plots-statistics.md]` and `::test_the_rank_table_is_the_runners`, both before round 03b. Slow suite then: 60 passed, 2 xfailed.

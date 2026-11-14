@@ -31,3 +31,4 @@ Verified when: `Profile.md` in this folder holds the six items of [Functional P1
 - **⏸ Milestone:** report the ranked fixes, then go on with phase 2.
 
 ## Log
+- **1.1 blocked (2026-11-15).** Chosen: a Run of 120 points × 528 page configs, 2 sets, 2882 rows in its `statistics.csv` files (finished 2026-11-12; its work dir is not `workdirs.toml`'s, Implementation_Notes). Copied with `cp -rL` (194 MB) to `forge/scratch/stats-profile/`. `grep -rl <the work dir> <copy>`: 528 matches, every page config of the copied plot cache (its `output` and its curves' `file`), none in the copied `results/`. By the stop rule phase 1 stops: Implementation_Issues, with what would unblock it. The copy was deleted (at rest it pointed into a work dir). 1.2–1.4 not attempted.

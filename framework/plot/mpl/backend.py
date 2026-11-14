@@ -89,11 +89,19 @@ def draw(cells: dict, settings: dict, say) -> int:
         page.output.parent.mkdir(parents=True, exist_ok=True)
     workers = max(1, min(len(pages), os.cpu_count() or 1))
     jobs = [(page, settings) for page in pages]
+    count = getattr(say, "count", None)                      # a progress.Reporter: each page drawn, counted
+    outcomes = []
     if workers == 1:
-        outcomes = [_one(job) for job in jobs]
+        for job in jobs:
+            outcomes.append(_one(job))
+            if count:
+                count("plot (mpl)", len(outcomes))
     else:
         with ProcessPoolExecutor(max_workers=workers) as pool:
-            outcomes = list(pool.map(_one, jobs))
+            for why in pool.map(_one, jobs):
+                outcomes.append(why)
+                if count:
+                    count("plot (mpl)", len(outcomes))
     failed = 0
     for page, why in zip(pages, outcomes):
         if why:

@@ -176,3 +176,34 @@ def test_make_report_ends_a_drawing_in_the_runs_report(folder):
     assert cli.draw_run(asked, configuration, plans, said.append) == 0
     assert (out / "report.pdf").is_file()
     assert said[-1] == f"report: {Path(address).name} → {out / 'report.pdf'}", said[-3:]
+
+
+def test_a_drawing_with_its_report_is_two_stages_counted_on_the_bus(folder):
+    """A run's plot stage on its bus: `plotting`, its pages counted as Paint draws them, and `reporting`, its figures
+    counted as they are placed, then pass 1 of 2 and pass 2 of 2 around pdflatex; one block a stage."""
+    from runner import events, plotdoc, progress
+    from runner.watch import State
+    errand, configuration, plans, address = folder
+    target = plans[0].folders.results / plotdoc.FILE
+    doc = plotdoc.load(target)[0]
+    plotdoc.write_chosen(target, {**doc.plot, "make_report": True}, doc.stats, ranking=doc.ranking)
+    bus, heard = events.Bus(), []
+    bus.subscribe(heard.append)
+    assert cli.draw_run(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
+    steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
+    assert ("plotting", "plot (root)", "started", None) in steps and ("plotting", "", "ended", None) in steps
+    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "plot (root)"
+            and e["state"] == "counted"]
+    assert root and root == sorted(set(root)) and len(root) > 1             # page by page, once each
+    reporting = [s for s in steps if s[0] == "reporting"]
+    figures = [e for e in heard if e["k"] == "step" and e["name"] == "report" and e["state"] == "counted"
+               and not e.get("extra")]
+    assert ("report", "started") in [r[1:3] for r in reporting] and reporting[-1][1:3] == ("", "ended")   # its own
+    # drawing first, if it draws for itself (its steps under `reporting` too)
+    assert [s[3] for s in reporting if s[3]] == ["pass 1 of 2", "pass 2 of 2"] and len(figures) >= 1
+    assert steps.index(("plotting", "", "ended", None)) < steps.index(reporting[0])   # plotting, then reporting
+    state, blocks = State(), []
+    for event in heard:
+        blocks += [item for item in state.apply(event) if item[0] == "block"]
+    assert [(b[1].prefix, b[2]) for b in blocks] == [("── plotting · ", "ok"), ("── reporting · ", "ok")]
+    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[1][4])

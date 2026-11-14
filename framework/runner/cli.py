@@ -708,17 +708,21 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
         return 0
     say.of = say.of or str(target.parent.relative_to(results_root()) if target.parent.is_relative_to(results_root())
                            else target.parent)
-    failed = 0
+    failed, reporting = 0, say.stage_of("reporting")
     try:
         with drawing(target):
             if not draw:
                 failed = plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
                 return failed
             failed = plot.draw(doc, kept, drawn, say, stats=stats)
-            failed += report_after(doc, target, say, narrowed=narrowed, failed=failed)
-            return failed
-    finally:
-        say.close("FAILED" if failed else "ok")                  # its section, a block (a run's plot stage)
+            say.close("FAILED" if failed else "ok")              # the plotting section, a block, before the report's
+            made = report_after(doc, target, reporting, narrowed=narrowed, failed=failed)
+            reporting.close("FAILED" if made else "ok")
+            return failed + made
+    finally:                                                     # a drawing that raised: its open section ends
+        raised = sys.exc_info()[0]
+        say.close("stopped" if raised is KeyboardInterrupt else "FAILED" if raised or failed else "ok")
+        reporting.close("stopped" if raised is KeyboardInterrupt else "FAILED")
 
 
 def journal_path(errand, configuration) -> Path:

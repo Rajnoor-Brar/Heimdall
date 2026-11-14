@@ -97,8 +97,8 @@ Frontier: in the order of the phase files. 5.1 needs nothing of phase 4 and may 
 |---|---|---|
 | 0.1 | done | (log only) |
 | 4.1 | done | c042c8e |
-| 4.2 | done | (this commit) |
-| 4.3 | not started | |
+| 4.2 | done | 507f497 |
+| 4.3 | done | |
 | 5.1 | not started | |
 | 5.2 | not started | |
 | 5.3 | not started | |

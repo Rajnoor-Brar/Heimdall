@@ -1613,8 +1613,8 @@ def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[st
             for config in (c for c in failed if ((sets or {}).get(c, "") or "pages") == set_ and log is not None):
                 ok, why = outcomes[config]
                 outcomes[config] = (ok, f"{why} (Paint's output: {log})")
-        if counted is not None:
-            counted(min(start + PAINT_BATCH, len(configs)))
+        if counted is not None and (len(batch) == 1 or done.counted < len(batch)):   # one page, or a crash's rest
+            counted(start + len(batch))
     return outcomes
 
 
@@ -1633,7 +1633,9 @@ def _paint_batch(paint: Path, batch: list[str], mode, before: int, counted) -> s
                 counted(before + pages)
         code = proc.wait()
         err.seek(0)
-        return subprocess.CompletedProcess(proc.args, code, "".join(lines), err.read())
+        done = subprocess.CompletedProcess(proc.args, code, "".join(lines), err.read())
+        done.counted = pages                         # the pages counted as their lines came
+        return done
 
 
 def _why(done: subprocess.CompletedProcess) -> str:

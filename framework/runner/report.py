@@ -40,7 +40,7 @@ from pathlib import Path
 
 from . import config as configmod
 from . import plot as plotting
-from . import plotdoc, plugins, record, statstable, viewer
+from . import plotdoc, plugins, progress, record, statstable, viewer
 from .errors import HeimdallError, did_you_mean
 from .paths import apps_dir, cache_root, config_file, configs_root, heimdall_root, reports_root, results_root, work_root
 from .sweep import TOTALITY, label_of, named_sets, tag_of, totality
@@ -1685,7 +1685,7 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
     figures = sum(1 for s in plan.sections for g in s.grids for f in g.figures if f.source is not None)
     if figures and yodas.yoda is None:
         say("report: no YODA module here, so no figure's data beside it (figures/…/<page>.csv)")
-    data = 0
+    data, done = 0, 0
     placed = []
     for number, section in enumerate(plan.sections, 1):
         name = f"{number:02d}_{slug(section.title)}"
@@ -1703,6 +1703,9 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
                 document = _page_document(figure, plan.drawings) if yodas.yoda is not None else None
                 if document is not None and _figure_data(build, figure, document, shown.with_suffix(".csv"), yodas):
                     data += 1
+                done += 1
+                if hasattr(say, "count"):                    # a progress.Reporter: the figure placed
+                    say.count("report", done)
             columns = grid.columns or (1 if len(files) == 1 else plan.look.columns)
             caption = grid.cell if "pages" in section.spec else "" if "files" in section.spec else grid.caption
             head, set_ = grid.head, grid.figures[0].set if "pages" in section.spec else ""
@@ -2433,6 +2436,8 @@ def build(plan: Plan, say=print) -> list[Path]:
                        hint="the lines above say why")
     out.mkdir(parents=True, exist_ok=True)
     books = _Build(out)
+    say = progress.of(say)
+    say.step("report", sum(len(g.figures) for s in plan.sections for g in s.grids), "figure")
     placed, method = _place(books, plan, say)
     books.prune()
     figures = sum(len(g.figures) for s in plan.sections for g in s.grids)
@@ -2456,7 +2461,9 @@ def build(plan: Plan, say=print) -> list[Path]:
         source.write_text(text.replace(BUILT, when), encoding="utf-8")
         if shutil.which("pdflatex"):
             try:
-                _layout().pdflatex(source, "the report", runs=2)
+                for number in (1, 2):                       # twice: the contents' pages
+                    say.count("report", figures, phase=f"pass {number} of 2")
+                    _layout().pdflatex(source, "the report", runs=1)
             except ValueError as error:
                 raise HeimdallError(str(error), where=str(source), hint=f"pdflatex's log: {source.with_suffix('.log')}") from None
             for suffix in LEFTOVERS:
@@ -2470,5 +2477,5 @@ def build(plan: Plan, say=print) -> list[Path]:
     books.save()
     for why in plan.left:
         say(f"report: left out: {why}")
-    say(f"report: {', '.join(p.name for p in made)} in {out}")
+    say.end("report", f"report: {', '.join(p.name for p in made)} in {out}")
     return made

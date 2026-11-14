@@ -25,7 +25,12 @@ class Reporter:
     def __init__(self, say=print, *, bus=None, stage: str = "plotting", of: str = "", prefix: str = ""):
         self._say, self.bus, self.stage, self.of, self.prefix = say, bus, stage, of, prefix
         self._open: set[str] = set()
+        self._stepped = False                         # a step began: the stage has a section to close
         self.began = time.time()
+
+    def stage_of(self, stage: str) -> "Reporter":
+        """The same voice for the next stage of one drawing ("reporting" after "plotting")."""
+        return Reporter(self._say, bus=self.bus, stage=stage, of=self.of, prefix=self.prefix)
 
     def __call__(self, text: str) -> None:
         self.say(text)
@@ -44,6 +49,7 @@ class Reporter:
     def step(self, name: str, total: int | None, unit: str) -> None:
         """A step begins: its count's total, in its unit (page, figure)."""
         self._open.add(name)
+        self._stepped = True
         self._emit(name, "started", done=0, total=total, unit=unit)
 
     def count(self, name: str, done: int, total: int | None = None, **extra) -> None:
@@ -60,10 +66,13 @@ class Reporter:
             self._say(self.prefix + line)
 
     def close(self, verdict: str = "ok") -> None:
-        """The stage ends: its section, a block (`verdict`: "ok", "FAILED", "stopped"). A step left open ends first."""
+        """The stage ends: its section, a block (`verdict`: "ok", "FAILED", "stopped"). A step left open ends first;
+        a stage that began no step has no section, and says nothing."""
         for name in sorted(self._open):
             self.end(name)
-        self._emit("", "ended", line=verdict)
+        if self._stepped:
+            self._emit("", "ended", line=verdict)
+            self._stepped = False
 
 
 def of(say) -> Reporter:

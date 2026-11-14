@@ -818,7 +818,8 @@ def write_given(errand, configuration, plans: list, into: Path, old: Path, stage
             shutil.copytree(was, folder)
             continue
         folder.mkdir(parents=True, exist_ok=True)
-        write_atomic(folder / POINT, _toml(_point_given(errand, plan)))
+        stage = {"stage": name} if any(q is plan for _, q in stages) else {}
+        write_atomic(folder / POINT, _toml({**_point_given(errand, plan), **stage}))
         for step in plan.rendered.values():
             for path in (step.card_combined, step.config_path):
                 if path is not None and path in plan.writes:

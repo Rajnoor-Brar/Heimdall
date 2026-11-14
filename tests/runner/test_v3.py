@@ -338,19 +338,28 @@ def _complete(planned) -> None:
         record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
+def _ran(planned) -> None:
+    """A run's records: its points complete, and its config/ with what it was given (its baseline)."""
+    from runner import cli, record
+    _complete(planned)
+    record.write_snapshot(planned.errand, planned.configuration, planned.every, cli.given_stages(planned))
+
+
 def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own):
-    """doc:errand-file: no serial, so the runner picks the number: the newest folder made from these inputs; a change
-    gets a new number and never overwrites; undoing the change finds its folder again."""
+    """doc:errand-file: no serial, so the runner picks the number: the Run whose recorded baseline is this one; a change
+    of the baseline gets a new number and never overwrites; undoing the change finds its folder again."""
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "numbered"'), "numbered.toml")
     first = _planned(path, "pdf")
     assert first.configuration.serial == 1 and first.plans[0].folders.record.name == "01_pdf"
     assert "the first" in first.configuration.serial_note
-    _complete(first)
-    assert _planned(path, "pdf").configuration.serial == 1                     # made from these inputs
+    _ran(first)
+    again = _planned(path, "pdf")
+    assert again.configuration.serial == 1                                      # this baseline
+    assert again.configuration.serial_lines == ["serial: 01_pdf has this baseline: its complete points are skipped"]
     changed = _planned(path, "pdf", sets=["errand.events=20"])                     # --set in v3's own names
     assert changed.configuration.event_count == 20 and changed.configuration.serial == 2
-    assert "01 holds other inputs" in changed.configuration.serial_note
-    _complete(changed)
+    assert "new, by append_last" in changed.configuration.serial_note
+    _ran(changed)
     assert _planned(path, "pdf").configuration.serial == 1                     # the change undone: its folder
     assert _planned(path, "pdf", sets=["errand.events=20"]).configuration.serial == 2
 

@@ -485,10 +485,11 @@ def build_plans(args, key: str | None) -> Planned:
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
     chosen = {p.index for p in sweep.select_points(errand, configuration, points, args.points)}
-    if configuration.serial_auto:
-        pre_plan, plans = _numbered(errand, configuration, master, points)
-    else:
-        pre_plan, plans = _planned_points(errand, configuration, master, points)
+    if configuration.serial_auto:                # the Run by its recorded baseline, before one plan (auto-serial)
+        serials.choose(errand, configuration)
+    pre_plan, plans = _planned_points(errand, configuration, master, points)
+    if configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
+        configuration.serial_lines.append(changed)
     serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
     again = getattr(args, "rerun", False) and getattr(args, "only", None) is None   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
@@ -517,33 +518,6 @@ def _planned_points(errand, configuration, master, points):
             plan.library = library.key(plan)
         plans.append(plan)
     return pre_plan, plans
-
-
-def _numbered(errand, configuration, master, points):
-    """A v3 configuration without a serial (doc:errand-file): the runner numbers its folder. The newest folder its
-    points completed in as it stands now (an older one, when a change was undone); else the newest, when
-    nothing in it was made from other inputs (a run under way, or one never begun); else a new number,
-    so that a change never overwrites what was made."""
-    taken = tools.serials_taken(errand, configuration)
-    newest = None
-    for number in sorted(taken, reverse=True):
-        configuration.serial = number
-        pre_plan, plans = _planned_points(errand, configuration, master, points)
-        stages = [s for s in (pre_plan, *plans) if s is not None]
-        clash = record.overwritten(stages)
-        if newest is None:
-            newest = (number, pre_plan, plans, clash)
-        if not clash and any(record.is_complete(s) for s in stages):
-            configuration.serial_note = f"folder {number:02d}: made from these inputs"
-            return pre_plan, plans
-    if newest is not None and not newest[3]:
-        configuration.serial, configuration.serial_note = newest[0], f"folder {newest[0]:02d}: nothing in it made yet"
-        return newest[1], newest[2]
-    configuration.serial = max(taken, default=0) + 1
-    held = ", ".join(f"{n:02d}" for n in sorted(taken))
-    configuration.serial_note = (f"folder {configuration.serial:02d}: new ({held} {'holds' if len(taken) == 1 else 'hold'} "
-                                 "other inputs)" if taken else f"folder {configuration.serial:02d}: the first")
-    return _planned_points(errand, configuration, master, points)
 
 
 def overwrites(planned: Planned, stages=None) -> list:
@@ -762,6 +736,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"warning: {warning}")
     if configuration.serial_note:
         print(f"note: {configuration.serial_note} (no serial set: the runner numbers the folder)")
+    for line in configuration.serial_lines:
+        print(line)
     if errand.form == 3 and not configuration.serial_auto:
         changed = record.overwritten([s for s in (pre_plan, *plans) if s is not None])
         if changed:
@@ -1782,6 +1758,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         bus.say(f"   note: {note}")
     for warning in tools.meta_notes(errand):                    # V97
         bus.say(f"   warning: {warning}")
+    for line in configuration.serial_lines:                     # the Run chosen by its baseline (auto-serial)
+        bus.say(f"   {line}")
     dropped = dropped_points(every) if every and stages != {"points"} and not only_library else []     # read before it is rewritten
     if every and stages != {"points"} and not only_library:   # V158: the config it ran with, and what it was given, before any link
         if record.write_snapshot(errand, configuration, every, given_stages(planned)) is not None and dropped:

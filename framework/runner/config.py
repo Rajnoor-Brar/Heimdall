@@ -111,6 +111,7 @@ class Configuration:
     library: object = False                             # [errand].library: pool the generation points (false, true, "only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)
     serial_mode: str = "append_last"                    # SERIAL_MODES: how the runner numbers a new Run (serial = { auto_mode })
+    serial_lines: list = field(default_factory=list)    # what choosing the Run says, at --plan and the run's start
     inference: dict | None = None                       # v3: what infers a resolved chain's interfaces per point (V153)
     own: dict = field(default_factory=dict)             # V179: its own vars and data (OWN_TABLES), over the file's
     tag: str = ""                                       # its folder's tag when a run gives none and it has none (V223)

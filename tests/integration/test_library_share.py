@@ -7,6 +7,7 @@ The test makes a small work dir of its own under its scratch folder, with Rivet'
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tomllib
 from pathlib import Path
@@ -137,3 +138,30 @@ def test_a_run_made_without_the_library_runs_as_its_own_when_the_library_is_turn
     assert points() == before                                              # nothing ran, nothing moved or rewritten
     assert not any(p.is_symlink() for p in (records / "own" / "01_one" / "points").iterdir())
     assert not (records / "library").exists() or not any(p.is_dir() for p in (records / "library").iterdir())
+
+
+def test_a_swept_value_changed_inside_a_run_reruns_its_point_in_place_relinked_or_overwritten(scratch):
+    work = scratch / "Library"
+    (work / "configs" / "T").mkdir(parents=True)
+    (work / "heimdall.toml").write_text('[work]\nname = "Library"\n', encoding="utf-8")
+    (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
+    records = scratch / "records" / "T"
+    for name, pooled in (("pooled", "true"), ("own", "false")):
+        config = work / "configs" / "T" / f"{name}.toml"
+        config.write_text(TEMPLATE.format(name=name, library=pooled, first="mstw", second="nnpdf"), encoding="utf-8")
+        made = run(work, scratch, name)
+        assert made.returncode == 0, made.stdout[-2000:] + made.stderr[-2000:]
+        point = records / name / "01_one" / "points" / "mstw"
+        before = os.readlink(point) if point.is_symlink() else (point / ".complete").read_text(encoding="utf-8")
+        config.write_text(TEMPLATE.format(name=name, library=pooled, first="mstw", second="nnpdf")
+                          .replace('value = "MSTW2008lo68cl"', 'value = "LHAPDF6:NNPDF23_nlo_as_0119_qed"'), encoding="utf-8")
+        again = run(work, scratch, name)
+        assert again.returncode == 0, again.stdout[-2000:] + again.stderr[-2000:]
+        counts = "(1 relinked, 0 overwritten)" if pooled == "true" else "(0 relinked, 1 overwritten)"
+        assert f"1 point(s) changed inside 01_one: run again in place {counts}" in again.stdout, again.stdout[-2000:]
+        assert "01_one has this baseline" in again.stdout and not (records / name / "02_one").exists()
+        if pooled == "true":
+            assert os.readlink(point) != before and (point.parent / before).resolve().is_dir()   # relinked; the old entry kept
+        else:
+            assert (point / ".complete").read_text(encoding="utf-8") != before                   # overwritten
+        assert "NNPDF23_nlo" in (records / name / "01_one" / "config" / "mstw" / "pythia.cmnd").read_text(encoding="utf-8")

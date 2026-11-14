@@ -53,6 +53,8 @@ def a_document(derived: dict, *, energies: list | None = None, name: str = "deri
 def test_a_derived_axis_is_the_parts_of_its_sources_values_in_the_order_they_first_appear(scratch):
     target = a_document({"beam2": {"from": "energies", "part": 1, "tag": "b2_{}", "label": "$E_e$ = {} GeV"},
                          "beam1": {"from": "energies", "part": 0}})
+    assert '[plot.derived]\nbeam2 = { from = "energies", part = 1, tag = "b2_{}", label = "$E_e$ = {} GeV" }' in \
+        target.read_text(encoding="utf-8")                                    # a table of its own, an axis a line
     doc, _, members = plotdoc.load(target)
     beam2, beam1 = doc.quantities["beam2"], doc.quantities["beam1"]
     assert beam2.values == [5, 10, 18, 27.5] and beam2.tags == ["b2_5", "b2_10", "b2_18", "b2_27.5"]

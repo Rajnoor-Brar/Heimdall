@@ -1,3 +1,4 @@
 # Implementation issues
 
 Each finding left open: its output and what it blocks.
+- **2026-11-15, 4.2: on a pages list with `curves` left out, a page's curves are in the points' order,** not in the order an explicit set names them. On a copy of a real study's Run (R10's probe), the six explicit beam sets and one derived set give the same six cells with the same curves and looks; on `b2_130` the derived set's curves run `E_e` = 9, 5, 10, 18 (the points' order) where the explicit set named 18, 10, 9, 5, and the cells come in each axis's first-appearance order (`b1_18, b1_9, b1_5, b1_10`). The pages' contents are equal; their order of curves, and so a page's reference curve on pages without data, is not. **Blocks** nothing; a `curves` filter of the varying derived axis would order them, but on a pages list it would apply to both groups. For the review: whether a pages-list entry should take its own `curves`.

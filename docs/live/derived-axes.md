@@ -38,7 +38,18 @@ Its values are the distinct parts of the source's values, in the order they firs
 
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.
 
+A Run's plot document writes `[plot.derived]` as a table of its own, an axis a line.
+
+**No longer holds:** a swept quantity a set does not name always pages by itself (a derived axis's source does not); a set's `pages` is one filter; a figure in a Run's plot document always has a block of its own.
+
 **Decisions:**
 - **V356** A derived axis is a quantity of the loaded document, built at load, never written into `[quantities]` or `[members]`: a document stays what its run wrote.
+- **V357** Its values are the distinct parts in first-appearance order; its tag and label are Python formats of the part, defaulting to the part and `<name> = <part>`.
+- **V358** A set naming a derived axis names its source: the source pages with it, never by itself.
+- **V359** A page's curves read by the derived axes that vary on it, when the set names some of the source's derived axes.
+- **V360** `where` keeps points and does nothing else; a quantity has one role in a set.
+- **V361** A list of `pages` makes each filter's cells in turn, a cell once.
+- **V362** `[ranking].by` refuses a derived axis for now: marginals are over a sweep's quantities.
+- **V363** A figure stays inline in a plot document when its line is at most 100 characters; the width decides, since the layout of the config is not read.
 
 **Stable pages need:** [plots-sets](../stable/guide/plots-sets.md): `[plot.derived]`; [runner](../stable/internals/runner.md): `derived` at rank 1; [settings-plot](../reference/settings/plot.md) is generated.

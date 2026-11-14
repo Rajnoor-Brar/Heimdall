@@ -170,7 +170,7 @@ def _sweeps(configuration) -> list:
 #: The tables of a document that get a header of their own (V173): everything below one of these is written
 #: inline under it, as an errand file is written by hand ("*": any key). The document's order: members last.
 HEADERS = (("source",), ("axes",), ("quantities", "*"), ("plot",), ("plot", "data"), ("plot", "data", "map"),
-           ("plot", "style"), ("plot", "sets", "*"), ("plot", "across", "*"), ("plot", "figures", "*"),
+           ("plot", "style"), ("plot", "derived"), ("plot", "sets", "*"), ("plot", "across", "*"), ("plot", "figures", "*"),
            ("plot", "looks", "*"), ("stats",), ("ranking",), ("from",), ("members", "*"))
 ORDER = ("source", "from", "axes", "quantities", "plot", "stats", "ranking", "members")
 #: A short figure stays on one line under [plot.figures], `<name> = { … }`, when that line is this wide at most; a

@@ -456,3 +456,26 @@ def test_a_page_s_curves_read_by_the_derived_axis_that_varies_on_it():
     assert cells["e5_MSTW08lo"][1] == ["energies"]                                            # one curve: as before
     explicit, _ = derived_cells({"pages": {"energies": "all"}}, energies=rows)                 # no derived axis named
     assert explicit["18x275"][1] == ["pdf"]
+
+
+def test_where_keeps_its_points_and_neither_pages_nor_names():
+    cells, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": {"beam_e": "all"}, "curves": {"beam_p": "all"}})
+    assert list(cells) == ["e5", "e10", "e18", "e27.5"]                       # no pdf in a cell's name
+    assert all(points == [p for p in points if p.endswith("_MSTW08lo")] and len(points) == 1 for points, _ in cells.values())
+    assert not said
+    alone, _ = derived_cells({"where": {"pdf": "NNPDF23lo"}})                  # where alone: its points, curves by what varies
+    assert list(alone) == [""] and alone[""][0] == [f"{t}_NNPDF23lo" for t in ("5x41", "10x100", "18x275", "27x920")]
+    assert alone[""][1] == ["energies"]
+
+
+def test_a_quantity_in_where_and_in_pages_or_curves_is_refused_and_where_s_values_are_checked(scratch):
+    for table, role in (({"where": {"pdf": "MSTW08lo"}, "pages": {"pdf": "all"}}, "pages"),
+                        ({"where": {"pdf": "MSTW08lo"}, "curves": {"pdf": "all"}}, "curves")):
+        with pytest.raises(HeimdallError, match=f"a set names pdf in where and in {role}: a quantity has one role in a set"):
+            sweep.set_entries({"s": table}, "[plot.sets]")
+    from runner import plotdoc
+    from test_derived_axes import a_document
+    doc, _, members = plotdoc.load(a_document({}, bare=False))
+    spec = sweep.set_entries({"s": {"where": {"pdf": "CT18"}}}, "[plot.sets]")[0]
+    with pytest.raises(HeimdallError, match="CT18"):
+        sweep.check_set(doc, spec, members)

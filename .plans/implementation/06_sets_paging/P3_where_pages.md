@@ -22,3 +22,4 @@ Verified when: one set pages by `beam1` and then by `beam2`, `where` keeps its p
 - **Blocked by:** 3.2.
 
 ## Log
+- **3.1 done.** `SET_KEYS` gains `where`; the filter is `SetSpec.held` (`_filter_shape`): R7 names it `SetSpec.where`, which already holds the set's place for its errors (Implementation_Notes). `set_cells` keeps the members matching it before `pages`; its quantities join `named` (no page by themselves; a derived axis in it counts, R3); `check_set` checks it as a filter; a set of `where` alone is a V163 set (`SetSpec.axes`). Refused in `set_entries`: a quantity in `where` and in `pages`, `curves` or `merge`. `[plot.sets]`' notes in `run.toml` name `where`; reference regenerated. Tests: `test_sweeps.py -k where` (2: kept, unnamed, unpaged, alone; the refusals and a tag no point has); with `test_docs.py`, `test_plot.py`: 829 passed, the two baseline failures. Old code: `a set takes no 'where'`.

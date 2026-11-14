@@ -891,7 +891,8 @@ notes = """\
   point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), \
   `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its \
   curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), \
-  `points` (selectors), `pages` (a filter whose quantities are the page axes: a cell per combination of \
+  `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's \
+  name), `pages` (a filter whose quantities are the page axes: a cell per combination of \
   their values among the set's points, `<set>/<cell>/<object>`), `curves` (a filter, or a list of them: \
   the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", \
   band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the \

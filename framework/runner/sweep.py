@@ -168,7 +168,7 @@ def select_points(errand, configuration, point_list: list[Point], selector: str 
 #: Names a set may not have (V164): its folder plots/<set>/ holds these, the backends' (and older layouts had them in plots/).
 RESERVED_SETS = ("root", "mpl", "yoda", "statistics")
 #: A set table's own keys (V163); the rest are [plot] page keys, for its pages.
-SET_KEYS = ("name", "points", "pages", "curves", "merge", "reference", "look", "ranking")
+SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", "look", "ranking")
 #: The line styles a curve may take (Paint's, src/Apps/Paint/Page.hh), in the order a look's line axis takes them.
 CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 
@@ -278,12 +278,13 @@ class SetSpec:
     look: object = None                         # {"colour": q, "line": q}, "palette", or None (automatic)
     ranking: dict = field(default_factory=dict) # [ranking] keys for this set's pages, over the errand's
     keys: dict = field(default_factory=dict)    # the [plot] page keys it sets for its pages
-    where: str = ""
+    where: str = ""                             # where it is written, for its errors
+    held: dict = field(default_factory=dict)    # its `where`, a filter: the points it keeps, neither paged nor named
 
     @property
     def axes(self) -> bool:
         """It names its axes (V163): its pages are cells of them, an axis it does not name is paged."""
-        return self.pages is not None or bool(self.curves) or bool(self.merge)
+        return self.pages is not None or bool(self.curves) or bool(self.merge) or bool(self.held)
 
 
 def set_page_keys() -> tuple[str, ...]:
@@ -325,6 +326,7 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             if not isinstance(selectors, list):
                 raise HeimdallError("a set's points are a list of selectors", where=f"{at}.points")
             spec.pages = _pages_shape(entry["pages"], f"{at}.pages") if "pages" in entry else None
+            spec.held = _filter_shape(entry["where"], f"{at}.where") if "where" in entry else {}
             curves = entry.get("curves", [])
             curves = [curves] if isinstance(curves, dict) else curves
             if not isinstance(curves, list):
@@ -348,6 +350,11 @@ def set_entries(sets, where: str) -> list[SetSpec]:
                 raise HeimdallError(f"a set names {sorted(named)[0]} in both pages and curves", where=at,
                                hint="an axis makes pages or curves, not both")
             roles = [*(spec.pages or {}), *(q for c in spec.curves for q in c)]
+            for q in spec.held:
+                if q in roles or q in {m.quantity for m in spec.merge}:
+                    raise HeimdallError(f"a set names {q} in where and in {'pages' if q in (spec.pages or {}) else 'curves' if q in roles else 'merge'}: "
+                                        "a quantity has one role in a set", where=f"{at}.where",
+                                        hint="where keeps points by it; pages, curves and merge draw by it")
             for q in dict.fromkeys(m.quantity for m in spec.merge):
                 if q in roles:
                     raise HeimdallError(f"a set names {q} in merge and in {'pages' if q in (spec.pages or {}) else 'curves'}",
@@ -702,17 +709,18 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
         if spec.axes:                                 # a filter then: the curves' order is theirs
             picked.sort(key=members.index)
     pages_ = {q: resolve(errand, q, what, f"{where}.pages") for q, what in (spec.pages or {}).items()}
+    held = {q: resolve(errand, q, what, f"{where}.where") for q, what in spec.held.items()}
     curves = [{q: resolve(errand, q, what, f"{where}.curves") for q, what in c.items()} for c in spec.curves]
     styled = [{q: value_styles(errand, q, what, f"{where}.curves") for q, what in c.items()} for c in spec.curves]
 
-    every = {q: len(errand.quantities[q].values) for flt in [pages_, *curves] for q in flt}
+    every = {q: len(errand.quantities[q].values) for flt in [held, pages_, *curves] for q in flt}
 
     def matches(m, flt) -> bool:                      # "all" takes a point a listed row leaves without the quantity
         got = values(m)
         return all(got.get(q) in indices or (got.get(q) is None and len(set(indices)) == every[q])
                    for q, indices in flt.items())
 
-    picked = [m for m in picked if matches(m, pages_)]
+    picked = [m for m in picked if matches(m, held) and matches(m, pages_)]     # `where` first: its points alone
     own: dict[str, dict] = {}                         # a curve's look from its filter's styled values
     if curves:
         ordered = []
@@ -735,7 +743,7 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
     swept = list(dict.fromkeys(q for m in picked for q in getattr(m, "point", m).choice    # never an axis of their own
                                if not getattr(quantities.get(q), "silent", False)))
     merged = list(dict.fromkeys(e.quantity for e in spec.merge))
-    named = set(pages_) | {q for flt in curves for q in flt} | set(merged)
+    named = set(pages_) | {q for flt in curves for q in flt} | set(merged) | set(held)   # `where`'s page nothing
     derived_named = {q for q in named if getattr(quantities.get(q), "derived_from", None)}
     named |= derived_sources(quantities, named)          # a derived axis's source pages with it, not by itself
 
@@ -822,7 +830,7 @@ def check_set(errand, spec: SetSpec, points: list, combined=(), *, values=values
     for m in points:
         for q, i in values(m).items():
             present.setdefault(q, set()).add(i)
-    filters = [("pages", spec.pages or {})] + [(f"curves[{k}]", c) for k, c in enumerate(spec.curves, 1)] + \
+    filters = [("where", spec.held), ("pages", spec.pages or {})] + [(f"curves[{k}]", c) for k, c in enumerate(spec.curves, 1)] + \
         [("reference", spec.reference or {})]
     for at, flt in filters:
         for q, what in flt.items():

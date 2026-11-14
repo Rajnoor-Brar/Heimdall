@@ -59,7 +59,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (3 KB)
-- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (4 KB)
+- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (4 KB) ⟵ live: live-phases
 
 ## stable/tools
 
@@ -82,7 +82,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (2 KB)
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (5 KB)
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (5 KB)
-- [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (2 KB)
+- [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (2 KB) ⟵ live: live-phases
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall build, bifrost, recognised work dirs, every environment variable (5 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, what it can and cannot do (2 KB)
@@ -104,13 +104,13 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it (6 KB) ⟵ live: live-adopted-runs, live-auto-serial, live-canonical-cards
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB)
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; the run registry, an entry and its state as values; signals, pausing, resuming, again, jobs, the listing (10 KB) ⟵ live: live-plot-command, live-run-references, live-runs-ends
+- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; the run registry, an entry and its state as values; signals, pausing, resuming, again, jobs, the listing (10 KB) ⟵ live: live-phases, live-plot-command, live-run-references, live-runs-ends
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (4 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages, what they honour and refuse (2 KB)
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members and stand-in plans, the merged sweep, page documents, drawing, what a record gives a drawing (5 KB) ⟵ live: live-plot-command
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, tag, identity.json (4 KB) ⟵ live: live-canonical-cards
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives (6 KB)
-- [run-queue](stable/internals/run-queue.md): a run queued to another waits for it; a sweep of runs is such a queue; dispatch, forget and a queue lost to a reboot (6 KB) ⟵ live: live-run-references
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives (6 KB) ⟵ live: live-phases
+- [run-queue](stable/internals/run-queue.md): a run queued to another waits for it; a sweep of runs is such a queue; dispatch, forget and a queue lost to a reboot (6 KB) ⟵ live: live-phases, live-run-references
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (9 KB) ⟵ live: live-grand-ranking
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (4 KB)
 - [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (10 KB) ⟵ live: live-canonical-cards
@@ -142,6 +142,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-grand-ranking-choices](live/grand-ranking-choices.md): the Grand Ranking's smaller rules, chosen while building it: rank's JSON and terminal, migrate's reach, edge values, the summary's layout (7 KB)
 - [live-grand-ranking](live/grand-ranking.md): points ranked by a loss; compressed costs, eleven curated metrics, opt-in gates, matched marginals; every table says how its numbers were made (12 KB)
 - [live-library-default](live/library-default.md): the points library is on by default; a Run's own folders stay its own; --rerun --plan and heimdall cluster say what pooling changes (5 KB)
+- [live-phases](live/phases.md): configuration then execution: cards checked for a covering set of points, the rest at a point's start (2 KB)
 - [live-plot-command](live/plot-command.md): heimdall plot --no-stats draws and measures nothing; one drawing of a Run at a time; [plot] make_report (4 KB)
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)

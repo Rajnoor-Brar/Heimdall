@@ -494,9 +494,13 @@ def build_plans(args, key: str | None) -> Planned:
     again = getattr(args, "rerun", False) and getattr(args, "only", None) is None   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
                                          and record.stale(p, args.rerun)))
+    covering = {id(p) for p in tools.covering_points(plans)} if plans else set()
     for plan in plans:
         tools.finalise(plan, plan.seed)
-        tools.check_cards(plan)                  # the tools read their cards (V59), cached by text
+        if id(plan) in covering:
+            tools.check_cards(plan)              # the tools read their cards (V59), cached by text
+        else:                                    # every value's lines are read in the covering points: the rest at its start
+            plan.card_checked = False
     if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores
         configuration.parallelism = execute.auto_parallelism(plans)
     plot.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …

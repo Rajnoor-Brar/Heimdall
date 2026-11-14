@@ -600,6 +600,7 @@ class PointPlan:
     seed_type: str = "identity"                             # a point's seed rule (V39); stages keep identity
     manual_seed: int | None = None
     seed_kept: bool = False                                 # random: a complete point's seed, from its provenance
+    card_checked: bool = True                               # its cards read by their tools in configuration; else at its start
     seed_range: tuple[int, int] = DEFAULT_SEED_RANGE        # what every seeded step accepts (V54)
     notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
 
@@ -1605,6 +1606,22 @@ def _render_origin(step: "Step", line: str) -> str:
 
 
 _CHECKED: dict[str, list] = {}
+
+
+def covering_points(plans: list[PointPlan]) -> list[PointPlan]:
+    """The fewest points (greedily) whose values include every value of every swept quantity: their cards are checked in
+    configuration, and a line one value writes is refused there; the rest are checked at their start. A point adding
+    most unseen (quantity, value) pairs is taken first, the lowest index on a tie."""
+    left = {(name, index) for plan in plans for name, index in plan.point.choice.items()}
+    chosen: list[PointPlan] = []
+    while left:
+        best = max(plans, key=lambda p: (len(left & set(p.point.choice.items())), -p.point.index))
+        gain = left & set(best.point.choice.items())
+        if not gain:
+            break
+        chosen.append(best)
+        left -= gain
+    return chosen or plans[:1]
 
 
 def check_cards(plan: PointPlan) -> None:

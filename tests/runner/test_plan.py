@@ -286,3 +286,41 @@ def test_rivet_gives_the_pages_its_options_with_the_info_defaults(scratch):
     texts = p.rendered["rivet"].texts
     assert texts["opt:ETMIN"] == texts["opt:photo_eic:ETMIN"] == "17"
     assert texts["opt:ETMIN2"] == "10.0" and texts["opt:Q2MAX"] == "1.0"     # photo_eic.info's defaults
+
+
+GRID = """
+[quantities.pt0ref]
+to     = { pythia = "MultipartonInteractions:pT0Ref" }
+fixed  = "pt30"
+points = [{ tag = "pt30", value = 3.0 }, { tag = "pt32", value = 3.2 }]
+
+[cfgs.grid]
+vary = ["pdf", "pt0ref"]
+"""
+
+
+def _grid(scratch, text: str):
+    import argparse
+    from runner import cli
+    from test_v3 import V3, written
+    path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + text, "grid.toml")
+    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None), "grid")
+
+
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_is_refused_there(scratch, monkeypatch):
+    """Every value of every swept quantity is in some covering point, so a line one value writes is read there; the
+    other points are marked for their start."""
+    from runner import tools
+    monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    planned = _grid(scratch, GRID)
+    covering = tools.covering_points(planned.every)
+    assert len(planned.every) == 4 and [p.point.index for p in covering] == [1, 4]
+    assert [p.card_checked for p in planned.every] == [True, False, False, True]
+    calls = []
+    real = tools.check_cards
+    monkeypatch.setattr(tools, "check_cards", lambda plan: calls.append(plan.point.name) or real(plan))
+    with pytest.raises(HeimdallError, match=r"rejects 1 line.*MultipartonInteractions:pT0Ref = x"):
+        _grid(scratch, GRID.replace("value = 3.2", 'value = "x"'))
+    assert len(calls) <= 2                                                     # configuration reads two cards, not four

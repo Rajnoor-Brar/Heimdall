@@ -62,7 +62,7 @@ from .paths import keeping, log_settings, placeholders, portable
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_atomic, write_identity)
 from .status import Reader, ToolState, clean_text, digest
-from .tools import CONTEXT_FILE, PointPlan, Step, expand
+from .tools import CONTEXT_FILE, PointPlan, Step, check_cards, expand
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
 TERM_GRACE = 5.0             # after SIGTERM, before SIGKILL
@@ -670,6 +670,14 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
     results: dict[str, ToolResult] = {}
     bus.emit(plan.point.name, "", {"k": "point", "state": "started", "index": plan.point.index,
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
+    if not plan.card_checked:                         # not among configuration's covering points: its cards now
+        try:
+            check_cards(plan)
+            plan.card_checked = True
+        except HeimdallError as error:
+            result = PointResult(False, cause="card", message=error.render())
+            _finished(plan, result, bus, started)
+            return result
     try:
         prepare(plan, logs, attempt)
     except HeimdallError as error:
@@ -856,13 +864,14 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
 
 def blame(result: PointResult) -> tuple[str, str]:
     """(the tool to blame, how it ended) for an attempt (V200): ("", "") when it went well, ("", "stopped") when
-    the user stopped it, ("", "prelim") for [prelim]; a prepare step's failure blames "<tag>:prepare"."""
+    the user stopped it, ("", "prelim") for [prelim], ("", "card") for a card its tool rejected at the point's start; a
+    prepare step's failure blames "<tag>:prepare"."""
     if result.ok:
         return "", ""
     if result.stopped:
         return "", "stopped"
-    if result.cause == "prelim":
-        return "", "prelim"
+    if result.cause in ("prelim", "card"):
+        return "", result.cause
     tag = result.cause
     for candidate in (f"{tag}:prepare", tag):          # a prepare step's run is under its own tag
         tool = result.tools.get(candidate)

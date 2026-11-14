@@ -133,3 +133,28 @@ def test_ctrl_c_stops_with_6_and_the_next_run_resumes(scratch):
     assert runner.returncode == 6, text
     assert "stopped" in text
     assert not marker(out).exists() and not (res / "jets.yoda").exists()
+
+
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and_the_rest_run(scratch, monkeypatch):
+    """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
+    cause card, before any tool runs, and the other points run."""
+    import argparse
+    from runner import cards, cli, execute, record
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
+    from test_plan import GRID
+    from test_v3 import V3, written
+    for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
+        monkeypatch.setenv(var, str(scratch / name))
+    path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
+    p = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None), "grid")
+    bad = next(q for q in p.every if not q.card_checked)
+    step = bad.rendered["pythia"]
+    rules = step.folder.spec.get("card", {})
+    step.card_sources.append(cards.Source((cards.setting("PDF:pSett", "13", "the two values together", rules),)))
+    done, failed, _ = execute.run_points(p.every, p.errand, p.configuration, stopper=execute.Stopper(), rerun=False)
+    assert (done, failed) == (3, 1)
+    last = record.attempts(bad)[-1]
+    assert last["cause"] == "card" and "PDF:pSett = 13" in last["message"] and "the two values together" in last["message"]
+    assert not (bad.out / "pythia.log").exists()                             # no tool ran
+    assert all(record.is_complete(q) for q in p.every if q is not bad)

@@ -180,8 +180,9 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
     (folder / "config" / record.SNAPSHOT).write_text('[snapshot]\nconfig = "P/z"\nconfiguration = "b"\n', encoding="utf-8")
     runs.begin(second, {**gone, "queue": first, "queued_to": first, "argv": ["run", "P/z", "b", "--worker", second, "--queued-to", first],
                         "records": [str(folder)]})
-    runs.begin(third, {**gone, "queue": first, "queued_to": second, "queued": True,           # the third never began: no record
-                       "argv": ["run", "P/z", "c", "--worker", third, "--queued-to", second]})
+    runs.begin(third, {**gone, "queue": first, "queued_to": second, "queued": True,           # the third: no config/ recorded
+                       "argv": ["run", "P/z", "c", "--worker", third, "--queued-to", second],
+                       "records": [str(paths.records_root() / "P" / third / "01_unrecorded")]})
     assert [runs.state(runs.entry(i)) for i in (first, second, third)] == ["done", "lost", "lost"]
     kept = runs.entry(first)
     launched = []
@@ -200,7 +201,7 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
     assert two[1:4] == ["run", "P/z", "c"] and two[-2:] == ["--queued-to", new_one] and paths.CONFIGS_VAR not in env_two
     out = capsys.readouterr().out
     assert f"requeued …{second[-4:]} → {new_one}, after at once\n" in out
-    assert f"requeued …{third[-4:]} → {new_two}, after {new_one} (it never began" in out
+    assert f"requeued …{third[-4:]} → {new_two}, after {new_one} (no config/ recorded" in out
     assert f"…{first[-4:]} done" in out and runs.entry(first) == kept
     assert runs.entry(second).resumed_by == new_one and runs.entry(third).resumed_by == new_two
     assert cli.main(["runs", "--resume-queue", "id:" + third[-4:]]) == 2
@@ -458,3 +459,9 @@ def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkey
     assert "queued-to" not in capsys.readouterr().err                       # check and status never read it
     assert cli.main(["run", name, "single", "--plan", "--queued-to", "1"]) == 2
     assert "--queued-to queues a run, and --plan" in capsys.readouterr().err
+
+
+def test_a_switch_is_removed_alone_and_a_relaunch_keeps_its_queue():
+    """`--detach --queued-to X` (a relaunch's command) loses --detach and keeps its place in the queue."""
+    assert cli._with_option(["run", "P/z", "--detach", "--queued-to", "x"], "--detach", None) == ["run", "P/z", "--queued-to", "x"]
+    assert cli._with_option(["run", "P/z", "--queued-to", "x", "c"], "--queued-to", None) == ["run", "P/z", "c"]

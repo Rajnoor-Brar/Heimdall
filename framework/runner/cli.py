@@ -297,7 +297,7 @@ def parser() -> argparse.ArgumentParser:
                                  "config snapshot (its complete points skipped); not a running or paused one")
     run_limits.add_argument("--resume-queue", metavar="RUN",
                             help="relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the "
-                                 "one before it (a run that never began from its own command, against today's configs/)")
+                                 "one before it, each from its Run's config/: what was configured")
     run_limits.add_argument("-i", "--index", metavar="RUN",
                             help="a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what "
                                  "to do with it: watch, stop, resume, run again, forget (the word typed to confirm)")
@@ -1189,16 +1189,20 @@ def _worker_signals() -> None:
     signal.signal(signal.SIGHUP, interrupt)
 
 
+#: Options of `heimdall run` that take no value: _with_option removes them alone.
+SWITCHES = ("--detach",)
+
+
 def _with_option(argv: list[str], flag: str, value: str | None) -> list[str]:
-    """`argv` with `flag`'s value replaced by `value` (`--flag X` or `--flag=X`), or the flag removed when None, or
-    added when it is not there."""
+    """`argv` with `flag`'s value replaced by `value` (`--flag X` or `--flag=X`), or the flag removed when None (a switch,
+    SWITCHES, alone), or added when it is not there."""
     out, skip, found = [], False, False
     for arg in argv:
         if skip:
             skip = False
             continue
         if arg == flag or arg.startswith(flag + "="):
-            skip, found = arg == flag, True
+            skip, found = arg == flag and flag not in SWITCHES, True
             if value is not None:
                 out += [flag, value]
             continue
@@ -1226,7 +1230,8 @@ def queue_run(args, errand, configured: list) -> int:
     if len(configured) > 1:                                 # a sweep: its chain, its head queued to that run
         return queue_sweep(args, errand, configured, target.id, attach=False)
     keys = [each.key for each in configured]
-    run_id = runs.new_id()
+    given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume-queue's new run
+    run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
     argv = _with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", target.id), "--detach", None)
     log = runs.log_file(run_id)
     configured[0].id = run_id
@@ -2654,8 +2659,9 @@ def again_run(ref: str | int) -> int:
 
 def resume_queue(ref: str | int) -> int:
     """`heimdall runs --resume-queue ID|N`: the lost runs of the queue a run belongs to, each relaunched detached, in the
-    queue's order: one that began from its record's snapshot (as --again does), one that never began from its own argv against
-    today's `configs/`. Each is queued to the nearest earlier run that is live after this (a relaunched one, or an original
+    queue's order, each from its Run's recorded config/ (as --again does), what was configured, whether it had begun to
+    execute or not; only one accepted before config/ was recorded at acceptance (none named, or no snapshot there) from
+    its own argv against today's `configs/`. Each is queued to the nearest earlier run that is live after this (a relaunched one, or an original
     still running, queued or held), or starts at once. Done, failed, stopped, paused and forgotten runs are left alone."""
     entry, _, _ = run_ref(ref)
     refuse_newer(entry)
@@ -2683,15 +2689,21 @@ def resume_queue(ref: str | int) -> int:
             if again is not None and house._states([again], by_pid)[0][1].word in ("running", "queued", "held"):
                 tail = again.id
         elif e in lost:
-            began = bool(e.records)
+            recorded = _snapshotted(e)
             new = runs.new_id()
-            code = relaunch_entry(e, e.id, True, after=tail, from_snapshot=began, new=new, quiet=True)
+            code = relaunch_entry(e, e.id, True, after=tail, from_snapshot=recorded, new=new, quiet=True)
             if code:
                 return code
             print(f"requeued …{e.id[-4:]} → {new}, after {tail or 'at once'}"
-                  + ("" if began else " (it never began: from its own argv, against today's configs/)"))
+                  + ("" if recorded else " (no config/ recorded: from its own argv, against today's configs/)"))
             tail = new
     return 0
+
+
+def _snapshotted(entry: runs.RunEntry) -> bool:
+    """Whether a run's latest Run has its config/ recorded (snapshot.toml): what `--resume-queue` relaunches from."""
+    named = [r for r in (entry.records or []) if isinstance(r, str)]
+    return bool(named) and (Path(named[-1]).expanduser() / "config" / record.SNAPSHOT).is_file()
 
 
 #: The keys of `heimdall runs -i`, and the word typed to confirm each that changes something.

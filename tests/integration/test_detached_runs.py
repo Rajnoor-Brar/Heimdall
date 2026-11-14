@@ -257,3 +257,34 @@ def test_a_queued_run_runs_what_was_queued_and_a_changed_input_fails_its_point(w
     attempts = [json.loads(line) for path in (scratch / "records").glob("Demo/rebuilt/*/points/*/attempts.jsonl")
                 for line in path.read_text(encoding="utf-8").splitlines()]
     assert attempts and {a["cause"] for a in attempts} == {"changed"}
+
+
+def test_resume_queue_relaunches_a_lost_queued_run_from_what_was_configured(where):
+    """A queued run lost before its turn (its worker and the one it waited for killed) is relaunched from its Run's
+    config/: its config edited meanwhile does not reach it."""
+    scratch, environment = where
+    assert heimdall(environment, "run", named(scratch, "head", 4, fails=(0,)), "--detach").returncode == 0
+    (head,) = entries(scratch)
+    edited = named(scratch, "edited", 0)
+    done = heimdall(environment, "run", edited, "--queued-to", head["id"])
+    assert done.returncode == 0, done.stdout + done.stderr
+    waiting = next(e for e in entries(scratch) if e["id"] != head["id"])
+    wait_until(lambda: next(e for e in entries(scratch) if e["id"] == waiting["id"])["pid"] != head["pid"])
+    for entry in entries(scratch):                                  # a reboot: every worker gone, no entry finished
+        try:
+            os.killpg(entry["pid"], signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    subprocess.run(["pkill", "-KILL", "-f", str(scratch / "head.py")], capture_output=True)
+    edited.write_text(edited.read_text(encoding="utf-8").replace("values = [0, 0]", "values = [1, 1]"), encoding="utf-8")
+    wait_until(lambda: "lost" in heimdall(environment, "runs", "--plain", "--state", "lost").stdout)
+    done = heimdall(environment, "runs", "--resume-queue", "id:" + waiting["id"][-4:])
+    assert done.returncode == 0 and "requeued" in done.stdout and "no config/ recorded" not in done.stdout, \
+        done.stdout + done.stderr
+    new = next(e for e in entries(scratch) if e["id"] == waiting["id"])["resumed_by"]     # the id it was relaunched as
+    assert new in done.stdout
+    relaunched = wait_until(lambda: next((e for e in entries(scratch) if e["id"] == new and "finished" in e), None),
+                            timeout=120)
+    assert (relaunched["code"], relaunched["counts"]["done"]) == (0, 2), relaunched           # the values configured
+    log = Path(relaunched["log"]).read_text(encoding="utf-8")
+    assert "queue: queued after " in log and "executing what was configured" in log           # its turn waited for

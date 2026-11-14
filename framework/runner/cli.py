@@ -124,6 +124,8 @@ def parser() -> argparse.ArgumentParser:
     draw.add_argument("--stats-only", action="store_true", dest="stats_only",
                       help="the statistics alone: the pages' numbers against the data, read by Paint into statistics/<set>/, "
                            "no page drawn (--sets: these sets only; target also <A>/<E>, each of its Runs)")
+    draw.add_argument("--no-stats", action="store_true", dest="no_stats",
+                      help="draw every page and measure nothing: statistics/ is left as it is, and one line says how old it is")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     draw.add_argument("--keep", action="append", default=[], metavar="WHAT",
@@ -1874,6 +1876,8 @@ def cmd_plot(args) -> int:
         raise HeimdallError("heimdall plot draws a configuration's pages; files are overlaid by heimdall overlay",
                        hint=f"heimdall overlay {args.config} …")
     args.points = None
+    if getattr(args, "no_stats", False) and getattr(args, "stats_only", False):
+        raise HeimdallError("--no-stats and --stats-only ask for opposite things", hint="leave one out")
     if getattr(args, "stats_only", False):
         if getattr(args, "style_sync", None) or getattr(args, "plan", False):
             raise HeimdallError("--stats-only measures; --plan and --style-sync draw nothing and measure nothing",
@@ -1909,8 +1913,20 @@ def cmd_plot(args) -> int:
             print("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
-        failed = plot.draw(doc, configuration, members, print) or failed
+        failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+        if getattr(args, "no_stats", False):
+            stats_age(target.parent, print)
     return 1 if failed else 0
+
+
+def stats_age(run: Path, say) -> None:
+    """After a drawing with --no-stats: how old each set's numbers are, from its statistics.csv (one set: no name)."""
+    tables = sorted((run / "statistics").glob("*/statistics.csv"))
+    if not tables:
+        say("stats: none measured yet")
+    for table in tables:
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
+        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (--no-stats)")
 
 
 def style_sync(args) -> int:
@@ -1966,7 +1982,9 @@ def style_sync(args) -> int:
     for target in synced if args.replot else ():
         doc, configuration, members = plotdoc.load(target)
         if doc.plot:
-            failed = plot.draw(doc, configuration, members, print) or failed
+            failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+            if getattr(args, "no_stats", False):
+                stats_age(target.parent, print)
     return 1 if failed or left else 0
 
 

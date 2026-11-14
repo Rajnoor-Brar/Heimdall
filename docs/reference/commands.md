@@ -52,6 +52,7 @@ draw a configuration's pages from its complete points
 | `--replot` | with --style-sync: then draw what was synced |
 | `--across` | the Runs of this errand together, results/<A>/<E>/plot.toml: its [plot.across] sets |
 | `--stats-only` | the statistics alone: the pages' numbers against the data, read by Paint into statistics/<set>/, no page drawn (--sets: these sets only; target also <A>/<E>, each of its Runs) |
+| `--no-stats` | draw every page and measure nothing: statistics/ is left as it is, and one line says how old it is |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway |
 | `[configuration]` | overrides [errand].configuration; under sweep_runs, only it |

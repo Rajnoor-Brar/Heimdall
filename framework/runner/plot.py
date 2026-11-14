@@ -1700,6 +1700,8 @@ def _draw_stage(errand, configuration, plans, say, others=None, stats=True) -> i
         failed += measure(errand, configuration, plans, say, picked=stats if isinstance(stats, list) else None)
     elif todo and stats:                                # V160: from what was drawn
         failed += _metric_figures(errand, configuration, todo, plans, paint, say)
+    elif todo and (kept := [f.name for f in figures(errand) if f.kind == "metric"]):   # --no-stats: as they were
+        say(f"plot: metric figures kept as drawn (--no-stats): {', '.join(kept)}")
     if not todo:
         say("plot: no complete point has a YODA product to draw")
     for figure in (f for f in figures(errand) if f.kind == "sheet") if todo else ():

@@ -76,6 +76,7 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.run]\npoints = "1"\n', "a selection"),
     ('[heimdall]\nsets = "totality"\n', "a selection"),
     ('[heimdall.run]\nno-plot = true\n', r"the study's own setting"),
+    ('[heimdall.plot]\nno-stats = true\n', r"the study's own setting"),
 ])
 def test_what_heimdall_refuses(tmp_path, table, message):
     path = written(tmp_path, f'[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n{table}')

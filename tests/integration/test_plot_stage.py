@@ -10,6 +10,7 @@ import json
 import math
 import shutil
 import sys
+import time
 import tomllib
 from dataclasses import replace
 from pathlib import Path
@@ -767,6 +768,41 @@ def test_plot_stats_only_measures_a_runs_document(stage, capsys):
     assert cli.cmd_plot(args) == 0
     assert "stats: statistics of 68 curve(s), 1 set(s)" in capsys.readouterr().out
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
+
+
+def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
+    """`heimdall plot RUN --no-stats` after a drawing that measured: every page drawn again, statistics/ as it was, a
+    legend_metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
+    import argparse
+    import hashlib
+    from runner import cli
+    errand, configuration, plans = stage
+    shown = replace(errand, plot={**errand.plot, "legend_metric": "chi2_ndf"})
+    assert cli.draw_run(shown, configuration, plans, lambda line: None, draw=True, stats=True) == 0
+    numbers = plans[0].folders.statistics
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+    before = sums()
+    assert any(k.endswith("statistics.csv") for k in before)
+    pages = sorted((plans[0].folders.plots / "totality" / "root").rglob("*.png"))
+    for png in pages:
+        png.unlink()
+    capsys.readouterr()
+    args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
+                              draw_sets=None, stats_only=False, no_stats=True)
+    assert cli.cmd_plot(args) == 0
+    out = capsys.readouterr().out
+    assert sums() == before                                                   # nothing measured, nothing cleared
+    assert sorted((plans[0].folders.plots / "totality" / "root").rglob("*.png")) == pages   # every page drawn
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / "statistics.csv").stat().st_mtime))
+    assert f"stats: kept as measured {when} (--no-stats)" in out and "plot: statistics of" not in out
+    page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])            # the legend's number, as before
+    args.stats_only = True
+    with pytest.raises(cli.HeimdallError, match="--no-stats and --stats-only ask for opposite things"):
+        cli.cmd_plot(args)
 
 
 # ── V169: the runs of a run TOML together ───────────────────────────────────────────────────────

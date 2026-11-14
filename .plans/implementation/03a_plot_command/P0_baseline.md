@@ -6,3 +6,4 @@
 - **Blocked by:** none.
 
 ## Log
+- 2026-11-14, at `b7b5727` (rounds 01 and 02 closed; neither touched the plot command): **2364 passed, 2 failed, 11 skipped**, `tests/runner -m 'not slow'`, as round 02's 3.2 ran it at `01957fe` (only plan files changed since). The 2 failures are round 01's baseline stale pages.

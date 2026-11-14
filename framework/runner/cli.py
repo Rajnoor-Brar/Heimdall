@@ -311,7 +311,8 @@ def parser() -> argparse.ArgumentParser:
     listed.add_argument("--jobs", type=int, metavar="M",
                         help="with -i N: change the running job's points at once to M, while it runs (never stops a running "
                              "point; lowering waits for them to end)")
-    listed.add_argument("--state", metavar="S[,S]", help="only the runs in these states: " + ", ".join(runs.STATES))
+    listed.add_argument("--state", metavar="S[,S]", help="only the runs at these stages or in these states (live: every stage): "
+                        + ", ".join(runs.STAGES + runs.STATES))
     listed.add_argument("--plain", action="store_true", help="no colour or links")
 
     tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
@@ -2595,7 +2596,7 @@ def running_at(ref: str | int, verb: str) -> int:
             return entry.pid
         raise HeimdallError(f"{shown} is {state}: nothing is {verb} until its turn",
                             hint=f"its log: {entry.log or runs.log_of(entry.id)}; heimdall runs --dispatch {number or 'id:' + entry.id} starts it now")
-    if state.word != "running" or number is None:
+    if state.word != "live" or number is None:
         raise HeimdallError(f"{shown} is {state}: it cannot be {verb} from here")
     return entry.pid
 
@@ -2697,7 +2698,7 @@ def resume_run(ref: str | int) -> int:
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
-                            hint=f"heimdall watch -i {number} follows it" if state.word == "running" and number else
+                            hint=f"heimdall watch -i {number} follows it" if state.word == "live" and number else
                             "heimdall runs lists the live ones")
     return relaunch_entry(entry, number, True)
 
@@ -2740,16 +2741,16 @@ def resume_queue(ref: str | int) -> int:
         if e.cluster:
             raise HeimdallError(f"{e.id} is a cluster submission: heimdall cluster submits it again",
                                 hint="heimdall runs names its heimdall cluster … --status")
-    left = [f"…{e.id[-4:]} {state}" for e, state in states if e not in lost and state.word not in ("running", "queued", "held")]
+    left = [f"…{e.id[-4:]} {state}" for e, state in states if e not in lost and state.word not in ("live", "queued", "held")]
     if left:
         print("left alone: " + ", ".join(left))
     tail = None
     for e, state in states:
-        if state.word in ("running", "queued", "held"):
+        if state.word in ("live", "queued", "held"):
             tail = e.id
         elif state.word == "lost" and state.resumed:           # an earlier call relaunched it: the run waits for that
             again = runs.entry(e.resumed_by)
-            if again is not None and house._states([again], by_pid)[0][1].word in ("running", "queued", "held"):
+            if again is not None and house._states([again], by_pid)[0][1].word in ("live", "queued", "held"):
                 tail = again.id
         elif e in lost:
             recorded = _snapshotted(e)
@@ -2779,7 +2780,7 @@ def offered(entry: runs.RunEntry, state: runs.RunState, number: int | None) -> l
     stopped or lost one run again."""
     if entry.cluster:
         return ["q"]
-    if number and state.word == "running":
+    if number and state.word == "live":
         return ["w", "s", "j", "q"]
     if state.word in ("queued", "held"):
         return ["d", "s", "f", "q"]
@@ -2861,7 +2862,7 @@ def set_jobs(ref: str | int, count: int) -> int:
     if entry.pidns and namespace("pid") and entry.pidns != namespace("pid"):
         raise HeimdallError(f"{shown} (pid {entry.pid}) is another PID namespace's (a container's): signalling it from here "
                             "could reach another process", hint="change it from where it runs")
-    if state.word != "running":
+    if state.word != "live":
         raise HeimdallError(f"{shown} is {state}, not running: there is nothing to change",
                             hint=f"heimdall runs --resume {number} continues a pause" if number and runs.paused(entry) else
                             "heimdall runs lists what runs")

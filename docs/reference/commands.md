@@ -246,7 +246,7 @@ live jobs (running and paused), each with its index [N]; with --5, --10, --20 or
 | `--resume-queue RUN` | relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the one before it, each from its Run's config/: what was configured |
 | `-i, --index RUN` | a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what to do with it: watch, stop, resume, run again, forget (the word typed to confirm) |
 | `--jobs M` | with -i N: change the running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end) |
-| `--state S[,S]` | only the runs in these states: running, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
+| `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plain` | no colour or links |
 
 ## `heimdall tag`

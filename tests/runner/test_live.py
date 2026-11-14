@@ -318,7 +318,7 @@ def test_each_state_has_its_colour_and_a_finished_one_its_again():
         again = "heimdall runs --again 20261026-120000-pp-abcd"
         assert (again in "\n".join(lines)) == (verdict != "done")
     assert house.paint("x", "grey", True) == "\x1b[90mx\x1b[0m" and house.paint("x", "grey", False) == "x"
-    assert set(house.STATE_STYLE) == set(runs.STATES)                     # every state its colour
+    assert set(house.STATE_STYLE) == set(runs.STAGES + runs.STATES) - {"live"}    # every word shown its colour
 
 
 def test_state_keeps_the_runs_in_those_states_and_an_unknown_one_is_refused(capsys, mixed):
@@ -334,7 +334,58 @@ def test_state_keeps_the_runs_in_those_states_and_an_unknown_one_is_refused(caps
     assert cli.main(["runs", "--state", "failed"]) == 0
     assert capsys.readouterr().out == "no failed runs here\n"
     assert cli.main(["runs", "--state", "sleeping"]) == 2
-    assert "the states: running, queued, held, paused, failed" in capsys.readouterr().err
+    assert "the stages: running, plotting, reporting; the states: live, queued, held, paused, failed" in capsys.readouterr().err
+
+
+def test_a_live_run_shows_its_stage_and_its_steps_count_and_is_typed_by_it(capsys, mixed):
+    """A live run shows one word, its stage: `running` at its points (`ongoing` said only there), `plotting` or
+    `reporting` with its latest step's count or phase after it; a plot job has no points' count. `--state` takes a
+    stage, and `live` takes all three."""
+    runs.update(mixed["running"], stage="plotting", step={"name": "stats", "done": 12, "total": 120, "phase": None},
+                points_completed=12, points_total=12, active_parallel_points=0, counts={"done": 12, "failed": 0})
+    job = entry(time.time() - 60, name="j", kind="plot", stage="reporting",
+                step={"name": "report", "done": 31, "total": 31, "phase": "pass 1 of 2"})
+    lines = house.runs_listing(runs.entries(), [], {})
+    status = [line.strip() for line in lines if line.startswith("    ") and line.split()[0] in runs.STAGES + runs.STATES]
+    assert "plotting · stats 12/120 · 12/12 · 12 done, 0 failed" in status
+    assert "reporting · report pass 1 of 2" in status                         # no points: no count of them
+    assert not any("ongoing" in line for line in status if not line.startswith("running"))
+    tinted = "\n".join(house.runs_listing(runs.entries(), [], {}, color=True))
+    assert "\x1b[36mplotting\x1b[0m" in tinted and "\x1b[36mreporting\x1b[0m" in tinted   # cyan, as Functional §6
+    by_state = {}
+    for typed in ("plotting", "reporting", "running", "live", "running,paused"):
+        assert cli.main(["runs", "--state", typed]) == 0
+        by_state[typed] = names(capsys.readouterr().out)
+    assert by_state["plotting"] == ["a"] and by_state["reporting"] == ["j"]
+    assert by_state["running"] == ["e", "old"] and by_state["live"] == ["e", "a", "old", "j"]
+    assert by_state["running,paused"] == ["e", "b", "old"]
+    runs.update(mixed["running"], stage=None)
+    assert runs.state_of(runs.entry(mixed["running"])).text == "running"     # its stage ended: at its points again
+
+
+def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_sockets):
+    """The step events of a run's plot stage (progress.Reporter on its bus) put its stage and its latest step's count
+    in its entry, as the Recorder keeps its points' counts; the stage's end clears both."""
+    from runner import events, progress
+    run_id = entry(time.time())
+    bus, recorder = events.Bus(), runs.Recorder(run_id)
+    bus.subscribe(recorder)
+    plotting = progress.Reporter(bus=bus, of="A/E/R")
+    plotting.step("plot (root)", 40, "page")
+    plotting.count("plot (root)", 37)
+    recorder._flush()                                          # what its timer writes within EVERY seconds
+    got = runs.entry(run_id)
+    assert (got.stage, got.step["name"], got.step["done"], got.step["total"]) == ("plotting", "plot (root)", 37, 40)
+    plotting.close()
+    reporting = plotting.stage_of("reporting")
+    reporting.step("report", 31, "figure")
+    reporting.count("report", 31, phase="pass 2 of 2")
+    recorder._flush()
+    assert runs.entry(run_id).stage == "reporting" and runs.entry(run_id).step["phase"] == "pass 2 of 2"
+    assert runs.state_of(runs.entry(run_id)).text == "reporting"
+    reporting.close()
+    assert (runs.entry(run_id).stage, runs.entry(run_id).step) == (None, None)
+    assert runs.state_of(runs.entry(run_id)).text == "running"
 
 
 def test_the_first_line_is_cut_to_the_width_and_never_loses_its_index():
@@ -715,7 +766,7 @@ def test_an_accepted_run_is_listed_and_recorded_before_its_worker_and_the_worker
     spawned = spawned_by(monkeypatch)
     assert cli.main(["run", "Demo/jets", "single", "--detach"]) == 0
     (argv, run_id, found), = spawned
-    assert found is not None and found.pid == os.getpid() and runs.state_of(found).word == "running"
+    assert found is not None and found.pid == os.getpid() and runs.state_of(found).word == "live"
     assert argv[argv.index("--configured") + 1] == run_id
     taken = runs.entry(run_id)
     assert taken.pid != os.getpid() and taken.started == found.started          # its pid; when it was accepted stays

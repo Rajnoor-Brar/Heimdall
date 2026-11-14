@@ -524,8 +524,8 @@ def _states(entries: list[runs.RunEntry], by_pid: dict) -> list[tuple[runs.RunEn
 
 
 def _going(e: runs.RunEntry, state: runs.RunState) -> bool:
-    """Whether an entry's job still goes: running, or where this process cannot tell; a submission on Slurm."""
-    return state.word in ("running", "queued", "held", "unknown") \
+    """Whether an entry's job still goes: live, or where this process cannot tell; a submission on Slurm."""
+    return state.word in ("live", "queued", "held", "unknown") \
         or (e.cluster and state.word in ("submitted", "on Slurm"))
 
 
@@ -533,7 +533,7 @@ def _unrecorded(states: list[tuple[runs.RunEntry, runs.RunState]], by_pid: dict)
     """The live sockets with no entry of a going job (a run from inside an image), as entries."""
     recorded = {e.pid for e, s in states if _going(e, s) and e.host == runs.host()}
     return [(runs.RunEntry.parse({"id": f"(pid {hello.get('pid')})", **hello, "configurations": hello.get("configurations")}),
-             runs.RunState("running", "running (unrecorded)")) for pid, hello in by_pid.items() if pid not in recorded]
+             runs.RunState("live", "running (unrecorded)", stage="running")) for pid, hello in by_pid.items() if pid not in recorded]
 
 
 def live_entries(entries: list[runs.RunEntry], live: list[tuple[str, dict]]) -> list[tuple[runs.RunEntry, runs.RunState]]:
@@ -564,8 +564,10 @@ def live_line(index: int, e: runs.RunEntry, state: runs.RunState) -> str:
 #: SGR codes of the listing's colour (never left to a library: `[N]` is no markup, and a test reads them).
 SGR = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33", "blue": "34", "magenta": "35", "cyan": "36",
        "grey": "90", "bright-yellow": "93", "bright-blue": "94", "bright-cyan": "96"}
-#: Each of runs.STATES its colour: going cyan, done green, failed red, stopped magenta, waiting yellow or blue, the rest grey.
-STATE_STYLE = {"running": "bright-cyan", "queued": "blue", "held": "bright-yellow", "paused": "yellow", "failed": "red",
+#: Each word shown, runs.STAGES and runs.STATES, its colour (by `shown_word`): at its points bright cyan, drawing or
+#: reporting cyan, done green, failed red, stopped magenta, waiting yellow or blue, the rest grey. `live` is never shown.
+STATE_STYLE = {"running": "bright-cyan", "plotting": "cyan", "reporting": "cyan",
+               "queued": "blue", "held": "bright-yellow", "paused": "yellow", "failed": "red",
                "stopped": "magenta", "done": "green", "lost": "grey", "not run": "grey", "submitted": "bright-blue",
                "on Slurm": "bright-blue", "ended": "dim", "cancelled": "grey", "forgotten": "grey", "exit": "red", "unknown": "dim"}
 #: The words of a state line's counts: `3 done`, `1 failed`, `2 stopped`, `(1 with warnings)`, `2 ongoing`.
@@ -597,12 +599,23 @@ def short_id(run_id: str) -> str:
     return "…" + run_id.rsplit("-", 1)[-1] if "-" in run_id else run_id
 
 
+def shown_word(state: runs.RunState) -> str:
+    """The one word a run shows: its stage when live, else its state."""
+    return (state.stage or "running") if state.word == "live" else state.word
+
+
+def in_states(state: runs.RunState, wanted: set[str]) -> bool:
+    """Whether a run is in `--state`'s words: a stage names the live runs at it, `live` all three, a state itself."""
+    return state.word in wanted or (state.word == "live" and shown_word(state) in wanted)
+
+
 def check_states(text: str) -> set[str]:
-    """`--state running,failed`: the states named, or refused with the list."""
+    """`--state running,failed`: the stages and states named, or refused with the list."""
     wanted = {part.strip() for part in text.split(",") if part.strip()}
     for name in wanted:
-        if name not in runs.STATES:
-            raise HeimdallError(f"no such state '{name}'", hint="the states: " + ", ".join(runs.STATES))
+        if name not in runs.STAGES and name not in runs.STATES:
+            raise HeimdallError(f"no such state '{name}'",
+                                hint="the stages: " + ", ".join(runs.STAGES) + "; the states: " + ", ".join(runs.STATES))
     return wanted
 
 
@@ -683,7 +696,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
     live_list = heading == "live"
     numbers = {id(e): n for n, (e, _) in enumerate(selected, 1)} if live_list else live_numbers
     if states is not None:
-        selected = [(e, s) for e, s in selected if s.word in states]
+        selected = [(e, s) for e, s in selected if in_states(s, states)]
 
     def where(work: str | None) -> str:
         return titles.get(work or "", "") or (Path(work).name if work else "")
@@ -728,16 +741,22 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
                        + (" (" + tint(counts['warned'], "with warnings", "warnings") + ")" if counts.get("warned") else "")
                        + ", " + tint(counts.get('failed', 0), "failed", "failed")
                        + (", " + tint(counts['stopped'], "stopped", "stopped") if counts.get("stopped") else ""))
-        going, word = state.word == "running", state.word
+        going, word, look = state.word == "live", state.word, shown_word(state)
         completed, total = e.points_completed, e.points_total
         shown_state = state.text + (" (newer Heimdall)" if e.newer else "")
-        parts = [paint(shown_state, STATE_STYLE.get(word, ""), color) if word in STATE_STYLE else shown_state]
+        parts = [paint(shown_state, STATE_STYLE.get(look, ""), color) if look in STATE_STYLE else shown_state]
         active = e.active_parallel_points
-        if going and active is not None:
+        if going and look == "running" and active is not None:     # ongoing counts points: only at them
             parts.append(paint(f"{active} ongoing", COUNT_STYLE["ongoing"], color))
-        parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
-                     + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
-                        if not e.counts and e.points_failed else ""))
+        step = e.step if going and look != "running" and isinstance(e.step, dict) else None
+        if step and step.get("name"):                            # the stage's latest step: its count, or its phase
+            count = step.get("phase") or (f"{step.get('done', 0)}/{step['total']}" if step.get("total") is not None
+                                          else f"{step.get('done', 0)}")
+            parts.append(f"{step['name']} {count}")
+        if e.kind != "plot":                                     # a plot job has no points
+            parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
+                         + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
+                            if not e.counts and e.points_failed else ""))
         if counted:
             parts.append(counted)
         if word in ("queued", "held") and e.queued_to:

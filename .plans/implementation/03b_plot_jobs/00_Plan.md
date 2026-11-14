@@ -99,8 +99,8 @@ Frontier: in the order of the phase files. 5.1 needs nothing of phase 4 and may 
 | 4.1 | done | c042c8e |
 | 4.2 | done | 507f497 |
 | 4.3 | done | 7ec216b |
-| 5.1 | done | |
-| 5.2 | not started | |
+| 5.1 | done | 0c65713 |
+| 5.2 | done | |
 | 5.3 | not started | |
 | 5.4 | not started | |
 | 5.5 | not started | |

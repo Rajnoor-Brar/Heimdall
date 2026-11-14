@@ -380,10 +380,10 @@ def command_name(current: str, typed: list[str], command: str) -> tuple[list[str
 
 
 def states(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    """The run states, after the last comma too."""
+    """The run stages, then the states, after the last comma too."""
     from . import runs
     head, comma, last = current.rpartition(",")
-    return sorted(head + comma + s for s in runs.STATES if s.startswith(last)), "plain"
+    return [head + comma + s for words in (runs.STAGES, runs.STATES) for s in sorted(words) if s.startswith(last)], "plain"
 
 
 def _registry():

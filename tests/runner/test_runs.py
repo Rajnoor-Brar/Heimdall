@@ -480,7 +480,9 @@ TEXTS = [
     ({"pidns": "pid:[1]"}, "in another PID namespace", "unknown"),
     ({"kind": "cluster"}, "submitted", "submitted"),
     ({"kind": "cluster", "verdict": "cancelled", "finished": 2.0}, "cancelled", "cancelled"),
-    ({}, "running", "running"),
+    ({}, "running", "live"),
+    ({"stage": "plotting"}, "plotting", "live"),
+    ({"stage": "reporting"}, "reporting", "live"),
 ]
 
 
@@ -490,11 +492,12 @@ def test_a_state_prints_as_it_always_did_and_has_a_word_of_its_own(fields, text,
     got = runs.state_of(entry)
     assert (got.text, str(got), runs.state(entry)) == (text, text, text)
     assert got.word == word and word in runs.STATES
+    assert got.stage == (fields.get("stage", "running") if word == "live" else "")       # a live run's, and only its
 
 
 def test_a_running_run_this_process_cannot_reach_says_so_and_is_still_running():
     got = runs.state_of(runs.RunEntry.parse({**runs.here(), "id": "x", "netns": "net:[1]"}), live={})
-    assert (got.word, got.reachable, got.text) == ("running", False, "running (not reachable from here)")
+    assert (got.word, got.reachable, got.text) == ("live", False, "running (not reachable from here)")
 
 
 def test_an_entrys_word_never_comes_from_its_display_text(monkeypatch):
@@ -679,7 +682,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     assert cli.run_ref("2")[0].id == paused and cli.run_ref("2")[2] == 2
     assert cli.run_ref("e17e")[0].id == paused and cli.run_ref("e17e")[2] == 2
     entry, state, number = cli.run_ref(f"pid:{2 ** 22 + 12}")
-    assert entry.pid == 2 ** 22 + 12 and number == 4 and state.word == "running"
+    assert entry.pid == 2 ** 22 + 12 and number == 4 and state.word == "live"
     assert cli.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
     with pytest.raises(cli.HeimdallError) as refused:
         cli.run_ref("5322")                                     # past the live list: refused, the id hinted

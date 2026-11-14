@@ -187,6 +187,8 @@ def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, m
 
 def test_the_run_states_complete_after_the_last_comma_too():
     assert ask("runs", "--state", "ru")[0] == ["running"]
+    assert ask("runs", "--state", "")[0][:4] == ["plotting", "reporting", "running", "cancelled"]   # the stages first
+    assert "live" in ask("runs", "--state", "")[0] and ask("runs", "--state", "pl")[0] == ["plotting"]
     assert ask("runs", "--state", "failed,lo")[0] == ["failed,lost"]
     assert "failed,done" in ask("runs", "--state", "failed,")[0]
 

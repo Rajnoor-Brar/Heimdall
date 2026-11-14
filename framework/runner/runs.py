@@ -47,9 +47,13 @@ VERDICTS = {0: "done", 1: "failed", 2: "not run", 6: "stopped"}
 #: Every word a run's state can have, the one place they are listed: `heimdall runs --state` takes them, the
 #: listing's colours and the queue's turn rule read them. A cluster submission's `submitted` and `on Slurm`, a
 #: queue run that `forgotten` its place, a verdict that is only an exit code (`exit`), and a run this process cannot
-#: see into (`unknown`: another host or PID namespace) are words too.
-STATES = ("running", "queued", "held", "paused", "failed", "stopped", "done", "lost", "not run", "submitted", "on Slurm",
+#: see into (`unknown`: another host or PID namespace) are words too. `live` (a process alive and recorded) is never
+#: shown: a live run shows its stage.
+STATES = ("live", "queued", "held", "paused", "failed", "stopped", "done", "lost", "not run", "submitted", "on Slurm",
           "ended", "cancelled", "forgotten", "exit", "unknown")
+#: What a live run is doing, shown and typed in its state's place: its points (and their pre and post stages), its
+#: drawing and measuring, its report (`[plot] make_report`). An entry's `stage` is written only for the last two.
+STAGES = ("running", "plotting", "reporting")
 #: A queued run's turn comes when its predecessor is in one of these (or any finished state but a hold, below).
 GIVES_TURN = frozenset({"done", "failed", "not run", "lost", "forgotten", "exit", "cancelled", "ended"})
 #: What holds the run after it: a stopped predecessor, and a paused one that was forgotten (a plain pause is waited for).
@@ -93,7 +97,7 @@ class RunEntry:
 
     Who and where (`host` … `pstart`), when (`started`, `finished`), how it ended (`code`, `verdict`, `state`), what it
     ran (`config`, `run`, `configurations`, `argv`, `work`, `checkout`, `log`), how far it is (`points_*`,
-    `parallelism`, `point_cores`, `counts`, `verdicts`), what it wrote (`records`), what became of a pause
+    `parallelism`, `point_cores`, `counts`, `verdicts`; a live run's `stage` and its latest `step`), what it wrote (`records`), what became of a pause
     (`resumed_by`, `resumed`, `forgotten`), a cluster submission's (`jobs`, `submission`, `points`) and its `queue`.
     `extra` keeps every key this version does not know, so an entry of a newer Heimdall is not mangled."""
     id: str = ""
@@ -139,6 +143,8 @@ class RunEntry:
     submission: str | None = None
     points: int | None = None
     queue: Queue | None = None
+    stage: str | None = None
+    step: dict | None = None
     extra: dict = field(default_factory=dict, compare=False)
     keys: frozenset | None = field(default=None, repr=False, compare=False)
 
@@ -469,7 +475,7 @@ class RunState:
     """What an entry says now, as a value: logic reads `word`, the screen prints `text` (so a rewording of the text
     never changes what the queue or the listing does).
 
-    `word` is one of STATES. `shown` is the verdict or state the entry itself gave, as it is written (`exit 3`,
+    `word` is one of STATES; `stage`, of a live run, one of STAGES (what it shows in its word's place). `shown` is the verdict or state the entry itself gave, as it is written (`exit 3`,
     `not run: no such file`, `the runner failed: …`); `detail` is what the word leaves out (`3`, the message).
     `resumed` and `forgotten` are a pause's later fate; `reachable` is False for a running run whose socket this
     process cannot see; `where` is the host (or NAMESPACE) of a run this process cannot see into; `ended`: the entry
@@ -482,12 +488,13 @@ class RunState:
     reachable: bool = True
     where: str = ""
     ended: bool = False
+    stage: str = ""
 
     @property
     def text(self) -> str:
         if self.word == "unknown":
             return "in another PID namespace" if self.where == NAMESPACE else f"on {self.where}"
-        base = self.shown or self.word
+        base = self.shown or self.stage or self.word
         if self.resumed:
             base += ", resumed"
         elif self.forgotten:
@@ -530,7 +537,7 @@ def _verdict_word(data: RunEntry) -> tuple[str, str]:
 
 def state_of(data: RunEntry, live: dict | None = None) -> RunState:
     """What an entry says now: when it ended, its state ("paused") or else its verdict, and whether a pause was resumed
-    or forgotten since; running; "lost" (its process is gone, it never said how it ended); or why this process
+    or forgotten since; live, at its stage (an entry with none: running); "lost" (its process is gone, it never said how it ended); or why this process
     cannot tell. `live`: pid → greeting of the sockets this process sees."""
     if data.cluster:
         shown = data.verdict or "submitted"
@@ -551,8 +558,8 @@ def state_of(data: RunEntry, live: dict | None = None) -> RunState:
     if running is None:
         return RunState("unknown", where=data.host if data.host != host() else NAMESPACE)
     if live is not None and data.pid not in live and data.netns != _namespace("net"):
-        return RunState("running", reachable=False)
-    return RunState("running")
+        return RunState("live", reachable=False, stage=data.stage or "running")
+    return RunState("live", stage=data.stage or "running")
 
 
 def state(data: RunEntry, live: dict | None = None) -> str:
@@ -668,8 +675,10 @@ def cluster_job() -> bool:
 class Recorder:
     """A bus subscriber: the record folders a run wrote, each run's verdict and its points' counts (V202: done,
     failed, stopped, done with warnings), in memory, for its entry; and, while the run lives, its progress in the
-    entry: the configuration points ended (done, failed, stopped or skipped) of those planned, and those running.
-    Only a sweep's configuration points count, not its pre, post or combined stages (their events carry `stage`).
+    entry: the configuration points ended (done, failed, stopped or skipped) of those planned, and those running;
+    at its drawing or its report, its `stage` and its latest `step` (`name`, `done`, `total`, `phase`), from the
+    stage's step events (doc:events), both None once the stage ends. Only a sweep's configuration points count, not
+    its pre, post or combined stages (their events carry `stage`).
     The entry is kept in memory and written at most every EVERY seconds, and at each run's start and end; the
     run's own finish writes the last state (`progress`)."""
 
@@ -691,6 +700,9 @@ class Recorder:
         self.planned: set[str] = set()                      # the runs whose total was given up front (plan)
         self.ended: set[tuple[str, str]] = set()            # (run, point) of the points ended
         self.active: set[tuple[str, str]] = set()           # … and of those running
+        self.stage: str | None = None                       # plotting or reporting, while a stage goes
+        self.step: dict | None = None                       # … its latest step's count
+        self._staged = False                                # a stage was heard: the entry says its stage (None after)
         self._kept: dict | None = None                      # the entry as last written
         self._written = 0.0                                 # when (time.monotonic)
         self._timer: threading.Timer | None = None
@@ -720,7 +732,8 @@ class Recorder:
                 **({"point_cores": self.point_cores} if self.point_cores else {}),
                 "configuration_serials": self.configuration_serials,
                 **({"configuration_tags": self.configuration_tags} if self.configuration_tags else {}),
-                **({"records": list(self.records)} if self.records else {})}
+                **({"records": list(self.records)} if self.records else {}),
+                **({"stage": self.stage, "step": self.step} if self._staged else {})}
 
     def counts(self) -> dict:
         """Every run's points together: done, failed, stopped, and done with warnings."""
@@ -819,6 +832,20 @@ class Recorder:
         elif kind == "run" and state == "finished":
             self.verdicts[key] = event.get("verdict", "")
             self._save(now=True)
+        elif kind == "step":
+            name = event.get("name") or ""
+            with self._lock:
+                self._staged = True
+                if not name and state == "ended":            # the stage ends
+                    self.stage, self.step, moved = None, None, True
+                else:
+                    moved = self.stage != event.get("stage") or state != "counted"
+                    self.stage = event.get("stage")
+                    last = self.step if self.step and self.step["name"] == name else {}
+                    phase = (event.get("extra") or {}).get("phase", last.get("phase") if state == "counted" else None)
+                    self.step = {"name": name, "done": event.get("done", last.get("done", 0)),
+                                 "total": event.get("total", last.get("total")), "phase": phase}
+            self._save(now=moved)
 
 
 class Tally:

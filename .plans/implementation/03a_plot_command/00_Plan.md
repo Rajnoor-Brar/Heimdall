@@ -85,8 +85,8 @@ Frontier: 1.1 and 2.1 are independent, but both edit `cli.py`: one at a time, in
 | Step | Status | Commit |
 |---|---|---|
 | 0.1 | done | (log only) |
-| 1.1 | done | (this commit) |
-| 2.1 | not started | |
+| 1.1 | done | c086fa2 |
+| 2.1 | done | (this commit) |
 | 3.1 | not started | |
 | 3.2 | not started | |
 

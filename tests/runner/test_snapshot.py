@@ -452,3 +452,31 @@ def test_an_old_name_in_a_snapshot_is_read_and_said_once_and_refused_in_configs(
     cli.main(["status", rel])
     err = capsys.readouterr().err
     assert err.count("read old names from the record") == 1 and "`shape` → `log_dev_shrunk`" in err
+
+
+def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_draws_it(trees, capsys, monkeypatch):
+    from runner import house, plotdoc
+    from test_plot import held_by_another_process
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    p = recorded_run("Demo/jets", "pdf")
+    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    target = p.every[0].folders.results / plotdoc.FILE
+    drawn = []
+
+    def draw(errand, configuration, plans, say, others=None, stats=True) -> int:
+        drawn.append(target.parent in cli._DRAWING)
+        return 0
+
+    monkeypatch.setattr(plot, "draw", draw)
+    monkeypatch.setattr(plot, "check_texts", lambda doc, members: None)
+    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
+    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], plot_file=None, page_points=None)
+    assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in cli._DRAWING
+    child = held_by_another_process(target.parent)
+    try:
+        with pytest.raises(HeimdallError, match=f"is being drawn by pid {child.pid}"):
+            cli.cmd_plot(args)
+    finally:
+        child.kill()
+        child.wait()
+    assert drawn == [True]

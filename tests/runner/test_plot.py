@@ -738,3 +738,79 @@ def test_a_tlatex_label_in_a_run_toml_is_refused_with_its_latex(scratch):
     with pytest.raises(HeimdallError, match="is TLatex"):
         validated(scratch, figures={"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["k_{T}"]}})
     validated(scratch, title="$E_T$ jets", data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01"}})
+
+
+# ── one drawing of a Run at a time ────────────────────────────────────────────────────────────────────────
+
+HOLD = """import fcntl, json, os, sys, time
+handle = open(sys.argv[1], "a+", encoding="utf-8")
+fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+handle.seek(0); handle.truncate(); handle.write(json.dumps({"pid": os.getpid(), "run": None, "since": 0}) + "\\n"); handle.flush()
+print("held", flush=True)
+time.sleep(60)
+"""
+
+
+def held_by_another_process(folder: Path):
+    """A child process holding `folder`'s drawing lock with a real flock, as a drawing elsewhere would."""
+    import subprocess
+    import sys
+    folder.mkdir(parents=True, exist_ok=True)
+    child = subprocess.Popen([sys.executable, "-c", HOLD, str(folder / ".drawing.lock")], stdout=subprocess.PIPE, text=True,
+                             encoding="utf-8")
+    assert child.stdout.readline().strip() == "held"
+    return child
+
+
+def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder_leaves_no_lock(scratch, monkeypatch):
+    import json
+    from runner import cli, house
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    run = scratch / "results" / "A" / "E" / "01_r"
+    child = held_by_another_process(run)
+    try:
+        with pytest.raises(HeimdallError) as refused:
+            with cli.drawing(run / "plot.toml"):
+                pass
+        assert f"is being drawn by pid {child.pid}" in refused.value.message
+        assert refused.value.hint == f"heimdall stop --pid {child.pid}"
+    finally:
+        child.kill()
+        child.wait()
+    with cli.drawing(run / "plot.toml"):                                       # the kernel let it go with its process
+        held = json.loads((run / ".drawing.lock").read_text(encoding="utf-8"))
+        import os
+        assert held["pid"] == os.getpid() and "since" in held
+        with cli.drawing(run / "plot.toml"):                                   # within one drawing: the same one
+            pass
+
+
+def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
+    from runner import cli, house, runs
+    run = scratch / "results" / "A" / "E" / "02_r"
+    child = held_by_another_process(run)
+    try:
+        monkeypatch.setattr(house, "live_runs", lambda *a, **k: [("h", {"pid": child.pid, "started": 1.0})])
+        listed = house.live_entries(runs.entries(), house.live_runs())
+        number = next(n for n, (e, _) in enumerate(listed, 1) if e.pid == child.pid)
+        with pytest.raises(HeimdallError) as refused:
+            with cli.drawing(run / "plot.toml"):
+                pass
+        assert f"is being drawn by [{number}] (pid {child.pid})" in refused.value.message
+        assert refused.value.hint == f"heimdall watch {number} follows it"
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_every_drawing_site_of_the_cli_takes_the_lock():
+    """Each `plot.draw` and `plot.measure` call of cli.py is inside `drawing(...)` (the lines before it, in its function)."""
+    import inspect
+    import re
+    from runner import cli
+    lines = inspect.getsource(cli).splitlines()
+    sites = [i for i, line in enumerate(lines) if re.search(r"\bplot\.(draw|measure)\(", line)]
+    assert len(sites) == 6
+    for i in sites:
+        start = max(j for j in range(i + 1) if lines[j].startswith("def "))
+        assert any("with drawing(" in line for line in lines[start:i]), lines[i]

@@ -12,6 +12,7 @@ stopped or paused, else 1 if any failed (or could not be planned at its turn), e
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -584,6 +585,48 @@ def _write_recipe(errand, target: Path, say) -> None:
         say(f"report: {target.with_name(reportmod.RECIPE)} not written: {getattr(error, 'message', error)}")
 
 
+#: The drawing locks this process holds: a drawing inside another of the same folder (a report after its pages) is the same one.
+_DRAWING: set = set()
+
+
+@contextlib.contextmanager
+def drawing(target: Path):
+    """One drawing of a Run at a time (its folder: `target`'s, a plot document's): a kernel lock (`flock`) on
+    `.drawing.lock` there, taken at once or refused naming its holder, `[N]` when it is a live run's worker. The file holds
+    one JSON line naming the last holder; the lock itself ends with its process, so a crash leaves nothing stale."""
+    import fcntl
+    folder = target.parent
+    if folder in _DRAWING:
+        yield
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / ".drawing.lock", "a+", encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            handle.seek(0)
+            try:
+                held = json.loads(handle.read().strip() or "{}")
+            except ValueError:
+                held = {}
+            pid = held.get("pid")
+            shown = folder.relative_to(results_root().parent) if folder.is_relative_to(results_root().parent) else folder
+            listed = house.live_entries(runs.entries(), house.live_runs())
+            number = next((n for n, (e, _) in enumerate(listed, 1) if pid and e.pid == pid), None)
+            raise HeimdallError(f"{shown} is being drawn by " + (f"[{number}] (pid {pid})" if number else f"pid {pid}"),
+                                hint=f"heimdall watch {number} follows it" if number else f"heimdall stop --pid {pid}") from None
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps({"pid": os.getpid(), "run": os.environ.get(runs.ID_VAR) or None,
+                                 "since": round(time.time(), 3)}) + "\n")
+        handle.flush()
+        _DRAWING.add(folder)
+        try:
+            yield
+        finally:
+            _DRAWING.discard(folder)
+
+
 def draw_run(errand, configuration, members: list, say, draw: bool = True, stats=True) -> int:
     """A run's plot stage (V165): its plot document written, results/<A>/<E>/<R>/plot.toml (what the run knows
     rewritten, the user's [plot] and [stats] kept), then its pages drawn from that document alone, as
@@ -597,9 +640,10 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
     doc, kept, drawn = plotdoc.load(target)
     if not doc.plot:
         return 0
-    if not draw:
-        return plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
-    return plot.draw(doc, kept, drawn, say, stats=stats)
+    with drawing(target):
+        if not draw:
+            return plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
+        return plot.draw(doc, kept, drawn, say, stats=stats)
 
 
 def journal_path(errand, configuration) -> Path:
@@ -1913,7 +1957,8 @@ def cmd_plot(args) -> int:
             print("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
-        failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+        with drawing(target):
+            failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
         if getattr(args, "no_stats", False):
             stats_age(target.parent, print)
     return 1 if failed else 0
@@ -1982,7 +2027,8 @@ def style_sync(args) -> int:
     for target in synced if args.replot else ():
         doc, configuration, members = plotdoc.load(target)
         if doc.plot:
-            failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+            with drawing(target):
+                failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
             if getattr(args, "no_stats", False):
                 stats_age(target.parent, print)
     return 1 if failed or left else 0
@@ -2011,7 +2057,8 @@ def cmd_stats(args) -> int:
             continue
         plot.validate(doc)
         plot.check_figures(plot.measured(doc, picked), configuration)
-        failed += plot.measure(doc, configuration, members, print, picked=picked)
+        with drawing(target):
+            failed += plot.measure(doc, configuration, members, print, picked=picked)
     return 1 if failed else 0
 
 
@@ -2069,7 +2116,7 @@ def style_sync_across(args) -> int:
         if plotdoc.write_across(errand)[0] is None:
             raise HeimdallError(f"{errand.path} has no [plot.across] sets", hint="[plot.across.<set>]: docs/stable/guide/plots-across.md")
         print(f"plot: wrote {target}")
-        return 1 if args.replot and plot.draw(*plotdoc.load(target), print) else 0
+        return 1 if args.replot and _draw_locked(target) else 0
     new_plot, new_stats = plotdoc.across_chosen(errand)
     new_ranking = dict(getattr(errand, "ranking", None) or {})
     wanted = plotdoc.from_of(errand) if (errand.plot or {}).get(plotdoc.FROM) is not None else None
@@ -2087,7 +2134,13 @@ def style_sync_across(args) -> int:
     if args.plan or not changed:
         return 0
     plotdoc.write_chosen(target, new_plot, new_stats, wanted, ranking=new_ranking)
-    return 1 if args.replot and plot.draw(*plotdoc.load(target), print) else 0
+    return 1 if args.replot and _draw_locked(target) else 0
+
+
+def _draw_locked(target: Path) -> int:
+    """A plot document drawn as it is, under its folder's drawing lock."""
+    with drawing(target):
+        return plot.draw(*plotdoc.load(target), print)
 
 
 def documents_of(args) -> list[Path]:

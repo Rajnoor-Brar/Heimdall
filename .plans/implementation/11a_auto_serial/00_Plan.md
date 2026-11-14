@@ -1,6 +1,6 @@
 # Implementation round 11a: a Run is its baseline; the Run's own record of what it was given
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after rounds 02 and 09.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14: stopped at the ⏸ after 1.1.
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 11](../../design_plans/11_auto_serial/00_Plan.md), its [Functional](../../design_plans/11_auto_serial/Functional.md) §1–4 (the keys, the table of §2, the baseline, the `config/` layout; not restated here), [Design](../../design_plans/11_auto_serial/Design.md) P1–P3 and P3b, and [Implementation](../../design_plans/11_auto_serial/Implementation.md) steps 1.1, 2.1, 2.2, 2.3 and 2.5. The question (P3a), the readers (P4) and `clean` (P5) are [round 11b](../11b_auto_serial/00_Plan.md), after [round 12](../12_phases/00_Plan.md), whose `configure()` the question lives in. Where this file and a design file disagree, this file is the later decision.
 
@@ -87,8 +87,8 @@ Frontier: in order. 2.1 needs only 0.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | (log only) |
+| 1.1 | done ⏸ (milestone: the parts shown in P1's log; stopped here for the developer) | (this commit) |
 | 2.1 | not started | |
 | 2.2 | not started | |
 | 3.1 | not started | |

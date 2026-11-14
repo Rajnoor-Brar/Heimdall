@@ -6,3 +6,4 @@
 - **Blocked by:** rounds 02, 09.
 
 ## Log
+- 2026-11-14, at `c4efaed` (round 09 closed; its 3.3 ran the suite on that tree): `grep -n "def own_folder" framework/runner/library.py` → `library.py:76`. Fast suite, `tests/runner -m 'not slow'`: **2383 passed, 2 failed, 11 skipped**; the 2 are round 01's baseline stale pages. A2's configuration: a real study's work dir's `configs/` and `heimdall.toml` copied (`cp -r`, read-only, the copy made read-only) to `forge/scratch/11a/` (the work dir copy: `configs/`, `heimdall.toml`; records empty); which configuration is the 480-point one is written only in `forge/scratch/11a/WHICH.txt`, found by counting `sweep.points` of every configuration of the copy.

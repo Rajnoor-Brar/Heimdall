@@ -8,6 +8,8 @@ runs of one configuration whose swept values alone differ are one Run.
 * **The fingerprint** (`baseline`): the sha256 of the parts, as JSON with sorted keys.
 * **The Run a run goes into** (`choose`), for a configuration the runner numbers: the newest of its Runs whose recorded
   `config/baseline.toml` is this baseline, with the same points; else a new number (`append_last`, `occupy_first`).
+  That Run with other points asks a question in configuration (`approve`): `o` overwrites it (`configure.remove_points` at
+  acceptance), `n` takes the new number, `q` runs nothing.
   `changed_line` counts the points of the Run taken whose inputs changed inside it.
 
 Nothing here is a point's identity: `record.identity_parts` is apart, and no point reruns for a baseline.
@@ -18,6 +20,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import sys
 import tomllib
 from pathlib import Path
 
@@ -144,14 +147,136 @@ def choose(errand, configuration) -> None:
             configuration.serial_lines = [*lines, f"serial: {number:02d}_{label} has this baseline: its complete points are skipped"]
             return
         new = _new_number(taken, configuration.serial_mode)
-        lines.append(f"serial: {number:02d}_{label} has this baseline, with other points ({len(names - points)} more, "
-                     f"{len(points - names)} fewer): a new serial, {new:02d}_{label}")
+        order = [p.name for p in sweep.points(errand, configuration)]
+        configuration.serial_offer = Offer(number, label, new, configuration.serial_mode,
+                                           [n for n in order if n not in points], sorted(points - names))
     else:
         new = _new_number(taken, configuration.serial_mode)
     configuration.serial = new
     configuration.serial_note = (f"folder {new:02d}: new, by {configuration.serial_mode}" if taken
                                  else f"folder {new:02d}: the first")
     configuration.serial_lines = lines
+
+
+@dataclasses.dataclass
+class Offer:
+    """A Run of this baseline with other points (doc:errand-file): its number, its label, the new number an `n` gives,
+    the points the config has that it has not (`more`, in the config's order) and those it has that the config has
+    not (`fewer`)."""
+    number: int
+    label: str
+    new: int
+    mode: str
+    more: list
+    fewer: list
+
+    @property
+    def run(self) -> str:
+        return f"{self.number:02d}_{self.label}"
+
+    @property
+    def counts(self) -> str:
+        return f"{len(self.more)} more, {len(self.fewer)} fewer"
+
+
+class Cancelled(HeimdallError):
+    """`q` to the question: nothing runs (exit 0, `not run: cancelled`)."""
+
+
+#: The answers in a command line: what `o` and `n` are when no terminal asks.
+ANSWERS = {"overwrite": "o", "new_serial": "n"}
+
+
+def _names(names: list[str], cut: int = 4) -> str:
+    return ", ".join(names) if len(names) <= cut else f"{', '.join(names[:cut])}, … ({len(names)})"
+
+
+def prompt(offer: Offer, folders) -> list[str]:
+    """The question's lines (doc:errand-file): the Run, the points more and fewer (fewer: how many pooled, the Run's own
+    and complete), and what each answer does."""
+    lines = [f"serial: {offer.run} has this baseline, with other points"]
+    if offer.more:
+        lines.append(f"{len(offer.more):>4} more:   {_names(offer.more)}")
+    if offer.fewer:
+        pooled = sum((folders.points / n).is_symlink() for n in offer.fewer)
+        complete = sum((folders.points / n / ".complete").is_file() for n in offer.fewer)
+        lines.append(f"{len(offer.fewer):>4} fewer:  {_names(offer.fewer)} ({len(offer.fewer)}: {pooled} pooled, "
+                     f"{len(offer.fewer) - pooled} its own; {complete} complete)")
+    acts = [*([f"remove the {len(offer.fewer)}"] if offer.fewer else []), *([f"append the {len(offer.more)}"] if offer.more else [])]
+    return [*lines, f"o  overwrite {offer.run}: {', '.join(acts)}", f"n  a new serial: {offer.new:02d}_{offer.label} ({offer.mode})",
+            "q  do not run"]
+
+
+def approve(args, errand, configuration, *, ask: bool = True, stdin=None, out=print) -> str:
+    """The question a Run of this baseline with other points asks (doc:errand-file), in configuration only, before
+    anything runs, queues or detaches: answered by `--overwrite` or `--new-serial`, else asked on a terminal (`ask`),
+    else `n` with a line. `o`: the configuration goes into that Run, the points it no longer has to be removed at
+    acceptance (`serial_removal`, configure.remove_points); `n`: a new serial; `q` (Ctrl-C, end of input): Cancelled. Returns the answer, "" when
+    there is no question."""
+    given = [a for flag, a in ANSWERS.items() if getattr(args, flag, False)]
+    if len(given) > 1:
+        raise HeimdallError("--overwrite and --new-serial answer one question two ways", hint="give one")
+    offer = configuration.serial_offer
+    if given and not configuration.serial_auto:
+        raise HeimdallError(f"--{'overwrite' if given[0] == 'o' else 'new-serial'} answers the question a Run the runner "
+                            f"numbers asks, and configuration '{configuration.key}' sets its serial ({configuration.serial})",
+                            hint="leave it out, or leave the serial out of the configuration")
+    if offer is None:
+        return ""
+    stdin = stdin or sys.stdin
+    folders = run_folders(errand, dataclasses.replace(configuration, serial=offer.number))
+    if given:
+        answer = given[0]
+    elif not ask:                                      # --plan, --why: nothing asked, nothing written
+        configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}): "
+                                          f"heimdall run asks; --overwrite or --new-serial answers it (planned here as a "
+                                          f"new serial, {offer.new:02d}_{offer.label})")
+        return "n"
+    elif not _a_terminal(stdin):
+        answer = "n"
+        configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}); no "
+                                          f"terminal to ask: a new serial, {offer.new:02d}_{offer.label} (--overwrite to overwrite)")
+    else:
+        for line in prompt(offer, folders):
+            out(line)
+        answer = ""
+        while answer not in ("o", "n", "q"):
+            out("[o/n/q] ", end="", flush=True)
+            try:
+                line = stdin.readline()
+            except KeyboardInterrupt:
+                line = ""
+            answer = line.strip().lower() if line else "q"          # Ctrl-C and the end of input: q
+    if answer == "q":
+        raise Cancelled("not run: cancelled", where=f"{offer.run} has this baseline, with other points ({offer.counts})")
+    configuration.serial_answer = answer
+    if answer == "o":
+        configuration.serial = offer.number
+        configuration.serial_note = f"folder {offer.number:02d}: overwritten ({offer.counts})"
+        configuration.serial_removal = list(offer.fewer)
+        configuration.serial_lines.append(f"serial: overwriting {offer.run}: {len(offer.fewer)} removed, "
+                                          f"{len(offer.more)} appended")
+    elif given:
+        configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}): "
+                                          f"a new serial, {offer.new:02d}_{offer.label} (--new-serial)")
+    return answer
+
+
+def _a_terminal(stdin) -> bool:
+    try:
+        return bool(stdin.isatty())
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
+def seen(names) -> str:
+    """The points a Run holds as configured, as one fingerprint (`--serial-seen`): the sha256 of their sorted names, 16."""
+    return hashlib.sha256("\n".join(sorted(names)).encode("utf-8")).hexdigest()[:16]
+
+
+def held(folder: Path) -> list[str]:
+    """The points a Run's config/ records (its stages left out)."""
+    return sorted(_recorded(folder / "config")[1])
 
 
 def _new_number(taken: list[int], mode: str) -> int:

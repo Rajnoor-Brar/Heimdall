@@ -215,8 +215,8 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
         path.write_text(text + '\n[errand.cfgs.e]\nsweeps = ["q"]\ntools  = ["x"]\n', encoding="utf-8")
     planned = cli.build_plans
 
-    def build_plans(args, key):
-        out = planned(args, key)
+    def build_plans(args, key, ask=False):
+        out = planned(args, key, ask)
         os.kill(os.getpid(), signal.SIGUSR1)
         time.sleep(0.05)
         return out

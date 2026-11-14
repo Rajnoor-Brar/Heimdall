@@ -6,11 +6,13 @@ worker is spawned. `heimdall run` then executes, in this process or in a worker 
 
 from __future__ import annotations
 
+import json
+import shutil
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import house, paths, record, runs, tools
+from . import house, library, paths, record, runs, tools
 from .errors import HeimdallError
 
 
@@ -62,7 +64,8 @@ def configure(args, errand, keys: list[str], *, plan, say: bool = True) -> list[
                   f"{time.monotonic() - began:.1f} s", flush=True)
             for line in planned.configuration.serial_lines:      # the Run its baseline chose (auto-serial)
                 print(f"   {line}", flush=True)
-        out.append(Configured(key, planned, tools.run_folders(planned.errand, planned.configuration).record))
+        out.append(Configured(key, planned, tools.run_folders(planned.errand, planned.configuration).record,
+                              answer=planned.configuration.serial_answer or None))
     return out
 
 
@@ -74,11 +77,15 @@ def given_stages(planned) -> list:
 
 
 def commit(configured: list[Configured], fields: list[dict], *, write: bool = True) -> None:
-    """Acceptance, before anything executes: each Run's config/ written as a run records it (`write`: False for a run
+    """Acceptance, before anything executes: the points an `o` takes out of its Run removed (remove_points),
+    each Run's config/ written as a run records it (`write`: False for a run
     whose stages leave it out, the points of a cluster job), then its entry begun with its `fields` (live, or queued with
     its queue's; one entry for every configuration when one is given), its id `Configured.id` or a new one. A read-only registry writes no entry: the id stands."""
     for each in configured:
         planned = each.planned
+        if planned.configuration.serial_removal:          # an o: the points the config has not, out of its Run
+            remove_points(tools.run_folders(planned.errand, planned.configuration),
+                                  planned.configuration.serial_removal)
         if write and planned.every and planned.configuration.library != "only":
             record.write_snapshot(planned.errand, planned.configuration, planned.every, given_stages(planned))
             planned.written = True
@@ -90,6 +97,26 @@ def commit(configured: list[Configured], fields: list[dict], *, write: bool = Tr
         each.id = each.id or runs.new_id()
         each.fields = given
         runs.begin(each.id, given)
+
+
+def remove_points(folders, names: list[str]) -> list[str]:
+    """An `o`'s removal (doc:errand-file), at acceptance, from the Run of `folders`: each point the config no longer has
+    taken out of it. A pooled point: its links (library.unlink; the entry stays); one of the Run's own: its records,
+    results and logs. Either: its config/<name>/ and its line in points.json. The plot documents and statistics/ are
+    remade by the run's plot stage. The names removed."""
+    for name in names:
+        if not library.unlink(folders, name):
+            for at in (folders.points / name, folders.results / "points" / name, folders.logs / name):
+                shutil.rmtree(at, ignore_errors=True)
+        shutil.rmtree(folders.config / name, ignore_errors=True)
+    manifest = folders.record / "points.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return list(names)
+    data["points"] = [e for e in data.get("points", []) if e.get("name") not in set(names)]
+    record.write_atomic(manifest, json.dumps(data, indent=1, default=str) + "\n")
+    return list(names)
 
 
 def number_of(run_id: str | None) -> int | None:

@@ -154,10 +154,10 @@ def test_every_run_is_checked_before_the_first_starts(sweep_file, monkeypatch):
     fake_runs(monkeypatch, {}, calls)
     real = cli.build_plans
 
-    def build_plans(args, key):
+    def build_plans(args, key, ask=False):
         if key == "d":
             raise HeimdallError("base config not found")
-        return real(args, key)
+        return real(args, key, ask)
 
     monkeypatch.setattr(cli, "build_plans", build_plans)
     with pytest.raises(HeimdallError, match="configuration 'd': base config not found"):

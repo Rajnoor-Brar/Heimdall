@@ -122,6 +122,17 @@ def link_into(link: Path, entry: Path) -> bool:
     return True
 
 
+def unlink(folders, name: str) -> list[Path]:
+    """A pooled point taken out of a Run: its two links (records/…/points/<name>, results/…/points/<name>) removed,
+    never what they point to: the entry stays, and other Runs linking it are untouched. The links removed."""
+    gone = []
+    for at in (folders.points / name, folders.results / "points" / name):
+        if at.is_symlink():
+            at.unlink()
+            gone.append(at)
+    return gone
+
+
 def unlink_run(plans: list[PointPlan]) -> None:
     """A `library = "only"` run's end: its links into the library are removed, and the points/ folders of its records and
     results with them once they are empty. The entries are never touched; the Run's logs and run.jsonl stay."""

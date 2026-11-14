@@ -76,6 +76,12 @@ def parser() -> argparse.ArgumentParser:
                      help="queue the run after another (a run: N, pid:N or id:<tail>): it starts, detached, when that "
                           "one ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch); queues chain")
     run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
+    run.add_argument("--overwrite", action="store_true",
+                     help="answers the question a Run with other points asks: overwrite it (its points the config has "
+                          "not removed, the config's new ones appended)")
+    run.add_argument("--new-serial", action="store_true",
+                     help="answers the question a Run with other points asks: a new serial, that Run untouched")
+    run.add_argument("--serial-seen", metavar="SHA", help=argparse.SUPPRESS)  # the points its Run held, as configured
     run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     run.add_argument("--set", metavar="KEY=VALUE", action="append", default=[],
@@ -484,7 +490,7 @@ class Planned:
     written: bool = False                          # its config/ written at acceptance (configure.commit)
 
 
-def build_plans(args, key: str | None) -> Planned:
+def build_plans(args, key: str | None, ask: bool = False) -> Planned:
     errand, configuration = configmod.for_configuration(configmod.load(args.config, sets=args.set), key)   # V179
     plot.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
@@ -496,6 +502,8 @@ def build_plans(args, key: str | None) -> Planned:
         configuration.serial_note = f"folder {configuration.serial:02d}: as configured"
     elif configuration.serial_auto:              # the Run by its recorded baseline, before one plan (auto-serial)
         serials.choose(errand, configuration)
+    if into is None:                             # that Run with other points: its question (`ask`: configuration's)
+        serials.approve(args, errand, configuration, ask=ask)
     pre_plan, plans = _planned_points(errand, configuration, master, points)
     if into is None and configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
         configuration.serial_lines.append(changed)
@@ -574,7 +582,7 @@ def looks(args) -> bool:
 def configured_plan(args, key: str, alone: bool = True) -> Planned:
     """One configuration, configured: its plan and, for a run that executes, what would refuse it (`alone`: the
     command's one configuration)."""
-    planned = build_plans(args, key)
+    planned = build_plans(args, key, ask=not looks(args))
     if not looks(args):
         refusals(args, planned, alone=alone)
     return planned
@@ -1063,7 +1071,11 @@ def _cmd_run(args, worker) -> int:
         catch_pause(stopper)
         catch_control(stopper)
     if not worker and not getattr(args, "show_config", False):
-        configured = configuremod.configure(args, errand, keys, plan=configured_plan, say=not nothing_runs)
+        try:
+            configured = configuremod.configure(args, errand, keys, plan=configured_plan, say=not nothing_runs)
+        except serials.Cancelled as cancelled:        # q to its question: nothing runs (a sweep: none of it)
+            print(cancelled.message)
+            return 0
     if getattr(args, "queued_to", None) and not worker:
         return queue_run(args, errand, configured)
     if getattr(args, "detach", False) and not worker:
@@ -1154,6 +1166,9 @@ def from_configured(args) -> Path | None:
     folder = Path(named[-1]) if named else None
     if folder is None or not (folder / "config" / record.SNAPSHOT).is_file():
         return None
+    if getattr(args, "serial_seen", None) and serials.seen(serials.held(folder)) != args.serial_seen:
+        raise HeimdallError(f"serial: {folder.name} changed since it was configured: heimdall run {got.config} asks again",
+                            hint="another command changed the Run between its question and this run's start")
     snap = record.read_snapshot(folder)
     os.environ[paths.CONFIGS_VAR] = str(folder / "config")
     args.configured_config = got.config
@@ -1196,7 +1211,7 @@ def _worker_signals() -> None:
 
 
 #: Options of `heimdall run` that take no value: _with_option removes them alone.
-SWITCHES = ("--detach",)
+SWITCHES = ("--detach", "--overwrite", "--new-serial")
 
 
 def _with_option(argv: list[str], flag: str, value: str | None) -> list[str]:
@@ -1244,7 +1259,7 @@ def queue_run(args, errand, configured: list) -> int:
     configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
                                                                      configured=configured),
                                       "argv": argv, **_queued_fields(target.id)}], write=stages_of(args) != {"points"})
-    proc = runs.spawn(_with_option(argv, "--configured", run_id), run_id, log)
+    proc = runs.spawn(_answered(_with_option(argv, "--configured", run_id), configured[0]), run_id, log)
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
     if failed is not None:
         return failed
@@ -1252,6 +1267,16 @@ def queue_run(args, errand, configured: list) -> int:
     print(f"queued: {errand.name} · {', '.join(keys)} ({run_id}, pid {proc.pid}), after {shown}\n"
           f"  heimdall runs lists the queue · heimdall runs --dispatch {run_id} starts it now\n  log {log}")
     return 0
+
+
+def _answered(argv: list[str], each) -> list[str]:
+    """A worker's argv with configuration's answer to its Run's question (`--overwrite`, `--new-serial`) and the points
+    that Run holds as configured (`--serial-seen`), so the worker asks nothing and refuses a Run changed since."""
+    if not each.answer:
+        return argv
+    flag = "--overwrite" if each.answer == "o" else "--new-serial"
+    argv = argv if flag in argv else [*argv, flag]
+    return _with_option(argv, "--serial-seen", serials.seen(p.point.name for p in each.planned.every))
 
 
 def _queued_fields(to: str) -> dict:
@@ -1327,7 +1352,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
     chain: list[tuple[str, object, Path, str]] = []
     for n, each in enumerate(configured):
         queued = after is not None or n > 0
-        proc = runs.spawn(_with_option(argvs[n], "--configured", each.id), each.id, logs[n])
+        proc = runs.spawn(_answered(_with_option(argvs[n], "--configured", each.id), each), each.id, logs[n])
         failed = _begun(proc, each.id, logs[n], lambda e, pid=proc.pid, q=queued: e is not None and e.pid == pid
                         and (e.queued or not q), queued=queued)
         if failed is not None:                          # it never began: the ones queued so far are forgotten
@@ -1448,7 +1473,8 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
     configuremod.commit(configured, [configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
                                                                configured=configured)],
                         write=stages_of(args) != {"points"})
-    proc = runs.spawn(_with_option(list(getattr(args, "argv", [])), "--configured", run_id), run_id, log)
+    proc = runs.spawn(_answered(_with_option(list(getattr(args, "argv", [])), "--configured", run_id), configured[0]),
+                      run_id, log)
     what = f"{errand.name} · {', '.join(keys)}"
     if not attach:
         failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
@@ -2017,13 +2043,17 @@ def cmd_cluster(args) -> int:
     whole = argparse.Namespace(**{**vars(args), "only": None, "stages": None})
 
     def plan(given, key: str, alone: bool):
-        planned = build_plans(whole, key)
+        planned = build_plans(whole, key, ask=submits and not getattr(args, "dry_run", False))
         if submits:                                     # every refusal before anything is written or submitted
             refuse_overwrites(planned, whole)
             clustermod.refusals(planned, args)
         return planned
 
-    configured = configuremod.configure(whole, errand, keys, plan=plan, say=submits)
+    try:
+        configured = configuremod.configure(whole, errand, keys, plan=plan, say=submits)
+    except serials.Cancelled as cancelled:              # q to its question: nothing is submitted
+        print(cancelled.message)
+        return 0
     planned = {each.key: each.planned for each in configured}
     code = 0
     if submits and any(planned[key].configuration.library for key in keys):
@@ -3599,7 +3629,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
 #: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
 FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
-UNFLAGGED = {"set", "worker", "configured", "as_configured", "sweep_member", "help"}
+UNFLAGGED = {"set", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
 PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
@@ -3617,6 +3647,8 @@ NOT_PREFERENCES = {
     "no_stats": ("the study's own setting", "[errand] stats = false"),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
+    **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
+                                                  "type it on the command line, or answer the question")),
 }
 
 

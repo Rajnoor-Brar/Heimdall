@@ -89,7 +89,8 @@ def test_a_run_of_this_baseline_with_other_points_gives_a_new_serial_and_a_run_w
     wider = _planned(more, "pdf")
     assert wider.configuration.serial == 2
     assert wider.configuration.serial_lines == ["serial: 01_pdf has this baseline, with other points (1 more, 0 fewer): "
-                                                "a new serial, 02_pdf"]
+                                                "heimdall run asks; --overwrite or --new-serial answers it (planned here "
+                                                "as a new serial, 02_pdf)"]
     _complete(_planned(path, "pdf", sets=["errand.events=30"]))            # a Run made before config/ was recorded
     bare = _planned(path, "pdf", sets=["errand.events=40"])
     assert bare.configuration.serial_lines == ["serial: 02_pdf has no recorded baseline: heimdall records upgrade Demo records them"]
@@ -110,3 +111,105 @@ def test_a_swept_value_changed_inside_the_run_reruns_its_point_in_place_and_is_c
     assert _planned(edited, "pdf").configuration.serial_lines[-1].endswith("(0 relinked, 1 overwritten)")
     assert cli.main(["run", edited, "pdf", "--plan"]) == 0
     assert "1 point(s) changed inside 01_pdf" in capsys.readouterr().out
+
+
+# ── the question a Run of this baseline with other points asks (serials.approve) ──────────────────────────
+
+import argparse
+import io
+import json
+import sys
+
+import pytest
+
+from runner import cli, configure, record
+from runner.errors import HeimdallError
+
+NLO = '  { tag = "NNPDF23nlo", value = "LHAPDF6:NNPDF23_nlo_as_0119_qed", label = "NNPDF 2.3 NLO" },\n'
+
+
+class Terminal(io.StringIO):
+    """Typed answers, on a terminal."""
+    def isatty(self):
+        return True
+
+
+def asked(path: str, key: str = "pdf", **flags):
+    given = {"overwrite": False, "new_serial": False, **flags}
+    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None, **given), key,
+                           ask=True)
+
+
+@pytest.fixture
+def wider_ran(scratch, trees_of_its_own):
+    """01_pdf ran with three points; the config now has two of them: 0 more, 1 fewer."""
+    _ran(_planned(numbered(scratch, V3.replace(THIRD, THIRD + NLO)), "pdf"))
+    return numbered(scratch)
+
+
+def test_o_overwrites_the_run_and_its_fewer_are_removed_at_acceptance(wider_ran, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "stdin", Terminal("o\n"))
+    planned = asked(wider_ran)
+    c = planned.configuration
+    assert c.serial == 1 and c.serial_answer == "o" and len(c.serial_removal) == 1
+    gone = c.serial_removal[0]
+    out = capsys.readouterr().out
+    assert "serial: 01_pdf has this baseline, with other points\n" in out
+    assert f"   1 fewer:  {gone} (1: " in out and "o  overwrite 01_pdf: remove the 1" in out
+    assert "n  a new serial: 02_pdf (append_last)" in out and "q  do not run" in out
+    assert c.serial_lines[-1] == "serial: overwriting 01_pdf: 1 removed, 0 appended"
+    folders = planned.plans[0].folders
+    pooled = (folders.points / gone).is_symlink()
+    entry = (folders.points / gone).resolve()
+    configure.commit([configure.Configured("pdf", planned, folders.record)], [{}])
+    assert not (folders.points / gone).exists() and not (folders.config / gone).exists()
+    assert gone not in serials.held(folders.record)
+    if pooled:                                             # a pooled point: its links, never its entry
+        assert entry.is_dir()
+
+
+def test_n_q_and_no_terminal(wider_ran, monkeypatch):
+    monkeypatch.setattr(sys, "stdin", Terminal("x\nn\n"))               # an answer not one of three: asked again
+    assert asked(wider_ran).configuration.serial == 2
+    monkeypatch.setattr(sys, "stdin", Terminal("q\n"))
+    with pytest.raises(serials.Cancelled, match="not run: cancelled"):
+        asked(wider_ran)
+    monkeypatch.setattr(sys, "stdin", Terminal(""))                        # the end of input (Ctrl-D): q
+    with pytest.raises(serials.Cancelled):
+        asked(wider_ran)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("o\n"))                 # no terminal: n, never read
+    c = asked(wider_ran).configuration
+    assert c.serial == 2 and c.serial_lines[-1] == ("serial: 01_pdf has this baseline, with other points (0 more, "
+                                                     "1 fewer); no terminal to ask: a new serial, 02_pdf (--overwrite to overwrite)")
+
+
+def test_the_flags_answer_it_and_both_are_refused(wider_ran, monkeypatch):
+    monkeypatch.setattr(sys, "stdin", Terminal(""))                        # never read: q, were it asked
+    assert asked(wider_ran, overwrite=True).configuration.serial == 1
+    c = asked(wider_ran, new_serial=True).configuration
+    assert c.serial == 2 and c.serial_lines[-1].endswith("a new serial, 02_pdf (--new-serial)")
+    with pytest.raises(HeimdallError, match="answer one question two ways"):
+        asked(wider_ran, overwrite=True, new_serial=True)
+    fixed = numbered(Path(wider_ran).parent, V3.replace('threads = 1', 'threads = 1\nserial  = 1', 1), "fixed.toml")
+    with pytest.raises(HeimdallError, match="answers the question a Run the runner numbers asks"):
+        asked(fixed, overwrite=True)
+
+
+def test_a_worker_carries_the_answer_and_refuses_a_run_changed_since(wider_ran, monkeypatch):
+    from runner import paths
+    monkeypatch.setenv(paths.CONFIGS_VAR, os.environ.get(paths.CONFIGS_VAR, ""))   # from_configured sets it: undone after
+    if not os.environ[paths.CONFIGS_VAR]:
+        monkeypatch.delenv(paths.CONFIGS_VAR)
+    monkeypatch.setattr(sys, "stdin", Terminal("o\n"))
+    planned = asked(wider_ran)
+    each = configure.Configured("pdf", planned, planned.plans[0].folders.record, answer="o")
+    argv = cli._answered(["run", wider_ran, "pdf", "--configured", "x"], each)
+    assert "--overwrite" in argv and argv[argv.index("--serial-seen") + 1] == serials.seen(p.point.name for p in planned.every)
+    assert cli._answered(["run"], configure.Configured("pdf", planned, each.run)) == ["run"]   # no question: as it was
+    configure.commit([each], [{"config": wider_ran, "records": [str(each.run)]}])
+    args = argparse.Namespace(configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1], sweep_member=None)
+    assert cli.from_configured(args) == each.run
+    record.write_atomic(each.run / "config" / "extra" / "point.toml", "identity = \"x\"\n")   # another command's point
+    args = argparse.Namespace(configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1], sweep_member=None)
+    with pytest.raises(HeimdallError, match="serial: 01_pdf changed since it was configured: heimdall run .* asks again"):
+        cli.from_configured(args)

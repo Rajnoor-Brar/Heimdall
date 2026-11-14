@@ -1,6 +1,6 @@
 # Implementation round 11b: the question of a Run with other points; readers by baseline; `clean`
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after rounds 11a and 12.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14 (the developer: go on and keep going, through ⏸).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 11](../../design_plans/11_auto_serial/00_Plan.md), its [Functional](../../design_plans/11_auto_serial/Functional.md) §2 (`--why`), §2a, §5, §6, [Design](../../design_plans/11_auto_serial/Design.md) P3a, P4, P5, and [Implementation](../../design_plans/11_auto_serial/Implementation.md) steps 2.4, 3.1 and 4.1. [Round 11a](../11a_auto_serial/00_Plan.md) built the baseline, `config/` and `serials.choose`; [round 12](../12_phases/00_Plan.md) built `configure()` and `commit()`, where the question is asked. Where this file and a design file disagree, this file is the later decision.
 
@@ -82,8 +82,8 @@ Frontier: 1 and 2 after 0, in order (both edit `cli.py`); 3 last.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | (log only) |
+| 1.1 | done ⏸ (shown in its log; the standing order: go on) | (this commit) |
 | 2.1 | not started | |
 | 3.1 | not started | |
 

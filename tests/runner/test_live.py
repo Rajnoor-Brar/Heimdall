@@ -738,3 +738,27 @@ def test_a_sweep_is_configured_whole_before_its_first_worker(monkeypatch, capsys
     out = capsys.readouterr().out
     assert out.count("configuring Demo/jets · ") == 3 and "configured: 3 run(s): " in out
     assert out.index("configuring Demo/jets · energies") < out.index("configured: 3 run(s)")
+
+
+@pytest.mark.parametrize("how", ["detach", "sweep"])
+def test_q_to_its_question_runs_nothing_and_a_sweep_none_of_it(how, monkeypatch, capsys, no_sockets):
+    """The question is asked in configuration, before a worker; q on any configuration of a sweep cancels it."""
+    from runner import serials
+    from test_queue import sweep_of
+    spawned = spawned_by(monkeypatch)
+    known = {e.id for e in runs.entries()}
+    if how == "sweep":
+        sweep_of(monkeypatch, ["single", "pdf"])
+    asked = []
+
+    def approve(args, errand, configuration, *, ask=True, stdin=None, out=print):
+        asked.append((configuration.key, ask))
+        if how == "detach" or configuration.key == "pdf":
+            raise serials.Cancelled("not run: cancelled")
+        return ""
+
+    monkeypatch.setattr(serials, "approve", approve)
+    assert cli.main(["run", "Demo/jets", *([] if how == "sweep" else ["single"]), "--detach"]) == 0
+    assert not spawned and {e.id for e in runs.entries()} == known
+    assert asked == ([("single", True)] if how == "detach" else [("single", True), ("pdf", True)])
+    assert "not run: cancelled" in capsys.readouterr().out

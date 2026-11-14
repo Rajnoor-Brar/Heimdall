@@ -1,3 +1,11 @@
 # Implementation notes
 
 Each decision made off the plan: its date, step, why and where.
+
+- **2026-11-14, 1.1: asked in `build_plans`, not in `configure`.** R1 puts `serials.approve` inside `configure()`; it is called in `cli.build_plans(…, ask=)`, right after `serials.choose`, because the plan's folders, skipped points and `changed` line depend on the answer (`o` takes the matched serial). `configure` still drives it (its `plan` is `cli.configured_plan`, which passes `ask=not looks(args)`), so it is asked once a configuration, in configuration, before anything detaches or queues; `heimdall cluster` passes `ask` on a submission that is not a dry run. A worker (`args.into`) never calls it. (V338)
+- **2026-11-14, 1.1: `remove_points` is in `configure.py`, not `serials.py`.** R5 names `serials.remove_points`; `serials` (rank 3) importing `library` or `record` makes a cycle (`record → serials → record`, `test_imports.py::test_there_are_no_import_cycles`), and the removal is acceptance's, so it lives beside `commit` (rank 5).
+- **2026-11-14, 1.1: changed points are not listed in the question.** Functional §2a lists `3 changed: run again in place` in the prompt; the changed count needs the plan, which the question comes before. An `o` says them after, by the line a matching Run says (V341).
+- **2026-11-14, 1.1: `--plan` and `--why` ask nothing and say so.** Not in R1–R5: a looking command plans the new serial and says `… heimdall run asks; --overwrite or --new-serial answers it (planned here as a new serial, NN_label)`.
+- **2026-11-14, 1.1: a flag with no question is no error** (V339); a flag with an integer serial is (R2).
+- **2026-11-14, 1.1: `--serial-seen` is compared with the Run's `config/` at the worker's start**, as written at acceptance (V340): the worker refuses only what another command changed in between.
+- **2026-11-14, 1.1: no pty test.** R3's integration test under `script -qc` was not written: the fake-TTY unit tests drive `approve` through `cli.build_plans`, and `test_live.py::test_q_to_its_question_runs_nothing_and_a_sweep_none_of_it` drives `heimdall run --detach` and a sweep through `cli.main`. The ⏸ prompt was captured by the function's output, which P1 allows.

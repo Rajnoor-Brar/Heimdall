@@ -82,6 +82,22 @@ def linked(plan: PointPlan) -> bool:
     return at.is_symlink() and Path(os.readlink(at)).parent.name == FOLDER
 
 
+def own_folder(plan: PointPlan) -> bool:
+    """Whether the point's folder in its Run is a folder of the Run's own holding anything (not a link): such a point
+    stays the Run's own under `library = true`, run, skipped and drawn as before, until `heimdall library adopt` pools it."""
+    at = plan.folders.points / plan.point.name
+    return at.is_dir() and not at.is_symlink() and any(at.iterdir())
+
+
+def own_line(plans: list[PointPlan], configuration) -> str:
+    """The line said once a run and by --plan when the configuration pools and some points are the Run's own; "" else."""
+    own = [p for p in plans if configuration.library and not p.library]
+    if not own:
+        return ""
+    run = own[0].folders.record.relative_to(records_root())
+    return f"library: {len(own)} point(s) of this Run are its own, not pooled: heimdall library adopt {run} pools them"
+
+
 def link_into(link: Path, entry: Path) -> bool:
     """`link` made a relative link to the folder `entry` (within the Assignment): True when made or changed. A link to another
     folder is replaced, an empty folder of the Run's own is replaced, and one with anything in it is refused."""

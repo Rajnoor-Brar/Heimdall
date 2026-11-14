@@ -420,3 +420,33 @@ def test_prune_duplicates_keeps_a_duplicate_drawn_with_another_seed(lib_configs,
     assert out.count("kept ") == 2 and "seed 2, its entry's 1" in out and out.count("removed ") == 6
     assert dup.is_dir() and (other.folders.results / "points" / dup.name).is_dir()
     assert len(list((records_root() / "Demo").glob("*/*/points/*.adopted-duplicate"))) == 1
+
+
+def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new_point_is_pooled(lib_configs, capsys):
+    import hashlib
+    p, run = own_run("Demo/plain_a")
+    config = paths.configs_root() / "Demo" / "plain_a.toml"
+    config.write_text(config.read_text(encoding="utf-8").replace('name = "plain_a"', 'name = "plain_a"\nlibrary = true'),
+                      encoding="utf-8")
+    new = p.every[-1]
+    shutil.rmtree(new.folders.points / new.point.name)                  # a point the Run has not made yet
+    shutil.rmtree(new.res)
+
+    def tree():
+        return {str(f): hashlib.sha256(f.read_bytes()).hexdigest()
+                for root in (p.every[0].folders.record, p.every[0].folders.results) for f in sorted(root.rglob("*")) if f.is_file()}
+    before = tree()
+    again = planned("Demo/plain_a", "pdf")
+    assert [bool(q.library) for q in again.every] == [False] * (len(again.every) - 1) + [True]
+    assert all(record.is_complete(q) for q in again.every[:-1]) and not record.is_complete(again.every[-1])
+    line = f"library: {len(again.every) - 1} point(s) of this Run are its own, not pooled: heimdall library adopt {run} pools them"
+    assert library.own_line(again.every, again.configuration) == line
+    assert cli.main(["run", "Demo/plain_a", "pdf", "--plan"]) == 0
+    assert capsys.readouterr().out.count(line) == 1
+    said = Said()
+    cli.pool_points(again.every, again.errand, False, said)
+    assert tree() == before                                              # nothing of the Run's own changed
+    assert (new.folders.points / new.point.name).is_symlink()           # the new point is pooled
+    assert not any((q.folders.points / q.point.name).is_symlink() for q in again.every[:-1])
+    pooled_run = planned("Demo/lib_a", "pdf")
+    assert library.own_line(pooled_run.every, pooled_run.configuration) == ""                  # nothing of its own

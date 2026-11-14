@@ -100,3 +100,31 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     assert not (records / "third" / "01_one" / "points").exists() and not (records / "third" / "01_one" / "points.json").exists()
     assert not (results / "third").exists() or not any((results / "third").rglob("points"))
     assert sorted(p.name for p in (records / "library").iterdir() if p.is_dir()) == entries
+
+
+def test_a_run_made_without_the_library_runs_as_its_own_when_the_library_is_turned_on(scratch):
+    import hashlib
+    work = scratch / "Library"
+    (work / "configs" / "T").mkdir(parents=True)
+    (work / "heimdall.toml").write_text('[work]\nname = "Library"\n', encoding="utf-8")
+    (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
+    config = work / "configs" / "T" / "own.toml"
+    config.write_text(TEMPLATE.format(name="own", library="false", first="mstw", second="nnpdf"), encoding="utf-8")
+    records, results = scratch / "records" / "T", scratch / "results" / "T"
+    made = run(work, scratch, "own")
+    assert made.returncode == 0, made.stdout[-2000:] + made.stderr[-2000:]
+
+    def points():                                    # what the points made: everything under the Run's points/
+        return {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for root in (records, results)
+                for f in sorted((root / "own" / "01_one" / "points").rglob("*")) if f.is_file()}
+    before = points()
+    config.write_text(TEMPLATE.format(name="own", library="true", first="mstw", second="nnpdf"), encoding="utf-8")
+    line = "library: 2 point(s) of this Run are its own, not pooled: heimdall library adopt T/own/01_one pools them"
+    plan = run(work, scratch, "own", "--plan")
+    assert plan.returncode == 0 and plan.stdout.count(line) == 1, plan.stdout[-2000:] + plan.stderr[-2000:]
+    again = run(work, scratch, "own")
+    assert again.returncode == 0, again.stdout[-2000:] + again.stderr[-2000:]
+    assert again.stdout.count(line) == 1
+    assert points() == before                                              # nothing ran, nothing moved or rewritten
+    assert not any(p.is_symlink() for p in (records / "own" / "01_one" / "points").iterdir())
+    assert not (records / "library").exists() or not any(p.is_dir() for p in (records / "library").iterdir())

@@ -511,7 +511,8 @@ def _planned_points(errand, configuration, master, points):
     for point in points:
         plan = tools.plan_point(errand, configuration, point, master, pre=pre_plan)
         plan.identity = record.identity(plan)
-        if configuration.library or library.linked(plan):   # the points library (points-library P4), or an adopted Run's point
+        if (configuration.library and not library.own_folder(plan)) or library.linked(plan):
+            # the points library (points-library P4), but for a folder of the Run's own; or an adopted Run's point
             plan.library = library.key(plan)
         plans.append(plan)
     return pre_plan, plans
@@ -752,6 +753,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"note: {crowded(configuration, plans)}")
     for note in notes_of(plans):
         print(f"note: {note}")
+    if own := library.own_line(plans, configuration):
+        print(own)
     for warning in tools.meta_notes(errand):                    # V97
         print(f"warning: {warning}")
     if configuration.serial_note:
@@ -1747,6 +1750,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     for warning in tools.meta_notes(errand):                    # V97
         bus.say(f"   warning: {warning}")
     if "points" in stages:
+        if own := library.own_line(every, configuration):
+            bus.say(f"   {own}")
         pool_points(plans, errand, args.rerun is True and again is None, bus)
 
     def manifest() -> None:                  # a points-only run (a cluster job) leaves it to the finish job

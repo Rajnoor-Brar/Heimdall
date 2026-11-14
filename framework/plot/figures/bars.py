@@ -321,14 +321,15 @@ def _means(rows: list[dict], key: str, st=None) -> dict[str, tuple[float, int]]:
 
 
 def _distance(key: str, value) -> float | None:
-    """How far a number is from agreement, smaller better: a ratio's |log10|, how far from 1 either way; the negative of a
-    higher-is-better metric; else the number itself. None when it has none."""
+    """How far a number is from agreement, smaller better: the metric's own orientation (Metric.oriented); a descriptor's
+    number itself. None when it has none."""
     if not _finite(value):
         return None
     m = M.REGISTRY[key]
-    if m.polarity == "one":
-        return abs(math.log10(value)) if value > 0 else None
-    return -float(value) if m.polarity == "higher" else float(value)
+    if m.polarity == "descriptor":
+        return float(value)
+    q = m.oriented(float(value))
+    return None if q != q or math.isinf(q) and q > 0 else q
 
 
 def _table(key: str, title: str, labels: list[str], headers: list[str], cells: list[list[tuple]], notes: tuple,
@@ -383,8 +384,9 @@ def _ranking(rows: list[dict], key: str, notes: dict, st):
         return None
     ratio = rule == "ratio"
     ranked = sorted(means, key=lambda p: (_distance(key, means[p][0]), points[p]))
-    higher = M.REGISTRY[key].polarity == "higher"
-    order = "closest to 1 first, bars from 1: blue above, orange below" if ratio else "highest first" if higher else "lowest first"
+    polarity = M.REGISTRY[key].polarity
+    order = "closest to 1 first, bars from 1: blue above, orange below" if ratio else "highest first" if polarity == "higher" \
+        else "closest to 0 first" if polarity == "zero" else "lowest first"
     name = M.title_of(key)
     notes[f"ranking-{key}"] = RANKING_NOTE.format(name=name, order=order, mean=_mean_name(st))
     _notes_of(key, st, notes)

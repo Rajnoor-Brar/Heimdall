@@ -89,8 +89,8 @@ Frontier: 1.1 → 1.2 → 2.1 → 3.1 → 3.2, one at a time (1 and 2 both edit 
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | (log only) |
+| 1.1 | done | (this commit) |
 | 1.2 | not started | |
 | 2.1 | not started | |
 | 3.1 | not started | |

@@ -81,10 +81,10 @@ ALIASES = {
 }
 
 #: Which way a metric is better, and how each is said: a glyph, its form for a terminal that is not UTF-8, a phrase.
-POLARITIES = ("lower", "higher", "one", "descriptor")
-GLYPH = {"lower": "↓", "higher": "↑", "one": "→1", "descriptor": "○"}
-ASCII = {"lower": "[v]", "higher": "[^]", "one": "[=1]", "descriptor": "[o]"}
-PHRASE = {"lower": "lower is better", "higher": "higher is better", "one": "closest to 1 is better",
+POLARITIES = ("lower", "higher", "one", "zero", "descriptor")
+GLYPH = {"lower": "↓", "higher": "↑", "one": "→1", "zero": "→0", "descriptor": "○"}
+ASCII = {"lower": "[v]", "higher": "[^]", "one": "[=1]", "zero": "[=0]", "descriptor": "[o]"}
+PHRASE = {"lower": "lower is better", "higher": "higher is better", "one": "closest to 1 is better", "zero": "closest to 0 is better",
           "descriptor": "a descriptor, not scored"}
 SCALES = ("linear", "log")
 
@@ -117,7 +117,8 @@ class Metric:
     name: str
     fn: Callable[..., float]
     category: str
-    polarity: str = "lower"                   # one of POLARITIES; "one": closest to 1, scored by |log10|; "descriptor": not scored
+    polarity: str = "lower"                   # one of POLARITIES; "one": closest to 1, scored by |log10|; "zero": closest to 0,
+                                              # scored by |value|; "descriptor": not scored
     scale: str = "linear"                     # "log": the metric spans decades, as n_eff
     thresholds: tuple[float, float] | None = None   # (good, bad), in the scored quantity; None: none chosen, so it cannot be normalised by default
     needs_reference: bool = True
@@ -127,6 +128,7 @@ class Metric:
     pool: bool = False                        # needs the page's other curves (`pool=`): its value depends on who else is on the page
     shown: bool = False                       # computed in every table, not scored unless named
     gate: float | None = None                 # a page fails at this value or more (or +inf); NaN never fails
+    floor: float | None = 0.0                 # a "lower" metric's least value; None: it has none (toward −inf)
 
     def __call__(self, curve: Curve, **settings) -> float:
         return self.fn(curve, **settings)
@@ -143,18 +145,19 @@ class Metric:
         return value
 
     def oriented(self, value: float) -> float:
-        """q, the oriented excess: T(m) for "lower", −T(m) for "higher", |log10 m| for "one" (+inf at m ≤ 0); NaN stays NaN."""
+        """q, the oriented excess: T(m) for "lower", −T(m) for "higher", |log10 m| for "one" (+inf at m ≤ 0), |T(m)| for
+        "zero"; NaN stays NaN."""
         self._descriptor()
         if value != value:
             return math.nan
         if self.polarity == "one":
             return abs(math.log10(value)) if value > 0 else math.inf
         t = self._scaled(value)
-        return -t if self.polarity == "higher" else t
+        return -t if self.polarity == "higher" else abs(t) if self.polarity == "zero" else t
 
     def _edge(self, threshold: float) -> float:
-        """A threshold oriented as a value is; a "one" metric's thresholds are given on |log10| already."""
-        return threshold if self.polarity == "one" else self.oriented(threshold)
+        """A threshold oriented as a value is; a "one" or "zero" metric's thresholds are given on what is scored already."""
+        return threshold if self.polarity in ("one", "zero") else self.oriented(threshold)
 
     def excess(self, value: float, thresholds: tuple[float, float] | None = None) -> float:
         """z, the hinged tolerance excess: 0 at or inside good, 1 at bad, in proportion beyond; +inf for q = +inf, 0 for q = −inf
@@ -613,7 +616,7 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("chi2_ndf", chi2_ndf, "compatibility", thresholds=(1.0, 3.0),
            why="1 is the expectation for a true curve; 3 is a fit no one calls compatible",
            note="Σ (y − ref)² / (σ² + σ_ref²) per bin with an error; 1 is a true curve. Blind to a bin whose error is as big as its excess"),
-    Metric("chi2_sigma", chi2_sigma, "compatibility", thresholds=(2.5, 6.0), default=True,
+    Metric("chi2_sigma", chi2_sigma, "compatibility", thresholds=(2.5, 6.0), default=True, floor=None,
            why="Z of χ²/ndf (Wilson–Hilferty): 6 is χ²/ndf = 3 on 40 bins; 2.5 is the 99th percentile of a true curve",
            note="χ²/ndf as standard deviations (Wilson–Hilferty), so pages of 5 and 50 bins share one scale"),
     Metric("poisson_dev", poisson_dev, "compatibility", thresholds=(3.5, 9.0), default=True,
@@ -659,9 +662,10 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("tilt", tilt, "trend", thresholds=(0.03, 0.25), default=True,
            why="3 % across the page is inside the noise of a precise page, 25 % a trend nobody accepts",
            note="the log ratio's fitted change from the first edge to the last"),
-    Metric("pull_autocorr", pull_autocorr, "trend", thresholds=(0.35, 0.8), default=True,
+    Metric("pull_autocorr", pull_autocorr, "trend", polarity="zero", thresholds=(0.35, 0.8), default=True,
            why="the lag-1 autocorrelation of 40 true pulls has σ = 0.16 (p97 0.26, max 0.38); a tilt of e^0.6 reads 0.9",
-           note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches"),
+           note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches; negative: "
+                "pulls that alternate sign bin to bin"),
     # 6. Local defects
     Metric("peak_pull2", peak_pull2, "defects", thresholds=(7.0, 25.0), default=True,
            why="the mean of the top 4 of 40 true squared pulls has median 4.1, p97 6.6, max 9.2 (the notes' good = 2 would charge a "
@@ -702,6 +706,18 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="a cross-section is positive: a page whose yield is not costs as much as bad, every such page alike",
            note="1 when the page's summed yield is not positive (a cross-section page), else 0"),
 )}
+
+
+def _check_floors() -> None:
+    """A floor other than 0 is a "lower" metric's alone: the others are scored about a target or have no bound."""
+    for m in REGISTRY.values():
+        if m.polarity not in POLARITIES:
+            raise ValueError(f"metric {m.name}: polarity '{m.polarity}' is none of {POLARITIES}")
+        if m.floor not in (0.0, None) and m.polarity != "lower":
+            raise ValueError(f"metric {m.name}: a floor is a lower metric's, not a {m.polarity} one's")
+
+
+_check_floors()
 
 
 def describe(name: str, thresholds: tuple[float, float] | None = None) -> str:

@@ -22,7 +22,7 @@ def test_every_metric_has_a_purpose_a_polarity_a_scale_a_note_and_a_test(name):
     m = metrics.REGISTRY[name]
     assert m.name == name
     assert m.category in metrics.CATEGORIES
-    assert m.polarity in ("lower", "higher", "one", "descriptor")
+    assert m.polarity in ("lower", "higher", "one", "zero", "descriptor")
     assert m.scale in ("linear", "log")
     assert m.note.strip(), "say what it measures and what it is blind to"
     assert is_tested(name, "test_stats_metrics.py"), f"no test names {name}"
@@ -124,3 +124,26 @@ def test_an_old_id_evaluates_and_describes_as_its_new_one():
     curve = bins.Curve(lo, lo + 1, ref * np.linspace(0.9, 1.2, 10), ref * 0.05, ref, ref * 0.05)
     assert metrics.evaluate("shape", curve) == metrics.evaluate("log_dev_shrunk", curve)
     assert metrics.describe("worst") == metrics.describe("peak_pull2")
+
+
+def test_target_zero_and_the_floor():
+    """`zero` is scored on |value|, its thresholds on |value| as given; a lower metric with a floor of 0 is never below
+    it on any curve; `chi2_sigma` (a z) has no floor; one orientation serves the summary's per-metric order."""
+    import math
+    from plot.figures import bars
+    from test_stats_metrics import spectrum, true_curves
+    autocorr = metrics.REGISTRY["pull_autocorr"]
+    assert autocorr.polarity == "zero" and autocorr.thresholds == (0.35, 0.8)
+    assert autocorr.excess(-0.9) == autocorr.excess(0.9) == pytest.approx(0.55 / 0.45) and autocorr.cost(-0.2) == 0.0
+    assert bars._distance("pull_autocorr", -0.6) == bars._distance("pull_autocorr", 0.6) == 0.6
+    assert bars._distance("yield_ratio", 0.0) is None and bars._distance("tail_slope", -2.0) == -2.0
+    assert metrics.REGISTRY["chi2_sigma"].floor is None
+    assert metrics.REGISTRY["chi2_sigma"].cost(-3.0) == 0.0
+    curves = [spectrum(), spectrum(scale=1.2), spectrum(tilt=0.6), spectrum(bump=(10, 20.0)), spectrum(hole=12),
+              spectrum(logx=True), *true_curves(n=10)]
+    floored = [m for m in metrics.REGISTRY.values() if m.polarity == "lower" and m.floor == 0.0 and not m.pool]
+    assert floored
+    for m in floored:
+        values = [m(c) for c in curves]
+        assert all(v >= 0 for v in values if not math.isnan(v)), (m.name, values)
+    assert all(m.floor in (0.0, None) for m in metrics.REGISTRY.values())

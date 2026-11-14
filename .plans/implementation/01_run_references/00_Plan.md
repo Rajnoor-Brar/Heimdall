@@ -1,6 +1,6 @@
 # Implementation round 01: run references, and `queued-to` in a file
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order.
+Status: planned 2026-11-14 against `e6c695a`. Implemented 2026-11-14, every step done; waiting for review (stage 4).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 01](../../design_plans/01_run_references/00_Plan.md), with [Functional](../../design_plans/01_run_references/Functional.md) (what the user types and sees, which this round never restates) and [Design](../../design_plans/01_run_references/Design.md). Where this file and a design file disagree, this file is the later decision, and [Found while planning](#found-while-planning-verified-at-e6c695a) says why.
 
@@ -99,8 +99,8 @@ Frontier: one step at a time, in order. Every step edits `cli.py`.
 | 2.1 | done | 9617cd2 |
 | 2.2 | done | a81a90f |
 | 3.1 | done | b0b88da |
-| 3.2 | done | (this commit) |
-| 3.3 | not started | |
+| 3.2 | done | 0d7d21f |
+| 3.3 | done | (this commit) |
 
 ## The ledger
 

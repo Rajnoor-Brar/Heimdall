@@ -91,7 +91,7 @@ The configuration `heimdall run <file>` runs, a `[cfgs.<name>]` (C2). Under `swe
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | — | — |
+| integer or table | — | — |
 
 The prefix `NN_` of each Run's folder, `<E>/NN_<folder>`: **location, never identity**. Left out, the runner numbers it: the newest folder made from these inputs, else a new one. Set, a changed configuration is refused there rather than overwrite what it made (`--rerun` overwrites) A configuration inherits it from `[errand]`.
 
@@ -263,7 +263,7 @@ Another configuration this one starts from (chains are followed; a circle is ref
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | — | — |
+| integer or table | — | — |
 
 - `"default"`: the layer below's value, as if left out
 

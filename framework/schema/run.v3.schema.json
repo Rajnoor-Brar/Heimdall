@@ -61,8 +61,11 @@
      "type": "string"
     },
     "serial": {
-     "description": "the NN_ before each Run's folder name\n\nthe prefix `NN_` of each Run's folder, `<E>/NN_<label>`: **location, never identity**. A configuration's `serial` overrides it. Changing it starts a fresh location.",
-     "type": "integer"
+     "description": "the NN_ before each Run's folder name: an integer, or { auto_mode = \"append_last\" | \"occupy_first\" } (v3) for the runner to number it\n\nthe prefix `NN_` of each Run's folder, `<E>/NN_<label>`: **location, never identity**. A configuration's `serial` overrides it, either form. An integer is a fixed serial; changing it starts a fresh location. In a v3 file, a table `{ auto_mode = … }` or no serial lets the runner number the Run: `\"append_last\"` (the default) the next number after every folder of the label, `\"occupy_first\"` the least number no folder of the label takes",
+     "type": [
+      "integer",
+      "object"
+     ]
     },
     "events": {
      "description": "events per point; a configuration's may be a list: one configuration per count",
@@ -214,10 +217,13 @@
       "type": "string"
      },
      "serial": {
-      "description": "this configuration's NN_ (else [errand]'s)\n\noverrides `[errand].serial` for this configuration: its points go to `<A>/<E>/NN_<label>/` ",
+      "description": "this configuration's NN_, an integer or { auto_mode } (else [errand]'s)\n\noverrides `[errand].serial` for this configuration, either form: its points go to `<A>/<E>/NN_<label>/` ",
       "anyOf": [
        {
-        "type": "integer"
+        "type": [
+         "integer",
+         "object"
+        ]
        },
        {
         "const": "default"

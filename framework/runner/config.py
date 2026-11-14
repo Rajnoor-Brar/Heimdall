@@ -110,6 +110,7 @@ class Configuration:
     measure: object = True                              # [errand].stats (V168): true, false, or the sets it measures
     library: object = False                             # [errand].library: pool the generation points (false, true, "only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)
+    serial_mode: str = "append_last"                    # SERIAL_MODES: how the runner numbers a new Run (serial = { auto_mode })
     inference: dict | None = None                       # v3: what infers a resolved chain's interfaces per point (V153)
     own: dict = field(default_factory=dict)             # V179: its own vars and data (OWN_TABLES), over the file's
     tag: str = ""                                       # its folder's tag when a run gives none and it has none (V223)
@@ -366,6 +367,27 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
                                hint="a tool table runs once per point: give the second its own table (uses = …)")
             seen[tag] = where
     return [[tag for tag, _ in group] for group in out]
+
+
+SERIAL_MODES = ("append_last", "occupy_first")
+
+
+def _serial(value, form: int, where: str) -> tuple[int | None, str]:
+    """`serial`: an integer, a fixed serial; a table `{ auto_mode = … }` or nothing, the runner numbers the Run (v3 only):
+    (the serial or None, the mode)."""
+    if not isinstance(value, dict):
+        return value, SERIAL_MODES[0]
+    if form != 3:
+        raise HeimdallError("serial = { auto_mode = … } needs a v3 file: a v2 file without a serial writes <label>",
+                            where=where, hint="give an integer, or write the file in v3 form ([cfgs], an [errand] chain)")
+    unknown = sorted(set(value) - {"auto_mode"})
+    if unknown:
+        raise HeimdallError(f"serial has no key '{unknown[0]}': its one key is auto_mode", where=where)
+    mode = value.get("auto_mode", SERIAL_MODES[0])
+    if mode not in SERIAL_MODES:
+        raise HeimdallError(f"serial's auto_mode {mode!r} is not one of {', '.join(SERIAL_MODES)}", where=where,
+                            hint="append_last: the next number after every folder of the label; occupy_first: the least free one")
+    return None, mode
 
 
 def fragment_tags(value) -> list[str]:
@@ -1427,9 +1449,10 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
         if tag := inherited("tag", ""):                                  # "": none, over [errand]'s
             origin = origins["tag"].replace(f"[errand.{CFGS}.", "[cfgs.") if form == 3 else origins["tag"]
             check_tag(tag, f"{where}: {origin}.tag")
+        serial, serial_mode = _serial(inherited("serial"), form, f"{where}: {origins.get('serial', '[errand]')}.serial")
         configurations[key] = Configuration(
-            key=key, label=table.get("label") or key, serial=inherited("serial"),                     # V45
-            serial_auto=form == 3 and inherited("serial") is None,
+            key=key, label=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
+            serial_auto=form == 3 and serial is None,
             run_folder=inherited("name") or errand["name"],                                           # V46
             swept=table.get("swept", True), title=table.get("title", key),
             seed_type=inherited("seed_type"), manual_seed=inherited("manual_seed"),
@@ -1480,7 +1503,8 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
     if "report" in raw:                                    # V209: what its folders' reports show
         check_report(raw["report"], f"{where}: [report]", run_toml=True)
 
-    return Errand(path=path, assignment=assignment, name=errand["name"], serial=errand.get("serial"),
+    return Errand(path=path, assignment=assignment, name=errand["name"],
+                  serial=errand["serial"] if isinstance(errand.get("serial"), int) else None,
                   default_configuration=errand.get("configuration"), configurations=configurations,
                   prelim=prelim, static=static, tools=tools, quantities=quantities, plot=plot,
                   master_toml=file_config.get("master"), meta=dict(file_config.get("meta", {})), raw=raw, sweep_runs=sweep_on,

@@ -128,13 +128,15 @@ notes = """\
   then ignores it"""
 
 [errand.serial]
-type    = "int"
+type    = "int|table"
 inherit = true
-doc     = "the NN_ before each Run's folder name"
+doc     = "the NN_ before each Run's folder name: an integer, or { auto_mode = \"append_last\" | \"occupy_first\" } (v3) for the runner to number it"
 notes = """\
   the prefix `NN_` of each Run's folder, `<E>/NN_<label>`: **location, never \
-  identity**. A configuration's `serial` overrides it. Changing it starts a fresh \
-  location."""
+  identity**. A configuration's `serial` overrides it, either form. An integer is a fixed serial; changing it starts a \
+  fresh location. In a v3 file, a table `{ auto_mode = … }` or no serial lets the runner number the Run: \
+  `\"append_last\"` (the default) the next number after every folder of the label, `\"occupy_first\"` the least \
+  number no folder of the label takes"""
 
 [errand.event_count]
 type    = "int"
@@ -266,11 +268,11 @@ notes = """\
   another configuration this one starts from (chains are followed; a circle is refused)"""
 
 [configuration.serial]
-type       = "int"
+type       = "int|table"
 default_ok = true
-doc        = "this configuration's NN_ (else [errand]'s)"
+doc        = "this configuration's NN_, an integer or { auto_mode } (else [errand]'s)"
 notes = """\
-  overrides `[errand].serial` for this configuration: its points go to `<A>/<E>/NN_<label>/` \
+  overrides `[errand].serial` for this configuration, either form: its points go to `<A>/<E>/NN_<label>/` \
 """
 
 [configuration.name]

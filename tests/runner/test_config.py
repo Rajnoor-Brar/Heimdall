@@ -166,3 +166,31 @@ def test_a_users_quantity_may_state_its_shape(scratch):
         parse(raw(quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11], "shape": "integer"}), scratch)
     with pytest.raises(HeimdallError, match="the vocabulary's is"):
         parse(raw(quantities__energies={"values": [[275, 18]], "shape": "float"}), scratch)
+
+
+# ── serial: an integer, or { auto_mode } (auto-serial) ────────────────────────────────────────────
+
+def test_serial_is_an_integer_or_a_table_of_its_auto_mode_and_a_configuration_overrides_either(scratch):
+    from runner import config
+    from test_v3 import V3, written
+    numbered = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "occupy_first" }', 1)
+    errand = config.load(written(scratch, numbered.replace('[cfgs.pdf]\n', '[cfgs.pdf]\nserial = 4\n'), "a.toml"))
+    single, pdf = errand.configuration("single"), errand.configuration("pdf")
+    assert (single.serial, single.serial_auto, single.serial_mode) == (None, True, "occupy_first")
+    assert (pdf.serial, pdf.serial_auto) == (4, False) and errand.serial is None
+    fixed = V3.replace('threads = 1', 'threads = 1\nserial  = 2', 1).replace('[cfgs.pdf]\n', '[cfgs.pdf]\nserial = {}\n')
+    errand = config.load(written(scratch, fixed, "b.toml"))
+    assert (errand.configuration("single").serial, errand.serial) == (2, 2)
+    pdf = errand.configuration("pdf")
+    assert (pdf.serial, pdf.serial_auto, pdf.serial_mode) == (None, True, "append_last")
+    assert config.load(written(scratch, V3, "c.toml")).configuration("pdf").serial_mode == "append_last"
+
+
+def test_a_bad_serial_auto_mode_is_refused_listing_both_and_a_table_in_a_v2_file_is_refused(scratch):
+    from runner import config
+    from test_v3 import V2, V3, written
+    bad = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "first" }', 1)
+    with pytest.raises(HeimdallError, match="append_last, occupy_first"):
+        config.load(written(scratch, bad, "a.toml"))
+    with pytest.raises(HeimdallError, match="needs a v3 file"):
+        config.load(written(scratch, V2.replace('threads       = 1', 'threads       = 1\nserial        = { auto_mode = "append_last" }', 1), "b.toml"))

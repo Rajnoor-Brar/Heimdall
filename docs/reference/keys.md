@@ -19,7 +19,7 @@ file.schema | integer | -
 errand.name | string | required
 errand.assignment | string | required
 errand.run | string | -
-errand.serial | integer | -
+errand.serial | integer or table | -
 errand.events | integer | -
 errand.threads | integer | 1
 errand.parallelism | integer or string | 1
@@ -40,7 +40,7 @@ errand.generate_cards | list of strings | -
 errand.seed | string or integer | "identity"
 errand.commands | list | -
 cfgs.<name>.extends | string | -
-cfgs.<name>.serial | integer | -
+cfgs.<name>.serial | integer or table | -
 cfgs.<name>.name | string | -
 cfgs.<name>.folder | string | -
 cfgs.<name>.title | string | -

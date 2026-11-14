@@ -125,7 +125,7 @@ Title_left and title_right, just above the frame's corners.
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`errors`](#errors)
+[`palette`](#palette) · [`width`](#width) · [`errors`](#errors) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
 
 ## `palette`
 
@@ -150,6 +150,22 @@ Points: the steps and their error bars.
 | string | `"bars"` | — |
 
 Bars (at the bin centres) | band | none.
+
+## `band_alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.25` | — |
+
+0 to 1: a band's opacity (errors = "band", an envelope). EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg.
+
+## `fill_alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.25` | — |
+
+0 to 1: a curve's fill's opacity. EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg.
 
 # `data`
 

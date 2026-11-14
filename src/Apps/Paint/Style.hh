@@ -31,6 +31,7 @@ namespace Paint {
         std::vector<std::string> palette;                // [curves]
         double lineWidth = 0;
         std::string errors;
+        double bandAlpha = 0, fillAlpha = 0;            // 0 to 1
         std::string dataColour;                          // [data]
         int marker = 20;
         double markerSize = 0;
@@ -154,6 +155,9 @@ namespace Paint {
         s.lineWidth = number(t, "curves.width");
         s.errors = text(t, "curves.errors");
         oneOf(s.errors, {"bars", "band", "none"}, "curves.errors");
+        s.bandAlpha = number(t, "curves.band_alpha"), s.fillAlpha = number(t, "curves.fill_alpha");
+        for (const auto& [value, key] : {std::pair{s.bandAlpha, "curves.band_alpha"}, std::pair{s.fillAlpha, "curves.fill_alpha"}})
+            if (!(value >= 0 && value <= 1)) throw std::runtime_error(std::string("[style].") + key + " must be from 0 to 1");
         s.dataColour = text(t, "data.colour");
         s.marker = static_cast<int>(number(t, "data.marker"));
         s.markerSize = number(t, "data.marker_size");

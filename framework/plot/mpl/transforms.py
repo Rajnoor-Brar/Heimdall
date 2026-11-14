@@ -43,7 +43,7 @@ def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict]
                 if placed or (not beside_root and (table, key) not in HONOURED):
                     name = f"{table}.{key}" if key else table
                     raise HeimdallError(f'{where} {name} cannot be honoured by backend = "mpl"', where=where,
-                                   hint=hint + " (only legend.position, text.legend, text.header and ratio.divisions, range and limits carry over)")
+                                   hint=hint + " (only legend.position, text.legend, text.header, ratio.divisions, range and limits, and curves.band_alpha and fill_alpha carry over)")
 
 
 def _void(estimate, voided: list, source: Path) -> bool:

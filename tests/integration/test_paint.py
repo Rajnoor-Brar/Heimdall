@@ -640,3 +640,61 @@ def test_a_real_batch_is_counted_while_it_runs(scratch, monkeypatch):
     assert all(ok for ok, _ in outcomes.values()), outcomes
     assert [n for n, _ in heard][:3] == [1, 2, 3]
     assert waited[0] - heard[0][1] > 0.01, (heard, waited)      # two pages drawn after the first was counted
+
+
+# ── curves.band_alpha: a band's opacity, Paint's and mpl's ──────────────────────────────────────
+
+def band_pixels(png: Path, alpha: float) -> int:
+    """How many pixels are pure blue laid at `alpha` over the white page, coarsely: (255(1-a), 255(1-a), 255)."""
+    Image = pytest.importorskip("PIL.Image")
+    import numpy as np
+    rgb, level = np.asarray(Image.open(png).convert("RGB"), dtype=float), 255 * (1 - alpha)
+    return int(np.sum((abs(rgb[..., 0] - level) < 8) & (abs(rgb[..., 1] - level) < 8) & (rgb[..., 2] > 245)))
+
+
+@pytest.mark.parametrize("alpha, other", [(0.5, 0.25), (0.25, 0.5)])
+def test_paint_draws_a_band_at_band_alpha(v1, alpha, other):
+    where, (a, _) = v1
+    path = where / f"alpha{alpha}.toml"
+    document = {"page": {"name": "v1", "output": str(where / f"alpha{alpha}"), "auto_range": True, "formats": ["png"]},
+                "style": {"page": {"dpi": 100}, "curves": {"palette": ["#0000FF"], "errors": "band", "band_alpha": alpha}},
+                "curve": [{"file": str(a), "object": "photo_eic/d01-x01-y01", "label": "a"}]}
+    path.write_text(tomli_w.dumps(document), encoding="utf-8")
+    done = paint(path)
+    assert done.returncode == 0, done.stderr
+    png = where / f"alpha{alpha}.png"
+    assert band_pixels(png, alpha) > 500 and band_pixels(png, other) < 50
+
+
+def test_a_band_alpha_outside_zero_to_one_is_refused(v1):
+    where, (a, _) = v1
+    path = where / "alpha_bad.toml"
+    path.write_text(tomli_w.dumps({"page": {"name": "v1", "output": str(where / "alpha_bad")},
+                                   "style": {"curves": {"band_alpha": 1.5}},
+                                   "curve": [{"file": str(a), "object": "photo_eic/d01-x01-y01", "label": "a"}]}), encoding="utf-8")
+    done = paint(path)
+    assert done.returncode == 1 and "curves.band_alpha must be from 0 to 1" in done.stderr + done.stdout
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monkeypatch):
+    """The envelope (a curve's band members) is a fill_between in both panels; each carries the style's band_alpha."""
+    from matplotlib.collections import PolyCollection
+    from runner import plot
+    where, (a, b) = v1
+    config = small_page(where, "mplband", [a], auto_range=True)
+    assert paint(config, "--ranges-only").returncode == 0
+    ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+    style = plot.base_style()
+    style["curves"]["band_alpha"] = 0.5
+    variant = "/photo_eic/d01-x01-y01"
+    page = plot.Page("mplband", config, where / "mplband", object=variant, ranges=ranges, style=style,
+                     document={"page": {"logx": False, "logy": False, "ratio": True}, "curve": [{"label": "a"}]},
+                     sources=[a.with_suffix(".yoda")], variants=[variant], bands=[[(b.with_suffix(".yoda"), variant)]])
+    backend, figures = plot.backend("mpl"), []
+    real = backend._figure
+    monkeypatch.setattr(backend, "_figure", lambda *args: figures.append(real(*args)) or figures[-1])
+    backend._page(page, {"formats": ["png"]})
+    (figure,) = figures
+    alphas = [[c.get_alpha() for c in ax.collections if isinstance(c, PolyCollection)] for ax in figure.axes]
+    assert [x for x in alphas if x] == [[0.5], [0.5]]                         # the frame's and the ratio's

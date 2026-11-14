@@ -275,7 +275,7 @@ namespace Paint {
                 g->SetPoint(n, x, s.y[i]);
                 g->SetPointError(n++, x - s.lo[i], s.hi[i] - x, s.y[i] - s.bandLo[i], s.bandHi[i] - s.y[i]);
             }
-            g->SetFillColorAlpha(colourIndex, 0.3), g->SetLineWidth(0), g->SetMarkerSize(0);
+            g->SetFillColorAlpha(colourIndex, look.s.bandAlpha), g->SetLineWidth(0), g->SetMarkerSize(0);
             if (n) g->Draw("2");
             reaching(*g, keep, true, "2");
         }
@@ -292,7 +292,7 @@ namespace Paint {
             h->Draw("HIST ][ SAME");                    // ][: a run does not drop to the axis at its ends
             if (look.s.errors == "band" && !band) {
                 auto* band = static_cast<TH1D*>(keep.hold(h->Clone()));
-                band->SetFillColorAlpha(colourIndex, 0.25), band->SetLineWidth(0), band->SetMarkerSize(0);
+                band->SetFillColorAlpha(colourIndex, look.s.bandAlpha), band->SetLineWidth(0), band->SetMarkerSize(0);
                 band->Draw("E2 SAME");
                 reaching(*boxesOf(*band, keep), keep, true, "2");
             }

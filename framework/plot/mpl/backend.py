@@ -326,7 +326,7 @@ def _figure(plt, hists: dict, features: dict, page, yb, window):
         if f.get("IsRef"):
             h.setAnnotation("ConnectBins", 0)
 
-    handles, overflow = _curves(ax, rax, data, feats, colours, plt)
+    handles, overflow = _curves(ax, rax, data, feats, colours, plt, float(page.style["curves"]["band_alpha"]))
 
     legend = ax.legend(list(handles.values()), entries, title=_raw(str(features.get("LegendTitle", ""))),
                        alignment="right" if align == "r" else "left",
@@ -433,7 +433,7 @@ def _ylim(features: dict, data: dict) -> tuple[float, float]:
     return float(ymin), float(ymax)
 
 
-def _curves(ax, rax, data: dict, feats: list, colours: list, plt) -> tuple[dict, list]:
+def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: float) -> tuple[dict, list]:
     """mkCurves1D's numbers and the script's drawing of them: the main panel, then the ratio panel."""
     import numpy as np
     import yoda.plotting.utils as putils
@@ -499,7 +499,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt) -> tuple[dict,
             if ao.annotation("Title", None):
                 handles[k] = tmp
             if band is not None:
-                ax.fill_between(edges, band[0], band[1], color=s["color"], alpha=0.2, hatch=None, step="pre",
+                ax.fill_between(edges, band[0], band[1], color=s["color"], alpha=band_alpha, hatch=None, step="pre",
                                 zorder=zorder, edgecolor=None)
     if rax is None:
         return handles, overflow
@@ -529,7 +529,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt) -> tuple[dict,
             den = np.insert(ref_y, 0, ref_y[0])
             dn, up = by - np.abs(be[0]), by + np.abs(be[1])
             rax.fill_between(ref_edges, _r(putils.safeDiv(np.insert(dn, 0, dn[0]), den)), _r(putils.safeDiv(np.insert(up, 0, up[0]), den)),
-                             color=s["color"], hatch=None, alpha=0.2, step="pre", zorder=s["zorder"], edgecolor=None)
+                             color=s["color"], hatch=None, alpha=band_alpha, step="pre", zorder=s["zorder"], edgecolor=None)
     return handles, overflow
 
 

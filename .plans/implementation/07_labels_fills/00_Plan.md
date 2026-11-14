@@ -88,9 +88,9 @@ Frontier: in order. Phase 4 needs only phase 0, but runs last: phases 1–4 all 
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | done | |
-| 1.1 | done | |
-| 1.2 | not started | |
+| 0.1 | done | 489b01d |
+| 1.1 | done | 489b01d |
+| 1.2 | done | |
 | 2.1 | not started | |
 | 2.2 | not started | |
 | 3.1 | not started | |

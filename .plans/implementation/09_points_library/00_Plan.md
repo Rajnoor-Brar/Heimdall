@@ -1,6 +1,6 @@
 # Implementation round 09: the points library on by default
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-14.
+Status: planned 2026-11-14 against the code at `e6c695a`. Implemented 2026-11-14, every step done; waiting for review (stage 4).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 09](../../design_plans/09_points_library/00_Plan.md), its [Functional](../../design_plans/09_points_library/Functional.md) and [Design](../../design_plans/09_points_library/Design.md). 1d (merging and importing libraries) is parked by G7: it is an `idea` issue at the close, not a step. Where this file and a design file disagree, this file is the later decision.
 
@@ -82,8 +82,8 @@ Frontier: in order.
 | 1.1 | done | a97e4d4 |
 | 2.1 | done | 09440e6 |
 | 3.1 | done | fbcbe3e |
-| 3.2 | done | (this commit) |
-| 3.3 | not started | |
+| 3.2 | done | f892ad5 |
+| 3.3 | done | (this commit) |
 
 ## The ledger
 

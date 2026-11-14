@@ -2970,24 +2970,70 @@ def cmd_records(args) -> int:
     from .paths import work_root
     scope = args.scope.strip("/")
     found = migrate.format_files(scope)
+    bare = given_upgrades(scope)
     work = work_root()
     pending = len(migrate.layout_moves(work)) + len(migrate.logs_moves(work)) + len(migrate.sets_moves(work)) if work else 0
     for path, what in found:
         print(f"{what:34s} {path}")
+    for folder in bare:
+        print(f"{'record what the Run was given':34s} {folder / 'config'}")
     if pending:
         print(f"layout: {pending} move(s) pending, which heimdall migrate --layout [--list] shows and --apply makes")
-    if not found:
-        print("nothing to upgrade: every record file is at the current format" + (f" under {scope}" if scope else ""))
+    if not found and not bare:
+        print("nothing to upgrade: every record file is at the current format, and every Run records its baseline"
+              + (f" under {scope}" if scope else ""))
         return 0
     if args.dry_run:
-        print(f"{len(found)} file(s) to upgrade (a dry run: leave out --dry-run to write them, each after a copy)")
+        print(f"{len(found)} file(s) to upgrade, {len(bare)} Run(s) to record their baseline (a dry run: leave out "
+              "--dry-run to write them, each file after a copy)")
         return 0
     if (going := house.runs_here(work_root())):
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                        hint="upgrade the records when it has ended (heimdall runs lists it)")
     done = sum(migrate.upgrade_file(path) for path, what in found if what.startswith("add format"))
-    print(f"upgraded {done} of {len(found)} file(s); each has its copy beside it (<name>.bak)")
+    if found:
+        print(f"upgraded {done} of {len(found)} file(s); each has its copy beside it (<name>.bak)")
+    for folder in bare:
+        try:
+            kept, left = upgrade_given(folder)
+        except HeimdallError as error:
+            print(f"left    {folder}: its config does not plan ({error.message})")
+            continue
+        print(f"recorded {folder / 'config'}: its baseline and {kept} point(s)"
+              + (f"; {left} left out (no identity recorded)" if left else ""))
     return 0
+
+
+def given_upgrades(scope: str) -> list[Path]:
+    """The Runs under records/<scope> (a points.json and a snapshot) whose config/ records no baseline: made before a
+    Run recorded what it was given. A Run without a snapshot is `heimdall migrate --snapshot`'s first."""
+    root = paths.records_root() / scope if scope else paths.records_root()
+    if not root.is_dir():
+        return []
+    found = [m.parent for m in sorted(root.rglob("points.json")) if (m.parent / "config" / record.SNAPSHOT).is_file()]
+    return [f for f in found if not (f / "config" / record.BASELINE).is_file()]
+
+
+def upgrade_given(folder: Path) -> tuple[int, int]:
+    """A Run made before it recorded what it was given: its config/ gains it (record.write_given), from its snapshot
+    planned as `heimdall run <A>/<E>/<R>` plans it, each point with the identity it completed with (its marker); a
+    point that never completed is left out. (written, left out)."""
+    errand, configuration = _record_config(folder)
+    snapshot = folder / "config" / record.SNAPSHOT
+    with paths.configs_at(folder / "config") if snapshot.is_file() else contextlib.nullcontext():
+        master = load_master(errand.assignment, errand.master_toml, errand.folder)
+        pre_plan, plans = _planned_points(errand, configuration, master, sweep.points(errand, configuration))
+        record.assign_seeds(plans)
+        kept = []
+        for plan in plans:
+            if (identity := record.recorded_identity(plan)) is None:
+                continue
+            tools.finalise(plan, plan.seed)
+            plan.identity = identity
+            kept.append(plan)
+        record.write_given(errand, configuration, kept, folder / "config", folder / "config",
+                           [("pre", pre_plan)] if pre_plan is not None else [])
+    return len(kept), len(plans) - len(kept)
 
 
 def cmd_library(args) -> int:

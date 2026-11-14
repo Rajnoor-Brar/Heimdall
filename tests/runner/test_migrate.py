@@ -539,3 +539,42 @@ def test_the_ranking_names_are_rewritten_by_line_and_a_records_are_left(scratch,
     changes = migrate.errand_changes(work)
     assert changes[work / "configs/P/study.toml"] == (old, new)
     assert work / "records/P/s/01_a/config/P/study.toml" not in changes
+
+
+def test_records_upgrade_records_an_old_runs_baseline_so_a_run_of_its_config_matches_it(scratch, monkeypatch, capsys):
+    """A Run made before it recorded what it was given matches nothing; `records upgrade` writes its config/ from its
+    snapshot (dry run: nothing), a point that never completed left out and counted; then a run of its config goes in."""
+    from runner import record
+    from test_v3 import V3, _complete, _planned, written
+    for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
+        monkeypatch.setenv(var, str(scratch / name))
+    real = record.write_given
+    monkeypatch.setattr(record, "write_given", lambda *a, **k: None)          # as a run made before it
+    own = V3.replace('threads = 1', 'threads = 1\nlibrary = false', 1)            # one physics: kept apart, not pooled
+    whole = written(scratch, own.replace('name    = "pair"', 'name    = "old"'), "old.toml")
+    part = written(scratch, own.replace('name    = "pair"', 'name    = "part"'), "part.toml")
+    made = {}
+    for path in (whole, part):
+        p = made[path] = _planned(path, "pdf")
+        _complete(p)
+        record.write_atomic(record.manifest_file(p.every), __import__("json").dumps(
+            record.points_manifest(p.every, p.errand, p.configuration)))
+        record.write_snapshot(p.errand, p.configuration, p.every)
+    left = made[part].every[1]
+    record.complete_marker(left).unlink()                                    # never completed
+    monkeypatch.setattr(record, "write_given", real)
+    assert _planned(whole, "pdf").configuration.serial == 2                  # it matches nothing yet
+    assert cli.cmd_records(argparse.Namespace(action="upgrade", scope="Demo", dry_run=True)) == 0
+    out = capsys.readouterr().out
+    assert out.count("record what the Run was given") == 2 and "2 Run(s) to record their baseline" in out
+    old = made[whole].every[0].folders
+    assert not (old.config / record.BASELINE).exists()
+    assert cli.cmd_records(argparse.Namespace(action="upgrade", scope="Demo", dry_run=False)) == 0
+    out = capsys.readouterr().out
+    assert f"recorded {old.config}: its baseline and 2 point(s)\n" in out and "1 left out (no identity recorded)" in out
+    again = _planned(whole, "pdf")
+    assert again.configuration.serial == 1
+    assert again.configuration.serial_lines == ["serial: 01_pdf has this baseline: its complete points are skipped"]
+    assert not (left.folders.config / left.point.name).exists()
+    assert cli.cmd_records(argparse.Namespace(action="upgrade", scope="Demo", dry_run=True)) == 0
+    assert "record what the Run was given" not in capsys.readouterr().out

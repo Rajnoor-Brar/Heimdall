@@ -39,7 +39,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-canonical-cards
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-canonical-cards, live-run-references
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (3 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, migrate, reproduce, and pinning which stack a study was made with (3 KB) ⟵ live: live-canonical-cards
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (5 KB) ⟵ live: live-adopted-runs, live-canonical-cards
@@ -140,5 +140,5 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-canonical-cards](live/canonical-cards.md): every tool with a card reads a final config with no comments, and the identity hashes it, so one physics is one identity whatever the writing (9 KB)
 - [live-grand-ranking-choices](live/grand-ranking-choices.md): the Grand Ranking's smaller rules, chosen while building it: rank's JSON and terminal, migrate's reach, edge values, the summary's layout (4 KB)
 - [live-grand-ranking](live/grand-ranking.md): points ranked by a loss; compressed costs, eleven curated metrics, opt-in gates, matched marginals; every table says how its numbers were made (12 KB)
-- [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one (2 KB)
+- [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)

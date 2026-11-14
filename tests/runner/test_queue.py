@@ -436,3 +436,18 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     ran = []
     monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
     assert cli.main(["run", name, "single", "--set", "heimdall.run.queued-to=false"]) == 0 and ran == [False]
+
+
+def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkeypatch, capsys, queued_file):
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    spawned = []
+    monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: spawned.append(argv) or subprocess.Popen(["true"]))
+    name = queued_file("1")
+    for look in (["--plan"], ["--why"], ["--show-config"]):
+        assert cli.main(["run", name, "single", *look]) == 0, look
+        err = capsys.readouterr().err
+        assert err.count("[heimdall.run] queued-to passed over: this command queues nothing") == 1, look
+    assert not spawned and cli.main(["check", name]) == 0 and cli.main(["status", name]) in (0, 1)
+    assert "queued-to" not in capsys.readouterr().err                       # check and status never read it
+    assert cli.main(["run", name, "single", "--plan", "--queued-to", "1"]) == 2
+    assert "--queued-to queues a run, and --plan" in capsys.readouterr().err

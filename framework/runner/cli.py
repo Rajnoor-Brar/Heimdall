@@ -929,6 +929,9 @@ def _cmd_run(args, worker) -> int:
         keys = [args.sweep_member]
     nothing_runs = getattr(args, "why", False) or args.plan or stages_of(args) == {"plot"} \
         or getattr(args, "show_config", False)
+    if nothing_runs and getattr(args, "queued_to", None) and "queued_to" in getattr(args, "from_file", ()):
+        args.queued_to = None                               # a look: the file's key passed over, a typed one refused
+        print("heimdall: [heimdall.run] queued-to passed over: this command queues nothing", file=sys.stderr)
     if getattr(args, "queued_to", None) and not worker:
         return queue_run(args, errand, keys, nothing_runs)
     if getattr(args, "detach", False) and not worker:
@@ -2324,8 +2327,6 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     if not work or not Path(work).is_dir():
         raise HeimdallError(f"{named}'s work dir is not there" + (f": {work}" if work else ""),
                             hint=f"run it again by hand from its work dir: heimdall {' '.join(command)}")
-    if after:
-        command += ["--queued-to", after]
     new = new or runs.new_id()
     env = {**os.environ, runs.ID_VAR: new, paths.WORK_VAR: work}
     if from_snapshot:
@@ -2333,7 +2334,12 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         command[1] = config_name
         env[paths.CONFIGS_VAR] = str(config_root)
     else:
+        config_root = Path(work) / "configs"
         env.pop(paths.CONFIGS_VAR, None)
+    if _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
+        command += ["--set", "heimdall.run.queued-to=false"]  # then, so an older checkout is never handed the key
+    if after:
+        command += ["--queued-to", after]
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
         env[paths.HEIMDALL_VAR] = str(checkout)
     if not quiet:
@@ -2357,6 +2363,18 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         print(f"{named} {'resumed' if resuming else 'run again'} as {new}: heimdall runs says whether it runs "
               "(a config error " + ("leaves it paused)" if resuming else "ends it at once)"))
     return 0
+
+
+def _file_queues(name: str, configs: Path) -> bool:
+    """Whether an errand file (`<A>/<E>` under `configs`, or a path) sets [heimdall] or [heimdall.run] queued-to
+    itself; its imports are not read. False when it cannot be read: the relaunch then says nothing of it."""
+    path = Path(name) if name.endswith(".toml") else configs / f"{name}.toml"
+    try:
+        table = tomllib.loads(path.read_text(encoding="utf-8")).get("heimdall", {})
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return False
+    tables = [table, table.get("run", {})] if isinstance(table, dict) else []
+    return any(isinstance(t, dict) and ("queued-to" in t or "queued_to" in t) for t in tables)
 
 
 def resume_run(ref: str | int) -> int:

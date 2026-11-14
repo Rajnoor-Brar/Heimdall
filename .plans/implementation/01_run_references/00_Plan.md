@@ -98,8 +98,8 @@ Frontier: one step at a time, in order. Every step edits `cli.py`.
 | 1.2 | done | a8fa0f5 |
 | 2.1 | done | 9617cd2 |
 | 2.2 | done | a81a90f |
-| 3.1 | done | (this commit) |
-| 3.2 | not started | |
+| 3.1 | done | b0b88da |
+| 3.2 | done | (this commit) |
 | 3.3 | not started | |
 
 ## The ledger

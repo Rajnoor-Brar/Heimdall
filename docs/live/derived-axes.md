@@ -24,6 +24,8 @@ Its values are the distinct parts of the source's values, in the order they firs
 - two parts whose tags format the same;
 - a key other than `from`, `part`, `tag` and `label`, and a `part` that is not a whole number from 0.
 
+**In a set,** a derived axis is named as a quantity is, in `pages`, `curves` and `reference`: `pages = { beam_e = "all" }, curves = { beam_p = "all" }` makes a page per `beam_e` value. A set that names a derived axis names its source too, so the source does not page by itself (`sweep.set_cells`, `sweep.derived_sources`). When a source varies among a page's curves and the set names some of its derived axes, the curves are labelled by those of its derived axes that vary on the page, not by the source (`sweep.derived_shown`); with none varying, by the source. At plan time (`plot.check_figures`), the set's filters are checked against the derived axes built from the config's `[plot]`, each point's index found from its source's value. A derived set draws, file for file, the pages that explicit sets of its values draw (their curves the source's values with that part), but for their folder: `plots/<set>/root/<cell>/` against `plots/<set>/root/`.
+
 **Refused in `[ranking].by`** (the errand's, a set's own, `heimdall rank --by`): `<name> is a derived axis; marginals take quantities (<from>)` (`derived.refuse_in_by`). It is checked at plan time (`plot.validate`), where a drawing ranks a set (`statstable.ranking_of`) and where `heimdall rank` reads a table's settings (`rankcmd.settings_for`, with the Run's `[plot.derived]`).
 
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.

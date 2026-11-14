@@ -1273,6 +1273,8 @@ def check_figures(errand, configuration) -> None:
         return {TOTALITY, *(draw if isinstance(draw, list) else ()), *(measure if isinstance(measure, list) else ())}
 
     made = None
+    built = derived.axes(settings, errand.quantities, f"{errand.path}: [plot]")    # a set names them as quantities
+    named_by = replace(errand, quantities={**errand.quantities, **{n: q for n, (q, _) in built.items()}}) if built else errand
     for at, table, _ in tables:                                                     # V159, V163: what each set names
         if table.get("sets") and table.get("sets") != DEFAULT:
             made = made if made is not None else sweep_points(errand, configuration)
@@ -1290,8 +1292,8 @@ def check_figures(errand, configuration) -> None:
                 for selector in spec.selectors:
                     chosen_points(errand, made, selector, f"{errand.path}: {at}.sets")
                 if spec.axes:
-                    check_set(errand, spec, made, set(configuration.combine),
-                              values=lambda p: {**static, **p.choice})
+                    check_set(named_by, spec, made, set(configuration.combine),
+                              values=lambda p: derived.extended({**static, **p.choice}, built))
     for figure in (f for f in figures(errand) if f.kind == "compare"):
         compared(errand, figure)
     for figure in (f for f in figures(errand) if f.kind == "scan"):                 # V85

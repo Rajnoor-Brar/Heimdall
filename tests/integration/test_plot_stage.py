@@ -1100,3 +1100,57 @@ def test_a_merged_curve_is_a_row_of_its_own_and_its_points_are_in_the_sidecar(st
     assert {r["point"] for r in rows} == {"em_pdfs", "ep_pdfs"}
     side = _json.loads(table.with_name("statistics.json").read_text(encoding="utf-8"))
     assert side["merged"] == {"em_pdfs": ["em_MSTW08lo", "em_NNPDF23lo"], "ep_pdfs": ["ep_MSTW08lo", "ep_NNPDF23lo"]}
+
+
+# ── derived axes: a set by the parts of a list-valued quantity ─────────────────────────────────
+
+BEAMS = [{"tag": "18x275", "value": [275, 18], "label": "$E_p$ = 275 GeV"},
+         {"tag": "18x100", "value": [100, 18], "label": "$E_p$ = 100 GeV"},
+         {"tag": "5x275", "value": [275, 5], "label": "$E_p$ = 275 GeV"},
+         {"tag": "5x100", "value": [100, 5], "label": "$E_p$ = 100 GeV"}]
+
+
+def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scratch):
+    """pages = { beam_e = "all" }, curves = { beam_p = "all" } against one explicit set a beam_e value, its curves the
+    energies with it: the same page documents once the set's folder is out of their paths, and the same PNGs."""
+    import hashlib
+    from runner import plotdoc
+    derived = {"beam_p": {"from": "energies", "part": 0, "label": "$E_p$ = {} GeV"},
+               "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
+    sets = {"by_e": {"pages": {"beam_e": "all"}, "curves": {"beam_p": "all"}},
+            "e18": {"curves": {"energies": ["18x275", "18x100"]}}, "e5": {"curves": {"energies": ["5x275", "5x100"]}}}
+    data = raw(errand__name="plotstage_derived", errand__cfgs__one__sweeps=["energies"], errand__cfgs__one__plot_points=[],
+               quantities__energies={"values": [b["value"] for b in BEAMS], "tags": [b["tag"] for b in BEAMS],
+                                     "labels": [b["label"] for b in BEAMS]},
+               plot={"backend": "root", "formats": ["png"], "objects": ["/photo_eic/d0[12]-*"], "statistics": False,
+                     "style": {"page": {"dpi": 60}}, "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
+    errand = parse(data, scratch)
+    configuration = errand.configuration(None)
+    plans = completed(errand, configuration)
+    from runner import cli
+    assert cli.draw_run(errand, configuration, plans, lambda line: None) == 0
+    pages, plots = plans[0].folders.pages, plans[0].folders.plots
+
+    def document(path, folders: tuple) -> str:
+        """The page document, its set's folders out of each path and name: a cell's page is <set>/root/<cell>/, a
+        cell-less set's <set>/root/."""
+        import re
+        text = path.read_text(encoding="utf-8")
+        for folder in folders:
+            text = re.sub(rf"(?<![\w.]){re.escape(folder)}(?=/)", "SET", text)
+        return text
+
+    for beam in ("e18", "e5"):
+        derived_pages = sorted((pages / "by_e" / beam).rglob("*.toml"))
+        explicit = sorted((pages / beam).rglob("*.toml"))
+        assert [p.relative_to(pages / "by_e" / beam) for p in derived_pages] == [p.relative_to(pages / beam) for p in explicit]
+        assert len(derived_pages) == 2
+        for d, e in zip(derived_pages, explicit):
+            assert document(d, (f"by_e/root/{beam}", f"by_e/{beam}")) == document(e, (f"{beam}/root", beam)), d
+            page = tomllib.loads(d.read_text(encoding="utf-8"))
+            assert [c["label"] for c in page["curve"]] == ["#it{E}_{#it{p}} = 275 GeV", "#it{E}_{#it{p}} = 100 GeV"]   # ROOT's
+        sums = [[hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*.png"))]
+                for root in (plots / "by_e" / "root" / beam, plots / beam / "root")]
+        assert sums[0] == sums[1] and len(sums[0]) == 2
+    doc, _, _ = plotdoc.load(plans[0].folders.results / "plot.toml")
+    assert doc.quantities["beam_e"].tags == ["e18", "e5"]

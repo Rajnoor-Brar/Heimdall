@@ -660,6 +660,24 @@ def merge_groups(errand, picked: list, spec: SetSpec, values=values_of) -> list:
     return items
 
 
+def derived_sources(quantities: dict, names) -> set[str]:
+    """The sources of the derived axes among `names`: what a set that names them names too (it pages by them)."""
+    return {quantities[q].derived_from for q in names if getattr(quantities.get(q), "derived_from", None)}
+
+
+def derived_shown(quantities: dict, axes: list, named, varies) -> list:
+    """The axes a page's curves are labelled by: a source of derived axes the set names is shown as those of its
+    derived axes that vary on the page (`varies(q)`), in their order, and as itself when none does."""
+    out = []
+    for q in axes:
+        kids = [d for d, dq in quantities.items() if getattr(dq, "derived_from", None) == q]
+        if kids and set(kids) & set(named):
+            out += [k for k in kids if varies(k) and k not in out] or [q]
+        elif q not in out:
+            out.append(q)
+    return out
+
+
 def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values_of, looked=()) -> tuple[list[Cell], list[str]]:
     """A V163 set's page cells from these members (in point order), and what the plot stage says of them.
     The members are those that match `points` (if any), `pages` and one of `curves` (none: every member);
@@ -718,6 +736,8 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
                                if not getattr(quantities.get(q), "silent", False)))
     merged = list(dict.fromkeys(e.quantity for e in spec.merge))
     named = set(pages_) | {q for flt in curves for q in flt} | set(merged)
+    derived_named = {q for q in named if getattr(quantities.get(q), "derived_from", None)}
+    named |= derived_sources(quantities, named)          # a derived axis's source pages with it, not by itself
 
     def varies(q, among) -> bool:
         return len({values(m).get(q) for m in among}) > 1
@@ -756,6 +776,7 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
         name = "_".join(tag_of(quantities[q], i) for q, i in zip(page_axes, key) if i != -1)
         text = ", ".join(label_of(quantities[q], i) for q, i in zip(page_axes, key) if i != -1)
         differ = [q for q in curve_axes if varies(q, mine)] or [q for q in curve_axes if varies(q, picked)] or curve_axes
+        differ = derived_shown(quantities, differ, derived_named, lambda q: varies(q, mine))
         looks = {}
         for m in mine:
             style = {}

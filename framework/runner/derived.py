@@ -91,3 +91,14 @@ def refuse_in_by(by, plot: dict | None, where: str | None = None) -> None:
             source = (table[name] or {}).get("from") if isinstance(table[name], dict) else None
             raise HeimdallError(f"{name} is a derived axis; marginals take quantities ({source})", where=where,
                                 hint=f"by = [\"{source}\"] shows the marginal of its source")
+
+
+def extended(values: dict, built: dict) -> dict:
+    """A point's values (quantity → index) with each derived axis of `built` (axes') whose source it has."""
+    out = dict(values)
+    for name, (quantity, index) in built.items():
+        at = values.get(quantity.derived_from)
+        if isinstance(at, int) and 0 <= at < len(index):
+            out[name] = index[at]
+    return out
+

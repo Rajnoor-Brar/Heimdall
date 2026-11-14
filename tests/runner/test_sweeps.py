@@ -428,3 +428,31 @@ def test_stats_is_a_section_and_a_gate(scratch):
                          ({"reference": {}}, "a filter is a table")):
         with pytest.raises(HeimdallError, match=message):
             config.parse(raw(stats=bad), scratch / "u.toml")
+
+
+def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list[str]]:
+    """A set's cells on a plot document with [plot.derived] beam_p (energies' part 0) and beam_e (its part 1):
+    cell → (its curves' point names, the axes that label them), and what the stage says."""
+    from runner import plotdoc
+    from test_derived_axes import a_document
+    derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}"}, "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
+    doc, _, members = plotdoc.load(a_document(derived, energies=energies, bare=False))
+    spec = sweep.set_entries({"s": table}, "[plot.sets]")[0]
+    found, said = sweep.set_cells(doc, members, spec)
+    return {c.key: ([m.point.name for m in c.members], [g[0] for g in c.labelled]) for c in found}, said
+
+
+def test_a_derived_axis_pages_and_its_source_does_not_page_by_itself():
+    cells, said = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}, "curves": {"beam_p": "all"}})
+    assert list(cells) == ["e5_MSTW08lo", "e10_MSTW08lo", "e18_MSTW08lo", "e27.5_MSTW08lo"]       # no page by energies
+    assert all(len(points) == 1 and labels == ["beam_p"] for points, labels in cells.values())
+    assert not any("energies" in line for line in said)
+
+
+def test_a_page_s_curves_read_by_the_derived_axis_that_varies_on_it():
+    rows = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 18]}, {"tag": "5x100", "value": [100, 5]}]
+    cells, _ = derived_cells({"pages": {"beam_e": "all", "pdf": "MSTW08lo"}}, energies=rows)      # curves left out
+    assert cells["e18_MSTW08lo"] == (["18x275_MSTW08lo", "18x100_MSTW08lo"], ["beam_p"])      # E_p varies there, not energies
+    assert cells["e5_MSTW08lo"][1] == ["energies"]                                            # one curve: as before
+    explicit, _ = derived_cells({"pages": {"energies": "all"}}, energies=rows)                 # no derived axis named
+    assert explicit["18x275"][1] == ["pdf"]

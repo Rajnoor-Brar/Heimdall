@@ -305,12 +305,10 @@ def _quantity_of(name: str, table: dict) -> Quantity:
 def with_derived(doc, members: list) -> None:
     """A loaded document's derived axes: each a quantity of `doc`, and each member that has the source its index
     in it (a member without the source has none)."""
-    for name, (quantity, index) in derived.axes(doc.plot, doc.quantities, f"{doc.path}: [plot]").items():
-        doc.quantities[name] = quantity
-        for member in members:
-            at = member.values.get(quantity.derived_from)
-            if isinstance(at, int) and 0 <= at < len(index):
-                member.values[name] = index[at]
+    built = derived.axes(doc.plot, doc.quantities, f"{doc.path}: [plot]")
+    doc.quantities.update({name: quantity for name, (quantity, _) in built.items()})
+    for member in members:
+        member.values.update(derived.extended(member.values, built))
 
 
 def needs_upgrade(path: Path) -> bool:

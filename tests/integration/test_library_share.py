@@ -90,6 +90,11 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     index = [json.loads(line) for line in (records / "library" / "points.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {line["kind"] for line in index} == {"created", "used"}
 
+    plan = run(work, scratch, "second", "--rerun", "--plan")               # G8: the Runs a rerun changes, before it runs
+    assert plan.returncode == 0, plan.stdout[-2000:] + plan.stderr[-2000:]
+    assert "rerun pools: 2 library point(s) that other Runs link too, replaced for them as well:" in plan.stdout
+    assert all(f"  {e}  linked by T/first/01_one" in plan.stdout for e in entries)
+    assert "rerun pools" not in run(work, scratch, "second", "--plan").stdout
     again = run(work, scratch, "second", "--rerun")
     assert again.returncode == 0, again.stdout[-2000:] + again.stderr[-2000:]
     assert "--rerun replaces the library point" in again.stdout and "T/first/01_one" in again.stdout

@@ -245,6 +245,24 @@ def test_plan_and_why_say_what_the_library_gives(lib_configs, capsys):
     assert f"complete; library {a.library[:16]}, first by" in capsys.readouterr().out
 
 
+def test_rerun_plan_names_the_other_runs_a_pooled_point_is_replaced_for(lib_configs, capsys):
+    first = planned("Demo/lib_a", "pdf")
+    a = first.every[0]
+    library.link(a)
+    finished(a)
+    record.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
+    library.note(a, first.errand, "created")
+    run_a = a.folders.record.relative_to(records_root())
+    assert cli.main(["run", "Demo/lib_b", "pdf", "--rerun", "--plan"]) == 0
+    out = capsys.readouterr().out
+    assert ("rerun pools: 1 library point(s) that other Runs link too, replaced for them as well:\n"
+            f"  {a.library[:16]}  linked by {run_a}\n") in out
+    assert cli.main(["run", "Demo/lib_b", "pdf", "--plan"]) == 0
+    assert "rerun pools" not in capsys.readouterr().out
+    assert cli.main(["run", "Demo/lib_a", "pdf", "--rerun", "--plan"]) == 0          # its own Run is no other
+    assert "rerun pools" not in capsys.readouterr().out
+
+
 def test_an_only_run_removes_its_links_and_never_an_entry(lib_configs):
     p = planned("Demo/lib_a", "pdf")
     for plan in p.every:

@@ -744,7 +744,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
-def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), tag=(None, "")) -> None:
+def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), tag=(None, ""), rerun=False) -> None:
     print(f"run {errand.name} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.event_count} events, {configuration.threads} threads" + parallel_note(configuration, plans))
     if tag[0]:
@@ -755,6 +755,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"note: {note}")
     if own := library.own_line(plans, configuration):
         print(own)
+    for line in rerun_lines(plans) if rerun else ():
+        print(line)
     for warning in tools.meta_notes(errand):                    # V97
         print(f"warning: {warning}")
     if configuration.serial_note:
@@ -1632,7 +1634,7 @@ def pool_points(plans: list, errand, rerun, bus) -> None:
         return
     entries = library.entries(pooled[0].folders.assignment)
     here = str(pooled[0].folders.record.relative_to(records_root()))
-    hits, replaced = [], {}
+    hits = []
     for plan in pooled:
         library.link(plan)
         known = entries.get(plan.library)
@@ -1641,10 +1643,7 @@ def pool_points(plans: list, errand, rerun, bus) -> None:
             library.note(plan, errand, "used")
         if complete and not rerun:
             hits.append((plan, known))
-        elif rerun and known:
-            others = [r for r in known["runs"] if r != here]
-            if others:
-                replaced[plan.point.name] = others
+    replaced = {plan.point.name: others for plan, others in shared_by_others(pooled, entries)} if rerun else {}
     if hits:
         first = sorted({k["first_run"] for _, k in hits if k and k.get("first_run")})
         bus.say(f"   note: {len(hits)} point(s) come from the library, not run again"
@@ -1652,6 +1651,31 @@ def pool_points(plans: list, errand, rerun, bus) -> None:
     for name, others in replaced.items():
         bus.say(f"   note: --rerun replaces the library point {name} for every Run that links it: "
                 f"{', '.join(others[:4])}{', …' if len(others) > 4 else ''}")
+
+
+def shared_by_others(plans: list, entries: dict | None = None) -> list:
+    """The pooled points among `plans` whose entries other Runs link too, by the library's index: (plan, those Runs), which
+    a --rerun of them replaces as well (G8)."""
+    pooled = [p for p in plans if p.library]
+    if not pooled:
+        return []
+    entries = library.entries(pooled[0].folders.assignment) if entries is None else entries
+    here = str(pooled[0].folders.record.relative_to(records_root()))
+    shared = []
+    for plan in pooled:
+        others = [r for r in (entries.get(plan.library) or {}).get("runs", []) if r != here]
+        if others:
+            shared.append((plan, others))
+    return shared
+
+
+def rerun_lines(plans: list) -> list[str]:
+    """--rerun --plan: the library points this rerun replaces for other Runs too, an entry a line (its key's 16 digits)."""
+    shared = shared_by_others(plans)
+    if not shared:
+        return []
+    return [f"rerun pools: {len(shared)} library point(s) that other Runs link too, replaced for them as well:",
+            *(f"  {plan.library[:16]}  linked by {', '.join(others)}" for plan, others in shared)]
 
 
 def dropped_points(every: list) -> list[str]:
@@ -1694,7 +1718,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
                 for line in tools.card_view(plans[0], args.card):
                     print(line)
                 return 0
-            print_plan(errand, configuration, plans, post_plan, pre_plan, combined, tag=run_tag(args, errand, configuration))
+            print_plan(errand, configuration, plans, post_plan, pre_plan, combined, tag=run_tag(args, errand, configuration),
+                       rerun=getattr(args, "rerun", False) is True and again is None)
             return 0
         give_tag(args, errand, configuration)
         return 1 if draw_run(errand, configuration, combined or every, print,

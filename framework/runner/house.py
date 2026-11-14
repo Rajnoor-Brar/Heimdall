@@ -537,7 +537,7 @@ def _unrecorded(states: list[tuple[runs.RunEntry, runs.RunState]], by_pid: dict)
 
 
 def live_entries(entries: list[runs.RunEntry], live: list[tuple[str, dict]]) -> list[tuple[runs.RunEntry, runs.RunState]]:
-    """The live runs, (entry, state), as `heimdall runs` numbers them, `heimdall watch -i` and `heimdall runs
+    """The current list, (entry, state), as `heimdall runs` numbers it, `heimdall watch -i` and `heimdall runs
     --resume`/`--forget` take them: the going jobs (recorded, and live sockets with no entry) and the paused runs
     neither resumed nor forgotten (runs.paused), in the order they began; a run that resumed a pause in that pause's
     place (its `resumed_by` chain's first start). [N] is the Nth, recomputed each time: a run that ends drops out."""
@@ -652,12 +652,14 @@ def _end_stamp(state: runs.RunState, start: float, end: float | None, guessed: b
 def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles: dict[str, str],
                  now: float | None = None, limit: int | None = None, days: int | None = None,
                  states: set[str] | None = None, color: bool = False, width: int | None = None,
-                 only: runs.RunEntry | None = None) -> list[str]:
-    """`heimdall runs` (V182): the live runs by default (running, recorded or a live socket with no entry,
-    unrecorded, as from inside an image; and paused), each with its index [N] (live_entries); `limit`, the latest N
-    of any state; `days`, all begun within that age; `states` keeps those in these states (a live run keeps its [N]).
-    A live list in the order its runs began ([N] stays put); a history list by when each ended (ended_at; a run still
-    going last), the latest last. A block each (a history list's names the run's id first, a live one's its [N]):
+                 only: runs.RunEntry | None = None, plots: bool = False) -> list[str]:
+    """`heimdall runs` (V182): the current list by default (the live runs, recorded or a live socket with no entry,
+    unrecorded, as from inside an image; the queued, held and paused), each with its index [N] (live_entries); `limit`, the latest N
+    of any state; `days`, all begun within that age (neither with a finished `heimdall plot` job unless `plots`: a
+    live one is in the current list, and a run's own drawing is its run's); `states` keeps those at these stages or in
+    these states (a run of the current list keeps its [N]).
+    The current list in the order its runs began ([N] stays put); a history list by when each ended (ended_at; a run still
+    going last), the latest last. A block each (a history list's names the run's id first, the current list's its [N]):
         [N] <host> | <work dir's title> | <config>                  (the config cut to CONFIG_WIDTH)
             MM-DD HH:MM · <span> · <state> HH:MM                        (began, how long, how it ended and when, in the
                                                                        state's colour; ~ before a lost run's log's last write)
@@ -677,10 +679,10 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         heading = "run"
     elif limit is None and days is None:
         selected = live_entries(entries, live)
-        heading = "live"
+        heading = "current"
     else:
-        found = _states(entries, by_pid)
-        unrecorded = _unrecorded(found, by_pid)
+        found = [(e, s) for e, s in _states(entries, by_pid) if plots or e.kind != "plot" or _going(e, s)]
+        unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
 
         def last(item) -> tuple:                         # when it ended; one still going is the latest
             end = ended_at(*item)[0]
@@ -693,7 +695,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             selected = [item for item in found + unrecorded if cutoff <= last(item)[0] and (item[0].started or 0) <= now]
             heading = f"runs from the last {days} days"
         selected.sort(key=last)
-    live_list = heading == "live"
+    live_list = heading == "current"
     numbers = {id(e): n for n, (e, _) in enumerate(selected, 1)} if live_list else live_numbers
     if states is not None:
         selected = [(e, s) for e, s in selected if in_states(s, states)]
@@ -788,7 +790,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         if limit is None:
             if days is not None:
                 return [f"no runs in the last {days} days on this machine ({runs.folder()})"]
-            return [f"no live runs on this machine: none running, none paused ({runs.folder()})"]
+            return [f"nothing in the current list on this machine: no run live, queued or paused ({runs.folder()})"]
         return [f"no runs on this machine in the last {runs.KEEP_DAYS} days ({runs.folder()})"]
     lines = [heading]
     for i, (entry, state) in enumerate(selected):

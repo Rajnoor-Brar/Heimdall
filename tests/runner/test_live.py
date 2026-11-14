@@ -74,7 +74,7 @@ def mixed(no_sockets):
 
 
 def heads(out: str) -> list[str]:
-    """The first line of each block of the live list: `[N] host | title | P/<name> [c]`."""
+    """The first line of each block of the current list: `[N] host | title | P/<name> [c]`."""
     return [line for line in out.splitlines() if line.startswith("[")]
 
 
@@ -86,7 +86,7 @@ def names(out: str) -> list[str]:
 def test_runs_lists_the_live_ones_indexed_in_the_order_they_began(capsys, mixed):
     assert cli.main(["runs"]) == 0
     out = capsys.readouterr().out
-    assert out.splitlines()[0] == "live"
+    assert out.splitlines()[0] == "current"
     assert [line.split()[0] for line in heads(out)] == ["[1]", "[2]", "[3]", "[4]"]
     assert names(out) == ["e", "b", "a", "old"]               # again, pause, running, old
     for gone in ("done", "forgotten", "resumed", "stopped"):
@@ -108,7 +108,7 @@ def test_the_history_says_a_pause_was_resumed_or_forgotten(capsys, mixed):
 
 def test_no_live_runs(capsys, no_sockets):
     assert cli.main(["runs"]) == 0
-    assert capsys.readouterr().out.startswith("no live runs on this machine: none running, none paused")
+    assert capsys.readouterr().out.startswith("nothing in the current list on this machine: no run live, queued or paused")
 
 
 def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
@@ -130,8 +130,8 @@ def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
 
 @pytest.mark.parametrize(("argv", "said"), [
     (["watch", "-i", "2"], "heimdall: [2] "),
-    (["watch", "-i", "9"], "heimdall: no live run [9]: there are 4"),
-    (["watch", "--index", "0"], "heimdall: no live run [0]: there are 4"),
+    (["watch", "-i", "9"], "heimdall: no run [9] in the current list: it holds 4"),
+    (["watch", "--index", "0"], "heimdall: no run [0] in the current list: it holds 4"),
     (["watch", "-i", "1", "--pid", "7"], "heimdall: -i names the job itself"),
 ])
 def test_watch_i_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, said):
@@ -140,7 +140,7 @@ def test_watch_i_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, 
     assert err.startswith(said)
     if argv[2] == "2":                                        # the pause, named with its id
         assert err.startswith(f"heimdall: [2] {mixed['pause']} is paused: heimdall runs --resume 2")
-    if "there are" in said:                                   # the live ones listed
+    if "it holds" in said:                                    # the current list listed
         assert f"[2] {mixed['pause']}  P/b · c · paused" in err and f"[4] {mixed['old']}" in err
 
 
@@ -175,7 +175,7 @@ def test_resume_starts_its_own_command_detached_in_its_work_dir(capsys, mixed, m
         assert paths.config_file(command[2]) == latest / "config" / "P" / "b.v2.toml"
     after = runs.entry(mixed["pause"])
     assert after.resumed_by == env[runs.ID_VAR] and after.state == "paused"
-    assert "b" not in names(cli_out(capsys))                         # it left the live list
+    assert "b" not in names(cli_out(capsys))                         # it left the current list
     assert runs.ID_VAR not in os.environ
 
 
@@ -328,7 +328,7 @@ def test_state_keeps_the_runs_in_those_states_and_an_unknown_one_is_refused(caps
               and line.split()[0].rstrip(",") in runs.STATES]
     assert states and set(s.rstrip(",") for s in states) <= {"paused", "stopped"}
     assert "running" not in out and "    done" not in out
-    assert cli.main(["runs", "--state", "paused"]) == 0                       # the live list: [N] stays the live number
+    assert cli.main(["runs", "--state", "paused"]) == 0                       # the current list: [N] stays its number
     out = capsys.readouterr().out
     assert [line.split()[0] for line in heads(out)] == ["[2]"] and names(out) == ["b"]
     assert cli.main(["runs", "--state", "failed"]) == 0
@@ -361,6 +361,23 @@ def test_a_live_run_shows_its_stage_and_its_steps_count_and_is_typed_by_it(capsy
     assert by_state["running,paused"] == ["e", "b", "old"]
     runs.update(mixed["running"], stage=None)
     assert runs.state_of(runs.entry(mixed["running"])).text == "running"     # its stage ended: at its points again
+
+
+def test_a_finished_plot_job_is_out_of_the_history_lists_unless_plots(capsys, mixed):
+    """A `heimdall plot` job is in the current list while it is live, numbered as a run is; once it ends, the history
+    lists leave it out, and `--plots` puts it in."""
+    drawn = entry(time.time() - 120, name="drawn", kind="plot", stage="plotting", argv=["plot", "P/drawn"])
+    runs.finish(drawn, 0, verdict="done")
+    going = entry(time.time() - 60, name="going", kind="plot", stage="plotting", argv=["plot", "P/going"])
+    assert cli.main(["runs"]) == 0
+    out = capsys.readouterr().out
+    assert "going" in names(out) and "drawn" not in names(out)
+    assert cli.main(["runs", "--5"]) == 0
+    out = capsys.readouterr().out
+    assert drawn not in out and going in out
+    assert cli.main(["runs", "--5", "--plots"]) == 0
+    assert drawn in capsys.readouterr().out
+    assert cli.main(["runs", "--week"]) == 0 and drawn not in capsys.readouterr().out
 
 
 def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_sockets):
@@ -418,7 +435,7 @@ def test_stop_i_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkey
     assert cli.main(["stop", "-i", "2"]) == 2                      # [2] is the pause
     assert f"[2] {mixed['pause']} is paused: heimdall runs --resume 2" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "9"]) == 2
-    assert "no live run [9]" in capsys.readouterr().err
+    assert "no run [9] in the current list" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "3", "--pid", "4"]) == 2
     assert "-i names the job itself" in capsys.readouterr().err
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}

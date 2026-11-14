@@ -158,7 +158,7 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
     finally:
         hub.close()
     out = capsys.readouterr().out.splitlines()
-    assert out[0] == "live" and out[1].startswith("[1] ") and out[1].endswith("| P/b")
+    assert out[0] == "current" and out[1].startswith("[1] ") and out[1].endswith("| P/b")
     assert out[3].endswith("P/b · two")                                        # no serial: no NN_
     assert out[4].startswith("    running (unrecorded)")
     assert "heimdall watch --pid " in out[5] and " · heimdall stop --pid " in out[5]
@@ -685,11 +685,11 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     assert entry.pid == 2 ** 22 + 12 and number == 4 and state.word == "live"
     assert cli.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
     with pytest.raises(cli.HeimdallError) as refused:
-        cli.run_ref("5322")                                     # past the live list: refused, the id hinted
-    assert refused.value.message.startswith("no live run [5322]") and refused.value.hint.startswith(f"id:5322 is the run {first}; the live ones: [1] {first}")
+        cli.run_ref("5322")                                     # past the current list: refused, the id hinted
+    assert refused.value.message.startswith("no run [5322] in the current list") and refused.value.hint.startswith(f"id:5322 is the run {first}; the current list: [1] {first}")
     with pytest.raises(cli.HeimdallError) as refused:
         cli.run_ref("1114")                                     # only a date holds it: no id ends in it
-    assert refused.value.message.startswith("no live run [1114]") and "id:" not in refused.value.hint
+    assert refused.value.message.startswith("no run [1114] in the current list") and "id:" not in refused.value.hint
     with pytest.raises(cli.HeimdallError, match="no run '0930'"):
         cli.run_ref("id:0930")                                  # a substring, not a tail
     with pytest.raises(cli.HeimdallError) as refused:
@@ -697,7 +697,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     assert "2 runs match 'e17'" in refused.value.message and refused.value.hint == "name more of it"
     with pytest.raises(cli.HeimdallError, match="a paused run has no worker"):
         cli.run_ref(f"pid:{2 ** 22 + 13}")
-    with pytest.raises(cli.HeimdallError, match="no live run of pid 7"):
+    with pytest.raises(cli.HeimdallError, match="no run of pid 7 in the current list"):
         cli.run_ref("pid:7")
     for typed in ("p12", "pid12", "pid:", "p:", "id:", "", "pid:x1"):
         with pytest.raises(cli.HeimdallError, match="a run is N, pid:N or id:<tail>"):

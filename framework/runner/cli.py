@@ -280,7 +280,7 @@ def parser() -> argparse.ArgumentParser:
     watch.add_argument("-i", "--index", metavar="RUN", help="a running job (a run: N, pid:N or id:<tail>; not a paused one)")
 
     listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
-                                 help="live jobs (running and paused), each with its index [N]; with --5, --10, --20 or --50 "
+                                 help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
                                       "the latest jobs, with --week or --month jobs of the last 7 or 28 days")
     run_limits = listed.add_mutually_exclusive_group()
     for limit in (5, 10, 20, 50):
@@ -294,7 +294,7 @@ def parser() -> argparse.ArgumentParser:
                             help="resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and "
                                  "checkout (its complete points skipped)")
     run_limits.add_argument("--forget", metavar="RUN",
-                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the live list (its entry is kept); a queued or held one leaves "
+                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept); a queued or held one leaves "
                                  "its queue unrun, the run after it queued to the one before it")
     run_limits.add_argument("--dispatch", metavar="RUN",
                             help="start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs "
@@ -313,6 +313,8 @@ def parser() -> argparse.ArgumentParser:
                              "point; lowering waits for them to end)")
     listed.add_argument("--state", metavar="S[,S]", help="only the runs at these stages or in these states (live: every stage): "
                         + ", ".join(runs.STAGES + runs.STATES))
+    listed.add_argument("--plots", action="store_true",
+                        help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
     listed.add_argument("--plain", action="store_true", help="no colour or links")
 
     tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
@@ -2478,7 +2480,7 @@ def _has_configurations(name: str) -> bool:
 
 
 def cmd_runs(args) -> int:
-    """`heimdall runs [--5|--10|--20|--50|--week|--month]`: the live jobs (running and paused, indexed) or
+    """`heimdall runs [--5|--10|--20|--50|--week|--month]`: the current list (live, queued, held and paused jobs, indexed) or
     recent runs; `--resume N`, `--forget N`: the paused job [N]."""
     if getattr(args, "resume", None) is not None:
         return resume_run(args.resume)
@@ -2505,7 +2507,7 @@ def cmd_runs(args) -> int:
     color = house.wants_colour(sys.stdout, getattr(args, "plain", False))
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
     for line in house.runs_listing(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
-                                   states=states, color=color, width=width):
+                                   states=states, color=color, width=width, plots=getattr(args, "plots", False)):
         print(line)
     return 0
 
@@ -2517,13 +2519,13 @@ def refuse_newer(entry: runs.RunEntry | None) -> None:
 
 
 def live_at(index: int) -> tuple[runs.RunEntry, runs.RunState]:
-    """The live job [index] of `heimdall runs` (house.live_entries: the same list, made again now), or refused,
-    naming the live ones."""
+    """The job [index] of the current list, `heimdall runs` (house.live_entries: the same list, made again now), or
+    refused, naming the list's runs."""
     listed = house.live_entries(runs.entries(), house.live_runs())
     if not 1 <= index <= len(listed):
         there = "; ".join(house.live_line(n, e, s) for n, (e, s) in enumerate(listed, 1))
-        raise HeimdallError(f"no live run [{index}]: " + (f"there are {len(listed)}" if listed else "none is live"),
-                            hint=f"the live ones: {there}" if listed else "heimdall runs --5 lists the latest, of any state")
+        raise HeimdallError(f"no run [{index}] in the current list: " + (f"it holds {len(listed)}" if listed else "it is empty"),
+                            hint=f"the current list: {there}" if listed else "heimdall runs --5 lists the latest, of any state")
     return listed[index - 1]
 
 
@@ -2544,7 +2546,7 @@ def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
             tails = [x.id for x in runs.entries() if x.id.endswith(text)]
             named = f"id:{text} is the run {tails[0]}" if len(tails) == 1 else \
                 f"id:{text} matches {len(tails)} runs; name more of it" if tails else None
-            if named:                                       # beside the live list, never instead of it
+            if named:                                       # beside the current list, never instead of it
                 e.hint = f"{named}; {e.hint}" if e.hint else named
             raise
         return entry, state, int(text)
@@ -2553,8 +2555,8 @@ def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
         listed = house.live_entries(runs.entries(), house.live_runs())
         found = [(n, e, s) for n, (e, s) in enumerate(listed, 1) if e.pid == int(pid[1])]
         if not found:
-            raise HeimdallError(f"no live run of pid {pid[1]}",
-                                hint="heimdall runs lists the live ones, each with its pid")
+            raise HeimdallError(f"no run of pid {pid[1]} in the current list",
+                                hint="heimdall runs shows the current list, each run with its pid")
         number, entry, state = found[0]
         if runs.paused(entry):
             raise HeimdallError(f"[{number}] {entry.id} is paused: a paused run has no worker",
@@ -2621,8 +2623,8 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     """A run's own command again (runs.again: its argv without --worker, detached), by its checkout's bin/heimdall,
     from its work dir ($HEIMDALL_WORK and $HEIMDALL said so), with the latest attempted Run's recorded config snapshot
     in place of live `configs/`, so it continues from its records, its complete points skipped. Its new run's id is
-    chosen here ($HEIMDALL_RUN_ID). `resuming` (a pause, by its live [N]): the paused entry points at it
-    (`resumed_by`), leaving the live list; else (a finished run, by its id) the entry is left as it is.
+    chosen here ($HEIMDALL_RUN_ID). `resuming` (a pause, by its [N] in the current list): the paused entry points at it
+    (`resumed_by`), leaving the current list; else (a finished run, by its id) the entry is left as it is.
     A lost run of a queue is resumed the same way (`heimdall runs --resume-queue`). `after`: the run it is queued to (`--queued-to`). `from_snapshot` False: a run that never began has no record, so it runs
     its own argv against today's `configs/`. `new`: the id it is given. `quiet`: the caller says what was done."""
     label = f"[{ref}]" if isinstance(ref, int) else ref
@@ -2699,7 +2701,7 @@ def resume_run(ref: str | int) -> int:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
                             hint=f"heimdall watch -i {number} follows it" if state.word == "live" and number else
-                            "heimdall runs lists the live ones")
+                            "heimdall runs shows the current list")
     return relaunch_entry(entry, number, True)
 
 
@@ -2717,7 +2719,7 @@ def again_run(ref: str | int) -> int:
                             hint="a pause continues from its records; --again is for a run that ended")
     if house._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
-                            hint=f"heimdall watch -i {number} follows it" if number else "heimdall runs lists the live ones")
+                            hint=f"heimdall watch -i {number} follows it" if number else "heimdall runs shows the current list")
     return relaunch_entry(entry, entry.id if not number else number, False)
 
 
@@ -2882,7 +2884,7 @@ def set_jobs(ref: str | int, count: int) -> int:
 
 
 def forget_run(ref: str | int) -> int:
-    """`heimdall runs --forget N|ID`: a paused job out of the live list; a queued or held one out of its queue, unrun
+    """`heimdall runs --forget N|ID`: a paused job out of the current list; a queued or held one out of its queue, unrun
     (its waiting worker ends it: wait_turn), the run after it then waiting for the one before it."""
     entry, state, number = run_ref(ref)
     refuse_newer(entry)
@@ -2895,7 +2897,7 @@ def forget_run(ref: str | int) -> int:
         return 0
     if not runs.paused(entry):
         raise HeimdallError(f"[{index}] is {state}, not paused: only a paused job is forgotten",
-                            hint="heimdall runs lists the live ones")
+                            hint="heimdall runs shows the current list")
     runs.update(entry.id, forgotten=round(time.time(), 3))
     print(f"forgotten: [{index}] {entry.id} (its entry kept: heimdall runs --week lists it)")
     return 0

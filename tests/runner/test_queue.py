@@ -437,7 +437,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     name = queued_file("3")                         # [1] and the run queued to it, [2], are live
     assert cli.main(["run", name, "single"]) == 2
     err = capsys.readouterr().err
-    assert "[heimdall.run] queued-to = 3 names no live run: no live run [3]" in err
+    assert "[heimdall.run] queued-to = 3 names no live run: no run [3] in the current list" in err
     assert "--set heimdall.run.queued-to=false runs it now" in err and len(spawned) == 1
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
     assert queued_to(spawned[-1]) == before

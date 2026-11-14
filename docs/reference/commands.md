@@ -229,7 +229,7 @@ attach the live view to a running job
 
 ## `heimdall runs`
 
-live jobs (running and paused), each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
+the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
 
 | Argument | Meaning |
 |---|---|
@@ -240,13 +240,14 @@ live jobs (running and paused), each with its index [N]; with --5, --10, --20 or
 | `--week` | show all jobs from the last 7 days |
 | `--month` | show all jobs from the last 28 days |
 | `--resume RUN` | resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and checkout (its complete points skipped) |
-| `--forget RUN` | drop a paused job (a run: N, pid:N or id:<tail>) from the live list (its entry is kept); a queued or held one leaves its queue unrun, the run after it queued to the one before it |
+| `--forget RUN` | drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept); a queued or held one leaves its queue unrun, the run after it queued to the one before it |
 | `--dispatch RUN` | start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs after it following it |
 | `--again RUN` | run a failed, stopped or lost run's (a run: N, pid:N or id:<tail>) own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
 | `--resume-queue RUN` | relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the one before it, each from its Run's config/: what was configured |
 | `-i, --index RUN` | a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what to do with it: watch, stop, resume, run again, forget (the word typed to confirm) |
 | `--jobs M` | with -i N: change the running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end) |
 | `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
+| `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
 | `--plain` | no colour or links |
 
 ## `heimdall tag`

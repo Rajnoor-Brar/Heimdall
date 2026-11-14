@@ -168,7 +168,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
 - `heimdall check`: check errand files: every configuration loaded, validated and planned
 - `heimdall watch`: attach the live view to a running job
-- `heimdall runs`: live jobs (running and paused), each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
+- `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
 - `heimdall tag`: a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts

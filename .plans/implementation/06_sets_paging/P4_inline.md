@@ -12,3 +12,4 @@
 - **Blocked by:** 3.3, 4.1.
 
 ## Log
+- **4.1 done.** `plotdoc.INLINE_WIDTH = 100`; `dumps` writes a figure under `[plot.figures]` on one line, `<name> = { … }`, when that line fits, else its own block as before. Test: `test_plot.py::test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written` (two short ones inline, a long one a block, a styled one inline; read, write, read equal tables; a second write equal text). Old code: `assert 'd01 = { objects = ["d01-x01-y01"], y_range = [0.001, 1000.0] }' in [...]`. The live doc says the width decides, since the writer cannot see how the config wrote a figure.

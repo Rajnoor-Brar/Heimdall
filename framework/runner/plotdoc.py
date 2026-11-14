@@ -173,6 +173,9 @@ HEADERS = (("source",), ("axes",), ("quantities", "*"), ("plot",), ("plot", "dat
            ("plot", "style"), ("plot", "sets", "*"), ("plot", "across", "*"), ("plot", "figures", "*"),
            ("plot", "looks", "*"), ("stats",), ("ranking",), ("from",), ("members", "*"))
 ORDER = ("source", "from", "axes", "quantities", "plot", "stats", "ranking", "members")
+#: A short figure stays on one line under [plot.figures], `<name> = { … }`, when that line is this wide at most; a
+#: longer one gets a header of its own.
+INLINE_WIDTH = 100
 #: A member's keys in the order a document writes them: what it is first, its value indices after.
 MEMBER_ORDER = ("index", "identity", "complete", "planned", "events", "stage", "yoda", "choice", "values", "texts")
 
@@ -242,7 +245,8 @@ def by_tag(data: dict) -> dict:
 
 def dumps(data: dict) -> str:
     """A document as TOML (V172, V173): a header for each of HEADERS' tables, everything below it inline (a member's
-    choice and values, a set's pages and curves, a quantity's points a line each), the tables in ORDER (members last);
+    choice and values, a set's pages and curves, a quantity's points a line each), a figure on one line under
+    [plot.figures] when it fits INLINE_WIDTH, the tables in ORDER (members last);
     its members' values and its fixed values by tag (by_tag), whichever writer made it."""
     data = by_tag(data)
     out: list[list[str]] = []
@@ -254,7 +258,8 @@ def dumps(data: dict) -> str:
         if len(path) == 2 and path[0] == "members":
             items.sort(key=lambda kv: MEMBER_ORDER.index(kv[0]) if kv[0] in MEMBER_ORDER else len(MEMBER_ORDER))
         for k, v in items:
-            if isinstance(v, dict) and _kind(path + (k,)) != "inline":
+            short = path == ("plot", "figures") and len(f"{_key(k)} = {_inline(v)}") <= INLINE_WIDTH
+            if isinstance(v, dict) and _kind(path + (k,)) != "inline" and not short:
                 nested.append((k, v))
             else:
                 here += _lines(k, v)

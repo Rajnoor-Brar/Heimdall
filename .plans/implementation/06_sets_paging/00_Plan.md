@@ -93,8 +93,8 @@ Frontier: in order. Phase 4's 4.1 is independent and may run any time after 0.
 | 2.1 | done | 4b139f2 |
 | 3.1 | done | 06cbff2 |
 | 3.2 | done | dbb5e4c |
-| 3.3 | done | |
-| 4.1 | not started | |
+| 3.3 | done | fc98784 |
+| 4.1 | done | |
 | 4.2 | not started | |
 
 ## The ledger

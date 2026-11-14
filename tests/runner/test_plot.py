@@ -875,3 +875,22 @@ def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):
     said = []
     assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 1
     assert said == ["report: failed: pdflatex is not there"]
+
+
+def test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written():
+    import tomllib
+    from runner import plotdoc
+    figures = {"d01": {"objects": ["d01-x01-y01"], "y_range": [1e-3, 1e3]},
+               "d02": {"objects": ["d02-x01-y01"], "y_range": [0, 1000]},
+               "long": {"objects": ["d03-x01-y01", "d04-x01-y01"], "title": "a title long enough to pass the width",
+                        "y_range": [0, 1000], "logy": True},
+               "styled": {"objects": ["d05-*"], "style": {"legend": {"position": "top-left"}}}}
+    data = {"source": {"config": "Demo/t"}, "plot": {"backend": "root", "figures": figures}}
+    text = plotdoc.dumps(data)
+    assert 'd01 = { objects = ["d01-x01-y01"], y_range = [0.001, 1000.0] }' in text.splitlines()
+    assert 'd02 = { objects = ["d02-x01-y01"], y_range = [0, 1000] }' in text.splitlines()
+    assert "[plot.figures.long]" in text and "[plot.figures.d01]" not in text
+    assert all(len(line) <= plotdoc.INLINE_WIDTH for line in text.splitlines() if line.startswith(("d01 ", "d02 ", "styled ")))
+    back = tomllib.loads(text)
+    assert back["plot"]["figures"] == figures                                 # read, write, read: the same tables
+    assert plotdoc.dumps(back) == text                                        # and a second write the same text

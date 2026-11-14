@@ -32,6 +32,8 @@ Its values are the distinct parts of the source's values, in the order they firs
 
 **`heimdall plot … --plan`** names a set's derived axes and their sources once, on the set's line: `set by_beam ([plot]): 4 page cell(s), 8 curve(s), from [plot.derived] beam_e (energies, part 1) and beam_p (energies, part 0)`; its cells and their curves are listed as any cells.
 
+**Short figures stay inline.** A Run's plot document writes a figure on one line under `[plot.figures]`, `d01 = { objects = ["d01-x01-y01"], y_range = [0, 1000] }`, when that line is `plotdoc.INLINE_WIDTH` (100) characters at most; a longer one gets its own `[plot.figures.<name>]` block, as before. The writer cannot see how the config wrote it (TOML's reader keeps no layout), so the width alone decides. A document read and written back is the same text.
+
 **Refused in `[ranking].by`** (the errand's, a set's own, `heimdall rank --by`): `<name> is a derived axis; marginals take quantities (<from>)` (`derived.refuse_in_by`). It is checked at plan time (`plot.validate`), where a drawing ranks a set (`statstable.ranking_of`) and where `heimdall rank` reads a table's settings (`rankcmd.settings_for`, with the Run's `[plot.derived]`).
 
 `--style-sync` checks the config's sets against the config's derived axes, not the document's.

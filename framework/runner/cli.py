@@ -76,6 +76,7 @@ def parser() -> argparse.ArgumentParser:
                      help="queue the run after another (a run: N, pid:N or id:<tail>): it starts, detached, when that "
                           "one ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch); queues chain")
     run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
+    run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     run.add_argument("--set", metavar="KEY=VALUE", action="append", default=[],
                      help="override one value for this invocation (repeatable), in the file's own names: "
@@ -962,11 +963,16 @@ def opened(args) -> Path | None:
     """A record named where a config goes (V158): `heimdall run|plot|status <A>/<E>/<R>`, or a path into
     records/ or results/. Its snapshot is read: its config, its configuration, its --set overrides (yours after
     them), with configs/ at records/<A>/<E>/<R>/config/ for the command, so its imports and cards are the ones it
-    ran with. Returns the record, or None for a config."""
+    ran with; `--as-configured` (a cluster job's) plans into that Run as a worker does (`args.into`, build_plans).
+    Returns the record, or None for a config."""
     found = record.record_of(args.config)
     if found is None:
+        if getattr(args, "as_configured", False):
+            raise HeimdallError("--as-configured runs a Run as configuration recorded it: name the Run, <A>/<E>/<R>")
         return None
     snap = record.read_snapshot(found)
+    if getattr(args, "as_configured", False):     # a cluster job: into this Run, each point as its point.toml says
+        args.into = found
     rel = found.relative_to(records_root())
     if getattr(args, "configuration", None) and args.configuration != snap["configuration"]:
         raise HeimdallError(f"the record {rel} is configuration '{snap['configuration']}', not '{args.configuration}'",
@@ -2002,21 +2008,28 @@ CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a c
 
 
 def cmd_cluster(args) -> int:
-    """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) planned as heimdall run
-    plans it, then submitted, or its latest submission's state shown, or cancelled (runner/cluster.py)."""
+    """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
+    run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
+    its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py)."""
     errand = configmod.load(args.config, sets=args.set)
     keys = errand.runs(args.configuration)
-    if len(keys) > 1 and args.points:
-        raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
-                       where=f"{errand.path}: [errand].sweep_runs", hint=f"name it: heimdall cluster {args.config} <configuration> --points …")
-    planned = {key: build_plans(argparse.Namespace(**{**vars(args), "only": None, "stages": None}), key) for key in keys}
-    if not (args.status or args.cancel):
-        for key in keys:
-            refuse_overwrites(planned[key], args)
+    submits = not (args.status or args.cancel)
+    whole = argparse.Namespace(**{**vars(args), "only": None, "stages": None})
+
+    def plan(given, key: str, alone: bool):
+        planned = build_plans(whole, key)
+        if submits:                                     # every refusal before anything is written or submitted
+            refuse_overwrites(planned, whole)
+            clustermod.refusals(planned, args)
+        return planned
+
+    configured = configuremod.configure(whole, errand, keys, plan=plan, say=submits)
+    planned = {each.key: each.planned for each in configured}
     code = 0
-    if not (args.status or args.cancel) and any(planned[key].configuration.library for key in keys):
+    if submits and any(planned[key].configuration.library for key in keys):
         print(CLUSTER_LIBRARY)
-    for number, key in enumerate(keys, 1):
+    for number, each in enumerate(configured, 1):
+        key = each.key
         if number > 1:
             print()
         if args.status:
@@ -2028,10 +2041,14 @@ def cmd_cluster(args) -> int:
                 print(f"note: {note}")
             for warning in tools.meta_notes(errand):
                 print(f"warning: {warning}")
-            if not getattr(args, "dry_run", False):       # what the Run was given, before its points' jobs run
-                record.write_snapshot(planned[key].errand, planned[key].configuration, planned[key].every,
-                                      given_stages(planned[key]))
-            code = max(code, clustermod.submit(planned[key], args))
+            if not getattr(args, "dry_run", False):       # accepted: its config/ and its entry, before its jobs run
+                configuremod.commit([each], [clustermod.entry_fields(planned[key])])
+            try:
+                code = max(code, clustermod.submit(planned[key], args, entry=each.id))
+            except HeimdallError as error:
+                if each.id:
+                    runs.finish(each.id, 2, f"not submitted: {error.message}")
+                raise
     return code
 
 
@@ -3582,7 +3599,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
 #: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
 FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
-UNFLAGGED = {"set", "worker", "configured", "sweep_member", "help"}
+UNFLAGGED = {"set", "worker", "configured", "as_configured", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
 PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a

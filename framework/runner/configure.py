@@ -47,7 +47,7 @@ def configure(args, errand, keys: list[str], *, plan, say: bool = True) -> list[
     if len(keys) > 1 and getattr(args, "points", None):
         raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
                             where=f"{errand.path}: [errand].sweep_runs",
-                            hint=f"name it: heimdall run {args.config} <configuration> --points …")
+                            hint=f"name it: heimdall {getattr(args, 'command', 'run')} {args.config} <configuration> --points …")
     out = []
     for key in keys:
         began = time.monotonic()

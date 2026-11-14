@@ -379,3 +379,44 @@ def test_jobs_run_in_an_image_when_the_work_dir_names_one(work):
     assert 'runtime=$(command -v apptainer || command -v singularity)' in text
     assert f'exec "$runtime" exec --cleanenv --bind {work.root}' in text and f"--env HEIMDALL_WORK={work.root}" in text
     assert f"{sif} /opt/heimdall/launch.sh heimdall run " in text and '--points "$point"' in text
+
+
+# ── a submission configured, then accepted: its jobs execute the Run as configured ──────────────────────
+
+def registry() -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in Path(os.environ["HEIMDALL_RUNS"]).glob("*.json")
+            if not p.name.endswith(".control.json")]
+
+
+def test_a_dry_run_configures_and_writes_no_config_and_no_entry(work):
+    known = len(registry())
+    done = work.heimdall("cluster", "P/c", "--dry-run")
+    assert done.returncode == 0 and "configuring P/c · three: 3 point(s)" in done.stdout, done.stdout + done.stderr
+    assert not (work.root / "records" / "P" / "c" / "three" / "config").exists() and len(registry()) == known
+
+
+def test_a_refused_submission_writes_no_config_and_no_entry(work):
+    known = len(registry())
+    done = work.heimdall("cluster", "P/c", PATH=os.environ["PATH"])                   # no sbatch: refused first
+    assert done.returncode == 2 and "no sbatch here" in done.stderr
+    assert not (work.root / "records" / "P" / "c" / "three" / "config").exists() and len(registry()) == known
+
+
+def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    run = work.root / "records" / "P" / "c" / "three"
+    (entry,) = [e for e in registry() if e.get("submission", "").startswith(str(run))]
+    assert entry["kind"] == "cluster" and entry["records"] == [str(run)] and entry["jobs"] == ["101", "102"]
+    assert (run / "config" / record.SNAPSHOT).is_file()                                 # written at acceptance
+    [folder] = work.submissions()
+    assert f"run {run} --as-configured --points \"$point\" --stages points --plain" in \
+        (folder / "points.sbatch").read_text(encoding="utf-8")
+    config = work.root / "configs" / "P" / "c.toml"
+    config.write_text(config.read_text(encoding="utf-8").replace("values = [1, 2, 3]", "values = [1, 222, 3]"),
+                      encoding="utf-8")                                               # edited after the submission
+    done = work.heimdall("run", str(run), "--as-configured", "--points", "b", "--stages", "points", "--plain")
+    assert done.returncode == 0, done.stdout + done.stderr
+    made = (work.root / "results" / "P" / "c" / "three" / "points" / "b" / "x.txt").read_text(encoding="utf-8")
+    assert "222" not in made and "2" in made, made                                    # the value submitted
+    with pytest.raises(HeimdallError, match="name the Run"):
+        cli.opened(argparse.Namespace(config="P/c", configuration=None, set=[], as_configured=True, command="run"))

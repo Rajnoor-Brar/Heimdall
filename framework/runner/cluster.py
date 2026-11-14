@@ -143,15 +143,24 @@ def script(directive_list: list[str], keys: dict, command: list[str], *, title: 
     return "\n".join(lines) + "\n"
 
 
+def entry_fields(planned) -> dict:
+    """A submission's registry entry as configuration begins it (V184): kind cluster, its Run; its jobs to come."""
+    errand, configuration = planned.errand, planned.configuration
+    return {"kind": "cluster", "config": str(errand.path), "configuration": configuration.key,
+            "configurations": [configuration.key], "configuration_serials": {configuration.key: configuration.serial},
+            "records": [str(records_root() / tools.run_dir(errand, configuration))], "jobs": [],
+            "work": str(work_root())}
+
+
 def heimdall_run(planned, args, stages: str, point: bool = False) -> list[str]:
-    """The heimdall run a job makes: the same config file, configuration and --set's as the submission."""
+    """The heimdall run a job makes: the submission's Run, as configured (`heimdall run <A>/<E>/<R> --as-configured`:
+    its config/, its configuration and --set's, its serial and its points' identities as configuration recorded)."""
     q = shlex.quote
-    argv = [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(planned.errand.path)), q(planned.configuration.key)]
+    run = records_root() / tools.run_dir(planned.errand, planned.configuration)
+    argv = [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--as-configured"]
     if point:
         argv += ["--points", '"$point"']
     argv += ["--stages", stages, "--plain"]
-    for item in getattr(args, "set", None) or []:
-        argv += ["--set", q(item)]
     for item in getattr(args, "keep", None) or []:              # what the submission keeps, each job keeps (V149)
         argv += ["--keep", q(item)]
     return argv + (["--rerun"] if getattr(args, "rerun", False) else [])
@@ -212,21 +221,30 @@ def notes(planned) -> list[str]:
     return out
 
 
-def submit(planned, args, out=print) -> int:
-    """Write a submission's scripts and submit them (--dry-run: write them, and print the sbatch lines)."""
+def refusals(planned, args) -> None:
+    """What refuses a submission, said in configuration (before its config/ and its entry are written): no sbatch;
+    the latest submission's jobs still pending or running. Nothing for --dry-run."""
+    if getattr(args, "dry_run", False):
+        return
+    errand, configuration = planned.errand, planned.configuration
+    _need("sbatch")
+    if (last := latest(planned)) is not None:
+        ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
+        if ids and shutil.which("squeue") and active(ids):
+            raise HeimdallError(f"{errand.name} · {configuration.key}: the submission {last.name} still has jobs pending or "
+                           "running, and a second would run the same points in the same folders",
+                           where=str(last), hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
+
+
+def submit(planned, args, out=print, entry: str | None = None) -> int:
+    """Write a submission's scripts and submit them (--dry-run: write them, and print the sbatch lines). `entry`: the
+    registry entry configuration began for it (configure.commit), given its jobs; else one is begun."""
     errand, configuration = planned.errand, planned.configuration
     merged = settings(configuration)
     rerun, dry = bool(getattr(args, "rerun", False)), bool(getattr(args, "dry_run", False))
     todo = [p for p in planned.plans if rerun or not is_complete(p)]
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
-    if not dry:
-        _need("sbatch")
-        if (last := latest(planned)) is not None:
-            ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
-            if ids and shutil.which("squeue") and active(ids):
-                raise HeimdallError(f"{errand.name} · {configuration.key}: the submission {last.name} still has jobs pending or "
-                               "running, and a second would run the same points in the same folders",
-                               where=str(last), hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
+    refusals(planned, args)
     folder = _stamp(base(planned))
     (folder / "logs").mkdir(parents=True)              # a dry run's folder has no record: never a submission
     name = f"heimdall-{errand.name}-{configuration.key}"
@@ -290,11 +308,9 @@ def submit(planned, args, out=print) -> int:
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
               "jobs": ids, "sbatch": {job: argv for job, (_, argv) in jobs.items()}}
     write_atomic(folder / RECORD, tomli_w.dumps(record))
-    runs.begin(runs.new_id(), {"kind": "cluster", "config": str(errand.path), "configuration": configuration.key,  # V184
-                               "configurations": [configuration.key],
-                               "configuration_serials": {configuration.key: configuration.serial},
-                               "jobs": list(ids.values()), "submission": str(folder),
-                               "work": str(work_root()), "points": len(todo)})
+    given = {"jobs": list(ids.values()), "submission": str(folder), "points": len(todo)}
+    if entry is None or not runs.update(entry, **given):                 # V184
+        runs.begin(runs.new_id(), {**entry_fields(planned), **given})
     out(f"heimdall cluster {args.config} {configuration.key} --status: where they are")
     return 0
 

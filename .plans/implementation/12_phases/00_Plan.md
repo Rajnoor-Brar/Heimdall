@@ -95,8 +95,8 @@ Frontier: in order.
 | 1.2 | done ⏸ (shown; the developer said go on and keep going) | a91ad4d |
 | 2.1 | done | a9e8607 |
 | 3.1 | done | e9a166c |
-| 4.1 | done | (this commit) |
-| 4.2 | not started | |
+| 4.1 | done | 5df7693 |
+| 4.2 | done | (this commit) |
 | 4.3 | not started | |
 
 ## The ledger

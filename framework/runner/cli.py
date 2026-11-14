@@ -143,6 +143,10 @@ def parser() -> argparse.ArgumentParser:
                       help="cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway")
     draw.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under sweep_runs, only it")
     draw.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as for heimdall run")
+    draw.add_argument("--detach", action="store_true",
+                      help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
+                           "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
+    draw.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a plot job's own process
 
     numbers = commands.add_parser("stats", help="retired: heimdall plot RUN --stats-only measures a Run's statistics, heimdall rank reads them")
     numbers.add_argument("rest", nargs="*", help=argparse.SUPPRESS)       # what it took, so any old line stops with the message
@@ -709,15 +713,24 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
     doc, kept, drawn = plotdoc.load(target)
     if not doc.plot:
         return 0
-    say.of = say.of or str(target.parent.relative_to(results_root()) if target.parent.is_relative_to(results_root())
-                           else target.parent)
+    return draw_document(doc, target, kept, drawn, say, draw=draw, stats=stats, narrowed=narrowed)
+
+
+def draw_document(doc, target: Path, configuration, members: list, say, *, draw: bool = True, stats=True,
+                  narrowed: str | None = None) -> int:
+    """One plot document drawn, under its lock (`drawing`): its pages and statistics, a `plotting` stage, then its
+    report (`[plot] make_report`), a `reporting` stage; with `draw` false its statistics alone (`stats`: true or the
+    sets measured). The pages that failed, and the report's 1 when it failed."""
+    say = progress.of(say)
+    say.of = say.of or shown_target(target)
     failed, reporting = 0, say.stage_of("reporting")
     try:
         with drawing(target):
             if not draw:
-                failed = plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
+                failed = plot.measure(doc, configuration, members, say,
+                                      picked=stats if isinstance(stats, list) else None) if stats else 0
                 return failed
-            failed = plot.draw(doc, kept, drawn, say, stats=stats)
+            failed = plot.draw(doc, configuration, members, say, stats=stats)
             say.close("FAILED" if failed else "ok")              # the plotting section, a block, before the report's
             made = report_after(doc, target, reporting, narrowed=narrowed, failed=failed)
             reporting.close("FAILED" if made else "ok")
@@ -1522,9 +1535,14 @@ def _ended(proc, run_id: str) -> int:
     return code
 
 
-def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool) -> tuple[str, int]:
+#: What a `p` (or `heimdall runs --resume`) says to a plot job: it has no points to finish and continue from.
+NOTHING_TO_RESUME = "a drawing has nothing to resume: heimdall runs --again {} draws it again"
+
+
+def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_only: bool = False) -> tuple[str, int]:
     """A worker followed here as heimdall watch does (`d` leaves it running; `p` pauses it, twice discards its running
-    points; Ctrl-C stops it, once cleanly, twice hard): (how it was left: "detached", "dropped" or "ended", its code)."""
+    points; Ctrl-C stops it, once cleanly, twice hard): (how it was left: "detached", "dropped" or "ended", its code).
+    `drawing_only`: a plot job's, which `p` does not pause (NOTHING_TO_RESUME)."""
     from .watch import follow, socket_of, tail
 
     asked, pausing = [], []
@@ -1534,7 +1552,9 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool) -> tuple
         if key in "dD":
             return "detached"
         if key in "pP":
-            if asked:
+            if drawing_only:
+                shown.say(NOTHING_TO_RESUME.format(run_id))
+            elif asked:
                 shown.say("already stopping: a stop is not made a pause")
             else:
                 pause_key(proc.pid, shown, pausing, rest)
@@ -1550,7 +1570,8 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool) -> tuple
     from .watch import Keys
     with Keys(sys.stdin) as keys_in:
         outcome = follow(socket_of(proc.pid), plain=plain, keys=keys_in.fd, on_key=on_key, on_interrupt=on_interrupt,
-                         proc=proc, hint="d: leave it running · p: pause it · Ctrl-C: stop it")
+                         proc=proc, hint="d: leave it drawing · Ctrl-C: stop it" if drawing_only
+                         else "d: leave it running · p: pause it · Ctrl-C: stop it")
     if outcome == "detached":
         _left(proc, log, what)
         return "detached", 0
@@ -2169,42 +2190,194 @@ def cmd_plot(args) -> int:
         if getattr(args, "style_sync", None) or getattr(args, "plan", False):
             raise HeimdallError("--stats-only measures; --plan and --style-sync draw nothing and measure nothing",
                                 hint="heimdall plot RUN --stats-only, or --plan / --style-sync alone")
-        return cmd_stats(args)
+    if getattr(args, "style_sync", None) and getattr(args, "detach", False) and not getattr(args, "worker", None):
+        raise HeimdallError("--style-sync is done here, its --replot too: --detach starts no job for it", hint="leave --detach out")
     if getattr(args, "across", False) and getattr(args, "style_sync", None):
         return style_sync_across(args)
     if getattr(args, "style_sync", None):
         return style_sync(args)
+    worker = getattr(args, "worker", None)
+    if getattr(args, "detach", False) and not worker and getattr(args, "plan", False):
+        raise HeimdallError("--detach starts a drawing in the background, and --plan draws nothing", hint="leave --detach out")
+    if worker:
+        return plot_worker(args, worker)
+    if not getattr(args, "plan", False) and (getattr(args, "detach", False) or live(args)):
+        targets = plot_configured(args)                    # configuration: every refusal here, before a worker
+        return plot_job(args, targets, attach=not getattr(args, "detach", False))
+    if getattr(args, "stats_only", False):
+        return cmd_stats(args)
+    return plot_here(args, print, lambda target: progress.Reporter(print))
+
+
+def plot_targets(args) -> list[Path]:
+    """The plot documents a `heimdall plot` draws (or measures, --stats-only): --across's, else those it names."""
+    if getattr(args, "stats_only", False):
+        name = args.config.strip("/")
+        if getattr(args, "across", False):
+            return [across_of(args)]
+        if plotdoc.find(name) is None and name.count("/") == 1 and (results_root() / name).is_dir() \
+                and not (paths.configs_root() / f"{name}.toml").is_file():
+            return sorted((results_root() / name).glob(f"*/{plotdoc.FILE}"))      # <A>/<E>: each of its runs
+        return documents_of(args)
+    return [across_of(args)] if getattr(args, "across", False) else documents_of(args)
+
+
+def plot_configured(args) -> list[Path]:
+    """A plot job's configuration (doc:run-flow), in the command typed: each document loaded and checked as its drawing
+    checks it (its [plot], its figures, its texts) and its lock tried and let go, so a refusal comes before any worker
+    starts. The documents."""
+    targets = plot_targets(args)
+    styled = configmod.plot_of(args.plot_file) if getattr(args, "plot_file", None) else None
+    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
+    for target in targets:
+        doc, configuration, members = plotdoc.load(target)
+        if getattr(args, "stats_only", False):
+            if doc.plot:
+                plot.validate(doc)
+                plot.check_figures(plot.measured(doc, picked), configuration)
+        else:
+            doc = _narrowed(args, doc, styled)
+            if not doc.plot:
+                raise HeimdallError(f"{target} has no [plot] table", hint="its config had none when it ran: add [plot] there and "
+                                                                     "take it with --style-sync, or edit [plot] here")
+            plot.validate(doc)
+            plot.check_figures(doc, configuration)
+            plot.check_texts(doc, members)
+        with drawing(target):                               # being drawn now: refused here, not in the worker
+            pass
+    if not targets:
+        raise HeimdallError(f"'{args.config}' names no plot document", hint="a Run, <A>/<E>/<R>, or <A>/<E>")
+    return targets
+
+
+def _narrowed(args, doc, styled):
+    """A document as this drawing draws it: --plot's [plot], --points' one set, --sets' sets."""
+    if styled is not None:
+        doc.plot = dict(styled)
+    if getattr(args, "page_points", None) and doc.plot:          # V159: one set, from the command line
+        picked = [int(x) if x.strip().isdigit() else x.strip() for x in args.page_points.split(",") if x.strip()]
+        doc.plot = {**{k: v for k, v in doc.plot.items() if k != "draw"}, "sets": {"points": {"points": picked}}}
+    if getattr(args, "draw_sets", None) and doc.plot:            # V167: these sets of the document's
+        doc.plot = {**doc.plot, "draw": [s.strip() for s in args.draw_sets.split(",") if s.strip()]}
+    return doc
+
+
+def shown_target(target: Path) -> str:
+    """A plot document's folder as a plot job names it: <A>/<E>/<R> (or <A>/<E> for --across), else its path."""
+    folder = target.parent
+    return str(folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else folder)
+
+
+def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
+    """A plot job's entry (runs.begin): `kind = "plot"`, at `stage = "plotting"`, named by what it draws."""
+    shown = [shown_target(t) for t in targets]
+    named = shown[0] if len(shown) == 1 else os.path.commonpath(shown) or ", ".join(shown)
+    work = paths.find_work()
+    return {"kind": "plot", "stage": "plotting", "config": named, "run": Path(named).name, "configurations": [],
+            "argv": getattr(args, "argv", []), "work": str(work) if work else None,
+            "checkout": str(paths.heimdall_root()), "detached": True, "log": log}
+
+
+def plot_job(args, targets: list[Path], *, attach: bool) -> int:
+    """`heimdall plot` on a terminal, or with --detach: configured here, then a worker of its own (this command again
+    with --worker <id>), its entry begun here, its output in the registry's <id>.log. `attach`: followed here as heimdall
+    watch does (`d` leaves it drawing, Ctrl-C stops it); else left once its worker has taken its entry over."""
+    given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --again's new run
+    run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
+    log = runs.log_file(run_id)
+    fields = plot_fields(args, targets, log=str(log))
+    runs.begin(run_id, fields)
+    proc = runs.spawn(list(getattr(args, "argv", [])), run_id, log)
+    what = f"plot {fields['config']}"
+    if not attach:
+        failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
+        if failed is not None:
+            return failed
+        print(f"drawing in the background: {fields['config']} (pid {proc.pid}, {run_id})")
+        _left(proc, log, what)
+        return 0
+    outcome, code = follow_worker(proc, run_id, log, what, args.plain, drawing_only=True)
+    if outcome == "ended":
+        _never_began(run_id, proc, code)
+    return code
+
+
+def plot_worker(args, worker: str) -> int:
+    """A plot job's own process: its entry taken over, its drawing on a bus a watcher and the run log hear (a stage a
+    section, its steps rows), its end in its entry. Stopped (Ctrl-C, heimdall stop, SIGTERM), it ends after the batch it
+    is in and names the sets it cleared and did not finish, and the command that draws them."""
+    _worker_signals()
+    targets = plot_targets(args)
+    opened = runs.log_of(worker)
+    fields = plot_fields(args, targets, log=str(opened) if opened else None)
+    entry = runs.take_over(worker, fields)
+    bus = Bus()
+    hub = Hub({"config": fields["config"], "run": fields["run"], "configurations": [], "id": entry, "log": fields["log"],
+               "work": fields["work"], "detached": True, "kind": "plot"})
+    recorder = runs.Recorder(entry)
+    shown = view(True, every=paths.log_settings()["worker_every"])      # its log: plain, one block a stage
+    bus.subscribe(shown)
+    bus.subscribe(hub)
+    bus.subscribe(recorder)
+    voices: dict[Path, progress.Reporter] = {}
+
+    def voice(target: Path) -> progress.Reporter:
+        voices[target] = progress.Reporter(bus=bus, of=shown_target(target))
+        return voices[target]
+
+    code, crashed = 2, None
+    try:
+        try:
+            code = cmd_stats(args, bus.say, voice) if getattr(args, "stats_only", False) else plot_here(args, bus.say, voice)
+        except HeimdallError as error:
+            bus.say(error.render())
+            raise
+        except KeyboardInterrupt:
+            code = 6
+            half = sorted({f"{shown_target(t)}{'/' + s if s else ''}" for t, v in voices.items() for s in v.cleared})
+            again = f"heimdall plot {fields['config']}" + (" --stats-only" if getattr(args, "stats_only", False) else "")
+            bus.say("stopped: " + (f"half drawn, their folders cleared: {', '.join(half)}; " if half else "")
+                    + f"{again} draws them again")
+            raise
+        except Exception as error:
+            crashed = f"the runner failed: {type(error).__name__}: {error}"
+            bus.say(crashed + (f" (its log: {fields['log']})" if fields["log"] else ""))
+            raise
+        return code
+    finally:
+        bus.unsubscribe(shown)
+        shown.end()
+        recorder.close()
+        runs.finish(entry, code, crashed, stage=None, step=None)
+        hub.close()
+
+
+def plot_here(args, say, voice) -> int:
+    """The drawing itself, of each document named: `say` its lines, `voice(target)` a document's stages (a Reporter)."""
     styled = configmod.plot_of(args.plot_file) if getattr(args, "plot_file", None) else None
     failed = False
-    targets = [across_of(args)] if getattr(args, "across", False) else documents_of(args)
+    targets = plot_targets(args)
     for number, target in enumerate(targets, 1):
         doc, configuration, members = plotdoc.load(target)
         for shadowed, by in list(doc.source.get("shadowed", {}).items())[:1]:   # V169: a point two Runs have
-            print(f"plot: {len(doc.source['shadowed'])} point(s) two Runs have are drawn from the later "
-                  f"({shadowed} as {by}, …): [from].prefer = \"all\" keeps both")
+            say(f"plot: {len(doc.source['shadowed'])} point(s) two Runs have are drawn from the later "
+                f"({shadowed} as {by}, …): [from].prefer = \"all\" keeps both")
         if len(targets) > 1:
-            print(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.label} -")
-        if styled is not None:
-            doc.plot = dict(styled)
-        if getattr(args, "page_points", None) and doc.plot:          # V159: one set, from the command line
-            picked = [int(x) if x.strip().isdigit() else x.strip() for x in args.page_points.split(",") if x.strip()]
-            doc.plot = {**{k: v for k, v in doc.plot.items() if k != "draw"}, "sets": {"points": {"points": picked}}}
-        if getattr(args, "draw_sets", None) and doc.plot:            # V167: these sets of the document's
-            doc.plot = {**doc.plot, "draw": [s.strip() for s in args.draw_sets.split(",") if s.strip()]}
+            say(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.label} -")
+        doc = _narrowed(args, doc, styled)
         if not doc.plot:
             raise HeimdallError(f"{target} has no [plot] table", hint="its config had none when it ran: add [plot] there and "
                                                                  "take it with --style-sync, or edit [plot] here")
         plot.validate(doc)
         plot.check_figures(doc, configuration)
         if getattr(args, "plan", False):                    # V163: the sets' cells, nothing drawn
-            print("\n".join(plot.plan_lines(doc, configuration, members)))
+            say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
-        with drawing(target):
-            bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False))
-            failed = report_after(doc, target, print, narrowed=narrowed_by(args), failed=bad) or bad or failed
+        failed = draw_document(doc, target, configuration, members, voice(target),
+                               stats=not getattr(args, "no_stats", False), narrowed=narrowed_by(args)) or failed
         if getattr(args, "no_stats", False):
-            stats_age(target.parent, print)
+            stats_age(target.parent, say)
     return 1 if failed else 0
 
 
@@ -2279,31 +2452,24 @@ def style_sync(args) -> int:
     return 1 if failed or left else 0
 
 
-def cmd_stats(args) -> int:
+def cmd_stats(args, say=print, voice=None) -> int:
     """`heimdall plot RUN | <folder> | <A>/<E> | CONFIG [CFG] --stats-only` (V168): each run's statistics alone, from its plot
     document: the pages [plot] defines, as [stats] measures them, read by Paint (no image drawn), into
-    statistics/<set>/. `--sets`: these sets only."""
-    name = args.config.strip("/")
-    if getattr(args, "across", False):
-        targets = [across_of(args)]
-    elif plotdoc.find(name) is None and name.count("/") == 1 and (results_root() / name).is_dir() \
-            and not (paths.configs_root() / f"{name}.toml").is_file():
-        targets = sorted((results_root() / name).glob(f"*/{plotdoc.FILE}"))      # <A>/<E>: each of its runs
-    else:
-        targets = documents_of(args)
+    statistics/<set>/. `--sets`: these sets only. `say`, `voice`: as plot_here's."""
+    voice = voice or (lambda target: progress.Reporter(say))
+    targets = plot_targets(args)
     picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
     failed = 0
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
         if len(targets) > 1:
-            print(f"{target.parent.relative_to(results_root()) if target.parent.is_relative_to(results_root()) else target.parent}:")
+            say(f"{shown_target(target)}:")
         if not doc.plot:
-            print(f"stats: {target} has no [plot]: no pages to measure")
+            say(f"stats: {target} has no [plot]: no pages to measure")
             continue
         plot.validate(doc)
         plot.check_figures(plot.measured(doc, picked), configuration)
-        with drawing(target):
-            failed += plot.measure(doc, configuration, members, print, picked=picked)
+        failed += draw_document(doc, target, configuration, members, voice(target), draw=False, stats=picked or True)
     return 1 if failed else 0
 
 
@@ -2631,7 +2797,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     named = f"{label} {entry.id}" if isinstance(ref, int) else entry.id
     command = runs.again(entry)
     if not command or len(command) < 2:
-        raise HeimdallError(f"{named} holds no heimdall run command to run again",
+        raise HeimdallError(f"{named} holds no heimdall run or plot command to run again",
                             hint="run it again by hand; heimdall runs --forget drops it from the list" if resuming
                             else "run it again by hand")
     checkout = Path(entry.checkout or "")
@@ -2652,7 +2818,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     else:
         config_root = Path(work) / "configs"
         env.pop(paths.CONFIGS_VAR, None)
-    if _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
+    if command[0] == "run" and _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
         command += ["--set", "heimdall.run.queued-to=false"]  # then, so an older checkout is never handed the key
     if after:
         command += ["--queued-to", after]
@@ -2697,6 +2863,8 @@ def resume_run(ref: str | int) -> int:
     """`heimdall runs --resume RUN`: a paused job resumed (relaunch_entry); a paused job is live, so any form names it."""
     entry, state, number = run_ref(ref)
     refuse_newer(entry)
+    if entry.kind == "plot":
+        raise HeimdallError(NOTHING_TO_RESUME.format(entry.id), hint="its pages are drawn again from the records, whole")
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
@@ -2720,7 +2888,7 @@ def again_run(ref: str | int) -> int:
     if house._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
                             hint=f"heimdall watch -i {number} follows it" if number else "heimdall runs shows the current list")
-    return relaunch_entry(entry, entry.id if not number else number, False)
+    return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=entry.kind != "plot")
 
 
 def resume_queue(ref: str | int) -> int:
@@ -2783,7 +2951,7 @@ def offered(entry: runs.RunEntry, state: runs.RunState, number: int | None) -> l
     if entry.cluster:
         return ["q"]
     if number and state.word == "live":
-        return ["w", "s", "j", "q"]
+        return ["w", "s", "q"] if entry.kind == "plot" else ["w", "s", "j", "q"]
     if state.word in ("queued", "held"):
         return ["d", "s", "f", "q"]
     if number and runs.paused(entry):
@@ -2861,6 +3029,8 @@ def set_jobs(ref: str | int, count: int) -> int:
     if entry.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
                             hint="heimdall cluster submits it again with another cluster.parallelism")
+    if entry.kind == "plot":
+        raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn in batches by Paint")
     if entry.pidns and namespace("pid") and entry.pidns != namespace("pid"):
         raise HeimdallError(f"{shown} (pid {entry.pid}) is another PID namespace's (a container's): signalling it from here "
                             "could reach another process", hint="change it from where it runs")
@@ -3054,6 +3224,8 @@ def cmd_watch(args) -> int:
         if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
             shown.say(f"not {'paused' if pause else 'stopped'}: its process is another PID namespace's; "
                       f"{'pause' if pause else 'stop'} it from where it runs")
+        elif pause and hello.get("kind") == "plot":
+            shown.say(NOTHING_TO_RESUME.format(hello.get("id") or f"pid:{hello['pid']}"))
         elif pause:                                         # once a pause, twice a force pause
             if stopping:
                 shown.say("already stopping: a stop is not made a pause")

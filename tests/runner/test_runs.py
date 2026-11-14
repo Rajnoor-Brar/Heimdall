@@ -567,6 +567,13 @@ def test_a_plot_jobs_entry_keeps_its_kind_and_its_stage():
     assert runs.state_of(got).word == "done"
 
 
+def test_a_plot_jobs_command_is_drawn_again_whole():
+    """`runs.again` of a plot job: its argv as typed, without its worker's `--worker <id>` and a `--detach`, then
+    `--detach`; a drawing has no `--rerun` to carry."""
+    entry = runs.RunEntry(id="x", kind="plot", argv=["plot", "A/E/R", "--sets", "s", "--detach", "--worker", "x"])
+    assert runs.again(entry) == ["plot", "A/E/R", "--sets", "s", "--detach"]
+
+
 def test_an_entry_of_a_newer_heimdall_is_listed_and_never_acted_on(capsys, monkeypatch):
     """Written with version 3, read by a Heimdall that knows version 2: it is in the listing, marked, and every action on it
     (stop, resume, again, dispatch, forget, jobs, the prompt's keys) is refused with the same words."""

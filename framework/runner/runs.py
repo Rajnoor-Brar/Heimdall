@@ -625,9 +625,9 @@ def again(data: RunEntry) -> list[str]:
     """A paused run's own command again, detached: its argv as typed, without a worker's `--worker <id>`, its
     `--configured <id>` and a `--detach`, then `--detach`; a `--rerun` becomes `--rerun-since <its start>`, so the
     points the paused job completed are not run again (one already resumed keeps its first start). [] when the entry
-    holds no `heimdall run` command."""
+    holds no `heimdall run` or `heimdall plot` command (a plot job's is its drawing again, whole)."""
     argv = [str(arg) for arg in data.argv or []]
-    if argv[:1] != ["run"]:
+    if argv[:1] not in (["run"], ["plot"]):
         return []
     out, skip = [], False
     since = any(arg == "--rerun-since" or arg.startswith("--rerun-since=") for arg in argv)

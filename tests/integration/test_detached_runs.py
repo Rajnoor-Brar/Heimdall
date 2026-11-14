@@ -10,6 +10,7 @@ import select
 import signal
 import stat
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -288,3 +289,112 @@ def test_resume_queue_relaunches_a_lost_queued_run_from_what_was_configured(wher
     assert (relaunched["code"], relaunched["counts"]["done"]) == (0, 2), relaunched           # the values configured
     log = Path(relaunched["log"]).read_text(encoding="utf-8")
     assert "queue: queued after " in log and "executing what was configured" in log           # its turn waited for
+
+
+# ── heimdall plot as a job ────────────────────────────────────────────────────────────────────────────
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runner"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers import parse, raw  # noqa: E402
+from test_plot_stage import BUILT, LEGACY, completed  # noqa: E402
+
+needs_paint = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
+
+
+@pytest.fixture
+def drawable(where):
+    """A Run whose points are complete (test_plot_stage's legacy mini YODAs) and whose plot document is written, nothing
+    drawn: (scratch, the environment with this process's roots, which the Run is under, its <A>/<E>/<R>)."""
+    from runner import cli, tools
+    scratch, environment = where
+    data = raw(errand__name="plotjob", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
+               quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
+               quantities__pdf__labels=["MSTW 2008 LO", "NNPDF 2.3 LO"],
+               plot={"backend": "root", "formats": ["png"], "ratio": True, "min_entries": 10, "range_pad": 1,
+                     "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
+                              "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
+                     "style": {"page": {"dpi": 100}}})
+    errand = parse(data, scratch)
+    configuration = errand.configuration(None)
+    plans = completed(errand, configuration)
+    assert cli.draw_run(errand, configuration, plans, lambda line: None, draw=False, stats=False) == 0
+    roots = {k: os.environ[k] for k in ("HEIMDALL_RESULTS", "HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_REPORTS")
+             if k in os.environ}
+    return scratch, {**environment, **roots}, tools.run_dir(errand, configuration).as_posix()
+
+
+def ended(scratch: Path, run_id: str, timeout=180.0) -> dict:
+    return wait_until(lambda: next((e for e in entries(scratch) if e["id"] == run_id and "finished" in e), None), timeout)
+
+
+@needs_paint
+def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(drawable):
+    """`heimdall plot RUN --detach` returns once its entry has begun: a plot job, `plotting`, followed by `heimdall
+    watch` to its blocks, `done` in its entry; out of the history lists unless --plots; `--resume` refused; `--again`
+    draws it again."""
+    scratch, environment, address = drawable
+    started = time.monotonic()
+    done = heimdall(environment, "plot", address, "--detach")
+    assert done.returncode == 0 and f"drawing in the background: {address} (pid " in done.stdout, done.stdout + done.stderr
+    (entry,) = entries(scratch)
+    assert (entry["kind"], entry["stage"], entry["config"]) == ("plot", "plotting", address) and entry["argv"][0] == "plot"
+    watched = heimdall(environment, "watch", "--pid", entry["pid"], "--plain", timeout=180)
+    assert watched.returncode == 0 and f"── plotting · {address} ── ok" in watched.stdout, watched.stdout + watched.stderr
+    entry = ended(scratch, entry["id"])
+    took = time.monotonic() - started
+    assert (entry["code"], entry["verdict"], entry["stage"], entry["step"]) == (0, "done", None, None), entry
+    log = Path(entry["log"]).read_text(encoding="utf-8")
+    assert f"── plotting · {address} ── ok" in log and "plot (root): 34 of 34 page(s) drawn" in log, log
+    assert entry["id"] not in heimdall(environment, "runs", "--5").stdout
+    assert entry["id"] in heimdall(environment, "runs", "--5", "--plots").stdout
+    refused = heimdall(environment, "runs", "--resume", entry["id"])
+    assert refused.returncode == 2 and f"a drawing has nothing to resume: heimdall runs --again {entry['id']}" in refused.stderr
+    again = heimdall(environment, "runs", "--again", entry["id"])
+    assert again.returncode == 0 and f"running again {entry['id']}: heimdall plot {address}" in again.stdout, \
+        again.stdout + again.stderr
+    (second,) = [e for e in entries(scratch) if e["id"] != entry["id"]]
+    assert ended(scratch, second["id"])["code"] == 0 and second["kind"] == "plot"
+    print(f"the drawing, detached and watched: {took:.1f} s")
+
+
+@needs_paint
+def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_starts_no_worker(drawable):
+    """A plot job stopped (heimdall stop) ends `stopped`, its log naming the command that draws it again, its sets'
+    folders named when it had cleared them; a drawing its configuration refuses starts no worker and writes no entry."""
+    scratch, environment, address = drawable
+    refused = heimdall(environment, "plot", address, "--detach", "--sets", "nosuch")
+    assert refused.returncode == 2 and not entries(scratch), refused.stdout + refused.stderr
+    assert heimdall(environment, "plot", address, "--detach").returncode == 0
+    (entry,) = entries(scratch)
+    wait_until(lambda: "plot (root)" in json.dumps(entries(scratch)[0].get("step") or {}), timeout=60)   # Paint draws
+    done = heimdall(environment, "stop", "--pid", entry["pid"])
+    assert done.returncode == 0, done.stdout + done.stderr
+    entry = ended(scratch, entry["id"])
+    assert (entry["code"], entry["verdict"], entry["stage"]) == (6, "stopped", None), entry
+    log = Path(entry["log"]).read_text(encoding="utf-8")
+    assert f"heimdall plot {address} draws them again" in log and "half drawn, their folders cleared: " in log, log
+    assert not subprocess.run(["pgrep", "-f", f"Paint.*{address}"], capture_output=True).stdout    # Paint ended with it
+
+
+@needs_paint
+def test_p_at_a_live_drawing_pauses_nothing_and_says_so(drawable):
+    """On a terminal `heimdall plot` is a job followed here: `p` says a drawing has nothing to resume; it ends 0."""
+    scratch, environment, address = drawable
+    pid, master, read = at_a_terminal(environment, "plot", address)
+    wait_until(lambda: "leave it drawing" in read(), timeout=60)
+    os.write(master, b"p")
+    wait_until(lambda: "a drawing has nothing to resume" in read(), timeout=30)
+    exited = []
+
+    def gone() -> bool:                                           # read all along: its live view fills the pty
+        read(0.05)
+        child, status = os.waitpid(pid, os.WNOHANG)
+        if child:
+            exited.append(status)
+        return bool(child)
+    wait_until(gone, timeout=180)
+    status = exited[0]
+    os.close(master)
+    assert os.waitstatus_to_exitcode(status) == 0
+    (entry,) = entries(scratch)
+    assert (entry["kind"], entry["code"]) == ("plot", 0)

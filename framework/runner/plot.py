@@ -1626,11 +1626,16 @@ def _paint_batch(paint: Path, batch: list[str], mode, before: int, counted) -> s
         proc = subprocess.Popen([str(paint), *batch, *mode], stdout=subprocess.PIPE, stderr=err, text=True,
                                 encoding="utf-8", errors="replace")
         lines, pages = [], 0
-        for line in proc.stdout:
-            lines.append(line)
-            if counted is not None and len(batch) > 1 and line.startswith("{"):
-                pages += 1
-                counted(before + pages)
+        try:
+            for line in proc.stdout:
+                lines.append(line)
+                if counted is not None and len(batch) > 1 and line.startswith("{"):
+                    pages += 1
+                    counted(before + pages)
+        except BaseException:                        # a stop: Paint ends with its batch, never left drawing alone
+            proc.terminate()
+            proc.wait()
+            raise
         code = proc.wait()
         err.seek(0)
         done = subprocess.CompletedProcess(proc.args, code, "".join(lines), err.read())
@@ -2064,6 +2069,7 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
     for root, _ in groups:
         for name in names:
             _clear(root / name)
+    say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
     _with_statistics(paint, todo)                            # V160: a legend's numbers, before any backend draws
     if "root" in names:
         say.step("plot (root)", len(todo), "page")
@@ -2108,6 +2114,7 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
                     write_index(root / name, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
     for root in {root.parent for root, set_ in groups if set_ and root is not None}:
         write_sets_index(root, title)                      # V164: plots/index.html, every set drawn there
+    say.cleared.difference_update(set_ or "" for _, set_ in groups)
     return failed
 
 

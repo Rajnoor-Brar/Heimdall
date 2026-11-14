@@ -26,6 +26,7 @@ class Reporter:
         self._say, self.bus, self.stage, self.of, self.prefix = say, bus, stage, of, prefix
         self._open: set[str] = set()
         self._stepped = False                         # a step began: the stage has a section to close
+        self.cleared: set[str] = set()                # the sets whose folders a drawing cleared and has not finished
         self.began = time.time()
 
     def stage_of(self, stage: str) -> "Reporter":

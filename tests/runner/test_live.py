@@ -380,29 +380,29 @@ def test_a_finished_plot_job_is_out_of_the_history_lists_unless_plots(capsys, mi
     assert cli.main(["runs", "--week"]) == 0 and drawn not in capsys.readouterr().out
 
 
-def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_sockets):
+def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_sockets, monkeypatch):
     """The step events of a run's plot stage (progress.Reporter on its bus) put its stage and its latest step's count
     in its entry, as the Recorder keeps its points' counts; the stage's end clears both."""
     from runner import events, progress
+    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)                 # every count written at once: no timer left
     run_id = entry(time.time())
     bus, recorder = events.Bus(), runs.Recorder(run_id)
     bus.subscribe(recorder)
     plotting = progress.Reporter(bus=bus, of="A/E/R")
     plotting.step("plot (root)", 40, "page")
     plotting.count("plot (root)", 37)
-    recorder._flush()                                          # what its timer writes within EVERY seconds
     got = runs.entry(run_id)
     assert (got.stage, got.step["name"], got.step["done"], got.step["total"]) == ("plotting", "plot (root)", 37, 40)
     plotting.close()
     reporting = plotting.stage_of("reporting")
     reporting.step("report", 31, "figure")
     reporting.count("report", 31, phase="pass 2 of 2")
-    recorder._flush()
     assert runs.entry(run_id).stage == "reporting" and runs.entry(run_id).step["phase"] == "pass 2 of 2"
     assert runs.state_of(runs.entry(run_id)).text == "reporting"
     reporting.close()
     assert (runs.entry(run_id).stage, runs.entry(run_id).step) == (None, None)
     assert runs.state_of(runs.entry(run_id)).text == "running"
+    recorder.close()
 
 
 def test_the_first_line_is_cut_to_the_width_and_never_loses_its_index():

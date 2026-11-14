@@ -59,6 +59,7 @@ draw a configuration's pages from its complete points
 | `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway |
 | `[configuration]` | overrides [errand].configuration; under sweep_runs, only it |
 | `--set KEY=VALUE` | as for heimdall run |
+| `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall stats`
 

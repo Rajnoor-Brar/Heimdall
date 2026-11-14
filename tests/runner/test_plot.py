@@ -810,7 +810,7 @@ def test_every_drawing_site_of_the_cli_takes_the_lock():
     from runner import cli
     lines = inspect.getsource(cli).splitlines()
     sites = [i for i, line in enumerate(lines) if re.search(r"\bplot\.(draw|measure)\(", line)]
-    assert len(sites) == 6
+    assert len(sites) == 4                       # draw_document's two, style-sync's --replot, _draw_locked
     for i in sites:
         start = max(j for j in range(i + 1) if lines[j].startswith("def "))
         assert any("with drawing(" in line for line in lines[start:i]), lines[i]

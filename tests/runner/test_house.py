@@ -169,3 +169,20 @@ def test_reproduce_refuses_a_provenance_of_a_newer_format(trees):
         "point": point.point.name, "run": "jets", "project": "Demo", "identity": "0" * 64, "seed": 1, "sets": []}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="reads up to"):
         cli.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
+
+
+def test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label(scratch, monkeypatch, capsys):
+    """A configuration the runner numbers: its other Runs, NN_<label>, keep their logs/; another label's go as before."""
+    from test_v3 import V3, _planned, _ran, written
+    for root in ("records", "cache", "results"):
+        monkeypatch.setenv(f"HEIMDALL_{root.upper()}", str(scratch / root))
+    path = written(scratch, V3.replace('name    = "pair"', 'name    = "numbered"'), "numbered.toml")
+    _ran(_planned(path, "pdf"))                                          # 01_pdf: one baseline
+    now = _planned(path, "pdf", sets=["errand.events=20"])                # 02_pdf: another, planned now
+    older = now.every[0].folders.record.with_name("01_pdf")
+    gone = older.with_name("01_other")
+    for run in (older, gone):
+        (run / "logs" / "a").mkdir(parents=True)
+    assert house.older_serials([now]) == [older]
+    targets, _ = house.clean_targets([now], everything=True)
+    assert gone / "logs" in targets and older / "logs" not in targets

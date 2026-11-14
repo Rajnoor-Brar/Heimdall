@@ -3111,6 +3111,8 @@ def cmd_clean(args) -> int:
         print(f"remove  {path}")
     for path in kept:
         print(f"kept    {path}   (results are yours: remove by hand if you mean to)")
+    if not args.config and (older := [f for f in house.older_serials(planned) if (f / "logs").is_dir()]):
+        print(f"kept    logs of {len(older)} older Run(s) of planned configurations")
     if not targets:
         print("nothing to clean")
         return 0

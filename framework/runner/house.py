@@ -1124,6 +1124,20 @@ def _stage_dirs(planned) -> tuple[set[Path], set[Path]]:
 KEEP_NAMES = {"plots", "pre", "post", "cluster", "compare", "plot"}
 
 
+def older_serials(planned: list) -> list[Path]:
+    """The Runs in records/ of a planned configuration's label that it does not plan into, `<A>/<E>/NN_<label>`: an
+    older serial of a configuration the runner numbers (doc:errand-file), whose logs/ a whole clean keeps."""
+    found = []
+    for p in planned:
+        if not p.configuration.serial_auto:
+            continue
+        here = tools.run_folders(p.errand, p.configuration).record
+        numbered = re.compile(r"\d{2,}_" + re.escape(p.configuration.label))
+        found += [f for f in sorted(here.parent.iterdir()) if f != here and f.is_dir() and numbered.fullmatch(f.name)] \
+            if here.parent.is_dir() else []
+    return list(dict.fromkeys(found))
+
+
 def clean_targets(planned: list, everything: bool, records: bool = False) -> tuple[list[Path], list[Path]]:
     """What `heimdall clean` removes, and the results it only lists, by lifecycle (V157): within each
     planned configuration's records/<A>/<E>/<R>/logs/ (ephemeral), the working folders no plan has, and `.partial`
@@ -1161,13 +1175,14 @@ def clean_targets(planned: list, everything: bool, records: bool = False) -> tup
                 for step in stage.rendered.values():
                     if step.prepare_dir is not None:
                         referenced.add(step.prepare_dir)
+        older = set(older_serials(planned))
         for assignment, used in used_runs.items():
             root = records_root() / assignment
             for run_folder in sorted(root.iterdir()) if root.is_dir() else ():
                 if run_folder.name.startswith(".") or not run_folder.is_dir():
                     continue
                 for cfg in sorted(run_folder.iterdir()):           # another configuration's: its working folders only
-                    if cfg.is_dir() and cfg not in used and (cfg / "logs").is_dir():
+                    if cfg.is_dir() and cfg not in used and cfg not in older and (cfg / "logs").is_dir():
                         remove.append(cfg / "logs")
             cache = cache_root() / assignment
             for tool_dir in sorted(cache.iterdir()) if cache.is_dir() else ():

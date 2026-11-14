@@ -1,6 +1,6 @@
 # Implementation round 03b: live blocks of a stage, and `heimdall plot` as a job
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after rounds 01, 03a and 12.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: go on and keep going, through ⏸).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 03](../../design_plans/03_plot_command/00_Plan.md), its phases P4–P5 ("round 03b" in its [Implementation](../../design_plans/03_plot_command/Implementation.md)), and design plan 12's P6 for a plot job (its configuration before it detaches; [12](../../design_plans/12_phases/00_Plan.md)). [Functional](../../design_plans/03_plot_command/Functional.md) §4–6 say what the user meets; not restated here. Where this file and a design file disagree, this file is the later decision.
 
@@ -95,8 +95,8 @@ Frontier: in the order of the phase files. 5.1 needs nothing of phase 4 and may 
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 4.1 | not started | |
+| 0.1 | done | (log only) |
+| 4.1 | done | (this commit) |
 | 4.2 | not started | |
 | 4.3 | not started | |
 | 5.1 | not started | |

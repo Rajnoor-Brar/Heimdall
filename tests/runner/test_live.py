@@ -762,3 +762,109 @@ def test_q_to_its_question_runs_nothing_and_a_sweep_none_of_it(how, monkeypatch,
     assert not spawned and {e.id for e in runs.entries()} == known
     assert asked == ([("single", True)] if how == "detach" else [("single", True), ("pdf", True)])
     assert "not run: cancelled" in capsys.readouterr().out
+
+
+# ── a stage's steps (progress.Reporter → the step event → watch.State) ──────────────────────────────────
+
+def test_an_unknown_kind_of_event_is_passed_over():
+    from runner.watch import State
+    assert State().apply({"k": "never-heard-of", "point": "", "tool": ""}) == []
+
+
+def stepped(*, verdict="ok"):
+    """A plotting stage's events, as a run's plot stage emits them: two steps, a count each, their last lines."""
+    from runner import events, progress
+    bus, heard = events.Bus(), []
+    bus.subscribe(heard.append)
+    said = progress.Reporter(bus=bus, of="Demo/jets/01_pdf")
+    said.step("plot (root)", 3, "page")
+    said.count("plot (root)", 2)
+    said("plot: p2 failed: no such file")                     # a failed page: its own line, at once
+    said.end("plot (root)", "plot (root): 2 of 3 page(s) drawn; configs in x")
+    said.step("stats", 2, "page")
+    said.count("stats", 2, note="8 curve(s), 1 set(s) · 2 bar graph(s)")
+    said.end("stats", "stats: statistics of 8 curve(s), 1 set(s), 2 bar graph(s) → y")
+    said.close(verdict)
+    return heard
+
+
+def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
+    from runner.watch import LiveView, State
+    heard = stepped()
+    state, shown = State(), []
+    for event in heard[:2]:                                    # plot (root) started, counted: a section, a row
+        shown += state.apply(event)
+    (part,) = state.running()
+    assert part.heading == "── plotting · Demo/jets/01_pdf" and shown == []
+    (row,) = part.states
+    assert (row.tag, row.done, row.total, row.running) == ("plot (root)", 2, 3, True)
+    view = LiveView.__new__(LiveView)
+    view.frame = 0
+    (cells, note), = view._rows(part.states)
+    assert cells[0] == "[bold]plot (root)[/bold]" and cells[3] == "2/3" and note is None
+    for event in heard[2:]:
+        shown += state.apply(event)
+    assert shown[0] == ("say", "plot: p2 failed: no such file")
+    kind, ended, verdict, _, lines, _ = shown[-1]
+    assert (kind, verdict) == ("block", "ok") and not state.running()
+    assert lines == ["   plot (root): 2 of 3 page(s) drawn; configs in x",
+                     "   stats: statistics of 8 curve(s), 1 set(s), 2 bar graph(s) → y"]
+    assert sum(1 for item in shown if item[0] == "block") == 1  # one block a stage, not a step
+
+
+def test_a_steps_note_is_its_extras_and_a_count_after_its_end_is_passed_over():
+    from runner.watch import State
+    heard = stepped()
+    state = State()
+    for event in heard[:6]:                                    # through stats counted
+        state.apply(event)
+    (row,) = state.running()[0].states
+    assert row.tag == "stats" and row.warning == "8 curve(s), 1 set(s) · 2 bar graph(s)"
+    counted = next(e for e in heard if e["name"] == "plot (root)" and e["state"] == "counted")
+    assert state.apply(counted) == [] and [s.tag for s in state.running()[0].states] == ["stats"]
+    for event in heard[6:]:
+        state.apply(event)
+    assert state.apply(counted) == [] and not state.running()   # a watcher's replay: no section again
+
+
+def test_the_plain_view_prints_a_stage_as_one_block(capsys):
+    import io
+    from runner.watch import PlainView
+    out = io.StringIO()
+    view = PlainView(stream=out)
+    for event in stepped(verdict="FAILED"):
+        view.event(event)
+    view.end()
+    text = out.getvalue()
+    assert "plot: p2 failed: no such file\n" in text
+    assert "── plotting · Demo/jets/01_pdf ── FAILED after " in text
+    assert "\n   plot (root): 2 of 3 page(s) drawn; configs in x\n   stats: statistics of" in text
+    assert "\x1b" not in text
+
+
+def test_without_a_bus_a_reporter_says_every_line_and_emits_nothing():
+    from runner import progress
+    said = []
+    report = progress.Reporter(said.append)
+    report.step("stats", 2, "page")
+    report.count("stats", 1)
+    report("stats: a line")
+    report.end("stats", "stats: its last line")
+    report.end("plot (mpl)")                                    # a step that said its own
+    report.close()
+    assert said == ["stats: a line", "stats: its last line"]
+    assert progress.of(report) is report and progress.of(print).bus is None
+
+
+def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(scratch):
+    import json
+    from runner import events
+    log = events.RunLog(scratch / "run.jsonl")
+    heard = stepped()
+    first = next(e for e in heard if e.get("state") == "counted")
+    for event in [*heard, {**first, "t": first["t"] + 1}, {**first, "t": first["t"] + 61}]:
+        log.event(event)
+    log.close()
+    kept = [json.loads(line) for line in (scratch / "run.jsonl").read_text().splitlines()]
+    steps = [(e["name"], e["state"]) for e in kept if e["k"] == "step"]
+    assert steps.count(("plot (root)", "counted")) == 2 and ("", "ended") in steps   # the first, and 61 s on

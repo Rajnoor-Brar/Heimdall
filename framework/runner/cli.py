@@ -30,7 +30,7 @@ from . import cluster as clustermod
 from . import config as configmod
 from . import configure as configuremod
 from .configure import given_stages
-from . import execute, house, library, paths, plot, plotdoc, post, record, runs, serials, statstable, sweep, tools
+from . import execute, house, library, paths, plot, plotdoc, post, progress, record, runs, serials, statstable, sweep, tools
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
@@ -697,6 +697,7 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
     rewritten, the user's [plot] and [stats] kept), then its pages drawn from that document alone, as
     `heimdall plot` draws them, and their statistics (V168: `stats` true, false or the sets measured); with
     `draw` false, the statistics alone. The pages that failed."""
+    say = progress.of(say)
     target, notes = write_documents(errand, configuration, members, say)
     for note in notes:
         say(f"plot: note: {note}")
@@ -705,11 +706,19 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
     doc, kept, drawn = plotdoc.load(target)
     if not doc.plot:
         return 0
-    with drawing(target):
-        if not draw:
-            return plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
-        failed = plot.draw(doc, kept, drawn, say, stats=stats)
-        return failed + report_after(doc, target, say, narrowed=narrowed, failed=failed)
+    say.of = say.of or str(target.parent.relative_to(results_root()) if target.parent.is_relative_to(results_root())
+                           else target.parent)
+    failed = 0
+    try:
+        with drawing(target):
+            if not draw:
+                failed = plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
+                return failed
+            failed = plot.draw(doc, kept, drawn, say, stats=stats)
+            failed += report_after(doc, target, say, narrowed=narrowed, failed=failed)
+            return failed
+    finally:
+        say.close("FAILED" if failed else "ok")                  # its section, a block (a run's plot stage)
 
 
 def journal_path(errand, configuration) -> Path:
@@ -2004,7 +2013,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
             if not drawing:
                 bus.say(f"plot: not drawn ({'--no-plot' if getattr(args, 'no_plot', False) else '[errand].plot = false'}): "
                         f"heimdall plot {tools.run_dir(errand, configuration)} draws it")
-            failed += draw_run(errand, configuration, combined or every, bus.say, draw=drawing, stats=measuring,
+            reporter = progress.Reporter(bus=bus, of=str(tools.run_dir(errand, configuration)))   # its steps, events
+            failed += draw_run(errand, configuration, combined or every, reporter, draw=drawing, stats=measuring,
                                narrowed="--points" if getattr(args, "points", None) else None) > 0
             across, written = plotdoc.write_across(errand)                 # V169: the Runs together
             if across is not None:

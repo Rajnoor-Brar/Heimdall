@@ -1,6 +1,6 @@
 ---
 id: live-plot-command
-summary: heimdall plot --no-stats draws and measures nothing; one drawing of a Run at a time; [plot] make_report
+summary: heimdall plot --no-stats; one drawing of a Run at a time; [plot] make_report; a stage's steps as events
 affects: plot-stage, commands, live-runs
 ---
 
@@ -10,7 +10,9 @@ affects: plot-stage, commands, live-runs
 
 *`[plot] make_report = true`*, a plot key in no identity, which the Run's plot document holds and `--style-sync` carries: a drawing of the Run by `heimdall plot` (and `--style-sync --replot`) or by a run's plot stage ends in the Run's report, built inside the same drawing lock (`cli.report_after`): `report: <R> → <reports>/…/report.pdf`. No report when a page failed (`make_report: skipped, a page failed`), when the drawing was narrowed (`make_report: skipped, the drawing was narrowed (--sets)`, or `--points`, `--page-points`), with `--plan`, `--stats-only`, `--style-sync` without `--replot`, `--no-plot` or `[errand] plot = false`. With `--across`, the across folder's report. A report that fails is said, `report: failed: <message>`, and the command exits 1; the pages stay, a run's points keep their verdicts.
 
-**No longer holds:** a drawing by `heimdall plot` always measures what `[stats]` asks; two drawings of one Run may run at once; a report is only ever built by `heimdall report`.
+*A stage's steps* (`progress.Reporter`, what the plot stage, its statistics and `heimdall plot` are handed in place of a bare `say`; called, it says a line as `say` did). Its steps are the stage's blocks: `plot (root)` (Paint's pages, counted a batch at a time), `plot (<backend>)` (the backend says its own last line), `stats` (a page counted as it is measured; its note `N curve(s), M set(s) · K bar graph(s)`). Each is a `step` event (doc:events: `state` `started`, `counted` or `ended`; `stage`, `name`, `done`, `total`, `unit`, `extra`, `line`, `of` the Run), and an `ended` step with no name ends the stage. In the watch view (`watch.State`) a stage is a section, `── plotting · <A>/<E>/<R>`, never counted among the run's points, each running step a row (its count of its total, rate, its note under it), a finished step's row gone and its last line kept; the stage's end prints one block, `── plotting · <A>/<E>/<R> ── ok after 1min 12s at …` with the steps' last lines, live and plain alike. A failed page still says its own line at once. A run's plot stage (`draw_run`) gives the run's bus, so `heimdall watch` and the run log see it; the run log keeps a step's start and end, and its counts at most once a minute, the watch socket a step's latest count. `heimdall plot` in this process has no bus: every line printed, a step's last line among them. The lines a plot stage says are as before, but for their labels: `plot (root): N of M page(s) drawn; configs in …` (was `plot: …`) and `stats: statistics of …` (was `plot: statistics of …` when drawn with the pages).
+
+**No longer holds:** a drawing's lines `plot: N of M page(s) drawn` and `plot: statistics of …`; a drawing by `heimdall plot` always measures what `[stats]` asks; two drawings of one Run may run at once; a report is only ever built by `heimdall report`.
 
 **Decisions:**
 - **V311** `--no-stats` is refused with `--stats-only` and allowed with `--plan`, `--across`, `--sets` and `--style-sync --replot`.
@@ -18,5 +20,8 @@ affects: plot-stage, commands, live-runs
 - **V313** The age of a set's numbers is its `statistics.csv`'s modification time, said once a set after the drawing.
 - **V314** The lock is taken once, in the command, around the drawing (and its report), never inside `plot.draw`, which measures within itself; a drawing nested in one of the same folder by this process is the same drawing.
 - **V315** `make_report` is a `[plot]` key and no flag: whether a run draws is `[errand] plot`, whether the drawing ends in a report is `make_report`, so `--no-plot` means no report. A drawing narrowed to part of its document makes no report, since the report would show what was not redrawn.
+- **V347** A stage ends by a step event with no name, said by the reporter's `close`, since the reducer cannot know a stage's last step; one block a stage, not one a step.
+- **V348** With a bus, a step's last line goes only into its event (the block keeps it); without one, it is printed: no line is said twice.
+- **V349** A step's count heard after its end, or a stage's after its end (a watcher's replay of the socket's latest counts), is passed over.
 
-**Stable pages need:** [plot-stage](../stable/internals/plot-stage.md): `--no-stats`; [commands](../reference/commands.md) is generated.
+**Stable pages need:** [plot-stage](../stable/internals/plot-stage.md): `--no-stats`; its steps and their labels; [events](../stable/internals/events.md): the `step` kind; [watching](../stable/guide/watching.md): a stage's section and block; [commands](../reference/commands.md) is generated.

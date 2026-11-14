@@ -101,18 +101,22 @@ def point_values(numbers: Path) -> dict:
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "") -> tuple[int, int]:
+              over: dict | None = None, set_name: str = "", counted=None) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
     page weights and the method record, and the summary is drawn from that same ranking. (rows written, images made).
-    `module`: bars, loaded once by the caller."""
+    `module`: bars, loaded once by the caller; `counted(n)`: called as each page is measured."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
     values = point_values(numbers)
     merged = {name: members for page in pages for name, members in getattr(page, "merged", {}).items()}
-    drawn = [(p.rel, statistics_of(p, names) or []) for p in pages]
+    drawn = []
+    for n, p in enumerate(pages, 1):                   # `counted(n)`: a page measured (progress.Reporter.count)
+        drawn.append((p.rel, statistics_of(p, names) or []))
+        if counted is not None:
+            counted(n)
     rows = [r for _, page_rows in drawn for r in page_rows]
     if not rows:
         return 0, 0

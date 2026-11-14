@@ -37,7 +37,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import hepfiles, plugins, schema, statstable
+from . import hepfiles, plugins, progress, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of, root_text, tlatex
 from .paths import apps_dir, cache_root, heimdall_root, log_settings, resolve, results_root
@@ -1586,8 +1586,8 @@ def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
     return ", ".join(own + labels) or errand.name
 
 
-def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[str, str] | None = None
-           ) -> dict[str, tuple[bool, str]]:
+def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[str, str] | None = None,
+           counted=None) -> dict[str, tuple[bool, str]]:
     """Paint on many pages, PAINT_BATCH per process (V64): each config's (ok, why). A batch with a failed page
     leaves its output's digest in the drawing's log folder (V204), <set>.root.log for each set its pages are of
     (`sets`: config → set), and a failed page's why names it."""
@@ -1611,6 +1611,8 @@ def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[st
             for config in (c for c in failed if ((sets or {}).get(c, "") or "pages") == set_ and log is not None):
                 ok, why = outcomes[config]
                 outcomes[config] = (ok, f"{why} (Paint's output: {log})")
+        if counted is not None:
+            counted(min(start + PAINT_BATCH, len(configs)))
     return outcomes
 
 
@@ -1670,7 +1672,9 @@ def draw(errand, configuration, plans, say, others=None, stats=True) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages. Returns the
     number of pages that failed, summed over the backends. Then each compare figure that names this
     configuration (V83), once all of its configurations have complete points: `others(key)` gives
-    another configuration's plans. A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204)."""
+    another configuration's plans. A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
+    `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line."""
+    say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
@@ -1896,28 +1900,40 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
     return index
 
 
-def _tables(errand, groups: dict, outcomes: dict, say, who: str) -> int:
+def _tables(errand, groups: dict, outcomes: dict, say) -> int:
     """Each set's statistics (V160, V164): statistics/<set>/statistics.csv, cleared first, its bar graphs and
     summary; the rows written."""
+    say = progress.of(say)
     bars = statstable.bars()                                    # V162
     counted, images, tables = 0, 0, []
-    for (_, set_), pages_ in groups.items():
+    measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
+    total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
+    if measured_:
+        say.step("stats", total, "page")
+    done = 0
+    for set_, pages_ in measured_:
         numbers = pages_[0].numbers
-        if numbers is None:
-            continue
         _clear(numbers)
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
         own = statstable.own_ranking(errand, set_)
+
+        def counting(n: int, before: int = done) -> None:
+            say.count("stats", before + n)
+
         count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                             statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
-                                            ranking=errand.ranking, over=own, set_name=set_)
+                                            ranking=errand.ranking, over=own, set_name=set_, counted=counting)
+        done += len(read)
         if count:
             counted += count
             tables.append(numbers)
             images += drawn
+            say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {images} bar graph(s)")
     if counted:
         shown = tables[0] if len(tables) == 1 else tables[0].parent
-        say(f"{who}: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s) → {shown}")
+        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s) → {shown}")
+    elif measured_:
+        say.end("stats")
     return counted
 
 
@@ -1950,6 +1966,7 @@ def measured(errand, picked=None):
 
 def measure(errand, configuration, plans, say, picked=None) -> int:
     """`heimdall stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
+    say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans) or _LOGS.get())
     try:
@@ -1988,7 +2005,7 @@ def _measure(errand, configuration, plans, say, picked=None) -> int:
     groups: dict[tuple, list[Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    if not _tables(numbers, groups, outcomes, say, "stats"):
+    if not _tables(numbers, groups, outcomes, say):
         say("stats: no page has numbers (heat maps and unread pages have none)")
     read = [p for p in todo if outcomes[str(p.config)][0]]
     failed += _metric_figures(numbers, configuration, read, plans, paint, say)
@@ -2012,6 +2029,7 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
 def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = True) -> int:
     """Paint on these pages, then the other backends on the same pages, an index each, and the statistics of
     each set (V164: plots/<set>/<backend>/ and statistics/<set>/, cleared first)."""
+    say = progress.of(say)
     names = backends(errand.plot)
     others = [n for n in names if n != "root"]
     # One Paint for many pages (V64): it draws them (root) and writes each page's ranges beside its config
@@ -2025,7 +2043,10 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         for name in names:
             _clear(root / name)
     _with_statistics(paint, todo)                            # V160: a legend's numbers, before any backend draws
-    outcomes = _paint(paint, [p.config for p in todo], mode, sets={str(p.config): p.set for p in todo})
+    if "root" in names:
+        say.step("plot (root)", len(todo), "page")
+    outcomes = _paint(paint, [p.config for p in todo], mode, sets={str(p.config): p.set for p in todo},
+                      counted=(lambda n: say.count("plot (root)", n)) if "root" in names else None)
     for page in todo:
         ok, why = outcomes[str(page.config)]
         if not ok:
@@ -2035,9 +2056,9 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
             page.ranges = json.loads(page.config.with_name(page.config.name + ".ranges.json").read_text(encoding="utf-8"))
     if "root" in names:
         where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
-        say(f"plot: {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
+        say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
     if table and chosen("statistics", True, True, (errand.plot,)) is not False:       # V160, V164: a set's own
-        _tables(errand, groups, outcomes, say, "plot")
+        _tables(errand, groups, outcomes, say)
     if "root" in names:
         for (root, set_), pages_ in groups.items():             # V70: the ROOT pages' own index, a set's
             drawn = [(p.cell, p.rel, p.output) for p in pages_ if outcomes[str(p.config)][0]]
@@ -2054,7 +2075,9 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         for page in todo:
             cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, name))
         module = backend(name)
+        say.step(f"plot ({name})", sum(len(c) for c in cells.values()), "page")
         failed += module.draw(cells, errand.plot, say)
+        say.end(f"plot ({name})")                            # its last line, its own
         if getattr(module, "INDEX", False):                  # a backend without its own index.html (V71)
             for (root, set_), pages_ in groups.items():
                 drawn = [for_backend(p, name) for p in pages_ if p in todo]

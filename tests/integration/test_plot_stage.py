@@ -390,7 +390,7 @@ def test_both_backends_draw_both_trees(stage):
     for cell in ("em", "ep"):
         assert len(list((plots / "root" / cell).glob("*.png"))) == 17
         assert len(list((plots / "mpl" / cell).glob("d*.png"))) == 17
-    assert said[0].startswith("plot: 34 of 34") and any(line.startswith("plot (mpl): 34 of 34") for line in said)
+    assert said[0].startswith("plot (root): 34 of 34") and any(line.startswith("plot (mpl): 34 of 34") for line in said)
 
 
 def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
@@ -588,7 +588,7 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     shown = replace(errand, plot={**errand.plot, "legend_metric": "chi2_ndf"})
     assert plot.draw(shown, configuration, plans, said.append) == 0
     table = plans[0].folders.statistics / "totality" / "statistics.csv"       # V164: a set's own
-    assert any(line.startswith("plot: statistics of") and str(table.parent) in line for line in said)
+    assert any(line.startswith("stats: statistics of") and str(table.parent) in line for line in said)
     rows = list(csv.DictReader(open(table, encoding="utf-8")))
     d01 = [r for r in rows if r["page"] == "em/d01-x01-y01"]
     assert [r["point"] for r in d01] == ["em_MSTW08lo", "em_NNPDF23lo"] and all(r["reference"] == "legacy" for r in d01)
@@ -797,7 +797,7 @@ def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stag
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality" / "root").rglob("*.png")) == pages   # every page drawn
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / "statistics.csv").stat().st_mtime))
-    assert f"stats: kept as measured {when} (--no-stats)" in out and "plot: statistics of" not in out
+    assert f"stats: kept as measured {when} (--no-stats)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])            # the legend's number, as before
     args.stats_only = True

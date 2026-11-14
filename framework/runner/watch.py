@@ -110,6 +110,7 @@ class _Point:
         self.states: list[ToolState] = []
         self.last = 0.0                              # the plain view's last progress line
         self.said: dict[str, dict[tuple[str, str], int]] = {"warn": {}, "error": {}}   # (tool, message) → count (V200)
+        self.counts: dict[str, tuple[float, int]] = {}  # a stage's step: (when, count) of its first count, the rate
 
     @property
     def heading(self) -> str:
@@ -161,6 +162,8 @@ class State:
             return []
         if kind == "say":
             return [("say", event.get("msg", ""))]
+        if kind == "step":                               # a stage's step (progress.Reporter): a section, a row a step
+            return self._step(event)
         if kind == "parallelism":                        # a live `heimdall runs -i N --jobs M`
             return [("say", f"   {event.get('to')} points at once now" + (f" (was {event['from']})" if event.get("from") else ""))]
         if kind == "point":
@@ -211,6 +214,49 @@ class State:
                 part.failed.append(f"   {tag}: {verdict} after {duration(event.get('seconds', 0))}{extra}")
             return []
         apply(tool, event)
+        return []
+
+    def _step(self, event: dict) -> list[tuple]:
+        """A stage's section (doc:events): opened by its first step, `── <stage> · <Run>`, never counted among the
+        run's points; each step a row (done of total, its rate, its extras' note under it); a step's last line kept
+        for the block; the stage's end (a step with no name) makes the section a block."""
+        stage, name, state, at = event.get("stage", ""), event.get("name", ""), event.get("state"), event.get("t", time.time())
+        key = (event.get("run", ""), f"{stage}\0{event.get('of', '')}")
+        part = self.points.get(key)
+        if name == "" and state == "ended":
+            if part is None:
+                return []
+            self.points.pop(key)
+            verdict = event.get("line") or "ok"
+            return [("block", part, verdict, at - part.started, list(part.notes), at)]
+        if part is None:
+            if state != "started":                      # a stage's count heard after its end (a watcher's replay)
+                return []
+            part = self.points[key] = _Point(f"── {stage} · ", event.get("of", ""), at)
+        if state != "started" and name not in part.counts:
+            return []                                   # a step's count heard after it ended
+        row = self._state(key, name)
+        extra = event.get("extra") or {}
+        if state == "started":
+            row.running, row.done, row.total, row.phase, row.warning = True, 0, event.get("total"), "", ""
+            part.counts[name] = (at, 0)
+        elif state == "counted":
+            row.done = event.get("done", row.done)
+            row.total = event.get("total", row.total)
+            first_at, first = part.counts.setdefault(name, (at, row.done or 0))
+            if at > first_at and row.done is not None:
+                row.rate = (row.done - first) / (at - first_at)
+        elif state == "ended":
+            row.running = False
+            part.states = [s for s in part.states if s is not row]   # a finished step leaves its row
+            part.counts.pop(name, None)
+            if event.get("line"):
+                part.notes.append(f"   {event['line']}")
+        if "phase" in extra:
+            row.phase = str(extra["phase"])
+        if "note" in extra:
+            row.warning = str(extra["note"])
+        row.last_activity = time.monotonic()
         return []
 
     def running(self) -> list[_Point]:

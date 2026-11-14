@@ -11,6 +11,8 @@ the time `t`, and its kind `k`:
     phase, progress, xsec, log                  a tool's own status (src/Status.hh, or its filters)
     line   a tool's latest output line (at most twice a second per tool)
     note   a line for the point's block        say    a line of the run's
+    step   state = started | counted | ended (stage, name, done, total, unit, extra, line): a stage's step
+           (progress.Reporter), its section named by `of`; an ended step with no name ends the stage
     dropped  to one watcher, last: it fell too far behind and is cut off (V181)
 
 Runtime state stays off disk (the user, 2026-10-03), but for the run registry and a worker's log (V182,
@@ -26,7 +28,7 @@ runs.py: the user, 2026-10-23). Who hears the bus:
 * the **Journal**, only with `--journal`: the same events in records/…/status.jsonl, appended run after run,
   for replay (`heimdall watch --file`) and tests;
 * the **RunLog**, always (V202): records/…/run.jsonl, the run's own account, appended run after run: every event
-  but a tool's latest line (`line`), and a tool's progress at most once a minute. `heimdall log RECORD` prints it
+  but a tool's latest line (`line`), and a tool's progress, or a step's count, at most once a minute. `heimdall log RECORD` prints it
   as the plain view would; `heimdall watch --file` follows it.
 
 A subscriber is called on the emitting thread and must not block; the Hub queues for each client and
@@ -161,8 +163,8 @@ class RunLog:
         kind = event.get("k")
         if kind == "line":
             return
-        if kind == "progress":
-            key, at = (event.get("point", ""), event.get("tool", "")), event.get("t", time.time())
+        if kind == "progress" or (kind == "step" and event.get("state") == "counted"):
+            key, at = (event.get("point", ""), event.get("tool", ""), kind), event.get("t", time.time())
             if at - self._last.get(key, float("-inf")) < self.PROGRESS:
                 return
             self._last[key] = at
@@ -238,7 +240,7 @@ class Hub:
             if (event.get("k") == "run" and event.get("state") == "started"
                     and (not event.get("run") or event.get("alone"))):
                 self._kept, self._latest = [], {}             # a run alone: the new run is all a watcher needs
-            if event.get("k") in ("progress", "line"):
+            if event.get("k") in ("progress", "line") or (event.get("k") == "step" and event.get("state") == "counted"):
                 self._latest[(event["point"], event["tool"], event["k"])] = event
             else:
                 self._kept.append(event)

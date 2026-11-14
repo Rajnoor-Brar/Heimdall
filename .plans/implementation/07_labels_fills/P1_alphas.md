@@ -15,3 +15,4 @@ Verified when: Paint and mpl read `band_alpha` from the style, both default to 0
 - **⏸ Milestone:** report which pages changed, from R1's hashes; then 2.1.
 
 ## Log
+- **1.1 done (probe, no code).** The fixture's band pages drawn by Paint as EPS (`R1_BACKEND=root R1_FORMATS=eps,png`, `forge/scratch/07/eps-probe/`), rendered by `gs -sDEVICE=png16m -dEPSCrop -r100`: **the band is opaque.** ROOT's PostScript writes no transparency (no `setopacity`, `/ca` or soft mask in the file): `SetFillColorAlpha(…, 0.25)` comes out as the full colour, so each band hides the curve lines and the other curve's band under it, where the PNG shows them through. R11's note for `band_alpha` and `fill_alpha`: "EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg".

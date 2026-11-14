@@ -1,6 +1,6 @@
 # Implementation round 07: alphas, fills, `fill_between`, seven title slots
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: go on and keep going, through ⏸).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 07](../../design_plans/07_labels_fills/00_Plan.md), its [Functional](../../design_plans/07_labels_fills/Functional.md) (the keys and the drawing, not restated here) and [Design](../../design_plans/07_labels_fills/Design.md). Where this file and a design file disagree, this file is the later decision.
 
@@ -88,8 +88,8 @@ Frontier: in order. Phase 4 needs only phase 0, but runs last: phases 1–4 all 
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | |
+| 1.1 | done | |
 | 1.2 | not started | |
 | 2.1 | not started | |
 | 2.2 | not started | |

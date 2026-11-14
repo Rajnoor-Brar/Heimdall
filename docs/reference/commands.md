@@ -217,12 +217,12 @@ attach the live view to a running job
 
 | Argument | Meaning |
 |---|---|
-| `[config]` | the errand file whose job to watch (default: the latest job) |
+| `[config]` | the errand file whose job to watch (default: the latest job), or a run: N, pid:N or id:<tail> |
 | `[configuration]` | overrides [errand].configuration (or the sweep's latest) |
 | `--plain` | plain lines instead of the live view |
 | `--file EVENTS.JSONL` | follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 | `--pid N` | the job of this process (heimdall runs lists them) |
-| `-i, --index N` | the live job [N] of heimdall runs (not a paused one) |
+| `-i, --index RUN` | a running job (a run: N, pid:N or id:<tail>; not a paused one) |
 
 ## `heimdall runs`
 
@@ -309,10 +309,10 @@ stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a s
 
 | Argument | Meaning |
 |---|---|
-| `[config]` | the errand file whose job to stop (default: your only running job) |
+| `[config]` | the errand file whose job to stop (default: your only running job), or a run: N, pid:N or id:<tail> |
 | `[configuration]` | the configuration it runs |
 | `--pid N` | the job of this process (heimdall runs lists them) |
-| `-i, --index N` | the live job [N] of heimdall runs (a running one) |
+| `-i, --index RUN` | a running job (a run: N, pid:N or id:<tail>) |
 | `--no-wait` | ask it to stop and return, without waiting for it to end |
 
 ## `heimdall cluster`

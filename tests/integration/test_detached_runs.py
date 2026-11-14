@@ -102,7 +102,8 @@ def test_detach_returns_once_started_and_watch_follows_it_to_its_verdict(where):
     assert entry["detached"] and Path(entry["log"]).is_file() and "finished" not in entry
     listed = heimdall(environment, "runs").stdout
     assert listed.startswith("live\n[1] ") and entry["log"] in listed          # the live runs, indexed
-    watched = heimdall(environment, "watch", "--pid", entry["pid"], "--plain", timeout=180)
+    number = next(block.split("]")[0].split("[")[-1] for block in listed.split("\n\n") if entry["log"] in block)
+    watched = heimdall(environment, "watch", number, "--plain", timeout=180)   # its live [N] (a user's live runs too)
     assert watched.returncode == 0 and "3 done, 1 failed" in watched.stdout, watched.stdout
     (entry,) = entries(scratch)
     assert (entry["code"], entry["verdict"]) == (1, "failed") and entry["records"]

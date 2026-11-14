@@ -670,7 +670,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     assert cli.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
     with pytest.raises(cli.HeimdallError) as refused:
         cli.run_ref("5322")                                     # past the live list: refused, the id hinted
-    assert refused.value.message.startswith("no live run [5322]") and refused.value.hint == f"id:5322 is the run {first}"
+    assert refused.value.message.startswith("no live run [5322]") and refused.value.hint.startswith(f"id:5322 is the run {first}; the live ones: [1] {first}")
     with pytest.raises(cli.HeimdallError) as refused:
         cli.run_ref("1114")                                     # only a date holds it: no id ends in it
     assert refused.value.message.startswith("no live run [1114]") and "id:" not in refused.value.hint

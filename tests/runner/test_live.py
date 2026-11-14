@@ -5,6 +5,7 @@ dir, by its checkout's heimdall; `--forget N` drops a pause from the list. The r
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -128,7 +129,7 @@ def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
 
 
 @pytest.mark.parametrize(("argv", "said"), [
-    (["watch", "-i", "2"], "heimdall: [2] is paused: heimdall runs --resume 2"),
+    (["watch", "-i", "2"], "heimdall: [2] "),
     (["watch", "-i", "9"], "heimdall: no live run [9]: there are 4"),
     (["watch", "--index", "0"], "heimdall: no live run [0]: there are 4"),
     (["watch", "-i", "1", "--pid", "7"], "heimdall: -i names the job itself"),
@@ -137,6 +138,8 @@ def test_watch_i_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, 
     assert cli.main(argv) == 2
     err = capsys.readouterr().err
     assert err.startswith(said)
+    if argv[2] == "2":                                        # the pause, named with its id
+        assert err.startswith(f"heimdall: [2] {mixed['pause']} is paused: heimdall runs --resume 2")
     if "there are" in said:                                   # the live ones listed
         assert f"[2] {mixed['pause']}  P/b · c · paused" in err and f"[4] {mixed['old']}" in err
 
@@ -361,7 +364,7 @@ def test_a_run_records_its_parallelism_and_its_failures_as_it_goes(monkeypatch):
 
 def test_stop_i_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkeypatch):
     assert cli.main(["stop", "-i", "2"]) == 2                      # [2] is the pause
-    assert "[2] is paused: heimdall runs --resume 2" in capsys.readouterr().err
+    assert f"[2] {mixed['pause']} is paused: heimdall runs --resume 2" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "9"]) == 2
     assert "no live run [9]" in capsys.readouterr().err
     assert cli.main(["stop", "-i", "3", "--pid", "4"]) == 2
@@ -374,6 +377,46 @@ def test_stop_i_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkey
     monkeypatch.setattr(os, "kill", lambda pid, sig: signalled.append((pid, sig)) if sig else real(pid, sig))
     assert cli.main(["stop", "-i", "3", "--no-wait"]) == 0
     assert signalled == [(os.getpid(), __import__("signal").SIGINT)] and "stopping pid" in capsys.readouterr().out
+
+
+def test_watch_and_stop_take_a_run_as_their_positional(capsys, mixed, monkeypatch):
+    """`watch 3` and `watch pid:N` follow what `watch -i 3` does; `stop pid:N` signals what `stop --pid N` does; a
+    configuration beside a run is refused; `Demo/jets` and `./2` stay configs."""
+    hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
+    name = f"heimdall-watch-{os.getpid()}-1"
+    asked = []
+
+    def live_runs(config=None, configuration=None, pid=None):
+        asked.append((config, configuration, pid))
+        return [(name, hello)] if pid in (None, os.getpid()) else []
+
+    monkeypatch.setattr(house, "live_runs", live_runs)
+    connected = []
+
+    def connect(where: str, timeout: float = 2.0):
+        connected.append(where)
+        yield hello
+
+    monkeypatch.setattr(cli, "connect", connect)
+    for typed in ("3", f"pid:{os.getpid()}", f"p:{os.getpid()}", "id:" + mixed["running"][-6:]):
+        assert cli.main(["watch", typed, "--plain"]) == 0, typed
+    assert connected == [name] * 4
+    assert cli.main(["watch", "3", "c"]) == 2
+    err = capsys.readouterr().err
+    assert "'3' names a run: it stands alone" in err and "a config named by digits is ./3" in err
+    signalled = []
+    real = os.kill
+    monkeypatch.setattr(os, "kill", lambda pid, sig: signalled.append((pid, sig)) if sig else real(pid, sig))
+    asked.clear()
+    assert cli.main(["stop", f"pid:{os.getpid()}", "--no-wait"]) == 0
+    by_ref = (list(signalled), asked[-1])
+    signalled.clear()
+    assert cli.main(["stop", "--pid", str(os.getpid()), "--no-wait"]) == 0
+    assert (signalled, asked[-1]) == by_ref == ([(os.getpid(), __import__("signal").SIGINT)], (None, None, os.getpid()))
+    for config in ("Demo/jets", "./2", "P/a.toml"):
+        args = argparse.Namespace(config=config, configuration=None, pid=None, index=None, file=None)
+        cli.positional_ref(args, "watch")
+        assert (args.config, args.index) == (config, None)
 
 
 def test_the_log_is_a_link_only_with_colour_and_its_text_is_the_same():
@@ -476,11 +519,11 @@ def test_the_stop_and_resume_keys_do_what_the_commands_do(capsys, mixed, monkeyp
     monkeypatch.setattr(cli, "resume_run", lambda index: resumed.append(index) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "s", line_reader=lambda text: "stop") == 0
     assert cli.act_on("2", {}, key_reader=lambda: "r", line_reader=lambda text: "resume") == 0
-    assert (stopped, resumed) == ([(3, None)], [2])
+    assert (stopped, resumed) == ([("3", None)], [2])
     watched = []
     monkeypatch.setattr(cli, "cmd_watch", lambda args: watched.append(args.index) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "w") == 0                                 # watching asks for no word
-    assert watched == [3]
+    assert watched == ["3"]
 
 
 def test_a_control_request_is_read_whole_and_a_bad_one_says_what_is_wrong():

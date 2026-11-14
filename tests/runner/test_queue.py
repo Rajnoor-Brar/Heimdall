@@ -228,9 +228,9 @@ def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_w
     assert state.word == "queued" and cli.offered(entry_, state, number) == ["d", "s", "f", "q"]
     assert cli.act_on(me, {}, plain=True, key_reader=lambda: "d", line_reader=lambda prompt: "dispatch") == 0
     assert runs.queue_asked(me) == "dispatch"
-    assert cli.running_at(number, "stopped") == os.getpid()
+    assert cli.running_at(str(number), "stopped") == cli.running_at("id:" + me, "stopped") == os.getpid()
     with pytest.raises(cli.HeimdallError, match="nothing is watched until its turn"):
-        cli.running_at(number, "watched")
+        cli.running_at(str(number), "watched")
 
 
 def sweep_of(monkeypatch, keys: list[str]) -> None:

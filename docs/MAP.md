@@ -17,14 +17,14 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## reference
 
 - [commands](reference/commands.md): every heimdall command and its arguments (23 KB) ⟵ live: live-plot-command
-- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (10 KB)
+- [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (11 KB)
 - [legacy](reference/legacy.md): the errand file's older (v2) names and today's (2 KB)
 
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (20 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (33 KB)
+- [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (34 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every style key a page may set in [plot.style] or a style file, nested as the file nests them (6 KB)
@@ -140,6 +140,6 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-canonical-cards](live/canonical-cards.md): every tool with a card reads a final config with no comments, and the identity hashes it, so one physics is one identity whatever the writing (9 KB)
 - [live-grand-ranking-choices](live/grand-ranking-choices.md): the Grand Ranking's smaller rules, chosen while building it: rank's JSON and terminal, migrate's reach, edge values, the summary's layout (7 KB)
 - [live-grand-ranking](live/grand-ranking.md): points ranked by a loss; compressed costs, eleven curated metrics, opt-in gates, matched marginals; every table says how its numbers were made (12 KB)
-- [live-plot-command](live/plot-command.md): heimdall plot --no-stats draws and measures nothing; one drawing of a Run at a time; [plot] make_report (3 KB)
+- [live-plot-command](live/plot-command.md): heimdall plot --no-stats draws and measures nothing; one drawing of a Run at a time; [plot] make_report (4 KB)
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)

@@ -627,7 +627,38 @@ def drawing(target: Path):
             _DRAWING.discard(folder)
 
 
-def draw_run(errand, configuration, members: list, say, draw: bool = True, stats=True) -> int:
+def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
+    """`[plot] make_report` (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
+    after its pages, inside the same drawing; skipped, with a line, when a page failed or `narrowed` names what narrowed
+    the drawing. A report that fails is said, and is 1."""
+    if not (doc.plot or {}).get("make_report"):
+        return 0
+    if failed:
+        say("make_report: skipped, a page failed")
+        return 0
+    if narrowed:
+        say(f"make_report: skipped, the drawing was narrowed ({narrowed})")
+        return 0
+    from . import report as reportmod
+    try:
+        plan = reportmod.planned(str(target.parent), [])
+        reportmod.build(plan, say)
+    except Exception as error:                              # the pages stay drawn; a run's verdicts stand
+        say(f"report: failed: {getattr(error, 'message', None) or error}")
+        return 1
+    say(f"report: {target.parent.name} → {plan.out / 'report.pdf'}")
+    return 0
+
+
+def narrowed_by(args) -> str | None:
+    """What narrowed a drawing to less than its document: the first of --sets, --points, --page-points given."""
+    for dest, flag in (("draw_sets", "--sets"), ("points", "--points"), ("page_points", "--page-points")):
+        if getattr(args, dest, None):
+            return flag
+    return None
+
+
+def draw_run(errand, configuration, members: list, say, draw: bool = True, stats=True, narrowed: str | None = None) -> int:
     """A run's plot stage (V165): its plot document written, results/<A>/<E>/<R>/plot.toml (what the run knows
     rewritten, the user's [plot] and [stats] kept), then its pages drawn from that document alone, as
     `heimdall plot` draws them, and their statistics (V168: `stats` true, false or the sets measured); with
@@ -643,7 +674,8 @@ def draw_run(errand, configuration, members: list, say, draw: bool = True, stats
     with drawing(target):
         if not draw:
             return plot.measure(doc, kept, drawn, say, picked=stats if isinstance(stats, list) else None) if stats else 0
-        return plot.draw(doc, kept, drawn, say, stats=stats)
+        failed = plot.draw(doc, kept, drawn, say, stats=stats)
+        return failed + report_after(doc, target, say, narrowed=narrowed, failed=failed)
 
 
 def journal_path(errand, configuration) -> Path:
@@ -1662,7 +1694,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
             print_plan(errand, configuration, plans, post_plan, pre_plan, combined, tag=run_tag(args, errand, configuration))
             return 0
         give_tag(args, errand, configuration)
-        return 1 if draw_run(errand, configuration, combined or every, print) else 0
+        return 1 if draw_run(errand, configuration, combined or every, print,
+                             narrowed="--points" if getattr(args, "points", None) else None) else 0
     if args.only == "post" and post_plan is None:
         raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: [errand.cfgs.{configuration.key}].post")
     if args.only == "pre" and pre_plan is None:
@@ -1803,7 +1836,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
             if not drawing:
                 bus.say(f"plot: not drawn ({'--no-plot' if getattr(args, 'no_plot', False) else '[errand].plot = false'}): "
                         f"heimdall plot {tools.run_dir(errand, configuration)} draws it")
-            failed += draw_run(errand, configuration, combined or every, bus.say, draw=drawing, stats=measuring) > 0
+            failed += draw_run(errand, configuration, combined or every, bus.say, draw=drawing, stats=measuring,
+                               narrowed="--points" if getattr(args, "points", None) else None) > 0
             across, written = plotdoc.write_across(errand)                 # V169: the Runs together
             if across is not None:
                 bus.say(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
@@ -1958,7 +1992,8 @@ def cmd_plot(args) -> int:
             continue
         plot.check_texts(doc, members)
         with drawing(target):
-            failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+            bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False))
+            failed = report_after(doc, target, print, narrowed=narrowed_by(args), failed=bad) or bad or failed
         if getattr(args, "no_stats", False):
             stats_age(target.parent, print)
     return 1 if failed else 0
@@ -2028,7 +2063,8 @@ def style_sync(args) -> int:
         doc, configuration, members = plotdoc.load(target)
         if doc.plot:
             with drawing(target):
-                failed = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False)) or failed
+                bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False))
+                failed = report_after(doc, target, print, narrowed=None, failed=bad) or bad or failed
             if getattr(args, "no_stats", False):
                 stats_age(target.parent, print)
     return 1 if failed or left else 0

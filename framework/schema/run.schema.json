@@ -1075,6 +1075,11 @@
      ],
      "default": "none"
     },
+    "make_report": {
+     "description": "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed\n\n`heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. A report that fails exits 1, the pages kept. In no identity",
+     "type": "boolean",
+     "default": false
+    },
     "root_style": {
      "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",
      "anyOf": [
@@ -2391,6 +2396,11 @@
            "chi2_ndf"
           ],
           "default": "none"
+         },
+         "make_report": {
+          "description": "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed\n\n`heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. A report that fails exits 1, the pages kept. In no identity",
+          "type": "boolean",
+          "default": false
          },
          "root_style": {
           "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",

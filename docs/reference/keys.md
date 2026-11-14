@@ -116,6 +116,7 @@ plot.draw | list of strings | -
 plot.split | integer | -
 plot.statistics | true or false | true
 plot.legend_metric | string | "none"
+plot.make_report | true or false | false
 plot.root_style | string | -
 plot.title | string | -
 plot.title_left | string | -

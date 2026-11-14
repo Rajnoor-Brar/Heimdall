@@ -814,3 +814,64 @@ def test_every_drawing_site_of_the_cli_takes_the_lock():
     for i in sites:
         start = max(j for j in range(i + 1) if lines[j].startswith("def "))
         assert any("with drawing(" in line for line in lines[start:i]), lines[i]
+
+
+# ── [plot] make_report ────────────────────────────────────────────────────────────────────────────────
+
+def made_doc(path: Path, make_report=True):
+    from runner import plotdoc
+    configuration = plotdoc.DocConfiguration(key="one", label="one", sweeps=[], plot_points=[], combine=[], static={})
+    return plotdoc.Doc(path=path, assignment="A", name="E", plot={"make_report": make_report}, stats={}, quantities={},
+                       configuration=configuration)
+
+
+@pytest.fixture
+def reports(monkeypatch, tmp_path):
+    """report.planned and report.build stubbed with their real signatures: what was asked, and a plan of the real type."""
+    from runner import report
+    asked = []
+
+    def planned(first, rest, out=None):
+        asked.append(("planned", first, rest))
+        return report.Plan(name=first, title="", subtitle="", sources=[], sections=[],
+                           out=tmp_path / "reports" / "A" / "E" / "01_r")
+
+    def build(plan, say=print):
+        asked.append(("build",))
+        return []
+    monkeypatch.setattr(report, "planned", planned)
+    monkeypatch.setattr(report, "build", build)
+    return asked
+
+
+def test_make_report_builds_after_a_whole_drawing_and_skips_when_failed_or_narrowed(tmp_path, reports, monkeypatch):
+    from runner import cli, report
+    target = tmp_path / "results" / "A" / "E" / "01_r" / "plot.toml"
+    said = []
+    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 0
+    assert reports == [("planned", str(target.parent), []), ("build",)]
+    assert said[-1] == f"report: 01_r → {tmp_path / 'reports' / 'A' / 'E' / '01_r' / 'report.pdf'}"
+    reports.clear()
+    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=2) == 0
+    assert said[-1] == "make_report: skipped, a page failed" and reports == []
+    assert cli.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
+    assert said[-1] == "make_report: skipped, the drawing was narrowed (--sets)" and reports == []
+    said.clear()
+    assert cli.report_after(made_doc(target, make_report=False), target, said.append, narrowed=None, failed=0) == 0
+    assert said == [] and reports == []
+    import argparse
+    assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None, page_points=None)) == "--sets"
+    assert cli.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2", page_points=None)) == "--points"
+    assert cli.narrowed_by(argparse.Namespace()) is None
+
+
+def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):
+    from runner import cli, report
+
+    def build(plan, say=print):
+        raise cli.HeimdallError("pdflatex is not there")
+    monkeypatch.setattr(report, "build", build)
+    target = tmp_path / "plot.toml"
+    said = []
+    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 1
+    assert said == ["report: failed: pdflatex is not there"]

@@ -973,6 +973,17 @@ notes = """\
   one of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; \
   the reference's own entry gets none"""
 
+
+[plot.make_report]
+type    = "bool"
+default = false
+doc     = "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed"
+notes = """\
+  `heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, \
+  inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or \
+  `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without \
+  `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. \
+  A report that fails exits 1, the pages kept. In no identity"""
 [plot.root_style]
 path = "root_style"
 type       = "str"

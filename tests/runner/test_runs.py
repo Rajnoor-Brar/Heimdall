@@ -551,6 +551,19 @@ def test_an_entry_parses_and_gives_back_the_dict_it_was_read_from(monkeypatch):
     assert built.as_dict() == {"id": "x", "finished": 2.0, "code": 0}
 
 
+def test_a_plot_jobs_entry_keeps_its_kind_and_its_stage():
+    """A plot job's entry (`kind = "plot"`, `stage = "plotting"`) reads back key for key, and an update or its end
+    keeps its stage: what an older reader keeps in `extra`, this one does not lose."""
+    run_id = runs.new_id()
+    runs.begin(run_id, {"kind": "plot", "stage": "plotting", "config": "A/E/R", "argv": ["plot", "A/E/R"]})
+    runs.update(run_id, points_completed=0)
+    runs.finish(run_id, 0, verdict="done", state="done")
+    written = json.loads((runs.folder() / f"{run_id}.json").read_text(encoding="utf-8"))
+    got = runs.entry(run_id)
+    assert got.as_dict() == written and got.kind == "plot" and written["stage"] == "plotting"
+    assert runs.state_of(got).word == "done"
+
+
 def test_an_entry_of_a_newer_heimdall_is_listed_and_never_acted_on(capsys, monkeypatch):
     """Written with version 3, read by a Heimdall that knows version 2: it is in the listing, marked, and every action on it
     (stop, resume, again, dispatch, forget, jobs, the prompt's keys) is refused with the same words."""

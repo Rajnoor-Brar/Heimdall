@@ -48,4 +48,5 @@ Found and left to Implementation_Issues (Assumption 3, beyond the renderers): th
 
 Each fix's commit adds its after crop or measure here.
 
-- **D1** (this commit) · the fixture's record now reads "…against the same reference." and every paragraph of "How points are ranked" ends its sentence; `test_the_default_report…` asserts both (on `2b91745`: failed).
+- **D1** 42bd7fd · the fixture's record now reads "…against the same reference." and every paragraph of "How points are ranked" ends its sentence; `test_the_default_report…` asserts both (on `2b91745`: failed).
+- **D2** (this commit) · `layout.tex("heimdall rank --json")` is `heimdall rank -{}-json`, two hyphens in the PDF; `test_text_is_escaped…` (on `42bd7fd`: failed).

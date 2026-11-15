@@ -27,7 +27,8 @@ _SPECIALS = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#", "_":
 
 
 def tex(text: str) -> str:
-    """Text for LaTeX: its specials escaped, `$…$` kept as math (an odd `$` is escaped too)."""
+    """Text for LaTeX: its specials escaped, `$…$` kept as math (an odd `$` is escaped too), and `--` two hyphens, not
+    TeX's en dash (a flag: `--json`)."""
     parts = text.split("$")
     if len(parts) % 2 == 0:                  # an odd count of $: no math, all text
         parts = [text.replace("$", "\0")]
@@ -36,7 +37,7 @@ def tex(text: str) -> str:
         if number % 2:
             out.append(f"${part}$")
         else:
-            out.append("".join(_SPECIALS.get(c, c) for c in part).replace("\0", r"\$"))
+            out.append("".join(_SPECIALS.get(c, c) for c in part).replace("\0", r"\$").replace("--", "-{}-"))
     return "".join(out)
 
 

@@ -42,6 +42,7 @@ def test_text_is_escaped_for_latex_and_math_kept(layout):
     assert layout.tex("d01_x01 10% & #2") == r"d01\_x01 10\% \& \#2"
     assert layout.tex(r"$\sqrt{s}$ = 63.2 GeV") == r"$\sqrt{s}$ = 63.2 GeV"
     assert layout.tex("costs $5") == r"costs \$5"                          # one $ is not math
+    assert layout.tex("heimdall rank --json") == "heimdall rank -{}-json"      # a flag, not an en dash
 
 
 def test_a_page_shows_its_rotation(layout):

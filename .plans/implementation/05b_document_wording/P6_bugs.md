@@ -19,3 +19,11 @@ Verified when: `Bugs.md` in this folder lists every defect found in three report
 - **Done:** three reports read (the fixture; a real study's Run 1 and Run 2, built in `forge/scratch/05b/`); [Bugs](Bugs.md) lists 14 defects, D1–D14, each with its page, crop, cause at `file:line`, and fix; every class of Design P6 is said found or not. Notes: the Runs chosen, Run 2 built without its tools section and read by part, four fixes taken in scope. Issues: the registry's carets, D11.
 - **Checked:** Overfull boxes over 5 pt, by `report.log` typeset again: fixture 0, Run 1 605, Run 2 577 (576 of them D8); the HTML at 600 px: Run 1 772 px wide, Run 2 783 (D9); at 1600 px: no overflow, 288 images, none broken.
 - **Milestone state:** 6.1 done. Next: 6.2…, one commit a defect, D1 first, in Bugs.md's order; D11 is left to Issues. Then 7.1, 7.2.
+
+### 6.2… · 2026-11-15
+- **Done:** 13 defects fixed, a commit each (D1 `42bd7fd` … D14 `5517598`, Bugs.md's After lists each with its hash, its evidence and the test that failed on the commit before). D11 is left to Implementation_Issues.
+- **Deviations:** D8 sets a table's headers at one size (5.5 pt at least), not each its own: a row of mixed sizes read badly in the rebuilt page. D10 reaches the marks and the trim note, and V294, V308 and grand-ranking's column line, beside the headline: one count, one word. D12's helper is `report._setting` (`report._key` exists). D14 makes a subtitle and a tagline ragged right too, which also ends the front's "Made by" overflow seen in the rebuilt report.
+- **Checked:** the common check with `test_layout.py`, 361 passed; `test_docs.py`, the two baseline failures; Run 1 rebuilt (D1–D8): Overfull boxes over 5 pt 605 → 30, then 0 of D12's and D14's with their changes set in its `.tex`; at 600 px its page is 600 px wide with D9's rule.
+
+### Phase 6 · verified
+Bugs.md lists each defect, and each fixed one has its after (a crop, a measure, or the `.tex` line) and its test.

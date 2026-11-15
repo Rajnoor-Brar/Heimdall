@@ -89,7 +89,7 @@ Frontier: phase 5, then 6, then 7. 7.1 needs nothing of 5 or 6 and may run first
 | 5.6 | done | 3179fbb |
 | 5.7 | done | bc342e6 |
 | 6.1 | done | 2b91745 |
-| 6.2… | not started | |
+| 6.2… | done | 42bd7fd…5517598 |
 | 7.1 | not started | |
 | 7.2 | not started | |
 

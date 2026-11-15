@@ -51,8 +51,9 @@ def test_a_toml_is_rewritten_line_by_line(scratch):
     assert 'executable = "path:python3" # the interpreter' in new
     assert 'labels = ["$E_{T}$ > 4 GeV", "$E_{T}$ > 5 GeV"] # thresholds' in new
     assert "title = '$\\sqrt{s}$ = 318 GeV'" in new
-    new = migrate.cfgs_text(new)                                    # V98: [errand.a] → [errand.cfgs.a]
+    new = migrate.titles_text(migrate.cfgs_text(new))               # V98: [errand.a] → [errand.cfgs.a]; the titles' slots
     assert "[errand.cfgs.a]" in new and "[errand.cfgs.c]" in new
+    assert "titles.top_center = '$\\sqrt{s}$ = 318 GeV'" in new
     path.write_text(new, encoding="utf-8")
     config.load(str(path))                                          # it reads strictly now
 
@@ -72,8 +73,12 @@ def test_a_card_loses_the_lines_the_runner_sets():
 def test_the_command_diffs_then_applies(scratch, capsys):
     path = scratch / "sw.toml"
     path.write_text(OLD, encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"title is now titles\.top_center"):        # read first: its old names
+        config.load(str(path))
+    path.write_text(OLD.replace("\ntitle = ", "\ntitles.top_center = "), encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"configurations are \[errand.cfgs.<cfg>\] now"):
         config.load(str(path))
+    path.write_text(OLD, encoding="utf-8")
     assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=False)) == 0
     shown = capsys.readouterr().out
     assert "-swept  = false" in shown and "+[errand.cfgs.a]" in shown and "(a dry run" in shown
@@ -83,6 +88,85 @@ def test_the_command_diffs_then_applies(scratch, capsys):
     config.load(str(path))
     assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=False)) == 0
     assert "nothing to migrate" in capsys.readouterr().out
+
+
+TITLES_OLD = """\
+[errand]
+name = "t"
+assignment = "Demo"
+configuration = "one"
+
+[errand.cfgs.one]
+title = "the Run's header"     # a configuration's own: left
+
+[plot]
+title       = "#sqrt{s} = 318 GeV"   # every page
+title_right = "Pythia 8"
+sets = [
+  { name = "lo", pages = "none", title_left = "LO" },
+]
+
+[plot.figures]
+d01 = { objects = ["d01-*"], title = "own", y_range = [0, 1] }
+d02.title = "dotted"
+
+[plot.figures.d04]
+objects = ["d04-*"]
+title = \'\'\'k_T
+title = in a string\'\'\'
+
+[[report.section]]
+title = "Standings"
+plot = { title = "a section's pages" }
+"""
+
+
+def test_the_old_titles_become_titles_slots_at_every_level():
+    """`title`, `title_left` and `title_right` in [plot], a set, a figure (inline, dotted,
+    as its table) and a report section's plot: each a `titles` slot at its level, its `=` column and comment kept;
+    a configuration's own `title`, a section's own and a string's text left. Once: read with nothing renamed;
+    twice: nothing changes."""
+    new = migrate.titles_text(TITLES_OLD)
+    assert migrate.titles_text(new) == new
+    assert 'titles.top_center = "#sqrt{s} = 318 GeV"   # every page\n' in new and 'titles.top_right = "Pythia 8"\n' in new
+    assert 'title = "the Run\'s header"     # a configuration\'s own: left\n' in new
+    raw = tomllib.loads(new)
+    assert config.renamed(raw, "configs/Demo/t.toml", recorded=False) is raw                # no old name left
+    plot = raw["plot"]
+    assert plot["titles"] == {"top_center": "#sqrt{s} = 318 GeV", "top_right": "Pythia 8"}
+    assert plot["sets"][0]["titles"] == {"top_left": "LO"}
+    assert raw["errand"]["cfgs"]["one"]["title"] == "the Run's header"
+    figures = plot["figures"]
+    assert (figures["d01"]["titles"], figures["d02"]["titles"]) == ({"top_center": "own"}, {"top_center": "dotted"})
+    assert figures["d04"]["titles"] == {"top_center": "k_T\ntitle = in a string"}
+    assert raw["report"]["section"][0] == {"title": "Standings", "plot": {"titles": {"top_center": "a section's pages"}}}
+
+
+def test_the_old_titles_set_list_and_set_table_both_move():
+    sets = tomllib.loads(migrate.titles_text('[plot]\nsets = [{ name = "a", title = "A" }]\n'))["plot"]["sets"]
+    named = tomllib.loads(migrate.titles_text('[plot.sets.hi]\ntitle_left = "HI"\n'))["plot"]["sets"]
+    assert sets == [{"name": "a", "titles": {"top_center": "A"}}] and named == {"hi": {"titles": {"top_left": "HI"}}}
+
+
+def test_a_level_with_both_a_title_and_titles_is_refused_by_migrate(scratch):
+    """Both cannot be written: migrate names the level and the line, the user moves it."""
+    with pytest.raises(HeimdallError, match=r"\[plot.figures.f\] has both a title key and a titles table") as error:
+        migrate.titles_text('[plot.figures.f]\nobjects = ["d01-*"]\ntitle = "a"\ntitles = { top_left = "b" }\n')
+    assert error.value.where == "line 3" and "titles.top_center" in error.value.hint
+
+
+def test_migrate_writes_the_titles_slots_and_their_labels_in_latex(scratch, capsys):
+    """`heimdall migrate <config>`: the titles moved, then a TLatex label in a slot rewritten as LaTeX, as a title was;
+    the file then reads strictly."""
+    path = scratch / "sw.toml"
+    path.write_text(OLD + '\n[plot.figures.f]\nobjects = ["d01-*"]\n\n[plot.figures.f.titles]\nright_up = "E_{T} jets"\n',
+                    encoding="utf-8")
+    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
+    text = path.read_text(encoding="utf-8")
+    assert "titles.top_center = '$\\sqrt{s}$ = 318 GeV'" in text and 'right_up = "$E_{T}$ jets"' in text
+    errand = config.load(str(path))
+    assert errand.plot["titles"] == {"top_center": "$\\sqrt{s}$ = 318 GeV"}
+    assert errand.plot["figures"]["f"]["titles"] == {"right_up": "$E_{T}$ jets"}
 
 
 FIGURES = """\

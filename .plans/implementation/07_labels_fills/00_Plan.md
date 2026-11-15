@@ -95,8 +95,8 @@ Frontier: in order. Phase 4 needs only phase 0, but runs last: phases 1–4 all 
 | 2.2 | done | 06b8f91 |
 | 3.1 | done | e83492d |
 | 3.2 | done | 67120fd |
-| 4.1 | done | |
-| 4.2 | not started | |
+| 4.1 | done | e36c976 |
+| 4.2 | done | |
 | 4.3 | not started | |
 | 4.4 | not started | |
 

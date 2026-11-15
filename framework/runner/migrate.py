@@ -4,8 +4,11 @@
 A dry run (the default) prints a diff per file; `--apply` writes them. Only these, by line, so comments
 and layout stay:
 
-* labels (`labels`, `title`, `title_left`, `title_right`, `legend_header`, `x_label`, `y_label`,
-  `legend`): TLatex → LaTeX, as a physicist writes it (labels.natural, the user's choice);
+* labels (`labels`, the `titles` slots, `legend_header`, `x_label`, `y_label`, `legend`): TLatex → LaTeX, as a
+  physicist writes it (labels.natural, the user's choice);
+* a page's `title`, `title_left`, `title_right` (in [plot], a set, a figure, a report section's `plot`) →
+  `titles.top_center`, `titles.top_left`, `titles.top_right`, a dotted key in its place (`titles_text`, on the text
+  first); a configuration's own `title` is another key, left;
 * `[run.<cfg>].swept`: gone; under `sweep_runs = true`, the list of the configurations it ran
   (`sweep_runs = ["a", "b"]`), in the order it ran them;
 * a custom tool's bare `executable` that is not built but is a command on PATH → `"path:<name>"`;
@@ -56,6 +59,9 @@ from .labels import is_tlatex, natural
 from .paths import config_file, resolve
 
 LABEL_KEYS = {"labels", "title", "title_left", "title_right", "legend_header", "x_label", "y_label", "legend"}
+#: The `titles` slots (plot.TITLE_SLOTS), each a label: under [….titles], or as a dotted `titles.<slot>`.
+TITLE_SLOTS = ("top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio")
+_TITLE_KEY = re.compile(r"^(\s*)(titles\.[a-z_]+)(\s*=\s*)(.*)$")
 _KEY = re.compile(r"^(\s*)([A-Za-z0-9_\-]+|\"[^\"]+\")(\s*=\s*)(.*)$")
 _TABLE = re.compile(r"^\s*\[\[?([^\]]+)\]\]?\s*(#.*)?$")
 _OLD_FIGURE = re.compile(r'^(\s*)\[\s*plot\.(overlay|object)\.("[^"]+"|[A-Za-z0-9_\-]+)((?:\.[A-Za-z0-9_\-]+)*)\s*\](\s*(?:#.*)?)$')
@@ -183,6 +189,86 @@ def backend_text(text: str) -> str:
     return "".join(out)
 
 
+#: A page's old title keys → their dotted keys now (config.OLD_TITLES's slots).
+TITLE_KEYS = {"title": "titles.top_center", "title_left": "titles.top_left", "title_right": "titles.top_right"}
+#: The tables whose own keys are a page's: [plot], a set ([[plot.sets]], [plot.sets.<s>]), a figure, a report
+#: section's plot; and those whose keys' values are inline sets or figures.
+_PAGE_LEVEL = re.compile(r"plot(\.sets(\.[^.]+)?|\.figures\.[^.]+)?|report\.section\.plot")
+_INLINE_LEVEL = re.compile(r"plot\.(sets|figures)")
+_ANY_KEY = re.compile(r"""^\s*(?:[A-Za-z0-9_\-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_\-]+|"[^"]*"|'[^']*'))*\s*=\s*(.*)$""")
+_DOTTED_TITLE = re.compile(r"^(\s*)((?:[A-Za-z0-9_\-]+\s*\.\s*)*)(title|title_left|title_right)(\s*=\s*)(.*)$")
+
+
+def _titles_in(value: str) -> str:
+    """An inline table's (a set's, a figure's, a section's plot) old title keys as `titles.<slot>`."""
+    return re.sub(r"([{,]\s*)(title_left|title_right|title)(\s*=)", lambda m: m[1] + TITLE_KEYS[m[2]] + m[3], value)
+
+
+def titles_text(text: str) -> str:
+    """A config's page titles in today's names, by line so comments and layout stay: `title`, `title_left` and
+    `title_right` in [plot], a set, a figure or a report section's `plot` (a table's key, a dotted key, an inline
+    table's, over lines too) → `titles.top_center`, `titles.top_left`, `titles.top_right`, its `=` column kept when the
+    spaces allow. A configuration's `title` ([cfgs.<x>], [errand.cfgs.<x>]) and a report's or a section's own are
+    other keys, left. A level that also has a `titles` table is refused: the two cannot both be written. Idempotent."""
+    out: list[str] = []
+    table, depth, inline, multi = "", 0, False, None
+    titled: set[str] = set()                       # the levels that write `titles` themselves
+    moved: dict[str, int] = {}                     # a level → the line of its first moved key
+    for n, line in enumerate(text.splitlines(keepends=True), start=1):
+        bare = line.rstrip("\n")
+        end = line[len(bare):]
+        code, note = _comment_of(bare)
+        if multi:
+            multi = None if code.count(multi) % 2 else multi
+        elif depth > 0:                                     # a value over lines: an array of sets, say
+            if inline:
+                code = _titles_in(code)
+            depth = max(0, depth + _depth(code))
+        elif not code.strip():
+            pass
+        elif (header := _TABLE.match(code)):
+            table = header[1].strip().replace('"', "").replace("'", "")
+            if table.endswith(".titles") and _PAGE_LEVEL.fullmatch(table[:-len(".titles")]):
+                titled.add(table[:-len(".titles")])
+        elif (dotted := _DOTTED_TITLE.match(code)):
+            path = ".".join(p for p in [table, *(re.sub(r"\s", "", dotted[2]).split("."))] if p)
+            if _PAGE_LEVEL.fullmatch(path):
+                new, eq = TITLE_KEYS[dotted[3]], dotted[4]
+                before = len(eq) - len(eq.lstrip())             # the spaces before `=`, kept to its column
+                pad = " " * max(1, before - (len(new) - len(dotted[3]))) if before else ""
+                code = f"{dotted[1]}{dotted[2]}{new}{pad}{eq.lstrip()}{dotted[5]}"
+                moved.setdefault(path, n)
+            value = dotted[5]
+            multi = next((q for q in ('"""', "'''") if value.count(q) % 2), None)
+            depth = 0 if multi else max(0, _depth(value))
+            inline = False
+        elif (key := _KEY.match(code)):
+            name, value = key[2].strip('"'), key[4]
+            path = f"{table}.{name}" if table else name
+            if name == "titles" and _PAGE_LEVEL.fullmatch(table):
+                titled.add(table)
+            inline = bool(_INLINE_LEVEL.fullmatch(table) or _INLINE_LEVEL.fullmatch(path)
+                          or path == "report.section.plot")
+            if inline:
+                new = _titles_in(value)
+                if new != value:
+                    moved.setdefault(path, n)
+                    code = key[1] + key[2] + key[3] + new
+                    value = new
+            multi = next((q for q in ('"""', "'''") if value.count(q) % 2), None)
+            depth = 0 if multi else max(0, _depth(value))
+        elif (other := _ANY_KEY.match(code)):              # any other dotted key: where its value ends
+            value, inline = other[1], False
+            multi = next((q for q in ('"""', "'''") if value.count(q) % 2), None)
+            depth = 0 if multi else max(0, _depth(value))
+        out.append(code + note + end)
+    both = sorted(set(moved) & titled)
+    if both:
+        raise HeimdallError(f"[{both[0]}] has both a title key and a titles table", where=f"line {moved[both[0]]}",
+                            hint="move the title into its titles slot by hand: title is titles.top_center")
+    return "".join(out)
+
+
 def figure_text(text: str) -> str:
     """The old figure tables of an errand file as [plot.figures] (V81), by line; see the module's doc."""
     taken = set(re.findall(r"^\s*\[\s*plot\.figures\.([A-Za-z0-9_\-]+)", text, re.M))
@@ -283,7 +369,7 @@ def toml_text(text: str, errand=None, assignment: str = "") -> str:
             out.append(line)
             i += 1
             continue
-        match = _KEY.match(line.rstrip("\n"))
+        match = _KEY.match(line.rstrip("\n")) or _TITLE_KEY.match(line.rstrip("\n"))
         if not match:
             out.append(line)
             i += 1
@@ -293,7 +379,8 @@ def toml_text(text: str, errand=None, assignment: str = "") -> str:
         taken, value_text, comment = _value(lines, i, rest)
         value = tomllib.loads("x = " + value_text)["x"]
         new = None
-        if key in LABEL_KEYS:
+        slot = key.removeprefix("titles.") if key.startswith("titles.") or table.endswith("titles") else None
+        if key in LABEL_KEYS or slot in TITLE_SLOTS:
             if isinstance(value, str) and is_tlatex(value):
                 new = _literal(natural(value))
             elif isinstance(value, list) and any(isinstance(v, str) and is_tlatex(v) for v in value):
@@ -1030,7 +1117,10 @@ def plan(names: list[str], v3: bool = False) -> dict[Path, tuple[str, str]]:
     changes: dict[Path, tuple[str, str]] = {}
     for name in names:
         text = config_file(name).read_text(encoding="utf-8")
-        first = formerly_text(defaults_text(cfgs_text(config_text(figure_text(placeholder_text(backend_text(errand_text(text))))))))
+        try:
+            first = titles_text(formerly_text(defaults_text(cfgs_text(config_text(figure_text(placeholder_text(backend_text(errand_text(text)))))))))
+        except HeimdallError as error:
+            raise HeimdallError(error.message, where=f"{config_file(name)}: {error.where}", hint=error.hint) from None
         given = configmod.load(name, strict=False, text=first)          # the tables its imports give, too
         first = exports_text(first, {tag: tool.tool for tag, tool in given.tools.items()})
         errand = configmod.load(name, strict=False, text=first)

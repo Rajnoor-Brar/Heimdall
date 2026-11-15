@@ -690,8 +690,8 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            note="the log ratio's fitted change from the first edge to the last"),
     Metric("pull_autocorr", pull_autocorr, "trend", polarity="zero", thresholds=(0.35, 0.8), default=True,
            why="the lag-1 autocorrelation of 40 true pulls has σ = 0.16 (p97 0.26, max 0.38); a tilt of e^0.6 reads 0.9",
-           note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches; negative: "
-                "pulls that alternate sign bin to bin"),
+           note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches. Negative values "
+                "are pulls that alternate sign from bin to bin: a sign of a binning or correlation defect, scored as Target Zero"),
     # 6. Local defects
     Metric("peak_pull2", peak_pull2, "defects", thresholds=(7.0, 25.0), default=True,
            why="the mean of the top 4 of 40 true squared pulls has median 4.1, p97 6.6, max 9.2 (the notes' good = 2 would charge a "
@@ -747,16 +747,18 @@ _check_floors()
 
 
 def describe(name: str, thresholds: tuple[float, float] | None = None) -> str:
-    """A metric as a footnote says it: its title and note, then what its thresholds are (`thresholds`: the setting's, else the
-    registry's) and why."""
+    """A metric as a footnote says it: its title and note, then what it costs at its thresholds (`thresholds`: the setting's,
+    else the registry's, with why)."""
     name = resolve(name)
     m = REGISTRY[name]
     text = f"{title_of(name)}: {m.note}."
     used = thresholds or m.thresholds
     if used:
         good, bad = used
-        text += (f" Scored from {good:g} (cost 0) to {bad:g} (cost 1), compressed beyond: log₂(1 + excess)"
-                 + (f": {m.why}." if m.why and not thresholds else "."))
+        at = {"lower": f"at {good:g} or less", "higher": f"at {good:g} or more", "one": f"within {good:g} of 1 in |log₁₀ m|",
+              "zero": f"at |m| of {good:g} or less"}[m.polarity]
+        text += (f" Costs 0 {at}, 1 at {bad:g}, and grows more slowly {'below' if m.polarity == 'higher' else 'beyond'} "
+                 f"(see Cost of a metric)." + (f" Why these: {m.why}." if m.why and not thresholds else ""))
     elif m.gate is not None:
         text += f" A gate only: a page fails it at {m.gate:g} or more, and it is not scored."
     else:

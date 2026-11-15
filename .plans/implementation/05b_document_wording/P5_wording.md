@@ -79,3 +79,12 @@ The common check, for 5.2–5.7: `taskset -c 0-5 nice -n 10 python -m pytest -q 
 - **Today's strings:** none; the subtitle was empty.
 - **Tests:** `test_marginals_and_a_baseline_are_sections…` asserts the line. On `bf2d016`: 1 failed.
 - **Checked:** the common check, 351 passed.
+
+### 5.7 · 2026-11-15
+- **Done:** Wording §6: a category section's metric line is `<name>: <glyph> <POLARITY>.` then `metrics.describe`, whose threshold sentence is `Costs 0 at …, 1 at …, and grows more slowly beyond (see Cost of a metric).` by polarity, then `Why these: …`; `pull_autocorr`'s note gains its negative values' sentence. `documents.md`: the wording's rule (each term at first use, Wording's order), the metric line; the one title was 5.2's. Two notes.
+- **Today's strings:** `grep -rn "Scored from\|compressed beyond: log" framework/ docs/live docs/reference`: none.
+- **Tests:** `test_a_metric_describes_itself…` (every metric: the cost sentence, `Why these` when the registry's), `test_a_category_section…` in `test_summary_layout.py` (the metric line, Target Zero, higher), `test_the_default_report…`. On `3179fbb`: 29 failed (the registry test is parametrized over every metric).
+- **Checked:** the common check, 351 passed; `test_docs.py`, the two baseline failures; `heimdall make --framework docs` and the schemas regenerated, nothing else changed.
+
+### Phase 5 · verified
+Every "Today" string of Wording §1–6 is gone from `framework/` (each step's grep); each "Proposed" is in its owner (`bars`, `ranking`, `metrics`, `rankcmd`), with the deviations in Implementation_Notes; every formula is display maths in the PDF and plain in the HTML (5.1's tests); the record's test holds (`test_the_sections_come…`: every line of the record in the summary).

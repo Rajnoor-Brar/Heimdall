@@ -89,9 +89,12 @@ def test_a_metric_describes_itself_with_its_thresholds_and_a_setting_overrides_t
     m = metrics.REGISTRY[name]
     text = metrics.describe(name)
     assert text.startswith(f"{metrics.title_of(name)}: {m.note}")
-    assert ("Scored from" in text) == (m.thresholds is not None)
+    assert (" Costs 0 " in text) == (m.thresholds is not None) and "Scored from" not in text
+    assert ("Why these: " in text) == bool(m.thresholds and m.why)
     if m.thresholds:
-        assert metrics.describe(name, (0.5, 2.0)).endswith("Scored from 0.5 (cost 0) to 2 (cost 1), compressed beyond: log₂(1 + excess).")
+        said = metrics.describe(name, (0.5, 2.0))
+        assert said.endswith(", 1 at 2, and grows more slowly " + ("below" if m.polarity == "higher" else "beyond")
+                             + " (see Cost of a metric).") and "0.5" in said and "Why these" not in said
 
 
 def test_every_polarity_has_a_glyph_an_ascii_form_a_name_and_a_phrase():

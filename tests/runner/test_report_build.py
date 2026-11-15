@@ -215,7 +215,7 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     assert r"\hdStatSection{The metrics}" in body
     assert r"What each category asks" not in body                                        # no category section is shown here
     assert r"\hdStatSection{How a page is compared}" in body and "How points are ranked" not in body
-    assert "Scored from 1 (cost 0) to 3 (cost 1)" in body                              # a metric's thresholds, said
+    assert "Costs 0 at 1 or less, 1 at 3, and grows more slowly beyond" in body           # a metric's thresholds, said
     notes = body[body.index(r"\begin{hdNotes}"):body.index(r"\end{hdNotes}")]
     assert "Per point" in notes and "1 is a true curve" not in notes and "Each page as drawn" not in notes
     assert r"\hyperref[hd:method]{How the numbers are made, page~\pageref*{hd:method}}" in body

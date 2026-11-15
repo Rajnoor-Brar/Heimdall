@@ -662,7 +662,7 @@ def _category_sections(rows: list[dict], names: list[str], st, notes: dict, rank
         for n in here:
             _notes_of(n, st, notes)                       # a report's "How the numbers are made" defines each from these
         asks = [("", M.QUESTIONS[category], "", False)] + [
-            ("", f"{n} {_glyph(n)} ({M.shown_name(M.REGISTRY[n])}: {M.phrase(M.REGISTRY[n])}). {M.describe(n, st.thresholds.get(n))}", "", False)
+            ("", f"{n}: {_glyph(n)} {POLARITY[_glyph(n)]}. {M.describe(n, st.thresholds.get(n))}", "", False)
             for n in here]
         items = [document.Text(f"category-{category}-asks", M.CATEGORIES[category], asks)]
         have = [s for s in shown if category in s.categories]

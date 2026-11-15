@@ -352,8 +352,11 @@ def test_a_categorys_section_says_what_it_asks_and_each_metric_what_it_is_and_ho
     assert document.notes["stat-chi2_sigma"] == metrics.describe("chi2_sigma")
     asks = [line[1] for line in item_of(document, "category-normalisation-asks").lines]
     assert asks[0] == metrics.QUESTIONS["normalisation"]
-    assert asks[1].startswith("log_yield_ratio ↓0 (Lower the Better · floor 0: the smaller the better, and it cannot go below 0). ")
-    assert "Scored from 0.1 (cost 0) to 0.5 (cost 1)" in asks[1]                # the setting's thresholds, not the registry's
+    assert asks[1].startswith("log_yield_ratio: ↓0 Lower the Better, and never below 0. ")
+    assert "Costs 0 at 0.1 or less, 1 at 0.5, and grows more slowly beyond (see Cost of a metric)." in asks[1]  # the setting's
+    assert "pulls that alternate sign from bin to bin: a sign of a binning or correlation defect" in metrics.describe("pull_autocorr")
+    assert "Costs 0 at |m| of 0.35 or less, 1 at 0.8" in metrics.describe("pull_autocorr")
+    assert "Costs 0 at 1000 or more, 1 at 100, and grows more slowly below" in metrics.describe("n_eff")
     ranked = item_of(document, "category-accuracy-ranking")
     assert ranked.notes == ("legend", "category-accuracy")
 

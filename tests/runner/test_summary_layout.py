@@ -587,6 +587,13 @@ def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else
     assert "cells: banded (table). the 38 page cells differ in their objects or their reference" in made_by(banded, "leaderboard")
 
 
+def test_the_leaderboard_holds_every_cell_s_points_when_two_cells_name_a_point_alike():
+    rows = [dict(r, point=r["curve"]) for r in worst_rows()]                       # "lepton QED shower on" in every cell
+    board = item_of(summary(rows, "", ranking.settings_of()), "leaderboard")
+    ranked = ranking.rank(bars._rows_of(rows), ranking.settings_of()).points
+    assert len(ranked) == 76 and len([r for r in board.rows if not r.band]) == 76
+
+
 def test_a_setting_off_its_default_is_said_with_its_source_under_the_leaderboard():
     assert "Loss of a point: median ([ranking]). Its pages' losses averaged by over_pages = median" in made_by(
         summary(worst_rows(), "", ranking.settings_of({"over_pages": "median"})), "leaderboard")

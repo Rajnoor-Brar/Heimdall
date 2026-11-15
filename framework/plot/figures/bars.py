@@ -556,8 +556,8 @@ def _made(item, lines: list[str]) -> list:
 def _shown_points(rows: list[dict], ranked) -> tuple[list, bool]:
     """The ranked points these rows hold, in the engine's order, and whether they are banded by cell (the engine ranks a cell
     apart, and there are two cells or more)."""
-    cell_of = {r["point"]: r.get("cell") or "" for r in rows}
-    shown = [s for s in ranked.points if cell_of.get(s.point) == s.cell]
+    held = {(r["point"], r.get("cell") or "") for r in rows}             # a point is its name in its cell
+    shown = [s for s in ranked.points if (s.point, s.cell) in held]
     return shown, not ranked.flat and len({s.cell for s in shown}) > 1 and all(s.cell for s in shown)
 
 

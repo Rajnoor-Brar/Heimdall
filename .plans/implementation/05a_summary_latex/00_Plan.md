@@ -1,6 +1,6 @@
 # Implementation round 05a: the summary set by LaTeX, density, and the A4 layout deleted
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: continue past round 10).
+Status: planned 2026-11-14 against the code at `e6c695a`. Implemented 2026-11-15, every step done; waiting for review (stage 4).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 05](../../design_plans/05_documents/00_Plan.md), its phases P1–P4 ("round 05a" in its [Implementation](../../design_plans/05_documents/Implementation.md)). P5–P7 are [round 05b](../05b_document_wording/00_Plan.md). [Functional](../../design_plans/05_documents/Functional.md) §1–3 say what the user meets; not restated here. Where this file and a design file disagree, this file is the later decision.
 
@@ -91,8 +91,8 @@ Frontier: in order.
 | 2.2 | done | 20e6373 |
 | 2.3 | done | b08dd40 |
 | 3.1 | done | 95dce81 |
-| 4.1 | done | (this commit) |
-| 4.2 | not started | |
+| 4.1 | done | 8ecfc4f |
+| 4.2 | done | (this commit) |
 
 ## The ledger
 

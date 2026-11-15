@@ -25,3 +25,13 @@ Without `pdflatex` on `PATH`, a set's `summary.html` is written and no PDF, PNG 
 A table's line is 10.5/8 of its text at every level, its rows spaced as before; its columns are measured at the level's table text. Titles, headers, captions and labels keep their sizes. A report's `size` and `columns`, when given, each win over its density for itself: `density = "compact"` with `size = 10` sets a 10 pt body on compact's other lengths. On a real study's Run, its report was 92 pages at compact, 97 dense, 147 normal, 151 roomy and 158 spacious, and its summary 31 to 40.
 
 **No longer holds:** the summary's A4 pages drawn by matplotlib, page by page, with their own fonts and layout.
+
+**Decisions:**
+- **V371** One preamble for every document Heimdall typesets (`typeset.PREAMBLE`), the report's and a set's summary's, each adding its own links: the summary in the report's fonts, colours and macros, and one place to change them.
+- **V372** A set's summary is typeset in the set's working folder under the cache (`summary/` in the folder its page configs share), copied into `results/`: `results/` holds outputs, and a TeX error leaves its `.tex` and `.log` where they can be read.
+- **V373** The summary's PNG and SVG pages are made from its PDF by poppler (`pdftoppm`, `pdftocairo`), a call a page: one source of pages, and no new dependency.
+- **V374** Density is a level, not lengths: `[report] density` and `[stats.summary] density`, five levels in one table (`latex.toml`'s `[density]`) for both documents; `[stats.summary]` is plot-only, in no identity.
+- **V375** A report's `size` and `columns` given beside `density` each win for themselves: a user who names a length keeps it.
+- **V376** Without pdflatex a summary is its web page and a line, and the drawing does not fail: the numbers and their web page need no TeX. A TeX error fails the set as a failed page does (exit 1, its line naming the log), and keeps everything else it wrote.
+
+**Stable pages need:** [plots-statistics](../stable/guide/plots-statistics.md) "The summary": `summary.pdf` typeset by pdflatex in the report's look, its contents linked, its pages as PNG or SVG from the PDF, what happens without pdflatex, pdftoppm or pdftocairo and on a TeX error, and `[stats.summary] density`; [reports](../stable/guide/reports.md): `density` among `[report]`'s look keys, `size` and `columns` winning over it, the preamble shared with the summary; [settings-report](../reference/settings/report.md) and [settings-plot](../reference/settings/plot.md) are generated.

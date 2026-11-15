@@ -1063,7 +1063,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert [p.n_pages for p in scores.points] == [1, 1, 1, 1]                   # only d01 has data: one page each
     standings = items["leaderboard"]
     assert scores.flat and not any(r.band and r.label in ("em", "ep") for r in standings.rows)   # d01 against the same data: one order
-    assert standings.headers[:4] == ["rank", "point loss ↓", "worst page", "page loss ↓"]
+    assert standings.headers[:4] == ["rank", "loss ↓0", "worst page (highest loss)", "its loss ↓0"]
     shown_rows = [r for r in standings.rows if not r.band]
     assert [r.cells[1].text for r in shown_rows] == [bars._shown(p.loss) for p in scores.points]
     assert [r.cells[0].text for r in shown_rows] == [str(p.rank) if p.rank else "" for p in scores.points]
@@ -1077,7 +1077,7 @@ def test_the_summary_is_scored_by_category(stage):
         assert "the root mean square" in notes(shown)
         assert shown.base == (1.0 if ratio else 0.0)
     match, _ = sections["head-to-head"].items                                   # the one page asked: em's d01, and its "Made by"
-    assert match.headers == ["MSTW 2008 LO", "NNPDF 2.3 LO", "loss ↓"] and match.title.endswith("em/d01-x01-y01")
+    assert match.headers == ["MSTW 2008 LO", "NNPDF 2.3 LO", "loss ↓0"] and match.title.endswith("em/d01-x01-y01")
     assert float(match.rows[0].cells[1].text) == pytest.approx(-float(match.rows[1].cells[0].text))
 
 

@@ -262,7 +262,8 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
     assert json.loads(json.dumps(report["method"])) == side["method"]                  # one record, wherever it is read
     pages_stage = ranking.Method(**{k: tuple(ranking.Choice(**c) for c in v) for k, v in side["method"].items()}).lines("pages")
     assert "page d01-x01-y01: 3 (figure). over [ranking].weights' 'd01-*' = 5" in pages_stage     # the figure's weight won
-    assert "over_pages: rms (set totality). the mean of a point's page losses, page weights counting" in pages_stage
+    assert "Loss of a point (set totality). The rms of its pages' losses, each page weighted (1 by default). This is the number " \
+           "the leaderboard ranks." in pages_stage
 
 
 def stamp_errand(**over):
@@ -351,7 +352,7 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
     record = tex[tex.index(bars.METHOD):]
     for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
         assert formula in record
-    assert record.index(r"\[ L = \sqrt{") > record.index(r"over\_pages: rms (default).") and (numbers / "summary.pdf").is_file()
+    assert record.index(r"\[ L = \sqrt{") > record.index(r"\textbf{Loss of a point} (default).") and (numbers / "summary.pdf").is_file()
     page = (numbers / "summary.html").read_text(encoding="utf-8")
     assert '<p class="formula">z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)</p>' in page
     assert '<p class="formula">C = √( Σ wᵢ cᵢ² / Σ wᵢ )</p>' in page

@@ -1508,7 +1508,7 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
     made = next((f for f in document.front if f.key == "front-method"), None)
-    record = tuple(("" if not line[3] else line[1], "" if line[3] else line[1], tuple(line[4]) if len(line) > 4 else ())
+    record = tuple((line[1] if line[3] is True else "", "" if line[3] is True else line[1], tuple(line[4]) if len(line) > 4 else ())
                    for line in made.lines) \
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
@@ -1800,6 +1800,8 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
             if len(records) > 1:
                 paragraphs([f"Leaderboard {k + 1} of {len(records)}, ranked as follows."])
             for texts, formulas in stages:
+                if len(texts) > 1 and texts[1].startswith(texts[0][:-1] + ":"):     # "Gates." before "Gates: off …": once
+                    texts = texts[1:]
                 paragraphs([" ".join(texts)])
                 lines.extend(typeset.display(latex) for latex, _ in formulas)
                 page.extend(bars.webpage.formula(plain) for _, plain in formulas)

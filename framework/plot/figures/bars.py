@@ -898,7 +898,7 @@ def _front(rows: list[dict], names: list[str], st, ranked) -> list:
         if not choices:
             continue
         record.append(("", S.Method.TITLES[stage], "", True))
-        record += [("", S.Method.line(c), "", False, (c.formula, c.formula_text) if c.formula else ()) for c in choices]
+        record += [("", S.Method.line(c), "", c.lead or False, (c.formula, c.formula_text) if c.formula else ()) for c in choices]
         if stage == "cost" and (worked := _worked(_rows_of(rows), names, st, ranked)):
             record.append(("", worked, "", False))
     return [document.Text("front-key", "Reading key", [("", line, "", False) for line in key]),

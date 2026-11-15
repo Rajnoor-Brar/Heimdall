@@ -230,7 +230,7 @@ def test_each_terminal_table_has_its_made_by_line_under_it(results, capsys):
         at = next(i for i, l in enumerate(lines) if l.startswith(f"By {quantity}: "))
         under = lines[at:lines.index("", at)]
         assert "  made by: by: every varied quantity (default). the quantities whose marginals are shown" in under
-        assert any(l.startswith(f"  made by: strata of {quantity}: ") for l in under)
+        assert any(l.startswith(f"  made by: Peer groups of {quantity} (table). Points equal in ") for l in under)
 
 
 def test_method_prints_the_whole_record_and_no_table(results, capsys):

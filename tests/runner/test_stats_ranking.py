@@ -473,8 +473,11 @@ def test_the_trim_is_a_setting_and_the_record_holds_the_marginals_stage():
     assert all(r.g == 0 for r in rows_of(found, "pdf").values())
     lines = ranking.Method(marginals=stage).lines("marginals")
     assert lines[0] == "by: every varied quantity (default). the quantities whose marginals are shown"
-    assert lines[1].startswith("trim: 0 ([ranking]).") and any("not corrected for multiplicity" in l for l in lines)
-    assert any(l.startswith("strata of pdf: gen (table). p1: n 6, g 0, vetoed 0, unmatched 0") for l in lines)
+    assert lines[1] == "Trimming ([ranking]). α = 0: nothing is set aside, the plain mean; its standard error."
+    assert any(l.startswith("Against the best value (default).") and "some will pass by chance" in l for l in lines)
+    assert any(l.startswith("Peer groups of pdf (table). Points equal in gen. p1: 6 groups, 0 set aside each end, 0 vetoed, "
+                            "0 with no peer") for l in lines)
+    assert next(c for c in stage if c.name == "strata of pdf").value == ["gen"]                  # the record keeps its value
     with pytest.raises(HeimdallError, match="trim"):
         ranking.settings_of({"trim": 0.5})
 
@@ -573,9 +576,10 @@ def test_gates_are_opt_in_and_the_record_says_where_that_came_from():
     assert [p.point for p in on.points] == ["ok", "bad"] and on.points[1].vetoed
     off = ranking.rank(rows, ranking.settings_of(CHI2))
     assert [p.point for p in off.points] == ["bad", "ok"] and not any(p.vetoed for p in off.points)
-    assert "gates: off (default). no gate is applied: a bad page is penalised through its cost" in off.method.lines("gates")
+    assert off.method.lines("gates")[0].startswith("Gates: off (default). No page is rejected outright; a bad page counts through "
+                                                   "its cost alone.")
     said = ranking.rank(rows, ranking.settings_of({**CHI2, "gates": False}))
-    assert "gates: off ([ranking]). no gate is applied: a bad page is penalised through its cost" in said.method.lines("gates")
+    assert said.method.lines("gates")[0].startswith("Gates: off ([ranking]). No page is rejected outright")
 
 
 def test_by_default_a_broken_curve_is_ranked_by_its_cost_not_vetoed_and_costs_more_the_worse_it_is():
@@ -613,7 +617,7 @@ def test_veto_loss_is_a_gate_on_the_page_loss():
     assert [p.point for p in out.points] == ["b", "a"]                              # b's pages: z 2, c log2 3 = 1.58: it passes
     assert out.points[1].gate_reason == "a page loss of up to 2.32 on 1 of 2 pages"
     lines = out.method.lines("gates")
-    assert "gates: off (default). no gate metric is applied; veto_loss alone vetoes" in lines      # the record never says none is
+    assert "Gates: off (default). No gate metric is applied; veto_loss alone vetoes." in lines      # the record never says none is
     assert not any("no gate is applied" in l for l in lines)
 
 
@@ -648,7 +652,8 @@ def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
                      "mean over categories": "L_page = √( mean of C² over its K categories )",
                      "over_pages": "L = √( Σ w_page L_page² / Σ w_page )",
                      "trim": "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0",
-                     "order": "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over p of [ ℓ(p) − mean ℓ of p's stratum ] ; shown: e^E"}
+                     "order": "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points "
+                              "in g − mean ℓ of all g's points ] ; shown: e^E"}
     record = method.as_dict()
     assert record["cost"][0]["formula"].startswith(r"z = \max") and record["cost"][0]["formula_text"] == shown["cost"]
     assert "formula" not in record["gates"][0]
@@ -709,7 +714,8 @@ def test_an_opt_in_cost_is_not_compressed_and_its_numbers_do_not_move(cost, metr
     got = {p.point: p.loss for p in out.points}
     assert {k: got[k] for k in expected} == pytest.approx(expected, rel=1e-12)
     (line,) = out.method.lines("cost")
-    assert line.startswith(f"cost: {cost} ([ranking]).") and "not compressed" in line
+    assert line.startswith(f"Cost of a metric: {cost} ([ranking]).") and "not compressed" in line
+    assert not out.method.cost[0].formula                                          # the thresholds' formula is not this one
     assert ("pool-dependent" in line) == (cost != "surprisal")
 
 
@@ -727,7 +733,8 @@ def test_the_record_names_each_metric_its_thresholds_weight_and_what_is_computed
     assert any(l.startswith("n_eff: computed, not scored (registry). shown") for l in lines)
     assert any(l.startswith("peak_bin_ratio: computed, not scored (registry). not named") for l in lines)    # not a gate: gates are off
     record = ranking.rank(rows, st).method
-    assert record.lines("cost")[0].startswith("cost: thresholds (default).") and "log₂(1 + z)" in record.lines("cost")[0]
+    assert record.lines("cost")[0].startswith("Cost of a metric (default). Each metric has two thresholds fixed in advance")
+    assert "log₂(1 + z)" in record.cost[0].formula_text and record.cost[0].value == "thresholds"
     assert [c.name for c in record.optin] == ["aggregate", "dominated", "weights_by", "baseline", "head_to_head", "detail"]
     assert "categories with a cost: compatibility, normalisation (table)." in record.lines("page_loss")
 

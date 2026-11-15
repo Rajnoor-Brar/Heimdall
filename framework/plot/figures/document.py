@@ -88,7 +88,8 @@ class Text:
     key: str
     title: str
     lines: list                                     # (number, text, page, bold[, formula]) a line: a note's number or
-    subtitle: str = ""                              # "", the line, a page number or "", bold or not, and a formula set
+    subtitle: str = ""                              # "", the line, a page number or "", bold (True: the whole line; a
+                                                    # string: the lead the line starts with) or not, and a formula set
                                                     # after it, (LaTeX, plain) or ()
     notes: tuple = ()
     aside: bool = False                             # not in the contents: a table's "Made by"

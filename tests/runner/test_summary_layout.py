@@ -536,7 +536,8 @@ def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_
     assert document.front[0].lines[0][1] == document.notes["legend"]
     record = document.front[1].lines
     assert record[0][1] == ranking.SOURCES and record[0][1].startswith("Where each choice below comes from: (default) ")
-    titles = [line[1] for line in record if line[3]]
+    titles = [line[1] for line in record if line[3] is True]
+    assert all(line[1].startswith(line[3]) for line in record if isinstance(line[3], str))      # a lead, set bold
     assert titles == [ranking.Method.TITLES[s] for s in ranking.Method.STAGES if getattr(ranked.method, s)]
     said = [line[1] for line in record]
     assert all(line in said for line in ranked.method.lines())                   # the whole record, every line
@@ -583,9 +584,9 @@ def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else
 
 
 def test_a_setting_off_its_default_is_said_with_its_source_under_the_leaderboard():
-    assert "over_pages: median ([ranking])." in made_by(summary(worst_rows(), "", ranking.settings_of({"over_pages": "median"})),
-                                                        "leaderboard")
-    assert "over_pages: rms (default)." in made_by(summary(worst_rows(), "", ranking.settings_of()), "leaderboard")
+    assert "Loss of a point: median ([ranking]). Its pages' losses averaged by over_pages = median" in made_by(
+        summary(worst_rows(), "", ranking.settings_of({"over_pages": "median"})), "leaderboard")
+    assert "Loss of a point (default)." in made_by(summary(worst_rows(), "", ranking.settings_of()), "leaderboard")
 
 
 #: The default metrics the fixture's table has a column for: it was written before the integrity columns.
@@ -614,7 +615,7 @@ def test_the_metric_values_are_each_points_median_over_its_pages_in_the_leaderbo
     first = ranking.rank(bars._rows_of(rows), st).points[0]
     row = next(r for r in values.rows if not r.band)
     assert [c.text for c in row.cells] == [bars._shown(first.values[n]) for n in HAVE]
-    assert "values shown: median over a point's pages (default)." in made_by(document, "metric-values")
+    assert "Metric values (default). Beside each point's loss" in made_by(document, "metric-values")
 
 
 def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_many_more_the_page_holds():

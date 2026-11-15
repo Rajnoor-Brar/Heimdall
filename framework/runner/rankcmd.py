@@ -219,8 +219,7 @@ def method_lines(report: dict) -> list[str]:
         choices = report["method"][stage]
         if choices:
             out.append(f"{ranking.Method.TITLES[stage]}:")
-            out += [f"  {c['name']}: {ranking._said(c['value'])} ({c['source']})." + (f" {c['note']}" if c["note"] else "")
-                    for c in choices]
+            out += [f"  {ranking.Method.line(ranking.Choice(**c))}" for c in choices]
     return out + [""]
 
 

@@ -227,13 +227,20 @@ def _ranking(ranking, numbers: dict, scale) -> list[str]:
     return out
 
 
+def _said(text: str, bold) -> str:
+    """A text line: bold whole (`bold` True), or its lead bold (`bold` the string it starts with)."""
+    if isinstance(bold, str) and text.startswith(bold):
+        return f"<strong>{text_of(bold)}</strong>{text_of(text[len(bold):])}"
+    return f"<strong>{text_of(text)}</strong>" if bold else text_of(text)
+
+
 def formula(plain: str) -> str:
     """A formula's plain form on its own line, after the prose it belongs to."""
     return f'<p class="formula">{html.escape(plain, quote=False)}</p>'
 
 
 def _text(text, numbers: dict) -> list[str]:
-    lines = "".join((f"<p><strong>{text_of(line[1])}</strong></p>" if len(line) > 3 and line[3] else f"<p>{text_of(line[1])}</p>")
+    lines = "".join(f"<p>{_said(line[1], line[3] if len(line) > 3 else False)}</p>"
                     + (formula(line[4][1]) if len(line) > 4 and line[4] else "")
                     for line in text.lines if line[1])
     return [f'<figure class="item" id="{anchor("i", text.key)}">', _caption(text), lines, _notes(text, numbers),

@@ -8,7 +8,7 @@ the page's reference rows have no loss.
                 the same whatever else is in the pool and compares across Runs; the others use the pool of curves on the page)
     category    the RMS of a category's metric costs, metric weights counting
     page loss   the RMS over the categories that have a metric: four accuracy metrics weigh one category, not four
-    point loss  the `over_pages` mean (rms by default) of a point's page losses, page weights counting
+    loss        a point's: the `over_pages` mean (rms by default) of its page losses, page weights counting
 
 The integrity metrics (`peak_bin_ratio`, `yield_sign`) are scored like any other, so a broken curve costs as much as it is
 broken. The gates are opt-in (`gates`, `veto_loss`): a page fails when a gate metric reaches its level, or when its page loss
@@ -257,8 +257,11 @@ def observations(rows: list[dict], st: Settings, page_weights: dict | None = Non
 def _pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: dict | None) -> tuple:
     """The record's Pages stage: the mean over pages, each page whose weight is not 1 by default with its source, and the
     pages left out and why."""
-    stage = [Choice("over_pages", st.over_pages, st.source("over_pages"), "the mean of a point's page losses, page weights counting",
-                    *(POINT_FORMULA if st.over_pages == "rms" else ()))]
+    rms = st.over_pages == "rms"
+    stage = [Choice("over_pages", st.over_pages, st.source("over_pages"),
+                    ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by over_pages = {st.over_pages}")
+                    + ", each page weighted (1 by default). This is the number the leaderboard ranks.",
+                    *(POINT_FORMULA if rms else ("", "")), lead="Loss of a point" + ("" if rms else f": {st.over_pages}"))]
     seen, plain = set(), 0
     for o in obs:
         if o.page in seen:
@@ -383,6 +386,7 @@ class Choice:
     note: str = ""                                    # the sentence a reader needs beside it
     formula: str = ""                                 # what it computes, as LaTeX math: set on its own line in a PDF
     formula_text: str = ""                            # … and in plain text, for a web page; given whenever `formula` is
+    lead: str = ""                                    # the paragraph's lead, set bold, in place of "<name>: <value>"
 
 
 def _said(value) -> str:
@@ -436,13 +440,14 @@ class Method:
     def as_dict(self) -> dict:
         return {stage: [{"name": c.name, "value": c.value, "source": c.source, "note": c.note}
                         | ({"formula": c.formula, "formula_text": c.formula_text} if c.formula else {})
+                        | ({"lead": c.lead} if c.lead else {})
                         for c in getattr(self, stage)]
                 for stage in self.STAGES}
 
     @staticmethod
     def line(c: Choice) -> str:
-        """A choice's sentence: "<name>: <value> (<source>). <note>"."""
-        return f"{c.name}: {_said(c.value)} ({c.source})." + (f" {c.note}" if c.note else "")
+        """A choice's sentence: "<lead> (<source>). <note>", or "<name>: <value> (<source>). <note>" without a lead."""
+        return f"{c.lead or f'{c.name}: {_said(c.value)}'} ({c.source})." + (f" {c.note}" if c.note else "")
 
     def lines(self, *stages) -> list[str]:
         """A sentence a choice (`line`); every stage when none is named."""
@@ -556,9 +561,12 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
 # ── the record of how the numbers were made ────────────────────────────────────────────────────
 
 COST_NOTES = {
-    "thresholds": "each metric oriented (lower: T(m), higher: −T(m), one: |log10 m|; T is log10 on a log scale), hinged on its "
-                  "thresholds to z = max(0, (q − q(g)) / (q(b) − q(g))) and compressed to c = log₂(1 + z): 0 within good, 1 at bad, "
-                  "2 at z = 3. The metric's own thresholds, so a loss does not depend on the other curves",
+    "thresholds": "Each metric has two thresholds fixed in advance, good and bad (listed under Metrics). First its value m is "
+                  "turned into q, a number that is larger when worse: m itself for Lower the Better, −m for Higher the Better, "
+                  "|log₁₀ m| for Target One, |m| for Target Zero (on a log-scale metric, log₁₀ m in place of m). A value at good "
+                  "or better costs 0; at bad it costs 1; past bad the cost keeps growing, but more slowly: three times the "
+                  "distance from good to bad costs 2. The thresholds are the metric's own, so a curve's cost does not depend on "
+                  "the other curves on its page",
     "median": "each metric's oriented value over the median of the page's curves: pool-dependent, and not compressed",
     "mad": "each metric's distance to the page's median in units of their spread, through a softplus: pool-dependent, and not compressed",
     "minmax": "each metric 0 for the page's best curve, 1 for its worst: pool-dependent, and not compressed",
@@ -575,8 +583,9 @@ PAGE_FORMULA = (r"L_{\mathrm{page}} = \sqrt{\frac{1}{K} \sum_{k=1}^{K} C_k^2}", 
 POINT_FORMULA = (r"L = \sqrt{\frac{\sum w_{\mathrm{page}}\, L_{\mathrm{page}}^2}{\sum w_{\mathrm{page}}}}",    # rank(): rms
                  "L = √( Σ w_page L_page² / Σ w_page )")
 EFFECT_FORMULA = (r"\ell(p) = \ln\bigl(\delta + L(p)\bigr), \qquad "                                       # marginals()
-                  r"E = \mathrm{trimmed\ mean}_p \bigl[\ell(p) - \bar\ell(\mbox{$p$'s stratum})\bigr], \qquad \mbox{shown: } e^{E}",
-                  "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over p of [ ℓ(p) − mean ℓ of p's stratum ] ; shown: e^E")
+                  r"E = \mathrm{trimmed\ mean}_g \bigl[\bar\ell_v(g) - \bar\ell(g)\bigr], \qquad \mbox{shown: } e^{E}",
+                  "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points in g − "
+                  "mean ℓ of all g's points ] ; shown: e^E")
 TRIM_FORMULA = (r"g = \max\bigl(1, \lfloor \alpha n \rfloor\bigr) \mbox{ when } n \ge 3,\ n \ge n_{\min} \mbox{ and } \alpha > 0;"
                 r" \mbox{ else } g = 0",                                                             # means.trim_count
                 "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0")
@@ -620,22 +629,26 @@ def _stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
         stage.append(Choice(f"weight of {name}", result.weights.get(name, weight), st.source("metrics") if st.weights_by == "equal"
                             else st.source("weights_by"), "" if st.weights_by == "equal" else f"given {weight:g}, times CRITIC's"))
     stage.append(Choice("values shown", "median over a point's pages", "default",
-                        "each scored, default and shown metric's value beside the loss: it explains the loss and is not in it"))
+                        "Beside each point's loss, each scored, default and shown metric's median over its pages. They explain the "
+                        "loss; they are not part of it.", lead="Metric values"))
     gates = set(st.gate_ids())
     for name in sorted(columns - set(st.metrics) - gates, key=list(metrics.REGISTRY).index):
         stage.append(Choice(name, "computed, not scored", "registry", _why_not(name)))
-    cost = (Choice("cost", st.cost, st.source("cost"), COST_NOTES[st.cost] + ".", *COST_FORMULAS.get(st.cost, ())),)
+    cost = (Choice("cost", st.cost, st.source("cost"), COST_NOTES[st.cost] + ".", *(COST_FORMULAS.get(st.cost) or ("", "")),
+                   lead="Cost of a metric" + ("" if st.cost == "thresholds" else f": {st.cost}")),)
     used: dict = {}
     for name in st.metrics:
         if name in columns:
             used.setdefault(metrics.REGISTRY[name].category, []).append(name)
-    category = (Choice("mean in a category", "rms", "default", "the root mean square of its metrics' costs, metric weights counting",
-                       *CATEGORY_FORMULA),
+    category = (Choice("mean in a category", "rms", "default",
+                       "The root mean square (rms) of its metrics' costs, each metric weighted as [ranking].metrics gives it (1 by "
+                       "default). The rms lets one bad metric show rather than be averaged away.", *CATEGORY_FORMULA,
+                       lead="Cost of a category"),
                 *(Choice(f"category {key}", names, "registry") for key, names in used.items()))
     had = list(dict.fromkeys(k for o in obs for k in o.categories))
     page_loss = (Choice("mean over categories", "rms", "default",
-                        "the root mean square over the categories with a cost, each equal: four metrics of one category weigh as one",
-                        *PAGE_FORMULA),
+                        "The rms of its categories' costs, each category counting once: a category of four metrics weighs as much "
+                        "as a category of one.", *PAGE_FORMULA, lead="Loss of a page"),
                  Choice("categories with a cost", had, "table"))
     optin = []
     for key in ("aggregate", "dominated", "weights_by", "baseline", "head_to_head", "detail"):
@@ -674,10 +687,13 @@ def _gates(result: Ranking, obs: list[Obs], groups: dict) -> tuple:
     st = result.settings
     stage = []
     if st.gates is False:
-        stage.append(Choice("gates", False, st.source("gates"), "no gate is applied: a bad page is penalised through its cost"
-                            if st.veto_loss is None else "no gate metric is applied; veto_loss alone vetoes"))
+        stage.append(Choice("gates", False, st.source("gates"),
+                            "No page is rejected outright; a bad page counts through its cost alone. (When on: a page past a "
+                            "metric's gate vetoes its point, which then ranks after every point with no vetoed page.)"
+                            if st.veto_loss is None else "No gate metric is applied; veto_loss alone vetoes.", lead="Gates: off"))
     elif st.gates is not True:
-        stage.append(Choice("gates", list(st.gates), st.source("gates"), "only these gate metrics are applied"))
+        stage.append(Choice("gates", list(st.gates), st.source("gates"), "Only these gate metrics are applied.",
+                            lead=f"Gates: {_said(list(st.gates))}"))
     used = []
     for name in st.gate_ids():
         level = metrics.REGISTRY[name].gate
@@ -744,8 +760,12 @@ def _order(result: Ranking, obs: list[Obs]) -> tuple:
         ordered += band
     result.points[:] = ordered
     return (Choice("rule", "passing points by loss; then points with no scored page; then the vetoed, fewer failed pages first, "
-                           "then by loss", "default", "no loss can buy a failed page back"),
-            Choice("ties", "equal to 3 significant figures share a rank (1, 2, 2, 4), tied points by name", "default"),
+                           "then by loss", "default",
+                   "Points are ranked by loss, lowest first. After them come points with no page that could be scored; then "
+                   "vetoed points, those with fewer rejected pages first, then by loss. A low loss never lifts a vetoed point "
+                   "above one that is not.", lead="Order of the leaderboard"),
+            Choice("ties", "equal to 3 significant figures share a rank (1, 2, 2, 4), tied points by name", "default",
+                   "Losses equal to three significant figures share a rank (1, 2, 2, 4), and are listed by name.", lead="Ties"),
             Choice("cells", "flat" if result.flat else "banded", "table", why))
 
 
@@ -1031,27 +1051,39 @@ def _headline(quantity: str, rows: list, key: str) -> str:
 def _marginals_stage(settings: Settings, found: list, floored: dict | None = None) -> tuple:
     stage = [Choice("by", list(settings.by) or "every varied quantity", settings.source("by"), "the quantities whose marginals are shown"),
              Choice("trim", settings.trim, settings.source("trim"),
-                    "α: g = ⌊α n⌋ values off each end, at least one at n ≥ trim_min (and n ≥ 3), none below; "
-                    "the error is Tukey and McLaughlin's", *TRIM_FORMULA),
+                    (f"Of the n peer groups, the ⌊{settings.trim:g} n⌋ highest (at least one) and as many lowest are set aside "
+                     f"before the mean, so one odd group cannot move it; a value's typical loss trims its points alike. Below "
+                     f"trim_min = {settings.trim_min} values, or 3, nothing is set aside. The standard error is the trimmed "
+                     f"mean's (Tukey and McLaughlin).") if settings.trim else
+                    "α = 0: nothing is set aside, the plain mean; its standard error.", *TRIM_FORMULA, lead="Trimming"),
              Choice("trim_min", settings.trim_min, settings.source("trim_min"),
                     "fewer values than this and nothing is trimmed: the plain mean"),
-             Choice("δ", DELTA, "default", "a point's log loss is ln(δ + L): a ratio of losses, finite at 0"),
+             Choice("δ", DELTA, "default", f"Losses are compared as ratios, so the log of the loss is averaged: ln(δ + L). "
+                    f"δ = {DELTA:g} keeps the log finite for a loss of 0.", lead="Why a log"),
              Choice("order", "the matched effect E", "default",
-                    "E: the trimmed mean of ℓ(p) − ℓ̄(its stratum), over the slice's points whose stratum holds another value; "
-                    "the level M, the trimmed mean of ℓ over the slice, is shown beside and orders a quantity with no matched stratum",
-                    *EFFECT_FORMULA),
+                    "Take one value of a quantity. Each of its points has peers: the points equal to it in every other varied "
+                    "quantity, which differ only in this one; together they are its peer group. A point's relative loss is how far "
+                    "its log loss is from its peer group's mean. × vs peers is e raised to the trimmed mean, over the value's peer "
+                    "groups, of its points' relative losses in each: 0.8 means this value's points lose about 20 % less than "
+                    "their peers. A peer group of one point is not counted. typical loss is e raised to the trimmed mean of the "
+                    "value's own log losses, unmatched; it orders a quantity whose values have no peers.",
+                    *EFFECT_FORMULA, lead="Marginals: what one value of a quantity does"),
              Choice("against the best", "paired", "default",
-                    "each value against the best over the strata both hold, its differences trimmed; ≈ best within 2 SE; "
-                    "one test a value, not corrected for multiplicity"),
-             Choice("vetoed", "out", "default", "a vetoed point is in no slice and no stratum's mean; each row counts its own"),
+                    "Each value is compared with the best one, peer group by peer group, over the groups both have, the "
+                    "differences trimmed. \"Same as best\" means within 2 standard errors. Each value is one test; with many "
+                    "values some will pass by chance.", lead="Against the best value"),
+             Choice("vetoed", "out", "default", "A vetoed point is in no marginal, and no peer group's mean; each row counts "
+                    "how many of its own were.", lead="Vetoed points: out"),
              Choice("key metrics", "median of medians", "default",
                     "the median over this value's points of each point's median over its pages; a plain level, not matched "
                     "against peers as the marginal above is")]
     for m in found:
         stage.append(Choice(f"strata of {m.quantity}", list(m.strata) or ["none"], "table",
-                            "; ".join(f"{r.value}: n {r.n}, g {r.g}, vetoed {r.vetoed}, unmatched {r.unmatched}"
-                                      + "".join(f", {said}" for said in (floored or {}).get((m.quantity, r.value), []))
-                                      for r in m.rows)))
+                            (f"Points equal in {', '.join(m.strata)}. " if m.strata else "No other quantity varies. ")
+                            + "; ".join(f"{r.value}: {r.n} group{'s' if r.n != 1 else ''}, {r.g} set aside each end, "
+                                        f"{r.vetoed} vetoed, {r.unmatched} with no peer"
+                                        + "".join(f", {said}" for said in (floored or {}).get((m.quantity, r.value), []))
+                                        for r in m.rows) + ".", lead=f"Peer groups of {m.quantity}"))
     return tuple(stage)
 
 

@@ -635,6 +635,27 @@ def test_the_record_holds_every_stage_and_the_sources_follow_the_flags():
     assert all(record[stage] for stage in ("gates", "metrics", "cost", "category", "page_loss", "pages", "order", "optin"))
 
 
+def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
+    """The cost, a category's and a page's means, the point's rms, the trim and the matched effect each carry their formula;
+    every formula has its plain form, and the record's dict holds both."""
+    rows, axes = sweep_rows(BALANCED)
+    method = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "thresholds"}), values=axes).method
+    every = [c for stage in ranking.Method.STAGES for c in getattr(method, stage)]
+    assert all(c.formula_text for c in every if c.formula) and all(c.formula for c in every if c.formula_text)
+    shown = {c.name: c.formula_text for c in every if c.formula}
+    assert shown == {"cost": "z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)",
+                     "mean in a category": "C = √( Σ wᵢ cᵢ² / Σ wᵢ )",
+                     "mean over categories": "L_page = √( mean of C² over its K categories )",
+                     "over_pages": "L = √( Σ w_page L_page² / Σ w_page )",
+                     "trim": "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0",
+                     "order": "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over p of [ ℓ(p) − mean ℓ of p's stratum ] ; shown: e^E"}
+    record = method.as_dict()
+    assert record["cost"][0]["formula"].startswith(r"z = \max") and record["cost"][0]["formula_text"] == shown["cost"]
+    assert "formula" not in record["gates"][0]
+    other = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "mad", "over_pages": "linear"})).method
+    assert not other.cost[0].formula and not other.pages[0].formula             # a formula only where it is the one applied
+
+
 def test_cells_are_one_order_when_their_pages_match_else_an_order_a_cell():
     same = [row("a", cell="x", chi2_ndf=3.0), row("b", cell="y", chi2_ndf=1.0)]
     out = ranking.rank(same, ranking.settings_of(CHI2))

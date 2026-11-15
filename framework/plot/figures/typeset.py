@@ -22,6 +22,8 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 * **`definition(name, formula, text, tex)`, `paragraph(text, tex)`**: a report's How the numbers are made, a
   statistic's name, its formula as display math (LaTeX, as given), and what it sums over and means; prose, with the
   notes' plain-text symbols (y_ref, Δx, log10 x) set as math.
+* **`display(formula)`**: a formula on its own line, after its prose: a text line's (the record's choices), a
+  report's method paragraph's.
 * **`bars(rows, title, subtitle, panels, scale, tex, width)`**: a page's statistics as a table, a row a curve, a
   column a statistic (`panels`: bars.panels(), (key, label) each), each a small bar and its value: what bars.page
   draws as an image.
@@ -376,11 +378,13 @@ def ranking(item, numbers: dict, scale, tex, width: float) -> list[str]:
 def text(item, numbers: dict, tex) -> list[str]:
     out = _title(item, numbers, tex)
     for line in item.lines:
-        number, said, _, bold = (list(line) + ["", "", "", False])[:4]
+        number, said, _, bold, formula = (list(line) + ["", "", "", False, ()])[:5]
         if not said:
             continue
         said = tex(said)
         out.append((f"\\hdMuted{{{number}.}}~" if number else "") + ("\\textbf{" + said + "}" if bold else said) + "\\par")
+        if formula:
+            out.append(display(formula[0]))
     return out
 
 
@@ -398,6 +402,11 @@ def prose(text: str, tex) -> str:
 
 def paragraph(text: str, tex) -> str:
     return f"\\hdPara{{{prose(text, tex)}}}"
+
+
+def display(formula: str) -> str:
+    """A formula (LaTeX math, as given) on its own line, after the prose it belongs to."""
+    return f"\\[ {formula} \\]"
 
 
 def definition(name: str, formula: str, text: str, tex) -> list[str]:

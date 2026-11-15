@@ -68,6 +68,7 @@ td.bar { min-width: 260px; text-align: left; }
 .track .axis { position: absolute; top: -2px; width: 1px; height: 14px; background: var(--muted); }
 td.bar span { margin-left: 6px; }
 p.notes { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+p.formula { margin: 4px 0 10px; text-align: center; font-family: "Cambria Math", "STIX Two Math", serif; }
 #notes ol { padding-left: 28px; }
 #notes li { margin: 4px 0; }
 #notes li:target { background: var(--band); }
@@ -226,8 +227,14 @@ def _ranking(ranking, numbers: dict, scale) -> list[str]:
     return out
 
 
+def formula(plain: str) -> str:
+    """A formula's plain form on its own line, after the prose it belongs to."""
+    return f'<p class="formula">{html.escape(plain, quote=False)}</p>'
+
+
 def _text(text, numbers: dict) -> list[str]:
-    lines = "".join(f"<p><strong>{text_of(line[1])}</strong></p>" if len(line) > 3 and line[3] else f"<p>{text_of(line[1])}</p>"
+    lines = "".join((f"<p><strong>{text_of(line[1])}</strong></p>" if len(line) > 3 and line[3] else f"<p>{text_of(line[1])}</p>")
+                    + (formula(line[4][1]) if len(line) > 4 and line[4] else "")
                     for line in text.lines if line[1])
     return [f'<figure class="item" id="{anchor("i", text.key)}">', _caption(text), lines, _notes(text, numbers),
             "</figure>"]

@@ -6,3 +6,4 @@
 - **Blocked by:** rounds 02, 05a.
 
 ## Log
+- **0.1 done.** Rounds 02 and 05a implemented, each waiting for review (stage 4): taken as closed for this round, as round 05a took round 04 (the developer's order: continue through the rounds). `paper.py` is gone; `metrics.glyph` is at `metrics.py:103`. `tests/runner -m 'not slow'` at `9690dd5`: **2537 passed, 2 failed, 11 skipped**; the two are the known ones, `test_docs.py`'s `test_the_code_a_page_names_exists[stable/guide/plots-statistics.md]` (`scorecmd.py`) and `test_the_rank_table_is_the_runners`.

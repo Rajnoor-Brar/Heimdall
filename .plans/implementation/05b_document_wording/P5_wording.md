@@ -37,3 +37,15 @@ The common check, for 5.2–5.7: `taskset -c 0-5 nice -n 10 python -m pytest -q 
 - **Blocked by:** 5.6.
 
 ## Log
+
+### 5.1 · 2026-11-15
+- **Done:** `Choice.formula` (LaTeX) and `Choice.formula_text` (plain), in `Method.as_dict` when given; `Method.line(c)` a choice's sentence. A `document.Text` line takes a fifth element, `(LaTeX, plain)` or `()`: `bars._front` gives it each choice's; `typeset.text` sets `typeset.display(formula)` (`\[ … \]`) after the line, `webpage._text` a `<p class="formula">` after it. The report's record is `(title, sentence, formula)` a line; "How points are ranked" sets a stage's formulas after its paragraph, in the `.tex` and the web page. `docs/live/documents.md`: the Formulas paragraph, V377.
+- **Each formula checked against the code** (lines as of this commit):
+  - cost, thresholds: `metrics.py:197` (`z = max(0, (q − g)/(b − g))`, `excess`) and `:203` (`log2(1 + z)`, `cost`). Only on `cost = "thresholds"` (`COST_FORMULAS`); the pool-dependent costs have none.
+  - mean in a category: `ranking.py:352` (`√(Σ w c² / Σ w)` over a category's metrics, weight > 0, NaN cost out).
+  - mean over categories: `ranking.py:353` (`√(Σ C² / len(categories))`).
+  - over_pages: `ranking.py:509` → `_weighted` → `means.evaluate` (`means.py:527`) → `"rms"` is `power_mean` with p = 2 (`means.py:472`), `(Σ w x^p / Σ w)^(1/p)` (`means.py:76`), the page weights `o.weight`. Only when `over_pages` is rms.
+  - order (marginals): `ranking.py:908-909` (`ℓ = ln(DELTA + loss)`), the stratum's mean of ℓ (`mean_of`, `ranking.py:937`), E the trimmed mean of the differences.
+  - trim: `means.py:210-212` (`trim_count`); Wording's form differs (Implementation_Notes).
+- **Tests:** `test_the_choices_with_a_formula_carry_it_in_latex_and_plain` (`test_stats_ranking.py`): the six choices and their plain forms, every `formula` with a `formula_text` and back, the dict, none under `mad` and `linear`. `test_the_default_report_is_a4_and_holds_everything_it_shows` (`test_report_build.py`) gains the report's `\[ C = … \]`, `\[ L = … \]` after `over_pages`, and the web page's plain line. `test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page_plain` (`test_statstable.py`): four formulas in `summary.tex`'s record, the PDF made, two plain lines in `summary.html`. All three fail on `9690dd5` (a worktree, the new tests copied in): 3 failed.
+- **Checked:** the step's check and the common check's files with `test_report_build.py`: 348 passed. `test_docs.py`: the two baseline failures alone, 609 passed. By eye, the test's summary page 2: each formula centred under its choice, set by pdflatex.

@@ -3,7 +3,7 @@
 * The model, pure data (bars.py builds it; this module knows no statistic): a `Document(heading, sections,
   notes, facts)`, each `Section(key, title, items)` a flow of items, each a `Table(key, title, headers, rows,
   …)` of `Row(label, cells, bold, band, pinned, only)` and `Cell(text, fill, ink, bold, align)`, a `Ranking(key, title,
-  names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`. An item names its notes by key
+  names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`, a line of which may carry a formula. An item names its notes by key
   (`Document.notes`). A row `only` on "html" is the web page's alone, one `only` on "pdf" the PDF's alone; an `aside`
   text (a table's "Made by") is left out of the contents. A text's lines are sentences, wrapped in the PDF.
 * The numbers' helpers, shared by every renderer so a bar looks the same in each: `shown` (a value at its bar's
@@ -87,8 +87,9 @@ class Ranking:
 class Text:
     key: str
     title: str
-    lines: list                                     # (number, text, page, bold) a line: a note's number or "",
-    subtitle: str = ""                              # the line, a page number or "", bold or not
+    lines: list                                     # (number, text, page, bold[, formula]) a line: a note's number or
+    subtitle: str = ""                              # "", the line, a page number or "", bold or not, and a formula set
+                                                    # after it, (LaTeX, plain) or ()
     notes: tuple = ()
     aside: bool = False                             # not in the contents: a table's "Made by"
 

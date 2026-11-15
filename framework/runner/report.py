@@ -1446,7 +1446,8 @@ class Typeset:
     toc: str = ""                # its line in the contents, when not its title
     notes: dict = field(default_factory=dict)    # the notes its items name, every one (key → text)
     refer: bool = False          # its definitions are How the numbers are made's, not its own
-    record: tuple = ()           # its ranking's record, (title or "", sentence) a line, when it shows the leaderboard
+    record: tuple = ()           # its ranking's record, (title or "", sentence, formula) a line, when it shows the leaderboard;
+                                 # a formula is (LaTeX, plain) or ()
 
 
 #: The notes How the numbers are made gives: each statistic's definition (stat-<key>), how a page is compared and how
@@ -1507,7 +1508,8 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
     made = next((f for f in document.front if f.key == "front-method"), None)
-    record = tuple(("" if not line[3] else line[1], "" if line[3] else line[1]) for line in made.lines) \
+    record = tuple(("" if not line[3] else line[1], "" if line[3] else line[1], tuple(line[4]) if len(line) > 4 else ())
+                   for line in made.lines) \
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
                                 front=[f for f in document.front if f.key != "front-method"]) if method else document
@@ -1785,15 +1787,20 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
     if records:
         heading("How points are ranked")
         for k, record in enumerate(records):
-            stages: list[list[str]] = []
-            for title, line in record:
+            stages: list[tuple[list[str], list]] = []        # a stage's sentences, and its formulas, set after them
+            for title, line, formula in record:
                 if title:
-                    stages.append([f"{title}."])
+                    stages.append(([f"{title}."], []))
                 elif stages:
-                    stages[-1].append(line)
+                    stages[-1][0].append(line)
+                    if formula:
+                        stages[-1][1].append(formula)
             if len(records) > 1:
                 paragraphs([f"Leaderboard {k + 1} of {len(records)}, ranked as follows."])
-            paragraphs([" ".join(stage) for stage in stages])
+            for texts, formulas in stages:
+                paragraphs([" ".join(texts)])
+                lines.extend(typeset.display(latex) for latex, _ in formulas)
+                page.extend(bars.webpage.formula(plain) for _, plain in formulas)
     if "h2h" in notes:
         heading("Head to head")
         paragraphs([notes["h2h"]])

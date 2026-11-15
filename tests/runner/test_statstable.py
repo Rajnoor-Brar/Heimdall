@@ -342,6 +342,21 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
     assert not (numbers / "summary.pdf").exists()
 
 
+def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page_plain(tmp_path):
+    bars = statstable.bars()
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
+    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work)
+    tex = (work / "summary.tex").read_text(encoding="utf-8")
+    record = tex[tex.index("How these numbers were made"):]
+    for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
+        assert formula in record
+    assert record.index(r"\[ L = \sqrt{") > record.index(r"over\_pages: rms (default).") and (numbers / "summary.pdf").is_file()
+    page = (numbers / "summary.html").read_text(encoding="utf-8")
+    assert '<p class="formula">z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)</p>' in page
+    assert '<p class="formula">C = √( Σ wᵢ cᵢ² / Σ wᵢ )</p>' in page
+
+
 @pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
 def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     """[stats.summary] density: the summary's .tex holds the level's body, table text and gaps, and is typeset."""

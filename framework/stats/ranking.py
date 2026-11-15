@@ -257,7 +257,8 @@ def observations(rows: list[dict], st: Settings, page_weights: dict | None = Non
 def _pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: dict | None) -> tuple:
     """The record's Pages stage: the mean over pages, each page whose weight is not 1 by default with its source, and the
     pages left out and why."""
-    stage = [Choice("over_pages", st.over_pages, st.source("over_pages"), "the mean of a point's page losses, page weights counting")]
+    stage = [Choice("over_pages", st.over_pages, st.source("over_pages"), "the mean of a point's page losses, page weights counting",
+                    *(POINT_FORMULA if st.over_pages == "rms" else ()))]
     seen, plain = set(), 0
     for o in obs:
         if o.page in seen:
@@ -380,6 +381,8 @@ class Choice:
     value: object                                     # JSON-safe: str, number, bool, list or dict of those
     source: str                                       # "registry", "default", "[ranking]", "set <name>", "--<flag>", "table"
     note: str = ""                                    # the sentence a reader needs beside it
+    formula: str = ""                                 # what it computes, as LaTeX math: set on its own line in a PDF
+    formula_text: str = ""                            # … and in plain text, for a web page; given whenever `formula` is
 
 
 def _said(value) -> str:
@@ -412,13 +415,19 @@ class Method:
                               "optin": "Opt-in aggregators and views"}
 
     def as_dict(self) -> dict:
-        return {stage: [{"name": c.name, "value": c.value, "source": c.source, "note": c.note} for c in getattr(self, stage)]
+        return {stage: [{"name": c.name, "value": c.value, "source": c.source, "note": c.note}
+                        | ({"formula": c.formula, "formula_text": c.formula_text} if c.formula else {})
+                        for c in getattr(self, stage)]
                 for stage in self.STAGES}
 
+    @staticmethod
+    def line(c: Choice) -> str:
+        """A choice's sentence: "<name>: <value> (<source>). <note>"."""
+        return f"{c.name}: {_said(c.value)} ({c.source})." + (f" {c.note}" if c.note else "")
+
     def lines(self, *stages) -> list[str]:
-        """A sentence a choice: "<name>: <value> (<source>). <note>"; every stage when none is named."""
-        return [f"{c.name}: {_said(c.value)} ({c.source})." + (f" {c.note}" if c.note else "")
-                for stage in (stages or self.STAGES) for c in getattr(self, stage)]
+        """A sentence a choice (`line`); every stage when none is named."""
+        return [self.line(c) for stage in (stages or self.STAGES) for c in getattr(self, stage)]
 
     def _of(self, stage: str, keep=lambda c: True) -> list[str]:
         return [line for c in getattr(self, stage) if keep(c) for line in Method(**{stage: (c,)}).lines(stage)]
@@ -536,6 +545,22 @@ COST_NOTES = {
     "minmax": "each metric 0 for the page's best curve, 1 for its worst: pool-dependent, and not compressed",
     "surprisal": "−ln of the probability a true curve reads as badly, under the metric's null: of the curve alone, not compressed",
 }
+# Each (LaTeX, plain): what the code computes, its stage's lines named. The cost: metrics.Metric.excess and cost.
+COST_FORMULAS = {
+    "thresholds": (r"z = \max\left(0,\ \frac{q - q_{\mathrm{good}}}{q_{\mathrm{bad}} - q_{\mathrm{good}}}\right), \qquad c = \log_2(1 + z)",
+                   "z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)"),
+}
+CATEGORY_FORMULA = (r"C = \sqrt{\frac{\sum_i w_i\, c_i^2}{\sum_i w_i}}", "C = √( Σ wᵢ cᵢ² / Σ wᵢ )")            # costs()
+PAGE_FORMULA = (r"L_{\mathrm{page}} = \sqrt{\frac{1}{K} \sum_{k=1}^{K} C_k^2}",                            # costs()
+                "L_page = √( mean of C² over its K categories )")
+POINT_FORMULA = (r"L = \sqrt{\frac{\sum w_{\mathrm{page}}\, L_{\mathrm{page}}^2}{\sum w_{\mathrm{page}}}}",    # rank(): rms
+                 "L = √( Σ w_page L_page² / Σ w_page )")
+EFFECT_FORMULA = (r"\ell(p) = \ln\bigl(\delta + L(p)\bigr), \qquad "                                       # marginals()
+                  r"E = \mathrm{trimmed\ mean}_p \bigl[\ell(p) - \bar\ell(\mbox{$p$'s stratum})\bigr], \qquad \mbox{shown: } e^{E}",
+                  "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over p of [ ℓ(p) − mean ℓ of p's stratum ] ; shown: e^E")
+TRIM_FORMULA = (r"g = \max\bigl(1, \lfloor \alpha n \rfloor\bigr) \mbox{ when } n \ge 3,\ n \ge n_{\min} \mbox{ and } \alpha > 0;"
+                r" \mbox{ else } g = 0",                                                             # means.trim_count
+                "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0")
 OPTIN_NOTES = {
     "aggregate": "how a point's pages become its loss; rms is the Grand Ranking, the others are opt-in and say what they cost",
     "dominated": "a column marking a point another beats on every category (Pareto); it moves no rank",
@@ -580,16 +605,18 @@ def _stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
     gates = set(st.gate_ids())
     for name in sorted(columns - set(st.metrics) - gates, key=list(metrics.REGISTRY).index):
         stage.append(Choice(name, "computed, not scored", "registry", _why_not(name)))
-    cost = (Choice("cost", st.cost, st.source("cost"), COST_NOTES[st.cost] + "."),)
+    cost = (Choice("cost", st.cost, st.source("cost"), COST_NOTES[st.cost] + ".", *COST_FORMULAS.get(st.cost, ())),)
     used: dict = {}
     for name in st.metrics:
         if name in columns:
             used.setdefault(metrics.REGISTRY[name].category, []).append(name)
-    category = (Choice("mean in a category", "rms", "default", "the root mean square of its metrics' costs, metric weights counting"),
+    category = (Choice("mean in a category", "rms", "default", "the root mean square of its metrics' costs, metric weights counting",
+                       *CATEGORY_FORMULA),
                 *(Choice(f"category {key}", names, "registry") for key, names in used.items()))
     had = list(dict.fromkeys(k for o in obs for k in o.categories))
     page_loss = (Choice("mean over categories", "rms", "default",
-                        "the root mean square over the categories with a cost, each equal: four metrics of one category weigh as one"),
+                        "the root mean square over the categories with a cost, each equal: four metrics of one category weigh as one",
+                        *PAGE_FORMULA),
                  Choice("categories with a cost", had, "table"))
     optin = []
     for key in ("aggregate", "dominated", "weights_by", "baseline", "head_to_head", "detail"):
@@ -986,13 +1013,14 @@ def _marginals_stage(settings: Settings, found: list, floored: dict | None = Non
     stage = [Choice("by", list(settings.by) or "every varied quantity", settings.source("by"), "the quantities whose marginals are shown"),
              Choice("trim", settings.trim, settings.source("trim"),
                     "α: g = ⌊α n⌋ values off each end, at least one at n ≥ trim_min (and n ≥ 3), none below; "
-                    "the error is Tukey and McLaughlin's"),
+                    "the error is Tukey and McLaughlin's", *TRIM_FORMULA),
              Choice("trim_min", settings.trim_min, settings.source("trim_min"),
                     "fewer values than this and nothing is trimmed: the plain mean"),
              Choice("δ", DELTA, "default", "a point's log loss is ln(δ + L): a ratio of losses, finite at 0"),
              Choice("order", "the matched effect E", "default",
                     "E: the trimmed mean of ℓ(p) − ℓ̄(its stratum), over the slice's points whose stratum holds another value; "
-                    "the level M, the trimmed mean of ℓ over the slice, is shown beside and orders a quantity with no matched stratum"),
+                    "the level M, the trimmed mean of ℓ over the slice, is shown beside and orders a quantity with no matched stratum",
+                    *EFFECT_FORMULA),
              Choice("against the best", "paired", "default",
                     "each value against the best over the strata both hold, its differences trimmed; ≈ best within 2 SE; "
                     "one test a value, not corrected for multiplicity"),

@@ -1,6 +1,6 @@
 # Implementation round 05b: the documents' wording, display maths, the report's bugs, the narrowed fallback
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after rounds 02 and 05a.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: continue through the rounds).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 05](../../design_plans/05_documents/00_Plan.md), its phases P5–P7 ("round 05b" in its [Implementation](../../design_plans/05_documents/Implementation.md)), and its [Wording](../../design_plans/05_documents/Wording.md), which holds every string this round writes. [Functional](../../design_plans/05_documents/Functional.md) §2, §4–6 say what the reader meets. Where this file and a design file disagree, this file is the later decision.
 
@@ -80,8 +80,8 @@ Frontier: phase 5, then 6, then 7. 7.1 needs nothing of 5 or 6 and may run first
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 5.1 | not started | |
+| 0.1 | done | (this commit) |
+| 5.1 | done | (this commit) |
 | 5.2 | not started | |
 | 5.3 | not started | |
 | 5.4 | not started | |

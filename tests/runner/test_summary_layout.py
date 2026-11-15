@@ -450,6 +450,7 @@ def test_marginals_and_a_baseline_are_sections_when_the_points_axes_are_known():
     assert keys["baseline"] == ["baseline"]
     assert list(keys)[:2] == ["leaderboard", "marginals"] and list(keys)[-1] == "baseline"
     pdf = item_of(document, "marginal-pdf")
+    assert pdf.subtitle == "Each value against its peers: the points equal to it in every other varied quantity. Below 1 is better."
     assert pdf.headers[:2] == ["× vs peers ↓", "± standard error"] and len([r for r in pdf.rows]) == len(PDFS)
     assert {r.cells[pdf.headers.index("peer groups")].text for r in pdf.rows} == {"4"}      # lepton × shower: four strata a PDF
     base = next(i for s in document.sections for i in s.items if i.key == "baseline")

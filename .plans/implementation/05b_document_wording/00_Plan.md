@@ -85,8 +85,8 @@ Frontier: phase 5, then 6, then 7. 7.1 needs nothing of 5 or 6 and may run first
 | 5.2 | done | ce3f698 |
 | 5.3 | done | 53a0275 |
 | 5.4 | done | c7759fc |
-| 5.5 | done | (this commit) |
-| 5.6 | not started | |
+| 5.5 | done | bf2d016 |
+| 5.6 | done | (this commit) |
 | 5.7 | not started | |
 | 6.1 | not started | |
 | 6.2… | not started | |

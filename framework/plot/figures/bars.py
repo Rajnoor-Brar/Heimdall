@@ -738,6 +738,10 @@ def _shown_delta(v: float) -> str:
     return "∞" if math.isinf(v) else f"{v:+.2f}"
 
 
+#: A marginal's line under its title, before the table; one with no peer group says what it cannot be separated from.
+PEERS = "Each value against its peers: the points equal to it in every other varied quantity. Below 1 is better."
+
+
 def _header(words_glyph: tuple) -> str:
     words, glyph = words_glyph
     return f"{words} {glyph}" if glyph else words
@@ -789,7 +793,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
         key = f"marginal-{marginal.quantity}"
         if marginal.confounded:
             notes[f"confounded-{marginal.quantity}"] = f"{S.separated(marginal.strata).capitalize()}: {marginal.confounded}."
-        table = _table(key, f"By {marginal.quantity}" + (f"\n{S.separated(marginal.strata)}" if marginal.confounded else ""),
+        table = _table(key, f"By {marginal.quantity}\n" + (S.separated(marginal.strata) if marginal.confounded else PEERS),
                        [r.value for r in marginal.rows], MARGINAL_HEADERS, styled,
                        ("legend",) + ((f"confounded-{marginal.quantity}",) if marginal.confounded else ()))
         items += _made(table, ranked.method.made_by("marginal", quantity=marginal.quantity))

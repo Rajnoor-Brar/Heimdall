@@ -73,3 +73,9 @@ The common check, for 5.2–5.7: `taskset -c 0-5 nice -n 10 python -m pytest -q 
 - **Today's strings:** `grep -rn "no gate is applied: a bad page\|the root mean square of its metrics\|the mean of a point's page losses\|it explains the loss and is not in it\|≈ best within\|a vetoed point is in no slice\|no loss can buy"` in `framework/`: only `ranking.py:46`, a field's comment.
 - **Tests:** eleven tests read the new lines (`test_stats_ranking.py`, `test_rank_cli.py`, `test_statstable.py`, `test_summary_layout.py`, `test_report_build.py`); `test_the_sections_come…` checks a lead starts its line. On `c7759fc`: 15 failed.
 - **Checked:** the common check, 351 passed; `test_docs.py`, the two baseline failures. By eye, the test summary's page 2: each lead bold, its formula under it.
+
+### 5.6 · 2026-11-15
+- **Done:** Wording §5: a marginal table's subtitle is `bars.PEERS`; a quantity with no peer group keeps 5.4's `cannot be separated from …` in its place (the peers' line would be false there). `documents.md` says both.
+- **Today's strings:** none; the subtitle was empty.
+- **Tests:** `test_marginals_and_a_baseline_are_sections…` asserts the line. On `bf2d016`: 1 failed.
+- **Checked:** the common check, 351 passed.

@@ -34,7 +34,7 @@ A rebuild makes only what changed, and removes what no section shows any more. U
 
 `reports/` mirrors `results/`: one Run's in `reports/<A>/<E>/<R>/`, an errand's in `reports/<A>/<E>/`, several errands' where their addresses meet. `output` or `-o DIR` builds elsewhere, never into `results/`; sources of two assignments need one.
 
-**The default report**, of a folder with no `report.toml` and of several sources, holds a Tools section; the statistics' headline on the first set measured; then the pages of every set the sources draw. A scan of many points makes many pages: `--list` says how many.
+**The default report** is the default preset's three sections ([errand-file](errand-file.md#presets)): `Tools` (`tools = ["*"]`), `Leaderboard` (the statistics' headline, with no `set`) and `Pages: {set}` (`set = "*"`), each optional. A report with no sections of its own (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections, the default when a source's document names none. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--list` says how many.
 
 ## A recipe
 
@@ -46,8 +46,8 @@ subtitle = "for the group, 30 Oct 2026"
 from     = ["Demo/validation/02_pdf"]
 
 [[report.section]]
-title = "Standings"
-stats = ["standings", "marginals", "chi2_ndf"]
+title = "Leaderboard"
+stats = ["leaderboard", "marginals", "chi2_sigma"]
 
 [[report.section]]
 title = "Spectra"
@@ -64,10 +64,11 @@ A section shows one kind of item:
 
 - **`pages`:** globs of a set's page names. `layout = "pages"` shows each source's in turn; `"sources"` side by side, a panel per source, labelled by folder or `label = "events"`.
 - **`compare`:** a compare figure's pages.
-- **`stats`:** parts of the summary: `standings`, `purpose:<name>`, `marginals`, `baseline`, `head-to-head`, a metric (`chi2_ndf`: its ranking, page cells against curves and table) or one part of it (`chi2_ndf:ranking`, `:crossed`, `:table`). The default names `standings`, every purpose, `marginals`, `baseline` and `head-to-head`; what has nothing to show is left out without a word. A report scores a source's csv with the `[score]` its run did. The old names `top5*`, `scoreboard*`, `head-to-head-<n>` and `area` are refused, naming `standings` or `head-to-head`.
+- **`stats`:** parts of the [summary](plots-summary.md): `leaderboard`, `marginals`, `category:<c>`, `baseline`, `head-to-head`, a metric (`chi2_sigma`: its ranking, page cells against curves and table) or one part of it (`chi2_sigma:ranking`, `:crossed`, `:table`). The headline (`report.HEADLINE`) names `leaderboard`, `marginals`, every category, `baseline` and `head-to-head`; what has nothing to show is left out without a word. A `stats` section with no `set` takes the first set measured, and is left out when none is. A report ranks a source's csv with the `[ranking]` its run did; `--head-to-head PAGE|all` adds matches. The old names (`standings`, `purpose:<p>`, `top5*`, `scoreboard*`) are refused in a recipe, naming the new.
 - **`bars`:** globs of page names, each page's bar graph.
 - **`files`:** your own PDF or PNG files, relative to the recipe.
 - **`tools`:** tool tags or globs, `"*"` every tool given a card or options; `hide` leaves varied lines out by key.
+- **`set = "*"`:** the section is shown once for each set its sources draw, in order, `{set}` in its title filled in.
 - **`optional = true`:** a source that neither has the set nor can draw it is passed over.
 - **`plot = { … }`:** `[plot]` keys over each source's own, so that section is drawn for the report.
 
@@ -75,7 +76,7 @@ A section shows one kind of item:
 
 **What the tools were given** is read from the source's records, never today's `configs/`: the card lines every point had, its options, and what varied point by point. A point whose record is gone is named, not guessed.
 
-**The errand file's own.** Its `[report]` says what its Runs' reports show, and `template` names a shared recipe its keys are laid over. Each time a job writes a Run's `plot.toml`, it writes `report.toml` beside it, rewritten from the config every time. To change a Run's report, change the config, or copy `report.toml` into `configs/` as a recipe.
+**The errand file's own.** Its `[report]` says what its Runs' reports show, and `template` names a shared recipe its keys are laid over, or a preset (`heimdall:<name>`, its `[report]` alone). Each time a job writes a Run's `plot.toml`, it writes `report.toml` beside it, rewritten from the config every time. To change a Run's report, change the config, or copy `report.toml` into `configs/` as a recipe.
 
 ## Drawn for itself
 
@@ -91,12 +92,14 @@ plot  = { normalise = "area" }
 
 It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** It is done again only when the source, the section's keys or the drawing's code changed. `--list` and the front page say what was drawn and why.
 
+**A page Paint failed on** is drawn by mpl from Paint's ranges (`<config>.ranges.json`) and marked, when Paint read it; one Paint did not read, or a heat map, is left out of its grid and named, `not drawn (Paint did not read it; heimdall plot <address> draws it)`. The front page, `index.html` and `--list` name each; the list is kept as `fallen.json` in the drawing's folder. A statistics part with no CSV still refuses the build.
+
 ## What comes first
 
-Tools sections come first, then **How the numbers are made**, whenever it shows statistics: how a page is compared, each purpose and metric (a formula for the old columns, its note for the rest), how points are scored and the head to head. Then every other section in the recipe's order. `context = "last"` moves these to an appendix, and `method = false` drops the second, each statistics part then keeping its own notes.
+Tools sections come first, then **How the numbers are made**, whenever it shows statistics: how a page is compared, each category and metric (a formula where it has one, its note for the rest), the head to head, and **How points are ranked**, the [method record](ranking.md#the-method-record) of each source's ranking, a stage a paragraph with its formulas set after it. Then every other section in the recipe's order. `context = "last"` moves these to an appendix, and `method = false` drops the second, each statistics part then keeping its own notes.
 
 ## Its look
 
-Set once in `report.tex`'s preamble: TeX Gyre Heros, Latin Modern Typewriter for code, A4, a running header, sections starting a page. `[report]` changes a little: `font = "serif"`, `size`, `accent`, `columns`, `contents = false`.
+Set once in the preamble every typeset document shares, a set's summary too (`typeset.PREAMBLE`): TeX Gyre Heros, Latin Modern Typewriter for code, A4, a running header, sections starting a page. `[report]` changes a little: `density` (the five levels of [the summary's](plots-summary.md#density); it also sets a grid's columns), `font = "serif"`, `size`, `accent`, `columns`, `contents = false`. `size` and `columns`, when given, each win over the density for itself.
 
 A report is not a talk or a paper. Take what it made into your own tools: vector PDFs from `figures/`, numbers from `stats/`, `report.tex` as a start.

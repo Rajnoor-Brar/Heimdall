@@ -26,7 +26,7 @@ Himinbjorg is shadowed too: `tests/conftest.py` builds `forge/scratch/machine/` 
 
 With the stack loaded, the session runs `make all` in the scratch work once, since planning reads a plugin's `.info`. The `work_built` fixture is that build, or a skip; every `slow` test has it. A session guard fails the run if `tests/fixtures/` or `tests/reference/` changed.
 
-Use the `scratch` fixture for files. A test needing its own work dir makes one there and points `HEIMDALL_WORK` at it, calling `paths.reset()` around the change.
+Use the `scratch` fixture for files. A test needing its own work dir makes one there and points `HEIMDALL_WORK` at it, calling `paths.reset()` around the change. `paths.find_work` answers once a process for a start and a `$HEIMDALL_WORK`; an autouse fixture forgets those answers around every test (`paths.forget_work`), and code that makes or marks a work dir forgets them too.
 
 ## What to keep
 

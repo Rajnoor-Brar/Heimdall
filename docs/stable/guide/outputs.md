@@ -11,7 +11,7 @@ Each tree has one purpose. **`records/`** is what a run needs while it runs or i
 `<E>` is the errand's name; `<R>` is `NN_<name>`, its serial and its configuration's folder ([paths](paths.md)). `<point>` is the swept tags joined by `_`, or `point`.
 
 ```
-records/<A>/library/<key16>/   a library point's records (library = true), beside results/<A>/library/<key16>/ its products; index points.jsonl
+records/<A>/library/<key16>/   a library point's records (the default), beside results/<A>/library/<key16>/ its products; index points.jsonl
 records/<A>/<E>/<R>/
   points.json           every point's values, products, identity, state
   run.jsonl             the run's own log, every run's        status.jsonl with keep journal
@@ -19,10 +19,13 @@ records/<A>/<E>/<R>/
   points/<point>/       provenance.json identity.json .complete attempts.jsonl   (delete only with clean --records)
   points/pre/, post/, <combined group>/   the same, for the stages
   logs/<point>/         cards/ config/ context.toml commands.sh <tag>.log (each tool's digest)   <tag>.full.log with keep logs
+                        cards/: <tag>.<ext> the card the tool reads, <tag>.json where each value came from, <tag>.point.<ext> the point's own lines (read by no tool)
                         history/<n>/: earlier attempts' logs and cards
                         while it runs, and kept when it fails or with keep work: FIFOs, scratch files, shards
   logs/plot/            the plot stage's failures
-  config/               the errand file and cards it ran with
+  config/               the errand file, its imports and cards it ran with, snapshot.toml, .presets/ (the presets it read);
+                        what each point was given: baseline.toml, <tag>.base.<ext> (each tool's base cards merged),
+                        <point>/point.toml and its final cards, and pre/, post/ alike: inputs only, files never links
   cluster/<stamp>/      heimdall cluster's submissions
 
 results/<A>/<E>/<R>/
@@ -32,7 +35,7 @@ results/<A>/<E>/<R>/
   pre/, post/           the stages' products
   plots/<set>/<backend>/[<cell>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
   plots/<set>/<backend>/sheets/<figure>.{pdf,png}
-  statistics/<set>/     statistics.csv, bars/, summary.pdf, summary.html, figures/
+  statistics/<set>/     statistics.csv, bars/, summary.pdf, summary.html, figures/, inputs.sha256 (what its numbers were made from)
 results/<A>/<E>/compare/<figure>/<backend>/   a compare figure's pages
 
 reports/<A>/<E>/<R>/    figures/ stats/ tools/ report.tex report.pdf index.html
@@ -46,7 +49,11 @@ build/                  compiled modules and Rivet plugins
 
 ## The points library
 
-With `[errand] library = true` the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
+By default (`[errand] library = true`) the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). `library = false` keeps every point in the Run's own folders. Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
+
+- **A Run's own folders stay its own.** A point whose folder in its Run holds anything and is not a link is run, skipped and drawn as before, nothing of it moved, until `heimdall library adopt` pools it; a run and `--plan` say how many such points there are, naming `adopt`.
+- **Copying a Run:** a pooled point is a relative link into the library, so copy a Run's folder by following the links, `cp -rL results/<A>/<E>/<R> /somewhere/`.
+- **Points of one physics:** two points of one Run whose inputs differ in name only (a quantity no tool reads) have one key, so one entry; run at once, the second is skipped as running in another session.
 
 ```bash
 heimdall library list [A]           # entries: tags, events, seed, complete or not, who made each, who links it now
@@ -55,7 +62,7 @@ heimdall library prune [A] [--duplicates] --yes   # the entries no Run links; wi
 heimdall library adopt <A>/<E>/<R> --yes          # file a Run's finished points into the library, and link them back
 ```
 
-`--rerun` reruns a library point in its entry, replacing it for every Run that links it, and says which. `heimdall clean` takes a Run's link away and never an entry. `prune` and `adopt` refuse while a job of the work dir goes. `adopt` judges a point by its recorded parts: a point whose key is already in the library is linked to that entry and its own folders stay beside the link as `<name>.adopted-duplicate`; an unfinished entry of its key stops it.
+`--rerun` reruns a library point in its entry, replacing it for every Run that links it; `--rerun --plan` lists those Runs, and the run's start says them. `heimdall clean` takes a Run's link away and never an entry. `prune` and `adopt` refuse while a job of the work dir goes. `adopt` judges a point by its recorded parts: a point whose key is already in the library is linked to that entry and its own folders stay beside the link as `<name>.adopted-duplicate`; an unfinished entry of its key stops it. A duplicate drawn with another seed than its entry is other events, and `prune --duplicates` keeps it. Adopt rewrites the Run's `points.json` and its plot document with the keys, so the Run reads complete, keeps its number and draws as before; its config need not pool, since the link is the record of the adoption.
 
 ## What a run keeps
 

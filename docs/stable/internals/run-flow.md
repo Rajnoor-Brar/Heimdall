@@ -1,10 +1,17 @@
 ---
 id: run-flow
-summary: a run from command to pages: planning, one point, scopes, points at once, several runs, combine, and where each check lives
-code: framework/runner/cli.py, framework/runner/execute.py, framework/runner/post.py, framework/runner/tools.py, framework/runner/cluster.py
+summary: a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives
+code: framework/runner/cli.py, framework/runner/configure.py, framework/runner/serials.py, framework/runner/execute.py, framework/runner/post.py, framework/runner/tools.py, framework/runner/cluster.py
 ---
 
 # A run, from command to pages
+
+## Configuration, then execution
+
+A `heimdall run` is configured in the command typed and executed after (`runner/configure.py`, V331).
+- **Configuration** (`configure.configure`) plans every configuration of the command, a sweep's whole, in this process, with what would refuse it (`cli.refusals`: `--only` naming a stage it has not, a pre stage its points need, a set serial's overwrite), each said as `configuring <A>/<E> · <key>: N point(s) … T s`. A refusal leaves nothing: no worker, no entry, no `config/`. `--plan`, `--why` and `--show-config` configure and write nothing.
+- **Acceptance** (`configure.commit`) writes each Run's `config/` (`record.write_snapshot`, below) and its entry, live or queued, records the Run and its serial in the entry, and says `configured: <A>/<E>/<R> (N to run, M complete) · [N] <id>`.
+- **Execution**, in this process from the plans in hand (V337), or in a worker (`--worker <id> --configured <id>`, [live runs](live-runs.md)). A worker reads what configuration wrote, never today's `configs/` (`cli.from_configured`, V333): it opens its Run as `heimdall run <A>/<E>/<R>` does, says `executing what was configured: <A>/<E>/<R>`, and plans into it (`args.into`: its serial kept, no baseline chosen again, no card read). A point whose identity is not the one recorded (a binary rebuilt, a base card edited in place) is not run: it fails at its start, cause `changed`, `inputs changed since configuration: heimdall run <config> configures it again`, no tool blamed. An entry that names no Run with a snapshot executes from today's `configs/`.
 
 ## Planning writes nothing
 
@@ -14,9 +21,20 @@ code: framework/runner/cli.py, framework/runner/execute.py, framework/runner/pos
 2. **Expand** (`sweep.points`): the grid of the axes, names from tags, unique names; `--points` picks.
 3. **Plan the pre stage** (`post.plan_pre`), then **every point** (`tools.plan_point`): its chain with each `@<quantity>` replaced (`config.resolve_chain`); the active quantities and consumers, each value in its tool's spelling; the interfaces and connection rules; each tool's card, config, prepare key and argv; the context file.
 4. **Identity, then seeds**: [identity](identity.md). Then `tools.finalise` writes seed lines into the cards.
-5. **Plot checks** (`plot.validate`, `check_texts`, `check_figures`), then the combined and post plans.
+5. **Cards checked** (`[checks] card`, Pythia's `App_PythiaCheck`) for a covering set of points only (`tools.covering_points`: the fewest, chosen greedily, whose values hold every value of every swept quantity, V329), so a line one value writes is refused before anything runs. Every other point has `PointPlan.card_checked = False` (kept in its `config/<point>/point.toml`, no identity part) and its cards are read at its start (`execute._run_point`): a rejected line fails that point alone, cause `card`, naming the line and its source.
+6. **Plot checks** (`plot.validate`, `check_texts`, `check_figures`), then the combined and post plans.
 
-With `--plan` it stops here. **Running** (`cli.run_one`): `post.run_pre` → `execute.run_points` → `points.json` → `post.run_combined` → `post.run` → `plot.draw`. A pre failure stops everything; the post stage runs only when every point is complete, because a merge or fit over a subset would look like the whole.
+With `--plan` it stops here. **Running** (`cli.run_one`): the Run's `config/` (if acceptance has not written it) → `post.run_pre` → `execute.run_points` → `points.json` → `post.run_combined` → `post.run` → `plot.draw`. A pre failure stops everything; the post stage runs only when every point is complete, because a merge or fit over a subset would look like the whole.
+
+## Which Run
+
+A configuration with an integer serial goes into that Run, refused on other inputs. One the runner numbers (no serial, or `serial = { auto_mode }`) goes into the Run of its **baseline** (`serials.baseline`: the sha256 of `serials.baseline_parts`, what every point is given before its own values: each tool the chain can run, its executable's sha256 and base cards, the fixed values, events, threads, seeds' type, the chain, `pre`, `post`, the swept quantities' names; no swept value, no `[plot]`, `[stats]` or `[report]`). The baseline is no point's identity: nothing reruns for it.
+
+`serials.choose`, before the plan: the newest Run of the label (latest written `config/baseline.toml`, V326) with this baseline, when its points are the configuration's (`serial: 03_default has this baseline: its complete points are skipped`); with other points, the question (`serials.approve`, asked in `build_plans` before the plan, so the plan is the answer's, V338; its answers in [errand-file](../guide/errand-file.md)); none, a new number (`append_last` the largest + 1, `occupy_first` the least free, 01 when none). Runs with no `baseline.toml` match nothing and are named once, with `heimdall records upgrade`. A point of the Run whose identity is not its `point.toml`'s runs again in place, said as `N point(s) changed inside 03_default`. `--why`, when nothing matches, names the nearest Run and its differing parts (`serials.nearest`).
+
+`configure` carries the answer (`Configured.answer`) into the worker's argv with `--serial-seen` (the first 16 hex of the sha256 of the Run's point names at acceptance, `serials.seen`); a worker that finds the Run's `config/` holding other points at its start refuses, `serial: 03_default changed since it was configured` (V340). An `o` removes the dropped points at acceptance (`configure.remove_points`: a pooled point's links, a Run's own point's records, results and logs, its `config/<name>/` and `points.json` line).
+
+**What a Run was given** (`record.write_given`, inside `write_snapshot`, before any link and any point): `records/<A>/<E>/<R>/config/` beside the snapshot holds `baseline.toml` (`sha256`, `parts`), `<tag>.base.<ext>` (each tool's base cards merged), and a folder a point (and `pre/`, `post/`, a combined group's): `point.toml` (`name`, `index`, `identity`, `library` when pooled, `seed`, `card_checked`; `[values]` its swept values, `[writes.<tag>]` the card lines they wrote (V325), `[given.<tag>]` the rest of the tool's parts, `runner_lines` among them) and each tool's final card and config. Inputs only, files never links, so two Runs compare by `diff -r` of `config/`. A point named as the Assignment, `snapshot`, `baseline`, `pre`, `post` or `<tag>.base` is refused.
 
 ## Scopes
 
@@ -55,7 +73,7 @@ With a terminal or `--detach` they are a queue of workers, one run each, the nex
 
 ## On a cluster
 
-No executor of its own: a job is `heimdall run --stages …` on a node (`cluster.py`). The submission plans every point first, so a bad card is refused before any job. A job rechecks its own cards unless the submission kept `cache`. Processes on one tree never rename each other's temporary files: `record.write_atomic` and the card-check cache name theirs by process.
+No executor of its own ([cluster](../setup/cluster.md)). A submission is configured as a run is (its refusals first: `refuse_overwrites`, `cluster.refusals`: no `sbatch`, the last submission's jobs still going), then accepted (its `config/`, its entry of kind `cluster`) before `sbatch`; a failed `sbatch` finishes the entry `not submitted: …` (V335). Each job runs `heimdall run <records>/<A>/<E>/<R> --as-configured --stages …` (`cluster.heimdall_run`), so it executes what was submitted. A job rechecks its own cards unless the submission kept `cache`. Processes on one tree never rename each other's temporary files: `record.write_atomic` and the card-check cache name theirs by process.
 
 ## Combine
 

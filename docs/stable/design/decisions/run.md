@@ -45,3 +45,42 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V241** `--jobs`: the cap is an override on the Stopper, so a sweep's later configurations take it; the pool is sized to 256; a signal handler only sets an Event; lowering stops no running point.
 - **V242** `heimdall show` reads the record alone and recomputes nothing; σ is what the tools reported. `heimdall log` stays as the shorthand.
 - **V243** Record formats are one number for the record files together. `records upgrade` stamps files only, the layout moves staying `migrate --layout`'s; every reader that acts on a record checks it, `show` does not.
+- **V265** A history list orders runs by their ends, since the question it answers is what finished last. The live list orders by start, since its `[N]` must not move while runs end.
+- **V266** A lost run's end is its last sign of life (its log's last write, its entry's, its start), marked `~`. It is never written into the entry, which would make it read as ended rather than lost.
+- **V299** One resolver for every option that names a run, `cli.run_ref`, returning (entry, state, its live number or None).
+- **V300** A run's name is read by its form alone, never by a number's size or by what is live: digits, `pid:`/`p:`, `id:` or text with a letter or a dash, in that order, and the rest refused with the forms.
+- **V301** Digits that name no live run are refused, never taken as an id's tail; the hint names `id:<digits>` when one id ends in them, or how many do, before the live list.
+- **V302** `queued-to` is the one target a file may set, and `false` is its "none": a relaunch's "not this time", and the user's.
+- **V303** A relaunch says `--set heimdall.run.queued-to=false` only when its file sets the key itself (imports are not read), so a run of an older checkout is never handed a key it would refuse.
+- **V304** A look passes over the file's key with one line; a typed `--queued-to` with a look is refused, since the user asked for both.
+- **V322** A chain chosen by a quantity puts every tool its values can choose in the baseline, so a change to a tool's base card changes the baseline of a configuration that fixes the quantity to another tool.
+- **V323** `serial = {}` is `append_last`; the mode is a configuration's, inherited like the serial, so a configuration's table replaces `[errand]`'s whole.
+- **V324** `config/` is written before `pool_points` and the points.json, and a cluster's submission writes it, so a point that fails, or runs on a node, has its record of what it was given.
+- **V325** `[writes.<tag>].card` holds the lines of the point's swept values alone (an entry whose origin is `[quantities.<swept>]`); the runner's other lines are `[given.<tag>].runner_lines`.
+- **V326** The newest of several matching Runs is the one whose baseline.toml was written last.
+- **V327** S7's changed points need no new code to run in place: a stale point runs in its folder, and `library.link` replaces a link to another entry; only the count is new.
+- **V328** `records upgrade` records a Run from its snapshot alone, with the identities its points completed with, so a point whose inputs changed since is counted changed, and runs again in place, on the next run.
+- **V329** The covering set is greedy (the point adding most unseen (quantity, value) pairs, the lowest index on a tie); a line only a combination of values writes is caught at that point's start, not in configuration.
+- **V330** A card rejected at a point's start is the attempt's cause `card`, like `prelim` a cause with no tool blamed.
+- **V331** The command configures and accepts; its worker executes. The entry is the command's from acceptance, taken over by the worker (`--configured <id>`), so a run is listed from the moment it is accepted and a refusal leaves no entry.
+- **V332** `--only pre`/`post` naming a stage a configuration has not is refused in configuration for a run of one configuration; in a sweep of runs that configuration is skipped, as before.
+- **V333** A worker executes its Run's `config/`, never today's `configs/`; a point whose identity is not what configuration recorded fails at its start, cause `changed` (like `card`, no tool blamed), rather than running on new inputs in a Run configured for the old.
+- **V334** `--resume-queue` relaunches every lost run that has its Run's `config/` from it, what was configured, whether it had begun to execute or not; today's `configs/` only for one with none recorded.
+- **V335** A cluster job executes its submission's Run as configured (`heimdall run <A>/<E>/<R> --as-configured`), not the config file by path; the submission's entry is begun at acceptance, before `sbatch`.
+- **V336** `paths.find_work` is memoised a process, keyed by its start and `$HEIMDALL_WORK`; what makes or renames a marker forgets it (`paths.forget_work`).
+- **V337** A run executed in its command's process (not a terminal, `--plain`, a cluster job) executes the plans configuration made, with no second plan; only a worker plans again, cheaply, from the Run's `config/`.
+- **V338** The question is asked in `build_plans`, between `choose` and the plan, so the plan is the answer's (its folders, its complete points); `configure` carries the answer (`Configured.answer`) to the worker's argv and `commit` does the removal.
+- **V339** An answer given (a flag) where no question is asked is no error: a command line that answers it in advance runs alike whether or not the Run has other points.
+- **V340** `--serial-seen` fingerprints the Run's `config/` points as written at acceptance, so the worker refuses only when another command rewrote the Run between acceptance and its start.
+- **V341** The question lists no changed points: they run again in place on `o`, and are said by the line a matching Run says.
+- **V342** A reader of a config takes the Run of its baseline, so a plot after editing a config back draws the Run made with those inputs; where none matches, the file's last Run, said, rather than the largest number, which another file's run may hold.
+- **V343** "This file's last" is by the snapshot's `config` name and its time: a Run another config file made under the same folder is never drawn for this one.
+- **V344** `--why`'s nearest counts a tool's parts one by one, so a changed executable and a changed base card are two differences.
+- **V345** `heimdall diff` compares `config/`'s `point.toml` only when both Runs have it for that point; one of each falls back to `identity.json` for both, never one against the other.
+- **V346** A whole clean keeps an older serial's logs: with the runner numbering Runs by baseline, an older serial is a Run the config may go back into, not another configuration's leftovers.
+- **V347** A stage ends by a step event with no name, said by the reporter's `close`, since the reducer cannot know a stage's last step; one block a stage, not one a step.
+- **V348** With a bus, a step's last line goes only into its event (the block keeps it); without one, it is printed: no line is said twice.
+- **V349** A step's count heard after its end, or a stage's after its end (a watcher's replay of the socket's latest counts), is passed over.
+- **V350** Plotting closes before the report begins: its block is out while pdflatex runs, and a report's failure is the `reporting` block's verdict, not the drawing's.
+- **V351** A run's stage reaches its entry by its step events, through the Recorder that already writes the entry, not by a separate `runs.update` in `draw_run`: the Recorder holds the entry in memory and would write an update made around it back over.
+- **V352** A stopped drawing ends at once, Paint with it, not after its batch: a batch can be minutes of pages, and what is half drawn is named instead.

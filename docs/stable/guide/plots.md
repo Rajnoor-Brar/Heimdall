@@ -51,7 +51,7 @@ range_pad   = 1                   # … keeping one bin either side
 void_empty  = true                # blank bins empty in every curve
 min_entries = 10                  # blank bins fewer raw entries went into, in any curve
 normalise   = "area"              # every curve, and the data, to unit area: compare shapes
-title       = "{cell}"            # placeholders cite the points
+titles      = { top_center = "{cell}" }   # placeholders cite the points
 root_style  = "talk"              # talk.toml beside the errand file, over the base style
 ```
 
@@ -72,7 +72,7 @@ root_style  = "talk"              # talk.toml beside the errand file, over the b
 | `results/<A>/<E>/<R>/statistics/<set>/` | each page's numbers |
 | `.cache/<A>/plots/` | working files: page documents, the merged sweep, derived YODAs. `rm -rf .cache` is always safe |
 
-Drawing a set replaces its own `plots/<set>/` and `statistics/<set>/`; other sets' stay as they were.
+Drawing a set replaces its own `plots/<set>/`, and its `statistics/<set>/` unless its numbers' inputs are unchanged ([plots-statistics](plots-statistics.md)); other sets' stay as they were.
 
 ## The plot document
 
@@ -84,7 +84,12 @@ A member's `choice` and `values` and `[axes].fixed` name each value by its **tag
 |---|---|
 | `<A>/<E>/<R>`, or a path into its folder | that Run's document, as it is |
 | a folder holding a `plot.toml` | that document |
-| `CONFIG [CFG]` | each configuration's latest Run, from its document; a differing `[plot]` in the config is said |
+| `CONFIG [CFG]` | each configuration's Run made with its inputs as they are now (its baseline), else the Run this file last ran, said; from its document, a differing `[plot]` in the config said |
+
+- **Only the pages:** `--no-stats` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are. A set whose numbers' inputs are unchanged is kept anyway, said; `--restat` measures every set again.
+- **One drawing of a Run at a time:** a second is refused at once, naming the first (`heimdall watch N follows it`).
+- **In the background:** on a terminal `heimdall plot` is a job, as a run is: `d` leaves it drawing, `--detach` starts it so, and `heimdall runs`, `watch` and `stop` see it.
+- **Ending in a report:** `[plot] make_report = true` builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
 
 To take the config's `[plot]` into Runs:
 
@@ -99,4 +104,4 @@ What the Run knows is never touched. A Run whose points the config's `[plot]` ca
 
 Titles and axis labels come from the analysis's Rivet `.plot` file, under a figure's own (`x_label`, `y_label`). They are LaTeX: Paint draws them through TLatex with math letters set italic. YODA's macros (`\GeV`, `\pT`) work in every backend, and `\newline` or `\\` breaks a line. The ratio pad reads `MC/Data` with data, and `Ratio` without.
 
-More: [plots-sets](plots-sets.md), [plots-figures](plots-figures.md), [plots-data](plots-data.md), [plots-curves](plots-curves.md), [plots-style](plots-style.md), [plots-statistics](plots-statistics.md), [plots-across](plots-across.md), [overlay](overlay.md), [reports](reports.md).
+More: [plots-sets](plots-sets.md), [plots-figures](plots-figures.md), [plots-data](plots-data.md), [plots-curves](plots-curves.md), [plots-style](plots-style.md), [plots-statistics](plots-statistics.md), [ranking](ranking.md), [plots-summary](plots-summary.md), [plots-across](plots-across.md), [overlay](overlay.md), [reports](reports.md).

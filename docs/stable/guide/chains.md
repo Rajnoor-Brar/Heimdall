@@ -46,7 +46,7 @@ Delphes' tree is count-checked against the generator's sidecar.
 
 ## Other generators
 
-The chain is the same; only the generator's table changes. Their slow preparation is cached per card, so a rerun, replica or other event count reuses it. Details per generator: [tools](../tools/overview.md).
+The chain is the same; only the generator's table changes. Their slow preparation is cached per card as the tool reads it (seeds aside), so a rerun, replica or other event count reuses it. Details per generator: [tools](../tools/overview.md).
 
 ```toml
 [tools.sherpa]

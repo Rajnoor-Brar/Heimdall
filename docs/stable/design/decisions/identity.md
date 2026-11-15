@@ -13,5 +13,19 @@ summary: why identity, seeds and skipping work as they do
 - **V57** A completed point writes `identity.json`; `--why` diffs it against the plan. The hash itself did not change.
 - **V137** Fingerprints name no folder: paths are portable in the identity, so moving a root reruns nothing.
 - **V244** The golden file masks the Herwig, MadGraph and Sherpa fixtures' cache path, which makes their identities depend on where the cache is; fixing that would be an identity change.
-- **V245** The points library's key drops every card comment line, so the identity is unchanged and nothing reruns. `record.FORMAT` stays 1: an older Heimdall takes a library point as stale.
+- **V245** The points library's key drops every card comment line, so the identity is unchanged and nothing reruns. `record.FORMAT` stays 1: an older Heimdall takes a library point as stale. Superseded by V271, V272: the key is the identity, format 2.
 - **V246** The library is a flat `library` key, not a `[points]` table. `"only"` keeps the Run's logs and `run.jsonl`. `prune` and `adopt` are dry runs unless `--yes`; `adopt` judges a point by its recorded parts.
+- **V263** A link into the library makes a point a library point; the link is the record of the adoption, so the config need not say `library = true`.
+- **V264** An Errand's folder in `results/<A>/<E>/` is a Run only when it is none of `compare`, `plots`, `statistics`.
+- **V267** Adopt rewrites the Run's plot document with the keys, and a library point whose link names another entry is judged by that entry.
+- **V271** The identity hashes what the tool reads, its final config before seeds, and no file's raw bytes. One physics is one identity, and a point's name is in none, so the library key is the identity (developer, gate of 2026-11-09).
+- **V272** Records are remade into format 2 once, never read in two forms. The runner keeps no old-identity code. `records upgrade` stops at format 1, so a file is never marked as holding identities it does not.
+- **V273** A prepare cache keys on the final config, so it is rebuilt once after this change and never for a comment (developer, gate of 2026-11-09).
+- **V274** A tool reads its final config and nothing else: App_Pythia's argv is `{card}`. The base cards are the runner's sources, never the tool's input (developer, 2026-11-10).
+- **V275** A work dir's records are remade once into the new identities, proving each library entry against the Run that made it. Of entries that become one physics the most linked stays pooled; each other stays its Run's own (`<name>.adopted-duplicate`); unlinked entries go.
+- **V316** A point's own folder is decided at plan time, from its records folder (`points/<name>`), and keeps the point its Run's own until `heimdall library adopt` pools it; nothing is adopted automatically, and no library key changes.
+- **V317** A pooled point whose entry holds only its lock (`.lock`) is `to run`, not `incomplete`: the lock of a pooled point is in its entry, so taking it begins nothing.
+- **V318** `library` defaults to `true` (no flag, no migration): a key is a point's identity, unchanged, so nothing reruns because of the flip, and no file of an existing Run is moved.
+- **V319** The own-folder line is said once a run (before the library's links are made) and by `--plan`, and names `heimdall library adopt`; nothing is adopted for the user.
+- **V320** `--rerun --plan` lists, from the index, the entries this rerun replaces for other Runs, an entry by its key's 16 digits; the run's start keeps its line a point.
+- **V321** `heimdall cluster` says the flock caveat once, for a submission and a dry run, when any configuration pools; `--status` and `--cancel` do not.

@@ -14,7 +14,7 @@ output = "events.hepmc"
 
 - **Prepare**, cached per card: `Herwig read --repo={apps}/Herwig/HerwigDefaults.rpo <card>`. `heimdall build --framework` makes the repository; a plan without it is refused.
 - **Runs** `Herwig run <cache>/point.run -N <events> -s <seed> -d 0`. Events and seed are flags, so every point with the same physics shares one read.
-- **Card:** ThePEG `set {key} {value}` lines, a later one wins. The footer reads HepMC output and must come last.
+- **Card:** the base without its comments, as written, then the point's ThePEG `set {key} {value}` lines sorted (`order = "sequential"`), a later one winning when read. The footer reads HepMC output and must come last.
 - **Beams** go in Herwig's slots, `[beams] slots = ["lepton", "hadron"]`: the runner reorders the run's values.
 - **Consumes** `energies`, `sqrts`, `pdf`.
 - **Sidecar** written by the runner: Herwig makes exactly `-N` events or fails.

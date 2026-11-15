@@ -31,9 +31,10 @@ heimdall run Demo/jets energy_pdf
   ├─ load     configs/Demo/jets.toml, in the work dir
   ├─ expand   vary = ["energies", "pdf"]  →  16 points
   ├─ plan     per point: cards, argv, connections, identity, seeds; every check. Nothing has run yet
+  ├─ accept   the Run its baseline chooses; its config/ and the job's entry written
   ├─ pre      tools run once before every point
   ├─ for each point
-  │    skip?     already complete with this identity  →  next
+  │    skip?     already complete with this identity, here or in the library  →  next
   │    prepare   cached slow steps (Sherpa's integration), once per card
   │    group 1   App_Pythia ══FIFO══► rivet     together, supervised
   │    settle    rivet's event count == the generator's; jets.partial.yoda → jets.yoda
@@ -41,7 +42,7 @@ heimdall run Demo/jets energy_pdf
   │    record    provenance.json, then .complete, last
   ├─ combine  replicas merged into one curve
   ├─ post     tools run once after every point
-  └─ plot     pages and their numbers
+  └─ plot     pages, their numbers, the points ranked
 ```
 
 A rerun of an unchanged study does nothing, and a changed one reruns exactly what changed. A failed point leaves its products with partial names and the run goes on, so rerunning resumes.
@@ -53,7 +54,7 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 | **assignment** | a folder of `configs/`, `<A>`: errand files and cards, with its `modules/<A>/`, `results/<A>/`, `records/<A>/` |
 | **errand** | one TOML under `configs/<A>/`, `<E>.toml`, with `[errand]` |
 | **configuration** | a named recipe in an errand (`[cfgs.<name>]`): what it varies and fixes, its chain, events, threads |
-| **Run** | what one configuration made: `results/<A>/<E>/<R>/`, where `<R>` is `NN_<label>`. `<A>/<E>/<R>` is its address |
+| **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<label>`. `<A>/<E>/<R>` is its address |
 | **job** | one `heimdall run`: it makes or resumes Runs |
 | **quantity** | a named value that can be varied or fixed (`[quantities.<q>]`) |
 | **point** | one combination of varied values: one chain of processes, one folder |

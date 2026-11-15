@@ -17,7 +17,7 @@ The implementer made these alone. Each is in the stable docs since round 1's cry
 - **Commits.** Three pairs of steps went in one commit each (2.1 with 2.2, 1.2 with 1.3, 6.1 with 6.2), each with its reason in its phase log. The commit trailer names the model that did the work.
 
 ### Canonical cards' off-plan decisions (2026-11-10)
-The implementer made these under the developer's word for the session ("make decisions by yourself… see this implementation run to end"). V274 and V275 are in [the live doc](../docs/live/canonical-cards.md).
+The implementer made these under the developer's word for the session ("make decisions by yourself… see this implementation run to end"). V274 and V275 are in [the docs](../docs/stable/internals/identity.md).
 - **Pythia's argv is `{card}`** (V274), a P3 miss found in P5: App_Pythia read its raw bases and the point card. The developer said yes to the fix and to rewriting the golden file (125 Pythia points, `argv[2]` alone).
 - **Entries that became one physics** (V275): the most linked stays in the library; each other is its Run's own `<name>.adopted-duplicate` beside its link. In work dir 1, the 12 `_antikt` entries of `01_sherpa_pdf_dr_alg`.
 - **256 entries of work dir 1 fail `heimdall library verify`:** no Run proves them, so their `identity.json` is still the old form. Each is linked only by points stale before the remake. A run of their Runs makes new entries, and `library prune` then removes the old ones.
@@ -25,7 +25,7 @@ The implementer made these under the developer's word for the session ("make dec
 - **`test_prune_removes_what_no_run_links_and_verify_reports_what_is_wrong`** now breaks an entry it names: it took the first its glob listed, which the new keys made the entry it also deletes.
 
 ### The Grand Ranking's off-plan decisions (2026-11-11)
-The implementer made these alone; the plan's own decisions were the developer's at two gates (2026-11-10, 2026-11-11). Each is stated in [live-grand-ranking-choices](../docs/live/grand-ranking-choices.md) as V287–V298; the full list, with step and why, is in git at the close's parent (`.plans/implementation/Implementation_Notes.md`).
+The implementer made these alone; the plan's own decisions were the developer's at two gates (2026-11-10, 2026-11-11). Each is stated in [ranking](../docs/stable/guide/ranking.md) as V287–V298; the full list, with step and why, is in git at the close's parent (`.plans/implementation/Implementation_Notes.md`).
 - **`rank --json`** writes a missing number as null, `loss` wherever it said `score`, a vetoed point's rank null (V287).
 - **A terminal that is not UTF-8** gets ASCII forms of every sign `rank` prints (V288).
 - **`migrate`** rewrites `heimdall score` in a comment only, a section's `stats` under `[[report.section]]` only, and every form of `[score]` (V290).
@@ -39,19 +39,19 @@ The implementer made these alone; the plan's own decisions were the developer's 
 
 ### The Prompt audit's rounds: off-plan decisions (2026-11-14 to 15)
 The implementer made these alone, under the developer's word for the session; each is in the live doc named. Only those a user meets are listed; the rest, with step and why, are in git at the close's parent (`.plans/implementation/<round>/Implementation_Notes.md`).
-- **A stats section with no `set` takes the first set measured** in every recipe, where it took `totality` (G12). A user's recipe that draws other sets moves to its first measured ([presets](../docs/live/presets.md)).
+- **A stats section with no `set` takes the first set measured** in every recipe, where it took `totality` (G12). A user's recipe that draws other sets moves to its first measured ([presets](../docs/stable/guide/errand-file.md#presets)).
 - **Presets are the file being run's alone** (V380): an imported file's `[config] presets` is not read, so a shared file can neither turn the preset off nor add one.
-- **`[report] tools` acts on a preset's sections only:** a user's own `tools = ["*"]` section keeps every tool ([presets](../docs/live/presets.md)).
-- **A record's run reads the snapshot's copy of a preset; a plot document reads the checkout's**, so a preset's change reaches every Run drawn after it (G9, [presets](../docs/live/presets.md)).
-- **A stop ends a drawing at once, Paint with it**, not after the batch; the end line names the sets it cleared and did not finish (V352). The current list's heading is `current`, not `live` ([plot-command](../docs/live/plot-command.md)).
-- **A worker that never takes its entry over** is finished `its worker never began`, and the command exits 1 ([phases](../docs/live/phases.md)).
-- **A worker never takes `queued-to` from its file**, and a relaunch passes `queued-to=false` only when its file sets the key, so an older checkout's run still relaunches (V303, [run-references](../docs/live/run-references.md)).
-- **"Newest" Run of a baseline is the latest written `baseline.toml`** by mtime, ties to the larger serial (V326); `records upgrade` takes Runs with a snapshot only, and its points carry their marker's identity, so a point changed since it ran reruns in place (V328, [auto-serial](../docs/live/auto-serial.md)).
-- **The question of a Run with other points lists no changed points:** they are said after an `o` (V341, [serial-question](../docs/live/serial-question.md)).
-- **Densities tuned by eye:** spacious has 2 figure columns, not 1 (one made a 371-page report against roomy's 159); `[report] size` and `columns` default to the density's ([documents](../docs/live/documents.md)).
-- **The wording follows the code where the two differed:** pages without data are compared with their first curve (not "not scored"); the matched effect averages over peer groups, not points; a loss reads `↓0` wherever it is a column ([documents](../docs/live/documents.md)).
-- **Paint and the plan both refuse an alpha outside [0, 1];** fills are drawn first, under every band and line, so a page that sets none is unchanged; mpl grows the page for a right title slot, Paint its margin ([titles-fills](../docs/live/titles-fills.md)).
-- **A pooled point's folder counts only when it holds more than `.lock`** (V317, [library-default](../docs/live/library-default.md)).
+- **`[report] tools` acts on a preset's sections only:** a user's own `tools = ["*"]` section keeps every tool ([presets](../docs/stable/guide/errand-file.md#presets)).
+- **A record's run reads the snapshot's copy of a preset; a plot document reads the checkout's**, so a preset's change reaches every Run drawn after it (G9, [presets](../docs/stable/guide/errand-file.md#presets)).
+- **A stop ends a drawing at once, Paint with it**, not after the batch; the end line names the sets it cleared and did not finish (V352). The current list's heading is `current`, not `live` ([plot-command](../docs/stable/internals/plot-stage.md)).
+- **A worker that never takes its entry over** is finished `its worker never began`, and the command exits 1 ([phases](../docs/stable/internals/run-flow.md)).
+- **A worker never takes `queued-to` from its file**, and a relaunch passes `queued-to=false` only when its file sets the key, so an older checkout's run still relaunches (V303, [run-references](../docs/stable/internals/runs-listing.md)).
+- **"Newest" Run of a baseline is the latest written `baseline.toml`** by mtime, ties to the larger serial (V326); `records upgrade` takes Runs with a snapshot only, and its points carry their marker's identity, so a point changed since it ran reruns in place (V328, [auto-serial](../docs/stable/internals/run-flow.md)).
+- **The question of a Run with other points lists no changed points:** they are said after an `o` (V341, [serial-question](../docs/stable/guide/paths.md)).
+- **Densities tuned by eye:** spacious has 2 figure columns, not 1 (one made a 371-page report against roomy's 159); `[report] size` and `columns` default to the density's ([documents](../docs/stable/guide/plots-summary.md)).
+- **The wording follows the code where the two differed:** pages without data are compared with their first curve (not "not scored"); the matched effect averages over peer groups, not points; a loss reads `↓0` wherever it is a column ([documents](../docs/stable/guide/plots-summary.md)).
+- **Paint and the plan both refuse an alpha outside [0, 1];** fills are drawn first, under every band and line, so a page that sets none is unchanged; mpl grows the page for a right title slot, Paint its margin ([titles-fills](../docs/stable/guide/plots-style.md)).
+- **A pooled point's folder counts only when it holds more than `.lock`** (V317, [library-default](../docs/stable/guide/outputs.md)).
 
 ### Facts about the developer's files (2026-11-15)
 - **`~/Himinbjorg/workdirs.toml` lists one work dir, without statistics; every run entry (138) names another, not listed.** Rounds 04 and 05b took their Runs from the second. `heimdall setup` there would list it; not done (live state).
@@ -66,18 +66,19 @@ The implementer made these alone, under the developer's word for the session; ea
 ### The Prompt audit's rounds, 2026-11-14 to 15: 01–09, 11a, 11b, 12 (not reviewed)
 - **Source and plan:** `.plans/Prompt.md`, audited 2026-11-13 (`.plans/Audit/`), the design plans of 2026-11-14 (`.plans/design_plans/`), approved with the rounds' gate on 2026-11-14. The rounds, their ledgers, logs, `Profile.md` and `Measure.md` are in git at the close's parent (`.plans/implementation/`). Round 10 (no daemon) was shelved by the developer after its measurements: I-167.
 - **Built** (`9bc9b5d..d8fa7c4`, local, not pushed), each round's live doc in its commits:
-  - **01** run references: one resolver for `N`, `pid:N`, `id:<tail>`; `watch` and `stop` take one; `[heimdall.run] queued-to` ([run-references](../docs/live/run-references.md));
+  - **01** run references: one resolver for `N`, `pid:N`, `id:<tail>`; `watch` and `stop` take one; `[heimdall.run] queued-to` ([run-references](../docs/stable/internals/runs-listing.md));
   - **02** scoring: Target Zero, a lower metric's floor, one glyph owner, `trim_min`, key metrics under each marginal;
-  - **03a, 03b** the plot command: `--no-stats`, one drawing of a Run at a time (a lock), `[plot] make_report`, a stage's steps as events, `heimdall plot` as a job with the stages `plotting` and `reporting` ([plot-command](../docs/live/plot-command.md));
-  - **04** statistics: the profile (I-168), and a set whose inputs are unchanged keeps its statistics, `--restat` ([stats-kept](../docs/live/stats-kept.md));
-  - **05a, 05b** documents: the summary set by LaTeX, five densities, `paper.py` deleted; the wording, display maths, fourteen report defects fixed, a page Paint failed on drawn by mpl ([documents](../docs/live/documents.md));
-  - **06** derived axes, `where`, a list of `pages`, short figures inline ([derived-axes](../docs/live/derived-axes.md));
-  - **07** `band_alpha`, `fill_alpha`, fills, `fill_between`, seven title slots, `title` migrated; Paint rebuilt ([titles-fills](../docs/live/titles-fills.md));
-  - **08** presets (`heimdall:default`, `presets = false` measuring nothing), an errand's name from its configurations ([presets](../docs/live/presets.md));
-  - **09** `library = true` the default, a Run's own folders kept ([library-default](../docs/live/library-default.md));
-  - **11a, 11b, 12** a Run matched by its baseline, `serial = { auto_mode }`, the question, `records upgrade`; configuration in the command typed, execution in the worker ([auto-serial](../docs/live/auto-serial.md), [serial-question](../docs/live/serial-question.md), [phases](../docs/live/phases.md)).
+  - **03a, 03b** the plot command: `--no-stats`, one drawing of a Run at a time (a lock), `[plot] make_report`, a stage's steps as events, `heimdall plot` as a job with the stages `plotting` and `reporting` ([plot-command](../docs/stable/internals/plot-stage.md));
+  - **04** statistics: the profile (I-168), and a set whose inputs are unchanged keeps its statistics, `--restat` ([stats-kept](../docs/stable/guide/plots-statistics.md));
+  - **05a, 05b** documents: the summary set by LaTeX, five densities, `paper.py` deleted; the wording, display maths, fourteen report defects fixed, a page Paint failed on drawn by mpl ([documents](../docs/stable/guide/plots-summary.md));
+  - **06** derived axes, `where`, a list of `pages`, short figures inline ([derived-axes](../docs/stable/guide/plots-sets.md));
+  - **07** `band_alpha`, `fill_alpha`, fills, `fill_between`, seven title slots, `title` migrated; Paint rebuilt ([titles-fills](../docs/stable/guide/plots-style.md));
+  - **08** presets (`heimdall:default`, `presets = false` measuring nothing), an errand's name from its configurations ([presets](../docs/stable/guide/errand-file.md#presets));
+  - **09** `library = true` the default, a Run's own folders kept ([library-default](../docs/stable/guide/outputs.md));
+  - **11a, 11b, 12** a Run matched by its baseline, `serial = { auto_mode }`, the question, `records upgrade`; configuration in the command typed, execution in the worker ([auto-serial](../docs/stable/internals/run-flow.md), [serial-question](../docs/stable/guide/paths.md), [phases](../docs/stable/internals/run-flow.md)).
 - **Suites at `d8fa7c4`, by the implementing session:** fast 2563 passed, 11 skipped, 2 failed (I-152's two); slow 61 passed, 2 xfailed; `tests/integration -m 'not slow'` 154 passed (I-164).
 - **The review:** none. Closed on the developer's order (2026-11-15) before stage 4. Not proven by any test: a plot job's real detach and stop on a terminal; the question under a real terminal (no pty test); `heimdall cluster` on a real Slurm (I-87). Left open: I-161–I-177.
+- **Crystallised** (2026-11-16): the 16 live docs of these rounds, the Grand Ranking's and the canonical cards' (V263–V384), into the stable pages; new pages `ranking`, `plots-summary`, `runs-listing`, `decisions-statistics`. I-152's two docs reds are green.
 
 ### Grand Ranking, 2026-11-10 to 11: gates, curated metrics, matched marginals, the record (I-151)
 - **Source and plan:** I-151, the design plan `grand-ranking` (an audit of four real Runs, B1–B4), approved 2026-11-10; the implementation round's second gate at its milestone, 2026-11-11 (the veto optional; phase 7 into scratch; the close after a review). The plans, logs, ledger and probes are in git at the close's parent (`.plans/plans/grand-ranking/`, `.plans/implementation/`).
@@ -108,7 +109,7 @@ The implementer made these alone, under the developer's word for the session; ea
 
 ### Canonical cards, 2026-11-10: final configs and the identity that hashes them (I-149)
 - **Source and plan:** I-149, planned as `canonical-cards` and gated on 2026-11-09; the plan, its logs and the one-off are in git at `7c1a205` (`.plans/plans/canonical-cards/`).
-- **Built** (`d765cd5..ec53974`, local, not pushed): `runner/cards.py` (a card as entries, merged by priority and written in its folder's order); pythia, herwig and delphes read a final config, with a key twice in a free card refused; the rendered tools' final configs; the identity hashing each final config (no `base_sha256`, the library key the identity, record format 2, the prepare key); Pythia's argv `{card}`; work dir 1 remade by the one-off. Decisions V268–V275, in [the live doc](../docs/live/canonical-cards.md).
+- **Built** (`d765cd5..ec53974`, local, not pushed): `runner/cards.py` (a card as entries, merged by priority and written in its folder's order); pythia, herwig and delphes read a final config, with a key twice in a free card refused; the rendered tools' final configs; the identity hashing each final config (no `base_sha256`, the library key the identity, record format 2, the prepare key); Pythia's argv `{card}`; work dir 1 remade by the one-off. Decisions V268–V275, in [the docs](../docs/stable/internals/identity.md).
 - **Suite at `ec53974`:** 2363 passed, 11 skipped, 2 xfailed, 0 failed (18 min).
 - **The review:** not by another session. On the developer's order ("Just quick recheck and close it"), the implementing session rechecked: the code against the live doc (`argv` `{card}`, `FORMAT = 2`, `LAYOUT = 1`, no `{cards}` left), and work dir 1 against its snapshot (the drawable members the same before, after and now; `verify` the 256 unproven entries alone; the 24 set-aside folders there). Closed with that.
 

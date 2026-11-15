@@ -13,6 +13,6 @@ input  = "pythia_file"            # a file from an earlier group: never a FIFO
 output = "delphes.root"
 ```
 
-Runs `DelphesHepMC3 <combined card> <partial output> <input>`. Card: Tcl, `set {key} {value}`, seed as `set RandomSeed <seed>`. **Count check:** the `Delphes` tree's entries, read with uproot. It is not an event producer, so it never moves the generator's seeds.
+Runs `DelphesHepMC3 <card> <partial output> <input>`. Card: the base without its comments, as written, then the point's Tcl `set {key} {value}` lines sorted, seed as `set RandomSeed <seed>`. **Count check:** the `Delphes` tree's entries, read with uproot. It is not an event producer, so it never moves the generator's seeds.
 
 - **L11** Delphes cannot read a FIFO (it skips zero-length input), and it creates its ROOT file before reading the card: write to a partial name, then rename.

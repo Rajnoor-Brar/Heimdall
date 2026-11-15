@@ -12,8 +12,8 @@ card   = "ep.sin"               # exactly one base card
 output = "events.hepmc"
 ```
 
-- **Card** (`render.py`): SINDARIN is a script, so the point card comes first and includes the base last: the plan's assignments, `seed`, `sample_format = hepmc`, `$sample`, then `include("<base>")`.
-- **Beams are names:** PDG codes become the SM model's names. The base card states its structure-function chain in a comment, `# heimdall: beam_structure = pdf_builtin, epa`.
+- **Card** (`render.py`): SINDARIN is a script, so the point's lines come first and the base last: the plan's assignments, sorted, `seed`, `sample_format = hepmc`, `$sample`, then the base inlined without its comments, so the card holds the whole input.
+- **Beams are names:** PDG codes become the SM model's names. The base card states its structure-function chain in a comment, `# heimdall: beam_structure = pdf_builtin, epa`, read through `[card] directives` before the comments go.
 - **The plan owns** `seed`, `n_events`, `sqrts`, `beams`, `beams_momentum`, `$sample`, `sample_format`: a base assigning one is refused, as it would run after the plan's value.
 - **Prepare**, the integration: `whizard <prepare card>`. Generation then runs in the cache entry (`[command] cwd`), where Whizard finds it.
 - **Consumes** `energies`, `beams`, `events`.

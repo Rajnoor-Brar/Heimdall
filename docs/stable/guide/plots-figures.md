@@ -25,7 +25,7 @@ A figure takes every page key of `[plot]`, each meaning what it means there; lef
 | `derived` | a new object per point | `<cell>/<name>` |
 | `scan` | one number per point against a swept quantity | `<cell>/<name>` |
 | `sheet` | drawn pages, tiled | `plots/<set>/<backend>/sheets/<name>` |
-| `statistic` | one statistic per point | `statistics/<set>/figures/<backend>/<cell>/<name>/<object>` |
+| `metric` | one metric per point | `statistics/<set>/figures/<backend>/<cell>/<name>/<object>` |
 
 ## `defined`
 
@@ -99,17 +99,17 @@ columns = 3
 
 After a configuration's pages are drawn, tiled by pdflatex as vectors into `.pdf`, rendered to `.png` by pdftoppm. Paint's and mpl's pages. It takes no page keys, has no shared y title or legend, and does not take compare pages. A glob naming no page fails it.
 
-## `statistic`
+## `metric`
 
 ```toml
 [plot.figures.rank]
-class     = "statistic"
-statistic = "chi2_ndf"
+class     = "metric"
+metric    = "chi2_ndf"
 objects   = ["d01-*", "d02-*"]
 sort      = true                 # the smallest first
 ```
 
-The page's curves as bins, each labelled under the axis, y its statistic against the reference. Paint writes names under the axis; mpl draws bins by number.
+The page's curves as bins, each labelled under the axis, y its metric against the reference. The old `class = "statistic"` and `statistic` are refused, naming these; `heimdall migrate` rewrites them. Paint writes names under the axis; mpl draws bins by number.
 
 ## Types
 

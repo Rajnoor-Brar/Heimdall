@@ -24,7 +24,16 @@ NNPDF23lo = "#0067A5"
 HERAPDF20JetsNLOEig = { colour = "#008856", line = "dashed" }
 ```
 
-A set's `look` and a curves filter's styled values go over it ([plots-sets](plots-sets.md)).
+A look's keys are `colour`, `line`, `width`, `fill` (`none`, `zero` down to y = 0, `axis` down to the frame's bottom), `fill_alpha` (0 to 1) and `fill_colour` (the curve's colour when left out), wherever a look is written: a quantity's `style`, `[plot.looks]`, a set's `look` and a curves filter's styled values, which go over it ([plots-sets](plots-sets.md)). `fill = "zero"` on a page with `logy` is refused: `axis` is what is meant. A fill changes no statistic.
+
+**Between two curves**, `fill_between`, a page key (`[plot]`, a set's, a figure's: the most specific list wins whole):
+
+```toml
+[plot]
+fill_between = [{ from = { pdf = "MSTW08lo" }, to = { pdf = "NNPDF23lo" }, colour = "#888888", alpha = 0.3, label = "PDF spread" }]
+```
+
+`from` and `to` are curve filters, as a set's `reference` is; on each page each must match exactly one curve, and their binnings must be equal, or the page is refused. `colour` defaults to `from`'s curve's, `alpha` to `curves.fill_alpha`; a `label` adds a legend entry. It is shaded in the main frame and, both curves divided by the reference, in the ratio pad.
 
 **A band** folds a curve axis into an envelope:
 
@@ -33,4 +42,4 @@ A set's `look` and a curves filter's styled values go over it ([plots-sets](plot
 band = ["scale"]   # per value of the other curve axes, one curve (the scale's first value), min–max shaded around it
 ```
 
-The legend entry ends `(scale envelope)`. A band must be a curve axis: varied, not `plot_points`, not combined. Every backend draws it.
+The legend entry ends `(scale envelope)`. A band must be a curve axis: varied, not `plot_points`, not combined. Every backend draws it, at `curves.band_alpha`.

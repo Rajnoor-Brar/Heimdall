@@ -34,3 +34,12 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V226** A plot document's `[source]` uses those names.
 - **V227** The code uses those names: `RunConfig` → `Errand`.
 - **V229** A bare name is beside the file naming it, not rederived from `<A>/<E>`.
+- **V268** The card a tool reads keeps no scaffolding for human reading. What each value is and where it came from goes in `cards/<tag>.json` and in `--plan --card`, not in comments.
+- **V269** A `free` folder refuses a setting twice in one card. Across sources, the last source wins: a later base over an earlier one, the point over the bases, and the runner last. A `sequential` folder refuses nothing, since its repeated keys are scoped by its commands.
+- **V270** The order is the folder's, `[card] order`, and the code knows no tool. Where order is meaning it is kept: a sequential base, the leading keys, a group's commands.
+- **V379** Heimdall's presets are files in the checkout, `framework/presets/`, named `heimdall:<name>`: a default is read as a config is, from one place, never from Himinbjorg or a work dir.
+- **V380** Presets are the file being run's alone, before its imports: one layer, which a shared imported file cannot turn off or add to.
+- **V381** The defaults' one owner is the default preset, not a flag in the registry: what a config that says nothing gets, read as a config is, and changed in one file.
+- **V382** The default report is a list in the default preset, made today's by two features any recipe has (`set = "*"`, a `stats` section with no set): one place says what a report shows when told nothing.
+- **V383** A plot document names its presets and is read with them as they are now: a document keeps the user's choices, and a change to a preset reaches every Run drawn after it; the snapshot's copy keeps what the run read.
+- **V384** An errand's name is its configurations' when it names none: a file whose configurations each go to their own folder need not invent one; what is made for the errand as a whole asks for it.

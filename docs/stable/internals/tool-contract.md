@@ -32,15 +32,16 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `template` | `true`: `heimdall tools new <name> --from <it>` copies the folder (exec, module); any other is extended |
 | | `formerly` | the folder's old names (`exec`: `["custom"]`): a table naming one is told the new name, and `heimdall migrate` rewrites it |
 | | `packages` | the recipes whose installs it runs (`sherpa`: `["sherpa"]`; `pythia`: `["pythia8", "hepmc3"]`): `heimdall tools` shows how each is installed, a missing program names them with `bifrost -b`/`-c`, provenance records them (`tools.package_states`; never identity, which the binary's sha256 is) |
-| `[card]` | `style` | `append` (base cards then the point card: last wins), `render` (`render.py` writes the whole card), `none` (no card; values become flags or options) |
-| | `ext`, `comment` | the card's extension and comment marker (`cmnd`, `!`) |
+| `[card]` | `style` | `append` (the base cards and the point's settings merged into one final config, the last source winning), `render` (`render.py` writes the whole card), `none` (no card; values become flags or options) |
+| | `ext`, `comment` | the card's extension and comment marker (`cmnd`, `!`). The final config has no comments: where each value came from is in `cards/<tag>.json` and `heimdall run --plan --card <tag>` |
 | | `bools` | how true and false are written (default `["true", "false"]`; Pythia `["on", "off"]`) |
 | | `line` | one value's line (default `"{key} = {value}"`; `"set {key} {value}"` for ThePEG and Tcl) |
 | | `footer` | lines after the values (placeholders `{output_name}`, `{tag}`, `{input}`); a line whose placeholders are all empty is left out |
 | | `seed`, `seed_parallel` | seed lines, after everything (`{seed}`; `{seeds}`, the block, only at threads > 1) |
 | | `seed_range` | `[lo, hi]`: the seeds the tool accepts (default `[1, 900_000_000]`, Pythia's); a point's seeds come from the intersection over its seeded steps |
-| | `merge`, `repeatable`, `owned` | `merge = true`: the combined card holds each key once, parsed with the folder's `line`; `repeatable`: commands kept every time (Pythia's particle-data `onIfMatch`, …); `owned`: keys the runner sets |
-| | `drop`, `trailing`, `drop_inside_braces` | how the combined card leaves out a base card's comments: `drop` a full-line comment (a regex; default: a line starting with `comment`), `trailing` a comment after a value, `drop_inside_braces = false` keeps comment-looking lines inside `{ … }` (Tcl) |
+| | `order` | how the final config is written (`runner/cards.py`). `"free"` (pythia): settings commute, each written once: the `leading` keys first, in that list's order, then every other setting sorted by key, then each `group`'s lines as written, base before point; a key set twice in one card is refused at `--plan`, and a later source's value replaces an earlier one's. `"sequential"` (the default; herwig, delphes): a script, its base as written, then the point's lines sorted, the footer and the seed; nothing replaces anything |
+| | `leading`, `group`, `repeatable`, `owned` | `leading`: keys written first (Pythia's tunes, which reset their parameters); `group`: a regex whose lines stay together in order (a particle's `^(\d+):`); `repeatable`: commands kept every time (Pythia's `onIfMatch`, …); `owned`: keys the runner sets |
+| | `drop`, `trailing`, `drop_inside_braces`, `directives` | how a base card's comments go: `drop` a full-line comment (a regex; default: a line starting with `comment`), `trailing` a comment after a value, `drop_inside_braces = false` keeps comment-looking lines inside `{ … }` (Tcl); `directives`, a regex with a name and a value group, reads what a comment tells the runner before it goes (Whizard's `# heimdall: beam_structure = …`) |
 | `[command]` | `argv` | the argv template; default `["{exe}"]` |
 | | `display` | argv pieces that change only how the tool prints its progress, appended after the identity took the argv: **never in the identity**, so they may not change what the tool makes (Sherpa's `BATCH_MODE`, V156) |
 | | `env` | extra environment (`RIVET_ANALYSIS_PATH = "{work}/build/Rivet"`) |

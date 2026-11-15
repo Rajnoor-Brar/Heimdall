@@ -57,7 +57,10 @@ ratio   = true
 - **The physics is in the base card.** A quantity renders an override into the point card, read after the base, so it wins.
 - **A quantity says everything about itself:** its points, its `fixed` point, and where its value goes. A quantity that reaches no tool is refused: a value that changes a directory name and nothing else is the failure this framework is built to refuse. So is one no configuration varies or fixes.
 - **Connections follow from the chain:** [chains](chains.md).
-- **Folders:** a configuration's results go to its Run, `results/Demo/mini/01_pdf/`. A changed configuration gets a new number rather than overwriting: [paths](paths.md).
+- **Folders:** a configuration's results go to its Run, `results/Demo/mini/01_pdf/`. A run goes into the Run made with its inputs, and asks when that Run holds other points: [paths](paths.md).
+- **`[errand] name` may be left out** when every configuration names its own folder (`[cfgs.<cfg>].name`): each Run goes in `results/<A>/<its name>/`. A configuration with neither is refused, each named. What is made for the errand as a whole (`plot --across`, a compare figure) needs one name, and is refused, naming the folders, until `[errand] name` is set.
+- **A file may queue its run:** `[heimdall.run] queued-to = N` is `heimdall run --queued-to N` given by the file, the one target it may set; `false` is none, and `--set heimdall.run.queued-to=false` runs it now.
+- **`heimdall run … --plan --card <tag>`** shows the card a tool reads, each line with where it came from and what it replaced (`← [quantities.pdf] = NNPDF23lo, over ep.cmnd:14`).
 - **Labels are LaTeX** (`$p_{T}$ > 4 GeV`), with words outside `$…$` as written. Write them in single quotes: in `"…"`, TOML reads a backslash as an escape. A label in ROOT's TLatex is refused with its LaTeX as the hint.
 - **Your editor can check a file as you type:** put `#:schema <Heimdall>/framework/schema/run.v3.schema.json` on its first line (Taplo, Even Better TOML).
 
@@ -69,7 +72,7 @@ Lowest to highest:
 <tool>/quantities.toml (shipped < machine < work dir)  <  [file].master  <  [quantities.<q>].to  <  --set
 a quantity's fixed  <  [cfgs.<name>].fixed  <  --set …fixed…  <  the value a vary gives the point
 [errand]  <  extends  <  [cfgs.<name>]  <  --set
-[file].import files  <  this file
+presets  <  [file].import files  <  this file
 [plot]  <  [plot.figures.<figure>]
 ```
 
@@ -87,7 +90,7 @@ import = [{ from = "validation", only = ["tools", "quantities", "plot"] }]
 drop   = ["tools.yd2rt"]            # its ROOT conversion: this study draws from the YODA
 
 [errand]
-name       = "seed_study"           # a file that imports always names its own errand
+name       = "seed_study"           # a file names its own errand: it never takes its import's
 assignment = "Demo"
 events     = 1_000_000
 chain      = [["pythia", "rivet"]]
@@ -102,6 +105,24 @@ shards = 10
 - **Imports nest,** depth-first, and `Other/study` imports another assignment's file, whose cards stay its own. An unchanged tool's points keep their identities, so nothing reruns for being imported.
 
 **Vars** (`[file.vars]`): `name = value`, cited in any string as `{var:name}`, replaced after imports and `--set`, so an identity sees only the result.
+
+## Presets
+
+Heimdall's defaults for `[stats]`, `[ranking]`, `[report]` and `[plot]` are a file, `framework/presets/default.toml`, named `heimdall:default`. Every file is read with it laid under: below its imports and itself, which win key by key. The default preset gives the metrics a table computes and ranks, and the report's sections.
+
+```toml
+[file]
+presets = false                    # read with none: no metrics, no report sections
+# presets = ["heimdall:default"]   # the same as leaving it out; a list names others, in order
+```
+
+- Only the file being run's `presets` is read; an imported file's is not, so there is one preset layer.
+- A preset holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, none of them in an identity.
+- `heimdall:<name>` is also a name an import or a report's `template` takes. A name with no preset is refused, listing the presets.
+- `drop` takes back what a preset gave, as it does an import's.
+- `--show-config` ends with a line a key a preset gave: `stats.metrics   from heimdall:default`.
+- With `presets = false` and no `[stats]`, a drawing measures nothing.
+- A Run's plot document names its presets and is read with them as they are now; its snapshot keeps a copy of each, `config/.presets/<name>.toml`, which a run of the record reads.
 
 ## A new assignment
 

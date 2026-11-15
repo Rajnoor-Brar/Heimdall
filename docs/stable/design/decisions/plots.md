@@ -1,6 +1,6 @@
 ---
 id: decisions-plots
-summary: why plots and figures work as they do: backends, labels, sets, plot documents, statistics
+summary: why plots and figures work as they do: backends, labels, sets, plot documents, looks, the plot command (statistics and ranking: decisions-statistics)
 ---
 
 # Decisions: plots
@@ -41,43 +41,44 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V102** One layout for sheets and reports: one PDF drawn by pdflatex.
 - **V104** A deck built from blocks. Retired by V212; the layout code stays.
 - **V159** `sets` and `split`: pages of chosen points.
-- **V160** Page statistics: Paint computes them on what it draws.
-- **V162** `statistics.csv` as bar graphs.
 - **V163** Sets of page axes and curve groups.
 - **V164** Plots and statistics by set; what each tree is for.
 - **V165** A run's plot document: every drawing reads it and records only.
 - **V166** `--style-sync`: the live config's `[plot]` into a run, explicitly.
 - **V167** The `totality` set; named sets, picked; plotting gated in `[errand]`.
-- **V168** Statistics as a command of their own, linked to each drawing.
 - **V169** The Runs of an errand together: `[plot.across]`.
 - **V170** `--plan` says every output; one writer for a page's document.
 - **V171** `[plot.looks]`: a value's look by tag.
 - **V172** A plot document's quantities are points, as an errand file's.
 - **V173** A plot document is written as an errand file is written by hand.
-- **V174** The summary is a document: a ranking and a table per statistic.
-- **V175** The area ratio, the ratio's mean and its area about one.
-- **V176** The standings: what is best on the most pages. Replaced by V251's scores.
-- **V177** Head to head: a win rate (replaced by V251, no wins counted) that counts every place, since V176's points depended on a page's curve count.
 - **V178** A set with no pages: a page per object, every curve the set chooses on it.
 - **V185** A legend outside the frame; a gap above the ratio pad.
-- **V196** Statistics on A4: summary pages had been sized to content, up to 37.5 in wide.
-- **V197** The summary reorganised: the top five, rows under their cells, notes once up front.
-- **V198** Page cells against curves, per scored statistic.
-- **V199** `summary.html`: the same document as one page.
-- **V205** A bar far beyond the rest is cut; no value off its panel.
 - **V219** `x_range`, `y_range`: each end a number or `"default"`.
 - **V220** Overflow marks past an explicit `y_range`; the yoda backend labelled deprecated.
 - **V224** Runs together by tag; quantities ignored across them.
 - **V233** A range only cuts what is drawn.
-- **V251** Points are scored, not placed: costs by thresholds, RMS over purposes and pages. Replaces V176's places and V177's win rate. A statistic over pages is `[score].mean`, RMS by default.
-- **V252** `[score]` is its own table beside `[stats]`: `[stats]` says what is measured, `[score]` how it is scored. A set's `score` lays over it.
-- **V253** The score engine takes rows and returns scores, importing numpy and the stats modules only, so the summary, report and CLI present what it returns. The chi-square tail is coded there to keep scipy out.
-- **V254** Thresholds come from draws of a true curve as noisy as its reference (`worst` 7 and 25, `tail` 2.5 and 6, `poisson` 3.5 and 9), to be tuned on real studies.
-- **V255** Paint writes the `measured` bins inline in stats.json, 17 digits, for Python to compute from. The totals keep 10 digits, so Python's sums agree to 1e-9. Only Paint was rebuilt.
-- **V256** `statistics.csv` is format 2 with a `statistics.json` sidecar; a csv without one reads as format 1. A `run` column only in tables of Runs together, and no new column for a merged curve's members.
 - **V257** A set's `merge` turns a quantity's values into a curve by pooling or a mean. A merged file is not renormalised (the page does), errors are symmetric, a merge of merges weighs inner curves equally.
 - **V258** Across Runs a quantity a Run never names is `unset`, never matched to another's value: across does not guess. A Run's serial shows wherever Runs meet, so adding a Run changes no label.
 - **V259** A plot document names a member's values by tag; a value gone from `[quantities]` leaves its members out, with a note, rather than refusing the document. In memory members still hold indices.
 - **V260** The yoda backend and `both` are gone: a file naming them is refused and `migrate` rewrites it. mpl owns the transforms it borrowed; the YODA library stays. Supersedes V28 and V220's label.
 - **V261** A Run's tag is one label among `key=value` ones in the tag file; each key is an across axis `@key`, a Run without it `unlabelled`. `--tag` sets the tag alone, so labels survive a rerun.
-- **V262** `heimdall stats` is retired: `plot --stats-only` measures, `heimdall score` reads. A figure's `weight` is not read by the summary yet.
+- **V311** `--no-stats` is refused with `--stats-only` and allowed with `--plan`, `--across`, `--sets` and `--style-sync --replot`.
+- **V312** Under `--no-stats`, metric figures are not drawn: they are built from Paint's per-page numbers and written under `statistics/<set>/figures/`, which `--no-stats` leaves as it is.
+- **V313** The age of a set's numbers is its `statistics.csv`'s modification time, said once a set after the drawing.
+- **V314** The lock is taken once, in the command, around the drawing (and its report), never inside `plot.draw`, which measures within itself; a drawing nested in one of the same folder by this process is the same drawing.
+- **V315** `make_report` is a `[plot]` key and no flag: whether a run draws is `[errand] plot`, whether the drawing ends in a report is `make_report`, so `--no-plot` means no report. A drawing narrowed to part of its document makes no report, since the report would show what was not redrawn.
+- **V356** A derived axis is a quantity of the loaded document, built at load, never written into `[quantities]` or `[members]`: a document stays what its run wrote.
+- **V357** Its values are the distinct parts in first-appearance order; its tag and label are Python formats of the part, defaulting to the part and `<name> = <part>`.
+- **V358** A set naming a derived axis names its source: the source pages with it, never by itself.
+- **V359** A page's curves read by the derived axes that vary on it, when the set names some of the source's derived axes.
+- **V360** `where` keeps points and does nothing else; a quantity has one role in a set.
+- **V361** A list of `pages` makes each filter's cells in turn, a cell once.
+- **V362** `[ranking].by` refuses a derived axis for now: marginals are over a sweep's quantities.
+- **V363** A figure stays inline in a plot document when its line is at most 100 characters; the width decides, since the layout of the config is not read.
+- **V364** One opacity for every band, `curves.band_alpha`, 0.25 in both backends: the two had drawn the same band three ways.
+- **V365** A fill is a look's, beside its line: one value's curves may be filled and others not, and the style's `curves.fill` is every curve's default.
+- **V366** `fill = "zero"` on a log y axis is refused, not drawn to the frame's bottom: y = 0 is not on the axis, and `axis` says what is meant.
+- **V367** The fills go under all else, before the data: a curve's band and line keep the order they had, so a page without a fill is drawn as it was.
+- **V368** `fill_between`'s curves are found per page, not per set: its filters name values, and a page holds the curves its set gives it; a filter matching no curve or two is the page's error, never skipped.
+- **V369** The three title keys are slots of one `titles` table, refused under their old names in a config and read under them in a record: one way to write a page's text, and an older Run still draws.
+- **V370** The right slots are a column of their own beyond the frame and its legend, read downwards, its size `text.side`: they never cover the data or the legend.

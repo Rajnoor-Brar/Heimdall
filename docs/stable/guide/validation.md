@@ -17,12 +17,14 @@ All are checked at plan time. Every error names the file and key and gives a hin
 | **C5** | Every `chain`, `pre`, `post` entry is a tool table; groups nest one level; an `@q` entry's values make a valid chain. | `'pythya' is not a [tools.<tag>] table` |
 | **C6** | Connections: a FIFO within one group, one reader, a writer for every FIFO, none into a non-streamable tool; every input made or on disk; one writer per output. | `'delphes' cannot read a FIFO` |
 | **C7** | Every active quantity has a consumer in the chain. | `[quantities.lepton] is set but no tool in this chain consumes it` |
-| **C8** | One source per native key in one card. | `'PDF:pSet' is set by both …` |
+| **C8** | A tool that reads its card in any order (`order = "free"`) has each key once in one card; across cards the later source wins. Configuration checks the cards of a covering set of points; any other point's at its start. | `'PDF:pSet' is set twice in one card` |
 | **C9** | A Rivet analysis has a `.info`, and every option given is declared there. | `'photo_eic' does not declare the option RADIUS` |
 | **C10** | Providers: a named PDF set is installed; base configs exist; executables are built; files a folder needs exist. | `the PDF set 'CT14lo' is not installed` |
 | **C11** | Point directory names are unique. | `these points would share a directory: …` |
 | **C12** | Paths: no `../`; a missing file is reported under its root. | `'../cards/x.cmnd' climbs out of its root` |
 | **C13** | `generate_cards` names tool tables, and `"<tag>:<product>"` a product that folder makes. | `pythia makes no product 'run'` |
 | **C14** | `combine` names quantities varied here as their own axes, none in `plot_points`. | `'replica' is both combined and a page axis` |
+| **C15** | Every configuration has an errand folder: `[errand] name`, or its own `name`. | `errand.cfgs.scan_c has no errand folder` |
+| **C16** | A preset named exists and holds `[stats]`, `[ranking]`, `[report]`, `[plot]` alone; an old name (`[score]`, a purpose, an old metric id) is refused, naming the new. | `no preset 'heimdall:defualt'` |
 
-The plot checks have the same shape: an unknown backend, format, gutter, data, figure or style key; a data file without a map; a style key a backend cannot honour; a band or `over` that is not a curve axis; a figure's class rules; a TLatex label; a page text citing what the points lack.
+The plot checks have the same shape: an unknown backend, format, gutter, data, figure or style key; a data file without a map; a style key a backend cannot honour; a band or `over` that is not a curve axis; a figure's class rules; a TLatex label; a page text citing what the points lack; a quantity with two roles in a set (`where` and `pages`, `curves` or `merge`); a derived axis whose source has no list values.

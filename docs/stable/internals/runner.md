@@ -27,22 +27,26 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
 | 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |
 | 1 | `runs.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer |
+| 1 | `progress.py` | a stage's steps and their counts: the `Reporter` the plot stage, its statistics and the report say through, each step a `step` event ([events](events.md)) |
+| 1 | `derived.py` | derived axes, `[plot.derived]`: a plot-time quantity cut from another's list values ([plots-sets](../guide/plots-sets.md)) |
 | 1 | `knowledge.py` | the docs as data: pages and frontmatter, the map, the drift report, the site |
 | 2 | `tools.py` | the tool folders |
 | 3 | `execute.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
 | 3 | `record.py` | identity, seeds, skip, provenance, `points.json` |
 | 3 | `library.py` | the points library: `records|results/<A>/library/<key16>/`, its key (a hash of the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, and the lookups a run makes: [identity](identity.md) |
+| 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
 | 4 | `plot.py` | the plot stage: figures, the merged sweep, page configs, the style layers, Paint and the other backends; `heimdall overlay` on files |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (what it knows rewritten, the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | the statistics table: a page's numbers as rows, a set's `statistics.csv` written and read back (`read`), its bar graphs and summary (`write_set`, through `figures/bars.py`) |
-| 4 | `scorecmd.py` | `heimdall score`: a measured table's standings, marginals and baselines, drawing nothing ([plots-statistics](../guide/plots-statistics.md)) |
+| 4 | `rankcmd.py` | `heimdall rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
 | 4 | `post.py` | the pre, combined and post stages |
 | 4 | `report.py` | `heimdall report`: sources (result folders holding a `plot.toml`, by address, run, path or glob) and their facts, a recipe (`[report]`, `schema/report.toml`: a file of its own, an errand file's, a folder's `report.toml`, which `write_recipe` writes beside `plot.toml`, V209) or the default one, resolved into a plan of sections, built where `results/` has its sources (`_out`), what each tool was given read from the records (`configured`: a card's baseline and what varied, `split`, `key_value`, V210), grids of figures and statistics parts |
 | 4 | `cluster.py` | `heimdall cluster`: [cluster] in its layers, the Slurm scripts (a pre job, a points array, a finish job, each an ordinary `heimdall run --stages …`), `sbatch` and the dependencies, `jobs.toml`, `--status` from `sacct` and `squeue`, `--cancel` |
 | 5 | `cli.py` | `argparse`: `run`, `plot`, `overlay`, `watch`, `check`, …; the order of events |
+| 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
 | 5 | `diffcmd.py` | `heimdall diff`: two Runs of one Errand from their records, read only |
 | 5 | `house.py` | `ls`, `explain`, `status`, `clean` |

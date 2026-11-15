@@ -12,8 +12,8 @@ card   = "ep.cmnd"              # beside this file
 output = "events.hepmc"         # a FIFO, a file or a product, by its reader; an array fans out
 ```
 
-- **Runs** `App_Pythia.exe <outputs> <base cards…> <point card>`, the point card last, so its settings win.
-- **Card:** `cards/pythia.point.cmnd` has a line per consumed value, then seeds. `cards/pythia.cmnd` holds each key once (`[card] merge`), and `cards/pythia.json` gives each key's value and origin. Particle-data commands that add up (`id:onIfMatch`) are kept every time.
+- **Runs** `App_Pythia.exe <outputs> <card>`: the final config alone, never a base card, so no base card's path is in an identity.
+- **Card:** `cards/pythia.cmnd` is the final config (`[card] order = "free"`, [tool contract](../internals/tool-contract.md)): the tunes first (a tune resets its parameters when read), then every other setting once, sorted by key, then each particle's commands as written, base before point; then the seeds. A key set twice in one card is refused at `--plan`. `cards/pythia.json` gives each key's value, origin and what it replaced; `cards/pythia.point.cmnd` the point's own lines, read by nothing. Particle-data commands that add up (`id:onIfMatch`) are kept every time.
 - **Keys the runner sets:** `Main:numberOfEvents`, `Parallelism:numThreads`, the `Random:` seeds, `Parallelism:seeds`, `Beams:LHEF`. A base card's line for one is never used, and `--plan` says so.
 - **Checked at plan time:** `App_PythiaCheck.exe` gives every card line to Pythia's own reader; a rejected line refuses the plan, with its source. No key list is kept.
 - **Consumes** `energies`, `sqrts`, `beam_a`, `beam_b`, `beams`, `pdf` (checked installed), `events`, `threads`; anything else with `to`.

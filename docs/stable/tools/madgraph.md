@@ -22,7 +22,7 @@ input  = "madgraph"
 output = "events.hepmc"
 ```
 
-- **Prepare**, keyed on the proc card only (`key = "base"`): the process directory, built once.
+- **Prepare**, keyed on the proc card only, cleaned of comments (`key = "base"`): the process directory, built once.
 - **Card**, a launch script: `set automatic_html_opening False`; `launch <cache>/process -n r<seed>`; shower, detector and analysis off; `set iseed <seed>`; a `set` per value. Beams become `set lpp1/lpp2`, from `[render.lpp]`.
 - **Runs** the launch, then unpacks the LHE to the output.
 - **Consumes** `energies` (beam 1 is the proc card's first incoming particle), `beams`, `events`.

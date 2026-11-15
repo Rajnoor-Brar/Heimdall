@@ -25,6 +25,8 @@ A folder says how a run drives a program. The program comes from a **package** (
 | [`whizard`](whizard.md) | process generator | `whizard` | `.sin`, render | — | filters | runner-written sidecar | integration |
 | [`madgraph`](madgraph.md) | process generator | `mg5_aMC` | launch script, render | — | filters | runner-written sidecar | process directory |
 
+The card a tool reads is its final config: the base cards and the point's lines merged into one file, without comments, in the folder's order, a setting given twice refused where the tool reads keys in any order. What each value is and where it came from is in `cards/<tag>.json` and `--plan --card` ([tool-contract](../internals/tool-contract.md)).
+
 `framework/tools/lhapdf/` is a provider, not a chain tool: a mapping with `check = "lhapdf:bare"`, `"lhapdf:set"` or `"lhapdf:pythia"` refuses an uninstalled PDF set and writes it in that tool's spelling. Paint is driven by the plot stage and never named in a chain.
 
 **Not tools at all:** analysis algorithms (FastJet, ROOT libraries) are `// requires:` names. Geant4 is a module program with `// requires: geant4`. Statistics (RooFit, pyhf, uproot) are exec tools, usually in `post`.

@@ -15,8 +15,9 @@ heimdall run Demo/jets pdf              # run what is not complete, then draw
 heimdall run Demo/jets pdf --set errand.events=50000 --points 2   # for this job only
 heimdall status Demo/jets               # each point: complete, stale, running, incomplete, to run
 heimdall plot Demo/jets pdf             # redraw from what is on disk
+heimdall rank Demo/jets/01_pdf          # the points ranked from the Run's statistics; nothing drawn
 heimdall watch                          # follow a job (d detaches, p pauses, q stops)
-heimdall runs                           # live jobs on this machine, as [1], [2], …
+heimdall runs                           # current jobs on this machine, as [1], [2], …
 heimdall explain errand.events          # any key, table, tool option, style key, stack setting
 heimdall help run                       # any command
 ```

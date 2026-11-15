@@ -63,7 +63,7 @@ The post stage runs only when every point is complete, and reruns when any chang
 
 ## The same point twice
 
-Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once with `[errand] library = true` (or per configuration, inherited): the first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit. `"only"` makes the entries and nothing else, for a Run that only feeds the library. [The library](outputs.md#the-points-library).
+Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit. `"only"` makes the entries and nothing else, for a Run that only feeds the library; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall library adopt` pools it. [The library](outputs.md#the-points-library).
 
 ## Several event counts
 
@@ -88,7 +88,7 @@ points = [{ tag = "1001", value = 1001 }, { tag = "2001", value = 2001 }]
 
 ## On a Slurm cluster
 
-`heimdall cluster` runs a configuration as a pre job, a points array (a task per point to run), and a finish job (combined groups, post tools, plots). Each is an ordinary `heimdall run`, so it skips a complete point and gives the same events. Run it on the login node, with Heimdall and the work dir on a filesystem the nodes see. Every key: [cluster settings](../../reference/settings/cluster.md).
+`heimdall cluster` runs a configuration as a pre job, a points array (a task per point to run), and a finish job (combined groups, post tools, plots). The submission is configured and accepted on the login node, and each job is an ordinary `heimdall run` of that Run as configured (`--as-configured`), so it skips a complete point and gives the same events. Run it on the login node, with Heimdall and the work dir on a filesystem the nodes see. Every key: [cluster settings](../../reference/settings/cluster.md).
 
 ```toml
 [cluster]                     # machine.toml or heimdall.toml: this machine's defaults

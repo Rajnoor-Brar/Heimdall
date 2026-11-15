@@ -1,6 +1,6 @@
 ---
 id: identity
-summary: what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it
+summary: what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity
 code: framework/runner/record.py, framework/runner/tools.py, framework/tools/pythia/tool.toml
 ---
 
@@ -18,15 +18,17 @@ A point's identity is a sha256 (`record.identity`) over what decides its result 
 | `upstream` | post stages: the identities of what they read |
 | `products` | what a context file was asked to give |
 
-Each rendered tool gives its tag, tool, `exe` and its sha256, `flags`, `options`, `config_values`, `base_sha256`, `card`, `argv`, plus `prepare`, `config`, `replica` and `files_sha256` when it has them.
+Each rendered tool gives its tag, tool, `exe` and its sha256, `flags`, `options`, `config_values`, `card`, `argv`, plus `prepare`, `config`, `replica` and `files_sha256` when it has them.
 
-- Card lines that repeat the base card's own value are left out, so restating a default does not rerun anything.
+- `card` is the tool's **final config** before its seed lines: the file the tool reads, made by `runner/cards.py` from its base cards, the point's settings, quantities, built-ins and footer, with no comments, each value in one spelling (`cards.canonical`), written in the folder's `[card] order` ([tool contract](tool-contract.md)). So a comment, a blank line, a re-spaced line, two commuting lines swapped or `vary` reordered make no new point, a value equal to the base's writes the same card, and no file's raw bytes or path is hashed (V271).
 - `argv` is written with the point's folders as `{out}` and `{res}`, and all paths are made portable at the end of planning (`tools._portable_parts`), so moving Himinbjorg or a work dir reruns nothing (V137).
 - The identity is computed before seeds are written into the cards, so there is no circularity.
 
-**In no identity:** `serial` and every folder name (V12), `parallelism` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--only plot` or `heimdall plot`.
+**In no identity:** a point's name, `serial` and every folder name (V12), `parallelism` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--only plot` or `heimdall plot`.
 
-The parts are saved as `identity.json` beside `.complete`, and `heimdall run … --why` diffs them against today's plan (V57).
+The parts are saved as `identity.json` beside `.complete`, and `heimdall run … --why` diffs them against today's plan (V57). Records of these identities are format 2 (`record.FORMAT`); an older Heimdall refuses them rather than read every point as stale, and records made before are remade once, never read in two forms (V272).
+
+**A Run's baseline is no identity.** `serials.baseline` (what every point of a configuration is given before its own values) chooses the Run a run goes into ([run flow](run-flow.md)); `identity_parts` does not hold it, and nothing reruns for it. What each point was given is in the Run's `config/<point>/point.toml`.
 
 ## Skipping
 
@@ -36,13 +38,13 @@ Identity is per point: every point runs its whole chain, and nothing is shared b
 
 ## The points library
 
-`[errand] library = true` (or `"only"`) pools generation points per Assignment under a key that ignores the point's name, so two Errands that ask for the same physics run it once. The key (`library.key`, `library.parts`) is the sha256 of `identity_parts` without the card lines that start with each tool folder's `[card] comment` (where the point's name is: the card header), the seed rule kept: a manual seed is in the key, a random or generator seed is not. The identity itself is unchanged, so nothing reruns when the setting turns on, and the setting is in no identity or seed.
+`[errand] library = true` (the default, or `"only"`) pools generation points per Assignment, so two Errands that ask for the same physics run it once. The key (`library.key`, `library.parts`) is the identity: no part names a point, so its parts are the key's, the seed rule with them (a manual seed is in the key, a random or generator seed is not). The setting is in no identity or seed, so nothing reruns when it turns on. A point whose folder in its Run is the Run's own (holding anything, not a link) is planned with no key and stays the Run's own (`library.own_folder`) until `heimdall library adopt`. A point whose records folder is a link into the library is a library point whatever its config says (`library.linked`, V263), judged by the entry its link names (V267).
 
 An entry is `records/<A>/library/<key16>/` (`.complete` holding the key, `identity.json`, `provenance.json`, `attempts.jsonl`, the lock) and `results/<A>/library/<key16>/`. A Run that uses it has relative links `points/<name>` → `../../../library/<key16>` in both trees, so every reader of those paths works as before, and a point complete in its entry is skipped for every Run whose key it is: `record.recorded_identity` returns the plan's own identity when the marker is the plan's key. A library point's seed is the entry's recorded one. The entry's lock (`record.lock_file`) lets one session run it whichever Run asks. A stage (pre, post, combined) is never pooled. `library.py` is the module; `record` never imports it. The command and the setting are in [outputs](../guide/outputs.md) and [scale](../guide/scale.md).
 
 ## Seeds
 
-Seeds follow the generator, not the point (V22). The **seed basis** (`record.seed_basis`) hashes the tools with `produces_events`, without their `argv` or card comments, plus threads and events. A detector simulation or analysis downstream does not move it, so one generator set-up gives the same events in any configuration, and a chain's point and an integrated program's compare bin for bin. `tests/runner/test_sweeps.py` pins this.
+Seeds follow the generator, not the point (V22). The **seed basis** (`record.seed_basis`) hashes the tools with `produces_events`, without their `argv`, plus threads and events. A detector simulation or analysis downstream does not move it, so one generator set-up gives the same events in any configuration, and a chain's point and an integrated program's compare bin for bin. `tests/runner/test_sweeps.py` pins this.
 
 `base = lo + int(basis[:12], 16) mod (hi − lo + 1 − threads)`, and threads use `base … base + threads − 1`. `[lo, hi]` is the point's `seed_range`, from its seeded tools' `[card] seed_range`.
 

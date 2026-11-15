@@ -24,8 +24,13 @@ legend = 9.0
 [legend]
 position = "top-left"     # a corner, "best", or [x, y]: its top-right corner, in fractions of the frame
 [curves]
-errors = "band"
+errors = "band"          # in Paint; mpl draws bars
+band_alpha = 0.25         # every band's opacity, both backends
+fill = "zero"             # every curve filled down to y = 0 (none, zero, axis); a look may set its own
+fill_alpha = 0.25
 ```
+
+Fills are drawn first, under the data, every band and every line, each per run of finite bins (a voided bin is a gap); the ratio pad has none. In the legend a filled curve shows its line over a box of its fill. **EPS has no transparency:** ROOT's PostScript draws a band or fill opaque, hiding what is under it, so use pdf, png or svg for pages with bands.
 
 ## Outside the frame
 
@@ -36,6 +41,18 @@ ratio  = { gap = 6.0 }                  # points between the main frame and the 
 ```
 
 Paint keeps the page's size and shrinks the frame; `mpl` keeps the frame and grows the page. A long legend beside the frame takes much of a small page, so a wider `page.size` helps.
+
+## A page's text
+
+`titles` (`[plot.titles]`, a set's or a figure's `titles`, laid over slot by slot) holds seven slots, each LaTeX text:
+
+| Slot | Drawn |
+|---|---|
+| `top_left`, `top_center`, `top_right` | above the frame; `top_center` is the `.plot`'s Title when none sets it |
+| `right_up`, `right_middle`, `right_bottom` | read downwards in a column beside the frame's right edge, past an out-right legend, at its top, middle and bottom |
+| `right_ratio` | beside the ratio pad's middle; nothing without one |
+
+Their size is `text.side`. A right slot widens Paint's right margin (the frame narrows) and grows mpl's page. A heat map has no right slots: its colour scale is there. `title`, `title_left` and `title_right` are refused in a config, `title is now titles.top_center`: `heimdall migrate <A>/<E>` moves them, by line. A configuration's own `title` (the Run's header) is another key. An older Run's document still draws, read with its old keys in their slots.
 
 ## Checking
 

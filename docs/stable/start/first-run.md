@@ -29,13 +29,13 @@ heimdall run Demo/jets single --set errand.events=50000
 
 | Look in `…/Demo/jets/03_single/` | For |
 |---|---|
-| `results/…/points/point/` | `jets.yoda`, `jets.root`: the products |
+| `results/…/points/point/` | `jets.yoda`, `jets.root`: the products (a link into the points library) |
 | `results/…/plots/totality/root/` | the pages, and `index.html` |
-| `results/…/statistics/totality/` | `statistics.csv`, the pages' numbers against the data, and bar graphs |
+| `results/…/statistics/totality/` | `statistics.csv`, the pages' numbers against the data; bar graphs; `summary.pdf`, the points ranked |
 | `results/…/plot.toml` | its plot document; its `[plot]` is yours to edit |
 | `records/…/points/point/` | `provenance.json`, `identity.json`, `.complete` |
 | `records/…/logs/point/` | `cards/`, `context.toml`, `commands.sh`, a tool's `<tool>.log` |
-| `records/…/config/` | the errand file and cards it ran with |
+| `records/…/config/` | the errand file and cards it ran with, and what each point was given |
 
 `Demo/jets/03_single` is the Run's address, and every command that takes or prints a folder names it so.
 
@@ -57,6 +57,6 @@ A job on a terminal runs in the background, shown here.
 | `p` | pause: no more points start, running ones finish, the job ends paused before its later stages. A second `p` discards the running points |
 | Ctrl-C | stop. A second is a hard stop |
 
-`heimdall runs` lists live jobs as `[1]`, `[2]`, …: `heimdall watch -i 2` follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall stop` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
+`heimdall runs` lists current jobs as `[1]`, `[2]`, …: `heimdall watch -i 2` follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall stop` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
 
 A detached job still ends when what holds its session ends: logging out where systemd ends a user's processes (`loginctl enable-linger` keeps them), an allocation's end on a cluster, an Apptainer shell started with `--pid` or `--containall`.

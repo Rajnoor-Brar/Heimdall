@@ -33,4 +33,7 @@ More to look at: `--plan` shows exact argv and cards; `--journal` writes every e
 | `$HEIMDALL_APPS/App_Pythia.exe is not built` | `heimdall build --framework` |
 | `not inside a work dir` | `cd` into one, or `heimdall setup <dir>` |
 | `'event_count' is the v2 form: this file is v3, where it is events` | write the v3 name, or `heimdall migrate --v3`; names: [legacy](../../reference/legacy.md) |
+| `inputs changed since configuration: heimdall run … configures it again` | a point's cards or binaries changed between acceptance and its start (cause `changed`, no tool blamed): run the command again |
+| `renamed: [score] is [ranking]` | an old name in your config or recipe: `heimdall migrate` rewrites it |
+| `'X' is set twice in one card` | one key in two lines of a card its tool reads in any order: keep one |
 | `… made from other inputs; running would overwrite them` | your configuration changed under a serial you set: bump it, or `--rerun` |

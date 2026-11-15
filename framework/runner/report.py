@@ -1795,6 +1795,8 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
                     stages[-1][0].append(line)
                     if formula:
                         stages[-1][1].append(formula)
+                else:                                            # before the first stage: where the choices come from
+                    stages.append(([line], []))
             if len(records) > 1:
                 paragraphs([f"Leaderboard {k + 1} of {len(records)}, ranked as follows."])
             for texts, formulas in stages:

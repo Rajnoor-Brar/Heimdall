@@ -55,3 +55,9 @@ The common check, for 5.2–5.7: `taskset -c 0-5 nice -n 10 python -m pytest -q 
 - **Today's strings:** `grep -rn "point(s) in\|page(s) measured\|Compared against {\|How these numbers were made" framework/` finds only `post.py:110` (`{count} point(s) incomplete`, not the front's). The report's sources table keeps its column `Compared against`, not Wording's.
 - **Tests:** `test_the_facts_say_each_term_as_it_is_met_and_the_pages_without_data` (new: one point, no cells, a page without data; uneven cells), `test_the_facts_come_first…` (the whole facts and the front's titles), `test_the_default_report…` (the one title); `test_plot_stage.py`'s summary test reads the new facts. On `fb03f4f`: 4 failed (the 5.1 test too, its title).
 - **Checked:** the common check, 349 passed; `test_plot_stage.py -k summary_is_scored`, 1 passed; `test_docs.py`, the two baseline failures.
+
+### 5.3 · 2026-11-15
+- **Done:** `bars.LEGEND` from `bars.POLARITY`; `bars.SHADING` as sentences; `ranking.SOURCES` the record's first line, in the summary and before the report's first stage (`report._method`: a line before any stage is its own paragraph). `documents.md`: the reading key. Three deviations (Implementation_Notes).
+- **Today's strings:** `grep -rn "darker is costlier\|lower is better ·\|; bold: the best\|darker is larger"` in `framework/`: none.
+- **Tests:** `test_the_sections_come…_the_record` (the sources line first), `test_every_table_has_its_made_by…` (the legend whole, POLARITY against FORMS, the leaderboard's shading), `test_the_default_report…` (the sources before Gates). On `ce3f698`: 3 failed.
+- **Checked:** the common check, 349 passed.

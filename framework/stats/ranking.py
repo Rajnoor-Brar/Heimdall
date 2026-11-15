@@ -397,6 +397,12 @@ def _said(value) -> str:
     return str(value)
 
 
+#: What a choice's source says, the record's first line.
+SOURCES = ("Where each choice below comes from: (default) Heimdall's own default · (registry) the metric's definition · "
+           "([ranking]) your [ranking] table · (set <name>) a set's own [ranking] · (--<flag>) a flag given to the command · "
+           "(table) worked out from these rows.")
+
+
 @dataclass(frozen=True)
 class Method:
     """What a ranking applied, stage by stage, each choice with its source: what the presenters render, never restate."""

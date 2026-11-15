@@ -245,8 +245,10 @@ LIGHT, DARK = (0.937, 0.957, 0.984), (0.078, 0.271, 0.478)     # #eff4fb → #14
 NEUTRAL, WARM = (0.941, 0.941, 0.933), (0.561, 0.239, 0.078)   # a ratio's 1 (#f0f0ee), and below it (#8f3d14)
 
 #: How a table's cells are shaded, by its rule, as its subtitle says.
-SHADING = {"cost": "darker is costlier: palest within good, darkest at bad, or at the table's worst when that is beyond", "linear": "darker is larger",
-           "ratio": "blue above 1, orange below, darker further from 1 (log scale: 2 and 0.5 alike)"}
+SHADING = {"cost": "Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; the darkest is "
+                   "a value at its bad threshold, or the table's worst value if that is further.",
+           "linear": "Shading: the darker a cell, the larger its value.",
+           "ratio": "Shading: blue above 1, orange below, the darker the further from 1 (on a log scale, so 2 and 0.5 alike)."}
 
 
 def _rule(name: str) -> str:
@@ -455,7 +457,7 @@ def _crossed(rows: list[dict], key: str, notes: dict, st):
     _notes_of(key, st, notes)
     notes["compared"] = COMPARED
     way = "page cells against curves" if down is cells else "curves against page cells"
-    return _table(f"{key}-crossed", f"{M.title_of(key)}: {way}\n{SHADING[rule]}; bold: the best in its row", list(down) + ["rms"],
+    return _table(f"{key}-crossed", f"{M.title_of(key)}: {way}\n{SHADING[rule]} Bold: the best in its row.", list(down) + ["rms"],
                   list(across) + ["rms"], styled, ("legend", "crossed", f"stat-{key}", "compared"), tail=1,
                   bold=frozenset({len(down)}), pinned=frozenset({len(down)}))
 
@@ -524,9 +526,11 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
 
 # ── the leaderboard: ranked by stats/ranking.py ────────────────────────────────────────────────────────────
 
-#: The polarity legend, every table's first note: a glyph a way of being better (stats/metrics.py).
 METHOD = "How the numbers are made"                 # the record's title, a report's too (its METHOD_TITLE)
-LEGEND = "; ".join(f"{glyph} {name}: {means}" for glyph, _, name, means in M.FORMS.values()) + "."
+#: The polarity legend, every table's first note: a glyph a way of being better (stats/metrics.py's FORMS, each its words).
+POLARITY = {"↓0": "Lower the Better, and never below 0", "↓": "Lower the Better, with no floor", "↑": "Higher the Better",
+            "→1": "Target One: closest to 1", "→0": "Target Zero: closest to 0, either side", "○": "Descriptor: shown, never scored"}
+LEGEND = " · ".join(f"{glyph} {POLARITY[glyph]}" for glyph, *_ in M.FORMS.values()) + "."
 LOWER = "↓"                       # a loss, a cost, a level: lower is better (a metric says its own, _glyph)
 CUT_AT = 25                       # the PDF's leaderboard: its first 25 points and every vetoed one; the HTML holds all
 
@@ -881,7 +885,7 @@ def _front(rows: list[dict], names: list[str], st, ranked) -> list:
     """The front's reading key (the legend, the cost, the gates, the order) and "How the numbers are made": the whole record,
     stage by stage, with one row worked through the cost."""
     key = [LEGEND, *ranked.method.made_by("key")]
-    record = []
+    record = [("", S.SOURCES, "", False)]
     for stage in S.Method.STAGES:
         choices = getattr(ranked.method, stage)
         if not choices:

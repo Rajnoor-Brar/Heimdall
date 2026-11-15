@@ -157,6 +157,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     method = body[body.index(r"\section*{How the numbers are made}"):]
     ranked = method[method.index(r"\hdStatSection{How points are ranked}"):]      # from the leaderboard's record
     assert r"Gates. gates: off (default). no gate is applied" in ranked and "cells: flat (table)." in ranked
+    assert ranked.index("Where each choice below comes from: (default)") < ranked.index("Gates.")      # the sources first
     assert r"over\_pages: rms (default)." in ranked and r"Worked: chi2\_ndf of 18x275" in ranked      # one row through the cost
     assert r"\[ C = \sqrt{\frac{\sum_i w_i\, c_i^2}{\sum_i w_i}} \]" in ranked                   # each formula on its own line
     assert ranked.index(r"\[ L = \sqrt") > ranked.index(r"over\_pages: rms")

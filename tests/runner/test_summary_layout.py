@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from runner import plugins  # noqa: E402
-from stats import ranking  # noqa: E402
+from stats import metrics, ranking  # noqa: E402
 
 FIGURES = Path(__file__).resolve().parents[2] / "framework" / "plot" / "figures"
 bars = plugins.load(FIGURES / "bars.py", "bars")
@@ -524,6 +524,7 @@ def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_
     assert [i.key for i in document.front] == ["front-key", "front-method"]
     assert document.front[0].lines[0][1] == document.notes["legend"]
     record = document.front[1].lines
+    assert record[0][1] == ranking.SOURCES and record[0][1].startswith("Where each choice below comes from: (default) ")
     titles = [line[1] for line in record if line[3]]
     assert titles == [ranking.Method.TITLES[s] for s in ranking.Method.STAGES if getattr(ranked.method, s)]
     said = [line[1] for line in record]
@@ -543,7 +544,13 @@ def test_every_table_has_its_made_by_under_it_and_the_legend_as_its_first_note(f
                 assert after.key == f"{item.key}-made" and after.aside and after.title == "Made by" and after.lines, item.key
                 assert item.notes[0] == "legend", item.key
                 seen += 1
-    assert seen > 10 and document.notes["legend"].startswith("↓0 Lower the Better · floor 0: the smaller the better, and it cannot go below 0; ↓ Lower the Better · no floor")
+    assert seen > 10 and document.notes["legend"] == (
+        "↓0 Lower the Better, and never below 0 · ↓ Lower the Better, with no floor · ↑ Higher the Better · →1 Target One: "
+        "closest to 1 · →0 Target Zero: closest to 0, either side · ○ Descriptor: shown, never scored.")
+    assert set(bars.POLARITY) == {glyph for glyph, *_ in metrics.FORMS.values()}             # a form, its words
+    board = next(i for s in document.sections for i in s.items if i.key == "leaderboard")
+    assert board.subtitle == ("Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; "
+                              "the darkest is a value at its bad threshold, or the table's worst value if that is further.")
     tex = bars.typeset.summary(document, model.note_numbers(document), model, bars.layout.tex)
     assert not any("Made by" in title for title in re.findall(r"\\hdStatSection\{([^}]*)\}", tex))   # an aside is not in the contents
 

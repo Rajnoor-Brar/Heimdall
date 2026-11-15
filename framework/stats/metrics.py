@@ -2,9 +2,9 @@
 
 `REGISTRY` maps an id to a `Metric`: its function, the category it answers (CATEGORIES), its polarity (which way is
 better, POLARITIES), its scale, the (good, bad) thresholds that normalise it (a value at or under `good` costs nothing; at `bad`, 1), whether it needs a
-reference, whether it is on by default, and a note saying what it measures and what it is blind to. A function takes a
+reference, and a note saying what it measures and what it is blind to. A function takes a
 `bins.Curve` and returns a float, NaN when the curve has too little to say. `ALIASES` maps an id a metric had before to
-the one it has, and `resolve` reads either.
+the one it has, and `resolve` reads either. Which metrics are on by default is the default preset's (`stats.presets`).
 
 Notation, for the curve y ± σ on the reference's bins (ref, σ_ref), bin width Δx (drawn: log10 x on a log-x page):
     ℓ = ln(max(y, ε·ref) / ref)                         the log ratio, floored so a hole is finite (ε = 0.01)
@@ -148,7 +148,6 @@ class Metric:
     scale: str = "linear"                     # "log": the metric spans decades, as n_eff
     thresholds: tuple[float, float] | None = None   # (good, bad), in the scored quantity; None: none chosen, so it cannot be normalised by default
     needs_reference: bool = True
-    default: bool = False
     note: str = ""
     why: str = ""                             # where the thresholds come from
     pool: bool = False                        # needs the page's other curves (`pool=`): its value depends on who else is on the page
@@ -642,17 +641,17 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
     Metric("chi2_ndf", chi2_ndf, "compatibility", thresholds=(1.0, 3.0),
            why="1 is the expectation for a true curve; 3 is a fit no one calls compatible",
            note="Σ (y − ref)² / (σ² + σ_ref²) per bin with an error; 1 is a true curve. Blind to a bin whose error is as big as its excess"),
-    Metric("chi2_sigma", chi2_sigma, "compatibility", thresholds=(2.5, 6.0), default=True, floor=None,
+    Metric("chi2_sigma", chi2_sigma, "compatibility", thresholds=(2.5, 6.0), floor=None,
            why="Z of χ²/ndf (Wilson–Hilferty): 6 is χ²/ndf = 3 on 40 bins; 2.5 is the 99th percentile of a true curve",
            note="χ²/ndf as standard deviations (Wilson–Hilferty), so pages of 5 and 50 bins share one scale"),
-    Metric("poisson_dev", poisson_dev, "compatibility", thresholds=(3.5, 9.0), default=True,
+    Metric("poisson_dev", poisson_dev, "compatibility", thresholds=(3.5, 9.0),
            why="a true curve as noisy as its reference averages 2 (its value is 1 + (σ/σ_ref)²), p97 3.0",
            note="Baker–Cousins deviance anchored to the reference's counts: a spike cannot hide in its own error bar"),
     Metric("tail_excess_sigma", tail_excess_sigma, "compatibility", thresholds=(2.5, 6.0),
            why="|Z| of a true tail is half-normal: p97 is 2.2; 6 is a tail off by several sigma",
            note="|Z| of the summed excess beyond 90 % of the reference's yield"),
     # 2. Normalisation
-    Metric("log_yield_ratio", log_yield_ratio, "normalisation", thresholds=(0.02, 0.15), default=True,
+    Metric("log_yield_ratio", log_yield_ratio, "normalisation", thresholds=(0.02, 0.15),
            why="2 % is inside a good normalisation, 15 % is a curve off by a luminosity",
            note="|ln(Σ y Δx / Σ ref Δx)|: off by a factor, either way alike; blind to where the yield goes"),
     Metric("yield_ratio", yield_ratio, "normalisation", polarity="one", thresholds=(0.009, 0.065),
@@ -662,10 +661,10 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="the same as yield_ratio",
            note="the ratio pad's mean height over the axis as drawn"),
     # 3. Shape accuracy, bin by bin
-    Metric("log_dev_shrunk", log_dev_shrunk, "accuracy", thresholds=(0.02, 0.15), default=True,
+    Metric("log_dev_shrunk", log_dev_shrunk, "accuracy", thresholds=(0.02, 0.15),
            why="2 % is the noise floor of a precise page, 15 % a shape no one accepts",
            note="the log ratio's mean size over the axis, a bin less precise than 10 % counted less"),
-    Metric("log_dev_l4", log_dev_l4, "accuracy", thresholds=(0.07, 0.40), default=True,
+    Metric("log_dev_l4", log_dev_l4, "accuracy", thresholds=(0.07, 0.40),
            why="a true curve reads 0.05 at p97; 0.4 is a bin off by a factor 1.5 in a fifth of the bins or a 10× in one",
            note="(mean |ln ratio|⁴)^¼: one bin off by 10× costs as much as thousands of 10 % ones"),
     Metric("mean_abs_ratio_dev", mean_abs_ratio_dev, "accuracy", thresholds=(0.04, 0.25),
@@ -685,22 +684,22 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="a true curve reads 2e-5 at p97; the same tilt reads 0.011; a bin ×20, 0.067",
            note="the cumulative shapes, a gap in the tail weighted up"),
     # 5. Trend
-    Metric("tilt", tilt, "trend", thresholds=(0.03, 0.25), default=True,
+    Metric("tilt", tilt, "trend", thresholds=(0.03, 0.25),
            why="3 % across the page is inside the noise of a precise page, 25 % a trend nobody accepts",
            note="the log ratio's fitted change from the first edge to the last"),
-    Metric("pull_autocorr", pull_autocorr, "trend", polarity="zero", thresholds=(0.35, 0.8), default=True,
+    Metric("pull_autocorr", pull_autocorr, "trend", polarity="zero", thresholds=(0.35, 0.8),
            why="the lag-1 autocorrelation of 40 true pulls has σ = 0.16 (p97 0.26, max 0.38); a tilt of e^0.6 reads 0.9",
            note="near 0 for scatter; near 1 when the curve sits on one side of the reference for stretches. Negative values "
                 "are pulls that alternate sign from bin to bin: a sign of a binning or correlation defect, scored as Target Zero"),
     # 6. Local defects
-    Metric("peak_pull2", peak_pull2, "defects", thresholds=(7.0, 25.0), default=True,
+    Metric("peak_pull2", peak_pull2, "defects", thresholds=(7.0, 25.0),
            why="the mean of the top 4 of 40 true squared pulls has median 4.1, p97 6.6, max 9.2 (the notes' good = 2 would charge a "
                "true curve 0.3); 25 is one bin at 10 sigma",
            note="the mean of the k = max(3, ⌈N/10⌉) largest squared pulls: a glitch χ² spreads thin"),
     Metric("peak_deviance", peak_deviance, "defects", thresholds=(14.0, 45.0),
            why="twice peak_pull2's: the reference-anchored deviance of two equally noisy curves is twice a pull²; true curves read 8 (p97 13)",
            note="peak_pull2 on the Poisson deviance: a spike counts in full, whatever its error"),
-    Metric("log_ratio_roughness", log_ratio_roughness, "defects", thresholds=(0.06, 0.40), default=True,
+    Metric("log_ratio_roughness", log_ratio_roughness, "defects", thresholds=(0.06, 0.40),
            why="a true curve reads 0.042 at p97; a bin ×20 reads 0.6, a hole 0.9",
            note="the RMS second difference of the log ratio: a spike or a hole, never a shift or a tilt"),
     # 7. Monte Carlo quality, without a reference
@@ -725,10 +724,10 @@ REGISTRY: dict[str, Metric] = {m.name: m for m in (
            why="ordinary Sherpa curves reach 0.36 at most, p99 0.18: a quarter negative is past bad, and not a gate",
            note="the share of the curve's |yield| in negative bins"),
     # 8. integrity: scored by default; with [ranking].gates, a page that fails one vetoes its point
-    Metric("peak_bin_ratio", peak_bin_ratio, "integrity", thresholds=(1.0, 3.0), gate=3.0, default=True,
+    Metric("peak_bin_ratio", peak_bin_ratio, "integrity", thresholds=(1.0, 3.0), gate=3.0,
            why="ordinary curves reach 2.01 at most; a pathological one 10.7 at the median: 3 is a bin 1000× its reference",
            note="log10 of the largest |y|/ref of a bin with a positive reference"),
-    Metric("yield_sign", yield_sign, "integrity", thresholds=(0.0, 1.0), gate=1.0, default=True, needs_reference=False,
+    Metric("yield_sign", yield_sign, "integrity", thresholds=(0.0, 1.0), gate=1.0, needs_reference=False,
            why="a cross-section is positive: a page whose yield is not costs as much as bad, every such page alike",
            note="1 when the page's summed yield is not positive (a cross-section page), else 0"),
 )}

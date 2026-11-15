@@ -13,6 +13,10 @@ from runner.errors import HeimdallError
 from helpers import parse, plan, raw
 
 
+#: What the default preset gives a file that sets neither key (--show-config's "from heimdall:default").
+PRESET_GAVE = {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default"}
+
+
 def configurations(**tables) -> dict:
     """raw() with [errand.cfgs.one] replaced by these configurations ([errand.configuration] = the first);
     `errand` adds keys to [errand] itself, which every configuration starts from (V99)."""
@@ -110,7 +114,7 @@ def test_include_gives_tables_and_the_file_wins(scratch):
     assert errand.quantities["pdf"].tags == ["MSTW08lo", "NNPDF23lo"]   # the file's own, whole: nothing of "old"
     assert errand.plot["ratio"] is True and errand.plot["y_gutter"] == 0.3   # tables deep, the file's keys win
     assert errand.configuration(None).event_count == 33
-    assert errand.included == {"quantities.energies": "common.toml"}
+    assert errand.included == {"quantities.energies": "common.toml", **PRESET_GAVE}
 
 
 def test_imports_nest_depth_first_and_say_where_from(scratch):
@@ -124,7 +128,7 @@ def test_imports_nest_depth_first_and_say_where_from(scratch):
     path.write_text(tomli_w.dumps(used(raw(config={"import": str(middle)}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.quantities["energies"].tags == ["18x275"] and errand.plot == {"ratio": True, "y_gutter": 1.0}
-    assert errand.included == {"quantities.energies": "middle.toml ← inner.toml"}
+    assert errand.included == {"quantities.energies": "middle.toml ← inner.toml", **PRESET_GAVE}
 
 
 def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is_refused(scratch, monkeypatch):

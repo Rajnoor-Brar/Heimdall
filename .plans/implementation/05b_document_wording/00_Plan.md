@@ -91,7 +91,7 @@ Frontier: phase 5, then 6, then 7. 7.1 needs nothing of 5 or 6 and may run first
 | 6.1 | done | 2b91745 |
 | 6.2… | done | 42bd7fd…5517598 |
 | 7.1 | done | 328c5c5 |
-| 7.2 | done | (this commit) |
+| 7.2 | done | 4b8b91c |
 
 ## The ledger
 

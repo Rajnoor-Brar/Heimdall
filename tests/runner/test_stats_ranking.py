@@ -10,7 +10,7 @@ import math
 import pytest
 
 from runner.errors import HeimdallError
-from stats import metrics, ranking
+from stats import metrics, presets, ranking
 
 NAN = float("nan")
 
@@ -29,7 +29,7 @@ def two_categories():
 
 def test_the_default_settings_score_the_five_default_metrics_at_weight_one():
     st = ranking.settings_of()
-    assert set(st.metrics) == {n for n, m in metrics.REGISTRY.items() if m.default}
+    assert set(st.metrics) == set(presets.ranking_metrics())
     assert set(st.metrics.values()) == {1.0}
     assert st.cost == "thresholds" and st.over_pages == "rms" and st.aggregate == "rms"
 
@@ -68,8 +68,8 @@ def test_the_shares_of_the_loss_sum_to_one_and_name_the_purpose_that_costs():
 
 
 def test_metrics_of_one_purpose_weigh_one_purpose_not_one_each():
-    shape = [n for n, m in metrics.REGISTRY.items() if m.category == "accuracy" and m.default]
-    others = [n for n, m in metrics.REGISTRY.items() if m.category == "compatibility" and m.default]
+    shape = [n for n, m in metrics.REGISTRY.items() if m.category == "accuracy" and n in presets.ranking_metrics()]
+    others = [n for n, m in metrics.REGISTRY.items() if m.category == "compatibility" and n in presets.ranking_metrics()]
     assert shape and others
     values = {n: metrics.REGISTRY[n].thresholds[1] for n in shape}        # every shape metric at bad: cost 1
     one = ranking.settings_of({"metrics": [*shape[:1], *others]})
@@ -79,7 +79,7 @@ def test_metrics_of_one_purpose_weigh_one_purpose_not_one_each():
 
 
 def test_a_metric_weight_counts_within_its_category():
-    first, second = [n for n, m in metrics.REGISTRY.items() if m.category == "accuracy" and m.default]   # 02's pair
+    first, second = [n for n, m in metrics.REGISTRY.items() if m.category == "accuracy" and n in presets.ranking_metrics()]   # 02's pair
     bad, good = metrics.REGISTRY[first].thresholds[1], metrics.REGISTRY[second].thresholds[0]
     st = ranking.settings_of({"metrics": {first: 3.0, second: 1.0, "tilt": 9.0}})
     # costs 1 (weight 3) and 0 (weight 1): the category is √((3·1 + 1·0) / 4); tilt is another category, its weight does not leak
@@ -91,7 +91,7 @@ def test_a_points_values_are_the_median_over_its_pages_of_each_scored_default_an
     rows = [row("a", page=f"p{i}", chi2_sigma=v, n_eff=e) for i, (v, e) in enumerate([(1.0, 500.0), (3.0, NAN), (8.0, 900.0)])]
     (p,) = ranking.rank(rows, ranking.settings_of(CHI2)).points
     assert p.values["chi2_sigma"] == 3.0 and p.values["n_eff"] == pytest.approx(700.0)      # NaN skipped
-    told = {n for n, m in metrics.REGISTRY.items() if m.default or m.shown}
+    told = {n for n, m in metrics.REGISTRY.items() if n in presets.ranking_metrics() or m.shown}
     assert set(p.values) == told | set(CHI2["metrics"]) and math.isnan(p.values["poisson_dev"])   # the scored ones too
 
 

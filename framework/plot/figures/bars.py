@@ -144,7 +144,9 @@ def panels(names=None) -> list[tuple[str, str]]:
 
 
 def default_names() -> list[str]:
-    return [n for n, m in M.REGISTRY.items() if m.default]
+    """The metrics scored by default: the default preset's [ranking] metrics."""
+    from stats import presets
+    return list(presets.ranking_metrics())
 
 
 def grid(curves: int, label: float, panels: int = 6) -> tuple[int, int, float, int]:

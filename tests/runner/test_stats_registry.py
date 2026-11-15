@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from stats import means, metrics
+from stats import means, metrics, presets
 
 TESTS = Path(__file__).parent
 
@@ -45,12 +45,12 @@ def test_a_scored_metric_has_ordered_thresholds_and_the_reason_for_them(name):
 def test_the_defaults_are_the_nine_and_the_two_integrity_metrics_which_gate_only_when_asked_and_n_eff_is_shown():
     used = {m.category for m in metrics.REGISTRY.values()}
     assert used == set(metrics.CATEGORIES)
-    assert {n for n, m in metrics.REGISTRY.items() if m.default} == {
+    assert set(presets.ranking_metrics()) == {
         "chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt", "pull_autocorr", "peak_pull2",
         "log_ratio_roughness", "peak_bin_ratio", "yield_sign"}
     assert {n for n, m in metrics.REGISTRY.items() if m.gate is not None} == {"peak_bin_ratio", "yield_sign"}
     assert {n for n, m in metrics.REGISTRY.items() if m.shown} == {"n_eff"} and metrics.REGISTRY["n_eff"].thresholds == (1000.0, 100.0)
-    on = {m.category for m in metrics.REGISTRY.values() if m.default}
+    on = {metrics.REGISTRY[n].category for n in presets.ranking_metrics()}
     assert set(metrics.CATEGORIES) - on == {"similarity", "quality"}
     assert list(metrics.CATEGORIES) == ["compatibility", "normalisation", "accuracy", "similarity", "trend", "defects",
                                         "integrity", "quality"]
@@ -59,7 +59,21 @@ def test_the_defaults_are_the_nine_and_the_two_integrity_metrics_which_gate_only
 def test_a_default_table_holds_nine_scored_two_gates_and_one_shown_beside_the_fixed_columns():
     from stats import table
     extra = [c for c in table.columns_for(table.default_metrics()) if c not in table.STATISTIC_COLUMNS]
-    assert len(extra) == 9 + 2 + 1 and "chi2_ndf" in table.STATISTIC_COLUMNS and not metrics.REGISTRY["chi2_ndf"].default
+    assert len(extra) == 9 + 2 + 1 and "chi2_ndf" in table.STATISTIC_COLUMNS and "chi2_ndf" not in presets.ranking_metrics()
+
+
+def test_the_default_preset_holds_the_defaults_in_registry_order_and_the_registry_no_flag():
+    """framework/presets/default.toml owns the defaults: [stats] metrics the scored, the shown and the gates, [ranking]
+    metrics the scored, each a registry metric, in the registry's order."""
+    assert presets.stats_metrics() == ("chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt",
+                                       "pull_autocorr", "peak_pull2", "log_ratio_roughness", "n_eff", "peak_bin_ratio", "yield_sign")
+    assert presets.ranking_metrics() == tuple(n for n in presets.stats_metrics() if n != "n_eff")
+    order = list(metrics.REGISTRY)
+    for names in (presets.stats_metrics(), presets.ranking_metrics()):
+        assert all(n in metrics.REGISTRY for n in names) and sorted(names, key=order.index) == list(names)
+    assert set(presets.stats_metrics()) == {n for n, m in metrics.REGISTRY.items()
+                                            if n in presets.ranking_metrics() or m.shown or m.gate is not None}
+    assert not hasattr(metrics.REGISTRY["chi2_sigma"], "default")
 
 
 def test_a_metric_that_needs_no_reference_says_so_and_a_pooled_one_is_flagged():

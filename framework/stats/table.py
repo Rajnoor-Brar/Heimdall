@@ -28,9 +28,10 @@ SIDECAR = "statistics.json"
 
 
 def default_metrics() -> tuple[str, ...]:
-    """The metrics a table holds unless a setting names others: those scored by default, those shown, and the gates."""
-    from . import metrics
-    return tuple(name for name, m in metrics.REGISTRY.items() if m.default or m.shown or m.gate is not None)
+    """The metrics a table holds unless a setting names others: the default preset's [stats] metrics (those scored by
+    default, those shown, and the gates)."""
+    from . import presets
+    return presets.stats_metrics()
 
 
 def columns_for(names, run: bool = False) -> list[str]:
@@ -98,11 +99,11 @@ def sidecar_of(names, ranking: dict | None = None, values: dict | None = None, m
                extra: dict | None = None) -> dict:
     """What statistics.json holds for a table with the metrics `names`, ranked as `ranking` (the merged [ranking] table, a
     plain dict) says: the summary and the report rank the rows the way the table was written."""
-    from . import metrics
+    from . import metrics, presets
     columns = columns_for(names, run)
     out = {"format": FORMAT, "columns": columns,
            "metrics": {n: {"category": m.category, "polarity": m.polarity, "phrase": metrics.phrase(m), "polarity_name": metrics.shown_name(m), "scale": m.scale,
-                           "thresholds": list(m.thresholds) if m.thresholds else None, "default": m.default, "shown": m.shown,
+                           "thresholds": list(m.thresholds) if m.thresholds else None, "default": n in presets.ranking_metrics(), "shown": m.shown,
                            "gate": m.gate, "note": m.note,
                            "why": m.why}
                        for n in columns if (m := metrics.REGISTRY.get(n))}}

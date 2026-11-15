@@ -203,12 +203,12 @@ def _ranking_names() -> list[str]:
 
 def _ranking_lines(name: str) -> list[str]:
     """`heimdall explain ranking`: the keys of [ranking], the metrics by category and the means; `ranking.<name>` one in full."""
-    from stats import means, metrics
+    from stats import means, metrics, presets
     if name in metrics.REGISTRY:
         m = metrics.REGISTRY[name]
         thresholds = f"good {m.thresholds[0]:g}, bad {m.thresholds[1]:g}" if m.thresholds else "none (give [ranking].thresholds to rank by it)"
         return [f"metric {name}: {metrics.CATEGORIES[m.category]}", f"  polarity   {metrics.shown_name(m)} {metrics.glyph(m)}: {metrics.phrase(m)}", f"  thresholds {thresholds}",
-                *([f"  because    {m.why}"] if m.why else []), f"  on         {'by default' if m.default else 'when named in [stats].metrics'}",
+                *([f"  because    {m.why}"] if m.why else []), f"  on         {'by default' if name in presets.ranking_metrics() else 'when named in [stats].metrics'}",
                 f"  needs      {'a reference' if m.needs_reference else 'no reference'}{', and the page\'s other curves' if m.pool else ''}",
                 f"  {m.note}"]
     if name in means.REGISTRY:
@@ -218,7 +218,7 @@ def _ranking_lines(name: str) -> list[str]:
     lines += [f"  {k:12} {knowledge.plain(c["doc"])[:90]}" for k, c in schema.keys("ranking").items()]
     for category, title in metrics.CATEGORIES.items():
         lines += ["", f"metrics, {title.lower()}:"]
-        lines += [f"  {n:14} {'(default) ' if m.default else ''}{m.note[:80]}" for n, m in metrics.REGISTRY.items() if m.category == category]
+        lines += [f"  {n:14} {'(default) ' if n in presets.ranking_metrics() else ''}{m.note[:80]}" for n, m in metrics.REGISTRY.items() if m.category == category]
     lines += ["", "means (scalar over pages; ensemble over histograms):"]
     lines += [f"  {n:18} {m.kind:8} {m.error_kind:11} {m.note[:60]}" for n, m in means.REGISTRY.items()]
     return lines

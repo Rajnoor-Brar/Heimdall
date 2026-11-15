@@ -2430,7 +2430,7 @@ def style_sync(args) -> int:
             continue
         live, picks = configmod.for_configuration(errand, configuration.key)   # V179: its own data
         new_plot, new_stats = plotdoc.chosen_of(live, configuration, members, picks=picks)
-        new_ranking = dict(getattr(live, "ranking", None) or {})
+        new_ranking = plotdoc.ranking_chosen(live)
         changed = sorted(k for k in {*doc.plot, *new_plot} if doc.plot.get(k) != new_plot.get(k))
         changed += ["[stats]"] if doc.stats != new_stats else []
         changed += ["[ranking]"] if doc.ranking != new_ranking else []
@@ -2544,7 +2544,7 @@ def style_sync_across(args) -> int:
         print(f"plot: wrote {target}")
         return 1 if args.replot and _draw_locked(target) else 0
     new_plot, new_stats = plotdoc.across_chosen(errand)
-    new_ranking = dict(getattr(errand, "ranking", None) or {})
+    new_ranking = plotdoc.ranking_chosen(errand)
     wanted = plotdoc.from_of(errand) if (errand.plot or {}).get(plotdoc.FROM) is not None else None
     try:                                                    # read as it is: a [from] in error is what a sync mends
         kept = tomllib.loads(target.read_text(encoding="utf-8"))

@@ -476,6 +476,20 @@ def _config_name(path: str) -> str:
         return Path(path).stem
 
 
+def unpreset(errand, name: str, table: dict | None) -> dict:
+    """A config's [<name>] without the keys a preset gave it (its `included`): a document keeps the user's
+    choices; a preset is read when the document is."""
+    from .config import PRESET
+    given = {k.split(".", 1)[1] for k, v in (getattr(errand, "included", None) or {}).items()
+             if k.split(".")[0] == name and v.startswith(PRESET)}
+    return {k: v for k, v in (table or {}).items() if k not in given}
+
+
+def ranking_chosen(errand) -> dict:
+    """The config's [ranking] as a document keeps it."""
+    return unpreset(errand, "ranking", getattr(errand, "ranking", None))
+
+
 def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, dict]:
     """The errand file's [plot] and [stats] as a document keeps them: root_style laid into [plot.style], the data
     file's path absolute (Rivet's own data named as it is); its sets named (V167), the totality set first
@@ -484,7 +498,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     `configuration`) as `draw` and `[stats].sets`."""
     picks = picks if picks is not None else configuration
     from .sweep import TOTALITY, named_sets, totality
-    plot = {k: v for k, v in (errand.plot or {}).items() if k not in (ACROSS, FROM)}   # the Name level's (V169, V224)
+    plot = {k: v for k, v in unpreset(errand, "plot", errand.plot).items() if k not in (ACROSS, FROM)}   # the Name level's (V169, V224)
     if plot:
         sets = named_sets(plot.get("sets"))
         plot["sets"] = {TOTALITY: totality(configuration, members), **sets} if TOTALITY not in sets else sets
@@ -498,7 +512,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
         plot["data"] = {**data, "file": str(data_source(data["file"], errand))}
-    stats = dict(getattr(errand, "stats", None) or {})
+    stats = unpreset(errand, "stats", getattr(errand, "stats", None))
     measured = getattr(picks, "measure", True)
     if isinstance(measured, list) and "sets" not in stats:
         stats["sets"] = list(measured)
@@ -548,7 +562,7 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
     made = known(errand, configuration, members)
     notes = []
     plot, stats = chosen_of(errand, configuration, members)
-    ranking = dict(getattr(errand, "ranking", None) or {})
+    ranking = ranking_chosen(errand)
     if target.is_file():
         import tomllib
         try:
@@ -784,7 +798,7 @@ def across_chosen(errand) -> tuple[dict, dict]:
     """The Name level's [plot] and [stats], from an errand file: its [plot] (resolved as a run's) with its
     [plot.across] sets as the sets, and its [stats]."""
     from .sweep import named_sets
-    plot = {k: v for k, v in (errand.plot or {}).items()}
+    plot = unpreset(errand, "plot", errand.plot)
     named = plot.pop("root_style", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
         from .plot import merge_style
@@ -798,7 +812,7 @@ def across_chosen(errand) -> tuple[dict, dict]:
     figures = {k: v for k, v in (plot.get("figures") or {}).items() if not (isinstance(v, dict) and v.get("class") == "compare")}
     if "figures" in plot:                                   # a compare figure is one run's view of others: not here
         plot["figures"] = figures
-    return plot, dict(getattr(errand, "stats", None) or {})
+    return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
 
 
 def from_of(errand) -> dict:
@@ -831,8 +845,8 @@ def write_across(errand) -> tuple[Path | None, bool]:
             "from": from_of(errand), "plot": plot}
     if stats:
         made["stats"] = stats
-    if getattr(errand, "ranking", None):
-        made["ranking"] = dict(errand.ranking)
+    if ranking_chosen(errand):
+        made["ranking"] = ranking_chosen(errand)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(ACROSS_HEADER + dumps(made), encoding="utf-8")
     return target, True

@@ -10,7 +10,7 @@ import pytest
 
 from runner import statstable
 from runner.errors import HeimdallError
-from stats import bins, metrics
+from stats import bins, metrics, presets
 
 N = 40
 RNG = np.random.default_rng(20261107)
@@ -40,7 +40,7 @@ def spectrum(*, scale=1.0, tilt=0.0, bump=None, hole=None, noise=False, logx=Fal
 
 
 def all_metrics(curve: bins.Curve) -> dict[str, float]:
-    return {name: metrics.REGISTRY[name](curve) for name in metrics.REGISTRY if metrics.REGISTRY[name].default}
+    return {name: metrics.REGISTRY[name](curve) for name in presets.ranking_metrics()}
 
 
 def good(name: str) -> float:
@@ -464,4 +464,4 @@ def test_a_gate_is_a_level_and_a_gate_metric_is_scored_by_default_and_in_every_t
     assert metrics.REGISTRY["yield_sign"].gate == 1.0 and metrics.REGISTRY["yield_sign"].thresholds == (0.0, 1.0)
     assert metrics.REGISTRY["negative_share"].gate is None and metrics.REGISTRY["negative_share"].category == "quality"
     assert {"peak_bin_ratio", "yield_sign"} <= set(table.default_metrics())
-    assert metrics.REGISTRY["peak_bin_ratio"].default and metrics.REGISTRY["yield_sign"].default
+    assert {"peak_bin_ratio", "yield_sign"} <= set(presets.ranking_metrics())

@@ -28,7 +28,7 @@ import numpy as np
 
 from runner.errors import HeimdallError, did_you_mean
 
-from . import means, metrics
+from . import means, metrics, presets
 
 COSTS = ("thresholds", "median", "mad", "minmax", "surprisal")
 AGGREGATE = ("rms", "fisher", "topsis", "promethee")
@@ -90,7 +90,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
                    or ("[ranking]" if key in table else "default")) for key in KEYS}
     given = merged.get("metrics")
     if given is None:
-        weights = {n: 1.0 for n, m in metrics.REGISTRY.items() if m.default}
+        weights = {n: 1.0 for n in presets.ranking_metrics()}
     elif isinstance(given, dict):
         weights = {metrics.resolve(n): float(w) for n, w in given.items()}
     else:
@@ -501,7 +501,7 @@ class Ranking:
 
 
 #: The metrics a point's `values` tell: those scored by default and those shown.
-TOLD = tuple(n for n, m in metrics.REGISTRY.items() if m.default or m.shown)
+TOLD = tuple(n for n, m in metrics.REGISTRY.items() if n in presets.ranking_metrics() or m.shown)
 
 
 def _median(values) -> float:

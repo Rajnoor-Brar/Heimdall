@@ -1,6 +1,6 @@
 # Implementation round 04: the statistics profile, and skipping what has not changed
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Implemented 2026-11-15, phase 2 done, phase 1 blocked (Implementation_Issues); waiting for review (stage 4).
+Status: planned 2026-11-14 against the code at `e6c695a`. Implemented 2026-11-15, every step done (phase 1 after the developer's choice of the copy); waiting for review (stage 4) and the developer's OK of the profile.
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 04](../../design_plans/04_stats_efficiency/00_Plan.md), its [Functional](../../design_plans/04_stats_efficiency/Functional.md) (the profile report's contents and the skip's table, not restated here) and [Design](../../design_plans/04_stats_efficiency/Design.md). Its P3 (the fixes) and P4 (the store) are fog until the profile reports: they are **not** in this round. Each becomes a step of a later round, planned from `Profile.md` with its measured saving, on the developer's OK.
 
@@ -80,10 +80,10 @@ Frontier: 1.1 → 1.4, then 2.0 → 2.3. Phase 2 does not need the profile, but 
 
 | Step | Status | Commit |
 |---|---|---|
-| 1.1 | blocked | |
-| 1.2 | blocked (by 1.1) | |
-| 1.3 | blocked (by 1.1) | |
-| 1.4 | blocked (by 1.1) | |
+| 1.1 | done | (this commit) |
+| 1.2 | done | (this commit) |
+| 1.3 | done | (this commit) |
+| 1.4 | done ⏸ | 641df9b |
 | 2.0 | done | 3c47914 |
 | 2.1 | done | 95053b8 |
 | 2.2 | done | bf1fefb |

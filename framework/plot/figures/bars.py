@@ -929,7 +929,7 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
     when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
     DPIS[1]) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
     error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
-    NO_TEX. The files written."""
+    NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. The files written."""
     model = summary_model(rows, heading, ranking)
     written = []
     if not (model.sections or model.facts or model.notes or model.front):
@@ -959,10 +959,13 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
         written.append(target.with_suffix(".pdf"))
     for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
         old.unlink()
-    if "png" in formats:
-        written += _pages_of(pdf, target, "png", ["pdftoppm", "-r", str(document.DPIS[1]), "-png"])
-    if "svg" in formats:
-        written += _pages_of(pdf, target, "svg", ["pdftocairo", "-svg"])
+    for fmt, tool in (("png", ["pdftoppm", "-r", str(document.DPIS[1]), "-png"]), ("svg", ["pdftocairo", "-svg"])):
+        if fmt not in formats:
+            continue
+        if not shutil.which(tool[0]):
+            say(f"stats: summary {fmt.upper()} pages not made: {tool[0]} is not on PATH")
+            continue
+        written += _pages_of(pdf, target, fmt, tool)
     return written
 
 

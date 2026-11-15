@@ -354,3 +354,24 @@ def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex
     assert rf"\setlength{{\parskip}}{{{lengths['parskip']:g}pt}}" in tex and (numbers / "summary.pdf").is_file()
+
+
+def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not_made(tmp_path, monkeypatch):
+    import os
+
+    def without(folder: str) -> str:                                     # a folder holding pdftoppm: all of it but that
+        if not (Path(folder) / "pdftoppm").exists():
+            return folder
+        bin_ = tmp_path / f"bin{len(list(tmp_path.glob('bin*')))}"
+        bin_.mkdir()
+        for tool in Path(folder).iterdir():
+            if tool.name != "pdftoppm" and tool.is_file() and os.access(tool, os.X_OK):
+                (bin_ / tool.name).symlink_to(tool)
+        return str(bin_)
+    monkeypatch.setenv("PATH", os.pathsep.join(without(d) for d in os.environ["PATH"].split(os.pathsep)))
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    numbers, lines = tmp_path / "statistics" / "totality", []
+    statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, work=tmp_path / "work",
+                         say=lines.append)
+    assert lines == ["stats: summary PNG pages not made: pdftoppm is not on PATH"]
+    assert (numbers / "summary.pdf").is_file() and not list(numbers.glob("summary/summary_*.png"))

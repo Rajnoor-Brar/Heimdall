@@ -1,6 +1,6 @@
 # Implementation round 08: presets, and an errand's name from its configurations
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after rounds 05a and 05b.
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: continue through the rounds).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 08](../../design_plans/08_config_defaults/00_Plan.md), its [Functional](../../design_plans/08_config_defaults/Functional.md) (the forms and the cases, not restated here) and [Design](../../design_plans/08_config_defaults/Design.md). Where this file and a design file disagree, this file is the later decision.
 
@@ -87,8 +87,8 @@ Frontier: in order. Phase 4 needs only 0, and may run before 1.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | (this commit) |
+| 1.1 | done | (this commit) |
 | 1.2 | not started | |
 | 2.1 | not started | |
 | 2.2 | not started | |

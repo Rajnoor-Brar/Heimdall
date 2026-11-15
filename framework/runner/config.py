@@ -766,12 +766,31 @@ def _over(base: dict, over: dict) -> dict:
     return out
 
 
+#: A name of one of Heimdall's presets: heimdall:<name>, framework/presets/<name>.toml.
+PRESET = "heimdall:"
+
+
+def presets_root() -> Path:
+    return heimdall_root() / "framework" / "presets"
+
+
+def preset_path(name: str, where: str) -> Path:
+    """heimdall:<name>: framework/presets/<name>.toml, refused naming those there when it is not one."""
+    source = presets_root() / f"{name[len(PRESET):].removesuffix('.toml')}.toml"
+    if not name[len(PRESET):] or "/" in name[len(PRESET):] or not source.is_file():
+        there = ", ".join(PRESET + p.stem for p in sorted(presets_root().glob("*.toml"))) or "(none)"
+        raise HeimdallError(f"no preset '{name}'", where=where, hint=f"Heimdall's presets: {there}")
+    return source
+
+
 def _import_path(name, assignment: str, where: str, folder: Path | None = None) -> Path:
     """An import, named as `heimdall run` names a config (V94): `name` a file beside the one importing it (in
     `folder`; configs/<A>/ without one), `<A>/<E>` another assignment's, `./…` from the repository root, `/…`
-    absolute; `.toml` optional."""
+    absolute, `heimdall:<name>` a preset of Heimdall's (framework/presets/<name>.toml); `.toml` optional."""
     if not isinstance(name, str) or not name:
         raise HeimdallError(f"an import names a file, got {name!r}", where=where)
+    if name.startswith(PRESET):
+        return preset_path(name, where)
     plain = "/" in name and not name.startswith(("./", "/"))
     source = resolve(name, "config" if plain else "import", assignment=assignment, folder=folder, where=where)
     if source.suffix != ".toml" and not source.exists():
@@ -1770,7 +1789,8 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
 
 def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple[Path, ...] = ()) -> tuple[dict, list[Path]]:
     """[report] with its template laid under it (V209): `template` names a recipe as [config].import names a file
-    (a bare name beside the file naming it, <A>/<E> another assignment's, ./… the work dir's; .toml optional), whose keys this
+    (a bare name beside the file naming it, <A>/<E> another assignment's, ./… the work dir's, heimdall:<name> a preset's
+    [report]; .toml optional), whose keys this
     table's replace and whose sections come first; a template naming its own is followed, a circle refused.
     The table (without template), and the templates read."""
     named = table.get("template")
@@ -1780,12 +1800,16 @@ def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple
     try:
         source = _import_path(named, assignment, at, path.parent)
     except HeimdallError:
+        if isinstance(named, str) and named.startswith(PRESET):
+            raise
         raise HeimdallError(f"no report template '{named}'", where=at,
                        hint="a bare name is beside the file naming it; <A>/<E> another assignment's; ./… the work dir's") from None
     chain = chain or (path.resolve(),)
     if source.resolve() in chain:
         raise HeimdallError("report templates go round in a circle: " + " → ".join(p.name for p in (*chain, source.resolve())), where=at)
     data = _toml(source)
+    if isinstance(named, str) and named.startswith(PRESET):        # a preset is a recipe by its [report]
+        data = {"report": data.get("report", {})}
     if set(data) != {"report"}:
         raise HeimdallError("a report's template is a recipe: a file with a [report] table and nothing else", where=str(source),
                        hint=f"its tables: {', '.join(data) or '(none)'}")

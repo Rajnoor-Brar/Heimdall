@@ -23,9 +23,9 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
-- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (21 KB) ⟵ live: live-library-default
+- [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (21 KB) ⟵ live: live-library-default, live-presets
 - [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (36 KB) ⟵ live: live-derived-axes, live-titles-fills
-- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB) ⟵ live: live-documents
+- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB) ⟵ live: live-documents, live-presets
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every style key a page may set in [plot.style] or a style file, nested as the file nests them (7 KB) ⟵ live: live-titles-fills
 - [settings-tools](reference/settings/tools.md): every key of a [tools.<name>] table, and each standard tool's own options (5 KB)
@@ -39,7 +39,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-run-references, live-serial-question
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (6 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-presets, live-run-references, live-serial-question
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (3 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, migrate, reproduce, and pinning which stack a study was made with (3 KB) ⟵ live: live-auto-serial, live-canonical-cards, live-library-default
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (5 KB) ⟵ live: live-adopted-runs, live-canonical-cards, live-library-default
@@ -50,11 +50,11 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB) ⟵ live: live-derived-axes, live-titles-fills
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking, live-stats-kept
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking, live-presets, live-stats-kept
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (2 KB) ⟵ live: live-titles-fills
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (7 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking
+- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (7 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking, live-presets
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB) ⟵ live: live-auto-serial
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB)
@@ -146,6 +146,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-library-default](live/library-default.md): the points library is on by default; a Run's own folders stay its own; --rerun --plan and heimdall cluster say what pooling changes (5 KB)
 - [live-phases](live/phases.md): a run is configured (planned, refused, its config/ and entry written) before any worker starts; cards checked for a covering set, the rest at a point's start (10 KB)
 - [live-plot-command](live/plot-command.md): heimdall plot --no-stats; one drawing of a Run at a time; [plot] make_report; a stage's steps as events; a live run shows its stage; heimdall plot is a job (12 KB)
+- [live-presets](live/presets.md): Heimdall's presets, framework/presets/<name>.toml, named heimdall:<name> as an import or a report template (1 KB)
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
 - [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)

@@ -127,6 +127,43 @@ def test_imports_nest_depth_first_and_say_where_from(scratch):
     assert errand.included == {"quantities.energies": "middle.toml ← inner.toml"}
 
 
+def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is_refused(scratch, monkeypatch):
+    """heimdall:<name> is framework/presets/<name>.toml: imported as a file is, under the importer's assignment,
+    its tables laid under the file's own; a name with no preset is refused, naming those there."""
+    path = scratch / "run.toml"
+    path.write_text(tomli_w.dumps(used(raw())), encoding="utf-8")
+    alone = config.load(str(path))
+    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:default"]}))), encoding="utf-8")
+    assert config.load(str(path)).plot == alone.plot                         # the checkout's preset, empty, reads
+    presets = scratch / "presets"
+    presets.mkdir()
+    (presets / "default.toml").write_text(tomli_w.dumps({"plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
+    monkeypatch.setattr(config, "presets_root", lambda: presets)
+    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:default"]}, plot={"y_gutter": 0.3}))), encoding="utf-8")
+    errand = config.load(str(path))
+    assert errand.plot == {"ratio": True, "y_gutter": 0.3} and errand.assignment == "Demo"
+    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:nothing"]}))), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="no preset 'heimdall:nothing'") as refused:
+        config.load(str(path))
+    assert "heimdall:default" in refused.value.hint
+
+
+def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
+    """template = "heimdall:<name>": the preset's [report], laid under the recipe's own."""
+    presets = scratch / "presets"
+    presets.mkdir()
+    (presets / "default.toml").write_text(tomli_w.dumps({"plot": {"ratio": True},
+                                                        "report": {"title": "Theirs", "section": [{"title": "A", "pages": ["*"]}]}}),
+                                          encoding="utf-8")
+    monkeypatch.setattr(config, "presets_root", lambda: presets)
+    table, read = config.report_of({"template": "heimdall:default", "section": [{"title": "B", "pages": ["*"]}]},
+                                   scratch / "r.toml", "Demo", "r.toml: [report]")
+    assert table["title"] == "Theirs" and [s["title"] for s in table["section"]] == ["A", "B"]
+    assert read == [(presets / "default.toml").resolve()]
+    with pytest.raises(HeimdallError, match="no preset 'heimdall:other'"):
+        config.report_of({"template": "heimdall:other"}, scratch / "r.toml", "Demo", "r.toml: [report]")
+
+
 def test_an_import_circle_is_refused(scratch):
     a, b = scratch / "a.toml", scratch / "b.toml"
     a.write_text(tomli_w.dumps(raw(errand__name="a", config={"import": str(b)})), encoding="utf-8")

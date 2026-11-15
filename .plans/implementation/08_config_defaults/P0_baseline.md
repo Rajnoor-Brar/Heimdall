@@ -6,3 +6,4 @@
 - **Blocked by:** rounds 05a, 05b.
 
 ## Log
+- **0.1 done (2026-11-15).** Rounds 05a and 05b implemented, each waiting for review (stage 4): taken as closed for this round, as the rounds before took theirs (the developer's order: continue through the rounds). Fast suite `tests/runner -m 'not slow'`, at `328c5c5` (05b's 7.2; only plan files since): **2549 passed, 2 failed, 11 skipped**; the two are the known ones, `test_docs.py`'s `test_the_code_a_page_names_exists[stable/guide/plots-statistics.md]` and `test_the_rank_table_is_the_runners`.

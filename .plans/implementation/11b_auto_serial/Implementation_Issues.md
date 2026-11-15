@@ -1,7 +1,0 @@
-# Implementation issues
-
-Each finding left open: its output and what it blocks.
-
-- **2026-11-14, found at 2.1: Functional §3's "the parts are listed by `heimdall run <config> --why`" has no step.** Round 11a's mark on §3 homes "its `--why` listing" in 11b, and 11b's plan has only R7 (`--why`'s nearest Run, its differing parts). `--why` names the nearest Run's differing parts (2.1); it does not list every part of a matching baseline. Open; blocks nothing. A future step: `--why` prints `serials.baseline_parts`' top-level keys and each tool's parts when a Run matches.
-- **2026-11-14, found at 2.1: `heimdall rank <config>` and `heimdall report` of a config were not routed through `serials.resolve`.** R6 names `rank` and a report among the readers; the grep of P2 (`serials_taken\|run_dir(`) finds neither: `rankcmd` lists every Run of an Errand by its folders (each its own row, by serial), and a report reads Runs by address. Neither takes "the newest serial", so neither was wrong in the way S1 fixes. Left as they are.
-- **2026-11-15, found by the developer: a mistyped Run is reported as a missing config.** `heimdall plot <A>/<E>/<R>` with an `<R>` that is no Run (a typo) falls from `plotdoc.find` (None) to `configmod.load`, which says `no errand file '<A>/<E>/<R>'` with configs/'s hint; likewise a `results/…/plot.toml` path that does not exist. A three-part name, or a path ending `plot.toml`, that names nothing should say `no Run <A>/<E>/<R>` and name the Runs of `<A>/<E>` nearest it. Open; outside this round (the plot command's).

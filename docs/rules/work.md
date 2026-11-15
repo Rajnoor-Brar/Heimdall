@@ -14,8 +14,8 @@ Only what is open. Finished work leaves: its decisions go to `docs/`, what is st
 | `.plans/Issues.md` | pending work, one issue a task, at most about ten lines each: what, why, done when; a plan's link if it has one; `idea` labels an idea | always |
 | `.plans/Notes.md` | what the developer has still to read and is not a task: decisions an implementer made alone, waiting for a yes; facts about the developer's own files; one entry per closed round | always |
 | `.plans/audits/<slug>/` | an audit: `00_Index.md` and a file per category, each finding with a check that closes it | until stage 5 |
-| `.plans/plans/<slug>/` | a design plan for the developer (stage 2) | until stage 5 |
-| `.plans/implementation/` | the one implementation round in progress (stage 3) | until stage 5 |
+| `.plans/design_plans/<NN_slug>/` | a design plan for the developer (stage 2); `00_Index.md` beside them orders them | until stage 5 |
+| `.plans/implementation/<NN_slug>/` | an implementation round (stage 3); `00_Index.md` beside them orders them | until stage 5 |
 
 ## The pipeline
 
@@ -23,14 +23,14 @@ Work moves through five stages, in order. Each stage has one output and an exit,
 
 **1. Source.** An audit (§ Auditing) or a spec: an issue, a request of the developer, a prompt file. Exit: each item says what is wrong or wanted, where, and how it would be checked.
 
-**2. Design plan, for the developer.** `.plans/plans/<slug>/00_Plan.md`, with a file per phase.
+**2. Design plan, for the developer.** `.plans/design_plans/<NN_slug>/00_Plan.md`, with a file per phase.
 - **Context:** read from the code with `file:line`, and each inherited claim re-verified. A claim that turns out wrong is said, not dropped.
 - **Options** with a recommendation, a **decision log**, **not yet specified** (a precise question, or fog to research at the phase), **Always / Never**, and **Progress**.
 - **Gate:** every decision is asked at once, batched, each with a recommendation, with at most one more gate for the questions that depend on its answers. Assumptions are listed beside the questions, so the developer can correct them.
 - Exit: the developer's approval, recorded in the plan's header with the date.
 - When the source is an audit and the work needs no design of its own, stages 2 and 3 are one session: the gate is asked while writing the round, and its answers head the round's `00_Plan.md`.
 
-**3. Implementation round, for an agent that cannot ask.** `.plans/implementation/`, one round at a time.
+**3. Implementation round, for an agent that cannot ask.** `.plans/implementation/<NN_slug>/`, one round running at a time.
 - `00_Plan.md` holds:
   - **The gate:** the answers, and the assumptions that stand.
   - **Found while planning:** what the code showed against the sources.

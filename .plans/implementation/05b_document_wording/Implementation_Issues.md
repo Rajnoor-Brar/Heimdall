@@ -1,6 +1,0 @@
-# Implementation issues
-
-Each finding left open: its output and what it blocks.
-- **2026-11-15 · 5.4 · `heimdall rank`'s marginal table passes 80 characters whatever its headers.** Its effect cells carry the robustness mark (`×0.23 (n = 2: not robust)`, 25 characters), so the fixture's line is 120 wide with the short headers (and was over 80 before, with `× vs strata`). R3's 80 is met by the leaderboard; SHORT shortens the marginal's long forms too, but no header choice brings it under 80. Blocks nothing; a terminal layout (the mark as a footnote, or wrapped) would.
-- **2026-11-15 · 6.1 · The registry's notes write powers with a literal caret:** `e^0.6` (`stats/metrics.py:682, 692`) and L4's `(mean |ln ratio|⁴)^¼`, printed as `e^0.6`, `^¼` in every document. The registry is beyond the renderers (Assumption 3). Blocks nothing; a pass over the registry's notes (`e⁰·⁶`, `⁴√`) would.
-- **2026-11-15 · 6.1 · D11: a "Made by" may leave one line alone on a page** (a real study's Run 1, p. 15): each of its sentences is a paragraph, so no widow penalty binds its last line, and the next table's keep then breaks the page. Blocks nothing; a "Made by" set as one list kept with its last two lines would fix it.

@@ -33,7 +33,6 @@ from pathlib import Path
 from runner.errors import HeimdallError
 from runner.hepfiles import base_path
 from runner.labels import mathtext
-from runner.schema import DEFAULT
 from runner.paths import work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
@@ -256,15 +255,11 @@ def _inputs(yb, yoda, page):
 def _fill_of(curve: dict, style: dict) -> dict | None:
     """A curve's fill, as Paint takes it: its look's fill, fill_alpha and fill_colour, else the style's curves.fill
     and fill_alpha, and the curve's own colour (colour None). None for no fill."""
-    look, default = curve.get("style", {}), style["curves"]
-    how = look.get("fill", DEFAULT)
-    how = default["fill"] if how == DEFAULT else how
+    own = {k: v for k, v in curve.get("style", {}).items() if v != "default"}      # "default": the style's, as if left out
+    how = own.get("fill", style["curves"]["fill"])
     if how == "none":
         return None
-    alpha = look.get("fill_alpha", DEFAULT)
-    colour = look.get("fill_colour", DEFAULT)
-    return {"to": how, "alpha": float(default["fill_alpha"] if alpha == DEFAULT else alpha),
-            "colour": None if colour == DEFAULT else colour}
+    return {"to": how, "alpha": float(own.get("fill_alpha", style["curves"]["fill_alpha"])), "colour": own.get("fill_colour")}
 
 
 def _r(values):

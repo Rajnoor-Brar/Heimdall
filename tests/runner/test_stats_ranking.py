@@ -347,20 +347,20 @@ def test_a_marginal_is_the_matched_effect_of_each_value_against_its_strata():
     assert py8.effect == pytest.approx(((s["py8_A"] - (s["py8_A"] + s["sh3_A"]) / 2) + (s["py8_B"] - (s["py8_B"] + s["sh3_B"]) / 2)) / 2)
     assert py8.level == pytest.approx((s["py8_A"] + s["py8_B"]) / 2) and (py8.n, py8.g, py8.mark) == (2, 0, "n = 2: not robust")
     assert [r.value for r in by["generator"].rows] == ["py8", "sh3"] and by["generator"].confounded == ""
-    assert by["generator"].headline.startswith("generator: py8, ×") and " against sh3, 2 strata" in by["generator"].headline
+    assert by["generator"].headline.startswith("generator: py8, ×") and " against sh3, 2 peer groups" in by["generator"].headline
 
 
 def test_a_marginal_counts_a_stratum_without_another_value_as_unmatched_and_a_wholly_confounded_one_says_so():
     rows, axes = sweep_rows(BALANCED, drop=[("sh3", "B")])                       # B only with py8
     out = ranking.rank(rows, ONE, values=axes)
     by = {m.quantity: {r.value: r for r in m.rows} for m in out.marginals}
-    assert (by["generator"]["py8"].n, by["generator"]["py8"].unmatched) == (1, 1) and by["generator"]["py8"].mark == "one stratum"
+    assert (by["generator"]["py8"].n, by["generator"]["py8"].unmatched) == (1, 1) and by["generator"]["py8"].mark == "one peer group"
     assert (by["pdf"]["A"].unmatched, by["pdf"]["B"].unmatched) == (1, 0)
     together = {"x1": {"generator": "py8", "pdf": "A"}, "x2": {"generator": "sh3", "pdf": "B"}}      # varied only together
     points = [ranking.PointLoss(cell="c", point="x1", loss=1.0), ranking.PointLoss(cell="c", point="x2", loss=2.0)]
     found, _ = ranking.marginals(points, together, ONE)
     (gen,) = [m for m in found if m.quantity == "generator"]
-    assert all(r.n == 0 and r.mark == "no stratum holds another value" for r in gen.rows)
+    assert all(r.n == 0 and r.mark == "no peer group holds another value" for r in gen.rows)
     assert [r.value for r in gen.rows] == ["py8", "sh3"] and gen.confounded.startswith("pdf = A only with generator = py8")
     assert "by level alone" in gen.headline
 
@@ -409,7 +409,7 @@ def test_balanced_the_effect_is_the_level_less_a_constant_and_orders_alike():
     assert any(c.name == "trim" and c.value == 0.2 for c in stage)
     assert any(c.name == "trim_min" and c.value == 5 and c.source == "default" for c in stage)
     said = next(c.note for c in stage if c.name == "strata of pdf")
-    assert "not trimmed: 4 strata, fewer than trim_min = 5" in said
+    assert "not trimmed: 4 peer groups, fewer than trim_min = 5" in said
     found, stage = ranking.marginals(*design(losses), replace(ONE, trim_min=0))
     assert all(r.n == 4 and r.g == 1 for r in rows_of(found, "pdf").values())    # trim_min = 0: today's, at least one
     assert "not trimmed" not in next(c.note for c in stage if c.name == "strata of pdf")
@@ -444,7 +444,7 @@ def test_a_value_whose_only_survivor_is_in_the_easy_stratum_has_the_best_level_a
     assert min(pdf, key=lambda v: pdf[v].effect) == "nn" and pdf["qed"].effect > pdf["ms"].effect
 
 
-@pytest.mark.parametrize("strata,g,mark", [(1, 0, "one stratum"), (2, 0, "n = 2: not robust"), (3, 0, ""), (4, 0, ""), (5, 1, "")])
+@pytest.mark.parametrize("strata,g,mark", [(1, 0, "one peer group"), (2, 0, "n = 2: not robust"), (3, 0, ""), (4, 0, ""), (5, 1, "")])
 def test_the_small_n_marks_and_trims(strata, g, mark):
     losses = {(a, f"g{i}"): 1.0 + 0.1 * i + (0.5 if a == "p2" else 0.0) for a in ("p1", "p2") for i in range(strata)}
     row = rows_of(ranking.marginals(*design(losses), ONE)[0], "pdf")["p1"]

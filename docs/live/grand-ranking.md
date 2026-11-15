@@ -18,7 +18,7 @@ The leaderboard is **flat**, one order over every page cell, when every cell is 
 *The metrics.* Eleven curated metrics are scored by default, two to a category where the evidence earned a pair; a non-positive yield costs 1 a page. `n_eff` is shown, not scored. `chi2_ndf` is a column, not a default. Each point carries the median of each default and shown metric over its pages, beside the loss: the values explain the loss and are not in it.
 
 *Marginals.* A table per varied quantity (`[ranking].by`, else every one), a row per value, ordered by the **matched effect**: the 20 % trimmed mean (`[ranking].trim`) of each point's ln(0.01 + loss) against the mean of its **stratum**, the points equal on every other varied quantity. Columns:
-- × vs peers: e^E, with its SE (a value's peers: its strata);
+- × vs peers: e^E, with its SE (its peer groups);
 - × vs best value: a paired trimmed ratio over the groups both hold; same within 2 SE;
 - typical loss: e^M; peer groups n, g set aside each end, vetoed (out of every number, counted), groups with no peer.
 

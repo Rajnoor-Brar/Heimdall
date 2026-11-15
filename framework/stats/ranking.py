@@ -904,7 +904,7 @@ class MarginalRow:
     vs_best: float          # the trimmed mean of the paired differences against the best row; 0 for the best
     vs_best_se: float
     same_as_best: bool
-    mark: str               # "", "one stratum", "n = 2: not robust", or why there is no number
+    mark: str               # "", "one peer group", "n = 2: not robust", or why there is no number
 
 
 @dataclass(frozen=True)
@@ -986,16 +986,16 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
             matched = {r: float(np.mean([v - mean_of[r] for v in vs])) for r, vs in cells.items() if len(members[r]) >= 2}
             effect = means.trimmed_se(list(matched.values()), alpha, least)
             level = means.trimmed_se([_ell(p.loss) for p in slice_], alpha, least)
-            for counted, what in ((effect.n, "strata"), (level.n, "points")):
+            for counted, what in ((effect.n, "peer groups"), (level.n, "points")):
                 if alpha and 3 <= counted < least:
                     floored.setdefault((quantity, value), []).append(
                         f"not trimmed: {counted} {what}, fewer than trim_min = {least}")
             vetoed = len(mine) - len(slice_)
             n = effect.n
             if n == 0:
-                mark = (f"every point vetoed ({vetoed} of {len(mine)})" if mine and not slice_ else "no stratum holds another value")
+                mark = (f"every point vetoed ({vetoed} of {len(mine)})" if mine and not slice_ else "no peer group holds another value")
             else:
-                mark = "one stratum" if n == 1 else "n = 2: not robust" if n == 2 else ""
+                mark = "one peer group" if n == 1 else "n = 2: not robust" if n == 2 else ""
             rows.append(dict(value=value, n=n, g=effect.g, vetoed=vetoed, unmatched=len(cells) - len(matched),
                              effect=effect.mean, effect_se=effect.se, level=level.mean, mark=mark))
         matched_any = any(r["n"] for r in rows)
@@ -1033,7 +1033,7 @@ def key_metrics(result: "Ranking", values: dict, marginal: "Marginal", names) ->
 
 
 def _headline(quantity: str, rows: list, key: str) -> str:
-    """A quantity's headline: the best value, its ratio to the next, the strata it holds, and those indistinguishable from it."""
+    """A quantity's headline: the best value, its ratio to the next, the peer groups it holds, and those indistinguishable from it."""
     ranked = [r for r in rows if getattr(r, key) == getattr(r, key)]
     if not ranked:
         return f"{quantity}: no value has a loss that is not vetoed"
@@ -1043,7 +1043,7 @@ def _headline(quantity: str, rows: list, key: str) -> str:
     nxt = ranked[1]
     against = -nxt.vs_best if key == "effect" else best.level - nxt.level
     line = f"{quantity}: {best.value}, {_shown_ratio(against)} against {nxt.value}"
-    line += f", {best.n} strata" if key == "effect" else ", by level alone: no stratum holds two values"
+    line += f", {best.n} peer groups" if key == "effect" else ", by level alone: no peer group holds two values"
     same = [r.value for r in ranked[1:] if r.same_as_best]
     return line + (f"; indistinguishable from the best: {', '.join(same)}" if same else "")
 

@@ -60,6 +60,18 @@ notes = """\
   sections or dotted keys of that file, each of which it must have. `--show-config` says where \
   each quantity, tool and configuration came from."""
 
+[config.presets]
+type  = "bool|list"
+items = "str"
+doc   = "Heimdall's presets laid under this file and its imports: absent the default, false none, a list those"
+notes = """\
+  the presets this file starts from, before its imports: left out (or `true`), `[\"heimdall:default\"]`, \
+  Heimdall's default choices (`framework/presets/default.toml`); `false`, none; a list, those in order, \
+  each named as an import is (`heimdall:<name>` one of Heimdall's, `./mine` the work dir's). A preset \
+  holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, none of them in an identity, and this \
+  file's keys win over it key by key; `drop` takes out what it gave. Only the file being run's presets \
+  are read: an imported file's are not. `--show-config` names the preset each key came from."""
+
 [config.drop]
 type  = "list"
 items = "str"

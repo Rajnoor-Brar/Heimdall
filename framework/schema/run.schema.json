@@ -23,6 +23,16 @@
       ]
      }
     },
+    "presets": {
+     "description": "Heimdall's presets laid under this file and its imports: absent the default, false none, a list those\n\nthe presets this file starts from, before its imports: left out (or `true`), `[\"heimdall:default\"]`, Heimdall's default choices (`framework/presets/default.toml`); `false`, none; a list, those in order, each named as an import is (`heimdall:<name>` one of Heimdall's, `./mine` the work dir's). A preset holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, none of them in an identity, and this file's keys win over it key by key; `drop` takes out what it gave. Only the file being run's presets are read: an imported file's are not. `--show-config` names the preset each key came from.",
+     "type": [
+      "boolean",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
     "drop": {
      "description": "dotted keys taken out of what the imports gave, before this file's tables\n\ndotted keys (`cfgs.default4`, `plot.figures.statistics`, `quantities.radius`, `tools.jets`) taken out of what the imports brought in, before this file's own tables are laid over them. Each must name something an import gave, so a misspelt drop is refused rather than keeping what it meant to remove; a file that imports nothing has nothing to drop.",
      "type": "array",

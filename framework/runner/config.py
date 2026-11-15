@@ -783,6 +783,25 @@ def preset_path(name: str, where: str) -> Path:
     return source
 
 
+#: What a preset may hold: tables in no identity.
+PRESET_TABLES = ("stats", "ranking", "report", "plot")
+#: The presets a file that names none is read with.
+DEFAULT_PRESETS = [PRESET + "default"]
+
+
+def presets_of(raw: dict, path: Path) -> list[str]:
+    """[config].presets: absent (or true) the default preset, false none, a list those, in order."""
+    given = raw.get("config", {}).get("presets", True)
+    where = f"{path}: [config].presets"
+    if given is True:
+        return list(DEFAULT_PRESETS)
+    if given is False:
+        return []
+    if not isinstance(given, list) or not all(isinstance(n, str) and n for n in given):
+        raise HeimdallError(f"presets is true, false or a list of names, got {given!r}", where=where)
+    return list(given)
+
+
 def _import_path(name, assignment: str, where: str, folder: Path | None = None) -> Path:
     """An import, named as `heimdall run` names a config (V94): `name` a file beside the one importing it (in
     `folder`; configs/<A>/ without one), `<A>/<E>` another assignment's, `./…` from the repository root, `/…`
@@ -898,10 +917,14 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
 
 def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) -> tuple[dict, dict, list]:
     """[config].import = ["common", "Other/run"]: the run starts from those files' tables, in order, and its
-    own win (V56, V93). Each imported file is read the same way first, so imports nest (V94), depth-first;
+    own win (V56, V93); the file being run's presets ([config].presets, the default preset when it names none)
+    come before its imports, an imported file's own are not read. Each imported file is read the same way first, so imports nest (V94), depth-first;
     a circle is refused. Returns the merged tables, which file gave each quantity, tool and configuration
-    ("b.toml" or, through b, "b.toml ← c.toml"), and every imported file's (assignment, name)."""
-    names = _as_list(raw.get("config", {}).get("import"))
+    ("b.toml" or, through b, "b.toml ← c.toml") and which preset gave each key of [stats], [ranking], [report]
+    and [plot] the file has not ("heimdall:default"), and every imported file's (assignment, name)."""
+    own = _as_list(raw.get("config", {}).get("import"))
+    presets = presets_of(raw, path) if len(chain) == 1 else []      # the file being run's alone: one layer
+    names = presets + own
     if not names:
         if raw.get("config", {}).get("drop"):
             raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [config].drop")
@@ -911,14 +934,20 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
     origins: dict[str, str] = {}
     located: list = []
     named = v3.v2_path if raw.get(v3.MARK) else (lambda dotted: dotted)    # a v3 file names keys in its own names
-    for entry in names:
-        name, only = _entry(entry, where)
+    gave: dict[str, str] = {}                    # "<table>.<key>" a preset gave → the preset
+    for number, entry in enumerate(names):
+        at = f"{path}: [config].presets" if number < len(presets) else where
+        name, only = _entry(entry, at)
         only = None if only is None else [named(k) for k in only]
-        source = _import_path(name, assignment, where, path.parent)
+        source = _import_path(name, assignment, at, path.parent)
         if source.resolve() in chain:
             circle = " → ".join(p.name for p in (*chain, source.resolve()))
             raise HeimdallError(f"imports go round in a circle: {circle}", where=where)
         part = _read(source)
+        if isinstance(name, str) and name.startswith(PRESET):
+            other = sorted(set(part) - set(PRESET_TABLES))
+            if other:
+                raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         if "master" in part:
             raise HeimdallError("[master] is [config] now: master_toml is master, include is import",
                            where=f"{source}: [master]", hint="heimdall migrate rewrites it")
@@ -934,11 +963,16 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
         if "name" in part.get("errand", {}):
             located.append((part["errand"].get("assignment", theirs), part["errand"]["name"], source))
         located += deeper
-        part = {**part, "config": {k: v for k, v in part.get("config", {}).items() if k not in ("import", "drop")}}
+        part = {**part, "config": {k: v for k, v in part.get("config", {}).items() if k not in ("import", "drop", "presets")}}
         if not part["config"]:
             del part["config"]
         for key in [f"{s}.{k}" for s in ENTRIES for k in part.get(s, {})] + _run_entries(part):
             origins[key] = f"{source.name} ← {inner[key]}" if key in inner else source.name
+        for key in [f"{t}.{k}" for t in PRESET_TABLES if isinstance(part.get(t), dict) for k in part[t]]:
+            if isinstance(name, str) and name.startswith(PRESET):
+                gave[key] = name
+            else:
+                gave.pop(key, None)
         merged = _over(merged, part)
     for dotted in map(named, _as_list(raw.get("config", {}).get("drop"))):   # V95: out of what came in, before this file
         parts = _parts(dotted, f"{path}: [config].drop")
@@ -947,11 +981,14 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
                            hint=_nearest(merged, parts) or "drop removes what an import brought in")
         merged = _without(merged, parts)
         origins = {k: v for k, v in origins.items() if k != dotted and not k.startswith(dotted + ".")}
+        gave = {k: v for k, v in gave.items() if k != dotted and not k.startswith(dotted + ".")}
     for section in ENTRIES:                                           # the file's own entries are its own
         for key in raw.get(section, {}):
             origins.pop(f"{section}.{key}", None)
     for key in _run_entries(raw):
         origins.pop(key, None)
+    origins.update({k: v for k, v in gave.items()
+                    if not (isinstance(raw.get(k.split(".")[0]), dict) and k.split(".", 1)[1] in raw[k.split(".")[0]])})
     return _over(merged, raw), origins, located
 
 
@@ -963,11 +1000,14 @@ def _run_entries(raw: dict) -> list[str]:
 def _with_imports(raw: dict, path: Path) -> tuple[dict, dict, list]:
     """The file being run, its imports laid under it (V94). Its location is its own: it sets [errand].name
     and assignment itself (that no folder of it is an imported run's is load's to check, V100)."""
-    if not _as_list(raw.get("config", {}).get("import")):
-        if raw.get("config", {}).get("drop"):
-            raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [config].drop")
-        return raw, {}, []
     own = raw.get("errand", {})
+    if not _as_list(raw.get("config", {}).get("import")):
+        if not presets_of(raw, path):
+            if raw.get("config", {}).get("drop"):
+                raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [config].drop")
+            return raw, {}, []
+        merged, origins, _ = _imports(raw, path, own.get("assignment", ""), (path.resolve(),))
+        return merged, origins, []
     missing = [k for k in ("assignment", "name") if k not in own]
     if missing:
         raise HeimdallError(f"a file that imports sets its own [errand].{' and '.join(missing)}: its location is never imported",

@@ -12,6 +12,7 @@ generated: true
 ```
 file.master | string | -
 file.import | string or list of strings or tables | -
+file.presets | true or false or list of strings | -
 file.drop | list of strings | -
 file.vars | table | -
 file.meta | table | -

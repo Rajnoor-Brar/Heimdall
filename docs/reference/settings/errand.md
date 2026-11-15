@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[file]`
 
-[`master`](#master) · [`import`](#import) · [`drop`](#drop) · [`vars`](#vars) · [`meta`](#meta) · [`schema`](#schema)
+[`master`](#master) · [`import`](#import) · [`presets`](#presets) · [`drop`](#drop) · [`vars`](#vars) · [`meta`](#meta) · [`schema`](#schema)
 
 ## `master`
 
@@ -26,6 +26,14 @@ Overlays the tool folders' mappings key by key (`[quantities.<tool>.compatible_q
 | string or list of strings or tables | — | — |
 
 Errand files this one starts from, in order, named as `heimdall run` names a config: `name` is this assignment's (`configs/<A>/name.toml`), `<A>/<E>` another assignment's, `./…` from the work dir; `.toml` optional. **This file wins**: a quantity or configuration of the file replaces the imported one whole; a tool table, `[plot]`, `[cluster]` and `[errand]`'s own keys merge key by key, tables recursively. Imports nest, depth-first; a circle is refused. Another assignment's file keeps its bare paths its own assignment's. The file that imports sets its own `[errand].name` and `assignment`. An entry may be `{ from = "<config>", only = ["quantities", "cfgs.default", …] }`: only those tables or dotted keys, each of which the file must have.
+
+## `presets`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false or list of strings | — | — |
+
+Heimdall's presets laid under this file and its imports, before them: left out (or `true`), `["heimdall:default"]`, Heimdall's default choices; `false`, none; a list, those in order, named as an import is. A preset holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, and this file's keys win key by key; `drop` takes out what it gave. An imported file's presets are not read.
 
 ## `drop`
 

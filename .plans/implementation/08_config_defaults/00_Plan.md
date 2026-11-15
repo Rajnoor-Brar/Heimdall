@@ -87,9 +87,9 @@ Frontier: in order. Phase 4 needs only 0, and may run before 1.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | done | (this commit) |
-| 1.1 | done | (this commit) |
-| 1.2 | not started | |
+| 0.1 | done | b8f808c |
+| 1.1 | done | b8f808c |
+| 1.2 | done | (this commit) |
 | 2.1 | not started | |
 | 2.2 | not started | |
 | 2.3 | not started | |

@@ -1736,7 +1736,8 @@ def show_config(errand, keys: list[str]) -> list[str]:
     """--show-config (V56): every resolved value of each configuration with the layer it came from (its
     own table, one it extends, [errand], the schema's default), each fixed quantity with where it was
     fixed, the interfaces (inferred from the chain in a v3 file), then every quantity and tool table
-    with the file it came from. A v3 file is shown in v3's names."""
+    with the file it came from, and each key of [stats], [ranking], [report] and [plot] a preset gave. A v3 file is
+    shown in v3's names."""
     from . import schema
     v3 = errand.form == 3
     names = {"event_count": "events", "tools": "chain", "sweeps": "vary", "label": "folder", "prelim": "interfaces"} if v3 else {}
@@ -1787,6 +1788,9 @@ def show_config(errand, keys: list[str]) -> list[str]:
     for tag, tool in errand.tools.items():
         source = f"included from {errand.included[f'tools.{tag}']}" if f"tools.{tag}" in errand.included else "this file"
         lines.append(f"  tool {tag} ({tool.tool})   {source}")
+    for key, preset in errand.included.items():                       # what a preset gave: [stats], [ranking], …
+        if key.split(".")[0] in configmod.PRESET_TABLES:
+            lines.append(f"  {key}   from {preset}")
     return lines
 
 

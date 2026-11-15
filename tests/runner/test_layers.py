@@ -148,6 +148,49 @@ def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is
     assert "heimdall:default" in refused.value.hint
 
 
+def _presets(scratch, monkeypatch, **files) -> Path:
+    """A scratch presets folder in place of framework/presets/: each name a preset of those tables."""
+    presets = scratch / "presets"
+    presets.mkdir(exist_ok=True)
+    for name, tables in files.items():
+        (presets / f"{name}.toml").write_text(tomli_w.dumps(tables), encoding="utf-8")
+    monkeypatch.setattr(config, "presets_root", lambda: presets)
+    return presets
+
+
+def test_a_file_that_names_no_presets_is_read_with_the_default_one_and_its_own_keys_win(scratch, monkeypatch):
+    """[config].presets left out: heimdall:default, under the file and its imports, key by key; false: none;
+    a list: those, in order; drop takes out what one gave; --show-config names it."""
+    _presets(scratch, monkeypatch, default={"stats": {"metrics": ["chi2_sigma"], "min_entries": 3}, "ranking": {"metrics": ["chi2_sigma"]}},
+             other={"stats": {"min_entries": 7}})
+    path = scratch / "run.toml"
+    path.write_text(tomli_w.dumps(used(raw(stats={"min_entries": 5}))), encoding="utf-8")
+    errand = config.load(str(path))
+    assert errand.raw["stats"] == {"metrics": ["chi2_sigma"], "min_entries": 5} and errand.raw["ranking"] == {"metrics": ["chi2_sigma"]}
+    assert errand.included == {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default"}
+    assert "  stats.metrics   from heimdall:default" in cli.show_config(errand, list(errand.configurations))
+    path.write_text(tomli_w.dumps(used(raw(config={"presets": False}))), encoding="utf-8")
+    assert "stats" not in config.load(str(path)).raw and not config.load(str(path)).included
+    path.write_text(tomli_w.dumps(used(raw(config={"presets": ["heimdall:default", "heimdall:other"]}))), encoding="utf-8")
+    assert config.load(str(path)).raw["stats"] == {"metrics": ["chi2_sigma"], "min_entries": 7}
+    path.write_text(tomli_w.dumps(used(raw(config={"drop": ["stats.metrics"]}))), encoding="utf-8")
+    errand = config.load(str(path))
+    assert errand.raw["stats"] == {"min_entries": 3} and "stats.metrics" not in errand.included
+
+
+def test_a_preset_holds_four_tables_alone_and_an_imported_file_s_presets_are_not_read(scratch, monkeypatch):
+    _presets(scratch, monkeypatch, default={"stats": {"min_entries": 3}}, bad={"errand": {"event_count": 5}}, other={"stats": {"min_entries": 9}})
+    path = scratch / "run.toml"
+    path.write_text(tomli_w.dumps(used(raw(config={"presets": ["heimdall:bad"]}))), encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"a preset holds \[stats\], \[ranking\], \[report\], \[plot\] alone, not \[errand\]"):
+        config.load(str(path))
+    inner = scratch / "inner.toml"
+    inner.write_text(tomli_w.dumps({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": True}}), encoding="utf-8")
+    path.write_text(tomli_w.dumps(used(raw(config={"import": [str(inner)]}))), encoding="utf-8")
+    errand = config.load(str(path))
+    assert errand.raw["stats"] == {"min_entries": 3} and "presets" not in errand.raw["config"]
+
+
 def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
     """template = "heimdall:<name>": the preset's [report], laid under the recipe's own."""
     presets = scratch / "presets"
@@ -278,7 +321,7 @@ def test_an_import_may_take_only_some_of_a_file(scratch):
 
 
 def test_drop_takes_out_what_an_import_gave(scratch):
-    """V95: before this file's tables; a drop that names nothing is refused, and so is one with no import."""
+    """V95: before this file's tables; a drop that names nothing is refused, and so is one with no import and no preset."""
     other = _other(scratch)
     path = scratch / "run.toml"
     mine = {"errand": {"name": "mine", "assignment": "Demo"}}
@@ -292,6 +335,9 @@ def test_drop_takes_out_what_an_import_gave(scratch):
         config.load(str(path))
     assert "tails" in error.value.hint
     path.write_text(tomli_w.dumps(raw(config={"drop": ["errand.cfgs.one"]})), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="drop names 'errand.cfgs.one', which no import gave"):   # the preset gave none
+        config.load(str(path))
+    path.write_text(tomli_w.dumps(raw(config={"presets": False, "drop": ["errand.cfgs.one"]})), encoding="utf-8")
     with pytest.raises(HeimdallError, match="this file imports nothing"):
         config.load(str(path))
 

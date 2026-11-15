@@ -636,6 +636,12 @@ def test_a_section_titled_as_its_first_table_is_not_headed_again_in_the_pdf():
     assert any(line.startswith(r"\hdItem{Leaderboard") for line in lines)
 
 
+def test_a_made_by_sets_the_notes_symbols_as_maths_as_the_method_section_does():
+    made = bars.document.Text("x-made", "Made by", [("", "its value is 1 + (σ/σ_ref)², p97 3.0", "", False)], aside=True)
+    (line,) = [l for l in bars.typeset.text(made, {}, bars.layout.tex) if "p97" in l]
+    assert r"$\sigma_{\mathrm{ref}}$" in line and r"\_ref" not in line
+
+
 def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_many_more_the_page_holds():
     document = summary(worst_rows(), "", ranking.settings_of())
     board = item_of(document, "leaderboard")

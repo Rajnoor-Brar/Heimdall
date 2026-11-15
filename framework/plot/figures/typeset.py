@@ -382,9 +382,9 @@ def text(item, numbers: dict, tex) -> list[str]:
         if not said:
             continue
         if isinstance(bold, str) and said.startswith(bold):            # a lead: bold, the rest as it is
-            said = "\\textbf{" + tex(bold) + "}" + tex(said[len(bold):])
+            said = "\\textbf{" + prose(bold, tex) + "}" + prose(said[len(bold):], tex)
         else:
-            said = "\\textbf{" + tex(said) + "}" if bold else tex(said)
+            said = "\\textbf{" + prose(said, tex) + "}" if bold else prose(said, tex)
         out.append((f"\\hdMuted{{{number}.}}~" if number else "") + said + "\\par")
         if formula:
             out.append(display(formula[0]))

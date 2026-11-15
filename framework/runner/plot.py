@@ -1831,23 +1831,24 @@ def for_backend(page: Page, name: str) -> Page:
     return replace(page, output=page.root / name / page.rel) if page.root else page
 
 
-def draw(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
+def draw(errand, configuration, plans, say, others=None, stats=True, force=False, fallback: list | None = None) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages. Returns the
     number of pages that failed, summed over the backends. Then each compare figure that names this
     configuration (V83), once all of its configurations have complete points: `others(key)` gives
     another configuration's plans. A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
     `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line. `force`: every set
-    measured, its stamp or not (--restat; _tables)."""
+    measured, its stamp or not (--restat; _tables). `fallback`: a list, for a report's drawing (G6): each page Paint
+    failed on is drawn by FALLBACK when Paint read it (its ranges written), and listed (set, page, why) either way."""
     say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
-        return _draw_stage(errand, configuration, plans, say, others, stats, force)
+        return _draw_stage(errand, configuration, plans, say, others, stats, force, fallback)
     finally:
         _LOGS.reset(token)
 
 
-def _draw_stage(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
+def _draw_stage(errand, configuration, plans, say, others=None, stats=True, force=False, fallback=None) -> int:
     if not errand.plot:
         return 0
     paint = apps_dir() / "Paint.exe"
@@ -1864,7 +1865,7 @@ def _draw_stage(errand, configuration, plans, say, others=None, stats=True, forc
         say(f"plot: {note}")
     separate = bool(getattr(errand, "stats", None)) or isinstance(stats, list)   # V168: [stats], or sets picked: a pass of its own
     failed = _draw(errand, paint, todo, f"{errand.name} · {configuration.label}", say, table=bool(stats) and not separate,
-                   force=force) if todo else 0
+                   force=force, fallback=fallback) if todo else 0
     if todo and stats and separate:
         failed += measure(errand, configuration, plans, say, picked=stats if isinstance(stats, list) else None, force=force)
     elif todo and stats:                                # V160: from what was drawn
@@ -2231,15 +2232,29 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
     return failed
 
 
-def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = True, force: bool = False) -> int:
+#: The backend that draws a page Paint read but failed to draw, for a report (G6), and what a report says of it.
+FALLBACK = "mpl"
+FELL_BACK = "drawn by mpl: Paint failed on this page"
+
+
+def _ranges_of(page: Page) -> Path:
+    return page.config.with_name(page.config.name + ".ranges.json")
+
+
+def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = True, force: bool = False,
+          fallback: list | None = None) -> int:
     """Paint on these pages, then the other backends on the same pages, an index each, and the statistics of
-    each set (V164: plots/<set>/<backend>/ and statistics/<set>/, cleared first)."""
+    each set (V164: plots/<set>/<backend>/ and statistics/<set>/, cleared first). `fallback`: see draw."""
     say = progress.of(say)
     names = backends(errand.plot)
     others = [n for n in names if n != "root"]
     # One Paint for many pages (V64): it draws them (root) and writes each page's ranges beside its config
     # for the other backends (--ranges), or only the ranges (--ranges-only, a yoda-only run).
-    mode = ["--ranges"] if others and "root" in names else ["--ranges-only"] if others else []
+    rescue = fallback is not None and "root" in names
+    mode = ["--ranges"] if (others or rescue) and "root" in names else ["--ranges-only"] if others else []
+    if rescue:
+        for page in todo:                                    # Paint's ranges of this pass alone say it read a page
+            _ranges_of(page).unlink(missing_ok=True)
     failed = 0
     groups: dict[tuple, list[Page]] = {}                     # a set's pages: one folder each
     for page in todo:
@@ -2253,13 +2268,21 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         say.step("plot (root)", len(todo), "page")
     outcomes = _paint(paint, [p.config for p in todo], mode, sets={str(p.config): p.set for p in todo},
                       counted=(lambda n: say.count("plot (root)", n)) if "root" in names else None)
+    rescued: list[Page] = []
     for page in todo:
         ok, why = outcomes[str(page.config)]
         if not ok:
             failed += 1
             say(f"plot: {page.name} failed: {why}")
+            if rescue:
+                heat, read = page.document["page"].get("heatmap"), _ranges_of(page).is_file()
+                if read and not heat:
+                    page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
+                    rescued.append(page)
+                fallback.append((page.set, page.rel, FELL_BACK if read and not heat else
+                                 "a heat map, Paint's alone" if heat else "Paint did not read it"))
         elif others:
-            page.ranges = json.loads(page.config.with_name(page.config.name + ".ranges.json").read_text(encoding="utf-8"))
+            page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
     if "root" in names:
         where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
         say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
@@ -2290,6 +2313,13 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
                 drawn = [p for p in drawn if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
                 if drawn:
                     write_index(root / name, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
+    if rescued and FALLBACK not in others:                 # G6: a report's page Paint read, by mpl alone
+        cells = {}
+        for page in rescued:
+            cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, FALLBACK))
+        say.step(f"plot ({FALLBACK})", len(rescued), "page")
+        failed += backend(FALLBACK).draw(cells, errand.plot, say)
+        say.end(f"plot ({FALLBACK})")
     for root in {root.parent for root, set_ in groups if set_ and root is not None}:
         write_sets_index(root, title)                      # V164: plots/index.html, every set drawn there
     say.cleared.difference_update(set_ or "" for _, set_ in groups)

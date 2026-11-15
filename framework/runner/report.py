@@ -596,6 +596,7 @@ class Figure:
     file: Path | None            # what is shown; None: to be drawn for the report (P6), its pages' globs as page
     label: str = ""              # a side-by-side panel's
     why: str = ""                # why it is drawn for the report
+    fallback: str = ""           # the backend that drew it for the report when Paint failed on it (G6)
 
 
 @dataclass
@@ -673,6 +674,7 @@ class Drawing:
     backends: list[str] = field(default_factory=list)           # the ones its sections name, beside its own
     folder: Path | None = None                                  # where, once the build has drawn it
     failed: int = 0
+    fallen: list = field(default_factory=list)                  # (set, page, why) of each page Paint failed on (G6)
 
     def want(self, kind: str, set_: str, why: str, backends=()) -> "Drawing":
         getattr(self, kind).setdefault(set_, why)
@@ -753,6 +755,7 @@ class Plan:
     drawings: list[Drawing] = field(default_factory=list)
     look: Look = field(default_factory=Look)
     method: bool = True          # How the numbers are made, when it shows statistics
+    missing: list[str] = field(default_factory=list)   # pages drawn for it that no backend drew, and why (G6)
     context: str = "first"       # where what was run and how the numbers are made go: before the results, or "last"
 
     def shows_numbers(self) -> bool:
@@ -1180,6 +1183,9 @@ def listing(plan: Plan) -> list[str]:
                      + (f", {f['events']} events" if f["events"] else "") + f", against {f['against']}"
                      + (", its points newer than its pages" if f["stale"] else ""))
     lines += [f"  drawn for the report: {drawing.describe()}" for drawing in plan.drawings]
+    if plan.drawings:
+        _fell(plan)
+        lines += [f"      {line}" for line in _fell_lines(plan)]
     for number, section in enumerate(plan.sections, 1):
         figures = [fig for g in section.grids for fig in g.figures if fig.file is not None]
         drawn = list(dict.fromkeys(fig.source.address for g in section.grids for fig in g.figures if fig.file is None))
@@ -1880,7 +1886,8 @@ def _front(plan: Plan) -> list[str]:
     if plan.drawings:
         lines += [r"\hdBlockTitle{Drawn for this report}{into its cache, never into results/}", r"\begin{hdFacts}",
                   *(r"\item \texttt{" + _breakable(d.source.address) + "}" + _breakable(d.describe()[len(d.source.address):])
-                    for d in plan.drawings), r"\end{hdFacts}"]
+                    for d in plan.drawings),
+                  *(r"\item " + _breakable(line) for line in _fell_lines(plan)), r"\end{hdFacts}"]
     if plan.look.contents:
         lines += [r"\vspace{20pt}", r"\hdKicker{Contents}\par\vspace{4pt}", r"\hdContents"]
     return lines + [r"\clearpage"]
@@ -2178,6 +2185,9 @@ def _index(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None,
     front = ('    <header><h2>Sources</h2><span class="more"><a href="report.pdf">report.pdf</a></span></header>\n'
              '    <table><tr><th>Source</th><th>Configuration</th><th>Points</th><th>Events</th><th>Compared against</th>'
              '<th>Statistics summary</th></tr>\n    ' + "\n    ".join(rows) + "\n    </table>")
+    fell = _fell_lines(plan)
+    if fell:
+        front += "\n    <p>Drawn for this report:</p>\n    <ul>" + "".join(f"<li>{html.escape(line)}</li>" for line in fell) + "</ul>"
     return viewer.page(out / "index.html", plan.title, blocks, front)
 
 
@@ -2251,6 +2261,7 @@ def _draw_for(plan: Plan, say) -> None:
             continue
         stamp.unlink(missing_ok=True)
         shutil.rmtree(drawing.results, ignore_errors=True)
+        drawing.fallen = []
         say(f"report: drawing {drawing.describe()}")
         plotting.validate(doc)
         failed = 0
@@ -2258,12 +2269,13 @@ def _draw_for(plan: Plan, say) -> None:
             doc.plot = {**settings, "draw": list(drawing.sets)}
             plotting.check_figures(doc, configuration)
             plotting.check_texts(doc, members)
-            failed += plotting.draw(doc, configuration, members, say, stats=False)
+            failed += plotting.draw(doc, configuration, members, say, stats=False, fallback=drawing.fallen)
         if drawing.measured:
             doc.plot = settings
             plotting.check_figures(plotting.measured(doc, list(drawing.measured)), configuration)
             failed += plotting.measure(doc, configuration, members, say, picked=list(drawing.measured))
         drawing.failed = failed
+        (folder / FALLEN).write_text(json.dumps(drawing.fallen), encoding="utf-8")
         if failed:
             say(f"report: {failed} page(s) of {source.address} could not be drawn for the report: {drawing.logs}")
         else:
@@ -2288,6 +2300,40 @@ def _settle(plan: Plan) -> None:
     plan.sections = kept
 
 
+#: Beside a drawing: the pages Paint failed on when it was last drawn, (set, page, why) each (G6).
+FALLEN = "fallen.json"
+
+
+def _fallen(plan: Plan, drawing: Drawing) -> list:
+    """The pages of a drawing Paint failed on: as just drawn, else as last drawn (--list), else none."""
+    if drawing.fallen:
+        return drawing.fallen
+    path = drawings_root(plan) / _drawing_name(drawing) / FALLEN
+    return [tuple(f) for f in json.loads(path.read_text(encoding="utf-8"))] if path.is_file() else []
+
+
+def _fell(plan: Plan) -> None:
+    """G6, once drawn: a figure mpl drew where Paint failed is marked so, and plan.missing names each page no backend
+    drew, with why (it is in no grid: a set's pages are what was drawn)."""
+    plan.missing = []
+    for drawing in plan.drawings:
+        address = drawing.source.address
+        for set_, page, why in _fallen(plan, drawing):
+            if why != plotting.FELL_BACK:
+                plan.missing.append(f"{address} · {set_} · {page}: not drawn ({why}; heimdall plot {address} draws it)")
+                continue
+            for figure in (f for s in plan.sections for g in s.grids for f in g.figures):
+                if figure.source is not None and figure.source.folder == drawing.source.folder and \
+                        (figure.set, figure.page) == (set_, page):
+                    figure.fallback = plotting.FALLBACK
+
+
+def _fell_lines(plan: Plan) -> list[str]:
+    """The pages Paint failed on, as the front page and --list name them: mpl's, then those not drawn."""
+    return [f"{d.source.address} · {set_} · {page}: {why}" for d in plan.drawings for set_, page, why in _fallen(plan, d)
+            if why == plotting.FELL_BACK] + plan.missing
+
+
 def _pages_of(pdf: Path) -> int:
     try:
         done = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, encoding="utf-8")
@@ -2309,6 +2355,7 @@ def build(plan: Plan, say=print) -> list[Path]:
             raise HeimdallError(f"a report is never built into results/: {out}", hint="leave -o out (reports/ mirrors results/), or name another folder")
     _draw_for(plan, say)
     _settle(plan)
+    _fell(plan)
     if plan.drawn():
         raise HeimdallError(f"{len(plan.drawn())} figure(s) or part(s) were not drawn for the report", where=str(drawings_root(plan)),
                        hint="the lines above say why")

@@ -1,6 +1,6 @@
 ---
 id: live-documents
-summary: the statistics summary typeset by LaTeX in the report's preamble, its summary.tex in the set's cache folder, its pages as PNG or SVG from the PDF
+summary: the summary typeset by LaTeX in the report's preamble, its pages from the PDF; a report page Paint failed on drawn by mpl or named and left out
 affects: plots-statistics, reports, settings-report
 ---
 
@@ -32,6 +32,8 @@ A table's line is 10.5/8 of its text at every level, its rows spaced as before; 
 
 **Formulas:** a choice of the ranking's record that computes something carries its formula, as LaTeX and in plain text (`Choice.formula`, `Choice.formula_text`, both or neither): the cost (thresholds), a category's mean, a page's mean, a point's mean (rms), the marginals' matched effect and their trim. Each is what the code computes, the one applied: under another cost or `over_pages`, that choice has none. The summary's PDF and a report's "How points are ranked" set each as display maths on its own line after its choice's sentence (a report: after its stage's paragraph); `summary.html` and the report's web page show its plain form on a line of its own. The record's dict (the sidecar's and `heimdall rank --json`'s `method`) holds `formula` and `formula_text` for those choices alone.
 
+**A figure Paint failed on:** when a report draws for itself and Paint fails on a page it read, that page is drawn by mpl from Paint's ranges (`<config>.ranges.json`, written whenever the report draws, root alone too), its figure marked; a page Paint did not read (no ranges file), or a heat map (Paint's alone), is left out of its grid and named. The front page's "Drawn for this report", `index.html`'s front and `heimdall report --list` each list them, `<address> · <set> · <page>: drawn by mpl: Paint failed on this page` and `<address> · <set> · <page>: not drawn (Paint did not read it; heimdall plot <address> draws it)`; the report is built. The list is kept in the drawing's folder as `fallen.json`, so `--list` shows the last build's. A statistics part with no CSV still refuses the build.
+
 **No longer holds:** the summary's A4 pages drawn by matplotlib, page by page, with their own fonts and layout.
 
 **Decisions:**
@@ -42,5 +44,6 @@ A table's line is 10.5/8 of its text at every level, its rows spaced as before; 
 - **V375** A report's `size` and `columns` given beside `density` each win for themselves: a user who names a length keeps it.
 - **V376** Without pdflatex a summary is its web page and a line, and the drawing does not fail: the numbers and their web page need no TeX. A TeX error fails the set as a failed page does (exit 1, its line naming the log), and keeps everything else it wrote.
 - **V377** A formula belongs to its choice in the record, written twice, LaTeX and plain: every document renders the record, so none restates it, and the web pages need no MathJax.
+- **V378** A page Paint failed on is drawn by mpl when Paint read it, and named and left out when it did not: one failed page no longer costs the report, and the reader is told which page is not Paint's or is missing.
 
-**Stable pages need:** [plots-statistics](../stable/guide/plots-statistics.md) "The summary": the record's formulas on their own lines; `summary.pdf` typeset by pdflatex in the report's look, its contents linked, its pages as PNG or SVG from the PDF, what happens without pdflatex, pdftoppm or pdftocairo and on a TeX error, and `[stats.summary] density`; [reports](../stable/guide/reports.md): `density` among `[report]`'s look keys, `size` and `columns` winning over it, the preamble shared with the summary; [settings-report](../reference/settings/report.md) and [settings-plot](../reference/settings/plot.md) are generated.
+**Stable pages need:** [plots-statistics](../stable/guide/plots-statistics.md) "The summary": the record's formulas on their own lines; `summary.pdf` typeset by pdflatex in the report's look, its contents linked, its pages as PNG or SVG from the PDF, what happens without pdflatex, pdftoppm or pdftocairo and on a TeX error, and `[stats.summary] density`; [reports](../stable/guide/reports.md): a failed page drawn by mpl or named and left out; `density` among `[report]`'s look keys, `size` and `columns` winning over it, the preamble shared with the summary; [settings-report](../reference/settings/report.md) and [settings-plot](../reference/settings/plot.md) are generated.

@@ -1887,8 +1887,14 @@ def _front(plan: Plan) -> list[str]:
 
 
 def _literal(text: str) -> str:
-    """Text for LaTeX as it is written ($ too), breakable after / and _ (a card's key or value)."""
-    return _breakable(text.replace("$", "\0"))
+    """Text for LaTeX as it is written ($ too), breakable after /, _ and : (a card's key or value: `LHAPDF6:NNPDF23`)."""
+    return _breakable(text.replace("$", "\0")).replace(":", ":\\allowbreak{}")
+
+
+def _setting(text: str) -> str:
+    """A setting's name as a column's header: `_literal`, breakable too inside a word, before a capital after a small letter
+    (`Multiparton\\allowbreak{}Interactions:\\allowbreak{}pT0Ref`), as a narrow column needs."""
+    return re.sub(r"(?<=[a-z]{2})(?=[A-Z])", r"\\allowbreak{}", _literal(text))
 
 
 #: A card's line read for highlighting: `key = value` (Pythia, a context's options) or `key: value`
@@ -1990,7 +1996,7 @@ def _given_tex(shown: Configs, out: Path) -> list[str]:
         width = (TEXT_W - 10.0 * n - point - 5.0) / n
         spec = rf"@{{}}>{{\raggedright\arraybackslash}}p{{{point:.0f}bp}}" + \
             "".join(rf">{{\raggedright\arraybackslash\ttfamily}}p{{{width:.0f}bp}}" for _ in shown_keys)
-        head = r"\textbf{Point} & " + " & ".join(r"\textbf{\texttt{" + _literal(k) + "}}" for k in shown_keys) + r"\\"
+        head = r"\textbf{Point} & " + " & ".join(r"\textbf{\texttt{" + _setting(k) + "}}" for k in shown_keys) + r"\\"
         lines += ([r"\hdBlockGap"] if start else []) + [
             rf"\begin{{hdTable}}{{{spec}}}", r"\toprule", head, r"\midrule", r"\endfirsthead",
             rf"\multicolumn{{{n + 1}}}{{@{{}}l}}{{\hdContinued}}\\", r"\toprule", head, r"\midrule", r"\endhead",

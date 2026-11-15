@@ -1,4 +1,4 @@
-"""framework/plot/figures/typeset.py — paper.py's document typeset in LaTeX: a report's statistics as its own
+"""framework/plot/figures/typeset.py — document.py's document typeset in LaTeX: a report's statistics as its own
 text, not pictures of other pages.
 
 The third renderer of the model (beside paper.figure, Matplotlib's A4 pages, and webpage.render, one HTML page):
@@ -6,14 +6,14 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 `\\hdItem`, `\\hdSub`, `\\hdFacts`, `\\hdNotes`, the colours `hdink`, `hdmuted`, `hdrule`, `hdband`, `hdaccent`).
 
 * `document(doc, numbers, scale, tex, width)`: its facts, then each section's items, then its notes, numbered as
-  `numbers` says (paper.note_numbers). `scale` is paper.py itself (its colours, its bars' reach, its text widths);
+  `numbers` says (document.note_numbers). `scale` is document.py itself (its colours, its bars' reach, its text widths);
   `tex` the escaper (layout.tex: specials escaped, `$…$` kept); `width` the text's width in bp.
 * A **table** is one `longtable` a column block: the fewest blocks that fit the width, as paper.py cuts them (its
   data columns in order, its last `tail` columns on the last block), each with the row labels; its header again on
   each page, a band (a group's name) across it, a cell's fill (the shading), ink and weight as the model says, a
   summing row after a rule.
 * A **ranking** is a table of bars drawn with rules: from 0, or both ways from its base (a ratio's 1), as far as
-  paper.reach; a bar beyond is cut, its value marked, its colour paper.colour_of's (V205).
+  document.reach; a bar beyond is cut, its value marked, its colour document.colour_of's (V205).
 * **`definition(name, formula, text, tex)`, `paragraph(text, tex)`**: a report's How the numbers are made, a
   statistic's name, its formula as display math (LaTeX, as given), and what it sums over and means; prose, with the
   notes' plain-text symbols (y_ref, Δx, log10 x) set as math.
@@ -254,7 +254,7 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
 
 def bars(rows: list[dict], title: str, subtitle: str, panels, scale, tex, width: float) -> list[str]:
     """A page's statistics as a table: a row a curve (the reference's marked), a column a statistic, each a bar
-    from 0 (both ways when one is below it) as far as paper.reach, and its value; a value missing is a dash."""
+    from 0 (both ways when one is below it) as far as document.reach, and its value; a value missing is a dash."""
     def number(value):
         try:
             value = float(value)

@@ -1469,7 +1469,7 @@ def _method_note(key: str) -> bool:
 
 
 def _measuring():
-    """Matplotlib, headless: paper.py measures text with it."""
+    """Matplotlib, headless: document.py measures text with it."""
     import matplotlib
     matplotlib.use("Agg")
 
@@ -1506,11 +1506,11 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         say(f"report: {heading} has no {', '.join(gone)} (too few curves or page cells for them)")
     if not document.sections:
         return None
-    numbers = bars.paper.note_numbers(document)
+    numbers = bars.document.note_numbers(document)
     target = folder / f"{stem}__{slug(part.set)}"
     data = target.with_suffix(".csv")
     build.copy(part.csv, data)
-    page = build.write(target.with_suffix(".html"), bars.webpage.render(document, numbers, bars.paper))
+    page = build.write(target.with_suffix(".html"), bars.webpage.render(document, numbers, bars.document))
     summary = part.csv.with_name("summary.html")
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
@@ -1519,7 +1519,7 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
                                 front=[f for f in document.front if f.key != "front-method"]) if method else document
-    lines = _typeset().document(shown, bars.paper.note_numbers(shown), bars.paper, _layout().tex, TEXT_W)
+    lines = _typeset().document(shown, bars.document.note_numbers(shown), bars.document, _layout().tex, TEXT_W)
     return Typeset(heading, "statistics" + (" · as this report measures it" if part.look and "measures" not in heading else ""),
                    lines, [data], page, notes={k: document.notes[k] for k in numbers}, refer=method, record=record)
 
@@ -1551,7 +1551,7 @@ def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bo
         mine = pages[name]
         title = ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)
         against = next((r.get("reference", "") for r in mine if r.get("reference")), "")
-        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, bars.paper, tex, TEXT_W)
+        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, bars.document, tex, TEXT_W)
         buffer = io.StringIO()
         out = csv.DictWriter(buffer, fieldnames=list(mine[0]), lineterminator="\n")
         out.writeheader()

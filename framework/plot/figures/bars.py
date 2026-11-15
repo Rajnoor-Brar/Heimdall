@@ -2,7 +2,7 @@
 page, and the summary (V174). Drawing only: the numbers are stats/ (metrics and means from Paint's measured bins), the
 losses are stats/ranking.py's, the sentences are the registries' notes (stats/metrics.py).
 
-The summary is a document (V196): `summary_model` builds it as paper.py's model, and paper.py lays it out on A4 portrait
+The summary is a document (V196): `summary_model` builds it as document.py's model, and paper.py lays it out on A4 portrait
 pages. Up front, the reading key and the whole record of how the numbers were made (stats/ranking.py's Method). Then the
 leaderboard, a row a point in the engine's order (its rank, its quantities, its loss, its worst page, a column a category,
 its n_eff, its gate when vetoed: unnumbered and last) and each point's metric values; the marginals; a section per category
@@ -30,11 +30,12 @@ from runner.errors import HeimdallError
 from stats import metrics as M
 from stats import ranking as S
 
+document = plugins.load(Path(__file__).with_name("document.py"), "document")
 paper = plugins.load(Path(__file__).with_name("paper.py"), "paper")
 webpage = plugins.load(Path(__file__).with_name("webpage.py"), "webpage")
 
-SERIES = paper.SERIES         # one series: the palette's first categorical slot
-INK, MUTED, GRID, SURFACE = paper.INK, paper.MUTED, paper.GRID, paper.SURFACE
+SERIES = document.SERIES         # one series: the palette's first categorical slot
+INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
 
 #: What each summary page's number is and how Paint computes it (src/Apps/Paint/Transform.hh), as its footnote.
 COMPARED = ("Each page as drawn (after voiding, alignment and normalisation), over its x span (after auto-range and the gutters), against its "
@@ -96,28 +97,28 @@ def _style(ax, labels: list[str]) -> None:
 
 def _bars(ax, values: list, notes: list[str], size: float = 8, panel: float = 2.0) -> bool:
     """Thin bars from one zero line, each value at its tip; a missing value says why. The axis runs both ways from 0
-    (a mean ratio may be below it), as far as paper.reach: a bar far beyond the rest is cut at the axis's end, its
+    (a mean ratio may be below it), as far as document.reach: a bar far beyond the rest is cut at the axis's end, its
     value beside with » (or « below 0); blue above 0 and orange below, violet and golden yellow when cut, pink and
-    red when absurd or infinite (paper.colour_of). Beside the bars
+    red when absurd or infinite (document.colour_of). Beside the bars
     is room for their values as measured, in a panel `panel` inches wide, so no text is drawn off it (V205: one
     10⁸ pixels off it was more than FreeType could raster). Whether a bar was cut."""
     finite = [v for v in values if _finite(v)]
-    reach = paper.reach(finite) or 1.0
-    absurd = paper.absurd_from(finite)
+    reach = document.reach(finite) or 1.0
+    absurd = document.absurd_from(finite)
     said: dict[int, tuple[float, str, str]] = {}
     for i, value in enumerate(values):
         if _finite(value) or _infinite(value):
             drawn = min(reach, max(-reach, value))
             text = _shown(value) if _finite(value) else ("∞" if value > 0 else "−∞")
             if drawn != value:
-                text = paper.CUT[0] + text if drawn >= 0 else text + paper.CUT[1]
-            said[i] = (drawn, text, paper.colour_of(value, reach, absurd))
+                text = document.CUT[0] + text if drawn >= 0 else text + document.CUT[1]
+            said[i] = (drawn, text, document.colour_of(value, reach, absurd))
     high = max([drawn for drawn, _, _ in said.values()] + [0.0])
     low = min([drawn for drawn, _, _ in said.values()] + [0.0])
     span = (high - low) or reach
     gap = 0.04                                                    # inches from a bar's tip to its value
-    right = max([paper.width(text, size) for drawn, text, _ in said.values() if drawn >= 0] + [0.0]) + gap
-    left = max([paper.width(text, size) + gap for drawn, text, _ in said.values() if drawn < 0] + [0.0])
+    right = max([document.width(text, size) for drawn, text, _ in said.values() if drawn >= 0] + [0.0]) + gap
+    left = max([document.width(text, size) + gap for drawn, text, _ in said.values() if drawn < 0] + [0.0])
     per_inch = span / max(panel - left - right, 0.3 * panel)       # the bars keep a third of the panel at least
     for i, note in enumerate(notes):
         if i not in said:
@@ -128,7 +129,7 @@ def _bars(ax, values: list, notes: list[str], size: float = 8, panel: float = 2.
         ax.text(drawn + gap * per_inch if drawn >= 0 else drawn - gap * per_inch, i, text, va="center",
                 ha="left" if drawn >= 0 else "right", color=INK, fontsize=size)
     ax.set_xlim(low - left * per_inch, high + right * per_inch)
-    return any(colour not in (paper.ABOVE, paper.BELOW) for _, _, colour in said.values())
+    return any(colour not in (document.ABOVE, document.BELOW) for _, _, colour in said.values())
 
 
 
@@ -146,9 +147,9 @@ def grid(curves: int, label: float, panels: int = 6) -> tuple[int, int, float, i
     bar's height, curves a page). The grid gives each bar the most height with every panel at least PANEL wide (the
     narrowest when none does); a bar is at most MOST_BAR, and below LEAST_BAR the curves continue on further pages, in
     the grid that holds the most."""
-    room = paper.A4[1] - 2 * paper.EDGE - STRIP - KEY
+    room = document.A4[1] - 2 * document.EDGE - STRIP - KEY
     options = list(dict.fromkeys((min(c, panels), -(-panels // min(c, panels))) for c in GRIDS))
-    fits = [(c, r) for c, r in options if (paper.WIDTH - label - (c - 1) * PANEL_GAP) / c >= PANEL] or [options[0]]
+    fits = [(c, r) for c, r in options if (document.WIDTH - label - (c - 1) * PANEL_GAP) / c >= PANEL] or [options[0]]
     each = {g: (room - g[1] * PANEL_ROOM) / g[1] for g in fits}               # a panel's height for bars
     best = max(fits, key=lambda g: each[g])
     if each[best] / max(curves, 1) >= LEAST_BAR:
@@ -168,20 +169,20 @@ def _number(value):
 
 def _page_figure(rows: list[dict], title: str, columns: int, bar: float, label: float, plt, shown):
     """One A4 page of a page's statistics: a panel a metric of `shown` ((name, title)s) in `columns` columns, a bar per curve."""
-    fig = plt.figure(figsize=paper.A4, facecolor=SURFACE)
-    w, h = paper.A4
+    fig = plt.figure(figsize=document.A4, facecolor=SURFACE)
+    w, h = document.A4
     labels = [_label(r["curve"]) for r in rows]
-    panel = (paper.WIDTH - label - (columns - 1) * PANEL_GAP) / columns
+    panel = (document.WIDTH - label - (columns - 1) * PANEL_GAP) / columns
     height = bar * len(rows)
     size = 8 if bar >= 0.16 else 7
     reference = rows[0]["reference"] if rows else ""
-    fig.text(paper.SIDE / w, 1 - (paper.EDGE + STRIP / 2) / h, f"{title}  ·  against {_label(reference)}",
+    fig.text(document.SIDE / w, 1 - (document.EDGE + STRIP / 2) / h, f"{title}  ·  against {_label(reference)}",
              color=MUTED, fontsize=9, ha="left", va="center")
     cut = False
     for k, (key, name) in enumerate(shown):
         r, c = divmod(k, columns)
-        left = paper.SIDE + label + c * (panel + PANEL_GAP)
-        top = paper.EDGE + STRIP + r * (height + PANEL_ROOM) + 0.25
+        left = document.SIDE + label + c * (panel + PANEL_GAP)
+        top = document.EDGE + STRIP + r * (height + PANEL_ROOM) + 0.25
         ax = fig.add_axes((left / w, 1 - (top + height) / h, panel / w, height / h))
         notes = ["reference" if r_["is_reference"] else "no value" for r_ in rows]
         values = [None if r_["is_reference"] else _number(r_.get(key)) for r_ in rows]
@@ -192,7 +193,7 @@ def _page_figure(rows: list[dict], title: str, columns: int, bar: float, label: 
         ax.set_title(name, color=INK, fontsize=9, loc="left")
         ax.set_yticks(range(len(labels)), labels if c == 0 else [""] * len(labels), color=INK, fontsize=size)
     if cut:                                                     # the key, at the page's foot
-        fig.text(paper.SIDE / w, paper.EDGE / h, "\n".join(paper.wrap(paper.CUT_KEY, paper.WIDTH, 7)), color=MUTED,
+        fig.text(document.SIDE / w, document.EDGE / h, "\n".join(document.wrap(document.CUT_KEY, document.WIDTH, 7)), color=MUTED,
                  fontsize=7, ha="left", va="bottom")
     return fig
 
@@ -204,7 +205,7 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     shown = panels(names)
-    label = max([paper.width(_label(r["curve"]), 8) for r in rows] + [0.5]) + 0.12
+    label = max([document.width(_label(r["curve"]), 8) for r in rows] + [0.5]) + 0.12
     columns, _, bar, per = grid(len(rows), label, len(shown))
     chunks = [rows[s:s + per] for s in range(0, len(rows), per)] or [rows]
     written = []
@@ -343,9 +344,9 @@ def _table(key: str, title: str, labels: list[str], headers: list[str], cells: l
     for i, (label, line) in enumerate(zip(labels, cells)):
         if groups is not None and groups[i] != current:
             current = groups[i]
-            rows.append(paper.Row(current, band=True))
-        rows.append(paper.Row(label, [paper.Cell(*cell) for cell in line], bold=i in bold, pinned=i in pinned))
-    return paper.Table(key, head, list(headers), rows, subtitle=rest, tail=tail, notes=tuple(notes))
+            rows.append(document.Row(current, band=True))
+        rows.append(document.Row(label, [document.Cell(*cell) for cell in line], bold=i in bold, pinned=i in pinned))
+    return document.Table(key, head, list(headers), rows, subtitle=rest, tail=tail, notes=tuple(notes))
 
 
 def _parts(rows: list[dict]) -> dict[str, tuple[str, str]]:
@@ -392,9 +393,9 @@ def _ranking(rows: list[dict], key: str, notes: dict, st):
     _notes_of(key, st, notes)
     notes["compared"] = COMPARED
     values = [means[p][0] for p in ranked]
-    if paper.any_cut([v - 1.0 if ratio else max(v, 0.0) for v in values]):
-        order += ". " + paper.CUT_KEY                                       # V205
-    return paper.Ranking(f"{key}-ranking", f"{name}: each point's {_mean_name(st)} over its pages (pages compared)",
+    if document.any_cut([v - 1.0 if ratio else max(v, 0.0) for v in values]):
+        order += ". " + document.CUT_KEY                                       # V205
+    return document.Ranking(f"{key}-ranking", f"{name}: each point's {_mean_name(st)} over its pages (pages compared)",
                          [f"{points[p]}  ({means[p][1]})" for p in ranked], values,
                          subtitle=order, base=1.0 if ratio else 0.0,
                          colours=(DARK, WARM) if ratio else (SERIES, SERIES),
@@ -538,7 +539,7 @@ def _on(rows: list[dict], st) -> list[str]:
 
 def _made(item, lines: list[str]) -> list:
     """`item` and the "Made by" under it: the record's sentences that shaped its numbers."""
-    return [item, paper.Text(f"{item.key}-made", "Made by", [("", line, "", False) for line in lines], aside=True)]
+    return [item, document.Text(f"{item.key}-made", "Made by", [("", line, "", False) for line in lines], aside=True)]
 
 
 def _shown_points(rows: list[dict], ranked) -> tuple[list, bool]:
@@ -556,16 +557,16 @@ def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
     for s in shown:
         if banded and s.cell != cell:
             cell, rule = s.cell, False
-            out.append(paper.Row(cell, band=True))
+            out.append(document.Row(cell, band=True))
         if s.vetoed and not rule:
             rule = True
-            out.append(paper.Row(f"{cell} · vetoed" if banded else "vetoed", band=True))
+            out.append(document.Row(f"{cell} · vetoed" if banded else "vetoed", band=True))
         only = ""
         if not s.vetoed:
             passing += 1
             only = "html" if passing > CUT_AT else ""
             at = len(out) + 1 if passing == CUT_AT else at
-        out.append(paper.Row(label_of(s), [paper.Cell(*c) for c in cells_of(s)], only=only))
+        out.append(document.Row(label_of(s), [document.Cell(*c) for c in cells_of(s)], only=only))
     for i, row in enumerate(out):                         # a band whose rows are all the web page's is the web page's
         if row.band:
             end = next((j for j in range(i + 1, len(out)) if out[j].band), len(out))
@@ -573,7 +574,7 @@ def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
                 row.only = "html"
     more = passing - CUT_AT
     if more > 0:
-        out.insert(at, paper.Row(f"{more} more point{'s' if more != 1 else ''} in the HTML page and heimdall rank --json",
+        out.insert(at, document.Row(f"{more} more point{'s' if more != 1 else ''} in the HTML page and heimdall rank --json",
                                  band=True, only="pdf"))
     return out
 
@@ -618,7 +619,7 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
         if st.dominated:
             cells.append(("yes", SURFACE, INK) if s.dominated else ("–", SURFACE, MUTED) if s.dominated is None else ("", SURFACE, INK))
         return cells
-    leaderboard = paper.Table("leaderboard", "Leaderboard", headers, _ranked_rows(shown, banded, board, label),
+    leaderboard = document.Table("leaderboard", "Leaderboard", headers, _ranked_rows(shown, banded, board, label),
                               subtitle=SHADING["cost"], notes=("legend",))
     scales = {n: _fraction(n, st, "cost", [v for s in shown if _finite(v := s.values.get(n))]) for n in names}
 
@@ -628,7 +629,7 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
             return ("–", SURFACE, MUTED)
         f = scales[n](v)
         return (_shown(v), _shade(f), "white" if f > 0.55 else INK)
-    values = paper.Table("metric-values", "Metric values", [f"{n} {_glyph(n)}" for n in names],
+    values = document.Table("metric-values", "Metric values", [f"{n} {_glyph(n)}" for n in names],
                          _ranked_rows(shown, banded, lambda s: [value(s, n) for n in names], label),
                          subtitle=SHADING["cost"], notes=("legend",))
     return _made(leaderboard, ranked.method.made_by("leaderboard")) + _made(values, ranked.method.made_by("values", names))
@@ -652,17 +653,17 @@ def _category_sections(rows: list[dict], names: list[str], st, notes: dict, rank
         asks = [("", M.QUESTIONS[category], "", False)] + [
             ("", f"{n} {_glyph(n)} ({M.shown_name(M.REGISTRY[n])}: {M.phrase(M.REGISTRY[n])}). {M.describe(n, st.thresholds.get(n))}", "", False)
             for n in here]
-        items = [paper.Text(f"category-{category}-asks", M.CATEGORIES[category], asks)]
+        items = [document.Text(f"category-{category}-asks", M.CATEGORIES[category], asks)]
         have = [s for s in shown if category in s.categories]
         if have:
             ordered = sorted(have, key=lambda s: (s.vetoed, s.categories[category], points[s.point]))
-            ranking = paper.Ranking(f"category-{category}-ranking", f"{M.CATEGORIES[category]}: each point's cost {LOWER}",
+            ranking = document.Ranking(f"category-{category}-ranking", f"{M.CATEGORIES[category]}: each point's cost {LOWER}",
                                     [points[s.point] + (" · vetoed" if s.vetoed else "") for s in ordered],
                                     [s.categories[category] for s in ordered],
                                     subtitle="the vetoed last, whatever their cost" if any(s.vetoed for s in ordered) else "",
                                     notes=("legend", f"category-{category}"))
             items += _made(ranking, ranked.method.made_by("category", here))
-        sections.append(paper.Section(f"category-{category}", M.CATEGORIES[category], items))
+        sections.append(document.Section(f"category-{category}", M.CATEGORIES[category], items))
         sections += [d for key in here if st.detail or key in detail if (d := _detail(rows, key, notes, st, ranked))]
     return sections
 
@@ -675,7 +676,7 @@ def _detail(rows: list[dict], key: str, notes: dict, st, ranked):
     for item in (_ranking(rows, key, notes, st), _crossed(rows, key, notes, st), _table_of(rows, key, notes, st)):
         if item is not None:
             drawn += _made(item, made)
-    return paper.Section(key, M.title_of(key), drawn) if drawn else None
+    return document.Section(key, M.title_of(key), drawn) if drawn else None
 
 
 def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
@@ -719,7 +720,7 @@ def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
                               [short[p] for p in members], [short[p] for p in members] + [f"loss {LOWER}"], styled,
                               ("legend", "h2h"), tail=1),
                        ranked.method.made_by("head_to_head"))       # one line: a match a page, and many pages
-    return [paper.Section("head-to-head", "Head to head", items)] if items else []
+    return [document.Section("head-to-head", "Head to head", items)] if items else []
 
 
 def _shown_delta(v: float) -> str:
@@ -757,7 +758,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
     shown = [m for m in ranked.marginals if len(m.rows) >= 2]
     if not shown:
         return []
-    items = [paper.Text("marginal-headlines", "Headlines", [("", m.headline + ".", "", False) for m in shown])]
+    items = [document.Text("marginal-headlines", "Headlines", [("", m.headline + ".", "", False) for m in shown])]
     for marginal in shown:
         styled = []
         for r in marginal.rows:
@@ -777,7 +778,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
         items += _made(table, ranked.method.made_by("marginal", quantity=marginal.quantity))
         if names:
             items += _key_metrics(marginal, list(names), st, ranked)
-    return [paper.Section("marginals", "Marginals", items)]
+    return [document.Section("marginals", "Marginals", items)]
 
 
 def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
@@ -816,7 +817,7 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
         notes["unmatched"] = "Unmatched: points with no baseline partner, so no Δ: " + "; ".join(
             f"{c + ' · ' if c else ''}{p} ({why})" for c, p, why in result.unmatched) + "."
         table.notes = table.notes + ("unmatched",)
-    return [paper.Section("baseline", "Baseline", _made(table, ranked.method.made_by("baseline")))]
+    return [document.Section("baseline", "Baseline", _made(table, ranked.method.made_by("baseline")))]
 
 
 def _facts(rows: list[dict]) -> list[str]:
@@ -872,8 +873,8 @@ def _front(rows: list[dict], names: list[str], st, ranked) -> list:
         record += [("", line, "", False) for line in lines]
         if stage == "cost" and (worked := _worked(_rows_of(rows), names, st, ranked)):
             record.append(("", worked, "", False))
-    return [paper.Text("front-key", "Reading key", [("", line, "", False) for line in key]),
-            paper.Text("front-method", "How these numbers were made", record)]
+    return [document.Text("front-key", "Reading key", [("", line, "", False) for line in key]),
+            document.Text("front-method", "How these numbers were made", record)]
 
 
 def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
@@ -892,7 +893,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
         notes["legend"] = LEGEND
         board = _leaderboard(rows, names, st, notes, ranked)
         if board:
-            sections.append(paper.Section("leaderboard", "Leaderboard", board))
+            sections.append(document.Section("leaderboard", "Leaderboard", board))
         sections += _marginals(rows, st, notes, ranked, names)
         sections += _category_sections(rows, names, st, notes, ranked, set(detail))
         others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
@@ -901,7 +902,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
         sections += _baseline(rows, st, notes, ranked)
         sections += _matches(rows, st, notes, ranked)
         front = _front(rows, names, st, ranked) if sections else []
-    return paper.Document(heading, sections, notes, _facts(rows) if rows else [], front=front)
+    return document.Document(heading, sections, notes, _facts(rows) if rows else [], front=front)
 
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None) -> list[Path]:
@@ -911,14 +912,14 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    document = summary_model(rows, heading, ranking)
+    model = summary_model(rows, heading, ranking)
     written = []
-    if document.sections:
+    if model.sections:
         target.parent.mkdir(parents=True, exist_ok=True)
         page_ = target.with_suffix(".html")
-        page_.write_text(webpage.render(document, paper.note_numbers(document), paper), encoding="utf-8")
+        page_.write_text(webpage.render(model, document.note_numbers(model), document), encoding="utf-8")
         written.append(page_)
-    return written + paper.write(document, target, formats, f"Statistics: {heading}" if heading else "Statistics", plt)
+    return written + paper.write(model, target, formats, f"Statistics: {heading}" if heading else "Statistics", plt)
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,

@@ -1,4 +1,4 @@
-"""framework/plot/figures/webpage.py — paper.py's document as one self-contained HTML page (V199):
+"""framework/plot/figures/webpage.py — document.py's document as one self-contained HTML page (V199):
 statistics/<set>/summary.html beside summary.pdf.
 
 The same facts, contents, sections, tables, rankings and notes, without pages: a table is whole, however wide, and
@@ -7,8 +7,8 @@ it (numbers as numbers, then text; –, ref and blanks last), again the other wa
 each of its bands (a <tbody> each), a pinned row (a mean) stays last, and the label column's header puts the table
 back in its order. Each item links its notes. Inline CSS and script; no external file or library.
 
-`render(document, numbers, scale)`: the page's text, `numbers` the notes' numbers (paper.note_numbers), `scale`
-paper.py itself, for its bars' reach and colours (V205). Items are read by their fields (a table's headers and
+`render(document, numbers, scale)`: the page's text, `numbers` the notes' numbers (document.note_numbers), `scale`
+document.py itself, for its bars' reach and colours (V205). Items are read by their fields (a table's headers and
 rows, a ranking's names and values), not by their class.
 """
 
@@ -26,7 +26,7 @@ SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "
            "rightarrow": "→", "leftarrow": "←", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠",
            "approx": "≈", "sim": "∼", "infty": "∞", "sqrt": "√", "langle": "⟨", "rangle": "⟩", "prime": "′",
            "circ": "°", "gg": "≫", "ll": "≪", "propto": "∝", "sum": "Σ", "int": "∫", "partial": "∂"}
-INK, SURFACE = "#0b0b0b", "#fcfcfb"                 # paper.py's: a cell of them needs no style
+INK, SURFACE = "#0b0b0b", "#fcfcfb"                 # document.py's: a cell of them needs no style
 SPACES = {",": "\u2009", ";": "\u2005", ":": "\u2005", " ": " ", "!": "", "quad": "\u2003", "qquad": "\u2003\u2003"}
 
 CSS = """
@@ -195,7 +195,7 @@ def _table(table, numbers: dict) -> list[str]:
 
 
 def shown(value: float) -> str:
-    """A number as the PDF shows it (paper.shown)."""
+    """A number as the PDF shows it (document.shown)."""
     return f"{value:,.0f}" if 100 <= abs(value) < 1e6 else f"{value:.3g}"
 
 

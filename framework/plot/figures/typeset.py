@@ -32,6 +32,7 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 from __future__ import annotations
 
 import math
+import re
 import tomllib
 from pathlib import Path
 
@@ -500,6 +501,19 @@ def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | 
     lines += [*document(doc, numbers, scale, tex, width), r"\end{document}", ""]
     return "\n".join([lines[0], *unicode(lines[1:]), *lines[1:]])
 
+#: The smallest a narrow column's header is set, pt.
+HEAD_LEAST = 5.5
+
+
+def _narrow(names: list[str], inner: float, scale, tex) -> list[str]:
+    """Bold headers for columns `inner` bp wide: breakable after a hyphen and in a first word, all at one size, small enough
+    that the widest word of any fits (TeX hyphenates neither a word before a hyphen nor every word), down to HEAD_LEAST."""
+    widest = 1.1 * max((_width(w, scale) for n in names for w in re.split(r"(?<=-)|\s+", n) if w), default=0.0)  # bold
+    size = max(HEAD_LEAST, SIZE * inner / widest) if widest > inner else 0.0
+    small = f"\\hdSize{{{size:.1f}}}{{{size + 1.5:.1f}}}" if size else ""
+    return ["\\textbf{" + small + "\\hspace{0pt}" + tex(n).replace("-", "-\\hspace{0pt}") + "}" for n in names]
+
+
 def bars(rows: list[dict], title: str, subtitle: str, panels, scale, tex, width: float) -> list[str]:
     """A page's statistics as a table: a row a curve (the reference's marked), a column a statistic, each a bar
     from 0 (both ways when one is below it) as far as document.reach, and its value; a value missing is a dash."""
@@ -516,7 +530,7 @@ def bars(rows: list[dict], title: str, subtitle: str, panels, scale, tex, width:
     track = max(14.0, column - value_w - 2 * PAD)
     spec = f"@{{}}>{{\\raggedright\\arraybackslash}}p{{{label_w - 2 * PAD:.1f}bp}}" + \
         "".join(f">{{\\raggedright\\arraybackslash}}p{{{column - 2 * PAD:.1f}bp}}" for _ in panels)
-    head = "\\textbf{curve} & " + " & ".join(f"\\textbf{{{tex(name)}}}" for _, name in panels) + "\\\\"
+    head = "\\textbf{curve} & " + " & ".join(_narrow([name for _, name in panels], column - 2 * PAD, scale, tex)) + "\\\\"
     out = [f"\\hdKeep{{{36 + 3 * ROW + len(rows) * ROW * 1.2:.0f}bp}}", f"\\hdItem{{{tex(title)}}}"] + \
         ([f"\\hdSub{{{tex(subtitle)}}}"] if subtitle else [])
     out += [f"\\begin{{hdTable}}{{{spec}}}", "\\toprule", head, "\\midrule", "\\endfirsthead",

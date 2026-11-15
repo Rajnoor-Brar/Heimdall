@@ -646,6 +646,7 @@ def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
     method = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "thresholds"}), values=axes).method
     every = [c for stage in ranking.Method.STAGES for c in getattr(method, stage)]
     assert all(c.formula_text for c in every if c.formula) and all(c.formula for c in every if c.formula_text)
+    assert not any(r"\bar" in c.formula for c in every)        # sans maths' \bar strikes through ℓ: \overline
     shown = {c.name: c.formula_text for c in every if c.formula}
     assert shown == {"cost": "z = max(0, (q − q_good) / (q_bad − q_good)) ; c = log₂(1 + z)",
                      "mean in a category": "C = √( Σ wᵢ cᵢ² / Σ wᵢ )",

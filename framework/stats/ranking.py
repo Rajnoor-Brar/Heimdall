@@ -583,7 +583,7 @@ PAGE_FORMULA = (r"L_{\mathrm{page}} = \sqrt{\frac{1}{K} \sum_{k=1}^{K} C_k^2}", 
 POINT_FORMULA = (r"L = \sqrt{\frac{\sum w_{\mathrm{page}}\, L_{\mathrm{page}}^2}{\sum w_{\mathrm{page}}}}",    # rank(): rms
                  "L = √( Σ w_page L_page² / Σ w_page )")
 EFFECT_FORMULA = (r"\ell(p) = \ln\bigl(\delta + L(p)\bigr), \qquad "                                       # marginals()
-                  r"E = \mathrm{trimmed\ mean}_g \bigl[\bar\ell_v(g) - \bar\ell(g)\bigr], \qquad \mbox{shown: } e^{E}",
+                  r"E = \mathrm{trimmed\ mean}_g \bigl[\overline{\ell}_v(g) - \overline{\ell}(g)\bigr], \qquad \mbox{shown: } e^{E}",
                   "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points in g − "
                   "mean ℓ of all g's points ] ; shown: e^E")
 TRIM_FORMULA = (r"g = \max\bigl(1, \lfloor \alpha n \rfloor\bigr) \mbox{ when } n \ge 3,\ n \ge n_{\min} \mbox{ and } \alpha > 0;"

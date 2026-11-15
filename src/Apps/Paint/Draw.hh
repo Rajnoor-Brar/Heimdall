@@ -13,6 +13,7 @@
 #include "TCanvas.h"
 #include "TColor.h"
 #include "TFile.h"
+#include "TGraph.h"
 #include "TGraphAsymmErrors.h"
 #include "TH1.h"
 #include "TH1D.h"
@@ -21,6 +22,7 @@
 #include "TMarker.h"
 #include "TLine.h"
 #include "TPad.h"
+#include "TPave.h"
 #include "TROOT.h"
 #include "TStyle.h"
 #include "TSystem.h"
@@ -108,14 +110,24 @@ namespace Paint {
         }
     };
 
-    // One TH1D per run of finite bins: a voided bin is a gap.
-    inline std::vector<TH1D*> segments(const Series& s, Keep& keep, const std::string& id) {
-        std::vector<TH1D*> out;
+    // The runs of finite, adjoining bins, [first, past the last): a voided bin is a gap.
+    inline std::vector<std::pair<size_t, size_t>> runs(const Series& s) {
+        std::vector<std::pair<size_t, size_t>> out;
         size_t i = 0;
         while (i < s.size()) {
             if (!std::isfinite(s.y[i])) { ++i; continue; }
             size_t j = i;
             while (j < s.size() && std::isfinite(s.y[j]) && (j == i || close(s.lo[j], s.hi[j - 1]))) ++j;
+            out.emplace_back(i, j);
+            i = j;
+        }
+        return out;
+    }
+
+    // One TH1D per run of finite bins.
+    inline std::vector<TH1D*> segments(const Series& s, Keep& keep, const std::string& id) {
+        std::vector<TH1D*> out;
+        for (const auto [i, j] : runs(s)) {
             std::vector<double> edges(s.lo.begin() + i, s.lo.begin() + j);
             edges.push_back(s.hi[j - 1]);
             auto* h = keep.hold(new TH1D((id + "_" + std::to_string(i)).c_str(), "", static_cast<int>(edges.size()) - 1, edges.data()));
@@ -125,7 +137,6 @@ namespace Paint {
                 h->SetBinError(static_cast<int>(k - i + 1), s.err[k]);
             }
             out.push_back(h);
-            i = j;
         }
         return out;
     }
@@ -244,6 +255,9 @@ namespace Paint {
     // How one curve is drawn: its colour, ROOT line style and width in pixels.
     struct Pen {
         int colour, line, width;
+        std::string fill = "none";                        // none | zero | axis
+        int fillColour = 0;
+        double fillAlpha = 0;
     };
 
     // Each curve's pen (V67): its own colour, line and width where its source gives them; the others
@@ -255,9 +269,26 @@ namespace Paint {
         for (const Source& s : sources) {
             const int c = colour(s.colour.empty() ? look.s.palette[next++ % look.s.palette.size()] : s.colour);
             const int w = s.width > 0 ? std::max(1, static_cast<int>(std::lround(s.width * look.px))) : look.width;
-            out.push_back({c, lines.at(s.line), w});
+            out.push_back({c, lines.at(s.line), w, s.fill.empty() ? look.s.fill : s.fill,
+                           s.fillColour.empty() ? c : colour(s.fillColour), s.fillAlpha < 0 ? look.s.fillAlpha : s.fillAlpha});
         }
         return out;
+    }
+
+    // A curve's fill: per run of finite bins, its steps closed down to `base` (0, or the frame's bottom), in its
+    // fill colour at its alpha. Drawn before every band and line; on a log axis a bin below the base fills nothing.
+    inline void fill(const Series& s, const Pen& pen, double base, bool logy, Keep& keep) {
+        for (const auto [i, j] : runs(s)) {
+            auto* g = keep.hold(new TGraph());
+            g->SetPoint(g->GetN(), s.lo[i], base);
+            for (size_t k = i; k < j; ++k) {
+                const double v = logy ? std::max(s.y[k], base) : s.y[k];
+                g->SetPoint(g->GetN(), s.lo[k], v), g->SetPoint(g->GetN(), s.hi[k], v);
+            }
+            g->SetPoint(g->GetN(), s.hi[j - 1], base);
+            g->SetFillColorAlpha(pen.fillColour, pen.fillAlpha), g->SetLineWidth(0);
+            g->Draw("F");
+        }
     }
 
     // Steps per run of finite bins, with their errors as bars at the centres, a band, or nothing; or
@@ -400,6 +431,8 @@ namespace Paint {
         bool data, drawn;
         int line = 1, width = 0;                      // the curve's pen (0: the style's width)
         bool marker = false;                          // drawn as markers (V86): a marker beside it, as data's
+        int fillColour = -1;                          // a filled curve: a box under its line; -1: none
+        double fillAlpha = 0;
     };
 
     // mkhtml's legend: no frame, the title as its header, and a "+" beside each entry — on the right
@@ -525,6 +558,10 @@ namespace Paint {
             const double xe = x0 + double(column) * step;                               // this column's outer edge
             const double s1 = right ? xe - sw : xe, s2 = right ? xe : xe + sw, xc = 0.5 * (s1 + s2);
             if (e.drawn) {
+                if (e.fillColour >= 0) {
+                    auto* b = keep.hold(new TPave(s1, y - 0.35 * dy, s2, y + 0.35 * dy, 0, "NDC"));
+                    b->SetFillColorAlpha(e.fillColour, e.fillAlpha), b->SetLineWidth(0), b->Draw();
+                }
                 line(s1, y, s2, y, e.colour, e.line, e.width);   // the curve's line; the bar stays solid
                 line(xc, y - 0.4 * dy, xc, y + 0.4 * dy, e.colour);
                 if (e.data || e.marker) {
@@ -629,16 +666,19 @@ namespace Paint {
         }
 
         std::vector<Entry> entries;
+        const std::vector<Pen> pen = pens(page.curves, look);
+        for (size_t c = 0; c < curves.size(); ++c)            // the fills, in curve order, under all else
+            if (pen[c].fill != "none") fill(curves[c], pen[c], pen[c].fill == "zero" ? 0.0 : y.lo, page.logy, keep);
         if (data) {
             dataPoints(*data, look, keep);
             entries.push_back({data->label, colour(st.dataColour), true, true});
         }
-        const std::vector<Pen> pen = pens(page.curves, look);
         for (size_t c = 0; c < curves.size(); ++c) {
             curve(curves[c], pen[c], look, keep, "c" + std::to_string(c), page.markers);
             const bool drawn = std::any_of(curves[c].y.begin(), curves[c].y.end(), [](double v) { return std::isfinite(v); });
             entries.push_back({drawn ? curves[c].label : curves[c].label + " (no entries)", pen[c].colour, false, drawn,
-                               pen[c].line, pen[c].width, page.markers});
+                               pen[c].line, pen[c].width, page.markers, pen[c].fill != "none" ? pen[c].fillColour : -1,
+                               pen[c].fillAlpha});
         }
         std::vector<const Series*> drawn;
         if (data) drawn.push_back(&*data);

@@ -30,7 +30,7 @@ namespace Paint {
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0;   // [text], points
         std::vector<std::string> palette;                // [curves]
         double lineWidth = 0;
-        std::string errors;
+        std::string errors, fill;                       // fill: none | zero | axis
         double bandAlpha = 0, fillAlpha = 0;            // 0 to 1
         std::string dataColour;                          // [data]
         int marker = 20;
@@ -155,6 +155,8 @@ namespace Paint {
         s.lineWidth = number(t, "curves.width");
         s.errors = text(t, "curves.errors");
         oneOf(s.errors, {"bars", "band", "none"}, "curves.errors");
+        s.fill = text(t, "curves.fill");
+        oneOf(s.fill, {"none", "zero", "axis"}, "curves.fill");
         s.bandAlpha = number(t, "curves.band_alpha"), s.fillAlpha = number(t, "curves.fill_alpha");
         for (const auto& [value, key] : {std::pair{s.bandAlpha, "curves.band_alpha"}, std::pair{s.fillAlpha, "curves.fill_alpha"}})
             if (!(value >= 0 && value <= 1)) throw std::runtime_error(std::string("[style].") + key + " must be from 0 to 1");

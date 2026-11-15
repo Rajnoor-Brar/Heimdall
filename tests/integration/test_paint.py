@@ -698,3 +698,71 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
     (figure,) = figures
     alphas = [[c.get_alpha() for c in ax.collections if isinstance(c, PolyCollection)] for ax in figure.axes]
     assert [x for x in alphas if x] == [[0.5], [0.5]]                         # the frame's and the ratio's
+
+
+# ── a curve's fill: Paint and mpl shade the same bins ─────────────────────────────────────────────
+
+def frame_of(rgb) -> tuple[int, int, int, int]:
+    """The frame's left, right, top and bottom pixels: the columns and rows that are grey or black (not white, not a
+    colour) over half the page; mpl's frame is a light grey where it meets a fill."""
+    import numpy as np
+    dark = (rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)
+    columns, rows = np.flatnonzero(dark.sum(axis=0) > 0.5 * rgb.shape[0]), np.flatnonzero(dark.sum(axis=1) > 0.5 * rgb.shape[1])
+    return columns[0], columns[-1], rows[0], rows[-1]
+
+
+def shaded_bins(png: Path, edges, x_range) -> list[bool]:
+    """Whether each bin is shaded just inside the frame's bottom edge: most of a patch a third of the way across it
+    (off its centre's error bar and the axis's ticks) is bluer than the white page."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    rgb = np.asarray(Image.open(png).convert("RGB"), dtype=int)
+    left, right, _, bottom = frame_of(rgb)
+    out = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        column = round(left + (lo + 0.35 * (hi - lo) - x_range[0]) / (x_range[1] - x_range[0]) * (right - left))
+        patch = rgb[bottom - 12:bottom - 1, column - 2:column + 3]
+        out.append(bool(np.mean(patch[..., 2] - patch[..., 0] > 30) > 0.5))
+    return out
+
+
+@pytest.mark.parametrize("to", ["axis", "zero"])
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_paint_and_mpl_fill_the_same_bins_and_a_voided_bin_is_a_gap(scratch, to):
+    """A curve with bins 2 and 3 voided (no entries), filled: in both backends bins 1 and 4 are shaded inside the
+    frame's bottom edge, and 2 and 3 are not."""
+    from runner import plot
+    edges = (0.0, 1.0, 2.0, 3.0, 4.0)
+    curve = v1_curve(scratch, "a", [5.0, 0.0, 0.0, 2.0], entries=[50, 0, 0, 20])
+    look = {"colour": "#0000FF", "fill": to, "fill_alpha": 0.5}
+    document = {"page": {"name": "filled", "output": str(scratch / "filled"), "auto_range": True, "min_entries": 10,
+                         "logy": False, "formats": ["png"]},
+                "style": {"page": {"dpi": 100}},
+                "curve": [{"file": str(curve), "object": "photo_eic/d01-x01-y01", "raw": "RAW/photo_eic/d01-x01-y01",
+                           "label": "a", "style": look}]}
+    config = scratch / "filled.toml"
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    assert paint(config, "--ranges-only").returncode == 0
+    ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    assert ranges["voided"] == [2, 3]
+    paint_shaded = shaded_bins(scratch / "filled.png", edges, ranges["x"])
+    variant = "/photo_eic/d01-x01-y01"
+    page = plot.Page("filled", config, scratch / "mplfilled", object=variant, ranges=ranges,
+                     style=plot.merge_style(plot.base_style(), document["style"]),
+                     document={"page": {"logx": False, "logy": False, "ratio": False}, "curve": document["curve"]},
+                     sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
+    plot.backend("mpl")._page(page, {"formats": ["png"]})
+    mpl_shaded = shaded_bins(scratch / "mplfilled.png", edges, ranges["x"])
+    assert paint_shaded == mpl_shaded == [True, False, False, True]
+
+
+def test_paint_refuses_fill_zero_on_a_log_axis(v1):
+    where, (a, _) = v1
+    path = where / "logfill.toml"
+    path.write_text(tomli_w.dumps({"page": {"name": "v1", "output": str(where / "logfill"), "logy": True},
+                                   "style": {"curves": {"fill": "zero"}},
+                                   "curve": [{"file": str(a), "object": "photo_eic/d01-x01-y01", "label": "a"}]}), encoding="utf-8")
+    done = paint(path)
+    assert done.returncode == 1 and 'fill = "zero" needs a linear y axis' in done.stderr + done.stdout

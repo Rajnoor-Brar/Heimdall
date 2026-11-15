@@ -26,10 +26,11 @@ HONOURED = {tuple(key.split(".")) for key in _SPEC["style"]["honoured"]}        
 def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict] = ()) -> None:
     hint = 'the mpl backend keeps rivet-mkhtml\'s look; drop the key, or use backend = "root"'
     for look in curve_styles:                         # V67: matplotlib takes #rrggbb, not ROOT's names
-        colour = look.get("colour")
-        if colour is not None and not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(colour)):
-            raise HeimdallError(f"the mpl backend cannot draw the curve colour {colour!r}", where="[quantities].styles",
-                           hint='write it as "#rrggbb", which both backends draw')
+        for key in ("colour", "fill_colour"):
+            colour = look.get(key)
+            if colour is not None and colour != "default" and not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(colour)):
+                raise HeimdallError(f"the mpl backend cannot draw the curve {key.replace('_', ' ')} {colour!r}",
+                                    where="[quantities].styles", hint='write it as "#rrggbb", which both backends draw')
     if "root_style" in settings and not beside_root:
         raise HeimdallError('[plot].root_style cannot be honoured by backend = "mpl"', where="[plot].root_style", hint=hint)
     layers = [("[plot.style]", settings.get("style", {}))] + [
@@ -43,7 +44,7 @@ def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict]
                 if placed or (not beside_root and (table, key) not in HONOURED):
                     name = f"{table}.{key}" if key else table
                     raise HeimdallError(f'{where} {name} cannot be honoured by backend = "mpl"', where=where,
-                                   hint=hint + " (only legend.position, text.legend, text.header, ratio.divisions, range and limits, and curves.band_alpha and fill_alpha carry over)")
+                                   hint=hint + " (only legend.position, text.legend, text.header, ratio.divisions, range and limits, and curves.band_alpha, fill_alpha and fill carry over)")
 
 
 def _void(estimate, voided: list, source: Path) -> bool:

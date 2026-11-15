@@ -752,7 +752,7 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
         estimate.bin(i).setErr(0.0)
     fig, ax = plt.subplots()
     _, overflow = plot.backend("mpl")._curves(ax, None, {"curve": putils.mkPlotFriendlyScatter(estimate)},
-                                               [{"Title": "curve"}], ["red"], plt, 0.25)
+                                               [{"Title": "curve"}], ["red"], plt, 0.25, (0.0, False))
     assert len(overflow) == 1
     assert overflow[0]["edges"].tolist() == [0.0, 1.0, 2.0]
     assert overflow[0]["low"].tolist() == overflow[0]["high"].tolist() == [2.0, 5.0]

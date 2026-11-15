@@ -1039,6 +1039,36 @@ def test_a_legend_outside_the_frame_and_a_gap_above_the_ratio(stage, where):    
         plot.check_style({"legend": {"position": "out-middle"}}, "[plot.style]")
 
 
+# ── a curve's fill ─────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.filterwarnings("ignore:This process .* is multi-threaded:DeprecationWarning")   # mpl forks per page
+def test_a_fill_is_drawn_by_both_backends_and_changes_no_statistic(stage):
+    """A fill is a look: every page drawn in both backends with curves.fill = "axis" and one value's own fill; the
+    numbers Paint measured, and the set's statistics, are what they were without it, byte for byte."""
+    import hashlib
+    errand, configuration, plans = stage
+    numbers = plans[0].folders.statistics / "totality"
+
+    def measured() -> dict:
+        found = [*numbers.glob("statistics.*"), *plans[0].folders.pages.rglob("*.stats.json")]
+        return {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in found}
+
+    assert plot.draw(errand, configuration, plans, lambda line: None) == 0
+    plain = measured()
+    assert any(k.endswith(".stats.json") for k in plain) and any(k.endswith("statistics.csv") for k in plain)
+    filled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"], "style": {**errand.plot["style"],
+                                                                                         "curves": {"fill": "axis"}}})
+    filled.quantities["pdf"].styles = [{"fill": "axis", "fill_colour": "#99c2e0", "fill_alpha": 0.4}, {}]
+    plot.validate(filled)
+    assert plot.draw(filled, configuration, plans, lambda line: None, force=True) == 0
+    document = tomllib.loads(next(plans[0].folders.pages.rglob("d01-x01-y01.toml")).read_text(encoding="utf-8"))
+    assert document["style"]["curves"]["fill"] == "axis" and document["curve"][0]["style"]["fill_colour"] == "#99c2e0"
+    assert measured() == plain
+    pages = plans[0].folders.plots / "totality"
+    for backend in ("root", "mpl"):
+        assert len(list((pages / backend / "em").glob("d*.png"))) == 17
+
+
 # ── set-merge: a set's `merge` draws a curve of its own ────────────────────────────────────────
 
 def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):

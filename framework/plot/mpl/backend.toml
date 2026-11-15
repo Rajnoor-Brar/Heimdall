@@ -23,4 +23,4 @@ LegendAlign = "r"
 # The style keys (src/Apps/Paint/base.toml) mkhtml can follow; any other is refused for backend = "mpl"
 [style]
 honoured = ["legend.position", "ratio.divisions", "ratio.range", "ratio.limits", "text.legend", "text.header",
-            "curves.band_alpha", "curves.fill_alpha"]
+            "curves.band_alpha", "curves.fill_alpha", "curves.fill"]

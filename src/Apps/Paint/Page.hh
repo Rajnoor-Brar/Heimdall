@@ -25,6 +25,8 @@ namespace Paint {
         std::string file, object, raw, label;
         std::string colour, line;            // a curve's own (V67: a quantity value's style); "": the style's
         double width = 0;                    // points; 0: the style's
+        std::string fill, fillColour;        // none | zero | axis, and its colour; "": the style's fill, the curve's colour
+        double fillAlpha = -1;               // 0 to 1; below 0: the style's
         std::vector<Source> band;            // V69: the members whose envelope is drawn around this curve
     };
 
@@ -142,6 +144,14 @@ namespace Paint {
                     if (!source.line.empty() && source.line != "solid" && source.line != "dashed" &&
                         source.line != "dotted" && source.line != "dashdot")
                         throw std::runtime_error(path + ": a curve's style.line must be solid, dashed, dotted or dashdot");
+                    source.fill = (*look)["fill"].value_or(std::string(""));
+                    source.fillColour = (*look)["fill_colour"].value_or(std::string(""));
+                    if (const auto number = (*look)["fill_colour"].value<int64_t>()) source.fillColour = std::to_string(*number);
+                    source.fillAlpha = (*look)["fill_alpha"].value_or(-1.0);
+                    if (!source.fill.empty() && source.fill != "none" && source.fill != "zero" && source.fill != "axis")
+                        throw std::runtime_error(path + ": a curve's style.fill must be none, zero or axis");
+                    if ((*look)["fill_alpha"] && !(source.fillAlpha >= 0 && source.fillAlpha <= 1))
+                        throw std::runtime_error(path + ": a curve's style.fill_alpha must be from 0 to 1");
                 }
                 if (const auto* members = c["band"].as_array())
                     for (const auto& m : *members)
@@ -153,6 +163,9 @@ namespace Paint {
         }
         if (page.curves.empty()) throw std::runtime_error(path + ": a page needs at least one [[curve]]");
         if (page.heatmap && page.curves.size() != 1) throw std::runtime_error(path + ": a heat map page draws one [[curve]]");
+        for (const Source& c : page.curves)
+            if (page.logy && (c.fill.empty() ? page.style.fill : c.fill) == "zero")
+                throw std::runtime_error(path + ": fill = \"zero\" needs a linear y axis: \"axis\" fills to the frame's bottom");
         if (auto* data = doc["data"].as_table()) {
             page.hasData = true;
             page.data = {(*data)["file"].value_or(std::string("")), (*data)["object"].value_or(std::string("")), "",

@@ -33,6 +33,7 @@ from pathlib import Path
 from runner.errors import HeimdallError
 from runner.hepfiles import base_path
 from runner.labels import mathtext
+from runner.schema import DEFAULT
 from runner.paths import work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
@@ -178,7 +179,8 @@ def _inputs(yb, yoda, page):
             copy.setPath(page.object)
             if area:
                 yb._normalise(copy)
-            curves.append((mathtext(curve["label"]), copy, {"ConnectBins": 0} if doc.get("markers") else {}))
+            curves.append((mathtext(curve["label"]), copy, {**({"ConnectBins": 0} if doc.get("markers") else {}),
+                                                            "fill": _fill_of(curve, page.style)}))
     else:
         order = list(dict.fromkeys(page.sources))   # one file per point, as mkhtml's argv
         for source in order:
@@ -206,6 +208,7 @@ def _inputs(yb, yoda, page):
                     look.update(ErrorBand=1, ErrorBars=0)
                 if doc.get("markers"):                         # V86: points, as mkhtml draws data
                     look["ConnectBins"] = 0
+                look["fill"] = _fill_of(curve, page.style)
                 title = mathtext(curve["label"].split(" [")[0]) + rivet.extractOptionString(variant)
                 curves.append((title, copy, look))
 
@@ -241,12 +244,27 @@ def _inputs(yb, yoda, page):
         hists[label] = (putils.mkPlotFriendlyScatter(reference), {"IsRef": True, "LineColor": "black", "Title": preprocess(label)})
     for i, (title, obj, look) in enumerate(curves):
         feats = {"Title": preprocess(str(type_conversion(title))), "ErrorBars": 1}
-        feats.update({k: type_conversion(str(v)) for k, v in look.items()})
+        feats.update({k: type_conversion(str(v)) for k, v in look.items() if k != "fill"})
+        feats["fill"] = look["fill"]
         key = f"{i:02d}"
         while key in hists:
             key = "_" + key
         hists[key] = (putils.mkPlotFriendlyScatter(obj), feats)
     return hists, features, window
+
+
+def _fill_of(curve: dict, style: dict) -> dict | None:
+    """A curve's fill, as Paint takes it: its look's fill, fill_alpha and fill_colour, else the style's curves.fill
+    and fill_alpha, and the curve's own colour (colour None). None for no fill."""
+    look, default = curve.get("style", {}), style["curves"]
+    how = look.get("fill", DEFAULT)
+    how = default["fill"] if how == DEFAULT else how
+    if how == "none":
+        return None
+    alpha = look.get("fill_alpha", DEFAULT)
+    colour = look.get("fill_colour", DEFAULT)
+    return {"to": how, "alpha": float(default["fill_alpha"] if alpha == DEFAULT else alpha),
+            "colour": None if colour == DEFAULT else colour}
 
 
 def _r(values):
@@ -326,7 +344,8 @@ def _figure(plt, hists: dict, features: dict, page, yb, window):
         if f.get("IsRef"):
             h.setAnnotation("ConnectBins", 0)
 
-    handles, overflow = _curves(ax, rax, data, feats, colours, plt, float(page.style["curves"]["band_alpha"]))
+    handles, overflow = _curves(ax, rax, data, feats, colours, plt, float(page.style["curves"]["band_alpha"]),
+                                (ylim[0], yscale == "log"))
 
     legend = ax.legend(list(handles.values()), entries, title=_raw(str(features.get("LegendTitle", ""))),
                        alignment="right" if align == "r" else "left",
@@ -433,8 +452,11 @@ def _ylim(features: dict, data: dict) -> tuple[float, float]:
     return float(ymin), float(ymax)
 
 
-def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: float) -> tuple[dict, list]:
-    """mkCurves1D's numbers and the script's drawing of them: the main panel, then the ratio panel."""
+def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: float,
+            bottom: tuple[float, bool]) -> tuple[dict, list]:
+    """mkCurves1D's numbers and the script's drawing of them: the main panel, then the ratio panel. A curve's fill
+    (feats' "fill", _fill_of) first, under every curve, down to 0 or to the frame's bottom (`bottom`: it, and whether
+    the y axis is log), as Paint draws it."""
     import numpy as np
     import yoda.plotting.utils as putils
     from yoda.plotting.fetch_data import LineProperties
@@ -445,7 +467,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
     ref_x = 0.5 * (ref.xMins() + ref.xMaxs())
     ref_edges = np.append(ref.xMins(), max(ref.xMaxs()))
     ratio_keys = ["RatioPlot"] if rax is not None else []
-    handles, styles, overflow = {}, {}, []
+    handles, styles, overflow, fills = {}, {}, [], {}
     for i, (k, ao) in enumerate(data.items()):
         colidx, linestyle = next(props)
         zorder = 5 + i
@@ -477,6 +499,9 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
                 s["histstyle"] = histstyle
         styles[k] = s
         main = s[""]
+        fill = feats[i].get("fill")
+        if fill and not feats[i].get("IsRef"):
+            fills[k] = _fill(ax, edges, y, fill, colours[colidx], 0.0 if fill["to"] == "zero" else bottom[0], bottom[1])
         if not feats[i].get("IsRef"):
             low, high = y.copy(), y.copy()
             if band is not None:
@@ -497,7 +522,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
             tmp[-1][0].set_linestyle(main["linestyle"])
             tmp[-1][0].set_linewidth(main["linewidth"])
             if ao.annotation("Title", None):
-                handles[k] = tmp
+                handles[k] = (fills[k], tmp) if k in fills else tmp     # a filled curve: its line over a box
             if band is not None:
                 ax.fill_between(edges, band[0], band[1], color=s["color"], alpha=band_alpha, hatch=None, step="pre",
                                 zorder=zorder, edgecolor=None)
@@ -531,6 +556,28 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
             rax.fill_between(ref_edges, _r(putils.safeDiv(np.insert(dn, 0, dn[0]), den)), _r(putils.safeDiv(np.insert(up, 0, up[0]), den)),
                              color=s["color"], hatch=None, alpha=band_alpha, step="pre", zorder=s["zorder"], edgecolor=None)
     return handles, overflow
+
+
+def _fill(ax, edges, y, fill: dict, colour, base: float, logy: bool):
+    """One fill: per run of finite bins (a voided bin is a gap), the steps closed down to `base`; below every line
+    (zorder 2). On a log axis a bin below the base fills nothing. Its legend box, a Patch, is returned."""
+    import numpy as np
+    from matplotlib.patches import Patch
+    colour = fill["colour"] or colour
+    finite = np.isfinite(y)
+    i = 0
+    while i < len(y):
+        if not finite[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(y) and finite[j]:
+            j += 1
+        top = np.maximum(y[i:j], base) if logy else y[i:j]
+        ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],
+                        linewidth=0, zorder=2)
+        i = j
+    return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
 
 
 def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:

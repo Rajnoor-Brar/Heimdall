@@ -56,7 +56,7 @@ STYLE = """\
   .block header { display:flex; align-items:baseline; gap:12px; margin:0 0 12px; }
   .block h2 { margin:0; font-size:22px; }
   .front { min-height:auto; }
-  .front table { border-collapse:collapse; font-size:14px; }
+  .front table { border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
   .front th, .front td { padding:4px 12px 4px 0; border-bottom:1px solid var(--line); text-align:left; }
   .block header .more { color:var(--muted); font-size:13px; }
   .block header .more a { color:var(--muted); }

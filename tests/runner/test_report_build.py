@@ -164,6 +164,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert r"\[ C = \sqrt{\frac{\sum_i w_i\, c_i^2}{\sum_i w_i}} \]" in ranked                   # each formula on its own line
     assert ranked.index(r"\[ L = \sqrt") > ranked.index("Loss of a point (default)")
     assert '<p class="formula">L = √( Σ w_page L_page² / Σ w_page )</p>' in page
+    assert re.search(r"\.front table \{[^}]*overflow-x:auto", page)           # a wide Sources table scrolls, not the page
 
 
 def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):

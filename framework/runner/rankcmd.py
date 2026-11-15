@@ -224,16 +224,31 @@ def method_lines(report: dict) -> list[str]:
     return out + [""]
 
 
-def lines_of(report: dict) -> list[str]:
+#: The summary's column words (ranking.BOARD_HEADERS, ranking.MARGINAL_HEADERS, ranking.SAME_AS_BEST), shortened where the
+#: terminal's table would pass 80 characters; every other word is the summary's own.
+SHORT = {"worst page (highest loss)": "worst page", "± standard error": "± SE", "× vs best value": "× vs best",
+         "set aside each end": "set aside", "groups with no peer": "no peer", "same as best (within 2 SE)": "same as best"}
+
+
+def _header(words_glyph: tuple, ascii: bool) -> str:
     from stats import metrics
+    words, glyph = words_glyph
+    if ascii:
+        glyph = {form[0]: form[1] for form in metrics.FORMS.values()}.get(glyph, glyph)
+    return f"{SHORT.get(words, words)} {glyph}".strip()
+
+
+def lines_of(report: dict) -> list[str]:
+    from stats import metrics, ranking
     ascii = plain_terminal()
-    down = "[v]" if ascii else "↓"                    # a loss or a level; a metric says its own (metrics.glyph)
+    down = "[v]" if ascii else "↓"                    # a difference; a metric says its own (metrics.glyph)
+    loss = _header(("loss", "↓0"), ascii)
     head = f"{report['run']}" + (f" (run {report['serial']})" if report["serial"] else "") + f" · {report['set']}"
     out = [head, f"metrics: {', '.join(report['metrics'])}", ""]
     board = report["leaderboard"]
     categories = list(dict.fromkeys(k for s in board for k in s["categories"]))
     cells = len({s["cell"] for s in board}) > 1
-    headers = ["", "point", f"point loss {down}", "worst page", f"page loss {down}", *(f"{c} {down}" for c in categories)]
+    headers = ["", "point", *(_header(h, ascii) for h in ranking.BOARD_HEADERS), *(_header((c, "↓0"), ascii) for c in categories)]
     body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['cell']}" if cells else ""), s["point"], _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
              _num(s["worst"]), *(_num(s["categories"].get(p, math.nan)) for p in categories)] for s in board]
     out += ["Leaderboard:", *_grid(headers, body, 2)]
@@ -246,13 +261,12 @@ def lines_of(report: dict) -> list[str]:
         out += _made(report["made_by"]["values"]) + [""]
     for m in report.get("marginals", []):
         rows = [[v["value"], _times(v["effect"]) + (f" ({v['mark']})" if v["mark"] else ""), _num(v["effect_se"], 2),
-                 "best" if v["same_as_best"] and v["vs_best"] == 0 else "≈ best" if v["same_as_best"]
+                 "best" if v["same_as_best"] and v["vs_best"] == 0 else SHORT[ranking.SAME_AS_BEST] if v["same_as_best"]
                  else f"{_times(v['vs_best'])} ± {_num(v['vs_best_se'], 2)}", _times(v["level"]).lstrip("×"), str(v["n"]), f"{v['g']} + {v['g']}",
                  str(v["vetoed"]), str(v["unmatched"])] for v in m["values"]]
         out += [f"By {m['quantity']}: {m['headline']}",
-                *_grid([m["quantity"], f"× vs strata {down}", "± SE", f"vs best {down}", f"level {down}", "n", "trimmed", "vetoed",
-                        "unmatched"], rows)]
-        out += ([f"  confounded: {m['confounded']}"] if m["confounded"] else []) + _made(m["made_by"]) + [""]
+                *_grid([m["quantity"], *(_header(h, ascii) for h in ranking.MARGINAL_HEADERS)], rows)]
+        out += ([f"  {ranking.separated(m['strata'])}: {m['confounded']}"] if m["confounded"] else []) + _made(m["made_by"]) + [""]
         if report.get("detail") and m.get("key_metrics"):
             names = [n for n in report["metrics"] if n in metrics.REGISTRY]
             rows = [[value, *(_num(cells.get(n) if cells.get(n) is not None else math.nan) for n in names)]
@@ -266,7 +280,7 @@ def lines_of(report: dict) -> list[str]:
         rows = [[r["point"] + (" (baseline)" if r["baseline"] else ""), r["partner"], _num(r["loss"]), _num(r["base"]), f"{r['delta']:+.3g}"]
                 for r in b["rows"]]
         out += [f"Baseline {given} (negative: better):",
-                *_grid(["point", "against", f"loss {down}", f"baseline {down}", f"Δloss {down}"], rows, 2)]
+                *_grid(["point", "against", loss, _header(("baseline", "↓0"), ascii), f"Δloss {down}"], rows, 2)]
         out += [f"  unmatched: {u['point']} ({u['why']})" for u in b["unmatched"]] + _made(b["made_by"]) + [""]
     if "head_to_head" in report:
         for match in report["head_to_head"]["pages"]:
@@ -274,7 +288,7 @@ def lines_of(report: dict) -> list[str]:
             diff = {(p["a"], p["b"]): p["loss"] for p in match["pairs"]}
             diff.update({(b_, a): -v for (a, b_), v in list(diff.items())})
             rows = [[a, *("–" if a == b_ else f"{diff[(a, b_)]:+.3g}" for b_ in members), _num(match["losses"][a])] for a in members]
-            out += [f"Head to head: {match['page']} (the row's loss less the column's):", *_grid(["point", *members, f"loss {down}"], rows)]
+            out += [f"Head to head: {match['page']} (the row's loss less the column's):", *_grid(["point", *members, loss], rows)]
         out += _made(report["head_to_head"]["made_by"]) + [""]
     if report.get("warning"):
         out += [report["warning"], ""]

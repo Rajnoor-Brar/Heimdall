@@ -531,7 +531,8 @@ METHOD = "How the numbers are made"                 # the record's title, a repo
 POLARITY = {"↓0": "Lower the Better, and never below 0", "↓": "Lower the Better, with no floor", "↑": "Higher the Better",
             "→1": "Target One: closest to 1", "→0": "Target Zero: closest to 0, either side", "○": "Descriptor: shown, never scored"}
 LEGEND = " · ".join(f"{glyph} {POLARITY[glyph]}" for glyph, *_ in M.FORMS.values()) + "."
-LOWER = "↓"                       # a loss, a cost, a level: lower is better (a metric says its own, _glyph)
+LOWER = "↓"                       # a ratio, a difference: lower is better (a metric says its own, _glyph)
+LOSS = "↓0"                       # a loss, a cost: lower is better, and never below 0
 CUT_AT = 25                       # the PDF's leaderboard: its first 25 points and every vetoed one; the HTML holds all
 
 
@@ -609,8 +610,8 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
     categories = [c for c in M.CATEGORIES if any(M.REGISTRY[n].category == c for n in names)]
     vetoed = any(s.vetoed for s in shown)
     top = max([1.0] + [v for s in shown for v in (s.loss, s.worst_loss, *s.categories.values()) if math.isfinite(v)])
-    headers = ["rank", *quantities, f"point loss {LOWER}", "worst page", f"page loss {LOWER}",
-               *(f"{M.CATEGORIES[c]} {LOWER}" for c in categories), f"n_eff {_glyph('n_eff')}"] + \
+    headers = ["rank", *quantities, *(_header(h) for h in S.BOARD_HEADERS),
+               *(f"{M.CATEGORIES[c]} {LOSS}" for c in categories), f"n_eff {_glyph('n_eff')}"] + \
         (["gate"] if vetoed else []) + (["dominated"] if st.dominated else [])
 
     def label(s):
@@ -667,7 +668,7 @@ def _category_sections(rows: list[dict], names: list[str], st, notes: dict, rank
         have = [s for s in shown if category in s.categories]
         if have:
             ordered = sorted(have, key=lambda s: (s.vetoed, s.categories[category], points[s.point]))
-            ranking = document.Ranking(f"category-{category}-ranking", f"{M.CATEGORIES[category]}: each point's cost {LOWER}",
+            ranking = document.Ranking(f"category-{category}-ranking", f"{M.CATEGORIES[category]}: each point's cost {LOSS}",
                                     [points[s.point] + (" · vetoed" if s.vetoed else "") for s in ordered],
                                     [s.categories[category] for s in ordered],
                                     subtitle="the vetoed last, whatever their cost" if any(s.vetoed for s in ordered) else "",
@@ -727,7 +728,7 @@ def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
             styled.append(row)
         items += _made(_table(f"head-to-head-{n}", f"Head to head: {out['page']}" + ("\nthe row's loss less the column's"
                                                                                     if n == 1 else ""),
-                              [short[p] for p in members], [short[p] for p in members] + [f"loss {LOWER}"], styled,
+                              [short[p] for p in members], [short[p] for p in members] + [f"loss {LOSS}"], styled,
                               ("legend", "h2h"), tail=1),
                        ranked.method.made_by("head_to_head"))       # one line: a match a page, and many pages
     return [document.Section("head-to-head", "Head to head", items)] if items else []
@@ -737,7 +738,12 @@ def _shown_delta(v: float) -> str:
     return "∞" if math.isinf(v) else f"{v:+.2f}"
 
 
-MARGINAL_HEADERS = [f"× vs strata {LOWER}", "± SE", f"vs best {LOWER}", f"level {LOWER}", "n", "trimmed", "vetoed", "unmatched"]
+def _header(words_glyph: tuple) -> str:
+    words, glyph = words_glyph
+    return f"{words} {glyph}" if glyph else words
+
+
+MARGINAL_HEADERS = [_header(h) for h in S.MARGINAL_HEADERS]
 
 
 def _times(x) -> str:
@@ -763,8 +769,9 @@ def _key_metrics(marginal, names: list[str], st, ranked) -> list:
 
 def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ()) -> list:
     """The marginals section: a headline a quantity above the tables, then for each quantity (`[ranking].by`, else every varied
-    one) a row a value, ordered by the matched effect: e^E against its strata with its SE, against the best, the level e^M, the
-    strata matched, those trimmed, the slice's vetoed points and its unmatched strata; ≈ best shaded with the best."""
+    one) a row a value, ordered by the matched effect: e^E against its peers (its strata) with its standard error, against the
+    best value, the typical loss e^M, the peer groups matched, those set aside, the slice's vetoed points and its groups with
+    no peer; a value the same as the best shaded with it (S.MARGINAL_HEADERS, S.SAME_AS_BEST)."""
     shown = [m for m in ranked.marginals if len(m.rows) >= 2]
     if not shown:
         return []
@@ -773,7 +780,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
         styled = []
         for r in marginal.rows:
             shade = (_shade(0.15), INK) if r.same_as_best else (SURFACE, INK)
-            against = "best" if r.vs_best == 0 and r.same_as_best else "≈ best" if r.same_as_best else \
+            against = "best" if r.vs_best == 0 and r.same_as_best else S.SAME_AS_BEST if r.same_as_best else \
                 f"{_times(r.vs_best)} ± {r.vs_best_se:.2f}" if _finite(r.vs_best) and _finite(r.vs_best_se) else _times(r.vs_best)
             styled.append([(_times(r.effect) + (f" ({r.mark})" if r.mark else ""), *shade), (f"{r.effect_se:.2f}" if _finite(r.effect_se) else "–", SURFACE, INK),
                            (against, *shade), (f"{math.exp(r.level):.2f}" if _finite(r.level) else "–", SURFACE, INK),
@@ -781,8 +788,8 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
                            (str(r.unmatched), SURFACE, INK)])
         key = f"marginal-{marginal.quantity}"
         if marginal.confounded:
-            notes[f"confounded-{marginal.quantity}"] = f"Confounded: {marginal.confounded}."
-        table = _table(key, f"By {marginal.quantity}" + ("\nconfounded" if marginal.confounded else ""),
+            notes[f"confounded-{marginal.quantity}"] = f"{S.separated(marginal.strata).capitalize()}: {marginal.confounded}."
+        table = _table(key, f"By {marginal.quantity}" + (f"\n{S.separated(marginal.strata)}" if marginal.confounded else ""),
                        [r.value for r in marginal.rows], MARGINAL_HEADERS, styled,
                        ("legend",) + ((f"confounded-{marginal.quantity}",) if marginal.confounded else ()))
         items += _made(table, ranked.method.made_by("marginal", quantity=marginal.quantity))
@@ -821,7 +828,7 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
                          f"values {given}: its loss less the baseline's, and its page loss less the baseline's on each object. "
                          "Negative (blue): better than the baseline.")
     table = _table("baseline", f"Baseline: {given}\nΔ against the baseline point; negative is better", labels,
-                   [f"loss {LOWER}", f"baseline {LOWER}", f"Δloss {LOWER}"] + [o.replace("-x01-y01", "") for o in objects],
+                   [f"loss {LOSS}", f"baseline {LOSS}", f"Δloss {LOWER}"] + [o.replace("-x01-y01", "") for o in objects],
                    styled, ("legend", "baseline"), groups=[r.cell for r in ordered] if banded else None)
     if result.unmatched:
         notes["unmatched"] = "Unmatched: points with no baseline partner, so no Δ: " + "; ".join(

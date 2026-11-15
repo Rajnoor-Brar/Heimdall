@@ -18,17 +18,16 @@ The leaderboard is **flat**, one order over every page cell, when every cell is 
 *The metrics.* Eleven curated metrics are scored by default, two to a category where the evidence earned a pair; a non-positive yield costs 1 a page. `n_eff` is shown, not scored. `chi2_ndf` is a column, not a default. Each point carries the median of each default and shown metric over its pages, beside the loss: the values explain the loss and are not in it.
 
 *Marginals.* A table per varied quantity (`[ranking].by`, else every one), a row per value, ordered by the **matched effect**: the 20 % trimmed mean (`[ranking].trim`) of each point's ln(0.01 + loss) against the mean of its **stratum**, the points equal on every other varied quantity. Columns:
-- × vs strata: e^E, with its SE;
-- vs best: a paired trimmed ratio over the strata both hold, ≈ best within 2 SE, uncorrected for multiplicity;
-- level: e^M, the slice's typical loss;
-- n strata, g trimmed each end, vetoed (out of every number, counted) and unmatched.
+- × vs peers: e^E, with its SE (a value's peers: its strata);
+- × vs best value: a paired trimmed ratio over the groups both hold; same within 2 SE;
+- typical loss: e^M; peer groups n, g set aside each end, vetoed (out of every number, counted), groups with no peer.
 
-A headline line above each table names the best value, its ratio to the next, and the values indistinguishable from it. A quantity with no matched stratum is ordered by level and says it is confounded.
+A headline line above each table names the best value, its ratio to the next, and the values indistinguishable from it. A quantity with no matched stratum is ordered by typical loss, and says so.
 
 *The summary* (`statistics/<set>/summary.pdf` and `.html`, and the report's statistics):
 - The front holds the facts, the contents, a reading key (the legend, the cost, the gates, the order), "How the numbers are made" (the whole record, with one real row worked through the cost) and the notes.
 - Then the sections, in order: `leaderboard`, `marginals`, `category-<c>`, `baseline` when set, and `head-to-head` when asked.
-- The leaderboard's columns: rank; a column per varied quantity; point loss; worst page and its page loss; a column per category; n_eff; the gate when a point is vetoed. "Metric values" follows it, a row per point in the same order.
+- The leaderboard's columns: rank; a column per varied quantity; loss; worst page and its loss; a column per category; n_eff; the gate when a point is vetoed ([words](documents.md)). "Metric values" follows it, a row per point in the same order.
 - The PDF shows the first 25 points and every vetoed one, and says how many more the HTML and `rank --json` hold.
 - A category's section holds its question, each metric with its polarity, description and thresholds, and one ranking by the category's cost, the vetoed last and marked. With `[ranking].detail` (or `--detail` on `rank`), each metric's own section follows: its ranking, its page cells against its curves, and its object table. A report section naming a metric (`chi2_sigma:crossed`) draws that metric's alone.
 - `head_to_head` is opt-in, by the key or `--head-to-head PAGE|all` on `heimdall rank`, `heimdall plot` and `heimdall report`.

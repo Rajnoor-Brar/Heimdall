@@ -61,3 +61,9 @@ The common check, for 5.2–5.7: `taskset -c 0-5 nice -n 10 python -m pytest -q 
 - **Today's strings:** `grep -rn "darker is costlier\|lower is better ·\|; bold: the best\|darker is larger"` in `framework/`: none.
 - **Tests:** `test_the_sections_come…_the_record` (the sources line first), `test_every_table_has_its_made_by…` (the legend whole, POLARITY against FORMS, the leaderboard's shading), `test_the_default_report…` (the sources before Gates). On `ce3f698`: 3 failed.
 - **Checked:** the common check, 349 passed.
+
+### 5.4 · 2026-11-15
+- **Done:** Wording §3 in `ranking.BOARD_HEADERS`, `MARGINAL_HEADERS`, `SAME_AS_BEST`, `separated`; bars builds its headers from them (`_header`), `bars.LOSS` (`↓0`) on every loss and cost column; `rankcmd` the same words, `rankcmd.SHORT` (`worst page`, `± SE`, `× vs best`, `set aside`, `no peer`, `same as best`) and the ASCII glyphs. The record's sources gain `(figure)` (missed in 5.3). Live docs: `documents.md` (the words), `grand-ranking.md` (the marginal's columns, under its 12 KB cap). Three notes, one issue (the marginal's terminal width).
+- **Today's strings:** `grep -rn "point loss\|vs strata\|\"± SE\"\|≈ best\|\"unmatched\"\|Confounded:"` in `framework/`: `ranking.py:11` (the module note's glossary, §4's, 5.5), `ranking.py:1044` (the record's note, §4, 5.5), `rankcmd.py:169, 266, 284` and `bars.py:833` (JSON keys and the baseline's own unmatched points, not the marginal's column).
+- **Tests:** `test_the_terminal_says_the_summarys_column_words_shortened_only_to_fit_80_characters` and `test_a_marginal_with_no_peer_group_says_what_it_cannot_be_separated_from` (new); seven summary and terminal tests read the new words. On `53a0275`: 9 failed.
+- **Checked:** the common check with `test_docs.py`: 959 passed, the two baseline failures.

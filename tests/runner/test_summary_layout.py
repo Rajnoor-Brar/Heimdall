@@ -129,7 +129,7 @@ def test_rows_in_curve_order_are_grouped_under_their_cells():
     banded = next(i for s in summary(apart, "", ALL).sections for i in s.items if i.key == "leaderboard")
     assert len([r for r in banded.rows if r.band and r.label in cells]) == 38
     assert labels[0] not in [r.label for r in banded.rows] and "lepton QED shower on" in [r.label for r in banded.rows]
-    at = standings.headers.index("worst page")
+    at = standings.headers.index("worst page (highest loss)")
     assert all(c.cells[at].align == "left" for c in standings.rows if not c.band)    # the worst page's name
     one = summary([dict(r, cell="") for r in worst_rows() if r["cell"] == "NNPDF23lo_lpdfon"], "", ALL)
     assert not any(r.band and r.label in cells for s in one.sections for i in s.items if isinstance(i, model.Table) for r in i.rows)
@@ -340,8 +340,8 @@ def test_the_leaderboard_is_the_engines_losses_and_gate_and_dominated_columns_fo
     assert "gate" in standings.headers and standings.headers[-1] == "dominated"
     first = next(r for r in standings.rows if not r.band)
     best = ranking.rank(rows, st).points[0]                                       # the engine's first, vetoed or not
-    assert first.cells[standings.headers.index("point loss ↓")].text == bars._shown(best.loss)
-    assert first.cells[standings.headers.index("worst page")].text == best.worst_page.rsplit("/", 1)[-1]
+    assert first.cells[standings.headers.index("loss ↓0")].text == bars._shown(best.loss)
+    assert first.cells[standings.headers.index("worst page (highest loss)")].text == best.worst_page.rsplit("/", 1)[-1]
     assert first.cells[standings.headers.index("gate")].text == best.gate_reason
 
 
@@ -364,7 +364,7 @@ def test_a_head_to_head_is_played_for_the_pages_asked_and_counts_no_wins():
     section = next(s for s in one.sections if s.key == "head-to-head")
     table, made = section.items
     assert made.key == "head-to-head-1-made" and "head_to_head: NNPDF23lo_lpdfon/d01-x01-y01 ([ranking])." in made.lines[0][1]
-    assert table.headers == ["lepton QED shower on", "lepton QED shower off", "loss ↓"]
+    assert table.headers == ["lepton QED shower on", "lepton QED shower off", "loss ↓0"]
     on, off = table.rows[0].cells, table.rows[1].cells
     assert on[0].text == "–" and off[1].text == "–"
     assert float(on[1].text) == pytest.approx(-float(off[0].text))              # the pair, seen from each side
@@ -450,16 +450,27 @@ def test_marginals_and_a_baseline_are_sections_when_the_points_axes_are_known():
     assert keys["baseline"] == ["baseline"]
     assert list(keys)[:2] == ["leaderboard", "marginals"] and list(keys)[-1] == "baseline"
     pdf = item_of(document, "marginal-pdf")
-    assert pdf.headers[:2] == ["× vs strata ↓", "± SE"] and len([r for r in pdf.rows]) == len(PDFS)
-    assert {r.cells[pdf.headers.index("n")].text for r in pdf.rows} == {"4"}      # lepton × shower: four strata a PDF
+    assert pdf.headers[:2] == ["× vs peers ↓", "± standard error"] and len([r for r in pdf.rows]) == len(PDFS)
+    assert {r.cells[pdf.headers.index("peer groups")].text for r in pdf.rows} == {"4"}      # lepton × shower: four strata a PDF
     base = next(i for s in document.sections for i in s.items if i.key == "baseline")
-    assert base.headers[:3] == ["loss ↓", "baseline ↓", "Δloss ↓"] and len(base.headers) == 3 + 12
+    assert base.headers[:3] == ["loss ↓0", "baseline ↓0", "Δloss ↓"] and len(base.headers) == 3 + 12
     assert sum(1 for r in base.rows if not r.band and r.label.endswith("(baseline)")) == 38     # the "on" points are their own
     assert "baseline" in document.notes
     headlines = [line[1] for line in item_of(document, "marginal-headlines").lines]
     assert [h.split(":")[0] for h in headlines] == ["pdf", "lepton", "shower"]          # a headline a quantity, above the tables
     none = summary(rows, "", st, {})
     assert "marginals" not in keys_of(none) and "baseline" not in keys_of(none)          # no axes known: no sections
+
+
+def test_a_marginal_with_no_peer_group_says_what_it_cannot_be_separated_from():
+    """The shower on only with the lepton PDF on: no point has a peer, so its title and note say the quantities it is tied to."""
+    kept = {"NNPDF23lo_lpdfon_on", "NNPDF23lo_lpdfoff_off", "MSTW08lo_lpdfon_on", "MSTW08lo_lpdfoff_off"}
+    rows = [r for r in worst_rows() if r["point"] in kept]
+    document = summary(rows, "", ranking.settings_of({"by": ["shower"]}), {p: v for p, v in worst_axes().items() if p in kept})
+    shower = item_of(document, "marginal-shower")
+    assert (shower.title, shower.subtitle) == ("By shower", "cannot be separated from pdf, lepton")
+    note = document.notes["confounded-shower"]
+    assert note.startswith("Cannot be separated from pdf, lepton: lepton = lpdfon only with shower = on") and "onfounded" not in note
 
 
 def test_a_confounded_marginal_says_so_and_an_unmatched_point_is_listed():
@@ -469,7 +480,7 @@ def test_a_confounded_marginal_says_so_and_an_unmatched_point_is_listed():
     document = summary(rows, "", st, axes)
     assert shown_keys(document)["marginals"] == ["marginal-headlines", "marginal-shower", "key-metrics-shower"]
     shower = item_of(document, "marginal-shower")
-    unmatched = {r.label: r.cells[shower.headers.index("unmatched")].text for r in shower.rows}
+    unmatched = {r.label: r.cells[shower.headers.index("groups with no peer")].text for r in shower.rows}
     assert unmatched == {"on": "0", "off": "1"}                                   # NNPDF23lo_lpdfon holds its "off" point alone
     assert item_of(document, "marginal-headlines").lines[0][1].startswith("shower: ")
     assert "NNPDF23lo_lpdfon_off" in document.notes["unmatched"] and "no point equal to it" in document.notes["unmatched"]
@@ -587,8 +598,8 @@ def test_no_title_says_lower_is_better_and_each_number_column_carries_its_glyph(
     for item in [i for s in document.sections for i in s.items] + document.front:
         assert "lower is better" not in item.title + getattr(item, "subtitle", ""), item.key
     board = item_of(document, "leaderboard")
-    assert board.headers[:8] == ["rank", "pdf", "lepton", "shower", "point loss ↓", "worst page", "page loss ↓",
-                                 "Statistical compatibility ↓"]
+    assert board.headers[:8] == ["rank", "pdf", "lepton", "shower", "loss ↓0", "worst page (highest loss)",
+                                 "its loss ↓0", "Statistical compatibility ↓0"]
     assert board.headers[-1] == "n_eff ↑"
     values = item_of(document, "metric-values")
     assert values.headers == [f"{n} {metrics.glyph(metrics.REGISTRY[n])}" for n in HAVE]

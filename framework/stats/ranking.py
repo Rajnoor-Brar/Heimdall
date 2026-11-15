@@ -397,10 +397,23 @@ def _said(value) -> str:
     return str(value)
 
 
+#: The column words of the leaderboard and of a marginal, the summary's and `heimdall rank`'s (which shortens some to fit 80
+#: characters), each (words, glyph): ↓0 lower and never below 0, a loss or a cost; ↓ lower, a ratio.
+BOARD_HEADERS = (("loss", "↓0"), ("worst page (highest loss)", ""), ("its loss", "↓0"))
+MARGINAL_HEADERS = (("× vs peers", "↓"), ("± standard error", ""), ("× vs best value", "↓"), ("typical loss", "↓0"),
+                    ("peer groups", ""), ("set aside each end", ""), ("vetoed", ""), ("groups with no peer", ""))
+SAME_AS_BEST = "same as best (within 2 SE)"         # a marginal's value no further from the best than its noise
+
+
+def separated(quantities) -> str:
+    """What a marginal with no matched peer group says of its quantity: the others it cannot be told from."""
+    return f"cannot be separated from {', '.join(quantities) or 'the points it holds'}"
+
+
 #: What a choice's source says, the record's first line.
 SOURCES = ("Where each choice below comes from: (default) Heimdall's own default · (registry) the metric's definition · "
-           "([ranking]) your [ranking] table · (set <name>) a set's own [ranking] · (--<flag>) a flag given to the command · "
-           "(table) worked out from these rows.")
+           "([ranking]) your [ranking] table · (set <name>) a set's own [ranking] · (figure) a figure's own weight · "
+           "(--<flag>) a flag given to the command · (table) worked out from these rows.")
 
 
 @dataclass(frozen=True)

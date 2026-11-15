@@ -72,6 +72,23 @@ def test_a_run_prints_its_leaderboard_best_first(results, capsys):
     assert "Baseline" not in out                                  # none was asked
 
 
+def test_the_terminal_says_the_summarys_column_words_shortened_only_to_fit_80_characters(results, capsys):
+    """R3: the summary's words; SHORT shortens a long form only, and the leaderboard's header fits 80 characters."""
+    from stats import ranking
+    long_forms = {words for words, _ in (*ranking.BOARD_HEADERS, *ranking.MARGINAL_HEADERS)} | {ranking.SAME_AS_BEST}
+    assert set(rankcmd.SHORT) <= long_forms and all(len(short) < len(long) for long, short in rankcmd.SHORT.items())
+    make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
+    assert rankcmd.run(args("A/E/R1")) == 0
+    lines = capsys.readouterr().out.splitlines()
+    board = lines[lines.index("Leaderboard:") + 1]
+    assert [h.strip() for h in board.split("  ") if h.strip()][:4] == ["point", "loss ↓0", "worst page", "its loss ↓0"]
+    at = next(i for i, l in enumerate(lines) if l.startswith("By generator: "))
+    assert [h.strip() for h in lines[at + 1].split("  ") if h.strip()] == \
+        ["generator", "× vs peers ↓", "± SE", "× vs best ↓", "typical loss ↓0", "peer groups", "set aside", "vetoed", "no peer"]
+    assert len(lines[lines.index("Leaderboard:") + 1]) <= 80                 # the long worst page's header would pass it
+    assert "same as best" in lines[at + 4] and "within 2 SE" not in lines[at + 4]
+
+
 def test_json_carries_the_same_numbers_and_the_baseline(results, capsys):
     make_run(results, "A/E/R1", sweep_rows(), axes=AXES)
     assert rankcmd.run(args("A/E/R1", json=True, baseline="generator=py8")) == 0
@@ -262,14 +279,14 @@ def test_a_terminal_that_is_not_utf8_gets_ascii_and_never_an_encoding_error(resu
         shown.flush()
         text = raw.getvalue().decode("ascii")
         if not method:
-            header = next(l for l in text.splitlines() if "point loss" in l)
-            assert "point loss [v]" in header
+            header = next(l for l in text.splitlines() if "worst page" in l)
+            assert "loss [v0]" in header and "x vs peers [v]" in text
             assert "chi2_ndf [v0]" in text                                    # a metric's own: floored at 0
         assert "A/E/R1" in text
     monkeypatch.setattr("sys.stdout", real)
     assert rankcmd.run(args("A/E/R1", detail=True)) == 0
     out = capsys.readouterr().out
-    assert "point loss ↓" in out and "chi2_ndf ↓0" in out                     # pytest's capture is UTF-8
+    assert "loss ↓0" in out and "× vs peers ↓" in out and "chi2_ndf ↓0" in out  # pytest's capture is UTF-8
 
 
 def test_head_to_head_all_adds_the_matches_and_the_record_names_the_flag(results, capsys):

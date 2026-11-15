@@ -1,6 +1,6 @@
 # Implementation round 05a: the summary set by LaTeX, density, and the A4 layout deleted
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Not started: it runs on the developer's order, after round 04's profile (its step 1.4).
+Status: planned 2026-11-14 against the code at `e6c695a`. Under way 2026-11-15 (the developer: continue past round 10).
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 05](../../design_plans/05_documents/00_Plan.md), its phases P1–P4 ("round 05a" in its [Implementation](../../design_plans/05_documents/Implementation.md)). P5–P7 are [round 05b](../05b_document_wording/00_Plan.md). [Functional](../../design_plans/05_documents/Functional.md) §1–3 say what the user meets; not restated here. Where this file and a design file disagree, this file is the later decision.
 
@@ -85,8 +85,8 @@ Frontier: in order.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | not started | |
-| 1.1 | not started | |
+| 0.1 | done | d69e738 |
+| 1.1 | done | d69e738 |
 | 2.1 | not started | |
 | 2.2 | not started | |
 | 2.3 | not started | |

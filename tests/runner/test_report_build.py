@@ -327,7 +327,21 @@ def test_a_recipes_look_is_its_preamble_and_a_set_has_its_sub_header(trees):
     assert "Spectra: totality · 18x275" in page and "Curves: pdf: PDF A, PDF B" in page
 
 
-SCATTER = """BEGIN YODA_SCATTER2D_V2 /ZEUS/{obj}
+def test_the_reports_preamble_is_the_one_every_typeset_document_shares(trees):
+    """report.tex's preamble is typeset.preamble filled with the report's look: one preamble for the report and a
+    set's summary, each its own links."""
+    recipe(trees, "look", '[report]\nfrom = ["P/validation/01_pdf"]\nfont = "serif"\nsize = 10.5\naccent = "#d62728"\n'
+                          '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
+    built("P/look.toml", [])
+    tex = (trees / "reports" / "P" / "validation" / "01_pdf" / "report.tex").read_text(encoding="utf-8")
+    preamble = tex.split(r"\begin{document}")[0]
+    typeset = report._typeset()
+    title = re.search(r"\\fancyhead\[L\]\{\\hdHeadFont (.*)\}\n", preamble).group(1)
+    assert preamble.startswith(typeset.preamble("serif", "#d62728", 10.5, title))
+    assert r"\usepackage[hidelinks,bookmarksdepth=2]{hyperref}" in typeset.PREAMBLE and not hasattr(report, "PREAMBLE")
+
+
+SCATTER ="""BEGIN YODA_SCATTER2D_V2 /ZEUS/{obj}
 Path: /ZEUS/{obj}
 Type: Scatter2D
 ---

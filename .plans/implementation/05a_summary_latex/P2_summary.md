@@ -28,3 +28,4 @@ Verified when: the fixture Run's `summary.pdf` is made by pdflatex, its contents
 - **Blocked by:** 2.2.
 
 ## Log
+- **2.1 done.** `report.PREAMBLE` and `report.FONTS` moved into `typeset.py` word for word, with `typeset.preamble(font, accent, size, title)`, which fills them as `report._preamble` did; `_preamble` now calls it. The report has neither name left. The 12 `report.tex` files `test_report_build.py` builds: on the old code and on this one, the same text but the build time in the tagline (`diff` with `on <date> <time>` masked: 12 the same). New test `test_the_reports_preamble_is_the_one_every_typeset_document_shares`; on the old code: `AttributeError: module 'heimdall_typeset_figures' has no attribute 'preamble'`. `test_report_build.py`: 11 passed; `tests/runner -m 'not slow' -k "report or typeset or summary or statstable"`: 140 passed.

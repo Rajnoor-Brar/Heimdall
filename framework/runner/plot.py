@@ -777,7 +777,7 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     members, yodas = [], {}
     for number, (c, plans) in enumerate(sets):
         label = figure.labels[number] if figure.labels else c.configuration.label if c.own \
-            else f"{_shown(c.errand)} {c.configuration.label}"
+            else f"{_errand_shown(c.errand)} {c.configuration.label}"
         sources = point_yodas(c.errand, plans)
         for plan in plans:
             name = f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', c.ref)}_{plan.point.name}"
@@ -1719,7 +1719,7 @@ def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
     labels = [canonical(fill(f"{serial}·{label}" if serial and g[0] == "@tag" else label))      # across: a Run is always named
               for g in curve_groups if g[0] in errand.quantities and g[0] in known
               for label in group_labels(errand.quantities, g, known)]
-    return ", ".join(own + labels) or _shown(errand)
+    return ", ".join(own + labels) or _errand_shown(errand)
 
 
 def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[str, str] | None = None,
@@ -1831,7 +1831,7 @@ def for_backend(page: Page, name: str) -> Page:
     return replace(page, output=page.root / name / page.rel) if page.root else page
 
 
-def _shown(errand) -> str:
+def _errand_shown(errand) -> str:
     from .config import shown_name
     return getattr(errand, "name", None) or shown_name(errand)
 
@@ -1928,7 +1928,7 @@ def _draw_stage(errand, configuration, plans, say, others=None, stats=True, forc
             continue
         made = compare_pages(errand, figure, sets)
         say(f"plot: compare {figure.name}, {len(named)} configurations")
-        failed += _draw(errand, paint, made, f"{_shown(errand)} · {figure.name}", say)
+        failed += _draw(errand, paint, made, f"{_errand_shown(errand)} · {figure.name}", say)
     return failed
 
 
@@ -2264,7 +2264,7 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
         drawn = metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
         if drawn:
             say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
-            failed += _draw(errand, paint, drawn, f"{_shown(errand)} · {figure.name}", say, table=False)
+            failed += _draw(errand, paint, drawn, f"{_errand_shown(errand)} · {figure.name}", say, table=False)
         else:
             say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
     return failed

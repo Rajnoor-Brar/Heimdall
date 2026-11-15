@@ -146,7 +146,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-library-default](live/library-default.md): the points library is on by default; a Run's own folders stay its own; --rerun --plan and heimdall cluster say what pooling changes (5 KB)
 - [live-phases](live/phases.md): a run is configured (planned, refused, its config/ and entry written) before any worker starts; cards checked for a covering set, the rest at a point's start (10 KB)
 - [live-plot-command](live/plot-command.md): heimdall plot --no-stats; one drawing of a Run at a time; [plot] make_report; a stage's steps as events; a live run shows its stage; heimdall plot is a job (12 KB)
-- [live-presets](live/presets.md): Heimdall's presets, framework/presets/<name>.toml, named heimdall:<name> as an import or a report template (8 KB)
+- [live-presets](live/presets.md): Heimdall's presets, framework/presets/<name>.toml, named heimdall:<name> as an import or a report template (9 KB)
 - [live-run-references](live/run-references.md): a run is named by its form alone, N, pid:N or id:<tail>, wherever a command takes one; an errand file may queue its run with [heimdall.run] queued-to (4 KB)
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
 - [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)

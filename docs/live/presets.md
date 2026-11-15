@@ -18,6 +18,8 @@ affects: errand-file, settings-errand, settings-report, reports, plots-statistic
 
 **An errand's name** (`[errand].name`) may be left out when every configuration names its own folder (`[errand.cfgs.<cfg>].name`, `[cfgs.<cfg>].name` in v3): each Run goes in `results/<A>/<its name>/`, and the point records and plot documents name that errand (`config.run_name`). A configuration with neither is refused, every one named: `errand.cfgs.scan_c has no errand folder: set [errand] name, or errand.cfgs.scan_c.name` (`cfgs.` in a v3 file), and so `heimdall check` names them. `errand.name` is then the one name all configurations share, or `None` when they go to several; a file that imports and names none does not take its import's name. What is made for the errand as a whole needs one name: `plot --across` (and its `--style-sync`) and a compare figure are refused, `the configurations go to 2 errand folders (scan_a, scan_b): name the errand with [errand] name for plot --across`; a run does not write its `--across` document then. Lines that name an errand as a whole name its configurations' folders (`config.shown_name`). With `[errand].name` given, everything is as before.
 
+**No longer holds:** the registry's `Metric.default` flag (the default metrics are the preset's); the code's default report (`report.default_sections`, `default_recipe`: the preset's sections); `[errand].name` required; a file that imports having to set its own `[errand].name`.
+
 **Decisions:**
 - **V379** Heimdall's presets are files in the checkout, `framework/presets/`, named `heimdall:<name>`: a default is read as a config is, from one place, never from Himinbjorg or a work dir.
 

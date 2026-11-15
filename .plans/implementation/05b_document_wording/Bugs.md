@@ -51,4 +51,5 @@ Each fix's commit adds its after crop or measure here.
 - **D1** 42bd7fd · the fixture's record now reads "…against the same reference." and every paragraph of "How points are ranked" ends its sentence; `test_the_default_report…` asserts both (on `2b91745`: failed).
 - **D2** 2137ac5 · `layout.tex("heimdall rank --json")` is `heimdall rank -{}-json`, two hyphens in the PDF; `test_text_is_escaped…` (on `42bd7fd`: failed).
 - **D3** ae195fa · a point is its name in its cell: with one point name in 38 cells, the leaderboard holds all 76 points; `test_the_leaderboard_holds_every_cell_s_points…` (on `2137ac5`: 2 rows of 76).
-- **D4** (this commit) · a sentence upper-cases a Latin first letter alone: the metrics list opens "χ² significance (σ)"; `test_a_sentence_upper_cases…` (on `ae195fa`: `Χ²`).
+- **D4** 7166614 · a sentence upper-cases a Latin first letter alone: the metrics list opens "χ² significance (σ)"; `test_a_sentence_upper_cases…` (on `ae195fa`: `Χ²`).
+- **D5** (this commit) · a section whose first item has its title is not headed again in the PDF: "Leaderboard" once; `test_a_section_titled_as_its_first_table…` (on `7166614`: the heading there). The web page keeps its `h2`: the contents link to it.

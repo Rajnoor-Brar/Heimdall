@@ -436,7 +436,9 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
         if not section.items:
             continue
         if len(doc.sections) > 1 or len(section.items) > 1:
-            out += [f"\\hdKeep{{{30 + keep(section.items[0]):.0f}bp}}", f"\\hdStatSection{{{tex(section.title)}}}"]
+            out.append(f"\\hdKeep{{{30 + keep(section.items[0]):.0f}bp}}")
+            if section.items[0].title.split("\n")[0] != section.title:        # a title said once, not over itself
+                out.append(f"\\hdStatSection{{{tex(section.title)}}}")
         for item in section.items:
             out += _item(item, numbers, scale, tex, width)
     if numbers:

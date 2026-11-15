@@ -629,6 +629,13 @@ def test_the_metric_values_are_each_points_median_over_its_pages_in_the_leaderbo
     assert "Metric values (default). Beside each point's loss" in made_by(document, "metric-values")
 
 
+def test_a_section_titled_as_its_first_table_is_not_headed_again_in_the_pdf():
+    document = summary(worst_rows(), "", ranking.settings_of())
+    lines = bars.typeset.document(document, {}, model, bars.layout.tex, bars.typeset.TEXT_W)
+    assert not any(line == r"\hdStatSection{Leaderboard}" for line in lines)
+    assert any(line.startswith(r"\hdItem{Leaderboard") for line in lines)
+
+
 def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_many_more_the_page_holds():
     document = summary(worst_rows(), "", ranking.settings_of())
     board = item_of(document, "leaderboard")

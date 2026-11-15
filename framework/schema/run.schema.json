@@ -55,7 +55,7 @@
    "type": "object",
    "properties": {
     "name": {
-     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it)",
+     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot --across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.",
      "type": "string"
     },
     "assignment": {
@@ -440,7 +440,6 @@
     }
    },
    "required": [
-    "name",
     "assignment"
    ],
    "additionalProperties": false

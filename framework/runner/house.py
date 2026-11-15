@@ -99,7 +99,7 @@ def ls(assignment: str | None = None) -> list[str]:
             lines.append(f"{name}   (does not load: {error.message})")
             continue
         swept = set(errand.runs(None)) if errand.sweep_runs else {errand.raw.get("errand", {}).get("configuration")}
-        lines.append(f"{name}   run {errand.name}" + ("   sweep_runs" if errand.sweep_runs else ""))
+        lines.append(f"{name}   run {configmod.shown_name(errand)}" + ("   sweep_runs" if errand.sweep_runs else ""))
         for key, configuration in errand.configurations.items():
             mark = "*" if key in swept else " "
             about = configuration.description or (configuration.title if configuration.title != key else "")
@@ -1094,7 +1094,7 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         live = p.configuration.key in running.get(str(p.errand.path), [])
         counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s))
         tag = run_tag(tools.run_folders(p.errand, p.configuration).record)         # V223
-        lines.append(f"{p.errand.name} · {p.configuration.key}{f' [{tag}]' if tag else ''} "
+        lines.append(f"{configmod.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{tag}]' if tag else ''} "
                      f"({tools.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column

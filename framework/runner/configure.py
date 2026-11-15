@@ -16,6 +16,16 @@ from . import house, library, paths, record, runs, tools
 from .errors import HeimdallError
 
 
+def _shown(errand) -> str:
+    from .config import shown_name
+    return shown_name(errand)
+
+
+def _run_name(errand, configuration) -> str:
+    from .config import run_name
+    return run_name(errand, configuration)
+
+
 @dataclass
 class Configured:
     """One configuration of a command, configured: its key, its plan, the Run it goes into, the answer to a question
@@ -34,7 +44,7 @@ def entry_fields(args, errand, keys: list[str], *, detached: bool, log: str | No
     the serials configuration chose and its Runs (`records`, whose config/ its worker executes)."""
     work = paths.find_work()
     chosen = {each.key: each for each in configured or ()}
-    return {"config": str(errand.path), "run": errand.name, "configurations": keys, "argv": getattr(args, "argv", []),
+    return {"config": str(errand.path), "run": _shown(errand), "configurations": keys, "argv": getattr(args, "argv", []),
             "configuration_serials": {key: chosen[key].planned.configuration.serial if key in chosen
                                       else errand.configurations[key].serial for key in keys},
             **({"records": [str(chosen[key].run) for key in keys if key in chosen]} if chosen else {}),
@@ -60,7 +70,7 @@ def configure(args, errand, keys: list[str], *, plan, say: bool = True) -> list[
                 error.message = f"configuration '{key}': {error.message}"
             raise
         if say:
-            print(f"configuring {errand.assignment}/{errand.name} · {key}: {len(planned.every)} point(s) … "
+            print(f"configuring {errand.assignment}/{_run_name(errand, planned.configuration)} · {key}: {len(planned.every)} point(s) … "
                   f"{time.monotonic() - began:.1f} s", flush=True)
             for line in planned.configuration.serial_lines:      # the Run its baseline chose (auto-serial)
                 print(f"   {line}", flush=True)
@@ -135,5 +145,5 @@ def configured_line(each: Configured) -> str:
     plans = each.planned.plans
     left = sum(not record.is_complete(p) for p in plans)
     errand = each.planned.errand
-    return (f"configured: {errand.assignment}/{errand.name}/{each.run.name} ({left} to run, {len(plans) - left} complete)"
+    return (f"configured: {errand.assignment}/{_run_name(errand, each.planned.configuration)}/{each.run.name} ({left} to run, {len(plans) - left} complete)"
             f" · {shown(each.id)}")

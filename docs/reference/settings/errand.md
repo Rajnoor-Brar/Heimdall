@@ -75,9 +75,9 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | **required** | — |
+| string | — | — |
 
-The errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it)
+The errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot --across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.
 
 ## `assignment`
 

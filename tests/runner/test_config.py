@@ -243,3 +243,26 @@ def test_the_summarys_density_is_checked_with_stats():
     assert caught.value.where == "t.toml: [stats].summary.density" and "spacious" in caught.value.hint
     with pytest.raises(HeimdallError, match=r"\[stats.summary\] has no key size"):
         config.check_stats({"summary": {"size": 10}}, "t.toml: [stats]")
+
+
+def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(scratch):
+    """[errand].name is optional: each configuration's own name is its errand folder; one they all share is the
+    errand's; with none for one of them it is refused, naming it; an output for the errand as a whole needs one name."""
+    from runner import plotdoc, tools
+    two = {"one": {"tools": [["pythia", "rivet"]], "name": "scan_a"}, "two": {"tools": [["pythia", "rivet"]], "name": "scan_b"}}
+    errand = parse(raw(errand__name=None, errand__cfgs=two), scratch)
+    assert errand.name is None
+    assert [str(tools.run_dir(errand, c)) for c in errand.configurations.values()] == ["Demo/scan_a/one", "Demo/scan_b/two"]
+    assert [config.run_name(errand, c) for c in errand.configurations.values()] == ["scan_a", "scan_b"]
+    with pytest.raises(HeimdallError, match=r"the configurations go to 2 errand folders \(scan_a, scan_b\): name the errand "
+                                            r"with \[errand\] name for plot --across"):
+        plotdoc.write_across(parse(raw(errand__name=None, errand__cfgs=two,
+                                       plot={"across": {"by_tag": {"curves": {"@tag": "all"}}}}), scratch))
+    shared = {k: {**v, "name": "scan"} for k, v in two.items()}
+    assert parse(raw(errand__name=None, errand__cfgs=shared), scratch).name == "scan"
+    assert parse(raw(errand__cfgs=two), scratch).name == "t"                       # named: as before
+    unnamed = {**two, "two": {"tools": [["pythia", "rivet"]]}, "three": {"tools": [["pythia", "rivet"]]}}
+    fails(raw(errand__name=None, errand__cfgs=unnamed), scratch,
+          r"errand\.cfgs\.two, errand\.cfgs\.three have no errand folder: set \[errand\] name, or errand\.cfgs\.two\.name "
+          r"or errand\.cfgs\.three\.name\n")
+    fails(raw(errand__name=None), scratch, r"errand\.cfgs\.one has no errand folder: set \[errand\] name, or errand\.cfgs\.one\.name\n")

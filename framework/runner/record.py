@@ -49,6 +49,11 @@ from .image import inside
 from .tools import DEFAULT_SEED_RANGE, PointPlan, package_states, version_of
 
 
+def _run_name(errand, configuration) -> str:
+    from .config import run_name
+    return run_name(errand, configuration)
+
+
 
 #: The layout version of a record file: points.json, provenance.json and identity.json carry it as `format`, plot.toml
 #: in [source]. A file without it is format 0 (before the key), read as it always was; a newer one is refused. 2: an
@@ -549,7 +554,7 @@ def provenance(plan: PointPlan, errand, configuration, started: str, finished: s
     return {
         "format": FORMAT,
         "point": plan.point.name,
-        "run": errand.name, "project": errand.assignment, "configuration": configuration.key,
+        "run": _run_name(errand, configuration), "project": errand.assignment, "configuration": configuration.key,
         "config_file": portable(errand.path), "sets": list(getattr(errand, "sets", [])),    # what reproduces it (V77)
         "values": {name: {"index": index, "tag": _tag(errand, name, index), "value": errand.quantities[name].values[index]}
                    for name, index in plan.values.items()},
@@ -603,7 +608,7 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             "texts": {k: v for step in plan.rendered.values() for k, v in step.texts.items()},   # {opt:…} (V158)
             **_last(plan),                                                                     # V200
         })
-    return {"format": FORMAT, "run": errand.name, "project": errand.assignment, "configuration": configuration.key,
+    return {"format": FORMAT, "run": _run_name(errand, configuration), "project": errand.assignment, "configuration": configuration.key,
             "config_file": str(errand.path), "plot_points": configuration.plot_points,
             "constants": _counted(known, plans) if known else constants(plans, errand, configuration), "points": points}
 

@@ -777,7 +777,8 @@ def run_title(errand, configuration, plans, tag: str | None = None) -> str:
     the run's name, its record's serial (none when the folder has none) and the configuration, with its tag when
     it has one; then its size."""
     serial = re.match(r"(\d+)_", tools.run_dir(errand, configuration).name)
-    head = f"{errand.name} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{errand.name}  ·  {configuration.key}"
+    own = configmod.run_name(errand, configuration)
+    head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
     head += f" [{tag}]" if tag else ""
     return (f"{head}\n   - {len(plans)} point(s), {configuration.event_count} events, {configuration.threads} threads"
             + parallel_note(configuration, plans))
@@ -817,7 +818,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
 
 
 def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), tag=(None, ""), rerun=False) -> None:
-    print(f"run {errand.name} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
+    print(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.event_count} events, {configuration.threads} threads" + parallel_note(configuration, plans))
     if tag[0]:
         print(f"tag: {tag[0]} ({tag[1]})")
@@ -868,7 +869,7 @@ def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combi
     """--why (V57): each point and stage that would run, and what changed since it last completed."""
     stages = [*([pre_plan] if pre_plan else []), *plans, *combined, *([post_plan] if post_plan else [])]
     todo = [p for p in stages if not record.is_complete(p)]
-    print(f"run {errand.name} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
+    print(f"run {configmod.run_name(errand, configuration)} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
     if line := serials.nearest(errand, configuration):              # no Run of its baseline: the nearest, and why
         print(line)
     for plan in stages:
@@ -1153,7 +1154,7 @@ def _cmd_run(args, worker) -> int:
                   f"configured: {len(configured)} run(s) · {configuremod.shown(entry)}", flush=True)
         else:                                               # a worker: the entry its command began, taken over
             entry = runs.take_over(worker or runs.new_id(), fields)    # the registry (V182): nothing on a read-only root
-        hub = Hub({"config": fields["config"], "run": errand.name, "configurations": keys, "id": entry, "log": log,
+        hub = Hub({"config": fields["config"], "run": configmod.shown_name(errand), "configurations": keys, "id": entry, "log": log,
                    "configuration_serials": configuration_serials,
                    "work": str(work) if work else None, "detached": bool(worker)})
         recorder = runs.Recorder(
@@ -1305,7 +1306,7 @@ def queue_run(args, errand, configured: list) -> int:
     if failed is not None:
         return failed
     print(f"{configuremod.configured_line(configured[0])} queued after {shown}")
-    print(f"queued: {errand.name} · {', '.join(keys)} ({run_id}, pid {proc.pid}), after {shown}\n"
+    print(f"queued: {configmod.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), after {shown}\n"
           f"  heimdall runs lists the queue · heimdall runs --dispatch {run_id} starts it now\n  log {log}")
     return 0
 
@@ -1422,7 +1423,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
                       f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --forget {run_id} drops it")
                 return code or 6
             time.sleep(0.5)
-        outcome, code = follow_worker(proc, run_id, log, f"{errand.name} · {key}", args.plain)
+        outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", args.plain)
         if outcome != "ended":
             print("  the runs after it start in turn: heimdall runs lists them")
             return 0
@@ -1516,7 +1517,7 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
                         write=stages_of(args) != {"points"})
     proc = runs.spawn(_answered(_with_option(list(getattr(args, "argv", [])), "--configured", run_id), configured[0]),
                       run_id, log)
-    what = f"{errand.name} · {', '.join(keys)}"
+    what = f"{configmod.shown_name(errand)} · {', '.join(keys)}"
     if not attach:
         failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
         if failed is not None:
@@ -1669,7 +1670,7 @@ def notify(errand, code: int, paused: bool = False) -> bool:
         return False
     verdict = "paused" if paused else {0: "done", 1: "a point failed", 2: "a config error", 6: "stopped"}.get(code, f"exit {code}")
     try:
-        subprocess.Popen(["notify-send", "--app-name=heimdall", f"heimdall run {errand.name}", f"{errand.path.name}: {verdict}"],
+        subprocess.Popen(["notify-send", "--app-name=heimdall", f"heimdall run {configmod.shown_name(errand)}", f"{errand.path.name}: {verdict}"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         return False
@@ -1756,7 +1757,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
 
     for key in keys:
         configuration = errand.configurations[key]
-        lines.append(f"run {errand.name} ({errand.path}) · configuration {key}")
+        lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
         seed = configuration.manual_seed if configuration.seed_type == "manual" else configuration.seed_type
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.label,
                   "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
@@ -2058,10 +2059,10 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
             reporter = progress.Reporter(bus=bus, of=str(tools.run_dir(errand, configuration)))   # its steps, events
             failed += draw_run(errand, configuration, combined or every, reporter, draw=drawing, stats=measuring,
                                narrowed="--points" if getattr(args, "points", None) else None) > 0
-            across, written = plotdoc.write_across(errand)                 # V169: the Runs together
+            across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
             if across is not None:
                 bus.say(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
-                        f"{record.config_name(errand)} --across draws this Run with the others of {errand.name}")
+                        f"{record.config_name(errand)} --across draws this Run with the others of {across.parent.name}")
         verdict = verdict or ", ".join(s for s in STAGES if s in stages) + " done"         # a run without its points
         bus.say(verdict)                     # before end(): the view's thread prints it (V32)
         if failures := tally.failures(getattr(bus, "run", "") or ""):          # V200: which failed, and why
@@ -2545,7 +2546,7 @@ def style_sync_across(args) -> int:
     --plan says what would change; --replot draws."""
     errand = configmod.load(args.style_sync, sets=args.set)
     plot.validate(errand)
-    target = plotdoc.across_path(errand.assignment, errand.name)
+    target = plotdoc.across_path(errand.assignment, configmod.errand_folder(errand, "plot --across --style-sync"))
     if not target.is_file():                                # none yet: written, as a run writes it
         if plotdoc.write_across(errand)[0] is None:
             raise HeimdallError(f"{errand.path} has no [plot.across] sets", hint="[plot.across.<set>]: docs/stable/guide/plots-across.md")

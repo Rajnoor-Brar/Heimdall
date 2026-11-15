@@ -226,8 +226,8 @@ def test_a_file_that_imports_has_its_own_location(scratch):
     other.write_text(tomli_w.dumps(raw(errand__serial=2)), encoding="utf-8")
     path = scratch / "run.toml"
     path.write_text(tomli_w.dumps({"config": {"import": str(other)}, "errand": {"assignment": "Demo"}}), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"sets its own \[errand\].name"):
-        config.load(str(path))
+    with pytest.raises(HeimdallError, match=r"errand\.cfgs\.one has no errand folder: set \[errand\] name"):
+        config.load(str(path))                                                  # the import's name is not its own
     beside = {"config": {"import": str(other)}, "errand": {"assignment": "Demo", "name": "t", "serial": 3}}
     path.write_text(tomli_w.dumps(beside), encoding="utf-8")
     assert set(config.load(str(path)).configurations) == {"one"}                 # t/03_one beside t/02_one

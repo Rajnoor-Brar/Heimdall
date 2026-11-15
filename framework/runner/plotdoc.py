@@ -29,7 +29,7 @@ from pathlib import Path
 import tomli_w
 
 from . import derived, schema
-from .config import Quantity, check_read_for, preset_given, presets_named, renamed
+from .config import Quantity, check_read_for, preset_given, presets_named, renamed, run_name
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
 from .plot import DEFAULT, Member, data_source, style_file, yoda_of
@@ -535,7 +535,7 @@ def known(errand, configuration, members: list) -> dict:
         "source": {"format": FORMAT, "config": config_name(errand) if hasattr(errand, "imported") else errand.source.get("config", ""),
                    "configuration": configuration.key, "label": configuration.label,
                    "title": getattr(configuration, "title", "") or "",
-                   "errand": errand.name, "assignment": errand.assignment,
+                   "errand": run_name(errand, configuration), "assignment": errand.assignment,
                    "folder": str(results.relative_to(results_root())) if results and results.is_relative_to(results_root()) else "",
                    **({"serial": configuration.serial} if configuration.serial is not None else {}),
                    **({"tag": tag} if tag else {}),
@@ -851,12 +851,13 @@ def write_across(errand) -> tuple[Path | None, bool]:
     user chooses is theirs after: --style-sync rewrites it). Returns it and whether it was written now."""
     if not (errand.plot or {}).get(ACROSS):
         return None, False
-    target = across_path(errand.assignment, errand.name)
+    from .config import errand_folder
+    target = across_path(errand.assignment, errand_folder(errand, "plot --across"))
     if target.is_file():
         return target, False
     from .record import config_name
     plot, stats = across_chosen(errand)
-    made = {"source": {"format": FORMAT, "config": config_name(errand), "errand": errand.name, "assignment": errand.assignment, "level": "name",
+    made = {"source": {"format": FORMAT, "config": config_name(errand), "errand": target.parent.name, "assignment": errand.assignment, "level": "name",
                        "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
             "from": from_of(errand), "plot": plot}
     if stats:

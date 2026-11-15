@@ -125,7 +125,7 @@ class Configuration:
 class Errand:
     path: Path
     assignment: str
-    name: str
+    name: str | None                                    # [errand].name, else the one its configurations share; None: several
     serial: int | None
     default_configuration: str | None                  # None only under sweep_runs
     configurations: dict[str, Configuration]
@@ -819,6 +819,27 @@ def presets_named(source: dict) -> list[str]:
     return [] if named is False else list(named)
 
 
+def run_name(errand, configuration) -> str:
+    """The errand a configuration's Run is recorded under: [errand].name (or the one its configurations share), else
+    the configuration's own folder."""
+    return errand.name if errand.name is not None else configuration.run_folder
+
+
+def errand_folder(errand, command: str) -> str:
+    """The errand folder of an output made for the errand as a whole (`command`): [errand].name, else the one name every
+    configuration shares; refused when they go to several."""
+    if errand.name is not None:
+        return errand.name
+    folders = sorted({c.run_folder for c in errand.configurations.values()})
+    raise HeimdallError(f"the configurations go to {len(folders)} errand folders ({', '.join(folders)}): name the errand "
+                        f"with [errand] name for {command}", where=f"{errand.path}: [errand]")
+
+
+def shown_name(errand) -> str:
+    """An errand as a line names it: its name, else its configurations' folders."""
+    return errand.name if errand.name is not None else ", ".join(sorted({c.run_folder for c in errand.configurations.values()}))
+
+
 def presets_read(errand) -> list[str]:
     """The presets a config (its `presets`) or a document (its [source] presets) is read with."""
     presets = getattr(errand, "presets", None)
@@ -1057,11 +1078,13 @@ def _with_imports(raw: dict, path: Path) -> tuple[dict, dict, list]:
             return raw, {}, []
         merged, origins, _ = _imports(raw, path, own.get("assignment", ""), (path.resolve(),))
         return merged, origins, []
-    missing = [k for k in ("assignment", "name") if k not in own]
-    if missing:
-        raise HeimdallError(f"a file that imports sets its own [errand].{' and '.join(missing)}: its location is never imported",
+    if "assignment" not in own:
+        raise HeimdallError("a file that imports sets its own [errand].assignment: its location is never imported",
                        where=f"{path}: [errand]")
     merged, origins, located = _imports(raw, path, own["assignment"], (path.resolve(),))
+    if "name" not in own and "name" in merged.get("errand", {}):        # its location is its own: never an import's name
+        merged = {**merged, "errand": {k: v for k, v in merged["errand"].items() if k != "name"}}
+        origins = {k: v for k, v in origins.items() if k != "errand.name"}
     return merged, origins, sorted({source for *_, source in located})
 
 
@@ -1113,6 +1136,7 @@ def _own_folders(errand) -> None:
     would share the numbers. A run with compare figures keeps the folder `compare` for them."""
     figures = (errand.plot or {}).get("figures") or {}
     if any(isinstance(f, dict) and f.get("class") == "compare" for f in figures.values()):
+        errand_folder(errand, "its compare figures")
         for key, c in errand.configurations.items():
             if c.serial is None and not c.serial_auto and c.label == "compare":
                 raise HeimdallError(f"configuration '{key}' would write the folder 'compare', where this errand's compare "
@@ -1420,7 +1444,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
                 raise HeimdallError(f"[errand.{CFGS}.{key}].swept is gone: [errand].sweep_runs lists the configurations it runs (see V79)",
                                where=f"{where}: [errand.{CFGS}.{key}].swept",
                                hint="sweep_runs = [\"a\", \"b\"], in the order to run them; heimdall migrate rewrites this file")
-    for required in ("name", "assignment") + (() if sweep_on else ("configuration",)):
+    for required in ("assignment",) + (() if sweep_on else ("configuration",)):
         if required not in errand:
             raise HeimdallError(f"[errand] needs '{required}'", where=f"{where}: [errand]")
     assignment = errand["assignment"]
@@ -1584,7 +1608,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
         configurations[key] = Configuration(
             key=key, label=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
             serial_auto=form == 3 and serial is None,
-            run_folder=inherited("name") or errand["name"],                                           # V46
+            run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
             seed_type=inherited("seed_type"), manual_seed=inherited("manual_seed"),
             description=inherited("description", ""), event_count=int(event_count),
@@ -1634,7 +1658,16 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
     if "report" in raw:                                    # V209: what its folders' reports show
         check_report(raw["report"], f"{where}: [report]", run_toml=True)
 
-    return Errand(path=path, assignment=assignment, name=errand["name"],
+    unnamed = [key for key, c in configurations.items() if not c.run_folder]
+    if unnamed:
+        cfg = "cfgs." if form == 3 else f"errand.{CFGS}."
+        listed = ", ".join(cfg + key for key in unnamed)
+        raise HeimdallError(f"{listed} {'has' if len(unnamed) == 1 else 'have'} no errand folder: set [errand] name, or "
+                            + " or ".join(f"{cfg}{key}.name" for key in unnamed[:2]) + (", …" if len(unnamed) > 2 else ""),
+                            where=f"{where}: [errand]")
+    folders = sorted({c.run_folder for c in configurations.values()})
+    name = errand.get("name") or (folders[0] if len(folders) == 1 else None)
+    return Errand(path=path, assignment=assignment, name=name,
                   serial=errand["serial"] if isinstance(errand.get("serial"), int) else None,
                   default_configuration=errand.get("configuration"), configurations=configurations,
                   prelim=prelim, static=static, tools=tools, quantities=quantities, plot=plot,

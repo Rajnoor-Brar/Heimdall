@@ -8,3 +8,4 @@
 - **⏸ when** a trivial call (`where` or `runs`) exceeds 300 ms warm: stop here (00_Plan, Milestones).
 
 ## Log
+- **0.1 done; ⏸ reached (2026-11-15).** [Measure.md](Measure.md): `heimdall where` 324–341 ms, `heimdall runs` 343–355 ms warm, both over 300 ms; completion 303–309 ms; `runner.cli`'s imports 160–169 ms. At a load average of 23–24 from other work, with the bare interpreter 2.2–3.1 times the design's figure. The check: the import table taken three times, each row within 6% of the others. By the milestone, 1.1 is not written; the developer decides whether the design's verdict holds: (a) measure again on an idle machine, then 1.1 if under 300 ms; (b) treat the bar as crossed and reopen design plan 10; (c) write the note as planned with these numbers.

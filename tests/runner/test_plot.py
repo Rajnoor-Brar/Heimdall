@@ -934,3 +934,68 @@ def test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written
     back = tomllib.loads(text)
     assert back["plot"]["figures"] == figures                                 # read, write, read: the same tables
     assert plotdoc.dumps(back) == text                                        # and a second write the same text
+
+
+# ── fill_between: a page key, its two curves found on each page ─────────────────────────────────
+
+def a_yoda(where: Path, name: str, edges: list[float]) -> Path:
+    """A YODA text file holding /ana/d01-x01-y01 on `edges`, as Rivet writes an Estimate1D."""
+    rows = "".join("1.000000e+00\t-1.000000e-01\t1.000000e-01\t\n" for _ in edges[1:])
+    path = where / f"{name}.yoda"
+    path.write_text("BEGIN YODA_ESTIMATE1D_V3 /ana/d01-x01-y01\nPath: /ana/d01-x01-y01\nType: Estimate1D\n---\n"
+                    f"Edges(A1): [{', '.join(f'{e:.6e}' for e in edges)}]\nErrorLabels: [\"\"]\n"
+                    f"nan\t---\t---\t\n{rows}nan\t---\t---\t\nEND YODA_ESTIMATE1D_V3\n", encoding="utf-8")
+    return path
+
+
+def two_curves(scratch, edges_b=(0.0, 1.0, 2.0, 3.0)):
+    """The two pdf points' plans, as a page's folded curves, and each one's YODA."""
+    from helpers import plan
+    data = raw(errand__cfgs__one__sweeps=["pdf"])
+    errand, _, first = plan(data, scratch)
+    _, _, second = plan(data, scratch, point=1)
+    folded = [(first, "/ana/d01-x01-y01", []), (second, "/ana/d01-x01-y01", [])]
+    yodas = {first.point.name: a_yoda(scratch, "a", [0.0, 1.0, 2.0, 3.0]), second.point.name: a_yoda(scratch, "b", list(edges_b))}
+    return errand, folded, yodas
+
+
+def test_fill_between_finds_its_two_curves_on_each_page(scratch):
+    errand, folded, yodas = two_curves(scratch)
+    entries = [{"from": {"pdf": "NNPDF23lo"}, "to": {"pdf": "MSTW08lo"}, "colour": "#888888", "alpha": 0.2, "label": "{cell} PDFs"},
+               {"from": {"pdf": "MSTW*"}, "to": {"pdf": ["NNPDF23lo"]}}]
+    resolved = plot.fill_between_of(errand, entries, folded, yodas, "em/d01", fill=lambda text: text.replace("{cell}", "em"))
+    assert resolved == [{"from": 1, "to": 0, "colour": "#888888", "alpha": 0.2, "label": "em PDFs"}, {"from": 0, "to": 1}]
+    assert plot.fill_between_of(errand, "default", folded, yodas, "em/d01") == []
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"from": {"pdf": "all"}, "to": {"pdf": "MSTW08lo"}}, r"em/d01: fill_between\[1\].from matches 2 curve\(s\) of the page, not one"),
+    ({"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "!*"}}, r"fill_between\[1\].to matches 0 curve\(s\)")])
+def test_fill_between_whose_filter_matches_no_curve_or_two_is_refused(scratch, entry, message):
+    errand, folded, yodas = two_curves(scratch)
+    with pytest.raises(HeimdallError, match=message):
+        plot.fill_between_of(errand, [entry], folded, yodas, "em/d01")
+
+
+def test_fill_between_two_curves_binned_differently_is_refused_naming_the_first_edge(scratch):
+    errand, folded, yodas = two_curves(scratch, edges_b=(0.0, 1.0, 2.5, 3.0))
+    entry = {"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}}
+    with pytest.raises(HeimdallError, match="its two curves are binned differently: 3 bins against 3, the first difference at edge 2"):
+        plot.fill_between_of(errand, [entry], folded, yodas, "em/d01")
+
+
+@pytest.mark.parametrize("at, entries, message", [
+    ("plot", {"from": {"pdf": "MSTW08lo"}}, "'fill_between' must be a list"),           # the schema's, as it is read
+    ("plot", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "color": "#000000"}], "did you mean 'colour'"),
+    ("plot", [{"from": {"pdf": "MSTW08lo"}}], "a fill_between entry needs to, a curve filter"),
+    ("set", [{"from": {"pfd": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}}], "a set names 'pfd', which is not a quantity"),
+    ("figure", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "CT18"}}], "CT18"),
+    ("plot", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "alpha": 1.5}], "alpha = 1.5 must be from 0 to 1"),
+    ("plot", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "label": 3}], "a fill_between label is text"),
+    ("mpl", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "kGray"}], "cannot draw the fill_between colour")])
+def test_fill_between_is_checked_at_plan_time_wherever_it_is_written(scratch, at, entries, message):
+    table = {"fill_between": entries}
+    plot_ = {"plot": {**table}, "mpl": {**table, "backend": "mpl"}, "set": {"sets": {"pdfs": {"pages": "none", **table}}},
+             "figure": {"figures": {"d01": {"objects": ["d01-*"], **table}}}}[at]
+    with pytest.raises(HeimdallError, match=message):
+        plot.validate(parse(raw(errand__cfgs__one__sweeps=["pdf"], plot=plot_), scratch))

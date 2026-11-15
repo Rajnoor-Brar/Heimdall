@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`title`](#title) · [`title_left`](#title_left) · [`title_right`](#title_right) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`title`](#title) · [`title_left`](#title_left) · [`title_right`](#title_right) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
 
 ## `backend`
 
@@ -38,6 +38,14 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 | list of strings | — | — |
 
 Curve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band. A figure may override it.
+
+## `fill_between`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of tables | — | — |
+
+Each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s. A figure may override it.
 
 ## `objects`
 

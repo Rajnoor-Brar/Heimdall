@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import gzip
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -45,6 +46,21 @@ def objects(path: Path) -> list[str]:
 def objects_2d(path: Path) -> list[str]:
     """The 2D objects that get pages, as heat maps (V87): not /RAW or /TMP, the nominal weight only."""
     return [p for p in _BEGIN_2D.findall(yoda_text(path)) if not p.startswith(TECHNICAL) and not p.endswith("]")]
+
+
+def edges(path: Path, obj: str) -> list[float] | None:
+    """A 1D object's bin edges, from its `Edges(A1)` line; None when it has none (a Scatter2D) or is not in the file."""
+    block = re.search(rf"^BEGIN YODA_\w+ {re.escape(obj)}\n(.*?)^END YODA", yoda_text(path), re.M | re.S)
+    found = re.search(r"^Edges\(A1\): \[(.*?)\]", block.group(1), re.M) if block else None
+    return [float(v) for v in found.group(1).split(",")] if found else None
+
+
+def first_difference(a, b) -> int | None:
+    """Where two binnings' edges first differ, as an edge index (the shorter's length when one runs out first); None
+    when they are equal, each edge within a relative 1e-9."""
+    if len(a) == len(b) and all(math.isclose(x, y, rel_tol=1e-9) for x, y in zip(a, b)):
+        return None
+    return next((i for i, (x, y) in enumerate(zip(a, b)) if not math.isclose(x, y, rel_tol=1e-9)), min(len(a), len(b)))
 
 
 def base_path(path: str) -> str:

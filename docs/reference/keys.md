@@ -93,6 +93,7 @@ tools.<name>.keep | true or false | true
 plot.backend | string or list of strings | "root"
 plot.formats | list of strings | ["pdf"]
 plot.band | list of strings | -
+plot.fill_between | list of tables | -
 plot.objects | list of strings | -
 plot.ratio | true or false | false
 plot.y_gutter | number | 0.5

@@ -758,6 +758,13 @@
       "type": "string"
      }
     },
+    "fill_between": {
+     "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
     "objects": {
      "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
      "anyOf": [
@@ -1194,6 +1201,20 @@
           "type": "array",
           "items": {
            "type": "string"
+          }
+         },
+         {
+          "const": "default"
+         }
+        ]
+       },
+       "fill_between": {
+        "description": "as [plot].fill_between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object"
           }
          },
          {
@@ -2084,6 +2105,13 @@
            "type": "string"
           }
          },
+         "fill_between": {
+          "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+          "type": "array",
+          "items": {
+           "type": "object"
+          }
+         },
          "objects": {
           "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
           "anyOf": [
@@ -2520,6 +2548,20 @@
                "type": "array",
                "items": {
                 "type": "string"
+               }
+              },
+              {
+               "const": "default"
+              }
+             ]
+            },
+            "fill_between": {
+             "description": "as [plot].fill_between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+             "anyOf": [
+              {
+               "type": "array",
+               "items": {
+                "type": "object"
                }
               },
               {

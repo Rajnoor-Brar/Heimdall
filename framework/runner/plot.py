@@ -46,8 +46,9 @@ from .record import check_format, manifest_file, recorded_identity
 from .status import clean_text, digest
 from .statstable import statistics_of
 from .tools import merge_files, run_folders, sha256_file
-from .sweep import (Group, Listed, axes, check_set, chosen_points, group_key, group_labels, group_tag, label_of, set_cells,
-                    set_entries, split_axes, tag_of, CURVE_FILLS)
+from .sweep import resolve as filter_values
+from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check_set, chosen_points, group_key, group_labels,
+                    group_tag, label_of, set_cells, set_entries, split_axes, tag_of, values_of, CURVE_FILLS)
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
@@ -175,8 +176,13 @@ def validate(errand) -> None:
     derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
         derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
+    hex_only = "mpl" in names
+    check_fill_between(errand, settings.get("fill_between", DEFAULT), where, hex_only)
+    for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
+        check_fill_between(errand, spec.keys.get("fill_between", DEFAULT), spec.where or f"{where}.sets.{spec.name}", hex_only)
     for figure in figures(errand):
         check_style(figure.table.get("style", {}), f"{figure.where}.style")
+        check_fill_between(errand, figure.table.get("fill_between", DEFAULT), figure.where, hex_only)
     for name in names[1:] if names[0] == "root" else names:
         backend(name).validate(settings, beside_root=names[0] == "root",
                                curve_styles=[s for q in errand.quantities.values() for s in q.styles])
@@ -237,6 +243,71 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
         if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
             raise HeimdallError(f"style '{name}' = {value!r} must be from {STYLE_RANGES[name][0]} to {STYLE_RANGES[name][1]}",
                                 where=where)
+
+
+#: A fill_between entry's keys: its two curve filters, then how it is drawn.
+FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
+
+
+def check_fill_between(errand, entries, where: str, hex_only: bool = False) -> None:
+    """A fill_between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
+    `to` curve filters naming the errand's quantities and tags; `colour` a colour (`hex_only`: "#rrggbb", the mpl
+    backend's); `alpha` from 0 to 1; `label` text. Which curves they match is each page's (fill_between_of)."""
+    if entries == DEFAULT:
+        return
+    if not isinstance(entries, list):
+        raise HeimdallError("fill_between is a list of { from, to, colour, alpha, label }", where=f"{where}.fill_between")
+    for k, entry in enumerate(entries, 1):
+        at = f"{where}.fill_between[{k}]"
+        if not isinstance(entry, dict):
+            raise HeimdallError("a fill_between entry is a table, { from, to, colour, alpha, label }", where=at)
+        for key in entry:
+            if key not in FILL_BETWEEN_KEYS:
+                raise HeimdallError(f"a fill_between entry has no key '{key}'", where=at,
+                                    hint=did_you_mean(key, list(FILL_BETWEEN_KEYS)) or f"its keys: {', '.join(FILL_BETWEEN_KEYS)}")
+        for end in ("from", "to"):
+            if end not in entry:
+                raise HeimdallError(f"a fill_between entry needs {end}, a curve filter", where=at,
+                                    hint='from = { scale = "up" }, to = { scale = "down" }')
+            for q, what in _filter_shape(entry[end], f"{at}.{end}").items():
+                filter_values(errand, q, what, f"{at}.{end}")
+        if "colour" in entry:
+            check_curve_style({"colour": entry["colour"]}, at)
+            if hex_only and not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(entry["colour"])):
+                raise HeimdallError(f"the mpl backend cannot draw the fill_between colour {entry['colour']!r}", where=at,
+                                    hint='write it as "#rrggbb", which both backends draw')
+        if "alpha" in entry and not (_number(entry["alpha"]) and 0 <= entry["alpha"] <= 1):
+            raise HeimdallError(f"fill_between alpha = {entry['alpha']!r} must be from 0 to 1", where=at)
+        if "label" in entry and not isinstance(entry["label"], str):
+            raise HeimdallError("a fill_between label is text", where=at)
+
+
+def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=lambda text: text) -> list[dict]:
+    """A page's fill_between, resolved: each entry's `from` and `to` as the index of the one curve of `folded` (the
+    page's (plan, object, band members)) each matches, with its colour, alpha and label (`fill`ed, as page text).
+    Refused, naming the page, when a filter matches no curve or several, or the two are binned differently."""
+    out = []
+    for k, entry in enumerate([] if entries == DEFAULT else entries or [], 1):
+        at = f"{name}: fill_between[{k}]"
+        ends = []
+        for end in ("from", "to"):
+            wanted = {q: set(filter_values(errand, q, what, f"{at}.{end}")) for q, what in _filter_shape(entry[end], at).items()}
+            found = [i for i, (plan, _, _) in enumerate(folded) if all(values_of(plan).get(q) in v for q, v in wanted.items())]
+            if len(found) != 1:
+                raise HeimdallError(f"{at}.{end} matches {len(found)} curve(s) of the page, not one", where=at,
+                                    hint="name a value of each curve axis that varies on the page")
+            ends.append(found[0])
+        (a, a_object, _), (b, b_object) = folded[ends[0]], folded[ends[1]][:2]
+        a_edges, b_edges = hepfiles.edges(yodas[a.point.name], a_object), hepfiles.edges(yodas[b.point.name], b_object)
+        differ = hepfiles.first_difference(a_edges, b_edges) if a_edges is not None and b_edges is not None else None
+        if differ is not None:
+            raise HeimdallError(f"{at}: its two curves are binned differently: {len(b_edges) - 1} bins against "
+                                f"{len(a_edges) - 1}, the first difference at edge {differ}", where=at,
+                                hint="a fill between two curves is bin by bin: name two curves with one binning")
+        out.append({"from": ends[0], "to": ends[1], **({"colour": entry["colour"]} if "colour" in entry else {}),
+                    **({"alpha": entry["alpha"]} if "alpha" in entry else {}),
+                    **({"label": canonical(fill(entry["label"]))} if "label" in entry else {})})
+    return out
 
 
 def _check_fills(name: str, document: dict, style: dict) -> None:
@@ -979,7 +1050,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
         return "/".join(part for part in (key, folder, stem) if part)
 
     def written(name, config, output, cell, object_, page, layer, folded, label_of, look_of, override, keys, here, place_,
-                data_entry=None, data_of=None, overlay="", weight=None) -> Page:
+                data_entry=None, data_of=None, overlay="", weight=None, between=()) -> Page:
         """A page's document from its curves (V170: one for the defined and the overlay pages): each curve's file,
         object, raw entries, label (`label_of`), look (`look_of`) and band; its data; written, and its Page."""
         set_, rel, root, numbers = place_
@@ -993,6 +1064,8 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             for plan, full, folded_members in folded]}
         if data_entry:
             document["data"] = data_entry
+        if between:
+            document["fill_between"] = list(between)
         _check_fills(name, document, merge_style(base, layer))
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
@@ -1064,7 +1137,8 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             override, keys, here, (set_, rel, root, numbers),
             data_entry={"file": str(data_file), "object": root_name(reference),
                         "label": canonical(fill(data.get("legend", "Data")))} if reference else None,
-            data_of=(source, reference) if reference else None, weight=figure.weight if figure else None))
+            data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
+            between=fill_between_of(errand, chosen("fill_between", [], [], (override, here)), folded, yodas, name, fill)))
 
     for figure in (f for f in declared if f.kind == "overlay"):     # V51: several objects of a point on one page
         name, table = figure.name, figure.table

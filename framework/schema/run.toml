@@ -729,6 +729,21 @@ notes = """\
   not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same \
   envelope as mkhtml's error band"""
 
+[plot.fill_between]
+page  = true
+type  = "list"
+items = "table"
+doc   = "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]"
+notes = """\
+  each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a \
+  set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the \
+  page is refused naming how many it matched; the two curves must have the same bins, or the page is \
+  refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; \
+  `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left \
+  out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before \
+  their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a \
+  figure may set its own list, which replaces [plot]'s"""
+
 [plot.objects]
 type       = "list"
 items      = "str"

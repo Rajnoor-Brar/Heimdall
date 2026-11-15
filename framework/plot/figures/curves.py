@@ -8,12 +8,12 @@ around a merged curve (`stats.merge.band_edges`). Statistical pooling (`how = "c
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import numpy as np
 
 from runner.errors import HeimdallError
+from runner.hepfiles import first_difference
 from stats import merge as numbers
 
 SKIPPED = ("/RAW/", "/TMP/")
@@ -58,8 +58,8 @@ def _shared(sources: list, curves: list[dict]) -> list[str]:
     for path in shared:
         edges = [np.asarray(c[path].xEdges(), dtype=float) for c in curves]
         for source, e in zip(sources[1:], edges[1:]):
-            if len(e) != len(edges[0]) or not np.allclose(e, edges[0], rtol=1e-9, atol=0.0):
-                where = next((i for i, (a, b) in enumerate(zip(edges[0], e)) if not math.isclose(a, b, rel_tol=1e-9)), min(len(e), len(edges[0])))
+            where = first_difference(edges[0], e)
+            if where is not None:
                 raise HeimdallError(f"{path} is binned differently in {source}: {len(e) - 1} bins against {len(edges[0]) - 1}"
                                     f", the first difference at edge {where}",
                                     hint="curves merge bin by bin: run the points with one binning")

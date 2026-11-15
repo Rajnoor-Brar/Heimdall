@@ -40,7 +40,7 @@ def stage(scratch, request):
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
                      "style": {"page": {"dpi": 100}},
-                     "figures": {"d04": {"objects": ["d04-*"], "logy": True, "y_gutter": 3.0, "title": "override",
+                     "figures": {"d04": {"objects": ["d04-*"], "logy": True, "y_gutter": 3.0, "titles": {"top_center": "override"},
                                          "style": {"legend": {"position": "top-left"}}}}})
     errand = parse(data, scratch)
     configuration = errand.configuration(None)
@@ -277,6 +277,26 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
 
 
 @pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex tiles a sheet's PDF")
+
+def test_a_right_titles_slot_is_refused_on_a_heat_map(stage):
+    """A heat map's colour scale is on its right edge: a right slot there is refused, naming it; its top slots are drawn."""
+    yoda = pytest.importorskip("yoda")
+    errand, configuration, plans = stage
+    h = yoda.Histo2D(4, 0, 4, 3, 0, 3, "/photo_eic/d90-x01-y01")
+    h.fill(0.5, 0.5, 1.0)
+    extra = plans[0].folders.record / "h2.yoda"
+    yoda.write([h], str(extra))
+    for plan in plans:
+        product = plot.yoda_of(plan)
+        product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
+    errand.plot["titles"] = {"top_left": "corner", "right_bottom": "every page's"}
+    with pytest.raises(plot.HeimdallError, match="a heat map has no right_bottom: its colour scale is on the right"):
+        plot.pages(errand, configuration, plans)
+    errand.plot["figures"]["map"] = {"objects": ["d90-*"], "titles": {"right_bottom": ""}}
+    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    maps = [n for n in by if "/d90-x01-y01/" in n]
+    assert maps and all(by[n].document["page"]["title_left"] == "corner" for n in maps)
+
 def test_a_sheet_tiles_drawn_pages(stage):
     """V89: the pages its globs name, in order, tiled as drawn: a PDF by pdflatex, and (V102) its PNG
     rendered from that PDF, at the pages' own PNG size."""
@@ -357,7 +377,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
     """V82: per plot_points cell, the pdf points merged (rivet-merge -e) into one curve, on the objects'
     pages under the figure's folder; the other pages keep the points apart; a second draw merges nothing."""
     errand, configuration, plans = stage
-    errand.plot["figures"]["avg"] = {"class": "merged", "objects": ["d01-*", "d05-*"], "over": ["pdf"], "title": "both PDFs"}
+    errand.plot["figures"]["avg"] = {"class": "merged", "objects": ["d01-*", "d05-*"], "over": ["pdf"], "titles": {"top_center": "both PDFs"}}
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     assert {n for n in by if "/avg/" in n} == {"em/avg/d01-x01-y01", "em/avg/d05-x01-y01", "ep/avg/d01-x01-y01", "ep/avg/d05-x01-y01"}
     page = tomllib.loads(by["em/avg/d01-x01-y01"].config.read_text(encoding="utf-8"))
@@ -453,9 +473,9 @@ def test_titles_and_overlays(stage):
     """V51: [plot] titles for every page, a child's override; an overlay is several objects of each
     point on one page, labelled by the overlay (and the point, when a page has several)."""
     errand, configuration, plans = stage
-    errand.plot.update({"title": "All pages", "title_right": "Pythia 8", "legend_header": "header for all",
+    errand.plot.update({"titles": {"top_center": "All pages", "top_right": "Pythia 8"}, "legend_header": "header for all",
                         "figures": {**errand.plot["figures"], "cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["E_{T} > 5", "E_{T} > 10"],
-                                          "title": "#eta by cut", "title_left": "k_{T}"}}})
+                                          "titles": {"top_center": "#eta by cut", "top_left": "k_{T}"}}}})
     errand.plot["figures"]["d04"]["legend_header"] = "d04's own"
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
@@ -518,7 +538,7 @@ def test_a_merged_figure_takes_no_sets(scratch):
 # ── V163: sets of page axes and curve groups ───────────────────────────────────────────────────
 
 BY_PDF = {"name": "by_pdf", "pages": {"pdf": "all"}, "curves": {"lepton": ["ep", "em"]}, "objects": ["d01-*", "d04-*"],
-          "ratio": False, "title": "set's", "look": {"line": "lepton"}}
+          "ratio": False, "titles": {"top_center": "set's"}, "look": {"line": "lepton"}}
 
 
 def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
@@ -677,12 +697,12 @@ def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
     errand, configuration, plans = stage
     cli.draw_run(errand, configuration, plans, lambda line: None)
     target = plans[0].folders.results / "plot.toml"
-    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "title": "mine"}, {})
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     said = []
     assert cli.draw_run(errand, configuration, plans, said.append) == 0
     assert any("differs from" in line and "--style-sync" in line for line in said), said
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
-    assert page["page"]["title"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["title"] == "mine"
+    assert page["page"]["title"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["titles"] == {"top_center": "mine"}
 
 
 def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
@@ -798,7 +818,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_meas
 
     before = sums()
     assert {"totality/statistics.csv", f"totality/{statstable.STAMP}", "totality/summary.html"} <= set(before)
-    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "title": "a title alone"}, {})
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "a title alone"}}, {})
     out = heimdall_plot()
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / statstable.STAMP).stat().st_mtime))
     assert f"stats: totality: unchanged since {when}: kept" in out and "stats: statistics of" not in out

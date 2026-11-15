@@ -2207,47 +2207,9 @@
       }
      ]
     },
-    "title": {
-     "description": "centred above the frame (default: the .plot's Title)\n\nthe main title, centred above the frame. Every page; a figure overrides it for its own",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
-    "title_left": {
-     "description": "above the frame's top-left corner\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
-    "title_right": {
-     "description": "above the frame's top-right corner\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
+    "titles": {
+     "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+     "type": "object"
     },
     "legend_header": {
      "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
@@ -2603,45 +2565,14 @@
          }
         ]
        },
-       "title": {
-        "description": "as [plot].title, for these pages\n\nthe main title, centred above the frame. Every page; a figure overrides it for its own",
+       "titles": {
+        "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
         "anyOf": [
          {
-          "type": "string"
+          "type": "object"
          },
          {
           "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "title_left": {
-        "description": "as [plot].title_left, for these pages\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "title_right": {
-        "description": "as [plot].title_right, for these pages\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
          }
         ]
        },
@@ -3554,47 +3485,9 @@
            }
           ]
          },
-         "title": {
-          "description": "centred above the frame (default: the .plot's Title)\n\nthe main title, centred above the frame. Every page; a figure overrides it for its own",
-          "anyOf": [
-           {
-            "type": "string"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
-         "title_left": {
-          "description": "above the frame's top-left corner\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-          "anyOf": [
-           {
-            "type": "string"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
-         "title_right": {
-          "description": "above the frame's top-right corner\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-          "anyOf": [
-           {
-            "type": "string"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
+         "titles": {
+          "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+          "type": "object"
          },
          "legend_header": {
           "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
@@ -3950,45 +3843,14 @@
               }
              ]
             },
-            "title": {
-             "description": "as [plot].title, for these pages\n\nthe main title, centred above the frame. Every page; a figure overrides it for its own",
+            "titles": {
+             "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
              "anyOf": [
               {
-               "type": "string"
+               "type": "object"
               },
               {
                "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "title_left": {
-             "description": "as [plot].title_left, for these pages\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-             "anyOf": [
-              {
-               "type": "string"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "title_right": {
-             "description": "as [plot].title_right, for these pages\n\nsmall text just above the frame's top-left and top-right corners, inherited the same way",
-             "anyOf": [
-              {
-               "type": "string"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
               }
              ]
             },

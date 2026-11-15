@@ -49,6 +49,44 @@ def test_the_names_before_i112_are_refused_with_what_rewrites_them(scratch):
         config._parts("run.cfgs.one", "an import's only")
 
 
+@pytest.mark.parametrize("where, table", [
+    ("[plot].title", {"plot__title": "x"}),
+    ("[plot].sets.s.title_left", {"plot__sets": {"s": {"pages": "none", "title_left": "x"}}}),
+    ("[plot.figures.f].title_right", {"plot__figures": {"f": {"objects": ["d01-*"], "title_right": "x"}}}),
+])
+def test_the_old_titles_are_refused_naming_their_slot(scratch, where, table):
+    """title, title_left and title_right are the slots top_center, top_left and top_right of `titles` now: refused in
+    [plot], a set or a figure, with what rewrites them."""
+    import tomli_w
+    from runner import config
+    old = where.rsplit(".", 1)[1]
+    slot = {"title": "top_center", "title_left": "top_left", "title_right": "top_right"}[old]
+    path = scratch / "old.toml"
+    path.write_text(tomli_w.dumps(raw(**table)), encoding="utf-8")
+    with pytest.raises(HeimdallError, match=rf"^heimdall: {old} is now titles\.{slot}") as caught:
+        config.load(str(path))
+    assert caught.value.hint == "heimdall migrate <A>/<E> rewrites it" and caught.value.where.endswith(where)
+
+
+def test_a_configurations_own_title_is_none_of_the_titles(scratch):
+    """[errand.cfgs.<x>] title is the Run's header, another key: never refused, never moved."""
+    errand = parse(raw(errand__cfgs__one__title="the long one"), scratch)
+    assert errand.configuration(None).title == "the long one"
+
+
+def test_the_old_titles_are_mapped_on_read_in_a_record():
+    """A record's snapshot and an older plot document draw as they did: each old key read into its slot, a slot the
+    document sets itself kept."""
+    from runner import config
+    old = {"plot": {"title": "all", "title_right": "R", "titles": {"top_right": "kept"},
+                    "sets": {"s": {"title_left": "L"}}, "figures": {"f": {"objects": ["d01-*"], "title": "own"}}}}
+    plot = config.renamed(old, "plot.toml", True)["plot"]
+    assert plot["titles"] == {"top_center": "all", "top_right": "kept"} and "title" not in plot
+    assert plot["sets"]["s"] == {"titles": {"top_left": "L"}}
+    assert plot["figures"]["f"] == {"objects": ["d01-*"], "titles": {"top_center": "own"}}
+    assert "`title` → `titles.top_center`" in config.OLD_NAMES
+
+
 def test_c1_an_unknown_section(scratch):
     error = fails(raw(tool={"x": {}}), scratch, r"unknown section \[tool\]")
     assert "tools" in error.hint

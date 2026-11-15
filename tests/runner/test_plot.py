@@ -266,6 +266,35 @@ def page(settings, path="/photo_eic/d01-x01-y01", with_data=True, child=None):
     return plot.page_settings(settings, path, "d01", Path("/tmp/x"), with_data, child=child)[0]
 
 
+def test_titles_lay_over_each_other_slot_by_slot():
+    """[plot.titles], a set's over it, a figure's over both: each slot from the most specific that sets it; top_center
+    is the .plot's Title when none does; "default" in a figure is the layer below's."""
+    below = {"titles": {"top_center": "every page", "top_right": "Pythia 8", "right_up": "up"}}
+    here = plot.layered(below, {"titles": {"top_right": "the set's"}})
+    assert here["titles"] == {"top_center": "every page", "top_right": "the set's", "right_up": "up"}
+    shown = page(here, child={"titles": {"top_center": "mine", "right_up": "default"}})
+    assert (shown["title"], shown["title_left"], shown["title_right"]) == ("mine", "", "the set's")
+    assert plot.titles_of(({"titles": {"right_up": "default"}}, here), "") == {
+        "top_left": "", "top_center": "every page", "top_right": "the set's", "right_up": "up", "right_middle": "",
+        "right_bottom": "", "right_ratio": ""}
+    assert plot.titles_of(({}, {}), "the .plot's") ["top_center"] == "the .plot's"
+
+
+@pytest.mark.parametrize("titles, match", [
+    ({"top_centre": "x"}, r"titles has no slot 'top_centre'"),
+    ("x", r"'titles' must be a table|titles is a table of the slots around the frame"),
+    ({"right_up": 3}, r"titles\.right_up is text"),
+])
+def test_titles_are_checked_at_every_level(scratch, titles, match):
+    for table in ({"titles": titles}, {"sets": {"s": {"pages": "none", "titles": titles}}},
+                  {"figures": {"f": {"objects": ["d01-*"], "titles": titles}}}):
+        with pytest.raises(HeimdallError, match=match) as error:
+            validated(scratch, **table)
+        if isinstance(titles, dict) and "top_centre" in titles:
+            assert "top_center" in error.value.hint
+    validated(scratch, titles={slot: "" for slot in plot.TITLE_SLOTS})
+
+
 def test_default_is_what_the_tool_does_by_itself():
     ours = page({})                                                    # nothing set: the runner's defaults
     native = page({key: "default" for key in ("logy", "ratio", "auto_range", "void_empty", "min_entries", "y_gutter")})
@@ -309,8 +338,8 @@ def test_an_entry_choice_alone_is_an_enum_in_the_editor_schema():
 
 def test_an_objects_default_keeps_what_plot_says():
     """V55: "default" in a child is its parent's value; only at the top level does the tool decide."""
-    settings = {"logy": False, "title": "every page"}
-    shown = page(settings, child={"objects": ["d01-*"], "logy": "default", "title": "default"})
+    settings = {"logy": False, "titles": {"top_center": "every page"}}
+    shown = page(settings, child={"objects": ["d01-*"], "logy": "default", "titles": {"top_center": "default"}})
     assert shown["logy"] is False and shown["title"] == "every page"   # [plot]'s, inherited
     assert page({}, child={"logy": "default"})["logy"] == page({})["logy"]   # no parent: as if absent
 
@@ -478,7 +507,7 @@ def test_mpl_sizes_the_legend_title_by_text_header(mpl_transforms):
 def test_a_page_text_cites_the_points():
     """V66: {cell}, {q:…} and a folder's texts are filled before the text is read as LaTeX."""
     fill = plot.filler([{"cell": "18x275", "opt:ETMIN": "17"}] * 2, "here")
-    shown = plot.page_settings({"legend_header": "$E_T > {opt:ETMIN}$ GeV", "title": "{cell}"},
+    shown = plot.page_settings({"legend_header": "$E_T > {opt:ETMIN}$ GeV", "titles": {"top_center": "{cell}"}},
                                "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), True, fill=fill)[0]
     assert shown["legend_header"] == "$E_T > 17$ GeV" and shown["title"] == "18x275"
     assert fill(r"$\mathrm{d}\sigma/\mathrm{d}E_T$") == r"$\mathrm{d}\sigma/\mathrm{d}E_T$"   # LaTeX groups untouched
@@ -578,7 +607,7 @@ def test_mpl_normalises_as_paint(mpl_transforms):
 def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
     """V66: a typo is refused at plan time, with what the points have."""
     from helpers import plan
-    errand, _, p = plan(raw(static={"pdf": "MSTW08lo"}, plot={"title": "{opt:ETMIN} {q:pdf}", "figures": {"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["{cell}"]}}}), scratch)
+    errand, _, p = plan(raw(static={"pdf": "MSTW08lo"}, plot={"titles": {"top_center": "{opt:ETMIN} {q:pdf}"}, "figures": {"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["{cell}"]}}}), scratch)
     plot.check_texts(errand, [p])
     errand, _, p = plan(raw(plot={"legend_header": "{opt:ETMN}"}), scratch)
     with pytest.raises(HeimdallError, match=r"cites \{opt:ETMN\}") as error:
@@ -777,7 +806,7 @@ def test_a_tlatex_label_in_a_run_toml_is_refused_with_its_latex(scratch):
     assert "$E_{T}$ > 4" in error.value.hint and "heimdall migrate" in error.value.hint
     with pytest.raises(HeimdallError, match="is TLatex"):
         validated(scratch, figures={"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["k_{T}"]}})
-    validated(scratch, title="$E_T$ jets", data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01"}})
+    validated(scratch, titles={"top_center": "$E_T$ jets"}, data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01"}})
 
 
 # ── one drawing of a Run at a time ────────────────────────────────────────────────────────────────────────
@@ -922,7 +951,7 @@ def test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written
     from runner import plotdoc
     figures = {"d01": {"objects": ["d01-x01-y01"], "y_range": [1e-3, 1e3]},
                "d02": {"objects": ["d02-x01-y01"], "y_range": [0, 1000]},
-               "long": {"objects": ["d03-x01-y01", "d04-x01-y01"], "title": "a title long enough to pass the width",
+               "long": {"objects": ["d03-x01-y01", "d04-x01-y01"], "titles": {"top_center": "a title long enough to pass the width"},
                         "y_range": [0, 1000], "logy": True},
                "styled": {"objects": ["d05-*"], "style": {"legend": {"position": "top-left"}}}}
     data = {"source": {"config": "Demo/t"}, "plot": {"backend": "root", "figures": figures}}

@@ -271,12 +271,12 @@ def test_vars_are_said_once_and_keep_their_type(scratch):
     data = raw(config={"vars": {"events": 500, "ana": "photo_eic", "cuts": [4.0, 5.0]}},
                errand__event_count="{var:events}", tools__rivet__analyses=["{var:ana}"],
                quantities__cut={"values": "{var:cuts}", "target": "rivet/photo_eic", "key": "ETMIN"},
-               plot={"title": "{var:ana}: {var:events} events"})
+               plot={"titles": {"top_center": "{var:ana}: {var:events} events"}})
     errand = config.load(_written(scratch, used(data, "cut")))
     assert errand.configuration(None).event_count == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
-    assert errand.quantities["cut"].values == [4.0, 5.0] and errand.plot["title"] == "photo_eic: 500 events"
+    assert errand.quantities["cut"].values == [4.0, 5.0] and errand.plot["titles"]["top_center"] == "photo_eic: 500 events"
     written = raw(errand__event_count=500, quantities__cut={"values": [4.0, 5.0], "target": "rivet/photo_eic", "key": "ETMIN"},
-                  plot={"title": "photo_eic: 500 events"})
+                  plot={"titles": {"top_center": "photo_eic: 500 events"}})
     plain = config.load(_written(scratch, used(written, "cut"), "plain.toml"))
     assert (plain.quantities["cut"].values, plain.plot) == (errand.quantities["cut"].values, errand.plot)
     assert config.load(_written(scratch, data), sets=["config.vars.events=7"]).configuration(None).event_count == 7
@@ -312,7 +312,7 @@ def test_a_var_is_checked(scratch):
         config.load(_written(scratch, raw(config={"vars": {"events": 5}}, errand__event_count="{var:evnts}")))
     assert "events" in error.value.hint
     with pytest.raises(HeimdallError, match="is a list: it can only be a whole value"):
-        config.load(_written(scratch, raw(config={"vars": {"l": [1, 2]}}, plot={"title": "a {var:l}"})))
+        config.load(_written(scratch, raw(config={"vars": {"l": [1, 2]}}, plot={"titles": {"top_center": "a {var:l}"}})))
 
 
 def test_an_imported_file_takes_the_importers_vars(scratch):

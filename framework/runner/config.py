@@ -576,6 +576,8 @@ def _ids_in(found: list, place: str, table: dict, key: str) -> None:
 
 #: A page's key, a figure's key and a figure's class as they were (old → new).
 PAGE_KEYS = {"legend_statistic": "legend_metric"}
+#: A page's titles as they were (old key → its slot in `titles`); a configuration's own `title` is another key.
+OLD_TITLES = {"title": "top_center", "title_left": "top_left", "title_right": "top_right"}
 FIGURE_KEYS = {"statistic": "metric"}
 OLD_CLASSES = {"statistic": "metric"}
 
@@ -585,6 +587,13 @@ def _page_keys(found: list, place: str, table) -> None:
     if not isinstance(table, dict):
         return
     _keys(found, place, table, PAGE_KEYS)
+    for old, slot in OLD_TITLES.items():
+        if old in table:
+            titles = table.setdefault("titles", {})
+            value = table.pop(old)
+            if isinstance(titles, dict) and slot not in titles:
+                titles[slot] = value
+            found.append((f"{place}.{old}", old, f"titles.{slot}"))
     if "legend_metric" in table:
         table["legend_metric"] = _id(found, f"{place}.legend_metric", table["legend_metric"])
 
@@ -695,6 +704,8 @@ def renamed(raw: dict, where: str, recorded: bool) -> dict:
         return raw
     if not recorded:
         place, old, new = found[0]
+        if new.startswith("titles."):
+            raise HeimdallError(f"{old} is now {new}", where=f"{where}: {place}", hint="heimdall migrate <A>/<E> rewrites it")
         raise HeimdallError(f"renamed: {old} is {new}", where=f"{where}: {place}", hint="heimdall migrate rewrites it")
     for _, old, new in found:
         said = f"`{old}` → `{new}`"
@@ -1517,7 +1528,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
                   families=families, form=form, stats=dict(stats), ranking=dict(ranking))
 
 
-TEXT_KEYS = ("labels", "title", "title_left", "title_right", "legend_header", "x_label", "y_label", "legend")
+TEXT_KEYS = ("labels", "legend_header", "x_label", "y_label", "legend")
 
 
 def check_meta(meta: dict, where: str) -> None:
@@ -1551,6 +1562,8 @@ def _plot_texts(table: dict, where: str) -> None:
     for key in TEXT_KEYS:
         if key in table:
             no_tlatex(table[key], f"{where}.{key}")
+    for slot, text in table.get("titles", {}).items() if isinstance(table.get("titles"), dict) else ():
+        no_tlatex(text, f"{where}.titles.{slot}")
     for name, sub in table.get("figures", {}).items() if isinstance(table.get("figures"), dict) else ():
         if isinstance(sub, dict):
             _plot_texts(sub, f"{where}.figures.{name}")

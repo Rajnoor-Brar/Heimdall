@@ -113,7 +113,7 @@ The legend's first line: legend_header.
 |---|---|---|
 | number | `12.0` | — |
 
-Title, centred above the frame.
+The top_center title, centred above the frame.
 
 ## `corner`
 
@@ -121,7 +121,7 @@ Title, centred above the frame.
 |---|---|---|
 | number | `9.0` | — |
 
-Title_left and title_right, just above the frame's corners.
+The top_left and top_right titles, just above the frame's corners.
 
 # `curves`
 

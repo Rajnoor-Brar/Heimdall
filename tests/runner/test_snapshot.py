@@ -229,15 +229,15 @@ def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
     target = p.every[0].folders.results / plotdoc.FILE
-    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "title": "mine"}, {})
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     members = tomllib.loads(target.read_text(encoding="utf-8"))["members"]
     capsys.readouterr()
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
                               replot=False, plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
-    assert f"would sync {rel}: [plot].title" in capsys.readouterr().out and plotdoc.load(target)[0].plot["title"] == "mine"
+    assert f"would sync {rel}: [plot].titles" in capsys.readouterr().out and plotdoc.load(target)[0].plot["titles"] == {"top_center": "mine"}
     args.plan = False
-    assert cli.cmd_plot(args) == 0 and "title" not in plotdoc.load(target)[0].plot
+    assert cli.cmd_plot(args) == 0 and "titles" not in plotdoc.load(target)[0].plot
     assert tomllib.loads(target.read_text(encoding="utf-8"))["members"] == members
     capsys.readouterr()
     assert cli.cmd_plot(argparse.Namespace(**{**vars(args), "config": "Demo/jets"})) == 0
@@ -281,13 +281,13 @@ def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
     target = p.every[0].folders.results / plotdoc.FILE
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     data["axes"]["plot_points"] = ["pdf"]                       # as if it had run with other plot_points
-    data["plot"]["title"] = "mine"
+    data["plot"]["title"] = "mine"                              # an older document's key, mapped on read
     target.write_text(tomli_w.dumps(data), encoding="utf-8")
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=False,
                               replot=False, plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
     doc, kept, members = plotdoc.load(target)
-    assert "title" not in doc.plot and doc.plot["sets"]["totality"] == sweep.totality(kept, members) == {"pages": {"pdf": "all"}}
+    assert "titles" not in doc.plot and doc.plot["sets"]["totality"] == sweep.totality(kept, members) == {"pages": {"pdf": "all"}}
 
 
 def test_a_documents_members_name_their_values_by_tag_so_its_points_may_move(trees):

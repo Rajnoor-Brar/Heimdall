@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`title`](#title) · [`title_left`](#title_left) · [`title_right`](#title_right) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
 
 ## `backend`
 
@@ -294,38 +294,13 @@ One of the statistics (see `statistics`) after each curve's legend entry: `chi2_
 
 A style file over base.toml. Refused by the mpl backend alone.
 
-## `title`
+## `titles`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | — | — |
+| table | — | — |
 
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-The main title, centred above the frame. Every page; a figure overrides it for its own. A figure may override it.
-
-## `title_left`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | — | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Small text just above the frame's top-left and top-right corners, inherited the same way. A figure may override it.
-
-## `title_right`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | — | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Small text just above the frame's top-left and top-right corners, inherited the same way. A figure may override it.
+Seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them. A figure may override it.
 
 ## `legend_header`
 

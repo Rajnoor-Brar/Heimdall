@@ -24,7 +24,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (21 KB) ⟵ live: live-library-default
-- [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (36 KB) ⟵ live: live-derived-axes, live-titles-fills
+- [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (35 KB) ⟵ live: live-derived-axes, live-titles-fills
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every style key a page may set in [plot.style] or a style file, nested as the file nests them (7 KB) ⟵ live: live-titles-fills
@@ -149,4 +149,4 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-runs-ends](live/runs-ends.md): heimdall runs shows when and how each run ended in its state's colour, orders a history list by its runs' ends, and gives every state a colour (2 KB)
 - [live-serial-question](live/serial-question.md): a Run of this baseline with other points asks o/n/q in configuration; --overwrite, --new-serial; o removes at acceptance (4 KB)
 - [live-stats-kept](live/stats-kept.md): a set whose numbers' inputs are unchanged keeps its statistics/ as it is; inputs.sha256, the stamp; heimdall plot --restat (3 KB)
-- [live-titles-fills](live/titles-fills.md): band and fill opacity (curves.band_alpha, fill_alpha); a curve's fill (curves.fill, a look's fill keys); fill_between, shading between two curves (5 KB)
+- [live-titles-fills](live/titles-fills.md): band and fill opacity; a curve's fill (curves.fill, a look's fill keys); fill_between; [plot.titles], seven title slots, which title, title_left and title_right were (7 KB)

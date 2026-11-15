@@ -120,9 +120,7 @@ plot.statistics | true or false | true
 plot.legend_metric | string | "none"
 plot.make_report | true or false | false
 plot.root_style | string | -
-plot.title | string | -
-plot.title_left | string | -
-plot.title_right | string | -
+plot.titles | table | -
 plot.legend_header | string | -
 plot.data | table | -
 plot.style | table | -

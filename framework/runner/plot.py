@@ -57,6 +57,10 @@ LEGENDS = ("top-right", "top-left", "bottom-right", "bottom-left", "best", "out-
 #: every page, a figure ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may
 #: override it, and a key means the same at both levels.
 TITLE_KEYS = ("title", "title_left", "title_right", "legend_header")
+#: A page's seven title slots ([plot.titles], a set's and a figure's over it key by key): the top three, then the
+#: right edge's four, turned to read downward (top to bottom, and beside the ratio pad).
+TITLE_SLOTS = ("top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio")
+RIGHT_SLOTS = TITLE_SLOTS[3:]
 DEFAULT = schema.DEFAULT  # "keep it as it is" (V55): a child's is its parent's; [plot]'s sets nothing
 PLACEHOLDER = re.compile(r"\{(cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaTeX group never has the colon
 
@@ -178,11 +182,14 @@ def validate(errand) -> None:
         derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
     hex_only = "mpl" in names
     check_fill_between(errand, settings.get("fill_between", DEFAULT), where, hex_only)
+    check_titles(settings.get("titles", DEFAULT), where)
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
         check_fill_between(errand, spec.keys.get("fill_between", DEFAULT), spec.where or f"{where}.sets.{spec.name}", hex_only)
+        check_titles(spec.keys.get("titles", DEFAULT), spec.where or f"{where}.sets.{spec.name}")
     for figure in figures(errand):
         check_style(figure.table.get("style", {}), f"{figure.where}.style")
         check_fill_between(errand, figure.table.get("fill_between", DEFAULT), figure.where, hex_only)
+        check_titles(figure.table.get("titles", DEFAULT), figure.where)
     for name in names[1:] if names[0] == "root" else names:
         backend(name).validate(settings, beside_root=names[0] == "root",
                                curve_styles=[s for q in errand.quantities.values() for s in q.styles])
@@ -246,6 +253,29 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
 
 
 #: A fill_between entry's keys: its two curve filters, then how it is drawn.
+def check_titles(titles, where: str) -> None:
+    """A titles table ([plot]'s, a set's, a figure's) at plan time: its keys TITLE_SLOTS, each a string."""
+    if titles == DEFAULT:
+        return
+    if not isinstance(titles, dict):
+        raise HeimdallError("titles is a table of the slots around the frame", where=f"{where}.titles",
+                            hint=f'titles = {{ top_center = "…" }}; its keys: {", ".join(TITLE_SLOTS)}')
+    for slot, text in titles.items():
+        if slot not in TITLE_SLOTS:
+            raise HeimdallError(f"titles has no slot '{slot}'", where=f"{where}.titles",
+                                hint=did_you_mean(slot, list(TITLE_SLOTS)) or f"its slots: {', '.join(TITLE_SLOTS)}")
+        if not isinstance(text, str):
+            raise HeimdallError(f"titles.{slot} is text", where=f"{where}.titles.{slot}")
+
+
+def titles_of(tables: tuple, title: str) -> dict:
+    """A page's seven slots, each from the most specific of `tables` that sets it (a figure's titles, then the set's
+    over [plot]'s, V55's rule per slot); top_center is the .plot's Title (`title`) when none does."""
+    layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
+    return {slot: chosen(slot, title if slot == "top_center" else "", title if slot == "top_center" else "", layers)
+            for slot in TITLE_SLOTS}
+
+
 FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
 
 
@@ -634,6 +664,8 @@ def layered(below: dict, above: dict) -> dict:
     for name in RANGES:
         if name in above:
             out[name] = endpoints(name, (above, below))
+    if isinstance(above.get("titles"), dict) and isinstance(below.get("titles"), dict):
+        out["titles"] = {**below["titles"], **above["titles"]}       # slot by slot
     return out
 
 
@@ -1285,6 +1317,10 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     style, base = styles
     labels = labels_of(full)
     page, override = page_settings(settings, full, name, output, False, fill=fill, child=override, own_ranges=True)
+    right = [slot for slot, text in titles_of((override, settings), "").items() if slot in RIGHT_SLOTS and text]
+    if right:
+        raise HeimdallError(f"{name}: a heat map has no {right[0]}: its colour scale is on the right",
+                            hint=f"set titles.{right[0]} = \"\" for this figure, or keep the text in a top slot")
     page.update({"heatmap": True, "ratio": False, "z_label": canonical(fill(labels.get("ZLabel", ""))),
                  "logz": bool(chosen("logz", labels.get("LogZ") == "1", labels.get("LogZ") == "1", (override, settings)))})
     layer = merge_style(style, override.get("style", {}))
@@ -1580,11 +1616,10 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
     x_label, y_label = labels.get("XLabel", ""), labels.get("YLabel", "")
     log_x, log_y = labels.get("LogX") == "1", labels.get("LogY") == "1"
     ratio = labels["RatioPlot"] == "1" if labels.get("RatioPlot") in ("0", "1") else with_data   # mkhtml's rule
+    titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
     page = {
         "name": rel, "output": str(output), "formats": formats_of(settings),
-        "title": canonical(fill(pick("title", title, title))),
-        "title_left": canonical(fill(pick("title_left", "", ""))),
-        "title_right": canonical(fill(pick("title_right", "", ""))),
+        "title": titles["top_center"], "title_left": titles["top_left"], "title_right": titles["top_right"],
         "legend_header": canonical(fill(pick("legend_header", header, header))),
         "x_label": canonical(fill(pick("x_label", x_label, x_label, tables=(override,)))),
         "y_label": canonical(fill(pick("y_label", y_label, y_label, tables=(override,)))),

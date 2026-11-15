@@ -1025,30 +1025,16 @@ doc        = "a style file over base.toml (beside the errand file)"
 notes = """\
   a style file over base.toml. Refused by the mpl backend alone."""
 
-[plot.title]
-page       = true
-type       = "str"
-default_ok = true
-doc        = "centred above the frame (default: the .plot's Title)"
+[plot.titles]
+page = true
+type = "table"
+doc  = "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio"
 notes = """\
-  the main title, centred above the frame. Every page; a figure overrides it for \
-  its own"""
-
-[plot.title_left]
-page       = true
-type       = "str"
-default_ok = true
-doc        = "above the frame's top-left corner"
-notes = """\
-  small text just above the frame's top-left and top-right corners, inherited the same way"""
-
-[plot.title_right]
-page       = true
-type       = "str"
-default_ok = true
-doc        = "above the frame's top-right corner"
-notes = """\
-  small text just above the frame's top-left and top-right corners, inherited the same way"""
+  seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when \
+  left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` \
+  beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a \
+  figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale \
+  is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them"""
 
 [plot.legend_header]
 page       = true

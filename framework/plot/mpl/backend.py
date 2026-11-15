@@ -173,18 +173,19 @@ def _inputs(yb, yoda, page):
     curves = []                                    # (title, object) per MC curve, mkhtml's order
     bands = page.bands or [[]] * len(page.sources)
     if page.overlay:
-        for (source, variant), curve in zip(zip(page.sources, page.variants), page.document["curve"]):
+        for index, ((source, variant), curve) in enumerate(zip(zip(page.sources, page.variants), page.document["curve"])):
             copy = objects(source)[variant].clone()
             copy.setPath(page.object)
             if area:
                 yb._normalise(copy)
             curves.append((mathtext(curve["label"]), copy, {**({"ConnectBins": 0} if doc.get("markers") else {}),
-                                                            "fill": _fill_of(curve, page.style)}))
+                                                            "fill": _fill_of(curve, page.style), "index": index}))
     else:
         order = list(dict.fromkeys(page.sources))   # one file per point, as mkhtml's argv
         for source in order:
-            mine = [(v, b, c) for s, v, b, c in zip(page.sources, page.variants, bands, page.document["curve"]) if s == source]
-            for variant, members, curve in sorted(mine, key=lambda m: m[0]):   # mkhtml sorts a file's variants
+            mine = [(v, b, c, i) for i, (s, v, b, c) in enumerate(zip(page.sources, page.variants, bands, page.document["curve"]))
+                    if s == source]
+            for variant, members, curve, index in sorted(mine, key=lambda m: m[0]):   # mkhtml sorts a file's variants
                 copy = objects(source)[variant].clone()
                 if voided:
                     yb._void(copy, voided, source)
@@ -207,7 +208,7 @@ def _inputs(yb, yoda, page):
                     look.update(ErrorBand=1, ErrorBars=0)
                 if doc.get("markers"):                         # V86: points, as mkhtml draws data
                     look["ConnectBins"] = 0
-                look["fill"] = _fill_of(curve, page.style)
+                look["fill"], look["index"] = _fill_of(curve, page.style), index      # index: its place in the document
                 title = mathtext(curve["label"].split(" [")[0]) + rivet.extractOptionString(variant)
                 curves.append((title, copy, look))
 
@@ -243,8 +244,8 @@ def _inputs(yb, yoda, page):
         hists[label] = (putils.mkPlotFriendlyScatter(reference), {"IsRef": True, "LineColor": "black", "Title": preprocess(label)})
     for i, (title, obj, look) in enumerate(curves):
         feats = {"Title": preprocess(str(type_conversion(title))), "ErrorBars": 1}
-        feats.update({k: type_conversion(str(v)) for k, v in look.items() if k != "fill"})
-        feats["fill"] = look["fill"]
+        feats.update({k: type_conversion(str(v)) for k, v in look.items() if k not in ("fill", "index")})
+        feats["fill"], feats["index"] = look["fill"], look["index"]
         key = f"{i:02d}"
         while key in hists:
             key = "_" + key
@@ -339,8 +340,12 @@ def _figure(plt, hists: dict, features: dict, page, yb, window):
         if f.get("IsRef"):
             h.setAnnotation("ConnectBins", 0)
 
+    key_of = {f["index"]: k for k, f in zip(data, feats) if "index" in f}     # a document's curve → its curve here
+    between = [{"from": key_of[b["from"]], "to": key_of[b["to"]], "colour": b.get("colour"), "label": b.get("label"),
+                "alpha": float(b.get("alpha", page.style["curves"]["fill_alpha"]))} for b in page.document.get("fill_between", [])]
     handles, overflow = _curves(ax, rax, data, feats, colours, plt, float(page.style["curves"]["band_alpha"]),
-                                (ylim[0], yscale == "log"))
+                                (ylim[0], yscale == "log"), between)
+    entries += [_raw(mathtext(b["label"])) for b in between if b["label"]]
 
     legend = ax.legend(list(handles.values()), entries, title=_raw(str(features.get("LegendTitle", ""))),
                        alignment="right" if align == "r" else "left",
@@ -448,10 +453,12 @@ def _ylim(features: dict, data: dict) -> tuple[float, float]:
 
 
 def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: float,
-            bottom: tuple[float, bool]) -> tuple[dict, list]:
+            bottom: tuple[float, bool], between: list = ()) -> tuple[dict, list]:
     """mkCurves1D's numbers and the script's drawing of them: the main panel, then the ratio panel. A curve's fill
     (feats' "fill", _fill_of) first, under every curve, down to 0 or to the frame's bottom (`bottom`: it, and whether
-    the y axis is log), as Paint draws it."""
+    the y axis is log), as Paint draws it. Each of `between` (from and to: curves' keys here) shades between two
+    curves, over the fills and under the bands and lines (zorder 3), in both panels; one with a label gets a
+    legend box (its handle under ("between", n), after the curves')."""
     import numpy as np
     import yoda.plotting.utils as putils
     from yoda.plotting.fetch_data import LineProperties
@@ -462,7 +469,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
     ref_x = 0.5 * (ref.xMins() + ref.xMaxs())
     ref_edges = np.append(ref.xMins(), max(ref.xMaxs()))
     ratio_keys = ["RatioPlot"] if rax is not None else []
-    handles, styles, overflow, fills = {}, {}, [], {}
+    handles, styles, overflow, fills, shown, ratios = {}, {}, [], {}, {}, {}
     for i, (k, ao) in enumerate(data.items()):
         colidx, linestyle = next(props)
         zorder = 5 + i
@@ -470,6 +477,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
         edges = np.append(ao.xMins(), max(ao.xMaxs()))
         y, xerr, yerr = putils.reshape(ref_x, ref_edges, ao)
         y, xerr, yerr = _r(y), np.abs(_r(xerr)), np.abs(_r(yerr))
+        shown[k] = (edges, y)
         band = None
         if str(ao.annotation("ErrorBand", "0")) != "0":
             by, _, be = putils.reshape(ref_x, ref_edges, ao)
@@ -522,6 +530,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
                 ax.fill_between(edges, band[0], band[1], color=s["color"], alpha=band_alpha, hatch=None, step="pre",
                                 zorder=zorder, edgecolor=None)
     if rax is None:
+        _between(ax, rax, between, styles, shown, ratios, handles, bottom)
         return handles, overflow
 
     # the ratio panel: every curve over the first (the reference), on its bins (mkhtml's rebinning)
@@ -531,6 +540,7 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
         s, rs = styles[k], styles[k]["RatioPlot"]
         y, _, yerr = putils.reshape(ref_x, ref_edges, ao, True)
         ratio = _r(putils.safeDiv(y, ref_y))
+        ratios[k] = (ref_edges, ratio)
         downs, ups = _r(np.abs(putils.safeDiv(yerr[0], ref_y))), _r(np.abs(putils.safeDiv(yerr[1], ref_y)))
         if all(np.isnan(v) for v in ratio):
             continue
@@ -550,7 +560,46 @@ def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: fl
             dn, up = by - np.abs(be[0]), by + np.abs(be[1])
             rax.fill_between(ref_edges, _r(putils.safeDiv(np.insert(dn, 0, dn[0]), den)), _r(putils.safeDiv(np.insert(up, 0, up[0]), den)),
                              color=s["color"], hatch=None, alpha=band_alpha, step="pre", zorder=s["zorder"], edgecolor=None)
+    _between(ax, rax, between, styles, shown, ratios, handles, bottom)
     return handles, overflow
+
+
+def _runs(finite) -> list[tuple[int, int]]:
+    """The runs of True in `finite`, [first, past the last): a voided bin is a gap (Paint's runs)."""
+    out, i = [], 0
+    while i < len(finite):
+        if not finite[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(finite) and finite[j]:
+            j += 1
+        out.append((i, j))
+        i = j
+    return out
+
+
+def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, handles: dict, bottom: tuple[float, bool]) -> None:
+    """Each fill_between: `from`'s steps and `to`'s, per run of bins finite in both, in the main panel (`shown`: each
+    curve's edges and values) and the ratio panel (`ratios`, over the reference); its colour `from`'s when it names
+    none. On a log axis a value below the frame's bottom is taken at it."""
+    import numpy as np
+    from matplotlib.patches import Patch
+    for n, b in enumerate(between):
+        colour = b["colour"] or styles[b["from"]]["color"]
+        panels = [(ax, shown, bottom[1])] + ([(rax, ratios, False)] if rax is not None else [])
+        for axis, values, logy in panels:
+            if b["from"] not in values or b["to"] not in values:
+                continue
+            (edges, a), (_, z) = values[b["from"]], values[b["to"]]
+            finite = np.isfinite(a) & np.isfinite(z)
+            if logy:
+                a, z = np.maximum(a, bottom[0]), np.maximum(z, bottom[0])
+            for i, j in _runs(finite):
+                axis.fill_between(edges[i:j + 1], np.append(a[i:j], a[j - 1]), np.append(z[i:j], z[j - 1]), step="post",
+                                  color=colour, alpha=b["alpha"], linewidth=0, zorder=3)
+        if b["label"]:
+            handles[("between", n)] = Patch(facecolor=colour, alpha=b["alpha"], linewidth=0)
 
 
 def _fill(ax, edges, y, fill: dict, colour, base: float, logy: bool):
@@ -559,19 +608,10 @@ def _fill(ax, edges, y, fill: dict, colour, base: float, logy: bool):
     import numpy as np
     from matplotlib.patches import Patch
     colour = fill["colour"] or colour
-    finite = np.isfinite(y)
-    i = 0
-    while i < len(y):
-        if not finite[i]:
-            i += 1
-            continue
-        j = i
-        while j < len(y) and finite[j]:
-            j += 1
+    for i, j in _runs(np.isfinite(y)):
         top = np.maximum(y[i:j], base) if logy else y[i:j]
         ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],
                         linewidth=0, zorder=2)
-        i = j
     return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
 
 

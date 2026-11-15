@@ -30,6 +30,12 @@ namespace Paint {
         std::vector<Source> band;            // V69: the members whose envelope is drawn around this curve
     };
 
+    struct Between {                         // [[fill_between]]: the shading between two curves of the page
+        size_t from = 0, to = 0;             // their indices among the page's curves
+        std::string colour, label;           // "": the `from` curve's colour; no legend entry
+        double alpha = -1;                   // 0 to 1; below 0: the style's curves.fill_alpha
+    };
+
     struct Page {
         std::string name, output, xLabel, yLabel, ratioLabel = "Ratio";
         std::string title, titleLeft, titleRight, legendHeader;   // above the frame: centred, its corners; the legend's first line
@@ -47,6 +53,7 @@ namespace Paint {
         int minEntries = 0, rangePad = 0;
         Style style;
         std::vector<Source> curves;
+        std::vector<Between> between;
         bool hasData = false;
         Source data;
     };
@@ -166,6 +173,21 @@ namespace Paint {
         for (const Source& c : page.curves)
             if (page.logy && (c.fill.empty() ? page.style.fill : c.fill) == "zero")
                 throw std::runtime_error(path + ": fill = \"zero\" needs a linear y axis: \"axis\" fills to the frame's bottom");
+        if (auto* between = doc["fill_between"].as_array())
+            for (const auto& node : *between) {
+                const auto* b = node.as_table();
+                if (!b) throw std::runtime_error(path + ": a [[fill_between]] is a table");
+                const auto from = (*b)["from"].value<int64_t>(), to = (*b)["to"].value<int64_t>();
+                const auto curves = static_cast<int64_t>(page.curves.size());
+                if (!from || !to || *from < 0 || *to < 0 || *from >= curves || *to >= curves)
+                    throw std::runtime_error(path + ": a [[fill_between]]'s from and to are indices of the page's curves");
+                Between one{static_cast<size_t>(*from), static_cast<size_t>(*to), (*b)["colour"].value_or(std::string("")),
+                            (*b)["label"].value_or(std::string("")), (*b)["alpha"].value_or(-1.0)};
+                if (const auto number = (*b)["colour"].value<int64_t>()) one.colour = std::to_string(*number);
+                if ((*b)["alpha"] && !(one.alpha >= 0 && one.alpha <= 1))
+                    throw std::runtime_error(path + ": a [[fill_between]]'s alpha must be from 0 to 1");
+                page.between.push_back(one);
+            }
         if (auto* data = doc["data"].as_table()) {
             page.hasData = true;
             page.data = {(*data)["file"].value_or(std::string("")), (*data)["object"].value_or(std::string("")), "",

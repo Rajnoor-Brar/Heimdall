@@ -275,6 +275,23 @@ namespace Paint {
         return out;
     }
 
+    // The shading between two curves on the same bins: per run of bins finite in both, `a`'s steps and `b`'s back.
+    // On a log axis a value below `floor` (the frame's bottom) is taken at it.
+    inline void between(const Series& a, const Series& b, int colourIndex, double alpha, bool logy, double floor, Keep& keep) {
+        if (!sameBinning(a, b)) throw std::runtime_error("a fill_between's two curves are binned differently");
+        Series both = a;
+        for (size_t i = 0; i < both.size(); ++i)
+            if (!std::isfinite(b.y[i])) both.y[i] = std::numeric_limits<double>::quiet_NaN();
+        auto at = [&](double v) { return logy ? std::max(v, floor) : v; };
+        for (const auto [i, j] : runs(both)) {
+            auto* g = keep.hold(new TGraph());
+            for (size_t k = i; k < j; ++k) g->SetPoint(g->GetN(), a.lo[k], at(a.y[k])), g->SetPoint(g->GetN(), a.hi[k], at(a.y[k]));
+            for (size_t k = j; k-- > i;) g->SetPoint(g->GetN(), b.hi[k], at(b.y[k])), g->SetPoint(g->GetN(), b.lo[k], at(b.y[k]));
+            g->SetFillColorAlpha(colourIndex, alpha), g->SetLineWidth(0);
+            g->Draw("F");
+        }
+    }
+
     // A curve's fill: per run of finite bins, its steps closed down to `base` (0, or the frame's bottom), in its
     // fill colour at its alpha. Drawn before every band and line; on a log axis a bin below the base fills nothing.
     inline void fill(const Series& s, const Pen& pen, double base, bool logy, Keep& keep) {
@@ -433,6 +450,7 @@ namespace Paint {
         bool marker = false;                          // drawn as markers (V86): a marker beside it, as data's
         int fillColour = -1;                          // a filled curve: a box under its line; -1: none
         double fillAlpha = 0;
+        bool box = false;                             // a fill_between's: its box alone
     };
 
     // mkhtml's legend: no frame, the title as its header, and a "+" beside each entry — on the right
@@ -557,7 +575,10 @@ namespace Paint {
             const double y = yTop - first - (0.5 + double(k / columns)) * dy;          // its row's middle
             const double xe = x0 + double(column) * step;                               // this column's outer edge
             const double s1 = right ? xe - sw : xe, s2 = right ? xe : xe + sw, xc = 0.5 * (s1 + s2);
-            if (e.drawn) {
+            if (e.box) {
+                auto* b = keep.hold(new TPave(s1, y - 0.35 * dy, s2, y + 0.35 * dy, 0, "NDC"));
+                b->SetFillColorAlpha(e.fillColour, e.fillAlpha), b->SetLineWidth(0), b->Draw();
+            } else if (e.drawn) {
                 if (e.fillColour >= 0) {
                     auto* b = keep.hold(new TPave(s1, y - 0.35 * dy, s2, y + 0.35 * dy, 0, "NDC"));
                     b->SetFillColorAlpha(e.fillColour, e.fillAlpha), b->SetLineWidth(0), b->Draw();
@@ -617,6 +638,8 @@ namespace Paint {
         if (data) labels.push_back(data->label);
         for (const Series& c : curves) labels.push_back(c.label + (std::any_of(c.y.begin(), c.y.end(), [](double v) {
                                                                       return std::isfinite(v); }) ? "" : " (no entries)"));
+        for (const Between& b : page.between)
+            if (!b.label.empty()) labels.push_back(b.label);
         double left = st.left, right = st.right, high = topMargin, low = page.ratio ? st.bottom : bottomMargin;
         LegendBox box;
         if (st.outside()) {
@@ -669,6 +692,10 @@ namespace Paint {
         const std::vector<Pen> pen = pens(page.curves, look);
         for (size_t c = 0; c < curves.size(); ++c)            // the fills, in curve order, under all else
             if (pen[c].fill != "none") fill(curves[c], pen[c], pen[c].fill == "zero" ? 0.0 : y.lo, page.logy, keep);
+        auto shade = [&](const Between& b) { return b.colour.empty() ? pen[b.from].colour : colour(b.colour); };
+        auto opacity = [&](const Between& b) { return b.alpha < 0 ? st.fillAlpha : b.alpha; };
+        for (const Between& b : page.between)                  // then the shadings between two curves
+            between(curves[b.from], curves[b.to], shade(b), opacity(b), page.logy, y.lo, keep);
         if (data) {
             dataPoints(*data, look, keep);
             entries.push_back({data->label, colour(st.dataColour), true, true});
@@ -680,6 +707,8 @@ namespace Paint {
                                pen[c].line, pen[c].width, page.markers, pen[c].fill != "none" ? pen[c].fillColour : -1,
                                pen[c].fillAlpha});
         }
+        for (const Between& b : page.between)
+            if (!b.label.empty()) entries.push_back({b.label, shade(b), false, true, 1, 0, false, shade(b), opacity(b), true});
         std::vector<const Series*> drawn;
         if (data) drawn.push_back(&*data);
         for (const Series& c : curves) drawn.push_back(&c);
@@ -726,6 +755,11 @@ namespace Paint {
             rframe->GetXaxis()->SetTitle(page.xLabel.c_str());
             rframe->GetYaxis()->SetTitle(page.ratioLabel.c_str());
             rframe->GetYaxis()->SetNdivisions(st.divisions), rframe->GetYaxis()->SetDecimals(st.decimals);
+            for (const Between& b : page.between) {            // the shadings, divided by the reference too
+                const auto a = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.from; });
+                const auto z = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.to; });
+                between(a->second, z->second, shade(b), opacity(b), false, r.lo, keep);
+            }
             if (data) dataPoints(reference, look, keep, &reference);          // the data at 1, with their errors
             for (auto& [c, ratio] : ratios)
                 curve(ratio, pen[c], look, keep, "r" + std::to_string(c), page.markers);

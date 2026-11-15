@@ -1069,6 +1069,40 @@ def test_a_fill_is_drawn_by_both_backends_and_changes_no_statistic(stage):
         assert len(list((pages / backend / "em").glob("d*.png"))) == 17
 
 
+def shaded_grey(png, level: float) -> tuple[int, int]:
+    """Pixels of a grey `level` (±4, r = g = b) in the page's upper 60 % and its lower 35 %: the main frame's and the
+    ratio pad's."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    rgb = np.asarray(Image.open(png).convert("RGB"), dtype=int)
+    grey = (np.ptp(rgb, axis=2) <= 2) & (np.abs(rgb[..., 0] - level) <= 4)
+    height = rgb.shape[0]
+    return int(grey[:int(0.6 * height)].sum()), int(grey[int(0.65 * height):].sum())
+
+
+@pytest.mark.filterwarnings("ignore:This process .* is multi-threaded:DeprecationWarning")   # mpl forks per page
+def test_fill_between_shades_between_two_curves_in_both_pads_of_both_backends(stage):
+    """fill_between from one PDF's curve to the other's, grey at 0.4 (207 over white): each page's document names
+    the two curves; both backends shade the main frame and the ratio pad, where nothing was that grey before."""
+    errand, configuration, plans = stage
+    both = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"]})
+    assert plot.draw(both, configuration, plans, lambda line: None) == 0
+    pages = plans[0].folders.plots / "totality"
+    before = {b: shaded_grey(pages / b / "em" / "d02-x01-y01.png", 207) for b in ("root", "mpl")}
+    entry = {"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "#888888", "alpha": 0.4, "label": "PDFs"}
+    shaded = replace(both, plot={**both.plot, "fill_between": [entry]})
+    plot.validate(shaded)
+    assert plot.draw(shaded, configuration, plans, lambda line: None) == 0
+    document = tomllib.loads(next(plans[0].folders.pages.rglob("em/d02-x01-y01.toml")).read_text(encoding="utf-8"))
+    assert document["fill_between"] == [{"from": 0, "to": 1, "colour": "#888888", "alpha": 0.4, "label": "PDFs"}]
+    for backend in ("root", "mpl"):
+        main, ratio = shaded_grey(pages / backend / "em" / "d02-x01-y01.png", 207)
+        assert main > before[backend][0] + 200 and ratio > before[backend][1] + 100, (backend, before[backend], main, ratio)
+    refused = replace(both, plot={**both.plot, "fill_between": [{**entry, "from": {"pdf": "all"}}]})
+    with pytest.raises(plot.HeimdallError, match=r"em/d01-x01-y01: fill_between\[1\].from matches 2 curve\(s\) of the page"):
+        plot.pages(refused, configuration, plans)
+
+
 # ── set-merge: a set's `merge` draws a curve of its own ────────────────────────────────────────
 
 def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):

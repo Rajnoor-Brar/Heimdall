@@ -49,7 +49,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (1 KB) ⟵ live: live-titles-fills
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB)
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB) ⟵ live: live-derived-axes
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB) ⟵ live: live-derived-axes, live-titles-fills
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-grand-ranking-choices, live-grand-ranking, live-stats-kept
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (2 KB) ⟵ live: live-titles-fills
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB)

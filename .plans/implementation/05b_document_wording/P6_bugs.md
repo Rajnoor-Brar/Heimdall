@@ -14,3 +14,8 @@ Verified when: `Bugs.md` in this folder lists every defect found in three report
 - **Blocked by:** 6.1.
 
 ## Log
+
+### 6.1 · 2026-11-15 ⏸
+- **Done:** three reports read (the fixture; a real study's Run 1 and Run 2, built in `forge/scratch/05b/`); [Bugs](Bugs.md) lists 14 defects, D1–D14, each with its page, crop, cause at `file:line`, and fix; every class of Design P6 is said found or not. Notes: the Runs chosen, Run 2 built without its tools section and read by part, four fixes taken in scope. Issues: the registry's carets, D11.
+- **Checked:** Overfull boxes over 5 pt, by `report.log` typeset again: fixture 0, Run 1 605, Run 2 577 (576 of them D8); the HTML at 600 px: Run 1 772 px wide, Run 2 783 (D9); at 1600 px: no overflow, 288 images, none broken.
+- **Milestone state:** 6.1 done. Next: 6.2…, one commit a defect, D1 first, in Bugs.md's order; D11 is left to Issues. Then 7.1, 7.2.

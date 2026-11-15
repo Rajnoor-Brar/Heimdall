@@ -1006,7 +1006,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert plot.draw(shown, configuration, plans, lambda line: None) == 0
     numbers = plans[0].folders.statistics / "totality"
     info = subprocess.run(["pdfinfo", "-f", "1", "-l", "999", str(numbers / "summary.pdf")], capture_output=True,
-                          text=True, check=True).stdout
+                          text=True, encoding="utf-8", check=True).stdout
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+) pts", info, re.M)
     assert len(sizes) == count and {(float(w), float(h)) for w, h in sizes} == {(595.276, 841.89)}   # A4, every page
@@ -1020,7 +1020,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
     document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars._rows_of(rows), st))
     text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
-                          check=True).stdout                                   # set by pdflatex: its text is text
+                          encoding="utf-8", check=True).stdout                     # not the locale's: a run may leave it ASCII                                   # set by pdflatex: its text is text
     letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
     assert all(letters(section.title.split(",")[0]) in letters(text) for section in document.sections)
     assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers / "summary.pdf"))

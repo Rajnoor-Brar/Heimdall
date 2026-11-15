@@ -1836,6 +1836,22 @@ def _preset_given(errand, name: str) -> set[str]:
     return preset_given(errand, name)
 
 
+def own_stats(errand) -> dict:
+    """A config's or a document's [stats] as it wrote it, without what a preset gave."""
+    given = _preset_given(errand, "stats")
+    return {k: v for k, v in (getattr(errand, "stats", None) or {}).items() if k not in given}
+
+
+def measures_nothing(errand) -> bool:
+    """`presets = false` and no [stats]: nothing to measure, so nothing is (and statistics/ is left as it is)."""
+    from .config import presets_read
+    return not presets_read(errand) and not getattr(errand, "stats", None)
+
+
+#: What a drawing says when it measures nothing for that reason.
+NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
+
+
 def draw(errand, configuration, plans, say, others=None, stats=True, force=False, fallback: list | None = None) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages. Returns the
     number of pages that failed, summed over the backends. Then each compare figure that names this
@@ -1868,7 +1884,10 @@ def _draw_stage(errand, configuration, plans, say, others=None, stats=True, forc
     todo = pages(errand, configuration, plans, notes)
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
-    separate = bool(getattr(errand, "stats", None)) or isinstance(stats, list)   # V168: [stats], or sets picked: a pass of its own
+    if stats and measures_nothing(errand):
+        say(NOTHING_MEASURED)
+        stats = False
+    separate = bool(own_stats(errand)) or isinstance(stats, list)   # V168: [stats], or sets picked: a pass of its own
     failed = _draw(errand, paint, todo, f"{errand.name} · {configuration.label}", say, table=bool(stats) and not separate,
                    force=force, fallback=fallback) if todo else 0
     if todo and stats and separate:
@@ -2190,6 +2209,9 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     working folder's stats/, read by Paint --ranges-only (numbers, no images); each set's statistics/<set>/,
     its bar graphs, and the metric figures' pages. The pages Paint could not read."""
     if not errand.plot:
+        return 0
+    if measures_nothing(errand):
+        say(NOTHING_MEASURED)
         return 0
     paint = apps_dir() / "Paint.exe"
     if not paint.exists():

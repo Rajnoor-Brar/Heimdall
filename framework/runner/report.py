@@ -416,6 +416,8 @@ def write_recipe(errand, document: Path) -> Path:
     data = _read(document)
     table = {k: v for k, v in (getattr(errand, "report", None) or {}).items()}
     own = plotdoc.unpreset(errand, "report", table)                          # the config's, without what a preset gave
+    if not table.get("section") and (laid := preset_sections(configmod.presets_read(errand))):
+        table["section"] = laid                                              # an errand its presets were not laid under
     if table.get("section"):
         specs = table["section"] if own.get("section") else tooled(table["section"], table.get("tools"))
         table["section"] = expanded(specs, *sets_of(data.get("plot", {}), data.get("stats", {})))

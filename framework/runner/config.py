@@ -819,10 +819,15 @@ def presets_named(source: dict) -> list[str]:
     return [] if named is False else list(named)
 
 
+def presets_read(errand) -> list[str]:
+    """The presets a config (its `presets`) or a document (its [source] presets) is read with."""
+    presets = getattr(errand, "presets", None)
+    return presets_named(getattr(errand, "source", None) or {}) if presets is None else list(presets)
+
+
 def preset_given(errand, name: str) -> set[str]:
     """The keys of a config's or a document's [<name>] a preset gave it (its `included`, naming a preset of its presets)."""
-    presets = getattr(errand, "presets", None)
-    presets = presets_named(getattr(errand, "source", None) or {}) if presets is None else presets
+    presets = presets_read(errand)
     return {k.split(".", 1)[1] for k, v in (getattr(errand, "included", None) or {}).items()
             if k.split(".")[0] == name and (str(v).startswith(PRESET) or v in presets)}
 

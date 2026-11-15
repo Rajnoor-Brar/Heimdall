@@ -872,6 +872,36 @@ def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stag
         cli.cmd_plot(args)
 
 
+def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_for_byte(stage):
+    """`presets = false` and no [stats]: the pages drawn, nothing measured, no statistics/ written, and one a drawing
+    made before left as it was. With the default preset its [stats] is the preset's, not the config's own: the
+    numbers come from the drawing, in no pass of their own."""
+    import hashlib
+    from runner import cli, plotdoc
+    errand, configuration, plans = stage
+    bare = replace(errand, presets=[])
+    said = []
+    assert cli.draw_run(bare, configuration, plans, said.append) == 0, said
+    assert plot.NOTHING_MEASURED in said and not plans[0].folders.statistics.exists()
+    assert len(list((plans[0].folders.plots / "totality" / "root").rglob("*.png"))) == 34
+    doc = plotdoc.load(plans[0].folders.results / plotdoc.FILE)[0]
+    assert doc.source["presets"] is False and doc.stats == {}
+
+    assert cli.draw_run(errand, configuration, plans, lambda line: None) == 0
+    doc = plotdoc.load(plans[0].folders.results / plotdoc.FILE)[0]
+    assert doc.stats["metrics"] and plot.own_stats(doc) == {}
+    numbers = plans[0].folders.statistics
+
+    def sums():
+        return {str(f.relative_to(numbers)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(numbers.rglob("*"))
+                if f.is_file()}
+    before = sums()
+    assert any(k.endswith("statistics.csv") for k in before)
+    said = []
+    assert cli.draw_run(bare, configuration, plans, said.append) == 0, said
+    assert plot.NOTHING_MEASURED in said and sums() == before
+
+
 # ── V169: the runs of a run TOML together ───────────────────────────────────────────────────────
 
 def test_the_runs_of_a_run_toml_draw_together(stage):

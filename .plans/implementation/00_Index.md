@@ -1,6 +1,6 @@
 # Implementation rounds
 
-Stage 3 of [work](../../docs/rules/work.md): one folder a round, each from its [design plan](../design_plans/), planned 2026-11-14 against `e6c695a`. Approved 2026-11-14: every design plan, this order, and each round's own questions. None has started; each runs on the developer's order.
+Stage 3 of [work](../../docs/rules/work.md): one folder a round, each from its [design plan](../design_plans/), planned 2026-11-14 against `e6c695a`. Approved 2026-11-14: every design plan, this order, and each round's own questions. Implemented 2026-11-14 to 2026-11-15 in this order, every round but 10 (shelved); each waits for review (stage 4).
 
 ## Order
 

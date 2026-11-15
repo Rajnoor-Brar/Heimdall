@@ -95,7 +95,7 @@ Frontier: in order. Phase 4 needs only 0, and may run before 1.
 | 2.3 | done | ca678b9 |
 | 3.1 | done | 7cedbfc |
 | 4.1 | done | 82515ab, f6e9d3f |
-| 4.2 | done | (this commit) |
+| 4.2 | done | d8fa7c4 |
 
 ## The ledger
 

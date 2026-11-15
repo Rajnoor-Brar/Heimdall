@@ -23,6 +23,7 @@ from __future__ import annotations
 import dataclasses
 import fnmatch
 import csv
+import functools
 import hashlib
 import html
 import io
@@ -277,7 +278,13 @@ def load_recipe(path: Path) -> dict:
     a run wrote beside its plot.toml is a record: its old names are read; a recipe of the user's is refused one."""
     data = configmod.renamed(_read(path), str(path), path.name == RECIPE and (path.parent / plotdoc.FILE).is_file())
     if "errand" in data or "run" in data:                     # [run]: the names before Assignment/Errand, refused by load
-        return dict(configmod.load(str(path)).report)
+        errand = configmod.load(str(path))
+        table = dict(errand.report)
+        if not table.get("section") and not configmod.presets_of(errand.raw, path):
+            raise NoSections(NO_SECTIONS[0], where=str(path), hint=NO_SECTIONS[1])
+        if table.get("section") and not plotdoc.unpreset(errand, "report", table).get("section"):
+            table["section"] = tooled(table["section"], table.get("tools"))     # a preset's: [report].tools names its tools
+        return table
     if set(data) != {"report"}:
         others = sorted(set(data) - {"report"})
         raise HeimdallError(f"a recipe has [report] alone, not [{others[0]}]" if others else "a recipe has a [report] table",
@@ -310,31 +317,78 @@ def _drawn_sets(plot: dict) -> list[str]:
     return list(sets) if isinstance(sets, dict) and sets else ["totality"]
 
 
-def _sections(sets: list[str], measured: list[str], tools: list[str] | None) -> list[dict]:
-    first = [] if tools == [] else [{"title": "Tools", "tools": list(tools or ["*"]), "optional": True}]
-    head = [{"title": "Leaderboard", "set": measured[0], "stats": list(HEADLINE), "optional": True}] if measured else []
-    return first + head + [{"title": f"Pages: {s}", "set": s, "pages": ["*"], "optional": True} for s in sets]
+class NoSections(HeimdallError):
+    """A report with no sections to show: its config turned the presets off and named none."""
 
 
-def default_sections(plot: dict, stats: dict, tools: list[str] | None = None) -> list[dict]:
-    """The default report's sections for a plot document's [plot] and [stats] (A1, A8): what its tools were
-    given (`tools`: [report].tools; None every tool given a card or options, [] none), then Leaderboard, the
-    statistics' headline, on the first set it measures ([stats].sets, else the sets drawn), then the pages of each
-    set it draws; every one optional, so a set drawn nowhere is left out."""
+#: What a report with no sections of its own, over sources whose configs said presets = false, is refused with.
+NO_SECTIONS = ("no report sections: [file] presets = false and no [[report.section]]",
+               "write [[report.section]], or leave presets out")
+
+
+@functools.cache
+def _preset_sections(name: str) -> tuple:
+    text = configmod.preset_path(name, "the report's presets").read_text(encoding="utf-8")       # Heimdall's, in today's names
+    return tuple(tomllib.loads(text).get("report", {}).get("section", ()))
+
+
+def preset_sections(names=None) -> list[dict]:
+    """The sections presets give a report with none of its own (the default preset's when `names` is None): the last
+    preset naming [[report.section]], whose list is one value; [] when none does."""
+    found: tuple = ()
+    for name in configmod.DEFAULT_PRESETS if names is None else names:
+        found = _preset_sections(name) or found
+    return [dict(spec) for spec in found]
+
+
+def tooled(specs: list[dict], tools: list[str] | None) -> list[dict]:
+    """A preset's sections with [report].tools applied: a section of every tool (tools = ["*"]) shows those named
+    instead, and none when it is []; None leaves them as they are."""
+    if tools is None:
+        return list(specs)
+    return [{**spec, "tools": list(tools)} if spec.get("tools") == ["*"] else spec
+            for spec in specs if not (spec.get("tools") == ["*"] and tools == [])]
+
+
+def expanded(specs: list[dict], sets: list[str], measured: list[str]) -> list[dict]:
+    """A recipe's sections as they are shown (G12): one with set = "*" once for each set drawn, in order, {set} in its
+    title filled in; one with stats and no set on the first set measured, left out when none is."""
+    out = []
+    for spec in specs:
+        if spec.get("set") == "*":
+            out += [{**spec, "title": str(spec.get("title", "")).replace("{set}", s), "set": s} for s in sets]
+        elif spec.get("stats") and "set" not in spec:
+            if measured:
+                head = {"title": spec["title"]} if "title" in spec else {}
+                out.append({**head, "set": measured[0], **spec})
+        else:
+            out.append(spec)
+    return out
+
+
+def sets_of(plot: dict, stats: dict) -> tuple[list[str], list[str]]:
+    """A plot document's sets drawn, and those it measures ([stats].sets, else the sets drawn)."""
     sets = _drawn_sets(plot)
-    return _sections(sets, list((stats or {}).get("sets") or sets), tools)
+    return sets, list((stats or {}).get("sets") or sets)
 
 
-def default_recipe(found: list[Source], tools: list[str] | None = None) -> dict:
-    """No recipe (N1, A1): the default sections over these sources, their sets together in order (a document with
-    no [plot]: the sets drawn in its folder)."""
+def sources_sets(found: list[Source]) -> tuple[list[str], list[str]]:
+    """Several sources' sets drawn and measured, together in order (a document with no [plot]: the sets drawn in its folder)."""
     sets: list[str] = []
     measured: list[str] = []
     for source in found:
         own = _drawn_sets(source.doc.plot or {}) or source.sets()
         sets += [s for s in own if s not in sets]
         measured += [s for s in ((source.doc.stats or {}).get("sets") or own) if s not in measured]
-    return {"section": _sections(sets, measured, tools)}
+    return sets, measured
+
+
+def presets_of(found: list[Source]):
+    """The presets the sources' configs were read with ([source] presets, the default when a document names none);
+    None when every one of them said presets = false."""
+    named = [source.doc.source.get("presets", configmod.DEFAULT_PRESETS) for source in found] or [configmod.DEFAULT_PRESETS]
+    kept = [n for n in named if n is not False]
+    return list(dict.fromkeys(p for n in kept for p in n)) if kept else None
 
 
 def _value(value) -> str:
@@ -361,16 +415,18 @@ def write_recipe(errand, document: Path) -> Path:
     in. Rewritten whole each time; `heimdall report <folder>` builds it."""
     data = _read(document)
     table = {k: v for k, v in (getattr(errand, "report", None) or {}).items()}
-    if not table.get("section"):
-        table["section"] = default_sections(data.get("plot", {}), data.get("stats", {}), table.get("tools"))
+    own = plotdoc.unpreset(errand, "report", table)                          # the config's, without what a preset gave
+    if table.get("section"):
+        specs = table["section"] if own.get("section") else tooled(table["section"], table.get("tools"))
+        table["section"] = expanded(specs, *sets_of(data.get("plot", {}), data.get("stats", {})))
     for key in ("title", "subtitle"):
         if table.get(key):
             table[key] = filled(table[key], [data.get("source", {})])
     address = _address(document.parent)
     config = f"{record.config_name(errand)}.toml"
     templates = [_named(Path(p)) for p in getattr(errand, "templates", [])]
-    own = getattr(errand, "report", None) or {}
-    given = (f"{config}'s [report]" + (f" and its template {', '.join(templates)}" if templates else "")
+    given = (f"{config}, which names no report sections (presets = false)" if not table.get("section")
+             else f"{config}'s [report]" + (f" and its template {', '.join(templates)}" if templates else "")
              + ("" if own.get("section") else ", its sections the default report's") if own
              else f"the default report ({config} has no [report])")
     header = [f"# This folder's report (V209): `heimdall report {address}` builds it into reports/.",
@@ -1112,7 +1168,13 @@ def resolve(recipe: dict, given: list[str], *, path: Path | None = None, command
         raise HeimdallError("a report needs a source", where=where,
                        hint="heimdall report <recipe>.toml <A>/<E>/<R>, or from = [\"<A>/<E>/<R>\"] in [report]")
     every = found if found is not None else sources(named, "the command line" if given else f"{where}: [report].from") if named else []
-    specs = recipe.get("section") or default_recipe(every, recipe.get("tools"))["section"]
+    specs = recipe.get("section")
+    if not specs:                                           # none of its own: the sources' presets give them
+        presets = presets_of(every)
+        specs = tooled(preset_sections(presets), recipe.get("tools")) if presets is not None else []
+        if not specs:
+            raise NoSections(NO_SECTIONS[0], where=where, hint=NO_SECTIONS[1])
+    specs = expanded(specs, *sources_sets(every))
     sections: list[Section] = []
     left: list[str] = []
     drawings: list[Drawing] = []
@@ -1233,7 +1295,7 @@ def starter(name: str, source: Source) -> str:
              "", "# what each tool was given, from the records: the card's lines every point had, then what varied (shown first)",
              "[[report.section]]", 'title = "Tools"', 'tools = ["*"]', '# hide  = ["Random:seed", "RANDOM_SEED"]',
              "optional = true", ""]
-    sections = default_recipe([source])["section"]
+    sections = expanded(tooled(preset_sections(presets_of([source]) or []), None), *sources_sets([source]))
     shown = [s["set"] for s in sections if "pages" in s]
     for section in sections:
         if "stats" in section:

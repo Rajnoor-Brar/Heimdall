@@ -65,7 +65,7 @@ Its sections, [[report.section]] each, in order: each shows one of pages, compar
 |---|---|---|
 | list of strings | — | — |
 
-The tools whose configurations the default sections show, last, in a Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none.
+The tools whose configurations the default sections (a preset's) show, in their Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none.
 
 ## `font`
 
@@ -173,7 +173,7 @@ Globs of page names in each source's plots/<set>/<backend>/ (`d01-x01-y01`, `18x
 |---|---|---|
 | string | `"totality"` | — |
 
-The set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report.
+The set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; "*" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured.
 
 ### `cells`
 

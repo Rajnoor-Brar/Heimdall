@@ -9,3 +9,24 @@ metrics = ["chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "lo
 # the metrics scored, each of weight 1
 metrics = ["chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt", "pull_autocorr",
            "peak_pull2", "log_ratio_roughness", "peak_bin_ratio", "yield_sign"]
+
+[[report.section]]
+# what each tool was given ([report] tools names them; [] leaves this out)
+title    = "Tools"
+tools    = ["*"]
+optional = true
+
+[[report.section]]
+# the statistics' headline, on the first set measured
+title    = "Leaderboard"
+stats    = ["leaderboard", "marginals", "category:compatibility", "category:normalisation", "category:accuracy",
+            "category:similarity", "category:trend", "category:defects", "category:integrity", "category:quality",
+            "baseline", "head-to-head"]
+optional = true
+
+[[report.section]]
+# once a set drawn
+title    = "Pages: {set}"
+set      = "*"
+pages    = ["*"]
+optional = true

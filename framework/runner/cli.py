@@ -672,8 +672,8 @@ def drawing(target: Path):
 
 def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
     """`[plot] make_report` (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
-    after its pages, inside the same drawing; skipped, with a line, when a page failed or `narrowed` names what narrowed
-    the drawing. A report that fails is said, and is 1."""
+    after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed
+    the drawing, or it has no sections (presets = false and none of its own). A report that fails is said, and is 1."""
     if not (doc.plot or {}).get("make_report"):
         return 0
     if failed:
@@ -685,6 +685,13 @@ def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -
     from . import report as reportmod
     try:
         plan = reportmod.planned(str(target.parent), [])
+    except reportmod.NoSections:
+        say("make_report: no report recipe; [report] or a preset gives one")
+        return 0
+    except Exception as error:
+        say(f"report: failed: {getattr(error, 'message', None) or error}")
+        return 1
+    try:
         reportmod.build(plan, say)
     except Exception as error:                              # the pages stay drawn; a run's verdicts stand
         say(f"report: failed: {getattr(error, 'message', None) or error}")

@@ -1234,7 +1234,13 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
     _shared_folders(errand, imported)
     errand.included = included
     errand.imported = _imported_files(_form(given, path), path, errand.assignment)
-    report, errand.templates = report_of(raw.get("report", {}), path, errand.assignment, f"{path}: [report]")
+    table = dict(raw.get("report", {}))
+    preset = included.get("report.section", "").startswith(PRESET) and table.pop("section", None)
+    report, errand.templates = report_of(table, path, errand.assignment, f"{path}: [report]")
+    if preset and not report.get("section"):                # a preset's sections: when neither the file nor its template names any
+        report["section"] = preset
+    elif preset:
+        del included["report.section"]
     errand.report = {k: v for k, v in report.items() if k not in NOT_IN_A_RUN}   # a template's from and output: a recipe's
     errand.sets = list(sets)
     if strict:

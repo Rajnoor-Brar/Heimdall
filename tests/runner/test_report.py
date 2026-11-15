@@ -409,6 +409,46 @@ def test_a_run_tomls_report_lays_its_own_over_its_template(study):
         report.planned("Demo/study.toml", [])
 
 
+def test_the_default_report_is_the_default_preset_s_sections_its_leaderboard_the_headline():
+    """framework/presets/default.toml lists the default report (G12): Tools, Leaderboard (HEADLINE), a set's pages."""
+    tools, head, pages = report.preset_sections()
+    assert tools == {"title": "Tools", "tools": ["*"], "optional": True}
+    assert head == {"title": "Leaderboard", "stats": list(report.HEADLINE), "optional": True}
+    assert pages == {"title": "Pages: {set}", "set": "*", "pages": ["*"], "optional": True}
+
+
+def test_any_recipe_may_take_each_set_drawn_and_its_statistics_on_the_first_set_measured(trees):
+    """set = "*": a section once a set drawn, {set} in its title filled in; stats with no set: the first set measured."""
+    assert report.expanded([{"title": "On {set}", "set": "*", "pages": ["d01-*"]}, {"title": "Head", "stats": ["leaderboard"]}],
+                           ["totality", "a"], ["a"]) == [
+        {"title": "On totality", "set": "totality", "pages": ["d01-*"]}, {"title": "On a", "set": "a", "pages": ["d01-*"]},
+        {"title": "Head", "set": "a", "stats": ["leaderboard"]}]
+    assert report.expanded([{"title": "Head", "stats": ["leaderboard"]}], ["totality"], []) == []
+    recipe = trees / "configs" / "Demo" / "every.toml"
+    recipe.parent.mkdir(parents=True)
+    recipe.write_text('[report]\ntitle = "Every"\n\n[[report.section]]\ntitle = "Pages of {set}"\nset = "*"\npages = ["d01-*"]\n\n'
+                      '[[report.section]]\ntitle = "Head"\nstats = ["leaderboard"]\n', encoding="utf-8")
+    plan = report.planned("Demo/every.toml", ["P/validation/01_pdf"])
+    assert [(s.title, s.spec.get("set")) for s in plan.sections] == [("Pages of totality", "totality"), ("Head", "totality")]
+
+
+def test_presets_false_and_no_sections_refuses_a_report_and_make_report_skips(study, trees, monkeypatch):
+    """R7: an errand file with presets = false and no [[report.section]], or a folder whose config said so, has no report."""
+    text = (study / "validation.toml").read_text(encoding="utf-8")
+    (study / "bare.toml").write_text("[file]\npresets = false\n\n" + text, encoding="utf-8")
+    with pytest.raises(report.NoSections, match=r"no report sections: \[file\] presets = false and no \[\[report.section\]\]") as refused:
+        report.planned("Demo/bare.toml", ["P/validation/01_pdf"])
+    assert refused.value.hint == "write [[report.section]], or leave presets out"
+    document = trees / "results" / "P" / "validation" / "01_pdf" / "plot.toml"
+    document.write_text(document.read_text(encoding="utf-8").replace("[source]\n", "[source]\npresets = false\n", 1), encoding="utf-8")
+    with pytest.raises(report.NoSections):
+        report.planned("P/validation/01_pdf", [])
+    said = []
+    from test_plot import made_doc
+    assert cli.report_after(made_doc(document), document, said.append, narrowed=None, failed=0) == 0
+    assert said == ["make_report: no report recipe; [report] or a preset gives one"]
+
+
 @pytest.mark.parametrize("table, message", [
     ('[report]\nfrom = ["P/validation/01_pdf"]\n', "an errand file's \\[report\\] takes no from"),
     ('[report]\noutput = "x"\n', "takes no output"),
@@ -446,7 +486,10 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
     written = report.write_recipe(config.load("Demo/validation"), where / "plot.toml")      # no [report]: the default
     text = written.read_text(encoding="utf-8")
     assert "the default report (Demo/validation.toml has no [report])" in text
-    assert report.load_recipe(written)["section"] == report.default_sections({"draw": ["totality"]}, {})
+    assert report.load_recipe(written)["section"] == [
+        {"title": "Tools", "tools": ["*"], "optional": True},
+        {"title": "Leaderboard", "set": "totality", "stats": list(report.HEADLINE), "optional": True},
+        {"title": "Pages: totality", "set": "totality", "pages": ["*"], "optional": True}]
     assert not list(where.glob("*.partial"))
 
 

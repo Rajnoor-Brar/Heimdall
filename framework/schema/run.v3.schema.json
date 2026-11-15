@@ -2999,7 +2999,7 @@
         }
        },
        "set": {
-        "description": "the set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report",
+        "description": "the set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured",
         "type": "string",
         "default": "totality"
        },
@@ -4035,7 +4035,7 @@
      }
     },
     "tools": {
-     "description": "the tools whose configurations the default sections show, last, in a Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none",
+     "description": "the tools whose configurations the default sections (a preset's) show, in their Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none",
      "type": "array",
      "items": {
       "type": "string"

@@ -163,6 +163,15 @@ def test_paint_gets_root_labels_and_the_page_keeps_them_as_written():
     assert document["curve"][0]["label"] == r"PDF4LHC21\_40" and root["page"]["ratio"] is True
 
 
+def test_a_fill_between_label_reaches_paint_as_root_text():
+    """A fill_between's legend label is page text, LaTeX as written: Paint gets it in ROOT's, as every label."""
+    assert plot.tlatex("$E_T$ scale") == "#it{E}_{#it{T}} scale"
+    document = {"page": {}, "style": {}, "curve": [], "fill_between": [{"from": 0, "to": 1, "label": "$E_T$ scale"}, {"from": 1, "to": 0}]}
+    root = plot.for_root(document)
+    assert root["fill_between"] == [{"from": 0, "to": 1, "label": plot.tlatex("$E_T$ scale")}, {"from": 1, "to": 0}]
+    assert document["fill_between"][0]["label"] == "$E_T$ scale"
+
+
 def test_a_backslash_in_a_double_quoted_label_says_how_to_write_it(scratch):
     from runner import config
     path = scratch / "bad.toml"

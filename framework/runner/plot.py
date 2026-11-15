@@ -417,6 +417,8 @@ def for_root(document: dict) -> dict:
            "curve": [{**c, "label": tlatex(c["label"])} for c in document["curve"]]}
     if "data" in document:
         out["data"] = {**document["data"], "label": tlatex(document["data"]["label"])}
+    if "fill_between" in document:
+        out["fill_between"] = [{**b, "label": tlatex(b["label"])} if "label" in b else b for b in document["fill_between"]]
     return out
 
 

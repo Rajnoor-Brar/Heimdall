@@ -1025,7 +1025,8 @@ def test_the_summary_is_scored_by_category(stage):
     assert all(letters(section.title.split(",")[0]) in letters(text) for section in document.sections)
     assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers / "summary.pdf"))
     assert document.heading.endswith(" · totality")
-    assert document.facts[0].startswith("4 point(s) in 2 page cell(s), on 17 object(s)")       # V197: up front
+    assert re.match(r"4 points, each a run of the generator with one choice of settings\. They are drawn on \d+ pages: "
+                    r"17 observables \(objects\) (in each of|across) 2 page groups \(cells\)\.", document.facts[0])  # V197: up front
     sections = {s.key: s for s in document.sections}
     assert [k for k in sections if not k in names] == ["leaderboard", "category-compatibility", "category-normalisation",
                                                        "category-accuracy", "category-trend", "category-defects", "head-to-head"]

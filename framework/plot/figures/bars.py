@@ -525,6 +525,7 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
 # ── the leaderboard: ranked by stats/ranking.py ────────────────────────────────────────────────────────────
 
 #: The polarity legend, every table's first note: a glyph a way of being better (stats/metrics.py).
+METHOD = "How the numbers are made"                 # the record's title, a report's too (its METHOD_TITLE)
 LEGEND = "; ".join(f"{glyph} {name}: {means}" for glyph, _, name, means in M.FORMS.values()) + "."
 LOWER = "↓"                       # a loss, a cost, a level: lower is better (a metric says its own, _glyph)
 CUT_AT = 25                       # the PDF's leaderboard: its first 25 points and every vetoed one; the HTML holds all
@@ -825,8 +826,13 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
     return [document.Section("baseline", "Baseline", _made(table, ranked.method.made_by("baseline")))]
 
 
+def _many(n: int, one: str, more: str = "") -> str:
+    return f"{n} {one if n == 1 else more or one + 's'}"
+
+
 def _facts(rows: list[dict]) -> list[str]:
-    """What a summary holds (V197): its points, cells, objects and pages, and what they are compared against."""
+    """What a summary holds (V197), each term said as it is first met: its points, the pages they are drawn on (the objects
+    and the cells), and what each curve is compared with."""
     rows = _rows_of(rows)
     points, cells = _points(rows), {r.get("cell") or "" for r in rows}
     pages: dict = {}
@@ -834,14 +840,20 @@ def _facts(rows: list[dict]) -> list[str]:
         pages.setdefault(r["page"], []).append(r)
     with_data = sum(1 for rs in pages.values() if not any(r["is_reference"] for r in rs))
     references = sorted({_label(str(r["reference"])) for r in rows})
-    against = ", ".join(references) if len(references) <= 2 else "each page's reference"
     objects = {r["object"] for r in rows}
     cells.discard("")
-    return [f"{len(points)} point(s){f' in {len(cells)} page cell(s)' if cells else ''}, on {len(objects)} object(s): "
-            f"{len(pages)} page(s) measured.",
-            f"Compared against {against}: "
-            f"{with_data} of the {len(pages)} page(s) have data"
-            + ("; the others are compared against their first curve." if with_data < len(pages) else ".")]
+    n = len(points)
+    drawn = _many(len(objects), "observable") + " (objects)"
+    if cells:
+        drawn += (" in each of " if len(pages) == len(objects) * len(cells) else " across ") + _many(len(cells), "page group") + " (cells)"
+    against = (f"the reference, {', '.join(references)}," if len(references) <= 2 else "its page's reference")
+    where = f"on all {_many(len(pages), 'page')}" if with_data == len(pages) else \
+        (f"on {with_data} of the {len(pages)} pages; the other {len(pages) - with_data} "
+         + ("has no data, and is compared with its first curve" if len(pages) - with_data == 1 else
+            "have no data, and each is compared with its first curve"))
+    return [f"{_many(n, 'point')}, {'a' if n == 1 else 'each a'} run of the generator with one choice of settings. "
+            f"{'It is' if n == 1 else 'They are'} drawn on {_many(len(pages), 'page')}: {drawn}. Every page was measured.",
+            f"Each curve is compared with {against} {where}."]
 
 
 def _worked(rows: list[dict], names: list[str], st, ranked) -> str:
@@ -866,7 +878,7 @@ def _worked(rows: list[dict], names: list[str], st, ranked) -> str:
 
 
 def _front(rows: list[dict], names: list[str], st, ranked) -> list:
-    """The front's reading key (the legend, the cost, the gates, the order) and "How these numbers were made": the whole record,
+    """The front's reading key (the legend, the cost, the gates, the order) and "How the numbers are made": the whole record,
     stage by stage, with one row worked through the cost."""
     key = [LEGEND, *ranked.method.made_by("key")]
     record = []
@@ -879,7 +891,7 @@ def _front(rows: list[dict], names: list[str], st, ranked) -> list:
         if stage == "cost" and (worked := _worked(_rows_of(rows), names, st, ranked)):
             record.append(("", worked, "", False))
     return [document.Text("front-key", "Reading key", [("", line, "", False) for line in key]),
-            document.Text("front-method", "How these numbers were made", record)]
+            document.Text("front-method", METHOD, record)]
 
 
 def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):

@@ -348,7 +348,7 @@ def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
     statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work)
     tex = (work / "summary.tex").read_text(encoding="utf-8")
-    record = tex[tex.index("How these numbers were made"):]
+    record = tex[tex.index(bars.METHOD):]
     for formula in (r"\[ z = \max\left(0,", r"\[ C = \sqrt{", r"\[ L_{\mathrm{page}} = \sqrt{", r"\[ L = \sqrt{"):
         assert formula in record
     assert record.index(r"\[ L = \sqrt{") > record.index(r"over\_pages: rms (default).") and (numbers / "summary.pdf").is_file()

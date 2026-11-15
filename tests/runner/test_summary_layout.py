@@ -87,9 +87,27 @@ def test_a_page_image_is_a4_in_the_grid_that_suits_its_curves(scratch):
     assert len(re.findall(rb"/Type\s*/Page\b(?!s)", (scratch / "bars" / "many.pdf").read_bytes())) == len(pngs)
 
 
+def test_the_facts_say_each_term_as_it_is_met_and_the_pages_without_data():
+    """One point, no cells, some pages compared with their first curve; and cells that do not each hold every object."""
+    one = [{"page": f"d0{k}", "object": f"/A/d0{k}", "point": "p", "curve": "p", "reference": "R", "is_reference": False}
+           for k in (1, 2, 3)]
+    one[2]["is_reference"] = True                                       # the third page has no data: its first curve is it
+    assert bars._facts(one) == ["1 point, a run of the generator with one choice of settings. It is drawn on 3 pages: "
+                                "3 observables (objects). Every page was measured.",
+                                "Each curve is compared with the reference, R, on 2 of the 3 pages; the other 1 has no data, "
+                                "and is compared with its first curve."]
+    uneven = [{**r, "cell": cell, "page": f"{cell}/{r['page']}", "point": f"{cell}{r['point']}", "is_reference": False}
+              for cell, rs in (("x", one), ("y", one[:1])) for r in rs]
+    assert bars._facts(uneven)[0].endswith("drawn on 4 pages: 3 observables (objects) across 2 page groups (cells). "
+                                           "Every page was measured.")
+
+
 def test_the_facts_come_first_and_every_note_is_numbered_once_in_the_order_first_named(worst):
     document = worst
-    assert document.facts[0].startswith("76 point(s) in 38 page cell(s), on 12 object(s)")
+    assert document.facts == ["76 points, each a run of the generator with one choice of settings. They are drawn on 456 pages: "
+                              "12 observables (objects) in each of 38 page groups (cells). Every page was measured.",
+                              "Each curve is compared with the reference, ZEUS 2012, on all 456 pages."]
+    assert [t.title for t in document.front] == ["Reading key", "How the numbers are made"]
     numbers = model.note_numbers(document)
     assert sorted(numbers.values()) == list(range(1, len(numbers) + 1)) and set(numbers) <= set(document.notes)
     named = [k for s in document.sections for i in s.items for k in i.notes]

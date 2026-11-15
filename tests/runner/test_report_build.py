@@ -153,6 +153,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert (out / "stats" / "summaries" / "P_validation_01_pdf__totality.html").is_file()
     assert 'href="stats/summaries/P_validation_01_pdf__totality.html"' in page
     body = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[1]
+    assert report.METHOD_TITLE == statstable.bars().METHOD                        # one title, the summary's and the report's
     method = body[body.index(r"\section*{How the numbers are made}"):]
     ranked = method[method.index(r"\hdStatSection{How points are ranked}"):]      # from the leaderboard's record
     assert r"Gates. gates: off (default). no gate is applied" in ranked and "cells: flat (table)." in ranked

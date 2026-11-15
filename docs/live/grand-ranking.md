@@ -26,7 +26,7 @@ The leaderboard is **flat**, one order over every page cell, when every cell is 
 A headline line above each table names the best value, its ratio to the next, and the values indistinguishable from it. A quantity with no matched stratum is ordered by level and says it is confounded.
 
 *The summary* (`statistics/<set>/summary.pdf` and `.html`, and the report's statistics):
-- The front holds the facts, the contents, a reading key (the legend, the cost, the gates, the order), "How these numbers were made" (the whole record, with one real row worked through the cost) and the notes.
+- The front holds the facts, the contents, a reading key (the legend, the cost, the gates, the order), "How the numbers are made" (the whole record, with one real row worked through the cost) and the notes.
 - Then the sections, in order: `leaderboard`, `marginals`, `category-<c>`, `baseline` when set, and `head-to-head` when asked.
 - The leaderboard's columns: rank; a column per varied quantity; point loss; worst page and its page loss; a column per category; n_eff; the gate when a point is vetoed. "Metric values" follows it, a row per point in the same order.
 - The PDF shows the first 25 points and every vetoed one, and says how many more the HTML and `rank --json` hold.

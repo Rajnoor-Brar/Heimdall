@@ -184,7 +184,7 @@ tags   = ["two"]
 
 def test_a_sweep_of_runs_in_one_process_runs_them_one_after_another(scratch):
     """Without a terminal a sweep runs its configurations in its process, each once the one before has ended
-    (V75's pipelining retired: a sweep with a terminal is a queue, live/run-queue.md)."""
+    (V75's pipelining retired: a sweep with a terminal is a queue, internals/run-queue.md)."""
     script = scratch / "check.py"
     script.write_text(CHECK, encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
@@ -202,7 +202,7 @@ def test_a_sweep_of_runs_in_one_process_runs_them_one_after_another(scratch):
 
 
 def test_a_detached_sweep_is_a_queue_its_runs_one_after_another(scratch):
-    """A sweep with --detach (live/run-queue.md): a worker a configuration, y queued to x and started at its end,
+    """A sweep with --detach (internals/run-queue.md): a worker a configuration, y queued to x and started at its end,
     each its own entry and log."""
     from runner import runs
     script = scratch / "check.py"

@@ -1,4 +1,4 @@
-"""Derived axes, [plot.derived] (doc:live-derived-axes): a quantity cut from the parts of another's list values, built
+"""Derived axes, [plot.derived] (doc:plots-sets): a quantity cut from the parts of another's list values, built
 when a plot document is loaded. The documents are written here by hand, as a run writes them (`plotdoc.dumps`), from
 the fixture's `energies` (its values `[E_p, E_e]`); nothing runs."""
 

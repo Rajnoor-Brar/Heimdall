@@ -1,4 +1,4 @@
-"""Derived axes, [plot.derived] (doc:live-derived-axes): a plot-time quantity cut from the parts of another
+"""Derived axes, [plot.derived] (doc:plots-sets): a plot-time quantity cut from the parts of another
 quantity's list values. `axes` builds them from a [plot] and the quantities it is drawn with; plotdoc.with_derived
 adds them to a loaded document, plot.validate refuses a bad one before anything is planned."""
 
@@ -9,7 +9,7 @@ from .errors import HeimdallError, did_you_mean
 from .sweep import tag_of
 
 
-#: A derived axis's keys (doc:live-derived-axes): its source quantity, the part of each list value, its formats.
+#: A derived axis's keys (doc:plots-sets): its source quantity, the part of each list value, its formats.
 KEYS = ("from", "part", "tag", "label")
 
 
@@ -22,7 +22,7 @@ def _formatted(form: str, part, what: str, name: str, source: str, tag: str, her
 
 
 def axes(plot: dict | None, quantities: dict, where: str) -> dict[str, tuple[Quantity, list[int]]]:
-    """[plot.derived] (doc:live-derived-axes): each derived axis, a quantity whose values are the distinct `part`s
+    """[plot.derived] (doc:plots-sets): each derived axis, a quantity whose values are the distinct `part`s
     of its source's list values, in the order they first appear, tagged and labelled by its formats; and, for each
     of the source's values in turn, the index of its part. Refused, naming the source's value by its tag: a name
     already a quantity's, a source that is no quantity, a value that is not a list or too short, a format that

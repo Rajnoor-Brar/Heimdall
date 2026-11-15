@@ -77,7 +77,7 @@ class Quantity:
     description: str = ""
     exclude: list[int] = field(default_factory=list)   # 1-based value indices a sweep leaves out (V42)
     silent: bool = False                               # a compound quantity's later field: not in point names (v3)
-    derived_from: str | None = None                    # a derived axis's source (doc:live-derived-axes): plot-time only
+    derived_from: str | None = None                    # a derived axis's source (doc:plots-sets): plot-time only
 
 
 @dataclass

@@ -25,8 +25,9 @@ from .paths import heimdall_root, results_root
 
 #: The code a set's numbers are made by (doc:plot-stage): a change to any of these files measures every set again.
 #: Patterns under the checkout; each names at least one file (a test holds it), so deleting one changes this.
-CODE_FILES = ("framework/stats/*.py", "framework/plot/figures/bars.py", "framework/plot/figures/paper.py",
-              "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py", "framework/runner/statstable.py")
+CODE_FILES = ("framework/stats/*.py", "framework/plot/figures/bars.py", "framework/plot/figures/document.py",
+              "framework/plot/figures/layout.py", "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py",
+              "framework/runner/statstable.py")
 #: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
 STAMP = "inputs.sha256"
 

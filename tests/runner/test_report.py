@@ -647,10 +647,10 @@ def test_a_cards_lines_are_highlighted():
 def test_typeset_takes_any_colour_and_keeps_a_short_table_whole():
     """a cell's ink or fill as Matplotlib names it ("white"); a table of a few rows asks for room for all of
     them on its page, a long one for its head and a few rows."""
-    typeset, paper = report._typeset(), report.statstable.bars().paper
+    typeset, model = report._typeset(), report.statstable.bars().document
     assert [typeset._hex(c) for c in ("white", "#2a78d6", (1.0, 0.5, 0.0))] == ["FFFFFF", "2A78D6", "FF8000"]
-    short = paper.Table("t", "a table", ["a"], [paper.Row(f"r{k}", [paper.Cell("1")]) for k in range(5)])
-    long = paper.Table("t", "a table", ["a"], [paper.Row(f"r{k}", [paper.Cell("1")]) for k in range(40)])
+    short = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(5)])
+    long = model.Table("t", "a table", ["a"], [model.Row(f"r{k}", [model.Cell("1")]) for k in range(40)])
     assert typeset.keep(short) == 24 + 3 * typeset.ROW + 5 * typeset.ROW
     assert typeset.keep(long) == 24 + 3 * typeset.ROW + typeset.HEAD_ROWS * typeset.ROW
 

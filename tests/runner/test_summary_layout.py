@@ -1,8 +1,7 @@
-"""Statistics on A4 (V196, V197): every summary page and page image is A4 portrait; a table wider than the
-page is cut into column blocks stacked on its page; a page holds whole rows, a band never last; small tables share
-a page within their section; the footer counts the pages; the facts, contents and notes come first, each page's
-footnote a line of note numbers. The worst case is shaped like a real one (76 points in 38 page cells, 12
-objects, 57-character labels), made here."""
+"""The summary's model and its pictures (V196, V197): the document bars.summary_model builds (its sections, tables,
+rankings, facts and notes, numbered once), its web page, and each page's bar graph, A4 portrait. LaTeX sets the
+summary's pages (typeset.py; tests/integration/test_plot_stage.py). The worst case is shaped like a real one
+(76 points in 38 page cells, 12 objects, 57-character labels), made here."""
 
 from __future__ import annotations
 
@@ -21,7 +20,7 @@ from stats import ranking  # noqa: E402
 
 FIGURES = Path(__file__).resolve().parents[2] / "framework" / "plot" / "figures"
 bars = plugins.load(FIGURES / "bars.py", "bars")
-paper = bars.paper
+model = bars.document
 PDFS = ("NNPDF23lo", "NNPDF23nlo", "MSTW08lo", "PDF4LHC21", "MSHT20lo_as130", "MSHT20qed_lo",
         "NNPDF40nnlo_hessian_pdfas", "MSTW08lo90cl", "MSHT20nlo_as120", "MSHT20nlo_as118", "NNPDF40MClo_as01180qed",
         "NNPDF40MCnlo_as01180qed", "NNPDF40MClo_as01180", "NNPDF40lopch_as01180", "NNPDF40lo_as01180",
@@ -68,125 +67,7 @@ ALL = ranking.settings_of({"metrics": ["chi2_ndf", "log_yield_ratio", "log_dev_s
 
 @pytest.fixture(scope="module")
 def worst():
-    document = summary(worst_rows(), "eic/zeus_validation/01_pythia_qed_lepton · totality", ALL)
-    return document, paper.pages(document)
-
-
-def texts_inside(figure) -> list[str]:
-    """The texts drawn outside the page's margins (none, when all is well)."""
-    figure.canvas.draw()
-    renderer = figure.canvas.get_renderer()
-    w, h = (v * figure.dpi for v in paper.A4)
-    side, edge, slack = paper.SIDE * figure.dpi, paper.EDGE * figure.dpi, 1.0
-    out = []
-    for text in figure.texts:
-        box = text.get_window_extent(renderer)
-        if box.x0 < side - slack or box.x1 > w - side + slack or box.y0 < edge - slack or box.y1 > h - edge + slack:
-            out.append(text.get_text())
-    return out
-
-
-def test_every_page_is_a4_and_drawn_within_its_margins(worst):
-    document, pages = worst
-    assert len(pages) < 70                                       # the content-sized pages of today were 70
-    sections = {p.section.key for p in pages}
-    for key in sorted(sections):                                 # each section's first page, and the last page
-        page = next(p for p in pages if p.section.key == key)
-        figure = paper.figure(document, page, plt)
-        try:
-            assert tuple(round(v, 2) for v in figure.get_size_inches()) == paper.A4
-            assert texts_inside(figure) == [], key
-        finally:
-            plt.close(figure)
-
-
-def test_the_footer_counts_the_pages(worst):
-    document, pages = worst
-    figure = paper.figure(document, pages[-1], plt)
-    try:
-        assert f"page {len(pages)} of {len(pages)}" in [t.get_text() for t in figure.texts]
-    finally:
-        plt.close(figure)
-
-
-def wide_table(rows: int = 30, bands: int = 0) -> object:
-    """16 columns of wide numbers, the last four a tail; labels as long as real ones; a band every `bands` rows."""
-    out = []
-    for i in range(rows):
-        if bands and i % bands == 0:
-            out.append(paper.Row(f"NNPDF40nnlo_hessian_pdfas_lpdfoff {i // bands}", band=True))
-        out.append(paper.Row(f"{i + 1}. NNPDF40nnlo_hessian_pdfas_lpdfoff · lepton QED shower off",
-                             [paper.Cell(f"{0.0001 * (i + 1) + 0.05:.4f}") for _ in range(16)]))
-    return paper.Table("wide", "A wide table", [f"d{j:02d}" for j in range(1, 13)] + ["total", "wins", "win rate",
-                                                                                      "rms rank"], out, tail=4)
-
-
-def test_a_wide_table_is_cut_into_blocks_stacked_on_its_page():
-    table = wide_table()
-    shape = paper._table_shape(table)
-    assert len(shape.blocks) >= 2
-    assert [j for block in shape.blocks for j in block] == list(range(16))              # in order, each once
-    assert shape.blocks[-1][-4:] == [12, 13, 14, 15]                                     # the tail on the last
-    body = [len([j for j in block if j < 12]) for block in shape.blocks]
-    assert max(body) - min(body) <= 1                                                     # split evenly
-    assert all(shape.label_width + sum(shape.widths[j] for j in block) <= paper.WIDTH + 1e-9 for block in shape.blocks)
-    document = paper.Document("heading", [paper.Section("s", "S", [table])])
-    pages = paper.pages(document)
-    figure = paper.figure(document, pages[0], plt)
-    try:
-        drawn = [t.get_text() for t in figure.texts]
-        first = pages[0].pieces[0].rows[0]
-        label = shape.labels[first][0]
-        assert drawn.count(label) == len(shape.blocks)                                     # each block its labels
-        assert texts_inside(figure) == []
-    finally:
-        plt.close(figure)
-
-
-def test_a_page_holds_whole_rows_and_a_band_never_ends_it():
-    table = wide_table(rows=120, bands=5)
-    document = paper.Document("heading", [paper.Section("s", "S", [table])])
-    pages = paper.pages(document)
-    assert len(pages) > 1
-    seen = []
-    for page in pages:
-        (piece,) = page.pieces
-        rows = piece.rows
-        assert not table.rows[rows[-1]].band                                              # never last
-        if len(rows) > 1 and rows[1] != rows[0] + 1:                                      # a group continued
-            assert table.rows[rows[0]].band and not table.rows[rows[1]].band
-            rows = rows[1:]
-        seen += rows
-        assert piece.first == (page is pages[0])
-    assert seen == list(range(len(table.rows)))                                           # every row once, in order
-
-
-def test_small_tables_share_a_page_and_each_section_starts_one(worst):
-    _, pages = worst
-    head_to_head = [p for p in pages if p.section.key == "head-to-head"]
-    assert [piece.item.key for p in head_to_head for piece in p.pieces] == ["head-to-head-1", "head-to-head-1-made"]   # the one page asked
-    keys = [p.section.key for p in pages]
-    for page in pages:                                           # a section's pieces never share a page with another's
-        assert {piece.item.key for piece in page.pieces} <= {i.key for i in page.section.items}
-    order = ["front"] + [s.key for s in worst[0].sections]
-    assert keys == sorted(keys, key=order.index)
-
-
-def test_a_ranking_continues_on_the_next_page():
-    names = [f"point {i}  (12)" for i in range(130)]
-    shown = paper.Ranking("r", "A ranking", names, [i / 10 for i in range(130)])
-    document = paper.Document("heading", [paper.Section("s", "S", [shown])])
-    pages = paper.pages(document)
-    assert len(pages) >= 2
-    assert [i for p in pages for i in p.pieces[0].rows] == list(range(130))
-    assert [p.pieces[0].first for p in pages] == [True] + [False] * (len(pages) - 1)
-
-
-def test_a_label_wraps_when_that_saves_height():
-    shape = paper._table_shape(wide_table())
-    assert max(len(lines) for lines in shape.labels) >= 1
-    one_line = max(paper.width(r.label) for r in wide_table().rows) + 2 * paper.PAD
-    assert shape.label_width <= one_line                         # wrapped only when the table takes less height
+    return summary(worst_rows(), "eic/zeus_validation/01_pythia_qed_lepton · totality", ALL)
 
 
 def test_a_page_image_is_a4_in_the_grid_that_suits_its_curves(scratch):
@@ -206,38 +87,13 @@ def test_a_page_image_is_a4_in_the_grid_that_suits_its_curves(scratch):
     assert len(re.findall(rb"/Type\s*/Page\b(?!s)", (scratch / "bars" / "many.pdf").read_bytes())) == len(pngs)
 
 
-def test_the_front_matter_holds_the_facts_the_contents_and_every_note_once(worst):
-    document, pages = worst
-    front = [p for p in pages if p.section.key == "front"]
-    assert pages[0] in front and document.facts[0].startswith("76 point(s) in 38 page cell(s), on 12 object(s)")
-    starts = {}
-    for page in pages:
-        for piece in page.pieces:
-            starts.setdefault(piece.item.key, page.number)
-    contents = next(i for i in front[0].section.items if i.key == "front-contents")
-    for (_, _, number, _), target in zip(contents.lines, contents._targets):
-        assert number == str(starts[target])                     # each entry, the page it starts on
-    assert [s.title for s in document.sections] == [line[1] for line in contents.lines if line[3]]
-    numbers = paper.note_numbers(document)
+def test_the_facts_come_first_and_every_note_is_numbered_once_in_the_order_first_named(worst):
+    document = worst
+    assert document.facts[0].startswith("76 point(s) in 38 page cell(s), on 12 object(s)")
+    numbers = model.note_numbers(document)
     assert sorted(numbers.values()) == list(range(1, len(numbers) + 1)) and set(numbers) <= set(document.notes)
     named = [k for s in document.sections for i in s.items for k in i.notes]
     assert list(numbers) == list(dict.fromkeys(k for k in named if k in document.notes))   # in the order first named
-    notes = next(i for i in front[-1].section.items if i.key == "front-notes")
-    assert [n for n, *_ in notes.lines if n] == [f"{n}." for n in range(1, len(numbers) + 1)]   # each once
-
-
-def test_each_page_footnote_is_a_line_of_note_numbers(worst):
-    document, pages = worst
-    front = sum(1 for p in pages if p.section.key == "front")
-    where = "(page 1)" if front == 1 else f"(pages 1–{front})"
-    for page in pages:
-        text = paper.footnote(document, page.notes)
-        if page.section.key == "front" or not page.notes:          # the front, or a page of a table's "Made by" alone
-            assert text == ""
-            continue
-        assert re.fullmatch(r"Notes? [\d, ]+ " + re.escape(where) + r": what these numbers are and how they are computed\.",
-                            text), text
-        assert len(paper.wrap(text, paper.WIDTH, paper.SMALL)) == 1
 
 
 def test_rows_in_curve_order_are_grouped_under_their_cells():
@@ -258,7 +114,7 @@ def test_rows_in_curve_order_are_grouped_under_their_cells():
     at = standings.headers.index("worst page")
     assert all(c.cells[at].align == "left" for c in standings.rows if not c.band)    # the worst page's name
     one = summary([dict(r, cell="") for r in worst_rows() if r["cell"] == "NNPDF23lo_lpdfon"], "", ALL)
-    assert not any(r.band and r.label in cells for s in one.sections for i in s.items if isinstance(i, paper.Table) for r in i.rows)
+    assert not any(r.band and r.label in cells for s in one.sections for i in s.items if isinstance(i, model.Table) for r in i.rows)
 
 
 # ── page cells against curves (V198) ─────────────────────────────────────────────────────────────────
@@ -304,7 +160,7 @@ def test_cells_against_curves_turn_and_leave_gaps_and_are_left_out_when_nothing_
 def page_of(document) -> tuple[str, dict]:
     """The document's HTML, and what is in it: ids, local links, other references, each item's <tbody> count."""
     from html.parser import HTMLParser
-    text = bars.webpage.render(document, paper.note_numbers(document), paper)
+    text = bars.webpage.render(document, model.note_numbers(document), model)
     found = {"ids": set(), "links": [], "others": [], "bodies": {}, "pins": set()}
 
     class Reader(HTMLParser):
@@ -328,7 +184,7 @@ def page_of(document) -> tuple[str, dict]:
 
 
 def test_the_page_holds_every_section_and_item_its_links_resolve_and_it_needs_nothing_else(worst):
-    document, _ = worst
+    document = worst
     text, found = page_of(document)
     assert text.startswith("<!DOCTYPE html>") and '<meta charset="utf-8">' in text
     for section in document.sections:
@@ -336,16 +192,16 @@ def test_the_page_holds_every_section_and_item_its_links_resolve_and_it_needs_no
         assert all(bars.webpage.anchor("i", i.key) in found["ids"] for i in section.items)
     assert found["links"] and all(link[1:] in found["ids"] for link in found["links"])    # every link lands
     assert found["others"] == [] and "http" not in text and "<script src" not in text      # self-contained
-    numbers = paper.note_numbers(document)
+    numbers = model.note_numbers(document)
     assert {f"note-{n}" for n in numbers.values()} <= found["ids"]
     assert found["bodies"]["i-chi2_ndf"] == 38                                   # a <tbody> a cell's band
     assert found["pins"] == {f"i-{k}-crossed" for k in ALL.metrics}              # the mean row stays last
 
 
 def test_the_page_escapes_its_text_and_reads_mathtext():
-    table = paper.Table("t", "A <b> & title", ["$\\chi^{2}$/ndf", "x_{1}"],
-                        [paper.Row("<script>alert(1)</script> & co", [paper.Cell("1.5"), paper.Cell("<2")])])
-    text, _ = page_of(paper.Document("a & b", [paper.Section("s", "S", [table])], {"n": "x < y"}, ["4 < 5"]))
+    table = model.Table("t", "A <b> & title", ["$\\chi^{2}$/ndf", "x_{1}"],
+                        [model.Row("<script>alert(1)</script> & co", [model.Cell("1.5"), model.Cell("<2")])])
+    text, _ = page_of(model.Document("a & b", [model.Section("s", "S", [table])], {"n": "x < y"}, ["4 < 5"]))
     assert "<script>alert" not in text and "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co" in text
     assert "A &lt;b&gt; &amp; title" in text and "&lt;2" in text and "4 &lt; 5" in text
     assert bars.webpage.text_of("$\\chi^{2}$/ndf") == "χ<sup>2</sup>/ndf"
@@ -375,14 +231,14 @@ def test_the_sets_index_links_each_sets_statistics(scratch):
 def test_a_bar_far_beyond_the_rest_is_cut_and_every_value_stays_on_its_panel(scratch):
     """V205: a curve gone wild (Sherpa with one PDF: σ 10⁹ times the rest, a mean ratio of −3.8·10⁸) put its value
     10⁸ pixels off the panel, more than FreeType could raster; a negative value drew over the curve labels."""
-    assert paper.reach([0.3, 0.8, 0.5, 0.2, 3.8e8]) == 0.8 and paper.reach([1.0, 30.0]) == 30.0
-    assert paper.reach([0.0, 0.0, 5.0]) == 5.0 and paper.reach([]) == 0.0
+    assert model.reach([0.3, 0.8, 0.5, 0.2, 3.8e8]) == 0.8 and model.reach([1.0, 30.0]) == 30.0
+    assert model.reach([0.0, 0.0, 5.0]) == 5.0 and model.reach([]) == 0.0
     wild = {"area": 1.3e13, "yield_ratio": 7.2e9, "mean_bin_ratio": -3.8e8, "yield_weighted_abs_dev": 8.0e9, "mean_abs_ratio_dev": 4.3e9,
             "chi2_ndf": 1.86}
     rows = [r for r in worst_rows() if r["page"] == "NNPDF23lo_lpdfon/d01"]
     rows = [dict(rows[0], point=f"p{i}", curve=f"curve {i}", mean_bin_ratio=0.5 - 0.15 * i) for i in range(6)] + \
         [dict(rows[0], point="wild", curve="wild", **wild)]
-    label = max(paper.width(r["curve"], 8) for r in rows) + 0.12
+    label = max(model.width(r["curve"], 8) for r in rows) + 0.12
     shown = bars.panels(["chi2_ndf", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev"])
     columns, _, bar, _ = bars.grid(len(rows), label, len(shown))
     figure = bars._page_figure(rows, "a page", columns, bar, label, plt, shown)
@@ -395,16 +251,15 @@ def test_a_bar_far_beyond_the_rest_is_cut_and_every_value_stays_on_its_panel(scr
             assert panel.x0 - 1 <= box.x0 and box.x1 <= panel.x1 + 1, (ax.get_title(loc="left"), text.get_text())
     said = {ax.get_title(loc="left"): [t.get_text() for t in ax.texts] for ax in figure.axes}
     assert said["mean bin ratio"][-1] == "-3.8e+08 «" and said["yield ratio"][-1] == "» 7.2e+09"
-    assert paper.CUT_KEY in [t.get_text().replace("\n", " ") for t in figure.texts]          # its key at the foot
+    assert model.CUT_KEY in [t.get_text().replace("\n", " ") for t in figure.texts]          # its key at the foot
     plt.close(figure)
-    shown = paper.Ranking("r", "mean ratio", [f"p{i}" for i in range(7)], [0.9, 1.1, 0.8, 1.2, 0.95, 1.05, -3.8e8],
+    shown = model.Ranking("r", "mean ratio", [f"p{i}" for i in range(7)], [0.9, 1.1, 0.8, 1.2, 0.95, 1.05, -3.8e8],
                             base=1.0)
-    document = paper.Document("heading", [paper.Section("s", "S", [shown])])
-    figure = paper.figure(document, paper.pages(document)[0], plt)
-    assert "-3.8e+08 «" in [t.get_text() for t in figure.texts] and not texts_inside(figure)
-    plt.close(figure)
-    page = bars.webpage.render(document, paper.note_numbers(document), paper)
-    assert "-3.8e+08 «" in page and f"background:{paper.WILD[1]}" in page
+    document = model.Document("heading", [model.Section("s", "S", [shown])])
+    typeset = bars.typeset.ranking(shown, {}, model, bars.layout.tex, bars.typeset.TEXT_W)
+    assert any(line.endswith(r"& -3.8e+08 «\\") and r"\rule{95.00bp}" in line for line in typeset)   # cut at the track's end
+    page = bars.webpage.render(document, model.note_numbers(document), model)
+    assert "-3.8e+08 «" in page and f"background:{model.WILD[1]}" in page
 
 
 def test_a_bar_is_blue_or_orange_by_its_side_violet_or_golden_when_cut_pink_or_red_when_absurd(scratch):
@@ -413,9 +268,9 @@ def test_a_bar_is_blue_or_orange_by_its_side_violet_or_golden_when_cut_pink_or_r
     figure = plt.figure()
     ax = figure.add_subplot()
     assert bars._bars(ax, values, [""] * len(values), panel=2.5)
-    colours = [paper.colour_of(v, paper.reach(values), paper.absurd_from(values)) for v in values]
-    assert colours == [paper.ABOVE] * 10 + [paper.BELOW, paper.TOO_BIG[0], paper.TOO_BIG[1], paper.WILD[0],
-                                            paper.WILD[1], paper.WILD[0]]
+    colours = [model.colour_of(v, model.reach(values), model.absurd_from(values)) for v in values]
+    assert colours == [model.ABOVE] * 10 + [model.BELOW, model.TOO_BIG[0], model.TOO_BIG[1], model.WILD[0],
+                                            model.WILD[1], model.WILD[0]]
     import matplotlib.colors as mc
     assert [mc.to_hex(bar.get_facecolor()) for bar in ax.patches] == [mc.to_hex(c) for c in colours]
     assert [t.get_text() for t in ax.texts][-6:] == ["-0.5", "» 40", "-40 «", "» 2e+07", "-2e+07 «", "» ∞"]
@@ -497,7 +352,7 @@ def test_a_head_to_head_is_played_for_the_pages_asked_and_counts_no_wins():
     assert float(on[1].text) == pytest.approx(-float(off[0].text))              # the pair, seen from each side
     every = summary(rows, "", ranking.settings_of({"head_to_head": "all"}))
     matches = next(s for s in every.sections if s.key == "head-to-head").items
-    assert len([i for i in matches if isinstance(i, paper.Table)]) == 12 * 38
+    assert len([i for i in matches if isinstance(i, model.Table)]) == 12 * 38
     none = summary(rows, "", ranking.settings_of({"head_to_head": "nowhere/d99"}))
     assert not any(s.key == "head-to-head" for s in none.sections)
 
@@ -665,14 +520,14 @@ def test_every_table_has_its_made_by_under_it_and_the_legend_as_its_first_note(f
     seen = 0
     for section in document.sections:
         for k, item in enumerate(section.items):
-            if isinstance(item, (paper.Table, paper.Ranking)):
+            if isinstance(item, (model.Table, model.Ranking)):
                 after = section.items[k + 1]
                 assert after.key == f"{item.key}-made" and after.aside and after.title == "Made by" and after.lines, item.key
                 assert item.notes[0] == "legend", item.key
                 seen += 1
     assert seen > 10 and document.notes["legend"].startswith("↓0 Lower the Better · floor 0: the smaller the better, and it cannot go below 0; ↓ Lower the Better · no floor")
-    contents = paper._front(document).items[1]
-    assert not any(line[1].strip() == "Made by" for line in contents.lines)        # an aside is not in the contents
+    tex = bars.typeset.summary(document, model.note_numbers(document), model, bars.layout.tex)
+    assert not any("Made by" in title for title in re.findall(r"\\hdStatSection\{([^}]*)\}", tex))   # an aside is not in the contents
 
 
 def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else_banded_and_made_by_says_why():
@@ -732,8 +587,12 @@ def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_man
     assert sum(1 for r in board.rows if r.only == "html") == 76 - 25
     (more,) = [r for r in board.rows if r.only == "pdf"]
     assert more.band and more.label == "51 more points in the HTML page and heimdall rank --json"
-    printed = paper.printed(board)
-    assert len([r for r in printed.rows if not r.band]) == 25 and more in printed.rows
+    lines = bars.typeset.table(board, {}, model, bars.layout.tex, bars.typeset.TEXT_W)
+    first = lines[:lines.index("\\end{hdTable}")]                                 # the PDF's first column block
+    shown = [r for r in board.rows if not r.band and r.only != "html"]
+    assert len(shown) == 25 and sum(1 for line in first if any(line.startswith(bars.layout.tex(r.label) + " & ")
+                                                                 for r in shown)) == 25
+    assert any(bars.layout.tex(more.label) in line for line in first)
     text, _ = page_of(document)
     assert "51 more points" not in text                                          # the web page holds them all
 

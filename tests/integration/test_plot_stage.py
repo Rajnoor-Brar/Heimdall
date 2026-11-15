@@ -1052,10 +1052,11 @@ def test_the_summary_is_scored_by_category(stage):
     assert [r.band for r in table.rows] == [True, False, False, True, False, False]
     assert any(c.text == "ref" for r in table.rows for c in r.cells)
     for key in names:                                   # every block fits the page; the mean on the last
-        shape = bars.paper._table_shape(items[key])
-        assert [j for block in shape.blocks for j in block] == list(range(18)) and shape.blocks[-1][-1] == 17
-        assert all(shape.label_width + sum(shape.widths[j] for j in block) <= bars.paper.WIDTH + 1e-9
-                   for block in shape.blocks)
+        lines = bars.typeset.table(items[key], {}, bars.document, bars.layout.tex, bars.typeset.TEXT_W)
+        specs = [[float(w) for w in re.findall(r"p\{([\d.]+)bp\}", line)] for line in lines if line.startswith(r"\begin{hdTable}")]
+        assert sum(len(spec) - 1 for spec in specs) == 18                         # the label column, then the data's
+        assert all(sum(w + 2 * bars.typeset.PAD for w in spec) <= bars.typeset.TEXT_W for spec in specs)
+        assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{rms}\\")
 
     scores = ranking.rank(bars._rows_of(rows), st)                                # the standings are the engine's
     assert [p.n_pages for p in scores.points] == [1, 1, 1, 1]                   # only d01 has data: one page each

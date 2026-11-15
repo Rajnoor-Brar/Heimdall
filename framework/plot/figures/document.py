@@ -4,14 +4,14 @@
   notes, facts)`, each `Section(key, title, items)` a flow of items, each a `Table(key, title, headers, rows,
   …)` of `Row(label, cells, bold, band, pinned, only)` and `Cell(text, fill, ink, bold, align)`, a `Ranking(key, title,
   names, values, …)`: sorted bars from a base, or a `Text(key, title, lines, aside)`. An item names its notes by key
-  (`Document.notes`). A row `only` on "html" is the web page's alone, one `only` on "pdf" the paper's alone; an `aside`
-  text (a table's "Made by") is left out of the contents. A text's lines are sentences, wrapped on paper.
+  (`Document.notes`). A row `only` on "html" is the web page's alone, one `only` on "pdf" the PDF's alone; an `aside`
+  text (a table's "Made by") is left out of the contents. A text's lines are sentences, wrapped in the PDF.
 * The numbers' helpers, shared by every renderer so a bar looks the same in each: `shown` (a value at its bar's
   tip), `reach`, `absurd_from`, `any_cut` and `colour_of` (V205: a bar far beyond the rest cut, and coloured so);
-  `note_numbers` (each note's number, in the order the items first name it) and `footnote`.
+  `note_numbers` (each note's number, in the order the items first name it).
 * The text measure: `width(text, size, bold)` as matplotlib's Agg draws it (hinted, at DPIS; mathtext included),
   never guessed from its length, and `wrap`. typeset.py and webpage.py take this module as their `scale`.
-* The page's geometry, A4 portrait in inches, and the palette: the bar graphs' (bars.py) and the paper layout's.
+* The page's geometry, A4 portrait in inches, and the palette: the bar graphs' (bars.py).
 """
 
 from __future__ import annotations
@@ -21,12 +21,11 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
-BAND = "#efeeea"                                    # a band's background
 SERIES = "#2a78d6"                                  # a ranking's bars, unless it names its own
 A4 = (8.27, 11.69)                                  # inches, portrait
 SIDE, EDGE = 0.5, 0.45                              # the margins: left and right, top and bottom
 WIDTH = A4[0] - 2 * SIDE                            # what a page holds across
-BODY, SMALL, TITLE, SUB = 7.0, 6.5, 9.0, 7.0        # pt: a table's text, the footnote, an item's title, its subtitle
+BODY, SMALL = 7.0, 6.5                              # pt: text measured and wrapped by default
 OUTLIER = 20.0                                      # a bar this many times the bars' median, or more, is cut (V205)
 ABSURD = 1e6                                        # … this many times, or more, or infinite: absurd
 # A bar's colours (the user, 2026-10-26), above its base and below it: blue and orange as it is, violet and golden
@@ -58,7 +57,7 @@ class Row:
     bold: bool = False
     band: bool = False                              # a group's name across the table, no cells
     pinned: bool = False                            # a summing row (a mean): last however the table is sorted
-    only: str = ""                                  # "html": on the web page alone; "pdf": on paper alone
+    only: str = ""                                  # "html": on the web page alone; "pdf": in the PDF alone
 
 
 @dataclass
@@ -219,15 +218,3 @@ def note_numbers(document: Document) -> dict[str, int]:
                         numbers[key] = len(numbers) + 1
         document.__dict__["_numbers"] = numbers
     return numbers
-
-
-def footnote(document: Document, keys: list[str]) -> str:
-    """A page's footnote: the numbers of the notes its items name, and where they are written."""
-    numbers = note_numbers(document)
-    named = sorted({numbers[k] for k in keys if k in numbers})
-    if not named:
-        return ""
-    where = document.__dict__.get("_front_pages")
-    at = "" if not where else f" (page {where[0]})" if where[0] == where[1] else f" (pages {where[0]}–{where[1]})"
-    return (f"{'Notes' if len(named) > 1 else 'Note'} {', '.join(map(str, named))}{at}: what these numbers are and how "
-            f"they are computed.")

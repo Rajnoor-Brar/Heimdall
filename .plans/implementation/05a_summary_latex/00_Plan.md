@@ -90,8 +90,8 @@ Frontier: in order.
 | 2.1 | done | 4aff8aa |
 | 2.2 | done | 20e6373 |
 | 2.3 | done | b08dd40 |
-| 3.1 | done | (this commit) |
-| 4.1 | not started | |
+| 3.1 | done | 95dce81 |
+| 4.1 | done | (this commit) |
 | 4.2 | not started | |
 
 ## The ledger

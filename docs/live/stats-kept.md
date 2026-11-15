@@ -8,7 +8,7 @@ affects: plot-stage, plots-statistics, commands
 - each page's name and the sha256 of the `stats.json` Paint wrote beside its config, in name order (none for a page Paint failed on this time);
 - the errand's `[stats]` and `[ranking]`, and the set's own `ranking`;
 - the formats its bar graphs are made in;
-- the statistics code: one sha256 over the files `statstable.CODE_FILES` names (`framework/stats/*.py`, the bar, paper, typeset and webpage figures, `statstable.py`), once a process.
+- the statistics code: one sha256 over the files `statstable.CODE_FILES` names (`framework/stats/*.py`, the bar, document, layout, typeset and webpage figures, `statstable.py`), once a process.
 
 At the next drawing or measuring, each set's stamp is computed before its folder is cleared. When it equals the one there and `statistics.csv` is there, the set is kept: its folder is not touched, byte for byte, and one line says `stats: <set>: unchanged since <the stamp's time>: kept`. Otherwise the folder is cleared, measured and stamped. The skip is per set. Paint still reads every page; what is saved is the tables, the bar graphs and the summary. A title, a colour or any other style alone changes no stamp, because Paint's numbers do not change. A member's YODA with other numbers changes its pages' `stats.json`, and so the stamp. A set with no stamp (measured before this, or stopped half way) is measured. The metric figures are drawn as before, from the pages' numbers.
 

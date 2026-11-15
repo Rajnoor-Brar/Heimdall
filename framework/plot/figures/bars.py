@@ -2,8 +2,8 @@
 page, and the summary (V174). Drawing only: the numbers are stats/ (metrics and means from Paint's measured bins), the
 losses are stats/ranking.py's, the sentences are the registries' notes (stats/metrics.py).
 
-The summary is a document (V196): `summary_model` builds it as document.py's model, and paper.py lays it out on A4 portrait
-pages. Up front, the reading key and the whole record of how the numbers were made (stats/ranking.py's Method). Then the
+The summary is a document (V196): `summary_model` builds it as document.py's model, and typeset.py sets it in LaTeX on A4
+portrait pages (summary_of). Up front, the reading key and the whole record of how the numbers were made (stats/ranking.py's Method). Then the
 leaderboard, a row a point in the engine's order (its rank, its quantities, its loss, its worst page, a column a category,
 its n_eff, its gate when vetoed: unnumbered and last) and each point's metric values; the marginals; a section per category
 that has a metric on (what it asks, a ranking by its cost), and with `[ranking].detail` after it a section for each of its
@@ -35,7 +35,6 @@ from stats import metrics as M
 from stats import ranking as S
 
 document = plugins.load(Path(__file__).with_name("document.py"), "document")
-paper = plugins.load(Path(__file__).with_name("paper.py"), "paper")
 webpage = plugins.load(Path(__file__).with_name("webpage.py"), "webpage")
 typeset = plugins.load(Path(__file__).with_name("typeset.py"), "typeset")
 layout = plugins.load(Path(__file__).with_name("layout.py"), "layout")
@@ -558,7 +557,7 @@ def _shown_points(rows: list[dict], ranked) -> tuple[list, bool]:
 
 def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
     """A row a point in the engine's order: a band a cell when banded; a rule (a band) over the vetoed; past the first CUT_AT
-    passing points, rows the web page alone holds, and on paper a band that says how many."""
+    passing points, rows the web page alone holds, and in the PDF a band that says how many."""
     out, cell, rule, passing, at = [], None, False, 0, None
     for s in shown:
         if banded and s.cell != cell:

@@ -1,7 +1,7 @@
 """framework/plot/figures/typeset.py — document.py's document typeset in LaTeX: a report's statistics as its own
 text, not pictures of other pages.
 
-The third renderer of the model (beside paper.figure, Matplotlib's A4 pages, and webpage.render, one HTML page):
+The model's LaTeX renderer (beside webpage.render, one HTML page): a set's summary and a report's statistics,
 the same facts, items and notes, set in the report's fonts and colours (the macros PREAMBLE defines: `\\hdItem`,
 `\\hdSub`, `\\hdFacts`, `\\hdNotes`, the colours `hdink`, `hdmuted`, `hdrule`, `hdband`, `hdaccent`).
 
@@ -13,7 +13,7 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 * `document(doc, numbers, scale, tex, width)`: its facts, then each section's items, then its notes, numbered as
   `numbers` says (document.note_numbers). `scale` is document.py itself (its colours, its bars' reach, its text widths);
   `tex` the escaper (layout.tex: specials escaped, `$…$` kept); `width` the text's width in bp.
-* A **table** is one `longtable` a column block: the fewest blocks that fit the width, as paper.py cuts them (its
+* A **table** is one `longtable` a column block: the fewest blocks that fit the width, as the A4 layout cut them (its
   data columns in order, its last `tail` columns on the last block), each with the row labels; its header again on
   each page, a band (a group's name) across it, a cell's fill (the shading), ink and weight as the model says, a
   summing row after a rule.
@@ -293,7 +293,7 @@ def _blocks(widths: list[float], room: float, tail: int) -> list[list[int]]:
 
 def table(item, numbers: dict, scale, tex, width: float) -> list[str]:
     """A table as `longtable` column blocks (see the module's doc)."""
-    headers, rows = list(item.headers), [r for r in item.rows if getattr(r, "only", "") != "html"]     # paper's rows
+    headers, rows = list(item.headers), [r for r in item.rows if getattr(r, "only", "") != "html"]     # the PDF's rows
     cells = [r for r in rows if not r.band]
     label_w = min(LABEL_MOST, max([_width(r.label, scale) for r in rows] + [_width("point", scale)])) + 2 * PAD
     widths = []

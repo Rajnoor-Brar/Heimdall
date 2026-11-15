@@ -22,6 +22,6 @@ Each row's rounds wait for the rows above them, unless "needs" says less.
 | 12 | [06 sets paging](06_sets_paging/00_Plan.md) | none | derived axes; `where`; a list of `pages`; short figures inline |
 | 13 | [07 labels and fills](07_labels_fills/00_Plan.md) | none | alphas; `fill`; `fill_between`; seven title slots (Paint rebuilt) |
 | 14 | [08 config defaults](08_config_defaults/00_Plan.md) | 05a, 05b | presets; an errand's name from its configurations |
-| 15 | [10 no daemon](10_daemon/00_Plan.md) | none | measurements and the decision, in a live doc; no code |
+| 15 | [10 no daemon](10_daemon/00_Plan.md) | none | shelved 2026-11-15 after its measurements (the developer): an idea for another day |
 
 Rounds 04, 06, 07 and 10 need nothing above them and may move earlier; two rounds never run at once (each runs the suite, and one pytest session runs at a time).

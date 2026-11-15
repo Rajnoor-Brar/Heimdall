@@ -1,6 +1,6 @@
 # Implementation round 10: no daemon; the verdict recorded, the cheaper step measured
 
-Status: planned 2026-11-14 against the code at `e6c695a`. Stopped 2026-11-15 at the ⏸ after 0.1: a trivial call measured over 300 ms warm, under load; the developer decides (P0_measure.md).
+Status: planned 2026-11-14 against the code at `e6c695a`. Shelved 2026-11-15 by the developer after 0.1: the daemon is an idea for another day; 1.1 (the note) not written, no issue drafted.
 
 Stage 3 of [work](../../../docs/rules/work.md). Source: [design plan 10](../../design_plans/10_daemon/00_Plan.md), a single file. Nothing is built: the daemon is not made (Q7.1), and lazy imports are an issue, not a round (Q7.1's "the cheaper steps become an issue"). This round re-measures the verdict, writes it where a decision may be written, and measures completion so the close's issue carries numbers. Where this file and the design disagree, this file is the later decision.
 
@@ -68,8 +68,8 @@ Frontier: in order.
 
 | Step | Status | Commit |
 |---|---|---|
-| 0.1 | done ⏸ | (this commit) |
-| 1.1 | waiting (the ⏸ of 0.1) | |
+| 0.1 | done | 912ab02 |
+| 1.1 | shelved | |
 
 ## The ledger
 

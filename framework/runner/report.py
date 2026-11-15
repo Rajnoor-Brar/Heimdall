@@ -1848,7 +1848,7 @@ def _front(plan: Plan) -> list[str]:
     tex = _layout().tex
     lines = [r"\thispagestyle{front}", r"\hdKicker{Heimdall report}\par\vspace{8pt}", rf"\hdTitle{{{tex(plan.title)}}}"]
     if plan.subtitle:
-        lines += [r"\vspace{5pt}", rf"\hdSubtitle{{{tex(plan.subtitle)}}}"]
+        lines += [r"\vspace{5pt}", rf"\hdSubtitle{{{_breakable(plan.subtitle)}}}"]
     lines += [r"\vspace{8pt}", r"\hdTagline{Made by \texttt{heimdall report " + _breakable(plan.name) + "} " + BUILT + ".}",
               rf"\hdBlockTitle{{Sources}}{{{len(plan.sources)} result folder{'s' if len(plan.sources) != 1 else ''}}}",
               r"\begin{hdTable}{@{}r>{\raggedright\arraybackslash}p{64mm}>{\raggedright\arraybackslash}p{30mm}"

@@ -158,8 +158,8 @@ PREAMBLE = r"""\documentclass[a4paper]{article}
 %% text: a kicker (a block's name, small capitals in the accent), a tagline, a section's note, an item's title
 \newcommand\hdKicker[1]{{\sffamily\hdSize{7.5}{9}\bfseries\color{hdaccent}\textls{\MakeUppercase{#1}}}}
 \newcommand\hdTitle[1]{{\sffamily\hdSize{22}{26}\bfseries #1\par}}
-\newcommand\hdSubtitle[1]{{\sffamily\hdSize{12.5}{16}\color{hdmuted}#1\par}}
-\newcommand\hdTagline[1]{{\sffamily\hdSize{8}{11}\color{hdmuted}#1\par}}
+\newcommand\hdSubtitle[1]{{\sffamily\hdSize{12.5}{16}\color{hdmuted}\raggedright#1\par}}
+\newcommand\hdTagline[1]{{\sffamily\hdSize{8}{11}\color{hdmuted}\raggedright#1\par}}
 \newcommand\hdNote[1]{{\hdSize{9}{13.5}\color{hdmuted}#1\par}\vspace{10pt}}
 \newcommand\hdBlockTitle[2]{\par\addvspace{16pt}{\sffamily\hdSize{11}{14}\bfseries #1}\hspace{0.6em}{\sffamily\hdSize{8}{10}\color{hdmuted}#2}\par\vspace{4pt}}
 \newcommand\hdLabel[2]{\par\addvspace{9pt}{\sffamily\hdSize{8}{10}\bfseries #1}\hspace{0.5em}{\hdSize{7.5}{9}\ttfamily\color{hdmuted}#2}\par\vspace{3pt}}

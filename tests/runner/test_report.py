@@ -390,6 +390,14 @@ def study(trees):
     return demo
 
 
+def test_the_front_s_subtitle_breaks_after_an_underscore_and_its_lines_are_ragged(study):
+    plan = report.planned("Demo/study.toml", ["P/validation/01_pdf"])
+    plan.subtitle = "against an_analysis_2012_name · a_set, a_long_configuration_name"
+    front = report._front(plan)
+    assert any(r"an\_\allowbreak{}analysis\_\allowbreak{}2012" in line for line in front if line.startswith(r"\hdSubtitle"))
+    assert r"\color{hdmuted}\raggedright#1\par}}" in report._typeset().PREAMBLE
+
+
 def test_a_run_tomls_report_lays_its_own_over_its_template(study):
     plan = report.planned("Demo/study.toml", ["P/validation/01_pdf"])
     assert [s.title for s in plan.sections] == ["Leaderboard", "Mine"]                        # the template's first

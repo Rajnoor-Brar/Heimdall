@@ -1737,7 +1737,8 @@ class Prose:
 
 
 def _sentence(text: str) -> str:
-    return text[:1].upper() + text[1:]
+    """`text` as a sentence: a Latin first letter upper-cased; a symbol (χ², Δ) stays as it is, a capital Χ being another letter."""
+    return text[:1].upper() + text[1:] if text[:1].isascii() else text
 
 
 def _ended(text: str) -> str:

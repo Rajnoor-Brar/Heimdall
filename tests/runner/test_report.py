@@ -121,6 +121,11 @@ def recipe(trees, name: str, text: str):
     return path
 
 
+def test_a_sentence_upper_cases_a_latin_letter_and_leaves_a_symbol():
+    assert report._sentence("tilt, Δ ln ratio") == "Tilt, Δ ln ratio"
+    assert report._sentence("χ² significance (σ)") == "χ² significance (σ)" and report._sentence("") == ""
+
+
 def test_a_source_is_a_folder_a_run_a_path_or_a_glob(trees):
     assert [s.address for s in report.sources(["P/validation/01_pdf"], "here")] == ["P/validation/01_pdf"]
     assert [s.address for s in report.sources(["P/validation"], "here")] == ["P/validation/01_pdf", "P/validation/02_events"]

@@ -158,6 +158,8 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     ranked = method[method.index(r"\hdStatSection{How points are ranked}"):]      # from the leaderboard's record
     assert r"\hdPara{Gates: off (default). No page is rejected outright" in ranked and "cells: flat (table)." in ranked
     assert ranked.index("Where each choice below comes from: (default)") < ranked.index("Gates: off")  # the sources first
+    assert "against the same reference." in ranked and "page cells have" in page              # a note run on ends its sentence
+    assert all(p.rstrip("}").endswith((".", ".)")) for p in re.findall(r"\\hdPara\{.*", ranked))
     assert "Loss of a point (default). The rms of its pages' losses" in ranked and r"Worked: chi2\_ndf of 18x275" in ranked      # one row through the cost
     assert r"\[ C = \sqrt{\frac{\sum_i w_i\, c_i^2}{\sum_i w_i}} \]" in ranked                   # each formula on its own line
     assert ranked.index(r"\[ L = \sqrt") > ranked.index("Loss of a point (default)")

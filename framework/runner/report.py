@@ -1740,6 +1740,11 @@ def _sentence(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _ended(text: str) -> str:
+    """A sentence to run on with others: with its full stop, which a note may leave out."""
+    return text if text.rstrip().endswith((".", "?", "!", ".)")) else text.rstrip() + "."
+
+
 def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
     """How the numbers are made, from the notes of the statistics shown: how a page is compared; each statistic
     shown, in the summary's order, its name, its formula set as display math and what it sums over and means, a
@@ -1802,7 +1807,7 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
             for texts, formulas in stages:
                 if len(texts) > 1 and texts[1].startswith(texts[0][:-1] + ":"):     # "Gates." before "Gates: off …": once
                     texts = texts[1:]
-                paragraphs([" ".join(texts)])
+                paragraphs([" ".join(_ended(text) for text in texts)])
                 lines.extend(typeset.display(latex) for latex, _ in formulas)
                 page.extend(bars.webpage.formula(plain) for _, plain in formulas)
     if "h2h" in notes:

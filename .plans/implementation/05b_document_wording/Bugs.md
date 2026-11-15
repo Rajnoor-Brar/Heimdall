@@ -47,3 +47,5 @@ Found and left to Implementation_Issues (Assumption 3, beyond the renderers): th
 ## After
 
 Each fix's commit adds its after crop or measure here.
+
+- **D1** (this commit) · the fixture's record now reads "…against the same reference." and every paragraph of "How points are ranked" ends its sentence; `test_the_default_report…` asserts both (on `2b91745`: failed).

@@ -140,7 +140,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-auto-serial](live/auto-serial.md): a run goes into the Run of its recorded baseline, asking when it holds other points; config/ holds what a Run was given; serial = { auto_mode } (11 KB)
 - [live-canonical-cards](live/canonical-cards.md): every tool with a card reads a final config with no comments, and the identity hashes it, so one physics is one identity whatever the writing (9 KB)
 - [live-derived-axes](live/derived-axes.md): "[plot.derived]: an axis cut from the parts of a quantity's list values, built when a plot document is loaded" (6 KB)
-- [live-documents](live/documents.md): the statistics summary typeset by LaTeX in the report's preamble, its summary.tex in the set's cache folder, its pages as PNG or SVG from the PDF (2 KB)
+- [live-documents](live/documents.md): the statistics summary typeset by LaTeX in the report's preamble, its summary.tex in the set's cache folder, its pages as PNG or SVG from the PDF (3 KB)
 - [live-grand-ranking-choices](live/grand-ranking-choices.md): the Grand Ranking's smaller rules, chosen while building it: rank's JSON and terminal, migrate's reach, edge values, the summary's layout (7 KB)
 - [live-grand-ranking](live/grand-ranking.md): points ranked by a loss; compressed costs, eleven curated metrics, opt-in gates, matched marginals; every table says how its numbers were made (12 KB)
 - [live-library-default](live/library-default.md): the points library is on by default; a Run's own folders stay its own; --rerun --plan and heimdall cluster say what pooling changes (5 KB)

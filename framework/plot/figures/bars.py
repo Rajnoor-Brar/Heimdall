@@ -911,13 +911,26 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
     return document.Document(heading, sections, notes, _facts(rows) if rows else [], front=front)
 
 
+class Typesetting(ValueError):
+    """pdflatex failed on a summary: `line`, the log's first error; `log`, the log kept beside the .tex."""
+
+    def __init__(self, line: str, log: Path):
+        super().__init__(f"{line} (log: {log})")
+        self.line, self.log = line, log
+
+
+#: What a summary says when it cannot be typeset (Functional §1): the drawing goes on.
+NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"
+
+
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None) -> list[Path]:
+               work: Path | None = None, say=print) -> list[Path]:
     """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
     summary.tex, typeset by typeset.summary into `work` (the set's working folder; a folder of its own when none is
     given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at DPIS[1]) or SVG
     (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX error is
-    layout.pdflatex's ValueError, its .tex and .log left in `work`. The files written."""
+    Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says NO_TEX. The files
+    written."""
     model = summary_model(rows, heading, ranking)
     written = []
     if not (model.sections or model.facts or model.notes or model.front):
@@ -927,11 +940,20 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
         page_ = target.with_suffix(".html")
         page_.write_text(webpage.render(model, document.note_numbers(model), document), encoding="utf-8")
         written.append(page_)
+    if not shutil.which("pdflatex"):
+        if model.sections:
+            say(NO_TEX)
+        return written
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
     source = work / "summary.tex"
     source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex), encoding="utf-8")
-    pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
+    try:
+        pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
+    except ValueError as error:
+        log = source.with_suffix(".log")
+        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else ""
+        raise Typesetting(next((line for line in text.splitlines() if line.startswith("!")), str(error)), log) from error
     if "pdf" in formats:
         shutil.copyfile(pdf, target.with_suffix(".pdf"))
         written.append(target.with_suffix(".pdf"))
@@ -960,9 +982,10 @@ def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
-         heading: str = "", ranking=None, work: Path | None = None) -> int:
+         heading: str = "", ranking=None, work: Path | None = None, say=print) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
-    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`); the number of images."""
+    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`, its lines to `say`); the number of
+    images."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
@@ -971,5 +994,5 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
     for name, rows in pages:
         if rows:
             made += bool(page(rows, folder / name, formats, name, names))
-    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work))
+    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say))
     return made

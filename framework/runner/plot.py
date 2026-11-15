@@ -2073,10 +2073,11 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
 def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> int:
     """Each set's statistics (V160, V164): statistics/<set>/statistics.csv, cleared first, its bar graphs and
     summary, then its stamp (statstable.stamp_of); a set whose stamp is what its inputs give now is kept as it is,
-    and says so, unless `force` (--restat, --stats-only). The rows written or kept."""
+    and says so, unless `force` (--restat, --stats-only). A set whose summary pdflatex fails is said, unstamped, and
+    failed, what it wrote kept. (the rows written or kept, the sets failed)."""
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
-    counted, images, tables = 0, 0, []
+    counted, images, tables, failed = 0, 0, [], 0
     measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
     total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
     if measured_:
@@ -2102,10 +2103,17 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         def counting(n: int, before: int = done) -> None:
             say.count("stats", before + n)
 
-        count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
-                                            statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
-                                            ranking=errand.ranking, over=own, set_name=set_, counted=counting,
-                                            work=_summary_work(pages_))
+        try:
+            count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
+                                                statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
+                                                ranking=errand.ranking, over=own, set_name=set_, counted=counting,
+                                                work=_summary_work(pages_), say=say)
+        except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
+            say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
+            failed += 1
+            done += len(read)
+            say.count("stats", done)
+            continue
         if count:                                               # last: a measurement stopped half way has none
             (numbers / statstable.STAMP).write_text(stamp + "\n", encoding="utf-8")
         done += len(read)
@@ -2122,7 +2130,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
     elif measured_:
         say.end("stats")
-    return counted + sum(kept)
+    return counted + sum(kept), failed
 
 
 
@@ -2199,7 +2207,9 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     groups: dict[tuple, list[Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    if not _tables(numbers, groups, outcomes, say, force):
+    rows, broken = _tables(numbers, groups, outcomes, say, force)
+    failed += broken
+    if not rows and not broken:
         say("stats: no page has numbers (heat maps and unread pages have none)")
     read = [p for p in todo if outcomes[str(p.config)][0]]
     failed += _metric_figures(numbers, configuration, read, plans, paint, say)
@@ -2253,7 +2263,7 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
         say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
     if table and chosen("statistics", True, True, (errand.plot,)) is not False:       # V160, V164: a set's own
-        _tables(errand, groups, outcomes, say, force)
+        failed += _tables(errand, groups, outcomes, say, force)[1]
     if "root" in names:
         for (root, set_), pages_ in groups.items():             # V70: the ROOT pages' own index, a set's
             drawn = [(p.cell, p.rel, p.output) for p in pages_ if outcomes[str(p.config)][0]]

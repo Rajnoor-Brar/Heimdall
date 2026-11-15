@@ -312,3 +312,31 @@ def test_every_pattern_the_stamps_code_names_has_a_file():
     from runner.paths import heimdall_root
     import glob
     assert all(glob.glob(str(heimdall_root() / pattern)) for pattern in statstable.CODE_FILES)
+
+
+def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monkeypatch):
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    numbers, lines = tmp_path / "statistics" / "totality", []
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))                     # no pdflatex, nor anything else
+    count, images = statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
+                                         work=tmp_path / "work", say=lines.append)
+    assert count == 4 and images == 3 and (numbers / "summary.html").is_file()
+    assert lines == ["stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"]
+    assert not (numbers / "summary.pdf").exists() and not (numbers / "summary").exists() and not (tmp_path / "work").exists()
+
+
+def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_its_log_kept(tmp_path):
+    bars = statstable.bars()
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    for page in pages:
+        page.document["curve"][1]["label"] = r"$\mathdefault{MSTW}$"   # mathtext's, so the bar graphs draw; not LaTeX's
+    numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
+    with pytest.raises(bars.Typesetting) as raised:
+        statstable.write_set(pages, numbers, ["png", "pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work,
+                             say=lambda line: None)
+    assert raised.value.line.startswith("! Undefined control sequence") and raised.value.log == work / "summary.log"
+    assert (work / "summary.tex").is_file() and (work / "summary.log").is_file()
+    assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file()
+    assert sorted(p.name for p in (numbers / "bars").iterdir()) == ["d01-x01-y01.pdf", "d01-x01-y01.png", "d02-x01-y01.pdf",
+                                                                   "d02-x01-y01.png"]
+    assert not (numbers / "summary.pdf").exists()

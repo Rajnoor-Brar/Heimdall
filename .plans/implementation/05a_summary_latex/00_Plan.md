@@ -88,8 +88,8 @@ Frontier: in order.
 | 0.1 | done | d69e738 |
 | 1.1 | done | d69e738 |
 | 2.1 | done | 4aff8aa |
-| 2.2 | done | (this commit) |
-| 2.3 | not started | |
+| 2.2 | done | 20e6373 |
+| 2.3 | done | (this commit) |
 | 3.1 | not started | |
 | 4.1 | not started | |
 | 4.2 | not started | |

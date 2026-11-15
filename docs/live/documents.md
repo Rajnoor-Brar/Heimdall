@@ -10,4 +10,6 @@ affects: plots-statistics, reports, settings-report
 
 The text is set as the report's is: a character pdflatex cannot set is declared and shown as `?`, Greek letters and the arrows, ceilings, floors and `○` as math (`typeset.SAFE`, `typeset.MATH`, `typeset.unicode`, moved from the report).
 
+Without `pdflatex` on `PATH`, a set's `summary.html` is written and no PDF, PNG or SVG of the summary, and the drawing says `stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)` and does not fail. When pdflatex fails on a summary (a label it cannot set, say), the drawing says `stats: <set>: summary.pdf failed: <the log's first error line> (log: <path>)`, the `.log` kept beside `summary.tex` in the set's working folder; the set's `statistics.csv`, its sidecar, its bar graphs and `summary.html` are kept, it is not stamped, so the next drawing makes its numbers again, and the drawing's exit is 1, as for a failed page.
+
 **No longer holds:** the summary's A4 pages drawn by matplotlib, page by page, with their own fonts and layout.

@@ -165,6 +165,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert ranked.index(r"\[ L = \sqrt") > ranked.index("Loss of a point (default)")
     assert '<p class="formula">L = √( Σ w_page L_page² / Σ w_page )</p>' in page
     assert re.search(r"\.front table \{[^}]*overflow-x:auto", page)           # a wide Sources table scrolls, not the page
+    assert re.search(r"p\.formula \{[^}]*text-align:center", page)           # a formula on its own line, as in the summary
 
 
 def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):

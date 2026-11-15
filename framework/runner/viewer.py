@@ -73,6 +73,7 @@ STYLE = """\
               white-space:pre-wrap; overflow-wrap:anywhere; }
   .text table { border-collapse:collapse; font-size:13px; display:block; overflow-x:auto; }
   .text th, .text td { padding:3px 10px 3px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  .text p.formula { margin:4px 0 10px; text-align:center; font-family:"Cambria Math", "STIX Two Math", serif; }
   .view object, .view img { width:100%; height:100%; border:0; display:block; object-fit:contain; }
   @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .hint, .seg.cols { display:none; } }
   @media print { .top { display:none; } .block { min-height:auto; break-after:page; } }"""

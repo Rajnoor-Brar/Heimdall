@@ -57,10 +57,10 @@ def snapshot_part(folder, pattern="*") -> list[str]:
 def test_a_snapshot_holds_what_the_run_read(trees):
     p = recorded_run("Demo/jets", "pdf", ["errand.events=300"])
     folder = p.every[0].folders.config
-    assert snapshot_part(folder) == ["Demo/ep.cmnd", "Demo/jets.toml", "snapshot.toml"]
+    assert snapshot_part(folder) == [".presets/default.toml", "Demo/ep.cmnd", "Demo/jets.toml", "snapshot.toml"]
     meta = tomllib.loads((folder / record.SNAPSHOT).read_text(encoding="utf-8"))
     assert meta["snapshot"]["config"] == "Demo/jets" and meta["snapshot"]["configuration"] == "pdf"
-    assert meta["snapshot"]["sets"] == ["errand.events=300"] and set(meta["files"]) == {"Demo/jets.toml", "Demo/ep.cmnd"}
+    assert meta["snapshot"]["sets"] == ["errand.events=300"] and set(meta["files"]) == {"Demo/jets.toml", "Demo/ep.cmnd", ".presets/default.toml"}
     assert (folder / "Demo" / "jets.toml").read_bytes() == p.errand.path.read_bytes()
 
 
@@ -159,7 +159,7 @@ def test_a_snapshot_holds_every_file_the_run_imports(scratch, monkeypatch):
         assert errand.imported == [(configs / "common.toml").resolve(), (configs / "base.toml").resolve()]
         p = planned("P/run", "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)
-        assert snapshot_part(folder, "*.toml") == ["P/base.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]
+        assert snapshot_part(folder, "*.toml") == [".presets/default.toml", "P/base.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]
     finally:
         paths.reset()
 
@@ -186,7 +186,7 @@ def test_an_errand_file_given_by_path_takes_what_is_beside_it(scratch, monkeypat
                                             'run = "c"\nevents = 1\nchain = ["x"]\n\n[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         p = planned(str(elsewhere / "run.toml"), "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)
-        assert snapshot_part(folder, "*.toml") == ["P/common.toml", "P/run.toml", "snapshot.toml"]
+        assert snapshot_part(folder, "*.toml") == [".presets/default.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]
     finally:
         paths.reset()
 
@@ -252,15 +252,53 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
     assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
     target = p.every[0].folders.results / plotdoc.FILE
     doc = plotdoc.load(target)[0]
-    plotdoc.write_chosen(target, doc.plot, doc.stats, ranking={"over_pages": "linear"})
-    assert plotdoc.load(target)[0].ranking == {"over_pages": "linear"}
+    plotdoc.write_chosen(target, plotdoc.unpreset(doc, "plot", doc.plot), plotdoc.unpreset(doc, "stats", doc.stats),
+                         ranking={"over_pages": "linear"})                    # its own tables, as a sync writes them
+    assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}          # its own; the preset's under it
     capsys.readouterr()
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
                               replot=False, plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
-    assert f"would sync {rel}: [ranking]" in capsys.readouterr().out and plotdoc.load(target)[0].ranking == {"over_pages": "linear"}
+    assert f"would sync {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
     args.plan = False
-    assert cli.cmd_plot(args) == 0 and plotdoc.load(target)[0].ranking == {}
+    assert cli.cmd_plot(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
+
+
+def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(trees, monkeypatch, tmp_path):
+    """A plot document keeps its config's own choices and names its presets ([source] presets); it is read with them
+    laid under, as they are in the checkout. A document with no such key reads as the default's; false, none. The
+    record's snapshot keeps the presets the run read, and a run from it reads that copy."""
+    import tomllib
+    from runner import config, plotdoc
+    from stats import presets
+    p = recorded_run("Demo/jets", "pdf")
+    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    target = p.every[0].folders.results / plotdoc.FILE
+    data = tomllib.loads(target.read_text(encoding="utf-8"))
+    assert data["source"]["presets"] == ["heimdall:default"] and "metrics" not in data.get("stats", {})
+    doc = plotdoc.load(target)[0]
+    assert doc.stats["metrics"] == list(presets.stats_metrics()) and doc.included["stats.metrics"] == "heimdall:default"
+
+    now = tmp_path / "presets_now"                                # the preset as it is in the checkout now
+    now.mkdir()
+    (now / "default.toml").write_text('[stats]\nmetrics = ["chi2"]\n', encoding="utf-8")
+    monkeypatch.setattr(config, "presets_root", lambda: now)
+    assert plotdoc.load(target)[0].stats["metrics"] == ["chi2"]
+    monkeypatch.undo()
+
+    def written(presets_key):
+        source = {k: v for k, v in data["source"].items() if k != "presets"}
+        record.write_atomic(target, plotdoc.tomli_w.dumps({**data, "source": {**source, **presets_key}}))
+        return plotdoc.load(target)[0]
+    assert written({}).stats["metrics"] == list(presets.stats_metrics())          # written before presets were
+    off = written({"presets": False})
+    assert "metrics" not in off.stats and off.included == {}
+
+    folder = p.every[0].folders.config
+    kept = folder / config.SNAPSHOT_PRESETS / "default.toml"
+    assert kept.read_bytes() == (config.presets_root() / "default.toml").read_bytes()
+    with paths.configs_at(folder):
+        assert config.preset_path("heimdall:default", "here") == kept
 
 
 def test_an_event_count_is_a_tag():

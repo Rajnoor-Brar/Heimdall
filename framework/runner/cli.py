@@ -2438,9 +2438,10 @@ def style_sync(args) -> int:
         live, picks = configmod.for_configuration(errand, configuration.key)   # V179: its own data
         new_plot, new_stats = plotdoc.chosen_of(live, configuration, members, picks=picks)
         new_ranking = plotdoc.ranking_chosen(live)
-        changed = sorted(k for k in {*doc.plot, *new_plot} if doc.plot.get(k) != new_plot.get(k))
-        changed += ["[stats]"] if doc.stats != new_stats else []
-        changed += ["[ranking]"] if doc.ranking != new_ranking else []
+        had_plot, had_stats = plotdoc.unpreset(doc, "plot", doc.plot), plotdoc.unpreset(doc, "stats", doc.stats)
+        changed = sorted(k for k in {*had_plot, *new_plot} if had_plot.get(k) != new_plot.get(k))   # the user's: no preset's
+        changed += ["[stats]"] if had_stats != new_stats else []
+        changed += ["[ranking]"] if plotdoc.ranking_chosen(doc) != new_ranking else []
         if not changed:
             print(f"same    {rel}")
             continue
@@ -2610,7 +2611,8 @@ def documents_of(args) -> list[Path]:
                   "every record's)")
         else:
             kept, axes, members = plotdoc.load(target)
-            if (kept.plot, kept.stats) != plotdoc.chosen_of(errand, axes, members, picks=configuration):
+            if (plotdoc.unpreset(kept, "plot", kept.plot), plotdoc.unpreset(kept, "stats", kept.stats)) != \
+                    plotdoc.chosen_of(errand, axes, members, picks=configuration):
                 rel = folders.results.relative_to(results_root())
                 print(f"note: the config's [plot] differs from {rel}/{plotdoc.FILE}'s, which is drawn: heimdall plot {rel} "
                       f"--style-sync {args.config} takes the config's", file=sys.stderr)

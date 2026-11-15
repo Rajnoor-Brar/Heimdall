@@ -110,9 +110,10 @@ def flagged(flags: dict):
         FLAGS.reset(token)
 
 
-def sources_of(table: dict | None, over: dict | None, set_name: str) -> dict:
-    """Where each key of a set's ranking came from: "set <name>" for its own `ranking = {…}`, "[ranking]" for the errand's."""
-    return {**{k: "[ranking]" for k in (table or {})}, **{k: f"set {set_name}" for k in (over or {})}}
+def sources_of(table: dict | None, over: dict | None, set_name: str, preset=()) -> dict:
+    """Where each key of a set's ranking came from: "set <name>" for its own `ranking = {…}`, "[ranking]" for the errand's,
+    "default" for one a preset gave it (`preset`: those keys)."""
+    return {**{k: "default" if k in preset else "[ranking]" for k in (table or {})}, **{k: f"set {set_name}" for k in (over or {})}}
 
 
 def metric_names(errand_stats: dict | None, ranking_table: dict | None) -> list[str]:
@@ -150,7 +151,7 @@ def point_values(numbers: Path) -> dict:
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, work: Path | None = None, say=print,
-              density: str = "normal") -> tuple[int, int]:
+              density: str = "normal", preset=()) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -172,7 +173,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     if not rows:
         return 0, 0
     flags = FLAGS.get()
-    sources = {**sources_of(ranking, over, set_name), **{k: "--" + k.replace("_", "-") for k in flags}}
+    sources = {**sources_of(ranking, over, set_name, preset), **{k: "--" + k.replace("_", "-") for k in flags}}
     page_weights = {(p.rel or p.name): float(p.weight) for p in pages if getattr(p, "weight", None) is not None}
     shown = [r for r in rows if not str(r.get("object", "")).startswith("/overlay/")]
     ranked = engine.rank(shown, engine.settings_of(table, flags, sources), page_weights or None, values)

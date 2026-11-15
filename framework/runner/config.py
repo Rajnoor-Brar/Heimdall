@@ -140,6 +140,7 @@ class Errand:
     sweep_list: list = field(default_factory=list)      # sweep_runs = ["a", "b"]: these, in this order (V79)
     sets: list = field(default_factory=list)            # the --set overrides it was loaded with (V77: provenance)
     included: dict = field(default_factory=dict)        # "<section>.<name>" → the [config].import file it came from
+    presets: list = field(default_factory=lambda: list(DEFAULT_PRESETS))   # [config].presets, resolved ([]: false)
     imported: list = field(default_factory=list)        # the files it imports, every level (a record's snapshot copies them)
     meta: dict = field(default_factory=dict)            # [config.meta]: descriptive; versions warned about (V97)
     families: dict = field(default_factory=dict)        # v3: a configuration with several event counts → its configurations
@@ -770,13 +771,22 @@ def _over(base: dict, over: dict) -> dict:
 PRESET = "heimdall:"
 
 
+#: Where a record's snapshot keeps the copies of Heimdall's presets its run read (config/.presets/<name>.toml).
+SNAPSHOT_PRESETS = ".presets"
+
+
 def presets_root() -> Path:
     return heimdall_root() / "framework" / "presets"
 
 
 def preset_path(name: str, where: str) -> Path:
-    """heimdall:<name>: framework/presets/<name>.toml, refused naming those there when it is not one."""
-    source = presets_root() / f"{name[len(PRESET):].removesuffix('.toml')}.toml"
+    """heimdall:<name>: framework/presets/<name>.toml, refused naming those there when it is not one; while configs/ is a
+    record's snapshot, the copy it keeps, as the run read it."""
+    stem = f"{name[len(PRESET):].removesuffix('.toml')}.toml"
+    kept = configs_root() / SNAPSHOT_PRESETS / stem
+    if in_record() and "/" not in stem and kept.is_file():
+        return kept
+    source = presets_root() / stem
     if not name[len(PRESET):] or "/" in name[len(PRESET):] or not source.is_file():
         there = ", ".join(PRESET + p.stem for p in sorted(presets_root().glob("*.toml"))) or "(none)"
         raise HeimdallError(f"no preset '{name}'", where=where, hint=f"Heimdall's presets: {there}")
@@ -800,6 +810,40 @@ def presets_of(raw: dict, path: Path) -> list[str]:
     if not isinstance(given, list) or not all(isinstance(n, str) and n for n in given):
         raise HeimdallError(f"presets is true, false or a list of names, got {given!r}", where=where)
     return list(given)
+
+
+def presets_named(source: dict) -> list[str]:
+    """The presets a document's config was read with: its [source] presets (false: none), the default when it names none
+    (a document written before presets were)."""
+    named = source.get("presets", DEFAULT_PRESETS)
+    return [] if named is False else list(named)
+
+
+def preset_given(errand, name: str) -> set[str]:
+    """The keys of a config's or a document's [<name>] a preset gave it (its `included`, naming a preset of its presets)."""
+    presets = getattr(errand, "presets", None)
+    presets = presets_named(getattr(errand, "source", None) or {}) if presets is None else presets
+    return {k.split(".", 1)[1] for k, v in (getattr(errand, "included", None) or {}).items()
+            if k.split(".")[0] == name and (str(v).startswith(PRESET) or v in presets)}
+
+
+def laid(tables: dict, names: list[str], assignment: str, where: str) -> tuple[dict, dict]:
+    """`tables` ([plot], [stats], [ranking], …) with these presets laid under them, as a config's are (key by key, the
+    tables' own winning): a plot document's, read with the presets its config was read with (G9). The merged tables,
+    and which preset gave each "<table>.<key>" they have not."""
+    merged: dict = {}
+    gave: dict[str, str] = {}
+    for name in names:
+        source = _import_path(name, assignment, where)
+        part = _read(source)
+        other = sorted(set(part) - set(PRESET_TABLES))
+        if other:
+            raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
+        part = {t: part[t] for t in tables if isinstance(part.get(t), dict)}
+        gave.update({f"{t}.{k}": name for t, table in part.items() for k in table})
+        merged = _over(merged, part)
+    gave = {k: v for k, v in gave.items() if k.split(".", 1)[1] not in (tables.get(k.split(".")[0]) or {})}
+    return _over(merged, {t: dict(v or {}) for t, v in tables.items()}), gave
 
 
 def _import_path(name, assignment: str, where: str, folder: Path | None = None) -> Path:
@@ -1233,6 +1277,7 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
     _own_folders(errand)
     _shared_folders(errand, imported)
     errand.included = included
+    errand.presets = presets_of(_form(given, path), path)
     errand.imported = _imported_files(_form(given, path), path, errand.assignment)
     table = dict(raw.get("report", {}))
     preset = included.get("report.section", "").startswith(PRESET) and table.pop("section", None)

@@ -29,7 +29,7 @@ from pathlib import Path
 import tomli_w
 
 from . import derived, schema
-from .config import Quantity, check_read_for, renamed
+from .config import Quantity, check_read_for, preset_given, presets_named, renamed
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
 from .plot import DEFAULT, Member, data_source, style_file, yoda_of
@@ -73,6 +73,7 @@ class Doc:
     sweep_runs: bool = False
     ranking: dict = field(default_factory=dict)   # [ranking]: how its statistics are ranked, copied from the config
     left: dict = field(default_factory=dict)      # member → why it is not drawn (a value its [quantities] no longer lists)
+    included: dict = field(default_factory=dict)  # "<table>.<key>" → the preset that gave it ([source] presets, laid under)
 
     @property
     def configurations(self) -> dict:
@@ -456,7 +457,7 @@ def from_manifest(record: Path, errand, configuration) -> Path:
                        **({"serial": int(head[0])} if head[0].isdigit() else {}),
                        **({"tag": tag} if (tag := run_tag(record)) else {}),
                        **({"labels": labels} if (labels := run_labels(record)) else {}), "from": "points.json",
-                       "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
+                       "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
             "axes": {"vary": swept, "plot_points": list(data.get("plot_points", [])), "combine": [], "fixed": fixed},
             "quantities": quantities, "members": members}
     target = path_of(folders.results)
@@ -477,11 +478,9 @@ def _config_name(path: str) -> str:
 
 
 def unpreset(errand, name: str, table: dict | None) -> dict:
-    """A config's [<name>] without the keys a preset gave it (its `included`): a document keeps the user's
-    choices; a preset is read when the document is."""
-    from .config import PRESET
-    given = {k.split(".", 1)[1] for k, v in (getattr(errand, "included", None) or {}).items()
-             if k.split(".")[0] == name and v.startswith(PRESET)}
+    """A config's or a document's [<name>] without the keys a preset gave it: a document keeps the user's choices; its
+    presets are read when it is."""
+    given = preset_given(errand, name)
     return {k: v for k, v in (table or {}).items() if k not in given}
 
 
@@ -542,6 +541,7 @@ def known(errand, configuration, members: list) -> dict:
                    **({"tag": tag} if tag else {}),
                    **({"labels": labels} if labels else {}),
                    **({"heimdall": revision} if revision else {}),
+                   "presets": presets_written(errand),
                    "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
         "axes": {"vary": _sweeps(configuration), "plot_points": list(configuration.plot_points),
                  "combine": list(configuration.combine),
@@ -655,6 +655,22 @@ def _sweeps_of(entries: list) -> list:
     return out
 
 
+def with_presets(data: dict, source: dict, path: Path) -> tuple[dict, dict]:
+    """A document's [plot], [stats] and [ranking] with its presets laid under them, as they are in the checkout now (G9),
+    and which preset gave each key."""
+    from .config import laid
+    own = {t: dict(data.get(t, {})) for t in ("plot", "stats", "ranking")}
+    return laid(own, presets_named(source), source.get("assignment", ""), f"{path}: [source].presets")
+
+
+def presets_written(errand):
+    """What a document's [source] presets says: the config's presets as resolved, false for none."""
+    named = getattr(errand, "presets", None)
+    if named is None:                                        # a document's own errand (rewritten from its record)
+        named = presets_named(getattr(errand, "source", None) or {})
+    return list(named) or False
+
+
 def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfiguration, list[Member]]:
     """A plot document: the run, configuration and members a drawing reads. A member is complete when its
     record's .complete holds the identity the document names (records/ there), else as the document says.
@@ -685,9 +701,9 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
                                      _sweeps_of(axes.get("vary", [])), list(axes.get("plot_points", [])),
                                      list(axes.get("combine", [])), fixed, source.get("serial"),
                                      source.get("title", ""))
-    doc = Doc(path, source.get("assignment", ""), source.get("errand", ""), dict(data.get("plot", {})), dict(data.get("stats", {})),
-              quantities, configuration, dict(source),
-              ranking=dict(data.get("ranking", {})))
+    tables, gave = with_presets(data, source, path)
+    doc = Doc(path, source.get("assignment", ""), source.get("errand", ""), tables["plot"], tables["stats"],
+              quantities, configuration, dict(source), ranking=tables["ranking"], included=gave)
     own = _folders(path.parent, doc.assignment)
     members = []
     for name, entry in data["members"].items():
@@ -841,7 +857,7 @@ def write_across(errand) -> tuple[Path | None, bool]:
     from .record import config_name
     plot, stats = across_chosen(errand)
     made = {"source": {"format": FORMAT, "config": config_name(errand), "errand": errand.name, "assignment": errand.assignment, "level": "name",
-                       "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
+                       "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
             "from": from_of(errand), "plot": plot}
     if stats:
         made["stats"] = stats
@@ -991,8 +1007,9 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
         if ignored:
             kept[run_name] = {q: found[0] for q, found in held.items() if found}
     configuration = DocConfiguration(ACROSS, errand, [[q] for q in swept], [], [], {}, None, f"{errand}: its runs together")
-    doc = Doc(path, assignment, errand, dict(data.get("plot", {})), dict(data.get("stats", {})), quantities, configuration,
-              {**source, "shadowed": shadowed, **({"ignored": kept} if kept else {})}, ranking=dict(data.get("ranking", {})),
+    tables, gave = with_presets(data, source, path)
+    doc = Doc(path, assignment, errand, tables["plot"], tables["stats"], quantities, configuration,
+              {**source, "shadowed": shadowed, **({"ignored": kept} if kept else {})}, ranking=tables["ranking"], included=gave,
               left={f"{run_name}__{name}": why for run_name, run_doc, _, _ in loaded for name, why in run_doc.left.items()})
     with_derived(doc, members)
     return doc, configuration, members

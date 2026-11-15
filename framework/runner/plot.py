@@ -1831,6 +1831,11 @@ def for_backend(page: Page, name: str) -> Page:
     return replace(page, output=page.root / name / page.rel) if page.root else page
 
 
+def _preset_given(errand, name: str) -> set[str]:
+    from .config import preset_given
+    return preset_given(errand, name)
+
+
 def draw(errand, configuration, plans, say, others=None, stats=True, force=False, fallback: list | None = None) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages. Returns the
     number of pages that failed, summed over the backends. Then each compare figure that names this
@@ -2109,7 +2114,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
                                                 statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                                 ranking=errand.ranking, over=own, set_name=set_, counted=counting,
                                                 work=_summary_work(pages_), say=say,
-                                                density=((errand.stats or {}).get("summary") or {}).get("density", "normal"))
+                                                density=((errand.stats or {}).get("summary") or {}).get("density", "normal"),
+                                                preset=_preset_given(errand, "ranking"))
         except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
             say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
             failed += 1

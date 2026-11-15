@@ -697,7 +697,10 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     """The files a run read from its configs: its errand file, every file it imports, its [report]'s templates, the
     base cards and configs its points read, its tools' own filters, its [plot].root_style file and its master."""
     from .paths import resolve
+    from .config import _import_path
     wanted = [Path(errand.path), *map(Path, errand.imported), *map(Path, getattr(errand, "templates", []))]   # V209: its reports' too
+    wanted += [_import_path(n, errand.assignment, f"{errand.path}: [config].presets", errand.folder)
+               for n in getattr(errand, "presets", [])]                                # its presets, as it read them
     wanted += [base for plan in plans for step in plan.rendered.values() for base in step.card_base]
     for tool in errand.tools.values():
         if tool.filters:
@@ -732,8 +735,11 @@ def write_snapshot(errand, configuration, plans: list, stages: list = ()) -> Pat
     staging = target.with_name(f"{target.name}.{os.getpid()}.tmp")
     shutil.rmtree(staging, ignore_errors=True)
     own = Path(errand.path).resolve().parent
+    from .config import SNAPSHOT_PRESETS, presets_root
     for path in snapshot_files(errand, plans):
-        if path.is_relative_to(root):
+        if path.is_relative_to(presets_root().resolve()):         # one of Heimdall's presets: kept beside the configs
+            rel = Path(SNAPSHOT_PRESETS) / path.name
+        elif path.is_relative_to(root):
             rel = path.relative_to(root)
         elif path.is_relative_to(own):                         # an errand file given by path, and what is beside it
             rel = Path(name).parent / path.relative_to(own)    # (its cards, its imports): under its assignment, as there

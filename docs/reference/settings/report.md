@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[report]`
 
-[`title`](#title) · [`subtitle`](#subtitle) · [`from`](#from) · [`output`](#output) · [`template`](#template) · [`section`](#section) · [`tools`](#tools) · [`font`](#font) · [`size`](#size) · [`accent`](#accent) · [`contents`](#contents) · [`columns`](#columns) · [`method`](#method) · [`context`](#context)
+[`title`](#title) · [`subtitle`](#subtitle) · [`from`](#from) · [`output`](#output) · [`template`](#template) · [`section`](#section) · [`tools`](#tools) · [`font`](#font) · [`size`](#size) · [`accent`](#accent) · [`contents`](#contents) · [`columns`](#columns) · [`density`](#density) · [`method`](#method) · [`context`](#context)
 
 ## `title`
 
@@ -79,9 +79,9 @@ The report's font: sans sets everything in TeX Gyre Heros (Helvetica's metrics, 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `9.5` | at least 8 |
+| number | — | at least 8 |
 
-The body's size in pt, 8 to 12, its line 1.42 times it; titles, tables, captions and labels keep their own sizes.
+The body's size in pt, 8 to 12 (default: the density's, 9.5 at normal), its line the density's stretch times it; titles, tables, captions and labels keep their own sizes.
 
 ## `accent`
 
@@ -103,9 +103,17 @@ A table of contents on the front page, under the sources.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | `2` | at least 1 |
+| integer | — | at least 1 |
 
-A grid's columns when its section names none, 1 to 4 (a grid of one figure: 1; a side-by-side grid of three or more sources: 3)
+A grid's columns when its section names none, 1 to 4 (default: the density's, 2 at normal; a grid of one figure: 1; a side-by-side grid of three or more sources: 3)
+
+## `density`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"normal"` | `"compact"`, `"dense"`, `"normal"`, `"roomy"`, `"spacious"` |
+
+How tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/latex.toml's [density]); size and columns, when given, win for themselves.
 
 ## `method`
 

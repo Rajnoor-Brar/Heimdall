@@ -723,18 +723,21 @@ def looked(plot: dict, look: dict) -> dict:
 @dataclass(frozen=True)
 class Look:
     """A report's look, from [report]'s look keys: the body's font and size, the accent (section
-    numbers, kickers, ranking bars, code keys), whether the front page holds the contents, a grid's columns."""
+    numbers, kickers, ranking bars, code keys), whether the front page holds the contents, a grid's columns, and the
+    density its lines, gaps and tables are set at (typeset.DENSITY)."""
     font: str = "sans"           # "sans": TeX Gyre Heros throughout; "serif": TeX Gyre Termes for the body
-    size: float = 9.5            # the body's pt (its line 1.42 times it)
+    size: float = 9.5            # the body's pt (its line the density's stretch times it)
     accent: str = "#2a78d6"
     contents: bool = True
     columns: int = 2
+    density: str = "normal"
 
 
 def look_of(recipe: dict) -> Look:
-    """[report]'s look keys over the defaults."""
-    given = {k: recipe[k] for k in ("font", "size", "accent", "contents", "columns") if k in recipe}
-    return dataclasses.replace(Look(), **given)
+    """[report]'s look keys over the defaults; a size or columns not given are the density's."""
+    given = {k: recipe[k] for k in ("font", "size", "accent", "contents", "columns", "density") if k in recipe}
+    level = _typeset().density_of(given.get("density", "normal"))
+    return dataclasses.replace(Look(), **{"size": level["body"], "columns": level["columns"], **given})
 
 
 @dataclass
@@ -1480,7 +1483,8 @@ def _ranked(csv_path: Path, rows: list[dict]):
     return ranking.rank(shown, st, side.get("page_weights"), dict(side.get("values") or {}))
 
 
-def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method: bool = False) -> Typeset | None:
+def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method: bool = False,
+          density: str = "normal") -> Typeset | None:
     """A source's statistics, the sections chosen, typeset (its facts, its items, its notes numbered at its end;
     `method`: those How the numbers are made gives left out); beside it its numbers, stats/<section>/<stem>__<set>.csv
     (the statistics.csv they were read from), and the same document, every note kept, as one HTML page."""
@@ -1507,7 +1511,8 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
                                 front=[f for f in document.front if f.key != "front-method"]) if method else document
-    lines = _typeset().document(shown, bars.document.note_numbers(shown), bars.document, _layout().tex, TEXT_W)
+    lines = _typeset().document(shown, bars.document.note_numbers(shown), _typeset().measured(bars.document, density),
+                                _layout().tex, TEXT_W)
     return Typeset(heading, "statistics" + (" · as this report measures it" if part.look and "measures" not in heading else ""),
                    lines, [data], page, notes={k: document.notes[k] for k in numbers}, refer=method, record=record)
 
@@ -1518,7 +1523,7 @@ def _raw_rows(path: Path) -> list[dict]:
         return list(csv.DictReader(handle))
 
 
-def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bool = False) -> Typeset:
+def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bool = False, density: str = "normal") -> Typeset:
     """A source's pages' statistics, a table each (a row a curve, a column a statistic, each a small bar and its
     value), from its statistics.csv; beside each, its rows: stats/<section>/<MM>_<source>/<NNN>_<page>.csv."""
     rows = _raw_rows(item.csv)
@@ -1539,7 +1544,8 @@ def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bo
         mine = pages[name]
         title = ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)
         against = next((r.get("reference", "") for r in mine if r.get("reference")), "")
-        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, bars.document, tex, TEXT_W)
+        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, typeset.measured(bars.document, density),
+                              tex, TEXT_W)
         buffer = io.StringIO()
         out = csv.DictWriter(buffer, fieldnames=list(mine[0]), lineterminator="\n")
         out.writeheader()
@@ -1703,12 +1709,13 @@ def _place(build: _Build, plan: Plan, say) -> tuple[list[tuple[Section, list]], 
                                 caption if "compare" in section.spec else "",
                                 title=" · ".join(part for part in (set_, caption) if part) or section.title))
         for k, part in enumerate(section.parts, 1):
-            shown = _part(build, bars, part, build.out / STATS / name, f"{k:02d}_{slug(part.source.folder.name)}", say, method)
+            shown = _part(build, bars, part, build.out / STATS / name, f"{k:02d}_{slug(part.source.folder.name)}", say, method,
+                           plan.look.density)
             if shown is not None:
                 shown.toc = f"{part.set} · statistics" if len(plan.sources) == 1 and not part.look else ""
                 grids.append(shown)
         for k, item in enumerate(section.bars, 1):
-            grids.append(_bars(build, bars, item, build.out / STATS / name, k, method))
+            grids.append(_bars(build, bars, item, build.out / STATS / name, k, method, plan.look.density))
             grids[-1].toc = f"{item.set} · a table a page" if len(plan.sources) == 1 and not item.look else ""
         sources = list(dict.fromkeys(g.source.address for g in section.given))
         for item in section.given:
@@ -1815,7 +1822,7 @@ def _preamble(plan: Plan) -> str:
     """report.tex's preamble with the plan's look filled in (typeset.preamble)."""
     look = plan.look
     title = plan.title if len(plan.title) <= 80 else plan.title[:78].rstrip() + "…"
-    return _typeset().preamble(look.font, look.accent, look.size, _layout().tex(title))
+    return _typeset().preamble(look.font, look.accent, look.size, _layout().tex(title), look.density)
 
 
 def _front(plan: Plan) -> list[str]:

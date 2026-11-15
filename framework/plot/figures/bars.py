@@ -924,13 +924,13 @@ NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)
 
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None, say=print) -> list[Path]:
+               work: Path | None = None, say=print, density: str = "normal") -> list[Path]:
     """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
-    summary.tex, typeset by typeset.summary into `work` (the set's working folder; a folder of its own when none is
-    given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at DPIS[1]) or SVG
-    (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX error is
-    Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says NO_TEX. The files
-    written."""
+    summary.tex, typeset by typeset.summary at `density` into `work` (the set's working folder; a folder of its own
+    when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
+    DPIS[1]) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
+    error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
+    NO_TEX. The files written."""
     model = summary_model(rows, heading, ranking)
     written = []
     if not (model.sections or model.facts or model.notes or model.front):
@@ -947,7 +947,8 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
     source = work / "summary.tex"
-    source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex), encoding="utf-8")
+    source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex, density=density),
+                      encoding="utf-8")
     try:
         pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
     except ValueError as error:
@@ -970,8 +971,8 @@ def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
     """`pdf`'s pages as `fmt` files in the folder `target`, <target name>_<NN>.<fmt>, by `tool` (poppler's): one call
     a page, so each is named in the PDF's order whatever the tool would number it."""
     target.mkdir(parents=True, exist_ok=True)
-    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True,
-                                                                check=True).stdout, re.M).group(1))
+    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, check=True)
+                                    .stdout.decode("utf-8", "replace"), re.M).group(1))
     made = []
     for n in range(1, count + 1):
         path = target / f"{target.name}_{n:02d}.{fmt}"
@@ -982,10 +983,10 @@ def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
-         heading: str = "", ranking=None, work: Path | None = None, say=print) -> int:
+         heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal") -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
-    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`, its lines to `say`); the number of
-    images."""
+    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work` at `density`, its lines to `say`); the
+    number of images."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
@@ -994,5 +995,5 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
     for name, rows in pages:
         if rows:
             made += bool(page(rows, folder / name, formats, name, names))
-    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say))
+    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, density))
     return made

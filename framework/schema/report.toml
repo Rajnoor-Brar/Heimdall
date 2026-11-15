@@ -51,8 +51,7 @@ doc     = "the report's font: sans sets everything in TeX Gyre Heros (Helvetica'
 [report.size]
 type    = "float"
 min     = 8
-default = 9.5
-doc     = "the body's size in pt, 8 to 12, its line 1.42 times it; titles, tables, captions and labels keep their own sizes"
+doc     = "the body's size in pt, 8 to 12 (default: the density's, 9.5 at normal), its line the density's stretch times it; titles, tables, captions and labels keep their own sizes"
 
 [report.accent]
 type    = "str"
@@ -67,8 +66,13 @@ doc     = "a table of contents on the front page, under the sources"
 [report.columns]
 type    = "int"
 min     = 1
-default = 2
-doc     = "a grid's columns when its section names none, 1 to 4 (a grid of one figure: 1; a side-by-side grid of three or more sources: 3)"
+doc     = "a grid's columns when its section names none, 1 to 4 (default: the density's, 2 at normal; a grid of one figure: 1; a side-by-side grid of three or more sources: 3)"
+
+[report.density]
+type    = "str"
+choices = ["compact", "dense", "normal", "roomy", "spacious"]
+default = "normal"
+doc     = "how tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/latex.toml's [density]); size and columns, when given, win for themselves"
 
 [report.method]
 type    = "bool"

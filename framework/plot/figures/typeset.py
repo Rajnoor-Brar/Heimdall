@@ -5,8 +5,10 @@ The third renderer of the model (beside paper.figure, Matplotlib's A4 pages, and
 the same facts, items and notes, set in the report's fonts and colours (the macros PREAMBLE defines: `\\hdItem`,
 `\\hdSub`, `\\hdFacts`, `\\hdNotes`, the colours `hdink`, `hdmuted`, `hdrule`, `hdband`, `hdaccent`).
 
-* `PREAMBLE`, filled by `preamble(font, accent, size, title)`: the look every typeset document shares, the report's
-  and a set's summary's; each sets its own links after it.
+* `PREAMBLE`, filled by `preamble(font, accent, size, title, density)`: the look every typeset document shares, the
+  report's and a set's summary's; each sets its own links after it. `DENSITY`, latex.toml's [density.<level>]: the
+  body, a table's text, the lines and the gaps of each level (`density_of`); `measured(scale, level)` measures a
+  table's text at its level's size.
 
 * `document(doc, numbers, scale, tex, width)`: its facts, then each section's items, then its notes, numbered as
   `numbers` says (document.note_numbers). `scale` is document.py itself (its colours, its bars' reach, its text widths);
@@ -28,6 +30,8 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
 from __future__ import annotations
 
 import math
+import tomllib
+from pathlib import Path
 
 SIZE = 8.0                      # pt: a table's text, as the preamble's \hdTable sets it
 PAD = 5.0                       # bp: a cell's padding, each side (\tabcolsep)
@@ -39,9 +43,36 @@ ROW = 14.0                      # bp: a table's row, about (\\arraystretch 1.3 o
 WHOLE = 14                      # a table of this many rows or fewer starts on a page that holds it whole; a longer one
 HEAD_ROWS = 4                   # its title, header and this many rows
 
+#: latex.toml's [density.<level>]: compact, dense, normal (the default), roomy, spacious.
+DENSITY = tomllib.loads((Path(__file__).resolve().parents[2] / "schema" / "latex.toml").read_text(encoding="utf-8"))["density"]
+#: A table's line over its text, as normal sets it (8 pt on 10.5): every level's tables keep it, \arraystretch spacing
+#: their rows, so a level's stretch is its body's alone.
+TABLE_LEAD = 10.5 / 8.0
+
+
+def density_of(level: str) -> dict:
+    """A level's lengths (DENSITY), refused by name when it is not one."""
+    if level not in DENSITY:
+        raise ValueError(f"no density {level!r}: one of {', '.join(DENSITY)}")
+    return DENSITY[level]
+
+
+class measured:
+    """`scale` (document.py) with a table's text measured at `level`'s table size, where typeset measures at SIZE."""
+
+    def __init__(self, scale, level: str = "normal"):
+        self._scale, self._factor = scale, density_of(level)["table"] / SIZE
+
+    def __getattr__(self, name: str):
+        return getattr(self._scale, name)
+
+    def width(self, text: str, size: float, bold: bool = False) -> float:
+        return self._scale.width(text, size * self._factor, bold)
+
 
 # The look of every document Heimdall typesets (a report, a set's summary): fonts, colours, sizes and spaces as
-# macros (\hd…), which the body uses alone. @FONT@, @ACCENT@, @SIZE@, @LINE@ and @TITLE@ are filled by preamble().
+# macros (\hd…), which the body uses alone. @FONT@, @ACCENT@, @SIZE@, @LINE@, @TITLE@ and the density's @TABLE@,
+# @TABLELINE@, @PARSKIP@, @DISPLAY@, @DISPLAYPLUS@ and @SHORT@ are filled by preamble().
 PREAMBLE = r"""\documentclass[a4paper]{article}
 %% Made by heimdall report: every file it names is in this folder, so it compiles here as it is (pdflatex, twice).
 %% Its look is set here, once: the fonts, sizes, colours and spaces as macros (\hd…), which the body uses alone.
@@ -73,15 +104,15 @@ PREAMBLE = r"""\documentclass[a4paper]{article}
 %% sizes: \hdSize{pt}{line}; the body @SIZE@ on @LINE@
 \newcommand\hdSize[2]{\fontsize{#1}{#2}\selectfont}
 \makeatletter
-\renewcommand\normalsize{\@setfontsize\normalsize{@SIZE@}{@LINE@}\abovedisplayskip 6pt plus 2pt\belowdisplayskip 6pt plus 2pt%
-  \abovedisplayshortskip 3pt\belowdisplayshortskip 3pt}
+\renewcommand\normalsize{\@setfontsize\normalsize{@SIZE@}{@LINE@}\abovedisplayskip @DISPLAY@pt plus @DISPLAYPLUS@pt\belowdisplayskip @DISPLAY@pt plus @DISPLAYPLUS@pt%
+  \abovedisplayshortskip @SHORT@pt\belowdisplayshortskip @SHORT@pt}
 \newcommand\hdContents{\@starttoc{toc}}
 %% \hdKeep{len}: a new page unless len is left on this one (no penalty, unlike needspace's: TeX never prefers it)
 \newcommand\hdKeep[1]{\par\begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
   \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
 \makeatother
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0pt}
+\setlength{\parskip}{@PARSKIP@pt}
 \setlength{\unitlength}{1bp}
 \setcounter{tocdepth}{2}
 \color{hdink}
@@ -116,7 +147,7 @@ PREAMBLE = r"""\documentclass[a4paper]{article}
 \setlength{\LTpre}{3pt}
 \setlength{\LTpost}{0pt}
 \arrayrulecolor{hdframe}
-\newenvironment{hdTable}[1]{\par\sffamily\hdSize{8}{10.5}\begin{longtable}{#1}}{\end{longtable}\par}
+\newenvironment{hdTable}[1]{\par\sffamily\hdSize{@TABLE@}{@TABLELINE@}\begin{longtable}{#1}}{\end{longtable}\par}
 \newcommand\hdContinued{\textit{\color{hdmuted}(continued)}}
 \newcommand\hdBlockGap{\par\vspace{8pt}}
 \newcommand\hdSmall{\hdSize{7}{9}}
@@ -171,11 +202,21 @@ FONTS = {"sans": "\n".join([r"\renewcommand{\familydefault}{\sfdefault}", r"\use
                             r"\sansmath"]),
          "serif": "\n".join([r"\usepackage{tgtermes}", r"\renewcommand{\familydefault}{\rmdefault}"])}
 
-def preamble(font: str, accent: str, size: float, title: str) -> str:
+def preamble(font: str, accent: str, size: float | None, title: str, density: str = "normal") -> str:
     """PREAMBLE with a document's look filled in: its font ("sans" or "serif", FONTS), its accent (#rrggbb), its body's
-    size in pt (the line 1.42 times it) and its running title, already TeX. The report's and the summary's."""
-    return (PREAMBLE.replace("@FONT@", FONTS[font]).replace("@ACCENT@", accent.lstrip("#").upper())
-            .replace("@SIZE@", f"{size:g}").replace("@LINE@", f"{round(size * 1.42, 1):g}").replace("@TITLE@", title))
+    size in pt (None: the density's body), its running title, already TeX, and its density's table text, lines and gaps
+    (the body's line `stretch` times its size). The report's and the summary's."""
+    level = density_of(density)
+    size = level["body"] if size is None else size
+    stretch, table, display = level["stretch"], level["table"], level["display"]
+    filled = {"@FONT@": FONTS[font], "@ACCENT@": accent.lstrip("#").upper(), "@SIZE@": f"{size:g}",
+              "@LINE@": f"{round(size * stretch, 1):g}", "@TABLELINE@": f"{round(table * TABLE_LEAD, 1):g}",
+              "@TABLE@": f"{table:g}", "@PARSKIP@": f"{level['parskip']:g}", "@DISPLAYPLUS@": f"{round(display / 3, 1):g}",
+              "@DISPLAY@": f"{display:g}", "@SHORT@": f"{round(display / 2, 1):g}", "@TITLE@": title}
+    out = PREAMBLE
+    for key, value in filled.items():
+        out = out.replace(key, value)
+    return out
 
 
 def _hex(value) -> str:
@@ -416,8 +457,8 @@ def unicode(texts: list[str]) -> list[str]:
     return [f"\\DeclareUnicodeCharacter{{{ord(c):04X}}}{{" + (f"\\ensuremath{{{MATH[c]}}}" if c in MATH else "?") + "}"
             for c in odd]
 
-#: A set's summary's look, the report's defaults: its font, its body's size in pt, its accent.
-LOOK = {"font": "sans", "size": 9.5, "accent": "#2a78d6"}
+#: A set's summary's look, the report's defaults: its font, its body's size in pt (None: its density's), its accent.
+LOOK = {"font": "sans", "size": None, "accent": "#2a78d6"}
 #: The text's width in bp, as PREAMBLE's geometry leaves it: A4, 18 mm each side.
 TEXT_W = 595.28 - 2 * 18 * 72 / 25.4
 #: The summary's sections: each starts a page, is in the contents and heads its pages, over PREAMBLE's \hdStatSection.
@@ -426,13 +467,15 @@ SECTIONS = (r"\let\hdStatSectionBase\hdStatSection",
             r"\hdStatSectionBase{#1}}")
 
 
-def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | None = None) -> str:
-    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys), its links coloured in the accent; a
-    title, the contents (a line a section, each a link), then the document as `document` sets it, each section on a
-    page of its own."""
+def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | None = None,
+            density: str = "normal") -> str:
+    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys; a size None is the density's body) and
+    `density`, its links coloured in the accent; a title, the contents (a line a section, each a link), then the
+    document as `document` sets it, its tables measured at the density's size, each section on a page of its own."""
     look = {**LOOK, **(look or {})}
+    scale = measured(scale, density)
     heading = tex(doc.heading) if doc.heading else "Statistics"
-    lines = [preamble(look["font"], look["accent"], look["size"], heading),
+    lines = [preamble(look["font"], look["accent"], look["size"], heading, density),
              r"\hypersetup{colorlinks,linkcolor=hdaccent,urlcolor=hdaccent,pdftitle={Statistics" +
              (": " + heading if doc.heading else "") + "}}", *SECTIONS, r"\begin{document}", r"\thispagestyle{front}",
              r"\hdKicker{Heimdall statistics}\par\vspace{8pt}", r"\hdTitle{Statistics}"]

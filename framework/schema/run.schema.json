@@ -1699,6 +1699,10 @@
       "type": "string"
      }
     },
+    "summary": {
+     "description": "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps",
+     "type": "object"
+    },
     "centres": {
      "description": "where a bin sits in x for tilt and roughness: its middle, or the centre of gravity of the reference's local exponential",
      "type": "string",
@@ -2938,10 +2942,9 @@
      "default": "sans"
     },
     "size": {
-     "description": "the body's size in pt, 8 to 12, its line 1.42 times it; titles, tables, captions and labels keep their own sizes",
+     "description": "the body's size in pt, 8 to 12 (default: the density's, 9.5 at normal), its line the density's stretch times it; titles, tables, captions and labels keep their own sizes",
      "type": "number",
-     "minimum": 8,
-     "default": 9.5
+     "minimum": 8
     },
     "accent": {
      "description": "the accent colour, #rrggbb: section numbers, kickers, code's keys",
@@ -2954,10 +2957,21 @@
      "default": true
     },
     "columns": {
-     "description": "a grid's columns when its section names none, 1 to 4 (a grid of one figure: 1; a side-by-side grid of three or more sources: 3)",
+     "description": "a grid's columns when its section names none, 1 to 4 (default: the density's, 2 at normal; a grid of one figure: 1; a side-by-side grid of three or more sources: 3)",
      "type": "integer",
-     "minimum": 1,
-     "default": 2
+     "minimum": 1
+    },
+    "density": {
+     "description": "how tightly the report is set: its body's size, a table's text, the lines and the gaps, and a grid's columns (framework/schema/latex.toml's [density]); size and columns, when given, win for themselves",
+     "type": "string",
+     "enum": [
+      "compact",
+      "dense",
+      "normal",
+      "roomy",
+      "spacious"
+     ],
+     "default": "normal"
     },
     "method": {
      "description": "a section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each statistic shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own",

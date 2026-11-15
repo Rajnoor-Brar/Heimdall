@@ -2107,7 +2107,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                                 statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                                 ranking=errand.ranking, over=own, set_name=set_, counted=counting,
-                                                work=_summary_work(pages_), say=say)
+                                                work=_summary_work(pages_), say=say,
+                                                density=((errand.stats or {}).get("summary") or {}).get("density", "normal"))
         except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
             say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
             failed += 1

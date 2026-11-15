@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from runner import config
 from runner.errors import HeimdallError
 
 from helpers import parse, plan, raw
@@ -232,3 +233,13 @@ def test_a_bad_serial_auto_mode_is_refused_listing_both_and_a_table_in_a_v2_file
         config.load(written(scratch, bad, "a.toml"))
     with pytest.raises(HeimdallError, match="needs a v3 file"):
         config.load(written(scratch, V2.replace('threads       = 1', 'threads       = 1\nserial        = { auto_mode = "append_last" }', 1), "b.toml"))
+
+
+def test_the_summarys_density_is_checked_with_stats():
+    """[stats.summary]: one key, density, one of the five levels."""
+    config.check_stats({"summary": {"density": "compact"}}, "t.toml: [stats]")
+    with pytest.raises(HeimdallError, match="no density 'tight'") as caught:
+        config.check_stats({"summary": {"density": "tight"}}, "t.toml: [stats]")
+    assert caught.value.where == "t.toml: [stats].summary.density" and "spacious" in caught.value.hint
+    with pytest.raises(HeimdallError, match=r"\[stats.summary\] has no key size"):
+        config.check_stats({"summary": {"size": 10}}, "t.toml: [stats]")

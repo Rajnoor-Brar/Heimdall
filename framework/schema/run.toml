@@ -1116,6 +1116,10 @@ notes = """\
   ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in \
   statistics.json. A metric not in the list is not computed; `[ranking].metrics` scores a metric that is"""
 
+[stats.summary]
+type = "table"
+doc  = "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps"
+
 [stats.centres]
 type    = "str"
 choices = ["mid", "barycentre"]

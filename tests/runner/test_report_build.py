@@ -341,6 +341,38 @@ def test_the_reports_preamble_is_the_one_every_typeset_document_shares(trees):
     assert r"\usepackage[hidelinks,bookmarksdepth=2]{hyperref}" in typeset.PREAMBLE and not hasattr(report, "PREAMBLE")
 
 
+
+@pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
+def test_each_density_builds_the_report_with_its_lengths(trees, level):
+    """[report] density: the body, a table's text, the lines and gaps of latex.toml's level in report.tex, and its
+    figure columns; the report built."""
+    recipe(trees, "dense", f'[report]\nfrom = ["P/validation/01_pdf"]\ndensity = "{level}"\n'
+                           '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
+    plan, _ = built("P/dense.toml", [])
+    out = trees / "reports" / "P" / "validation" / "01_pdf"
+    preamble = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[0]
+    typeset = report._typeset()
+    lengths = typeset.density_of(level)
+    title = re.search(r"\\fancyhead\[L\]\{\\hdHeadFont (.*)\}\n", preamble).group(1)
+    assert preamble.startswith(typeset.preamble("sans", "#2a78d6", None, title, level))
+    line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
+    assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in preamble
+    assert rf"\hdSize{{{lengths['table']:g}}}" in preamble and rf"\setlength{{\parskip}}{{{lengths['parskip']:g}pt}}" in preamble
+    assert rf"\abovedisplayskip {lengths['display']:g}pt" in preamble
+    assert plan.look.columns == lengths["columns"] and plan.look.size == lengths["body"] and (out / "report.pdf").is_file()
+
+
+def test_a_reports_size_and_columns_win_over_its_density(trees):
+    recipe(trees, "dense", '[report]\nfrom = ["P/validation/01_pdf"]\ndensity = "compact"\nsize = 10\ncolumns = 1\n'
+                           '\n[[report.section]]\ntitle = "Spectra"\npages = ["*"]\n')
+    plan, _ = built("P/dense.toml", [])
+    preamble = (trees / "reports" / "P" / "validation" / "01_pdf" / "report.tex").read_text(encoding="utf-8")
+    assert r"\@setfontsize\normalsize{10}{12.5}" in preamble and r"\hdSize{7}{" in preamble   # compact's stretch and table
+    spacious = report._typeset().density_of("spacious")
+    assert plan.look.columns == 1 and report.look_of({"density": "spacious"}) == report.Look(
+        size=spacious["body"], columns=spacious["columns"], density="spacious")
+    assert report.look_of({}) == report.Look()                                     # normal: as the report was
+
 SCATTER ="""BEGIN YODA_SCATTER2D_V2 /ZEUS/{obj}
 Path: /ZEUS/{obj}
 Type: Scatter2D

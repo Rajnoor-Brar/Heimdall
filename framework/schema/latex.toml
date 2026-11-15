@@ -44,3 +44,47 @@ bf = 'mathbf'
 it = 'mathit'
 LT = '<'
 GT = '>'
+
+# A typeset document's density (a report's [report] density, a summary's [stats.summary] density): read by
+# framework/plot/figures/typeset.py. body: the body's pt; table: a table's text, pt (its line 10.5/8 of it, as at
+# normal); stretch: the body's line over its text; parskip: the gap between paragraphs, pt; display: the gap around display math, pt;
+# columns: a report's figure grid, when its section names none. A report's size and columns, given, win over these.
+[density.compact]
+body    = 8.0
+table   = 7.0
+stretch = 1.25
+parskip = 0.0
+display = 3.0
+columns = 3
+
+[density.dense]
+body    = 9.0
+table   = 7.5
+stretch = 1.35
+parskip = 0.0
+display = 4.5
+columns = 3
+
+[density.normal]
+body    = 9.5
+table   = 8.0
+stretch = 1.42
+parskip = 0.0
+display = 6.0
+columns = 2
+
+[density.roomy]
+body    = 10.5
+table   = 8.0
+stretch = 1.5
+parskip = 0.0
+display = 8.0
+columns = 2
+
+[density.spacious]
+body    = 11.5
+table   = 8.5
+stretch = 1.55
+parskip = 2.0
+display = 10.0
+columns = 2

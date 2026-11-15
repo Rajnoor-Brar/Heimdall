@@ -340,3 +340,17 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
     assert sorted(p.name for p in (numbers / "bars").iterdir()) == ["d01-x01-y01.pdf", "d01-x01-y01.png", "d02-x01-y01.pdf",
                                                                    "d02-x01-y01.png"]
     assert not (numbers / "summary.pdf").exists()
+
+
+@pytest.mark.parametrize("level", ["compact", "dense", "normal", "roomy", "spacious"])
+def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
+    """[stats.summary] density: the summary's .tex holds the level's body, table text and gaps, and is typeset."""
+    bars = statstable.bars()
+    lengths = bars.typeset.density_of(level)
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
+    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work, density=level)
+    tex = (work / "summary.tex").read_text(encoding="utf-8")
+    line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
+    assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex
+    assert rf"\setlength{{\parskip}}{{{lengths['parskip']:g}pt}}" in tex and (numbers / "summary.pdf").is_file()

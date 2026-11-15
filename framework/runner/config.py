@@ -1610,12 +1610,21 @@ def _one_line(value, where: str) -> None:
             _one_line(item, f"{where}.{key}")
 
 
+#: A typeset document's densities (framework/schema/latex.toml's [density]; report.toml's [report].density).
+DENSITIES = ("compact", "dense", "normal", "roomy", "spacious")
+
+
 def check_stats(stats: dict, where: str) -> None:
     """[stats] (V168) against the schema, its reference a filter when a table."""
     if not isinstance(stats, dict):
         raise HeimdallError("[stats] is a table", where=where)
     schema.check(stats, "stats", where)
     _check_stats_metrics(stats, where)
+    for key, value in (stats.get("summary") or {}).items():
+        if key != "density":
+            raise HeimdallError(f"[stats.summary] has no key {key}", where=f"{where}.summary.{key}", hint="density")
+        if value not in DENSITIES:
+            raise HeimdallError(f"no density {value!r}", where=f"{where}.summary.density", hint=", ".join(DENSITIES))
     if isinstance(stats.get("reference"), dict):
         from .sweep import _filter_shape
         _filter_shape(stats["reference"], f"{where}.reference")

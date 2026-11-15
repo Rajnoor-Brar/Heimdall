@@ -158,6 +158,7 @@ stats.min_entries | integer | -
 stats.auto_range | true or false | -
 stats.range_pad | integer | -
 stats.metrics | list of strings | -
+stats.summary | table | -
 stats.centres | string | "mid"
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"
@@ -183,10 +184,11 @@ report.template | string | -
 report.section | list of tables | -
 report.tools | list of strings | -
 report.font | string | "sans"
-report.size | number | 9.5
+report.size | number | -
 report.accent | string | "#2a78d6"
 report.contents | true or false | true
-report.columns | integer | 2
+report.columns | integer | -
+report.density | string | "normal"
 report.method | true or false | true
 report.context | string | "first"
 report.section.title | string | required

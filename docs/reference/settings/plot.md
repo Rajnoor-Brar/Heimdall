@@ -547,7 +547,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`centres`](#centres)
+[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`centres`](#centres)
 
 ## `sets`
 
@@ -620,6 +620,14 @@ As [plot].range_pad, for the numbers.
 | list of strings | — | — |
 
 Ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` scores a metric that is.
+
+## `summary`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The summary's look: { density = "compact" | "dense" | "normal" | "roomy" | "spacious" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps.
 
 ## `centres`
 

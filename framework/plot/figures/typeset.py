@@ -393,6 +393,56 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
     return out
 
 
+
+#: Characters pdflatex sets as they are (T1, textcomp); MATH's as math; any other is declared, shown as ?, so a
+#: card in any script never stops a document.
+SAFE = set("–—‘’“”…•·±×÷→←€µ")
+MATH = {**{c: f"\\{n}" for c, n in zip("αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΥΦΨΩ",
+                                        ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho "
+                                         "sigma tau upsilon phi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon "
+                                         "Phi Psi Omega").split())},
+        "∞": r"\infty", "−": "-", "≤": r"\leq", "≥": r"\geq", "≈": r"\approx", "≠": r"\neq", "≡": r"\equiv",
+        "√": r"\surd", "∑": r"\sum", "∫": r"\int", "∂": r"\partial", "∈": r"\in", "⊕": r"\oplus", "⊗": r"\otimes",
+        "∝": r"\propto", "∼": r"\sim", "↔": r"\leftrightarrow", "↑": r"\uparrow", "↓": r"\downarrow",
+        "⌈": r"\lceil", "⌉": r"\rceil", "⌊": r"\lfloor", "⌋": r"\rfloor", "○": r"\circ", "⇒": r"\Rightarrow", "ℓ": r"\ell", "ħ": r"\hbar",
+        "⁺": "^{+}", "⁻": "^{-}", "⁰": "^{0}", "⁴": "^{4}", "⁵": "^{5}", "⁶": "^{6}", "⁷": "^{7}", "⁸": "^{8}",
+        "⁹": "^{9}", "₀": "_{0}", "₁": "_{1}", "₂": "_{2}", "₃": "_{3}", "₄": "_{4}"}
+
+
+def unicode(texts: list[str]) -> list[str]:
+    """Each character pdflatex would stop at (outside Latin-1, Latin Extended-A and SAFE): as its math when MATH
+    knows it (χ, Δ, ≤, …), else as ?."""
+    odd = sorted({c for text in texts for c in text if ord(c) >= 0x180 and c not in SAFE})
+    return [f"\\DeclareUnicodeCharacter{{{ord(c):04X}}}{{" + (f"\\ensuremath{{{MATH[c]}}}" if c in MATH else "?") + "}"
+            for c in odd]
+
+#: A set's summary's look, the report's defaults: its font, its body's size in pt, its accent.
+LOOK = {"font": "sans", "size": 9.5, "accent": "#2a78d6"}
+#: The text's width in bp, as PREAMBLE's geometry leaves it: A4, 18 mm each side.
+TEXT_W = 595.28 - 2 * 18 * 72 / 25.4
+#: The summary's sections: each starts a page, is in the contents and heads its pages, over PREAMBLE's \hdStatSection.
+SECTIONS = (r"\let\hdStatSectionBase\hdStatSection",
+            r"\renewcommand\hdStatSection[1]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1}\markboth{#1}{}"
+            r"\hdStatSectionBase{#1}}")
+
+
+def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | None = None) -> str:
+    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys), its links coloured in the accent; a
+    title, the contents (a line a section, each a link), then the document as `document` sets it, each section on a
+    page of its own."""
+    look = {**LOOK, **(look or {})}
+    heading = tex(doc.heading) if doc.heading else "Statistics"
+    lines = [preamble(look["font"], look["accent"], look["size"], heading),
+             r"\hypersetup{colorlinks,linkcolor=hdaccent,urlcolor=hdaccent,pdftitle={Statistics" +
+             (": " + heading if doc.heading else "") + "}}", *SECTIONS, r"\begin{document}", r"\thispagestyle{front}",
+             r"\hdKicker{Heimdall statistics}\par\vspace{8pt}", r"\hdTitle{Statistics}"]
+    if doc.heading:
+        lines += [r"\vspace{5pt}", rf"\hdSubtitle{{{heading}}}"]
+    if sum(1 for section in doc.sections if section.items) > 1:
+        lines += [r"\vspace{14pt}", r"\hdKicker{Contents}\par\vspace{4pt}", r"\hdContents", r"\vspace{10pt}"]
+    lines += [*document(doc, numbers, scale, tex, width), r"\end{document}", ""]
+    return "\n".join([lines[0], *unicode(lines[1:]), *lines[1:]])
+
 def bars(rows: list[dict], title: str, subtitle: str, panels, scale, tex, width: float) -> list[str]:
     """A page's statistics as a table: a row a curve (the reference's marked), a column a statistic, each a bar
     from 0 (both ways when one is below it) as far as document.reach, and its value; a value missing is a dash."""

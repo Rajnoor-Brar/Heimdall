@@ -1248,18 +1248,6 @@ def starter(name: str, source: Source) -> str:
 FIGURES, STATS, TOOLS, STAMPS = "figures", "stats", "tools", ".stamps.json"
 #: A varied table's key columns on an A4 page; more are carried on in a further table, the points again.
 KEYS_PER_TABLE = 5
-#: Characters pdflatex sets as they are (T1, textcomp); MATH's as math; any other is declared, shown as ?, so a
-#: card in any script never stops the report.
-SAFE = set("–—‘’“”…•·±×÷→←€µ")
-MATH = {**{c: f"\\{n}" for c, n in zip("αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΥΦΨΩ",
-                                        ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho "
-                                         "sigma tau upsilon phi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon "
-                                         "Phi Psi Omega").split())},
-        "∞": r"\infty", "−": "-", "≤": r"\leq", "≥": r"\geq", "≈": r"\approx", "≠": r"\neq", "≡": r"\equiv",
-        "√": r"\surd", "∑": r"\sum", "∫": r"\int", "∂": r"\partial", "∈": r"\in", "⊕": r"\oplus", "⊗": r"\otimes",
-        "∝": r"\propto", "∼": r"\sim", "↔": r"\leftrightarrow", "⇒": r"\Rightarrow", "ℓ": r"\ell", "ħ": r"\hbar",
-        "⁺": "^{+}", "⁻": "^{-}", "⁰": "^{0}", "⁴": "^{4}", "⁵": "^{5}", "⁶": "^{6}", "⁷": "^{7}", "⁸": "^{8}",
-        "⁹": "^{9}", "₀": "_{0}", "₁": "_{1}", "₂": "_{2}", "₃": "_{3}", "₄": "_{4}"}
 #: The page, in bp: A4, 18 mm left and right, 22 mm top (the running header 8 mm over the body), 20 mm
 #: bottom (the footer 11 mm under it). A grid is placed a row of panels at a time, each at most ROW_MOST high, so a
 #: page breaks between rows; GAP between panels, LABEL a panel's label over it.
@@ -1989,14 +1977,6 @@ def _given_tex(shown: Configs, out: Path) -> list[str]:
     return lines
 
 
-def _unicode(texts: list[str]) -> list[str]:
-    """Each character pdflatex would stop at (outside Latin-1, Latin Extended-A and SAFE): as its math when MATH
-    knows it (χ, Δ, ≤, …), else as ?."""
-    odd = sorted({c for text in texts for c in text if ord(c) >= 0x180 and c not in SAFE})
-    return [f"\\DeclareUnicodeCharacter{{{ord(c):04X}}}{{" + (f"\\ensuremath{{{MATH[c]}}}" if c in MATH else "?") + "}"
-            for c in odd]
-
-
 def _head_tex(head: SetHead) -> list[str]:
     """A set's sub-header: its name and source, then its facts, a line each."""
     tex = _layout().tex
@@ -2070,7 +2050,7 @@ def _tex(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None, o
             lines += _given_tex(grid, out) if isinstance(grid, Configs) else _typeset_tex(grid, out) \
                 if isinstance(grid, Typeset) else _grid_tex(grid, out)
     body = "\n".join([*lines, r"\end{document}", ""])
-    return "\n".join([_preamble(plan), *_unicode([body, plan.title]), body])
+    return "\n".join([_preamble(plan), *_typeset().unicode([body, plan.title]), body])
 
 
 def _highlight_html(line: str) -> str:

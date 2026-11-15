@@ -2104,7 +2104,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
 
         count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                             statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
-                                            ranking=errand.ranking, over=own, set_name=set_, counted=counting)
+                                            ranking=errand.ranking, over=own, set_name=set_, counted=counting,
+                                            work=_summary_work(pages_))
         if count:                                               # last: a measurement stopped half way has none
             (numbers / statstable.STAMP).write_text(stamp + "\n", encoding="utf-8")
         done += len(read)
@@ -2123,6 +2124,12 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         say.end("stats")
     return counted + sum(kept)
 
+
+
+def _summary_work(pages_: list) -> Path:
+    """Where a set's summary is typeset: summary/ in the folder its page configs share under .cache/ (results/ holds
+    outputs only)."""
+    return Path(os.path.commonpath([str(p.config.parent) for p in pages_])) / "summary"
 
 #: The page keys [stats] may set for its numbers (V168).
 STATS_PAGE_KEYS = ("normalise", "void_empty", "min_entries", "auto_range", "range_pad")

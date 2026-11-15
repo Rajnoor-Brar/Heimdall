@@ -148,12 +148,13 @@ def point_values(numbers: Path) -> dict:
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "", counted=None) -> tuple[int, int]:
+              over: dict | None = None, set_name: str = "", counted=None, work: Path | None = None) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
     page weights and the method record, and the summary is drawn from that same ranking. (rows written, images made).
-    `module`: bars, loaded once by the caller; `counted(n)`: called as each page is measured."""
+    `module`: bars, loaded once by the caller; `counted(n)`: called as each page is measured; `work`: the set's working
+    folder under .cache/, where the summary is typeset."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -175,5 +176,6 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     count = write_statistics(pages, numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, merged=merged, rows=rows,
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict()})
     module = module or bars()
-    images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked)
+    images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
+                         work=work)
     return count, images

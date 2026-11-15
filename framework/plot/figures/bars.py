@@ -23,6 +23,10 @@ tips, in text ink; the reference curve (a page without data) is named, not drawn
 from __future__ import annotations
 
 import math
+import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 from runner import plugins
@@ -33,6 +37,8 @@ from stats import ranking as S
 document = plugins.load(Path(__file__).with_name("document.py"), "document")
 paper = plugins.load(Path(__file__).with_name("paper.py"), "paper")
 webpage = plugins.load(Path(__file__).with_name("webpage.py"), "webpage")
+typeset = plugins.load(Path(__file__).with_name("typeset.py"), "typeset")
+layout = plugins.load(Path(__file__).with_name("layout.py"), "layout")
 
 SERIES = document.SERIES         # one series: the palette's first categorical slot
 INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
@@ -905,27 +911,58 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
     return document.Document(heading, sections, notes, _facts(rows) if rows else [], front=front)
 
 
-def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None) -> list[Path]:
-    """The summary (V174, V196): `target`.pdf holds every page, each A4 portrait; a PNG or SVG is a file a page in
-    the folder `target`, <target name>_<NN>.<fmt> in the PDF's order; `target`.html the same document as one page
-    (V199), whatever the formats."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
+               work: Path | None = None) -> list[Path]:
+    """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
+    summary.tex, typeset by typeset.summary into `work` (the set's working folder; a folder of its own when none is
+    given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at DPIS[1]) or SVG
+    (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX error is
+    layout.pdflatex's ValueError, its .tex and .log left in `work`. The files written."""
     model = summary_model(rows, heading, ranking)
     written = []
-    if model.sections:
-        target.parent.mkdir(parents=True, exist_ok=True)
+    if not (model.sections or model.facts or model.notes or model.front):
+        return written
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
         page_.write_text(webpage.render(model, document.note_numbers(model), document), encoding="utf-8")
         written.append(page_)
-    return written + paper.write(model, target, formats, f"Statistics: {heading}" if heading else "Statistics", plt)
+    work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
+    work.mkdir(parents=True, exist_ok=True)
+    source = work / "summary.tex"
+    source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex), encoding="utf-8")
+    pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
+    if "pdf" in formats:
+        shutil.copyfile(pdf, target.with_suffix(".pdf"))
+        written.append(target.with_suffix(".pdf"))
+    for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
+        old.unlink()
+    if "png" in formats:
+        written += _pages_of(pdf, target, "png", ["pdftoppm", "-r", str(document.DPIS[1]), "-png"])
+    if "svg" in formats:
+        written += _pages_of(pdf, target, "svg", ["pdftocairo", "-svg"])
+    return written
+
+
+def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
+    """`pdf`'s pages as `fmt` files in the folder `target`, <target name>_<NN>.<fmt>, by `tool` (poppler's): one call
+    a page, so each is named in the PDF's order whatever the tool would number it."""
+    target.mkdir(parents=True, exist_ok=True)
+    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True,
+                                                                check=True).stdout, re.M).group(1))
+    made = []
+    for n in range(1, count + 1):
+        path = target / f"{target.name}_{n:02d}.{fmt}"
+        out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
+        subprocess.run([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], capture_output=True, check=True)
+        made.append(path)
+    return made
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
-         heading: str = "", ranking=None) -> int:
+         heading: str = "", ranking=None, work: Path | None = None) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
-    `heading`, of `ranking`: the rows' stats.ranking.Ranking); the number of images."""
+    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`); the number of images."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
@@ -934,5 +971,5 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
     for name, rows in pages:
         if rows:
             made += bool(page(rows, folder / name, formats, name, names))
-    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking))
+    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work))
     return made

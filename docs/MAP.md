@@ -25,7 +25,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (21 KB) ⟵ live: live-library-default
 - [settings-plot](reference/settings/plot.md): every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect (35 KB) ⟵ live: live-derived-axes, live-titles-fills
-- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
+- [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB) ⟵ live: live-documents
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every style key a page may set in [plot.style] or a style file, nested as the file nests them (7 KB) ⟵ live: live-titles-fills
 - [settings-tools](reference/settings/tools.md): every key of a [tools.<name>] table, and each standard tool's own options (5 KB)
@@ -50,11 +50,11 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, looks, short forms, split (7 KB) ⟵ live: live-derived-axes, live-titles-fills
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-grand-ranking-choices, live-grand-ranking, live-stats-kept
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: statistics.csv's columns and sidecar, [stats], [score], the summary and how points are scored (9 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking, live-stats-kept
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (2 KB) ⟵ live: live-titles-fills
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (7 KB) ⟵ live: live-grand-ranking-choices, live-grand-ranking
+- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (7 KB) ⟵ live: live-documents, live-grand-ranking-choices, live-grand-ranking
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB) ⟵ live: live-auto-serial
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB)
@@ -140,6 +140,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-auto-serial](live/auto-serial.md): a run goes into the Run of its recorded baseline, asking when it holds other points; config/ holds what a Run was given; serial = { auto_mode } (11 KB)
 - [live-canonical-cards](live/canonical-cards.md): every tool with a card reads a final config with no comments, and the identity hashes it, so one physics is one identity whatever the writing (9 KB)
 - [live-derived-axes](live/derived-axes.md): "[plot.derived]: an axis cut from the parts of a quantity's list values, built when a plot document is loaded" (6 KB)
+- [live-documents](live/documents.md): the statistics summary typeset by LaTeX in the report's preamble, its summary.tex in the set's cache folder, its pages as PNG or SVG from the PDF (2 KB)
 - [live-grand-ranking-choices](live/grand-ranking-choices.md): the Grand Ranking's smaller rules, chosen while building it: rank's JSON and terminal, migrate's reach, edge values, the summary's layout (7 KB)
 - [live-grand-ranking](live/grand-ranking.md): points ranked by a loss; compressed costs, eleven curated metrics, opt-in gates, matched marginals; every table says how its numbers were made (12 KB)
 - [live-library-default](live/library-default.md): the points library is on by default; a Run's own folders stay its own; --rerun --plan and heimdall cluster say what pooling changes (5 KB)

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import shutil
+import subprocess
 import sys
 import time
 import tomllib
@@ -955,6 +956,18 @@ def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):
 
 
 
+def streams(pdf: Path) -> list[bytes]:
+    """A PDF's bytes and each of its Flate streams inflated: pdflatex packs its link annotations into object streams."""
+    import re
+    import zlib
+    data, parts = pdf.read_bytes(), []
+    for raw in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", pdf.read_bytes(), re.S):
+        try:
+            parts.append(zlib.decompress(raw))
+        except zlib.error:
+            pass
+    return [data, *parts]
+
 def test_the_summary_is_scored_by_category(stage):
     """V174, V196: statistics/<set>/summary.pdf, every page A4 portrait: the leaderboard (loss, worst page, veto, a column a
     category), then a section per category with a metric on: its ranking, then each metric's ranking, page cells against
@@ -972,10 +985,11 @@ def test_the_summary_is_scored_by_category(stage):
     shown = replace(errand, ranking=scored, plot={**errand.plot, "formats": ["pdf", "png"]})
     assert plot.draw(shown, configuration, plans, lambda line: None) == 0
     numbers = plans[0].folders.statistics / "totality"
-    pdf = (numbers / "summary.pdf").read_bytes()
-    count = len(re.findall(rb"/Type\s*/Page\b(?!s)", pdf))
-    boxes = re.findall(rb"/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]", pdf)
-    assert len(boxes) == count and {(float(w), float(h)) for w, h in boxes} == {(595.44, 841.68)}   # A4, every page
+    info = subprocess.run(["pdfinfo", "-f", "1", "-l", "999", str(numbers / "summary.pdf")], capture_output=True,
+                          text=True, check=True).stdout
+    count = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
+    sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+) pts", info, re.M)
+    assert len(sizes) == count and {(float(w), float(h)) for w, h in sizes} == {(595.276, 841.89)}   # A4, every page
     assert len(list((numbers / "summary").glob("summary_*.png"))) == count
     assert "<h2>Head to head</h2>" in (numbers / "summary.html").read_text(encoding="utf-8")   # V199: the same, a page
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
@@ -985,7 +999,11 @@ def test_the_summary_is_scored_by_category(stage):
     rows = [r for page in plot.pages(shown, configuration, plans) for r in (statstable.statistics_of(page, names) or [])]
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
     document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars._rows_of(rows), st))
-    assert len(bars.paper.pages(document)) == count
+    text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
+                          check=True).stdout                                   # set by pdflatex: its text is text
+    letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
+    assert all(letters(section.title.split(",")[0]) in letters(text) for section in document.sections)
+    assert f"page 1 of {count}" in text and any(b"/Subtype/Link" in part.replace(b" ", b"") for part in streams(numbers / "summary.pdf"))
     assert document.heading.endswith(" · totality")
     assert document.facts[0].startswith("4 point(s) in 2 page cell(s), on 17 object(s)")       # V197: up front
     sections = {s.key: s for s in document.sections}

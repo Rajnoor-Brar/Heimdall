@@ -73,7 +73,7 @@ Fractions of the page, around the axes.
 
 # `text`
 
-[`title`](#title) · [`labels`](#labels) · [`legend`](#legend) · [`header`](#header) · [`page_title`](#page_title) · [`corner`](#corner)
+[`title`](#title) · [`labels`](#labels) · [`legend`](#legend) · [`header`](#header) · [`page_title`](#page_title) · [`corner`](#corner) · [`side`](#side)
 
 ## `title`
 
@@ -122,6 +122,14 @@ The top_center title, centred above the frame.
 | number | `9.0` | — |
 
 The top_left and top_right titles, just above the frame's corners.
+
+## `side`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `9.0` | — |
+
+The right_up, right_middle, right_bottom and right_ratio titles, beside the frame.
 
 # `curves`
 

@@ -100,7 +100,7 @@ def test_object_overrides_and_rivet_labels(stage):
     errand, configuration, plans = stage
     pages = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8"))["page"] for p in plot.pages(errand, configuration, plans)}
     assert pages["em/d04-x01-y01"]["logy"] is True and pages["em/d04-x01-y01"]["y_gutter"] == 3.0
-    assert pages["em/d04-x01-y01"]["title"] == "override"
+    assert pages["em/d04-x01-y01"]["titles"] == {"top_center": "override"}
     assert pages["em/d02-x01-y01"]["y_gutter"] == 0.5 and pages["em/d02-x01-y01"]["x_gutter"] == "default"
     if (BUILD / "Rivet" / "photo_eic.plot").exists():
         assert pages["em/d01-x01-y01"]["x_label"] == "#it{E}_{#it{T}}^{#it{jet}} [GeV]"
@@ -295,7 +295,7 @@ def test_a_right_titles_slot_is_refused_on_a_heat_map(stage):
     errand.plot["figures"]["map"] = {"objects": ["d90-*"], "titles": {"right_bottom": ""}}
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     maps = [n for n in by if "/d90-x01-y01/" in n]
-    assert maps and all(by[n].document["page"]["title_left"] == "corner" for n in maps)
+    assert maps and all(by[n].document["page"]["titles"] == {"top_left": "corner"} for n in maps)
 
 def test_a_sheet_tiles_drawn_pages(stage):
     """V89: the pages its globs name, in order, tiled as drawn: a PDF by pdflatex, and (V102) its PNG
@@ -381,7 +381,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     assert {n for n in by if "/avg/" in n} == {"em/avg/d01-x01-y01", "em/avg/d05-x01-y01", "ep/avg/d01-x01-y01", "ep/avg/d05-x01-y01"}
     page = tomllib.loads(by["em/avg/d01-x01-y01"].config.read_text(encoding="utf-8"))
-    assert [c["object"].split("/")[0] for c in page["curve"]] == ["em"] and page["page"]["title"] == "both PDFs"
+    assert [c["object"].split("/")[0] for c in page["curve"]] == ["em"] and page["page"]["titles"]["top_center"] == "both PDFs"
     assert "data" in page and len(tomllib.loads(by["em/d01-x01-y01"].config.read_text(encoding="utf-8"))["curve"]) == 2
     merged = plans[0].folders.pages / "merged" / "avg" / "em.yoda"
     stamp = merged.stat().st_mtime_ns
@@ -479,9 +479,9 @@ def test_titles_and_overlays(stage):
     errand.plot["figures"]["d04"]["legend_header"] = "d04's own"
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
-    assert (d01["title"], d01["title_right"], d01["legend_header"]) == ("All pages", "Pythia 8", "header for all")
-    assert d04["legend_header"] == "d04's own" and d04["title"] == "override"        # the child's own title
-    assert (cuts["title"], cuts["title_left"], cuts["title_right"]) == ("#eta by cut", "k_{T}", "Pythia 8")
+    assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8"}, "header for all")
+    assert d04["legend_header"] == "d04's own" and d04["titles"]["top_center"] == "override"        # the child's own title
+    assert cuts["titles"] == {"top_center": "#eta by cut", "top_left": "k_{T}", "top_right": "Pythia 8"}
     labels = [c["label"] for c in tomllib.loads(by["em/cuts"].config.read_text(encoding="utf-8"))["curve"]]
     assert labels == ["E_{T} > 5, MSTW 2008 LO", "E_{T} > 10, MSTW 2008 LO", "E_{T} > 5, NNPDF 2.3 LO", "E_{T} > 10, NNPDF 2.3 LO"]
     assert plot.draw(errand, configuration, plans, lambda line: None) == 0
@@ -552,10 +552,10 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
     assert [c["object"].split("/")[0] for c in d01.document["curve"]] == ["ep_NNPDF23lo", "em_NNPDF23lo"]
     assert [c["label"] for c in d01.document["curve"]] == ["ep", "em"]
     assert [c["style"] for c in d01.document["curve"]] == [{"line": "solid"}, {"line": "dashed"}]
-    assert d01.document["page"]["ratio"] is False and d01.document["page"]["title"] == "set's"
+    assert d01.document["page"]["ratio"] is False and d01.document["page"]["titles"]["top_center"] == "set's"
     assert "data" in d01.document                                     # [plot].data still maps d01
     d04 = next(p for p in made if p.name.startswith("by_pdf/NNPDF23lo/d04-"))
-    assert d04.document["page"]["title"] == "override" and d04.document["page"]["logy"] is True
+    assert d04.document["page"]["titles"]["top_center"] == "override" and d04.document["page"]["logy"] is True
 
 
 def test_a_set_table_is_drawn_and_planned(stage, capsys):
@@ -702,7 +702,7 @@ def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
     assert cli.draw_run(errand, configuration, plans, said.append) == 0
     assert any("differs from" in line and "--style-sync" in line for line in said), said
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
-    assert page["page"]["title"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["titles"] == {"top_center": "mine"}
+    assert page["page"]["titles"]["top_center"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["titles"] == {"top_center": "mine"}
 
 
 def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
@@ -824,7 +824,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_meas
     assert f"stats: totality: unchanged since {when}: kept" in out and "stats: statistics of" not in out
     assert sums() == before                                                   # kept byte for byte
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
-    assert page["page"]["title"] == "a title alone"                            # the pages drawn as asked
+    assert page["page"]["titles"]["top_center"] == "a title alone"                            # the pages drawn as asked
     for forced in ({"restat": True}, {"stats_only": True}):
         out = heimdall_plot(**forced)
         assert "stats: statistics of" in out and "unchanged since" not in out, forced

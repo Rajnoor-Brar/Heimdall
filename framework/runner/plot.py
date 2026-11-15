@@ -53,10 +53,9 @@ from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
 LEGENDS = ("top-right", "top-left", "bottom-right", "bottom-left", "best", "out-right", "out-left", "out-top", "out-bottom")
-#: Above the frame: the main title and the corners; the legend's first line (V51). [plot] sets them for
-#: every page, a figure ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may
-#: override it, and a key means the same at both levels.
-TITLE_KEYS = ("title", "title_left", "title_right", "legend_header")
+#: The legend's first line (V51), page text as the titles are. [plot] sets it for every page, a figure
+#: ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may override it.
+TITLE_KEYS = ("legend_header",)
 #: A page's seven title slots ([plot.titles], a set's and a figure's over it key by key): the top three, then the
 #: right edge's four, turned to read downward (top to bottom, and beside the ratio pad).
 TITLE_SLOTS = ("top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio")
@@ -412,7 +411,8 @@ def errand_style(errand) -> dict:
 def for_root(document: dict) -> dict:
     """The page document Paint reads: every label through root_text (the in-memory document keeps the
     labels as written, which the mpl backend converts its own way)."""
-    out = {**document, "page": {k: tlatex(v) if k in (*TITLE_KEYS, "x_label", "y_label") and isinstance(v, str) else v
+    out = {**document, "page": {k: tlatex(v) if k in (*TITLE_KEYS, "x_label", "y_label") and isinstance(v, str)
+                                else {s: tlatex(t) for s, t in v.items()} if k == "titles" else v
                                 for k, v in document["page"].items()},
            "curve": [{**c, "label": tlatex(c["label"])} for c in document["curve"]]}
     if "data" in document:
@@ -1621,7 +1621,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
     titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
     page = {
         "name": rel, "output": str(output), "formats": formats_of(settings),
-        "title": titles["top_center"], "title_left": titles["top_left"], "title_right": titles["top_right"],
+        "titles": {slot: text for slot, text in titles.items() if text},     # the slots drawn
         "legend_header": canonical(fill(pick("legend_header", header, header))),
         "x_label": canonical(fill(pick("x_label", x_label, x_label, tables=(override,)))),
         "y_label": canonical(fill(pick("y_label", y_label, y_label, tables=(override,)))),

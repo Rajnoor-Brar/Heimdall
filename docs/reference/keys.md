@@ -240,6 +240,7 @@ style.text.legend | number | 9.0
 style.text.header | number | 9.0
 style.text.page_title | number | 12.0
 style.text.corner | number | 9.0
+style.text.side | number | 9.0
 style.curves.palette | list | ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 style.curves.width | number | 1.0
 style.curves.errors | string | "bars"

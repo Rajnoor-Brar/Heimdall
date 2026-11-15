@@ -139,7 +139,9 @@ def _page(page, settings: dict) -> None:
         plt.rcParams["legend.title_fontsize"] = page.style["text"]["header"]
         fig = _figure(plt, hists, features, page, yb, window)
         formats = settings.get("formats", ["pdf"])
-        titled = any(page.document["page"].get(k) for k in ("title", "title_left", "title_right")) \
+        drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
+                 if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
+        titled = bool(drawn) \
             or page.style["legend"]["position"] in OWN[("legend", "position")]                # the page grows to hold it
         for fmt in (["pdf"] if formats == "default" else formats):
             fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **({"bbox_inches": "tight"} if titled else {}))
@@ -389,6 +391,7 @@ def _figure(plt, hists: dict, features: dict, page, yb, window):
     _titles(ax, page)
     if page.style["legend"]["position"] in OWN[("legend", "position")]:
         _outside(fig, ax, rax, legend, page.style)
+    _right(fig, ax, rax, page)
     _overflow_marks(ax, overflow, page.document["page"].get("y_range", ["default", "default"]), rax)
     return fig
 
@@ -675,9 +678,9 @@ def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
 
 
 def _titles(ax, page) -> None:
-    """title above the frame, title_left and title_right over its corners."""
-    settings, text = page.document["page"], page.style["text"]
-    left, right, main = (mathtext(settings.get(k, "")) for k in ("title_left", "title_right", "title"))
+    """titles.top_center above the frame, top_left and top_right over its corners."""
+    titles, text = page.document["page"].get("titles", {}), page.style["text"]
+    left, right, main = (mathtext(titles.get(k, "")) for k in ("top_left", "top_right", "top_center"))
     place = dict(xycoords="axes fraction", textcoords="offset points", va="bottom")
     if left:
         ax.annotate(left, (0, 1), xytext=(0, 3), ha="left", fontsize=text["corner"], **place)
@@ -686,3 +689,31 @@ def _titles(ax, page) -> None:
     if main:
         lift = 3 + (1.5 * text["corner"] if left or right else 0)
         ax.annotate(main, (0.5, 1), xytext=(0, lift), ha="center", fontsize=text["page_title"], **place)
+
+
+RIGHT = ("right_up", "right_middle", "right_bottom", "right_ratio")
+
+
+def _right(fig, ax, rax, page) -> None:
+    """titles.right_up, right_middle and right_bottom beside the main frame (hung from its top, at its middle, up from
+    its bottom), right_ratio beside the ratio pad's middle: turned 270°, to read downward, half text.side past all that
+    is drawn on the right (the frames with their labels, an out-right legend). The page grows to hold them (saved with
+    bbox_inches="tight"); right_ratio is not drawn on a page without a ratio pad."""
+    titles, side = page.document["page"].get("titles", {}), float(page.style["text"]["side"])
+    slots = [(s, titles[s]) for s in RIGHT if titles.get(s) and (s != "right_ratio" or rax is not None)]
+    if not slots:
+        return
+    renderer = fig.canvas.get_renderer()
+    fig.canvas.draw()
+    to_figure = fig.transFigure.inverted()
+    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in (ax, rax) if a is not None]
+    drawn += [legend.get_window_extent(renderer).transformed(to_figure) for legend in fig.legends]
+    x = max(b.x1 for b in drawn) + 0.5 * side / 72.0 / fig.get_size_inches()[0]
+    main = ax.get_position()
+    at = {"right_up": (main.y1, "top"), "right_middle": (0.5 * (main.y0 + main.y1), "center"), "right_bottom": (main.y0, "bottom")}
+    if rax is not None:
+        pad = rax.get_position()
+        at["right_ratio"] = (0.5 * (pad.y0 + pad.y1), "center")
+    for slot, text in slots:
+        y, va = at[slot]
+        fig.text(x, y, mathtext(text), rotation=270, ha="left", va=va, fontsize=side)

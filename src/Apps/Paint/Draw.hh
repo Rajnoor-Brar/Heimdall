@@ -623,7 +623,8 @@ namespace Paint {
 
         // titles above the frame (V51): the corner line, then the main title over it; the top margin
         // grows by what they need, so a page without them is unchanged
-        const bool corners = !page.titleLeft.empty() || !page.titleRight.empty(), main = !page.title.empty();
+        const Titles& T = page.titles;
+        const bool corners = !T.topLeft.empty() || !T.topRight.empty(), main = !T.topCenter.empty();
         const double cornerH = 1.5 * st.cornerTitle * look.px, mainH = 1.6 * st.pageTitle * look.px;
         const double topMargin = st.top + ((corners ? cornerH : 0.0) + (main ? mainH : 0.0)) / H;
 
@@ -641,25 +642,35 @@ namespace Paint {
         for (const Between& b : page.between)
             if (!b.label.empty()) labels.push_back(b.label);
         double left = st.left, right = st.right, high = topMargin, low = page.ratio ? st.bottom : bottomMargin;
+        double beside = 0;                             // what an out-right legend takes past the frame's right edge
         LegendBox box;
         if (st.outside()) {
             const double ix = st.insetX * look.px, iy = st.insetY * look.px;
             if (st.corner == "out-right" || st.corner == "out-left") {
                 box = legendBox(page.legendHeader, labels, look);
                 (st.corner == "out-right" ? right : left) += (box.w + 2 * ix) / W;
+                if (st.corner == "out-right") beside = (box.w + 2 * ix) / W;
             } else {
                 box = legendBox(page.legendHeader, labels, look, W * (1 - left - right));
                 (st.corner == "out-top" ? high : low) += (box.h + 2 * iy) / H;
             }
         }
 
+        // the right titles, turned 270° in a column past the frame and an out-right legend: the right margin grows
+        // by the column (half text.side, then its text), so a page without them is unchanged
+        const bool sided = T.right(page.ratio);
+        const double sideGap = 0.5 * st.side * look.px, sideRoom = sided ? (sideGap + 1.2 * st.side * look.px) / W : 0.0;
+        right += sideRoom;
+
         // with a ratio, the axes between the margins split by ratio.heights, ratio.gap points apart (V185)
         Frame ft{double(W), double(H), left, right, low, high}, fb{};
         TPad* top = &canvas;
         TPad* bottom = nullptr;
+        double gapped = 0, split = 0;
         if (page.ratio) {
-            const double gapped = st.ratioGap * look.px / H, room = 1 - high - low - gapped;
-            const double split = low + room * st.ratioHeight / (st.mainHeight + st.ratioHeight) + 0.5 * gapped;
+            gapped = st.ratioGap * look.px / H;
+            const double room = 1 - high - low - gapped;
+            split = low + room * st.ratioHeight / (st.mainHeight + st.ratioHeight) + 0.5 * gapped;
             top = new TPad("top", "", 0, split, 1, 1);                         // the canvas owns its pads
             bottom = new TPad("bottom", "", 0, 0, 1, split);
             ft = {double(W), H * (1 - split), left, right, 0.5 * gapped / (1 - split), high / (1 - split)};
@@ -773,10 +784,25 @@ namespace Paint {
                 auto* l = keep.hold(new TLatex(x, y, t.c_str()));
                 l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(size), l->SetTextAlign(align), l->Draw();
             };
-            if (!page.titleLeft.empty()) put(st.left, edge + gap, page.titleLeft, 11, st.cornerTitle * look.px);
-            if (!page.titleRight.empty()) put(1 - st.right, edge + gap, page.titleRight, 31, st.cornerTitle * look.px);
-            if (main) put(st.left + 0.5 * (1 - st.left - st.right), edge + (corners ? cornerH / H : 0.0) + gap,
-                          page.title, 21, st.pageTitle * look.px);
+            const double edgeRight = st.right + sideRoom;     // over the frame: the right titles' column beside it
+            if (!T.topLeft.empty()) put(st.left, edge + gap, T.topLeft, 11, st.cornerTitle * look.px);
+            if (!T.topRight.empty()) put(1 - edgeRight, edge + gap, T.topRight, 31, st.cornerTitle * look.px);
+            if (main) put(st.left + 0.5 * (1 - st.left - edgeRight), edge + (corners ? cornerH / H : 0.0) + gap,
+                          T.topCenter, 21, st.pageTitle * look.px);
+        }
+        if (sided) {                                  // in the canvas's NDC; each hangs from its anchor, reading down
+            canvas.cd();
+            const double x0 = 1 - right + beside + sideGap / W, size = st.side * look.px;
+            const double head = 1 - high, foot = page.ratio ? split + 0.5 * gapped : low;
+            auto turned = [&](double y, const std::string& t, int align) {
+                auto* l = keep.hold(new TLatex(x0, y, t.c_str()));
+                l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(size), l->SetTextAngle(270), l->SetTextAlign(align);
+                l->Draw();
+            };
+            if (!T.rightUp.empty()) turned(head, T.rightUp, 11);
+            if (!T.rightMiddle.empty()) turned(0.5 * (head + foot), T.rightMiddle, 21);
+            if (!T.rightBottom.empty()) turned(foot, T.rightBottom, 31);
+            if (page.ratio && !T.rightRatio.empty()) turned(0.5 * (low + split - 0.5 * gapped), T.rightRatio, 21);
         }
 
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
@@ -838,8 +864,10 @@ namespace Paint {
         const int W = st.pixelsWide(), H = st.pixelsHigh();
         TCanvas canvas("paint", page.name.c_str(), W, H);
         canvas.SetCanvasSize(W, H);
-        const bool main = !page.title.empty();
-        const double topMargin = st.top + (main ? 1.6 * st.pageTitle * look.px : 0.0) / H;
+        const Titles& T = page.titles;                          // the top three; a right one is refused (readPage)
+        const bool corners = !T.topLeft.empty() || !T.topRight.empty(), main = !T.topCenter.empty();
+        const double cornerH = 1.5 * st.cornerTitle * look.px, mainH = 1.6 * st.pageTitle * look.px;
+        const double topMargin = st.top + ((corners ? cornerH : 0.0) + (main ? mainH : 0.0)) / H;
         const double right = st.right + 0.14;                   // the colour scale and its labels
         canvas.SetMargin(st.left, right, st.bottom, topMargin);
         canvas.SetLogx(page.logx), canvas.SetLogy(page.logy), canvas.SetLogz(page.logz);
@@ -866,11 +894,15 @@ namespace Paint {
         ax->SetTitleOffset(st.titleOffsetX), ay->SetTitleOffset(st.titleOffsetY), az->SetTitleOffset(st.titleOffsetY);
         ax->SetTitle(page.xLabel.c_str()), ay->SetTitle(page.yLabel.c_str()), az->SetTitle(page.zLabel.c_str());
         h->Draw("COLZ");
-        if (main) {
-            auto* l = keep.hold(new TLatex(st.left + 0.5 * (1 - st.left - right), 1 - topMargin + 0.25 * st.cornerTitle * look.px / H,
-                                           page.title.c_str()));
-            l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(st.pageTitle * look.px), l->SetTextAlign(21), l->Draw();
-        }
+        const double edge = 1 - topMargin, gap = 0.25 * st.cornerTitle * look.px / H;
+        auto put = [&](double x, double y, const std::string& t, int align, double size) {
+            auto* l = keep.hold(new TLatex(x, y, t.c_str()));
+            l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(size), l->SetTextAlign(align), l->Draw();
+        };
+        if (!T.topLeft.empty()) put(st.left, edge + gap, T.topLeft, 11, st.cornerTitle * look.px);
+        if (!T.topRight.empty()) put(1 - right, edge + gap, T.topRight, 31, st.cornerTitle * look.px);
+        if (main) put(st.left + 0.5 * (1 - st.left - right), edge + (corners ? cornerH / H : 0.0) + gap, T.topCenter, 21,
+                      st.pageTitle * look.px);
         canvas.RedrawAxis();
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
         gSystem->mkdir(dir.c_str(), kTRUE);

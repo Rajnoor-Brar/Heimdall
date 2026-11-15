@@ -1,7 +1,7 @@
 #pragma once
 // src/Apps/Paint/Page.hh — one page's config, as the runner writes it (doc:paint).
 //
-//     [page]    name, output (path without extension), formats, title, x_label, y_label, logx, logy,
+//     [page]    name, output (path without extension), formats, titles, x_label, y_label, logx, logy,
 //               y_gutter, x_gutter, x_range, y_range, ratio, ratio_label, void_empty, min_entries,
 //               auto_range, range_pad
 //     [style]   what differs from src/Apps/Paint/base.toml, in its tables (Style.hh)
@@ -12,6 +12,7 @@
 
 #include <toml++/toml.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -30,6 +31,14 @@ namespace Paint {
         std::vector<Source> band;            // V69: the members whose envelope is drawn around this curve
     };
 
+    struct Titles {                          // [page.titles]: the seven slots around the frame; "": none
+        std::string topLeft, topCenter, topRight;                  // above it: its corners, centred over them
+        std::string rightUp, rightMiddle, rightBottom, rightRatio;  // beside it, turned 270°; right_ratio by the ratio pad
+        bool right(bool ratio) const {
+            return !rightUp.empty() || !rightMiddle.empty() || !rightBottom.empty() || (ratio && !rightRatio.empty());
+        }
+    };
+
     struct Between {                         // [[fill_between]]: the shading between two curves of the page
         size_t from = 0, to = 0;             // their indices among the page's curves
         std::string colour, label;           // "": the `from` curve's colour; no legend entry
@@ -38,7 +47,8 @@ namespace Paint {
 
     struct Page {
         std::string name, output, xLabel, yLabel, ratioLabel = "Ratio";
-        std::string title, titleLeft, titleRight, legendHeader;   // above the frame: centred, its corners; the legend's first line
+        Titles titles;
+        std::string legendHeader;                               // the legend's first line
         std::vector<std::string> formats{"pdf"};
         // A key the page leaves out is what ROOT does by itself (V55): no gutter, no auto range, no voiding.
         // The runner writes every key it sets (its defaults are framework/schema/run.toml's), so Paint keeps none.
@@ -108,9 +118,18 @@ namespace Paint {
             page.formats.clear();
             for (auto& f : *formats) page.formats.push_back(f.value_or(std::string("pdf")));
         }
-        page.title = p["title"].value_or(std::string(""));
-        page.titleLeft = p["title_left"].value_or(std::string(""));
-        page.titleRight = p["title_right"].value_or(std::string(""));
+        if (const auto* t = p["titles"].as_table()) {
+            static const std::vector<std::string> slots{"top_left", "top_center", "top_right", "right_up", "right_middle",
+                                                        "right_bottom", "right_ratio"};
+            for (const auto& [key, value] : *t)
+                if (std::find(slots.begin(), slots.end(), std::string(key.str())) == slots.end() || !value.is_string())
+                    throw std::runtime_error(path + ": [page.titles]." + std::string(key.str()) +
+                                             " is not a slot: top_left, top_center, top_right, right_up, right_middle, "
+                                             "right_bottom or right_ratio, each a string");
+            auto slot = [&](const char* key) { return (*t)[key].value_or(std::string("")); };
+            page.titles = {slot("top_left"), slot("top_center"), slot("top_right"), slot("right_up"), slot("right_middle"),
+                           slot("right_bottom"), slot("right_ratio")};
+        }
         page.legendHeader = p["legend_header"].value_or(std::string(""));
         page.xLabel = p["x_label"].value_or(std::string(""));
         page.yLabel = p["y_label"].value_or(std::string(""));
@@ -170,6 +189,8 @@ namespace Paint {
         }
         if (page.curves.empty()) throw std::runtime_error(path + ": a page needs at least one [[curve]]");
         if (page.heatmap && page.curves.size() != 1) throw std::runtime_error(path + ": a heat map page draws one [[curve]]");
+        if (page.heatmap && page.titles.right(true))
+            throw std::runtime_error(path + ": a heat map has no right titles: its colour scale is on the right");
         for (const Source& c : page.curves)
             if (page.logy && (c.fill.empty() ? page.style.fill : c.fill) == "zero")
                 throw std::runtime_error(path + ": fill = \"zero\" needs a linear y axis: \"axis\" fills to the frame's bottom");

@@ -164,7 +164,7 @@ def test_data_that_lines_up_nowhere_is_dropped(inputs):
 
 def test_a_page_is_saved_in_every_format(inputs):
     config = page(inputs, "d01-x01-y01", data="d01-x01-y01", formats=["pdf", "png", "svg"], ratio=True,
-                  logy=True, title="-3.5 < #eta < 3.5", x_label="E_{T} [GeV]", **LEGACY_PAGE)
+                  logy=True, titles={"top_center": "-3.5 < #eta < 3.5"}, x_label="E_{T} [GeV]", **LEGACY_PAGE)
     done = subprocess.run([str(PAINT), str(config)], capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr
     for fmt in ("pdf", "png", "svg"):
@@ -766,3 +766,112 @@ def test_paint_refuses_fill_zero_on_a_log_axis(v1):
                                    "curve": [{"file": str(a), "object": "photo_eic/d01-x01-y01", "label": "a"}]}), encoding="utf-8")
     done = paint(path)
     assert done.returncode == 1 and 'fill = "zero" needs a linear y axis' in done.stderr + done.stdout
+
+
+# ── seven title slots ─────────────────────────────────────────────────────────────────────────
+
+TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top right", "right_up": "right up",
+          "right_middle": "middle", "right_bottom": "bottom", "right_ratio": "ratio"}
+
+
+def titled(scratch, backend: str, curves: list[Path], titles: dict, name: str, *, legend="top-right", ratio=True):
+    """A page of two curves (the second the first's ratio), with `titles`, drawn by `backend`: its PNG as an array."""
+    import numpy as np
+    from runner import plot
+    Image = pytest.importorskip("PIL.Image")
+    sources = [{"file": str(c), "object": "photo_eic/d01-x01-y01", "label": c.stem} for c in curves]
+    document = {"page": {"name": name, "output": str(scratch / f"root_{name}"), "ratio": ratio, "logx": False, "logy": False,
+                         "formats": ["png"], **({"titles": titles} if titles else {})},
+                "style": {"page": {"dpi": 100}, "legend": {"position": legend}}, "curve": sources}
+    config = scratch / f"{name}.toml"
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    if backend == "root":
+        done = paint(config)
+        assert done.returncode == 0, done.stderr
+        return np.asarray(Image.open(scratch / f"root_{name}.png").convert("RGB"), dtype=int)
+    assert paint(config, "--ranges-only").returncode == 0
+    ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+    variant = "/photo_eic/d01-x01-y01"
+    page = plot.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot.merge_style(plot.base_style(), document["style"]),
+                     document={"page": {k: v for k, v in document["page"].items() if k in ("ratio", "logx", "logy", "titles")},
+                               "curve": sources},
+                     sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves), bands=[[]] * len(curves))
+    plot.backend("mpl")._page(page, {"formats": ["png"]})
+    return np.asarray(Image.open(scratch / f"mpl_{name}.png").convert("RGB"), dtype=int)
+
+
+def ink_box(a, b) -> tuple[int, int, int, int]:
+    """Where two drawings of one layout differ: left, right, top, bottom pixels."""
+    import numpy as np
+    assert a.shape == b.shape
+    ys, xs = np.nonzero(np.abs(a - b).sum(axis=2) > 60)
+    assert len(xs), "no difference"
+    return xs.min(), xs.max(), ys.min(), ys.max()
+
+
+def frame_rows(rgb) -> list[float]:
+    """The rows of the frames' horizontal edges, top to bottom: the main frame's top, the joint, the ratio's bottom."""
+    import numpy as np
+    dark = (rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)
+    rows = np.flatnonzero(dark.sum(axis=1) > 0.5 * rgb.shape[1])
+    groups = np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1)
+    return [float(g.mean()) for g in groups]
+
+
+@pytest.mark.parametrize("legend", ["top-right", "out-right"])
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_all_seven_titles_are_drawn_where_named_and_none_is_cut(scratch, backend, legend):
+    """Each slot's ink (the page with all seven against it with that one a space: one layout) is where it is named:
+    the top three above the frame, at its left, centre and right; the right four in one column past the frame and an
+    out-right legend, turned to read down, hung from the frame's top, at its middle, up from its bottom and at the
+    ratio pad's middle. No ink touches the page's edge."""
+    import numpy as np
+    curves = [v1_curve(scratch, "a", [5.0, 3.0, 4.0, 2.0]), v1_curve(scratch, "b", [4.0, 2.0, 3.0, 1.0])]
+    every = titled(scratch, backend, curves, TITLES, "all", legend=legend)
+    box = {slot: ink_box(every, titled(scratch, backend, curves, {**TITLES, slot: " "}, slot, legend=legend)) for slot in TITLES}
+    left, right, *_ = frame_of(every)
+    top, joint, foot = frame_rows(every)[0], frame_rows(every)[1], frame_rows(every)[-1]
+    for slot in ("top_left", "top_center", "top_right"):
+        assert box[slot][3] < top, slot                                             # above the frame
+    assert abs(box["top_left"][0] - left) <= 6 and box["top_right"][1] >= right - 6
+    assert left < 0.5 * (box["top_center"][0] + box["top_center"][1]) < right
+    assert box["top_left"][1] < box["top_center"][0] and box["top_center"][1] < box["top_right"][0]
+    side = [box[s] for s in ("right_up", "right_middle", "right_bottom", "right_ratio")]
+    rest = np.abs(every - 255).sum(axis=2) > 60
+    for x0, x1, y0, y1 in side:
+        rest[y0:y1 + 1, x0:x1 + 1] = False
+    assert all(b[0] > right and b[3] - b[2] > b[1] - b[0] for b in side)          # past the frame, turned
+    assert max(b[0] for b in side) - min(b[0] for b in side) <= 3                 # one column
+    assert min(b[0] for b in side) > np.flatnonzero(rest[int(top):int(foot)].any(axis=0)).max()   # past all else
+    middle = lambda b: 0.5 * (b[2] + b[3])
+    assert abs(box["right_up"][2] - top) <= 6 and abs(box["right_bottom"][3] - joint) <= 6
+    assert abs(middle(box["right_middle"]) - 0.5 * (top + joint)) <= 6
+    assert abs(middle(box["right_ratio"]) - 0.5 * (joint + foot)) <= 6
+    ink = np.abs(every - 255).sum(axis=2) > 60
+    assert not (ink[0].any() or ink[-1].any() or ink[:, 0].any() or ink[:, -1].any())   # none cut
+
+
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_right_ratio_titles_nothing_on_a_page_without_a_ratio_pad(scratch, backend):
+    import numpy as np
+    curves = [v1_curve(scratch, "a", [5.0, 3.0, 4.0, 2.0]), v1_curve(scratch, "b", [4.0, 2.0, 3.0, 1.0])]
+    plain = titled(scratch, backend, curves, {}, "plain", ratio=False)
+    assert np.array_equal(plain, titled(scratch, backend, curves, {"right_ratio": "ratio"}, "lone", ratio=False))
+
+
+def test_a_heat_map_draws_its_top_titles_and_refuses_a_right_one(scratch):
+    """Its corners and its centre above the frame, as a 1D page's; a right slot is where its colour scale is."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    assert paint(heat_map(scratch, "bare")).returncode == 0
+    done = paint(heat_map(scratch, "titled", titles={"top_left": "left", "top_center": "centre", "top_right": "right"}))
+    assert done.returncode == 0, done.stderr
+    bare, drawn = (np.asarray(Image.open(scratch / f"{n}.png").convert("RGB"), dtype=int) for n in ("bare", "titled"))
+    assert bare.shape == drawn.shape and not np.array_equal(bare, drawn)
+    done = paint(heat_map(scratch, "sided", titles={"right_middle": "no room"}))
+    assert done.returncode == 1 and "a heat map has no right titles" in done.stdout + done.stderr
+    done = paint(heat_map(scratch, "typo", titles={"top_centre": "x"}))
+    assert done.returncode == 1 and "[page.titles].top_centre is not a slot" in done.stdout + done.stderr

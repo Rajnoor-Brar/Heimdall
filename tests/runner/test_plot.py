@@ -156,10 +156,10 @@ def test_labels_as_root_draws_them(label, root):
 
 
 def test_paint_gets_root_labels_and_the_page_keeps_them_as_written():
-    document = {"page": {"title": r"a\_b", "ratio": True}, "style": {},
+    document = {"page": {"titles": {"top_center": r"a\_b"}, "ratio": True}, "style": {},
                 "curve": [{"file": "f", "object": "o", "label": r"PDF4LHC21\_40"}], "data": {"label": r"ZEUS\_2012"}}
     root = plot.for_root(document)
-    assert (root["page"]["title"], root["curve"][0]["label"], root["data"]["label"]) == ("a_b", "PDF4LHC21_40", "ZEUS_2012")
+    assert (root["page"]["titles"]["top_center"], root["curve"][0]["label"], root["data"]["label"]) == ("a_b", "PDF4LHC21_40", "ZEUS_2012")
     assert document["curve"][0]["label"] == r"PDF4LHC21\_40" and root["page"]["ratio"] is True
 
 
@@ -282,7 +282,7 @@ def test_titles_lay_over_each_other_slot_by_slot():
     here = plot.layered(below, {"titles": {"top_right": "the set's"}})
     assert here["titles"] == {"top_center": "every page", "top_right": "the set's", "right_up": "up"}
     shown = page(here, child={"titles": {"top_center": "mine", "right_up": "default"}})
-    assert (shown["title"], shown["title_left"], shown["title_right"]) == ("mine", "", "the set's")
+    assert shown["titles"] == {"top_center": "mine", "top_right": "the set's", "right_up": "up"}
     assert plot.titles_of(({"titles": {"right_up": "default"}}, here), "") == {
         "top_left": "", "top_center": "every page", "top_right": "the set's", "right_up": "up", "right_middle": "",
         "right_bottom": "", "right_ratio": ""}
@@ -349,7 +349,7 @@ def test_an_objects_default_keeps_what_plot_says():
     """V55: "default" in a child is its parent's value; only at the top level does the tool decide."""
     settings = {"logy": False, "titles": {"top_center": "every page"}}
     shown = page(settings, child={"objects": ["d01-*"], "logy": "default", "titles": {"top_center": "default"}})
-    assert shown["logy"] is False and shown["title"] == "every page"   # [plot]'s, inherited
+    assert shown["logy"] is False and shown["titles"]["top_center"] == "every page"   # [plot]'s, inherited
     assert page({}, child={"logy": "default"})["logy"] == page({})["logy"]   # no parent: as if absent
 
 
@@ -518,7 +518,7 @@ def test_a_page_text_cites_the_points():
     fill = plot.filler([{"cell": "18x275", "opt:ETMIN": "17"}] * 2, "here")
     shown = plot.page_settings({"legend_header": "$E_T > {opt:ETMIN}$ GeV", "titles": {"top_center": "{cell}"}},
                                "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), True, fill=fill)[0]
-    assert shown["legend_header"] == "$E_T > 17$ GeV" and shown["title"] == "18x275"
+    assert shown["legend_header"] == "$E_T > 17$ GeV" and shown["titles"]["top_center"] == "18x275"
     assert fill(r"$\mathrm{d}\sigma/\mathrm{d}E_T$") == r"$\mathrm{d}\sigma/\mathrm{d}E_T$"   # LaTeX groups untouched
 
 

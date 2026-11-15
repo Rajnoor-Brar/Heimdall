@@ -26,6 +26,7 @@ legend = 9.0                 # legend entries (the yoda backend follows it)
 header = 9.0                 # the legend's first line: legend_header
 page_title = 12.0            # the top_center title, centred above the frame
 corner = 9.0                 # the top_left and top_right titles, just above the frame's corners
+side   = 9.0                 # the right_up, right_middle, right_bottom and right_ratio titles, beside the frame
 
 [curves]                     # the MC
 palette = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]   # #rrggbb, ROOT names (kBlue+1) or numbers

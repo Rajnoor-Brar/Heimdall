@@ -35,6 +35,7 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
 | 3 | `record.py` | identity, seeds, skip, provenance, `points.json` |
 | 3 | `library.py` | the points library: `records|results/<A>/library/<key16>/`, its key (a hash of the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, and the lookups a run makes: [identity](identity.md) |
+| 3 | `jobqueue.py` | the job queue's rules: a queued run's worker waiting its turn (`wait_turn`), the asks another process writes to it (`ask_dispatch`, `ask_cancel`): [run-queue](run-queue.md) |
 | 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |

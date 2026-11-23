@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import time
 
-from runner import house, paths, record, runs
+from runner import house, jobqueue, paths, record, runs
 
 
 def entry(run_id: str, **fields) -> runs.RunEntry:
@@ -69,7 +69,7 @@ def quick(monkeypatch):
 def waiting(run_id: str, queued_to: str) -> tuple[threading.Thread, dict]:
     """wait_turn in a thread, as a queued worker runs it: what it returns lands in `got`."""
     got: dict = {}
-    thread = threading.Thread(target=lambda: got.update(cli.wait_turn(run_id, queued_to, {"config": "/w/configs/P/a.toml"})),
+    thread = threading.Thread(target=lambda: got.update(jobqueue.wait_turn(run_id, queued_to, {"config": "/w/configs/P/a.toml"})),
                               daemon=True)
     thread.start()
     deadline = time.time() + 5

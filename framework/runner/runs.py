@@ -70,7 +70,7 @@ RESUMES_VAR = "HEIMDALL_RESUMES"
 
 @dataclass(frozen=True)
 class Queue:
-    """The part of an entry that puts a run in a queue (cli.wait_turn writes it): which queue, the run it waits for,
+    """The part of an entry that puts a run in a queue (jobqueue.wait_turn writes it): which queue, the run it waits for,
     whether it still waits (`queued`) and is held, when its turn came (`began`), whether it left unrun and the run
     it was dispatched out of. `keys` remembers which of these the entry has, so `as_dict` gives them back as read."""
     queue: str | None = None
@@ -553,7 +553,7 @@ def state_of(data: RunEntry, live: dict | None = None) -> RunState:
     running = alive(data)
     if running is False:
         return RunState("lost", resumed=bool(data.resumed_by))
-    if data.queued and running:                         # a waiting worker (cli.wait_turn): held when its predecessor was stopped
+    if data.queued and running:                         # a waiting worker (jobqueue.wait_turn): held when its predecessor was stopped
         return RunState("held" if data.held else "queued")
     if running is None:
         return RunState("unknown", where=data.host if data.host != host() else NAMESPACE)
@@ -567,7 +567,7 @@ def state(data: RunEntry, live: dict | None = None) -> str:
     return state_of(data, live).text
 
 
-#: A queued run's worker looks at its predecessor's entry this often, in seconds (cli.wait_turn).
+#: A queued run's worker looks at its predecessor's entry this often, in seconds (jobqueue.wait_turn).
 QUEUE_POLL = 5.0
 #: How long a run that spawns a worker (a queued run, each run of a sweep's queue) waits for its entry, in seconds.
 BEGIN_WAIT = 60.0
@@ -575,7 +575,7 @@ BEGIN_WAIT = 60.0
 
 def queue_file(run_id: str) -> Path:
     """`<id>.queue.json` beside the entry: what `heimdall runs --dispatch` or `--forget` asks a queued run's waiting
-    worker (cli.wait_turn reads it; the entry keeps its one writer)."""
+    worker (jobqueue.wait_turn reads it; the entry keeps its one writer)."""
     return folder() / f"{run_id}.queue.json"
 
 

@@ -30,7 +30,7 @@ from . import cluster as clustermod
 from . import config as configmod
 from . import configure as configuremod
 from .configure import given_stages
-from . import execute, house, library, paths, plot, plotdoc, post, progress, record, runs, serials, statstable, sweep, tools
+from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, progress, record, runs, serials, statstable, sweep, tools
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
@@ -1144,7 +1144,7 @@ def _cmd_run(args, worker) -> int:
             fields["config"] = args.configured_config
         work, configuration_serials = fields["work"], fields["configuration_serials"]
         if worker and getattr(args, "queued_to", None):     # its turn first: then the run, its entry the same
-            fields.update(wait_turn(worker, args.queued_to, fields))
+            fields.update(jobqueue.wait_turn(worker, args.queued_to, fields))
             if fields.get("verdict"):
                 return int(fields["code"])
         if configured is not None:                          # accepted here, executed here: its entry begun by commit
@@ -1300,7 +1300,7 @@ def queue_run(args, errand, configured: list) -> int:
     configured[0].id = run_id
     configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
                                                                      configured=configured),
-                                      "argv": argv, **_queued_fields(target.id)}], write=stages_of(args) != {"points"})
+                                      "argv": argv, **jobqueue.queued_fields(target.id)}], write=stages_of(args) != {"points"})
     proc = runs.spawn(_answered(_with_option(argv, "--configured", run_id), configured[0]), run_id, log)
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
     if failed is not None:
@@ -1319,12 +1319,6 @@ def _answered(argv: list[str], each) -> list[str]:
     flag = "--overwrite" if each.answer == "o" else "--new-serial"
     argv = argv if flag in argv else [*argv, flag]
     return _with_option(argv, "--serial-seen", serials.seen(p.point.name for p in each.planned.every))
-
-
-def _queued_fields(to: str) -> dict:
-    """A queued run's entry as configuration begins it: queued to `to`, in `to`'s queue (as wait_turn writes it)."""
-    before = runs.entry(to)
-    return {"queue": (before.queue_id if before else None) or to, "queued_to": to, "queued": True}
 
 
 def _never_began(run_id: str, proc, code: int | None) -> None:
@@ -1382,7 +1376,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
         given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log), configured=[each]),
                  "argv": argv}
         if before:
-            queue = queue or _queued_fields(before)["queue"]
+            queue = queue or jobqueue.queued_fields(before)["queue"]
             given.update(queue=queue, queued_to=before, queued=True)
         else:
             queue = each.id                                # the head: the runs after it are in its queue
@@ -1428,76 +1422,6 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
             print("  the runs after it start in turn: heimdall runs lists them")
             return 0
     return code
-
-
-def _queue_say(text: str) -> None:
-    """A queued run's word on its wait, in its log (the worker's output) with the time."""
-    print(f"{time.strftime('%H:%M:%S')}  queue: {text}", flush=True)
-
-
-def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
-    """A queued run's worker: its entry written as queued (`queue`, `queued_to`, `queued`), then its turn waited
-    for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, not run or lost: its turn. Stopped:
-    held (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
-    queue (`left_queue`): it is queued to that run's own predecessor. Its queue is its predecessor's, so a split goes down
-    the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--forget` ends it unrun; a stop
-    (SIGINT) ends it stopped, holding its followers. Returns the fields its run's entry keeps (or a verdict: it ends)."""
-    queued_at = round(time.time(), 3)
-    to = queued_to
-    before = runs.entry(to)
-    queue = (before.queue_id if before else None) or to
-    runs.take_over(run_id, {**fields, "queue": queue, "queued_to": to, "queued": True})
-    ahead = runs.queue_of(runs.entries(), queue)
-    _queue_say(f"queued after {to} (queue {queue}, {len(ahead)} of {len(ahead)})")
-    held = False
-    try:
-        while True:
-            asked = runs.queue_asked(run_id)
-            if asked == "dispatch":
-                _queue_say(f"dispatched before its turn: it starts now, heading a queue of its own (was after {to})")
-                return {"queue": run_id, "queued_to": None, "dispatched_from": to, "queued": False, "held": False,
-                        "began": round(time.time(), 3), "started": queued_at}
-            if asked == "forget":
-                _queue_say(f"forgotten: it leaves the queue unrun; the run after it waits for {to} instead")
-                runs.finish(run_id, 2, "forgotten", left_queue=True, queued=False)
-                return {"verdict": "forgotten", "code": 2}
-            other = runs.entry(to)
-            if other is None:
-                _queue_say(f"{to}'s entry is gone: its turn")
-                break
-            if (other.queue_id or to) != queue and other.queue_id:
-                queue = other.queue_id
-                runs.update(run_id, queue=queue)
-                _queue_say(f"its queue is now {queue}")
-            if other.resumed_by:
-                to = other.resumed_by
-                runs.update(run_id, queued_to=to)
-                _queue_say(f"its predecessor was resumed as {to}: it waits for that")
-                continue
-            if other.left_queue:
-                if not other.queued_to:
-                    _queue_say(f"{to} left the queue and was its head: its turn")
-                    break
-                to = other.queued_to
-                runs.update(run_id, queued_to=to)
-                _queue_say(f"its predecessor left the queue: it waits for {to}")
-                continue
-            there = runs.state_of(other)
-            if there.gives_turn:
-                _queue_say(f"{to} ended {there.shown or there.word}: its turn")
-                break
-            if there.holds and not held:
-                held = True
-                runs.update(run_id, held=True)
-                _queue_say(f"{to} was {'stopped' if there.word == 'stopped' else 'paused and forgotten'}: held until "
-                           f"heimdall runs --dispatch {run_id}")
-            time.sleep(runs.QUEUE_POLL)
-    except KeyboardInterrupt:
-        _queue_say("stopped while queued: the runs after it are held")
-        runs.finish(run_id, 6, queued=False)
-        return {"verdict": "stopped", "code": 6}
-    return {"queue": queue, "queued_to": to, "queued": False, "held": False, "began": round(time.time(), 3),
-            "started": queued_at}
 
 
 def background(args, errand, configured: list, *, attach: bool) -> int:
@@ -3085,8 +3009,7 @@ def forget_run(ref: str | int) -> int:
     refuse_newer(entry)
     index = number or entry.id
     if state.word in ("queued", "held"):
-        if not runs.ask_queue(entry.id, "forget"):
-            raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
+        jobqueue.ask_cancel(entry)
         print(f"forgetting: [{index}] {entry.id} leaves its queue unrun"
               + (f"; the run after it waits for {entry.queued_to}" if entry.queued_to else ""))
         return 0
@@ -3107,8 +3030,7 @@ def dispatch_run(ref: str | int) -> int:
     if state.word not in ("queued", "held"):
         raise HeimdallError(f"{shown} is {state}, not queued: only a queued or held run is dispatched",
                             hint="heimdall runs lists the queues")
-    if not runs.ask_queue(entry.id, "dispatch"):
-        raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
+    jobqueue.ask_dispatch(entry)
     print(f"dispatched: {shown} starts now (within {runs.QUEUE_POLL:g} s), heading a queue of its own; "
           f"heimdall watch --pid {entry.pid} follows it")
     return 0

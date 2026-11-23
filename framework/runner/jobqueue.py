@@ -55,7 +55,8 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, not run or lost: its turn. Stopped:
     held (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
     queue (`left_queue`): it is queued to that run's own predecessor. Its queue is its predecessor's, so a split goes down
-    the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--forget` ends it unrun; a stop
+    the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--forget` ends it unrun; a `behind` ask
+    makes it wait for another run (in that run's queue, held no more); a stop
     (SIGINT) ends it stopped, holding its followers. Returns the fields its run's entry keeps (or a verdict: it ends)."""
     queued_at = round(time.time(), 3)
     to = queued_to
@@ -67,12 +68,24 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     held = False
     try:
         while True:
-            asked = runs.queue_asked(run_id)
-            if asked == "dispatch":
+            asked = runs.queue_asked(run_id) or {}
+            if asked.get("ask") == "behind" and isinstance(asked.get("to"), str) and asked["to"] != to:
+                to = asked["to"]
+                other = runs.entry(to)
+                fresh = {"queued_to": to, **({"queue": other.queue_id or to} if other else {}), "held": False}
+                queue, held = fresh.get("queue", queue), False      # a hold was its old predecessor's
+                runs.update(run_id, **fresh)
+                runs.used_up(run_id, asked)
+                say(f"now behind {to} (queue {queue})")
+                continue
+            if asked.get("ask") == "behind":                    # already behind it, or not a run's id
+                runs.used_up(run_id, asked)
+                asked = {}
+            if asked.get("ask") == "dispatch":
                 say(f"dispatched before its turn: it starts now, heading a queue of its own (was after {to})")
                 return {"queue": run_id, "queued_to": None, "dispatched_from": to, "queued": False, "held": False,
                         "began": round(time.time(), 3), "started": queued_at}
-            if asked == "forget":
+            if asked.get("ask") == "forget":
                 say(f"forgotten: it leaves the queue unrun; the run after it waits for {to} instead")
                 runs.finish(run_id, 2, "forgotten", left_queue=True, queued=False)
                 return {"verdict": "forgotten", "code": 2}

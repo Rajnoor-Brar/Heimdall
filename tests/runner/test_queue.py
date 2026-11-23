@@ -213,9 +213,9 @@ def test_dispatch_and_forget_ask_the_waiter_and_refuse_what_is_not_queued(capsys
     runs.begin(before, {})
     runs.begin(me, {"queue": before, "queued_to": before, "queued": True})
     assert cli.main(["runs", "--dispatch", me]) == 0
-    assert runs.queue_asked(me) == "dispatch" and "starts now" in capsys.readouterr().out
+    assert runs.queue_asked(me)["ask"] == "dispatch" and "starts now" in capsys.readouterr().out
     assert cli.main(["runs", "--forget", me]) == 0
-    assert runs.queue_asked(me) == "forget" and f"waits for {before}" in capsys.readouterr().out
+    assert runs.queue_asked(me)["ask"] == "forget" and f"waits for {before}" in capsys.readouterr().out
     assert cli.main(["runs", "--dispatch", before]) == 2
     assert "is running, not queued" in capsys.readouterr().err
 
@@ -227,7 +227,7 @@ def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_w
     entry_, state, number = cli.run_ref(me)
     assert state.word == "queued" and cli.offered(entry_, state, number) == ["d", "s", "f", "q"]
     assert cli.act_on(me, {}, plain=True, key_reader=lambda: "d", line_reader=lambda prompt: "dispatch") == 0
-    assert runs.queue_asked(me) == "dispatch"
+    assert runs.queue_asked(me)["ask"] == "dispatch"
     assert cli.running_at(str(number), "stopped") == cli.running_at("id:" + me, "stopped") == os.getpid()
     with pytest.raises(cli.HeimdallError, match="nothing is watched until its turn"):
         cli.running_at(str(number), "watched")
@@ -352,7 +352,7 @@ def test_a_sweep_worker_that_never_begins_is_ended_and_the_queue_forgotten(monke
     assert cli.main(["run", "Demo/jets", "--detach"]) == 1
     assert slow[0].poll() is not None                                 # ended, not left to begin later
     ids = [i for _, i in spawned]
-    assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1]) == "forget"
+    assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1])["ask"] == "forget"
     err = capsys.readouterr().err
     assert "had not begun after 0.3 s" in err and "heimdall stop --pid" in err and ids[0] in err
 
@@ -500,3 +500,24 @@ def test_the_queue_lock_holds_a_second_acceptance_until_the_first_is_written():
         order.append("second")
     thread.join(5)
     assert order == ["first", "second"]
+
+
+def test_a_behind_ask_moves_a_waiter_and_is_used_up(quick):
+    """`behind`: the one way another process changes a waiting run's predecessor; the waiter writes its own entry."""
+    a, b, me = runs.new_id(), runs.new_id(), runs.new_id()
+    runs.begin(a, {})
+    runs.begin(b, {"queue": a, "queued_to": a, "queued": True})
+    thread, got = waiting(me, b)
+    assert runs.entry(me).queued_to == b
+    assert runs.ask_queue(me, "behind", to=a)
+    assert runs.queue_asked(me) == {"ask": "behind", "to": a, "by": os.getpid(), "at": runs.queue_asked(me)["at"]}
+    deadline = time.time() + 5
+    while runs.entry(me).queued_to != a and time.time() < deadline:
+        time.sleep(0.01)
+    assert runs.entry(me).queued_to == a and runs.entry(me).queue_id == a
+    while runs.queue_file(me).exists() and time.time() < deadline:
+        time.sleep(0.01)
+    assert not runs.queue_file(me).exists() and thread.is_alive()
+    runs.finish(a, 0)                                              # its new predecessor ends: its turn, before B's
+    settled(thread)
+    assert got["queued_to"] == a and runs.state(runs.entry(b)) == "queued"

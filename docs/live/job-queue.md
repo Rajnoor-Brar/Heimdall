@@ -10,6 +10,7 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 
 - The queue's rules are in `runner/jobqueue.py` (rank 3): `wait_turn` (a queued run's worker waiting its turn), `say` (its word in its log), `queued_fields`, and the asks another process writes to a waiting worker, `ask_dispatch` and `ask_cancel`. The commands that resolve a job and print (`queue_run`, `queue_sweep`, `dispatch_run`, `forget_run`) stay in `cli.py`.
 - `heimdall run … --queued-to JOB` queues the new job **last in JOB's queue**: behind the queue's last live run (running, queued, held or paused), not behind JOB itself (`jobqueue.last_of`). Queuing B and then C to A runs A, B, C. A sweep of runs queued to JOB has its head there.
+- A waiting worker takes a third ask, `behind`: `{"ask": "behind", "to": ID}` in its ask file (`runs.ask_queue(id, "behind", to=ID)`). The worker writes `queued_to` (and `queue`, and `held = false`) to its own entry, says `now behind ID`, removes the ask file (`runs.used_up`, unless a newer ask replaced it) and goes on waiting. The entry keeps its one writer. `runs.queue_asked` returns the ask as written, not only its word.
 - The last run is read, and the new entry written, under `runs.queue_lock()`: an exclusive `flock` on `<runs folder>/.queue.lock`, so two jobs queued at once never wait for the same run.
 
 ## No longer holds

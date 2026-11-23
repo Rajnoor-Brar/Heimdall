@@ -1,0 +1,33 @@
+# heimdall:root — Paint's look before round 08 made rivet-mkhtml's the default: src/Apps/Paint/base.toml as it was
+# at 0b39f5e, where it differs from today's. Name it after heimdall:default to draw a config's pages so:
+#
+#     [config]
+#     presets = ["heimdall:default", "heimdall:root"]
+#
+# A config's own [plot.style] keys win, key by key.
+
+[plot.style.page]
+font = "serif"                # ROOT's Times
+
+[plot.style.page.margins]
+left   = 0.16
+bottom = 0.11
+
+[plot.style.text]
+legend = 9.0
+header = 9.0
+
+[plot.style.curves]
+width  = 1.0
+lines  = ["solid"]            # every curve solid, whatever the palette's length
+x_bars = false                # a curve's error bars at the bin centres only
+
+[plot.style.data]
+marker_size = 2.0
+
+[plot.style.axes]
+tick_length  = 6.0
+label_offset = 2.5
+
+[plot.style.legend]
+position = "top-right"

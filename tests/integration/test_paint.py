@@ -974,3 +974,23 @@ def test_a_palatino_pdf_embeds_palatino(scratch):
     fonts = subprocess.run(["pdffonts", str(scratch / "pal.pdf")], capture_output=True, text=True).stdout
     assert "Times" not in fonts and any("Palatino-Roman" in l and " yes " in l for l in fonts.splitlines()), fonts
     assert (scratch / "pal.png").is_file() and not list(scratch.glob("pal.pdf.*"))
+
+
+def test_a_centred_auto_legend_is_centred_by_what_it_draws(scratch):
+    """Round 08 P1.4: a legend `auto` puts at top-center is centred by its drawn width, a TLatex header's commands
+    left out: it starts inside the frame, left of its middle (counted whole, it began left of the frame)."""
+    curve = v1_curve(scratch, "flat", [20.0, 21.0, 20.0, 19.0, 20.0, 21.0], edges=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0),
+                     errors=[0.5] * 6)
+    config = styled_page(scratch, "centred", [curve], {"legend": {"position": "auto"}}, formats=["svg"],
+                         legend_header="#it{E}_{#it{T}}^{#it{jet}} > 5 GeV, #it{k}_{#it{T}} alg")
+    done = paint(config, "--ranges")
+    assert done.returncode == 0, done.stderr
+    assert json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))["legend"] == "top-center"
+    root = ET.parse(scratch / "centred.svg").getroot()
+    left, width = next((float(n.get("x")), float(n.get("width"))) for n in root.iter() if n.tag.endswith("rect")
+                       and n.get("stroke") == "black")
+    _, lines = svg_lines(scratch / "centred.svg")
+    from runner import plot
+    long = float(plot.base_style()["legend"]["symbol"])                  # the "+"'s line, legend.symbol points (the SVG's unit)
+    symbol, = [x for _, _, x, length, _ in lines if abs(length - long) < 0.5]
+    assert left < symbol < left + 0.5 * width

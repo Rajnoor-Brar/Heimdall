@@ -566,7 +566,10 @@ namespace Paint {
         } else {                                     // a corner, or (auto) the middle of an edge or the frame
             const bool across = corner == "top-center" || corner == "center" || corner == "bottom-center";
             const bool middle = corner == "middle-left" || corner == "center" || corner == "middle-right";
-            x0 = right ? 1 - f.r - ix : across ? f.l + 0.5 * (1 - f.l - f.r) - 0.5 * width : f.l + ix;
+            size_t shown = visible(title);             // centred: its width from the characters drawn (TLatex's
+            for (const auto& e : entries) shown = std::max(shown, visible(e.label));   // commands left out)
+            const double drawnWidth = (s.symbol + s.gap) * look.px / f.w + 0.5 * double(shown) * look.legend / f.w;
+            x0 = right ? 1 - f.r - ix : across ? f.l + 0.5 * (1 - f.l - f.r) - 0.5 * drawnWidth : f.l + ix;
             yTop = top ? 1 - f.t - iy : middle ? f.b + 0.5 * (1 - f.b - f.t) + 0.5 * height : f.b + iy + height;
         }
         auto text = [&](double x, double at, const std::string& t, int align, double size) {

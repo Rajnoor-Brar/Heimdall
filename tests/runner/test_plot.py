@@ -1066,3 +1066,54 @@ def test_mpl_draws_palatino_without_latex():
     assert rc["mathtext.fontset"] == "custom" and rc["mathtext.it"] == "TeX Gyre Pagella:italic"
     assert "text.usetex" not in rc
 
+
+def test_mpl_lays_a_curve_on_the_references_bins_by_mkhtmls_weighted_mean():
+    """Round 08 P1.4: the ratio pad's curve on the reference's bins. Bins that match one to one keep the curve's
+    numbers (YODA's reshape's); finer bins merge into their mean weighted by the inverse of each one's relative
+    variance, each counted once (YODA's rebinTo counts a bin's first twice); a bin they do not cover exactly, or
+    that holds a void bin, is NaN."""
+    yoda = pytest.importorskip("yoda")
+    import numpy as np
+    import yoda.plotting.utils as putils
+    mpl = plot.backend("mpl")
+
+    def scatter(edges, ys, errs):
+        s = yoda.Scatter2D()
+        for a, b, y, e in zip(edges[:-1], edges[1:], ys, errs):
+            s.addPoint(yoda.Point2D(0.5 * (a + b), y, 0.5 * (b - a), e))
+        return s
+
+    ref = np.array([0.0, 1.0, 2.0, 3.0])
+    same = scatter(ref, [2.0, 4.0, 1.0], [0.2, 1.0, 0.5])
+    y, errs = mpl.on_bins(ref, same)
+    yoda_y, _, yoda_errs = putils.reshape(0.5 * (ref[:-1] + ref[1:]), ref, same, True)
+    assert np.allclose(y, yoda_y) and np.allclose(errs, yoda_errs)
+
+    fine = scatter(np.array([0.0, 0.5, 1.0, 2.0, 2.5, 3.0]), [2.0, 4.0, 3.0, float("nan"), 1.0], [0.2, 0.8, 0.3, 0.1, 0.1])
+    y, errs = mpl.on_bins(np.array([0.0, 1.0, 2.0, 3.0, 4.0]), fine)
+    w = np.array([1 / 0.1 ** 2, 1 / 0.2 ** 2])                           # relative errors 0.1 and 0.2
+    assert np.isclose(y[0], (w @ [2.0, 4.0]) / w.sum())
+    assert np.isclose(errs[0, 0], np.sqrt((w[0] * 0.2) ** 2 + (w[1] * 0.8) ** 2) / w.sum()) and np.isclose(errs[1, 0], errs[0, 0])
+    assert np.allclose([y[1], errs[0, 1]], [3.0, 0.3])
+    assert np.isnan(y[2]) and np.isnan(y[3])                            # a void bin; a bin not covered
+
+
+def test_mpl_puts_an_auto_legend_where_paint_chose():
+    """Round 08 P1.4: legend.position = "auto" is the place Paint's mkhtml rule chose, read from the ranges: a
+    corner, or the middle of an edge or of the frame, anchored there; the text right-aligned only at the right."""
+    pytest.importorskip("matplotlib")
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    mpl = plot.backend("mpl")
+    style = plot.base_style()
+    style["legend"]["position"] = "auto"
+    codes = {"top-center": "upper center", "center": "center", "middle-left": "center left",
+             "middle-right": "center right", "bottom-center": "lower center", "top-left": "upper left"}
+    for chosen, loc in codes.items():
+        fig, ax = plt.subplots()
+        line, = ax.plot([0, 1], [0, 1])
+        legend = mpl._legend(fig, ax, [line], ["a"], "", style, chosen)
+        assert legend._loc == matplotlib.legend.Legend.codes[loc], chosen
+        assert legend._alignment == ("right" if "right" in chosen else "left")
+        plt.close(fig)

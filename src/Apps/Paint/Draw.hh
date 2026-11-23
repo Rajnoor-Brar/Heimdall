@@ -7,6 +7,7 @@
 // the first curve. Curves are rebinned onto the reference bins, which the alignment guarantees are
 // MC edges.
 
+#include "Font.hh"
 #include "Page.hh"
 #include "Transform.hh"
 
@@ -261,15 +262,19 @@ namespace Paint {
     };
 
     // Each curve's pen (V67): its own colour, line and width where its source gives them; the others
-    // take the palette in turn, as mkhtml's curves without a LineColor take its colour cycle.
+    // take the palette in turn, as mkhtml's curves without a LineColor take its colour cycle, and curves.lines'
+    // style, the next each time the palette wraps (mkhtml's LineProperties: five curves solid, the sixth dashed).
     inline std::vector<Pen> pens(const std::vector<Source>& sources, const Look& look) {
         static const std::map<std::string, int> lines{{"", 1}, {"solid", 1}, {"dashed", 2}, {"dotted", 3}, {"dashdot", 4}};
         std::vector<Pen> out;
         size_t next = 0;
+        const size_t n = look.s.palette.size();
         for (const Source& s : sources) {
-            const int c = colour(s.colour.empty() ? look.s.palette[next++ % look.s.palette.size()] : s.colour);
+            std::string line = look.s.lines.front();
+            if (s.colour.empty()) line = look.s.lines[(next / n) % look.s.lines.size()];
+            const int c = colour(s.colour.empty() ? look.s.palette[next++ % n] : s.colour);
             const int w = s.width > 0 ? std::max(1, static_cast<int>(std::lround(s.width * look.px))) : look.width;
-            out.push_back({c, lines.at(s.line), w, s.fill.empty() ? look.s.fill : s.fill,
+            out.push_back({c, lines.at(s.line.empty() ? line : s.line), w, s.fill.empty() ? look.s.fill : s.fill,
                            s.fillColour.empty() ? c : colour(s.fillColour), s.fillAlpha < 0 ? look.s.fillAlpha : s.fillAlpha});
         }
         return out;
@@ -346,7 +351,7 @@ namespace Paint {
             }
         }
         if (look.s.errors != "bars" || band) return;   // a band curve shows its envelope, not its own errors
-        auto* bars = points(s, keep, false);
+        auto* bars = points(s, keep, look.s.curveXBars);
         bars->SetLineColor(colourIndex), bars->SetLineWidth(pen.width), bars->SetMarkerSize(0);
         bars->Draw("PZ");
         reaching(*bars, keep, false, "PZ");
@@ -457,7 +462,10 @@ namespace Paint {
     // of right-aligned text, on the left of left-aligned text. Data come first, as in mkhtml. A
     // corner is inset from the frame's; [x, y] places the top-right corner in fractions of the frame.
     // Where the drawn points are, in the frame's NDC: each bin's centre at its value, for "best".
-    struct Placed { std::vector<std::pair<double, double>> points; };
+    struct Placed {
+        std::vector<std::pair<double, double>> points;
+        std::string chosen;                              // legend.position = "auto": where autoLegend put it
+    };
 
     inline Placed placed(const std::vector<const Series*>& drawn, Range x, Range y, bool logx, bool logy, const Frame& f) {
         auto at = [](double v, Range r, bool log) {
@@ -518,11 +526,11 @@ namespace Paint {
     inline void legend(const std::string& title, const std::vector<Entry>& entries, const Look& look, const Frame& f,
                        Keep& keep, const Placed& under = {}, const LegendBox* box = nullptr) {
         const Style& s = look.s;
-        std::string corner = s.corner;
+        std::string corner = s.corner == "auto" ? under.chosen : s.corner;
+        size_t longest = title.size();                // a guess at its width, from the longest text
+        for (const auto& e : entries) longest = std::max(longest, e.label.size());
+        const double width = (s.symbol + s.gap) * look.px / f.w + 0.5 * longest * look.legend / f.w;
         if (corner == "best") {                       // the corner with the fewest drawn points under the legend
-            size_t longest = title.size();
-            for (const auto& e : entries) longest = std::max(longest, e.label.size());
-            const double width = (s.symbol + s.gap) * look.px / f.w + 0.5 * longest * look.legend / f.w;
             const double rows = static_cast<double>(entries.size()) + (title.empty() ? 0.0 : 1.0);
             const double height = rows * s.spacing * look.legend / f.h;
             const double ix = s.insetX * look.px / f.w, iy = s.insetY * look.px / f.h;
@@ -555,9 +563,11 @@ namespace Paint {
             else x0 = f.l, yTop = iy + box->h / f.h;                                    // out-bottom
         } else if (s.placed) {
             x0 = f.l + s.atX * (1 - f.l - f.r), yTop = f.b + s.atY * (1 - f.b - f.t);
-        } else {
-            x0 = right ? 1 - f.r - ix : f.l + ix;
-            yTop = top ? 1 - f.t - iy : f.b + iy + height;
+        } else {                                     // a corner, or (auto) the middle of an edge or the frame
+            const bool across = corner == "top-center" || corner == "center" || corner == "bottom-center";
+            const bool middle = corner == "middle-left" || corner == "center" || corner == "middle-right";
+            x0 = right ? 1 - f.r - ix : across ? f.l + 0.5 * (1 - f.l - f.r) - 0.5 * width : f.l + ix;
+            yTop = top ? 1 - f.t - iy : middle ? f.b + 0.5 * (1 - f.b - f.t) + 0.5 * height : f.b + iy + height;
         }
         auto text = [&](double x, double at, const std::string& t, int align, double size) {
             auto* l = keep.hold(new TLatex(x, at, t.c_str()));
@@ -610,8 +620,10 @@ namespace Paint {
         return {std::max(lo, s.limitLo), std::min(hi, s.limitHi)};
     }
 
-    inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y) {
+    inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
+                     const std::string& legendAt = "") {
         const Style& st = page.style;
+        const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
         gStyle->SetOptStat(0), gStyle->SetOptTitle(0), gStyle->SetEndErrorSize(0), gStyle->SetFrameLineWidth(1);
         gStyle->SetPaperSize(static_cast<float>(st.width * 2.54), static_cast<float>(st.height * 2.54));   // cm
@@ -728,7 +740,9 @@ namespace Paint {
             legend(page.legendHeader, entries, look, Frame{double(W), double(H), left, right, low, high}, keep, {}, &box);
             top->cd();
         } else {
-            legend(page.legendHeader, entries, look, ft, keep, placed(drawn, x, Range{y.lo, y.hi}, page.logx, page.logy, ft));
+            Placed under = placed(drawn, x, Range{y.lo, y.hi}, page.logx, page.logy, ft);
+            under.chosen = legendAt.empty() ? "top-right" : legendAt;
+            legend(page.legendHeader, entries, look, ft, keep, under);
         }
         overflowMarks(curves, pen, x, ft, page.logx, page.logy, page.yRangeMin, page.yRangeMax, keep);
         top->RedrawAxis();
@@ -736,29 +750,9 @@ namespace Paint {
         if (bottom) {
             bottom->cd();
             const Series& reference = data ? *data : curves.front();
-            std::vector<std::pair<size_t, Series>> ratios;     // each curve over the reference, on its bins
+            std::vector<std::pair<size_t, Series>> ratios;     // each curve over the reference, on its bins (weighted)
             for (size_t c = 0; c < curves.size(); ++c) {
-                Series ratio = reference;
-                ratio.bandLo.clear(), ratio.bandHi.clear();     // the reference's band is not this curve's
-                for (size_t i = 0; i < reference.size(); ++i) {
-                    const auto [value, error] = rebinned(curves[c], reference.lo[i], reference.hi[i]);
-                    const bool ok = std::isfinite(value) && std::isfinite(reference.y[i]) && reference.y[i] != 0.0;
-                    ratio.y[i] = ok ? value / reference.y[i] : std::numeric_limits<double>::quiet_NaN();
-                    ratio.err[i] = ok ? error / std::fabs(reference.y[i]) : 0.0;
-                }
-                if (!curves[c].bandLo.empty()) {               // the band over the reference too (V69)
-                    Series lo = curves[c], hi = curves[c];
-                    lo.y = curves[c].bandLo, hi.y = curves[c].bandHi;
-                    ratio.bandLo.assign(reference.size(), std::numeric_limits<double>::quiet_NaN());
-                    ratio.bandHi = ratio.bandLo;
-                    for (size_t i = 0; i < reference.size(); ++i) {
-                        if (!std::isfinite(reference.y[i]) || reference.y[i] == 0.0) continue;
-                        ratio.bandLo[i] = rebinned(lo, reference.lo[i], reference.hi[i]).first / reference.y[i];
-                        ratio.bandHi[i] = rebinned(hi, reference.lo[i], reference.hi[i]).first / reference.y[i];
-                        if (ratio.bandLo[i] > ratio.bandHi[i]) std::swap(ratio.bandLo[i], ratio.bandHi[i]);
-                    }
-                }
-                ratios.emplace_back(c, ratio);
+                ratios.emplace_back(c, ratioOf(curves[c], reference));
             }
             const RatioRange r = ratioRange(ratios, x, st);
             TH1F* rframe = bottom->DrawFrame(x.lo, r.lo, x.hi, r.hi - 5e-3 * (r.hi - r.lo));   // no label at the joint
@@ -811,6 +805,7 @@ namespace Paint {
             if (format != "pdf" && format != "png" && format != "svg" && format != "eps")
                 throw std::runtime_error("format must be pdf, png, svg or eps, not '" + format + "'");
             canvas.SaveAs((page.output + "." + format).c_str());
+            if (palatino) embed(page.output + "." + format, format);
         }
     }
 
@@ -854,6 +849,7 @@ namespace Paint {
     // the whole bins holding its ends.
     inline void heatmap(const Page& page, std::unique_ptr<TH2> histogram) {
         const Style& st = page.style;
+        const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
         gStyle->SetOptStat(0), gStyle->SetOptTitle(0), gStyle->SetFrameLineWidth(1);
         gStyle->SetPalette(kBird), gStyle->SetNumberContours(255);
@@ -910,6 +906,7 @@ namespace Paint {
             if (format != "pdf" && format != "png" && format != "svg" && format != "eps")
                 throw std::runtime_error("format must be pdf, png, svg or eps, not '" + format + "'");
             canvas.SaveAs((page.output + "." + format).c_str());
+            if (palatino) embed(page.output + "." + format, format);
         }
     }
 

@@ -6,8 +6,8 @@
 // executable on Linux only finds it when the apps sit in the checkout (the layout before the machine
 // root, ~/Himinbjorg/apps). A page's
 // [style] names only what it changes, in base.toml's tables; a key base.toml does not have, or a
-// value of another type, is an error. `legend.position` is a corner name, "best", [x, y], or outside
-// the frame (V185): "out-right", "out-left", "out-top", "out-bottom".
+// value of another type, is an error. `legend.position` is "auto" (mkhtml's rule, Transform.hh autoLegend), a
+// corner name, "best", [x, y], or outside the frame (V185): "out-right", "out-left", "out-top", "out-bottom".
 
 #include <toml++/toml.hpp>
 
@@ -29,7 +29,9 @@ namespace Paint {
         double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
         std::vector<std::string> palette;                // [curves]
+        std::vector<std::string> lines;                  // solid | dashed | dashdot | dotted, the next as the palette wraps
         double lineWidth = 0;
+        bool curveXBars = true;                          // a curve's error bars span its bin
         std::string errors, fill;                       // fill: none | zero | axis
         double bandAlpha = 0, fillAlpha = 0;            // 0 to 1
         std::string dataColour;                          // [data]
@@ -51,7 +53,8 @@ namespace Paint {
         bool outside() const { return corner.rfind("out-", 0) == 0; }   // a legend beside the frame (V185)
         int pixelsWide() const { return static_cast<int>(std::lround(width * dpi)); }
         int pixelsHigh() const { return static_cast<int>(std::lround(height * dpi)); }
-        int fontCode() const { return font == "sans" ? 43 : font == "mono" ? 83 : 133; }   // precision 3: pixels
+        int fontCode() const { return font == "sans" ? 43 : font == "mono" ? 83 : 133; }   // precision 3: pixels;
+                                                                                           // palatino is serif's slot, refilled (Font.hh)
     };
 
     namespace detail {
@@ -140,7 +143,7 @@ namespace Paint {
         std::tie(s.width, s.height) = pair(at(t, "page.size"), "page.size");
         s.dpi = static_cast<int>(number(t, "page.dpi"));
         s.font = text(t, "page.font");
-        oneOf(s.font, {"serif", "sans", "mono"}, "page.font");
+        oneOf(s.font, {"palatino", "serif", "sans", "mono"}, "page.font");
         s.left = number(t, "page.margins.left"), s.right = number(t, "page.margins.right");
         s.top = number(t, "page.margins.top"), s.bottom = number(t, "page.margins.bottom");
         s.title = number(t, "text.title"), s.labels = number(t, "text.labels");
@@ -152,7 +155,16 @@ namespace Paint {
                 else if (auto number = c.value<int64_t>()) s.palette.push_back(std::to_string(*number));
             }
         if (s.palette.empty()) throw std::runtime_error("[style].curves.palette must name at least one colour");
+        if (const auto* lines = at(t, "curves.lines").as_array())
+            for (const auto& l : *lines) {
+                const auto name = l.value<std::string>();
+                if (!name) throw std::runtime_error("[style].curves.lines must be line styles");
+                oneOf(*name, {"solid", "dashed", "dashdot", "dotted"}, "curves.lines");
+                s.lines.push_back(*name);
+            }
+        if (s.lines.empty()) throw std::runtime_error("[style].curves.lines must name at least one line style");
         s.lineWidth = number(t, "curves.width");
+        s.curveXBars = flag(t, "curves.x_bars");
         s.errors = text(t, "curves.errors");
         oneOf(s.errors, {"bars", "band", "none"}, "curves.errors");
         s.fill = text(t, "curves.fill");
@@ -175,7 +187,7 @@ namespace Paint {
             s.placed = true, s.corner = "top-right";
         } else {
             s.corner = text(t, "legend.position");
-            oneOf(s.corner, {"top-right", "top-left", "bottom-right", "bottom-left", "best",
+            oneOf(s.corner, {"auto", "top-right", "top-left", "bottom-right", "bottom-left", "best",
                              "out-right", "out-left", "out-top", "out-bottom"}, "legend.position");
         }
         std::tie(s.insetX, s.insetY) = pair(at(t, "legend.inset"), "legend.inset");

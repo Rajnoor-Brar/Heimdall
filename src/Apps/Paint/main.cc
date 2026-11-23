@@ -3,6 +3,7 @@
 //
 //     Paint.exe PAGE.toml [PAGE.toml …] [--ranges | --ranges-only]
 //     Paint.exe PAGE.toml --dump-ranges
+//     Paint.exe PAGE.toml --dump-ratio
 //     Paint.exe [PAGE.toml] --dump-style
 //
 // Each page in the order v1 found load-bearing: load → void → align data → normalise (V68) →
@@ -10,10 +11,13 @@
 // process (V64: ROOT starts once, not once per page), and with more than one page every page's
 // outcome is a JSON line on stdout, {"page": …, "ok": …, "error": …}, so one bad page does not stop
 // the rest. `--ranges` also writes each page's final
-// ranges and voided bins beside its config, <PAGE>.ranges.json, for the other backends; `--ranges-only`
+// ranges and voided bins (and, for legend.position = "auto", where mkhtml's rule put the legend) beside its
+// config, <PAGE>.ranges.json, for the other backends; `--ranges-only`
 // writes them and draws nothing (a run whose only backend is yoda).
 // `--dump-ranges` prints one page's ranges as JSON and draws nothing, which is how the arithmetic is
-// tested without looking at pixels. Every page read (drawn or not) gets <PAGE>.stats.json: each curve's area,
+// tested without looking at pixels. `--dump-ratio` prints the ratio pad's numbers the same way: each curve over
+// the reference on its bins, {"ratio": [[y, …], …], "error": [[e, …], …]} (null for a void bin).
+// Every page read (drawn or not) gets <PAGE>.stats.json: each curve's area,
 // and its area and χ² against the reference (V160), over the x span before x_range (which only shows).
 // `--dump-style` prints the page's style — src/Apps/Paint/base.toml with the page's [style] over it — as
 // TOML; with no page, base.toml's.
@@ -44,7 +48,7 @@ namespace {
     };
 
     std::string rangesJson(const Paint::Page& page, const std::vector<bool>& mask, const Paint::Range& x,
-                           const Paint::YRange& y, bool haveData, const Paint::Series& data) {
+                           const Paint::YRange& y, bool haveData, const Paint::Series& data, const std::string& legendAt) {
         std::string voided;
         for (size_t i = 0; i < mask.size(); ++i)
             if (mask[i]) voided += (voided.empty() ? "" : ", ") + std::to_string(i + 1);
@@ -54,10 +58,10 @@ namespace {
         char buffer[512];
         std::snprintf(buffer, sizeof buffer,
                       "{\"x\": [%.10g, %.10g], \"y\": [%.10g, %.10g], \"largest\": %.10g, \"voided\": [%s], "
-                      "\"data_bins\": %zu, \"data_x\": [%.10g, %.10g], \"x_tool\": %s, \"y_tool\": %s}",
+                      "\"data_bins\": %zu, \"data_x\": [%.10g, %.10g], \"x_tool\": %s, \"y_tool\": %s, \"legend\": \"%s\"}",
                       x.lo, x.hi, y.lo, y.hi, y.largest, voided.c_str(), haveData ? data.size() : 0,
                       haveData ? data.lo.front() : 0.0, haveData ? data.hi.back() : 0.0, xTool ? "true" : "false",
-                      yTool ? "true" : "false");
+                      yTool ? "true" : "false", legendAt.c_str());
         return buffer;
     }
 
@@ -120,7 +124,8 @@ namespace {
 
     // One page: its ranges printed (dump), written beside it (ranges) and/or the page drawn; its curves'
     // statistics written beside it whenever it is read (V160).
-    Outcome one(const std::string& pagePath, bool dump, bool ranges, bool drawIt, Status::Reporter& status) {
+    Outcome one(const std::string& pagePath, bool dump, bool ranges, bool drawIt, Status::Reporter& status,
+                bool dumpRatio = false) {
         Paint::Page page;
         try {
             page = Paint::readPage(pagePath);
@@ -210,9 +215,25 @@ namespace {
         if (!limited(y, page.yRangeMin, page.yRangeMax, page.logy))
             return {Kit::Config, "[page].y_range must leave an increasing range (positive on log y)"};
 
-        const std::string json = rangesJson(page, mask, x, y, haveData, data);
+        // legend.position = "auto": mkhtml's rule over the reference on these axes, handed to the other backends too
+        std::string legendAt;
+        if (page.style.corner == "auto" && (haveData || !curves.empty()))
+            legendAt = Paint::autoLegend(haveData ? data : curves.front(), x, Paint::Range{y.lo, y.hi}, page.logx, page.logy);
+        const std::string json = rangesJson(page, mask, x, y, haveData, data, legendAt);
         if (dump) {
             std::printf("%s\n", json.c_str());
+            return {};
+        }
+        if (dumpRatio) {
+            std::string values, errors;
+            for (const auto& c : curves) {
+                const Paint::Series r = Paint::ratioOf(c, haveData ? data : curves.front());
+                std::string v, e;
+                for (size_t i = 0; i < r.size(); ++i)
+                    v += (i ? ", " : "") + exact(r.y[i]), e += (i ? ", " : "") + exact(std::isfinite(r.y[i]) ? r.err[i] : NAN);
+                values += (values.empty() ? "[" : ", [") + v + "]", errors += (errors.empty() ? "[" : ", [") + e + "]";
+            }
+            std::printf("{\"ratio\": [%s], \"error\": [%s]}\n", values.c_str(), errors.c_str());
             return {};
         }
         if (!curves.empty()) {
@@ -227,7 +248,7 @@ namespace {
         }
         if (!drawIt) return {};
         try {
-            Paint::draw(page, curves, haveData ? &data : nullptr, x, y);
+            Paint::draw(page, curves, haveData ? &data : nullptr, x, y, legendAt);
         } catch (const std::exception& error) {
             return {Kit::Output, error.what()};
         }
@@ -238,13 +259,13 @@ namespace {
 }  // namespace
 
 int main(int argc, char** argv) {
-    const Kit::Args args(argc, argv, {}, {"dump-ranges", "dump-style", "ranges", "ranges-only"});
+    const Kit::Args args(argc, argv, {}, {"dump-ranges", "dump-ratio", "dump-style", "ranges", "ranges-only"});
     const std::vector<std::string>& pages = args.positional();
-    const bool dump = args.has("dump-ranges"), dumpStyle = args.has("dump-style");
+    const bool dump = args.has("dump-ranges"), dumpRatio = args.has("dump-ratio"), dumpStyle = args.has("dump-style");
     const bool ranges = args.has("ranges") || args.has("ranges-only"), drawIt = !args.has("ranges-only");
-    if (!args.ok() || (pages.empty() && !dumpStyle) || ((dump || dumpStyle) && pages.size() > 1)) {
+    if (!args.ok() || (pages.empty() && !dumpStyle) || ((dump || dumpRatio || dumpStyle) && pages.size() > 1)) {
         if (!args.error().empty()) std::fprintf(stderr, "Paint: %s\n", args.error().c_str());
-        std::fputs("usage: Paint.exe PAGE.toml [PAGE.toml …] [--ranges | --ranges-only]  |  Paint.exe PAGE.toml --dump-ranges"
+        std::fputs("usage: Paint.exe PAGE.toml [PAGE.toml …] [--ranges | --ranges-only]  |  Paint.exe PAGE.toml --dump-ranges | --dump-ratio"
                    "  |  Paint.exe [PAGE.toml] --dump-style\n", stderr);
         return Kit::Usage;
     }
@@ -261,7 +282,7 @@ int main(int argc, char** argv) {
     }
     Status::Reporter status(0);
     if (pages.size() == 1) {                                  // one page: its exit code says how it went
-        const Outcome outcome = one(pages.front(), dump, ranges, drawIt, status);
+        const Outcome outcome = one(pages.front(), dump, ranges && !dumpRatio, drawIt && !dumpRatio, status, dumpRatio);
         if (outcome.code) status.log("error", outcome.error);
         return outcome.code;
     }

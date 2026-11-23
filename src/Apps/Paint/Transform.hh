@@ -229,6 +229,114 @@ namespace Paint {
         return {sum / covered, std::sqrt(var) / covered};
     }
 
+    // A curve on one reference bin [lo, hi) for the ratio pad (round 08): the mean of the bins it covers, each weighted by
+    // the inverse of its relative variance (err/y)² (mkhtml's rule, each bin once; a bin without an error, or at
+    // zero, weighs 1), and that mean's error, sqrt(Σ (w·err)²) / Σ w. `values`, when given, are averaged with the
+    // same weights in place of y (a band's ends). NaN when a covered bin is void or the span is not covered exactly;
+    // one bin on one bin is that bin. The plot backend mpl computes the same (backend.on_bins).
+    inline std::pair<double, double> weighted(const Series& s, double lo, double hi, const std::vector<double>* values = nullptr) {
+        double sum = 0, var = 0, weights = 0, covered = 0;
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (s.lo[i] < lo - 1e-9 * std::fabs(lo) - 1e-12 || s.hi[i] > hi + 1e-9 * std::fabs(hi) + 1e-12) continue;
+            const double v = values ? (*values)[i] : s.y[i];
+            if (!std::isfinite(s.y[i]) || !std::isfinite(v)) return {std::numeric_limits<double>::quiet_NaN(), 0};
+            const double relative = s.y[i] != 0 ? std::pow(s.err[i] / s.y[i], 2) : 0.0;
+            const double w = relative > 0 ? 1.0 / relative : 1.0;
+            sum += w * v, var += std::pow(w * s.err[i], 2), weights += w, covered += s.hi[i] - s.lo[i];
+        }
+        if (!close(covered, hi - lo)) return {std::numeric_limits<double>::quiet_NaN(), 0};
+        return {sum / weights, std::sqrt(var) / weights};
+    }
+
+    // legend.position = "auto" (round 08): rivet-mkhtml's rule (YODA's plotting.utils.legendDefaults) over the reference
+    // (the data, or the first curve) on the drawn axes, as one of nine places: top-, middle-, bottom- × left, center,
+    // right ("center" alone in the middle). One point: top-right, or bottom-right above the y axis's middle; two:
+    // bottom-right when one is above the middle, else top-left when the last is, else top-right. More: the x axis in
+    // thirds, each third's points' mean ± standard deviation against the y axis in thirds marks which of the 3 × 3
+    // patches are empty, smoothed by [0.5, 1, 0.5] along rows and columns; the emptiest, the first in reading order.
+    // A void bin is left out (mkhtml would carry its NaN).
+    inline std::string autoLegend(const Series& ref, Range x, Range y, bool logx, bool logy) {
+        static const char* names[9] = {"top-left", "top-center", "top-right", "middle-left", "center", "middle-right",
+                                       "bottom-left", "bottom-center", "bottom-right"};
+        auto split = [](double lo, double hi, int n, bool log, int idx) {
+            const double l = log ? std::log10(lo) : lo, h = log ? std::log10(hi) : hi;
+            const double d = ((n - 1 - idx) * l + (1 + idx) * h) / n;
+            return log ? std::pow(10.0, d) : d;
+        };
+        std::vector<double> xs, ys;
+        for (size_t i = 0; i < ref.size(); ++i)
+            if (std::isfinite(ref.y[i])) xs.push_back(0.5 * (ref.lo[i] + ref.hi[i])), ys.push_back(ref.y[i]);
+        const double ymid = split(y.lo, y.hi, 2, logy, 0);
+        if (ys.empty()) return "top-right";
+        if (ys.size() == 1) return ys[0] > ymid ? "bottom-right" : "top-right";
+        if (ys.size() == 2) {
+            if ((ys[0] > ymid) + (ys[1] > ymid) == 1) return "bottom-right";
+            return ys[1] > ymid ? "top-left" : "top-right";
+        }
+        const double xlo = split(x.lo, x.hi, 3, logx, 0), xhi = split(x.lo, x.hi, 3, logx, 1);
+        std::array<std::vector<double>, 3> seg;
+        for (size_t i = 0; i < ys.size(); ++i) {
+            if (xs[i] < xlo) seg[0].push_back(ys[i]);
+            else if (xlo < xs[i] && xs[i] < xhi) seg[1].push_back(ys[i]);
+            else if (xhi < xs[i]) seg[2].push_back(ys[i]);
+        }
+        if (seg[0].empty()) seg[0].push_back(ys.front());
+        if (seg[1].empty()) {
+            const double xmid = split(x.lo, x.hi, 2, logx, 0);
+            size_t best = 0;
+            for (size_t i = 1; i < xs.size(); ++i)
+                if (std::fabs(xs[i] - xmid) < std::fabs(xs[best] - xmid)) best = i;
+            seg[1].push_back(ys[best]);
+        }
+        if (seg[2].empty()) seg[2].push_back(ys.back());
+        const double ylo = split(y.lo, y.hi, 3, logy, 0), yhi = split(y.lo, y.hi, 3, logy, 1);
+        double free[3][3];
+        for (int c = 0; c < 3; ++c) {
+            double mean = 0, var = 0;
+            for (double v : seg[c]) mean += v;
+            mean /= double(seg[c].size());
+            for (double v : seg[c]) var += (v - mean) * (v - mean);
+            const double sd = std::sqrt(var / double(seg[c].size()));
+            free[0][c] = mean + sd < yhi;
+            free[1][c] = mean + sd < ylo || yhi < mean - sd;
+            free[2][c] = ylo < mean - sd;
+        }
+        auto at = [&](int r, int c) { return r < 0 || r > 2 || c < 0 || c > 2 ? 0.0 : free[r][c]; };
+        int loc = 0;
+        double most = -1;
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) {
+                const double v = 0.5 * at(r - 1, c) + at(r, c) + 0.5 * at(r + 1, c) + 0.5 * at(r, c - 1) + at(r, c) + 0.5 * at(r, c + 1);
+                if (v > most) most = v, loc = 3 * r + c;
+            }
+        return names[loc];
+    }
+
+    // A curve over the reference on the reference's bins, as the ratio pad draws it: each bin `weighted` / the
+    // reference's, its error the weighted error / |the reference's|; NaN where either is void or the reference is 0.
+    // A band curve's envelope is laid on the bins with the curve's own weights (V69). `Paint.exe --dump-ratio`.
+    inline Series ratioOf(const Series& curve, const Series& reference) {
+        Series ratio = reference;
+        ratio.bandLo.clear(), ratio.bandHi.clear();     // the reference's band is not this curve's
+        for (size_t i = 0; i < reference.size(); ++i) {
+            const auto [value, error] = weighted(curve, reference.lo[i], reference.hi[i]);
+            const bool ok = std::isfinite(value) && std::isfinite(reference.y[i]) && reference.y[i] != 0.0;
+            ratio.y[i] = ok ? value / reference.y[i] : std::numeric_limits<double>::quiet_NaN();
+            ratio.err[i] = ok ? error / std::fabs(reference.y[i]) : 0.0;
+        }
+        if (!curve.bandLo.empty()) {                    // the band over the reference too (V69)
+            ratio.bandLo.assign(reference.size(), std::numeric_limits<double>::quiet_NaN());
+            ratio.bandHi = ratio.bandLo;
+            for (size_t i = 0; i < reference.size(); ++i) {
+                if (!std::isfinite(reference.y[i]) || reference.y[i] == 0.0) continue;
+                ratio.bandLo[i] = weighted(curve, reference.lo[i], reference.hi[i], &curve.bandLo).first / reference.y[i];
+                ratio.bandHi[i] = weighted(curve, reference.lo[i], reference.hi[i], &curve.bandHi).first / reference.y[i];
+                if (ratio.bandLo[i] > ratio.bandHi[i]) std::swap(ratio.bandLo[i], ratio.bandHi[i]);
+            }
+        }
+        return ratio;
+    }
+
     // V160: a curve's numbers as it is drawn (after void, align, normalise), over the page's x span (auto-range
     // and gutters; x_range and y_range only show, and narrow nothing here): its area
     // (Σ y·Δx over its finite bins inside the range) and that area's error; against a reference (the data, or

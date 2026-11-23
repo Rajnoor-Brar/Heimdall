@@ -31,9 +31,9 @@ PNG resolution: 300 → 1400 × 1264 pixels.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"serif"` | `serif`, `sans`, `mono` |
+| string | `"palatino"` | — |
 
-(ROOT's Times, Helvetica, Courier)
+Palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)
 
 ## `margins`
 
@@ -287,9 +287,9 @@ Points between an axis and its tick labels (matplotlib's xtick.major.pad)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"top-right"` | `top-right`, `top-left`, `bottom-right`, `bottom-left`, `best` |
+| string | `"auto"` | — |
 
-, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)
+Auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)
 
 ## `inset`
 

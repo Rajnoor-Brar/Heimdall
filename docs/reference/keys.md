@@ -232,7 +232,7 @@ tools.rivet.options | table | -
 tools.yd2rt.select | list | -
 style.page.size | list | [4.67, 4.21]
 style.page.dpi | integer | 300
-style.page.font | string | "serif"
+style.page.font | string | "palatino"
 style.page.margins.left | number | 0.125
 style.page.margins.right | number | 0.032
 style.page.margins.top | number | 0.066
@@ -261,7 +261,7 @@ style.axes.ticks_all_sides | true or false | true
 style.axes.titles_at_ends | true or false | true
 style.axes.title_offset | list | [1.0, 1.55]
 style.axes.label_offset | number | 3.5
-style.legend.position | string | "top-right"
+style.legend.position | string | "auto"
 style.legend.inset | list | [5.0, 5.0]
 style.legend.spacing | number | 1.2
 style.legend.symbol | number | 16.0

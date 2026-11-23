@@ -116,7 +116,7 @@ def test_a_page_carries_only_the_style_it_changes(stage):
     assert tomllib.loads(by["em/d04-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {
         "page": {"dpi": 100}, "legend": {"position": "top-left"}}
     assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"page": {"dpi": 100}}
-    assert by["em/d02-x01-y01"].style["legend"]["position"] == "top-right"     # base.toml's
+    assert by["em/d02-x01-y01"].style["legend"]["position"] == plot.base_style()["legend"]["position"]   # base.toml's
     assert by["em/d02-x01-y01"].style["page"]["size"] == [4.67, 4.21]
 
 

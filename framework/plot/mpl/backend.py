@@ -13,7 +13,7 @@ with the page's layers over it (plot.style_of: Page.style). Every style key mean
 * the legend: legend.position, inset, spacing, symbol and gap; outside the frame (V185) it is placed beside
   what is drawn, and the page grows to hold it;
 * the ratio pad: ratio.heights, range and limits (Paint's window), divisions (ROOT's rule), decimals and gap,
-  with every curve over the reference on its bins by YODA's reshape and safeDiv;
+  with every curve over the reference on its bins by `on_bins` (mkhtml's weighted mean) and YODA's safeDiv;
 * explicit numeric `y_range` ends: Paint's overflow marks, thin lines in a curve's colour 2 px beyond the
   frame (inside it where the ratio pad joins), split across a bin when several curves pass the same end.
 
@@ -225,6 +225,34 @@ def _r(values):
     return np.array([float(f"{v:.6e}") for v in np.asarray(values, dtype=float).ravel()]).reshape(np.shape(values))
 
 
+def on_bins(ref_edges, scatter):
+    """A curve laid on the reference's bins, as Paint lays it: (y, [down, up]) per reference bin. A bin the curve's
+    bins cover exactly (one or several, each finite) is their mean weighted by the inverse of each one's relative
+    variance (mkhtml's rule, each bin counted once; a bin without an error weighs 1), its errors that mean's; any
+    other bin is NaN. Bins that match one to one keep the curve's numbers."""
+    import numpy as np
+    lo, hi = np.asarray(scatter.xMins(), dtype=float), np.asarray(scatter.xMaxs(), dtype=float)
+    y = np.asarray(scatter.yVals(), dtype=float)
+    down, up = np.abs(y - np.asarray(scatter.yMins(), dtype=float)), np.abs(np.asarray(scatter.yMaxs(), dtype=float) - y)
+    n = len(ref_edges) - 1
+    out, errs = np.full(n, np.nan), np.full((2, n), np.nan)
+    for j in range(n):
+        a, b = ref_edges[j], ref_edges[j + 1]
+        eps_a, eps_b = 1e-9 * abs(a) + 1e-12, 1e-9 * abs(b) + 1e-12
+        inside = (lo >= a - eps_a) & (hi <= b + eps_b)
+        if not inside.any() or not np.isclose(np.sum(hi[inside] - lo[inside]), b - a) \
+                or not np.all(np.isfinite(y[inside])):
+            continue
+        yi, di, ui = y[inside], down[inside], up[inside]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rel = np.where(yi != 0, 0.5 * ((di / yi) ** 2 + (ui / yi) ** 2), 0.0)
+        w = np.where(rel > 0, 1.0 / np.where(rel > 0, rel, 1.0), 1.0)
+        out[j] = np.sum(w * yi) / np.sum(w)
+        errs[0, j] = np.sqrt(np.sum((w * di) ** 2)) / np.sum(w)
+        errs[1, j] = np.sqrt(np.sum((w * ui) ** 2)) / np.sum(w)
+    return out, errs
+
+
 def _pens(curves: list, style: dict) -> list[dict]:
     """Each curve's pen (Draw.hh pens, V67): its own colour, line and width where its look gives them; the others
     take curves.palette in turn, and curves.lines' style, the next each time the palette wraps (mkhtml's
@@ -304,7 +332,8 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
 
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
-    legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style)
+    legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style,
+                     page.ranges.get("legend") or "top-right")
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
         _outside(fig, ax, rax, legend, style)
@@ -353,14 +382,15 @@ def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
     return (bottom, top) if not math.isclose(bottom, top) else (bottom, bottom + 1.0)
 
 
-def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict):
+def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict, chosen: str = "top-right"):
     """The legend as Paint draws it (Draw.hh legend): no frame, the header first, a "+" in each curve's pen beside
-    each entry, on the right of right-aligned text in a right corner; a named corner inset legend.inset points
-    from the frame's, [x, y] its top-right corner in fractions of the frame. None with nothing to show."""
+    each entry, on the right of right-aligned text at the right; a named corner inset legend.inset points from the
+    frame's, [x, y] its top-right corner in fractions of the frame. "auto" is `chosen`, where Paint's mkhtml rule
+    put it (the ranges' "legend"): a corner, or the middle of an edge or of the frame. None with nothing to show."""
     if not labels:
         return None
     s, size = style["legend"], float(style["text"]["legend"])
-    where = s["position"]
+    where = chosen if s["position"] == "auto" else s["position"]
     frame = ax.get_position()
     w_in, h_in = fig.get_size_inches()
     ix, iy = (float(v) / 72.0 for v in s["inset"])
@@ -373,9 +403,11 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict)
     elif where.startswith("out-"):
         place = {"loc": "upper right", "bbox_to_anchor": (1 - ix, 1 - iy)}              # _outside moves it
     else:
-        right, top = "right" in where, "top" in where
-        place = {"loc": f"{'upper' if top else 'lower'} {'right' if right else 'left'}",
-                 "bbox_to_anchor": (1 - ix if right else ix, 1 - iy if top else iy)}
+        v = "top" if "top" in where else "bottom" if "bottom" in where else "middle"
+        h = "right" if "right" in where else "left" if "left" in where else "center"
+        right, loc = h == "right", f"{ {'top': 'upper', 'bottom': 'lower', 'middle': 'center'}[v]} {h}"
+        place = {"loc": "center" if loc == "center center" else loc,
+                 "bbox_to_anchor": ({"left": ix, "center": 0.5, "right": 1 - ix}[h], {"top": 1 - iy, "middle": 0.5, "bottom": iy}[v])}
     legend = ax.legend(handles, labels, title=header or None, borderaxespad=0.0, borderpad=0.0, frameon=False,
                        labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) / size,
                        handletextpad=float(s["gap"]) / size, alignment="right" if right else "left",
@@ -435,11 +467,11 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
         first = reference["scatter"] if reference is not None else curves[0]["scatter"]
         ref_edges = np.append(np.asarray(first.xMins(), dtype=float), max(first.xMaxs()))
         ref_x = 0.5 * (ref_edges[:-1] + ref_edges[1:])
-        ref_y = putils.reshape(ref_x, ref_edges, first, True)[0]
+        ref_y = on_bins(ref_edges, first)[0]
         members = ([("data", reference["scatter"], None)] if reference is not None else []) \
             + [(c["index"], c["scatter"], (c, pen)) for c, pen in zip(curves, pens)]
         for k, s, drawn in members:
-            y, _, yerr = putils.reshape(ref_x, ref_edges, s, True)
+            y, yerr = on_bins(ref_edges, s)
             ratio = _r(putils.safeDiv(y, ref_y))
             downs, ups = _r(np.abs(putils.safeDiv(yerr[0], ref_y))), _r(np.abs(putils.safeDiv(yerr[1], ref_y)))
             if k != "data":

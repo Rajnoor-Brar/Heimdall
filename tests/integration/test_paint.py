@@ -845,7 +845,8 @@ def test_all_seven_titles_are_drawn_where_named_and_none_is_cut(scratch, backend
     for x0, x1, y0, y1 in side:
         rest[y0:y1 + 1, x0:x1 + 1] = False
     assert all(b[0] > right and b[3] - b[2] > b[1] - b[0] for b in side)          # past the frame, turned
-    assert max(b[0] for b in side) - min(b[0] for b in side) <= 3                 # one column
+    assert max(b[0] for b in side) - min(b[0] for b in side) <= 5                 # one column, but for a descender
+                                                                                    # ("right up": Palatino's, 4 px)
     assert min(b[0] for b in side) > np.flatnonzero(rest[int(top):int(foot)].any(axis=0)).max()   # past all else
     middle = lambda b: 0.5 * (b[2] + b[3])
     assert abs(box["right_up"][2] - top) <= 6 and abs(box["right_bottom"][3] - joint) <= 6
@@ -877,3 +878,99 @@ def test_a_heat_map_draws_its_top_titles_and_refuses_a_right_one(scratch):
     assert done.returncode == 1 and "a heat map has no right titles" in done.stdout + done.stderr
     done = paint(heat_map(scratch, "typo", titles={"top_centre": "x"}))
     assert done.returncode == 1 and "[page.titles].top_centre is not a slot" in done.stdout + done.stderr
+
+
+def styled_page(where: Path, name: str, curves: list[Path], style: dict, *, data: Path | None = None, **keys) -> Path:
+    """small_page with a [style] and, optionally, data."""
+    document = {"page": {"name": name, "output": str(where / name), **keys}, "style": style,
+                "curve": [{"file": str(c), "object": "photo_eic/d01-x01-y01", "label": c.stem} for c in curves]}
+    if data:
+        document["data"] = {"file": str(data), "object": "photo_eic/d01-x01-y01", "label": "data"}
+    path = where / f"{name}.toml"
+    path.write_text(tomli_w.dumps(document), encoding="utf-8")
+    return path
+
+
+def test_paint_cycles_mkhtmls_line_styles_and_spans_a_curves_bars(scratch):
+    """Round 08 P1.4: curves.lines as mkhtml's LineProperties: six curves on a five-colour palette are five solid
+    lines and a dashed one, in the first colour; with curves.x_bars a curve's error bar spans its bin."""
+    from runner import plot
+    curve = v1_curve(scratch, "mc", [4.0, 9.0, 16.0, 9.0], errors=[1.0, 1.0, 1.0, 1.0])
+    config = styled_page(scratch, "six", [curve] * 6, {"curves": {"lines": ["solid", "dashed"], "x_bars": True}},
+                         formats=["svg"])
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    root = ET.parse(scratch / "six.svg").getroot()
+    dashed = {n.get("stroke").lower() for n in root.iter() if n.tag.endswith("path") and n.get("stroke-dasharray")}
+    assert dashed == {plot.base_style()["curves"]["palette"][0].lower()}
+    frames, lines = svg_lines(scratch / "six.svg")
+    left, width = next((float(n.get("x")), float(n.get("width"))) for n in root.iter() if n.tag.endswith("rect")
+                       and n.get("stroke") == "black")
+    bin_width = width / 4
+    halves = [abs(length) for _, _, _, length, _ in lines if abs(abs(length) - bin_width / 2) < 1.0]
+    assert halves, "no curve bar spans half a bin either side of its centre"
+
+
+@pytest.mark.parametrize("shape", [[50.0, 30.0, 20.0, 12.0, 8.0, 5.0], [5.0, 8.0, 12.0, 20.0, 30.0, 50.0],
+                                   [20.0, 21.0, 20.0, 19.0, 20.0, 21.0], [5.0, 20.0, 50.0, 50.0, 20.0, 5.0]])
+def test_an_auto_legend_is_where_mkhtmls_rule_puts_it(scratch, shape):
+    """Round 08 P1.4: legend.position = "auto" is YODA's plotting.utils.legendDefaults over the reference on the
+    drawn axes (falling, rising, flat, peaked), handed on in the ranges as one of nine places."""
+    pytest.importorskip("yoda")
+    import yoda
+    import yoda.plotting.utils as putils
+    edges = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+    curve = v1_curve(scratch, "ref", shape, edges=edges, errors=[0.5] * 6)
+    config = styled_page(scratch, "auto", [curve], {"legend": {"position": "auto"}})
+    done = paint(config, "--dump-ranges")
+    assert done.returncode == 0, done.stderr
+    ranges = json.loads(done.stdout)
+    ref = yoda.read(str(scratch / "ref.yoda"))["/photo_eic/d01-x01-y01"].mkScatter()
+    _, _, anchor, _ = putils.legendDefaults(ref, tuple(ranges["x"]), tuple(ranges["y"]), False, False)
+    named = {"upper left": "top-left", "upper center": "top-center", "upper right": "top-right",
+             "center left": "middle-left", "center": "center", "center right": "middle-right",
+             "lower left": "bottom-left", "lower center": "bottom-center", "lower right": "bottom-right"}
+    assert ranges["legend"] == named[anchor]
+
+
+def test_paints_ratio_is_mpls_on_merged_bins(scratch):
+    """Round 08 P1.4: a curve finer than the data is laid on the data's bins by the same weighted mean in Paint
+    (--dump-ratio) and mpl (backend.on_bins): each data bin the inverse-relative-variance mean of the two curve bins
+    it covers. The numbers agree to 7 digits."""
+    pytest.importorskip("yoda")
+    import numpy as np
+    import yoda
+    from runner import plot
+    fine = v1_curve(scratch, "fine", [10.0, 14.0, 9.0, 7.0, 5.0, 6.0, 3.0, 2.0],
+                    edges=(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0), errors=[1.0, 3.0, 0.5, 1.0, 0.4, 2.0, 0.3, 0.2])
+    data = v1_curve(scratch, "data", [11.0, 8.0, 5.0, 2.4], errors=[1.0, 1.0, 0.5, 0.3])
+    config = styled_page(scratch, "merged", [fine], {}, data=data, ratio=True)
+    done = paint(config, "--dump-ratio")
+    assert done.returncode == 0, done.stderr
+    painted = json.loads(done.stdout)
+    read = lambda name: yoda.read(str(scratch / f"{name}.yoda"))["/photo_eic/d01-x01-y01"].mkScatter()
+    ref = read("data")
+    ref_edges = np.append(np.asarray(ref.xMins(), dtype=float), max(ref.xMaxs()))
+    y, errs = plot.backend("mpl").on_bins(ref_edges, read("fine"))
+    ref_y = np.asarray(ref.yVals(), dtype=float)
+    assert np.allclose(painted["ratio"][0], y / ref_y, rtol=1e-7, atol=0)
+    assert np.allclose(painted["error"][0], errs[0] / np.abs(ref_y), rtol=1e-7, atol=0)
+    assert not np.allclose(painted["ratio"][0][0], 12.0 / 11.0)                 # not the plain mean
+
+
+def test_a_palatino_pdf_embeds_palatino(scratch):
+    """Round 08 P1.4: page.font = "palatino" draws ROOT's serif slots in TeX Gyre Pagella, and the PDF, renamed,
+    embeds the machine's Palatino through Ghostscript (ROOT's PDF names only Times)."""
+    import shutil
+    if not (shutil.which("gs") and shutil.which("pdffonts")):
+        pytest.skip("needs gs and pdffonts")
+    curve = v1_curve(scratch, "mc", [4.0, 9.0, 16.0, 9.0])
+    config = styled_page(scratch, "pal", [curve], {"page": {"font": "palatino"}}, formats=["pdf", "png"],
+                         x_label="p_{T} [GeV]")
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    if "Pagella is not installed" in done.stderr:
+        pytest.skip("TeX Gyre Pagella is not installed")
+    fonts = subprocess.run(["pdffonts", str(scratch / "pal.pdf")], capture_output=True, text=True).stdout
+    assert "Times" not in fonts and any("Palatino-Roman" in l and " yes " in l for l in fonts.splitlines()), fonts
+    assert (scratch / "pal.png").is_file() and not list(scratch.glob("pal.pdf.*"))

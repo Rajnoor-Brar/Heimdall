@@ -52,7 +52,7 @@ from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
-LEGENDS = ("top-right", "top-left", "bottom-right", "bottom-left", "best", "out-right", "out-left", "out-top", "out-bottom")
+LEGENDS = ("auto", "top-right", "top-left", "bottom-right", "bottom-left", "best", "out-right", "out-left", "out-top", "out-bottom")
 #: The legend's first line (V51), page text as the titles are. [plot] sets it for every page, a figure
 #: ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may override it.
 TITLE_KEYS = ("legend_header",)
@@ -68,7 +68,7 @@ def formats_of(settings: dict) -> list[str]:
     """[plot].formats; "default" is Paint's own, pdf (mkhtml writes pdf and png whatever it is given)."""
     value = settings.get("formats", schema.default("plot", "formats"))
     return ["pdf"] if value == DEFAULT else list(value)
-STYLE_CHOICES = {"page.font": ("serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
+STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
 #: curves.lines' styles (a curve's own `line`, Paint's names).
 CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
@@ -219,7 +219,7 @@ def _number(value) -> bool:
 
 def check_style(layer: dict, where: str, base: dict | None = None, at: str = "") -> None:
     """A style layer names only keys base.toml has, each a value of the same kind: a number for a
-    number, a pair for a pair, a list for the palette. legend.position is a corner or [x, y]."""
+    number, a pair for a pair, a list for the palette. legend.position is "auto", a corner or [x, y]."""
     base = base_style() if base is None else base
     for key, value in layer.items():
         name = f"{at}.{key}" if at else key

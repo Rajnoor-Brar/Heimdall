@@ -23,6 +23,21 @@ def ask_cancel(entry: runs.RunEntry) -> None:
         raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
 
 
+def last_of(job_id: str) -> str:
+    """The run that a job queued to `job_id` waits for: the last run of `job_id`'s queue still live (running, queued,
+    held or paused), or `job_id` itself. Read under runs.queue_lock, with the new entry written before it is let go."""
+    job = runs.entry(job_id)
+    if job is None:
+        return job_id
+    live = [e for e in runs.queue_of(runs.entries(), job.queue_id or job.id) if e.finished is None or runs.paused(e)]
+    return live[-1].id if live else job_id
+
+
+def place_last(job_id: str) -> dict:
+    """A new job's queue fields, behind the last live run of `job_id`'s queue (last_of)."""
+    return queued_fields(last_of(job_id))
+
+
 def queued_fields(to: str) -> dict:
     """A queued run's entry as configuration begins it: queued to `to`, in `to`'s queue (as wait_turn writes it)."""
     before = runs.entry(to)

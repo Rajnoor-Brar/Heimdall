@@ -19,6 +19,8 @@ root several accounts share, nobody lists or deletes another's. An entry's name 
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import getpass
 import json
 import os
@@ -571,6 +573,20 @@ def state(data: RunEntry, live: dict | None = None) -> str:
 QUEUE_POLL = 5.0
 #: How long a run that spawns a worker (a queued run, each run of a sweep's queue) waits for its entry, in seconds.
 BEGIN_WAIT = 60.0
+
+
+@contextlib.contextmanager
+def queue_lock():
+    """The queue's lock: an exclusive flock on <runs folder>/.queue.lock, held while a queue's last run is read and the
+    run queued behind it written, so two acceptances at once never queue behind the same run (a fork)."""
+    where = folder()
+    where.mkdir(parents=True, exist_ok=True)
+    with open(where / ".queue.lock", "a", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def queue_file(run_id: str) -> Path:

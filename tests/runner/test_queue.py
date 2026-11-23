@@ -424,11 +424,12 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
     before = runs.new_id()
     runs.begin(before, {})
-    spawned = []
+    spawned, ids = [], []
 
     def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
         spawned.append(argv)
-        return taken(run_id, subprocess.Popen(["sleep", "1"]), {"queued": True, "queued_to": before, "queue": before})
+        ids.append(run_id)
+        return taken(run_id, subprocess.Popen(["sleep", "1"]), {"queued": True, "queued_to": queued_to(argv), "queue": before})
 
     monkeypatch.setattr(runs, "spawn", spawn)
     name = queued_file("1")
@@ -440,7 +441,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     assert "[heimdall.run] queued-to = 3 names no live run: no run [3] in the current list" in err
     assert "--set heimdall.run.queued-to=false runs it now" in err and len(spawned) == 1
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
-    assert queued_to(spawned[-1]) == before
+    assert queued_to(spawned[-1]) == ids[0]         # last in [1]'s queue: behind the run queued to it first (Q3.1)
     ran = []
     monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
     assert cli.main(["run", name, "single", "--set", "heimdall.run.queued-to=false"]) == 0 and ran == [False]
@@ -465,3 +466,37 @@ def test_a_switch_is_removed_alone_and_a_relaunch_keeps_its_queue():
     """`--detach --queued-to X` (a relaunch's command) loses --detach and keeps its place in the queue."""
     assert cli._with_option(["run", "P/z", "--detach", "--queued-to", "x"], "--detach", None) == ["run", "P/z", "--queued-to", "x"]
     assert cli._with_option(["run", "P/z", "--queued-to", "x", "c"], "--queued-to", None) == ["run", "P/z", "c"]
+
+
+def test_queued_to_a_job_puts_the_new_one_last_in_its_queue():
+    """Q3.1: `--queued-to A` waits for A's queue's last live run, not for A, so B then C queued to A run A, B, C."""
+    a, b, c = runs.new_id(), runs.new_id(), runs.new_id()
+    runs.begin(a, {})
+    with runs.queue_lock():
+        runs.begin(b, jobqueue.place_last(a))
+    with runs.queue_lock():
+        runs.begin(c, jobqueue.place_last(a))
+    assert runs.entry(b).queued_to == a and runs.entry(c).queued_to == b
+    assert runs.entry(c).queue_id == a
+    assert [e.id for e in runs.queue_of(runs.entries(), a)] == [a, b, c]
+    runs.finish(c, 0)                                              # an ended tail is passed over
+    assert jobqueue.place_last(a)["queued_to"] == b
+
+
+def test_the_queue_lock_holds_a_second_acceptance_until_the_first_is_written():
+    order: list[str] = []
+    entered = threading.Event()
+
+    def first():
+        with runs.queue_lock():
+            entered.set()
+            time.sleep(0.2)
+            order.append("first")
+
+    thread = threading.Thread(target=first, daemon=True)
+    thread.start()
+    entered.wait(5)
+    with runs.queue_lock():
+        order.append("second")
+    thread.join(5)
+    assert order == ["first", "second"]

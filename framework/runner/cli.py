@@ -73,8 +73,8 @@ def parser() -> argparse.ArgumentParser:
                           "(on a terminal, a job started without it leaves on d too)")
     run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
     run.add_argument("--queued-to", metavar="RUN",
-                     help="queue the run after another (a run: N, pid:N or id:<tail>): it starts, detached, when that "
-                          "one ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch); queues chain")
+                     help="queue the run in another's queue (a run: N, pid:N or id:<tail>), last: it starts, detached, when "
+                          "the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch)")
     run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
     run.add_argument("--overwrite", action="store_true",
                      help="answers the question a Run with other points asks: overwrite it (its points the config has "
@@ -1295,12 +1295,16 @@ def queue_run(args, errand, configured: list) -> int:
     keys = [each.key for each in configured]
     given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume-queue's new run
     run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
-    argv = _with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", target.id), "--detach", None)
     log = runs.log_file(run_id)
     configured[0].id = run_id
-    configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
-                                                                     configured=configured),
-                                      "argv": argv, **jobqueue.queued_fields(target.id)}], write=stages_of(args) != {"points"})
+    with runs.queue_lock():                                 # last in the queue: read and written under one lock
+        last = jobqueue.last_of(target.id)
+        argv = _with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", last), "--detach", None)
+        configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
+                                                                         configured=configured),
+                                          "argv": argv, **jobqueue.queued_fields(last)}], write=stages_of(args) != {"points"})
+    if last != target.id:
+        shown = f"{last}, last in {shown}'s queue"
     proc = runs.spawn(_answered(_with_option(argv, "--configured", run_id), configured[0]), run_id, log)
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
     if failed is not None:
@@ -1367,24 +1371,26 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
     entry, [N] and log. `attach`: this terminal follows each in turn; `d` leaves them all going, and a run stopped holds
     the rest."""
     base = _with_option(_with_option(list(getattr(args, "argv", [])), "--detach", None), "--queued-to", None)
-    fields, argvs, logs, before, queue = [], [], [], after, None
-    for each in configured:
-        each.id = runs.new_id()
-        log = runs.log_file(each.id)
-        argv = _with_option(base, "--sweep-member", each.key)
-        argv = _with_option(argv, "--queued-to", before) if before else argv
-        given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log), configured=[each]),
-                 "argv": argv}
-        if before:
-            queue = queue or jobqueue.queued_fields(before)["queue"]
-            given.update(queue=queue, queued_to=before, queued=True)
-        else:
-            queue = each.id                                # the head: the runs after it are in its queue
-        fields.append(given)
-        argvs.append(argv)
-        logs.append(log)
-        before = each.id
-    configuremod.commit(configured, fields, write=stages_of(args) != {"points"})
+    with runs.queue_lock():                                 # its head last in `after`'s queue: read and written under one lock
+        after = jobqueue.last_of(after) if after else None
+        fields, argvs, logs, before, queue = [], [], [], after, None
+        for each in configured:
+            each.id = runs.new_id()
+            log = runs.log_file(each.id)
+            argv = _with_option(base, "--sweep-member", each.key)
+            argv = _with_option(argv, "--queued-to", before) if before else argv
+            given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log), configured=[each]),
+                     "argv": argv}
+            if before:
+                queue = queue or jobqueue.queued_fields(before)["queue"]
+                given.update(queue=queue, queued_to=before, queued=True)
+            else:
+                queue = each.id                                # the head: the runs after it are in its queue
+            fields.append(given)
+            argvs.append(argv)
+            logs.append(log)
+            before = each.id
+        configuremod.commit(configured, fields, write=stages_of(args) != {"points"})
     chain: list[tuple[str, object, Path, str]] = []
     for n, each in enumerate(configured):
         queued = after is not None or n > 0

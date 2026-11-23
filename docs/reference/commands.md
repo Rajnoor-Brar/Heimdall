@@ -23,7 +23,7 @@ plan and run a configuration
 | `--card TAG` | with --plan: that tool's card for the first point, each line with where its value comes from |
 | `--points SEL` | run a subset: tags, indices or quantity=tag |
 | `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
-| `--queued-to RUN` | queue the run after another (a run: N, pid:N or id:<tail>): it starts, detached, when that one ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch); queues chain |
+| `--queued-to RUN` | queue the run in another's queue (a run: N, pid:N or id:<tail>), last: it starts, detached, when the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch) |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `--set KEY=VALUE` | override one value for this invocation (repeatable), in the file's own names: errand.events=100 (v3), errand.event_count=100 (v2) |

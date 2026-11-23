@@ -43,9 +43,9 @@ PNG resolution: 300 → 1400 × 1264 pixels.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `0.16` | — |
+| number | `0.125` | — |
 
-Fractions of the page, around the axes.
+Default.mplstyle figure.subplot.left.
 
 ### `right`
 
@@ -53,7 +53,7 @@ Fractions of the page, around the axes.
 |---|---|---|
 | number | `0.032` | — |
 
-Fractions of the page, around the axes.
+1 − figure.subplot.right (0.968)
 
 ### `top`
 
@@ -61,15 +61,15 @@ Fractions of the page, around the axes.
 |---|---|---|
 | number | `0.066` | — |
 
-Fractions of the page, around the axes.
+1 − figure.subplot.top (0.934)
 
 ### `bottom`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `0.11` | — |
+| number | `0.092` | — |
 
-Fractions of the page, around the axes.
+Figure.subplot.bottom.
 
 # `text`
 
@@ -81,7 +81,7 @@ Fractions of the page, around the axes.
 |---|---|---|
 | number | `10.0` | — |
 
-Axis titles.
+Axis titles (default.mplstyle axes.labelsize)
 
 ## `labels`
 
@@ -89,23 +89,23 @@ Axis titles.
 |---|---|---|
 | number | `8.0` | — |
 
-Tick labels.
+Tick labels (xtick.labelsize, ytick.labelsize)
 
 ## `legend`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `9.0` | — |
+| number | `10.0` | — |
 
-Legend entries (the yoda backend follows it)
+Legend entries (legend.fontsize)
 
 ## `header`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `9.0` | — |
+| number | `10.0` | — |
 
-The legend's first line: legend_header.
+The legend's first line: legend_header (legend.fontsize, as mkhtml's title)
 
 ## `page_title`
 
@@ -133,7 +133,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`errors`](#errors) · [`fill`](#fill) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
 
 ## `palette`
 
@@ -147,9 +147,25 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `1.0` | — |
+| number | `0.8` | — |
 
-Points: the steps and their error bars.
+Points: the steps and their error bars (lines.linewidth)
+
+## `lines`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list | `["solid", "dashed", "dashdot", "dotted"]` | — |
+
+A curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)
+
+## `x_bars`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+A curve's error bars span its bin, as mkhtml's.
 
 ## `errors`
 
@@ -185,7 +201,7 @@ Bars (at the bin centres) | band | none.
 
 # `data`
 
-[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`x_bars`](#x_bars)
+[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`x_bars`](#x_bars-1)
 
 ## `colour`
 
@@ -207,9 +223,9 @@ ROOT's marker style.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `2.0` | — |
+| number | `2.5` | — |
 
-Points.
+Points (lines.markersize)
 
 ## `x_bars`
 
@@ -227,9 +243,9 @@ The bin width as a horizontal bar.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `6.0` | — |
+| number | `9.0` | — |
 
-Points; minor ticks are half as long.
+Points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
 
 ## `ticks_all_sides`
 
@@ -259,9 +275,9 @@ X, y: ROOT's title offsets (larger is further from the axis)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `2.5` | — |
+| number | `3.5` | — |
 
-Points between an axis and its tick labels.
+Points between an axis and its tick labels (matplotlib's xtick.major.pad)
 
 # `legend`
 

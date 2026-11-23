@@ -70,6 +70,8 @@ def formats_of(settings: dict) -> list[str]:
     return ["pdf"] if value == DEFAULT else list(value)
 STYLE_CHOICES = {"page.font": ("serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
+#: curves.lines' styles (a curve's own `line`, Paint's names).
+CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
 #: The style's numbers that have a range, (low, high), both allowed.
 STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1)}
 COUNTERS = hepfiles.COUNTERS
@@ -246,6 +248,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             raise HeimdallError(f"style '{name}' = {value!r} is not of the kind base.toml gives it ({mine!r})", where=where)
         if name in STYLE_CHOICES and isinstance(value, str) and value not in STYLE_CHOICES[name]:
             raise HeimdallError(f"style '{name}' must be one of {', '.join(STYLE_CHOICES[name])}, not '{value}'", where=where)
+        if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
+            raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
         if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
             raise HeimdallError(f"style '{name}' = {value!r} must be from {STYLE_RANGES[name][0]} to {STYLE_RANGES[name][1]}",
                                 where=where)

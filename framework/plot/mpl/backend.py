@@ -36,7 +36,10 @@ from runner.paths import work_build
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
 _TRANSFORMS = Path(__file__).with_name("transforms.py")
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
-_FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans")}
+_FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans"),
+          "palatino": ("serif", "custom")}
+#: page.font = "palatino" (mkhtml's Palatino, without LaTeX): the first of these a machine has, for text and math.
+_PALATINO = ["TeX Gyre Pagella", "P052", "Palatino", "DejaVu Serif"]
 #: ROOT's marker numbers (data.marker) as matplotlib draws them: (marker, filled). Round 08 P2.5 names them.
 _MARKERS = {1: (".", True), 2: ("+", True), 3: ("*", True), 4: ("o", False), 5: ("x", True), 8: ("o", True),
             20: ("o", True), 21: ("s", True), 22: ("^", True), 23: ("v", True), 24: ("o", False), 25: ("s", False),
@@ -143,6 +146,8 @@ def _rc(style: dict) -> dict:
     family, math_font = _FONTS[style["page"]["font"]]
     text, axes = style["text"], style["axes"]
     out = {"font.family": family, "mathtext.fontset": math_font, "savefig.dpi": "figure",
+           **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
+               "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["page"]["font"] == "palatino" else {}),
            "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],
            "lines.linewidth": style["curves"]["width"], "legend.frameon": False}
     for axis in ("x", "y"):
@@ -222,15 +227,16 @@ def _r(values):
 
 def _pens(curves: list, style: dict) -> list[dict]:
     """Each curve's pen (Draw.hh pens, V67): its own colour, line and width where its look gives them; the others
-    take curves.palette in turn."""
-    palette, nxt, out = style["curves"]["palette"], 0, []
+    take curves.palette in turn, and curves.lines' style, the next each time the palette wraps (mkhtml's
+    LineProperties: five curves solid, the sixth dashed)."""
+    palette, lines, nxt, out = style["curves"]["palette"], style["curves"]["lines"], 0, []
     for c in curves:
-        look = c["look"]
+        look, line = c["look"], lines[0]
         if look.get("colour") is not None:
             shade = colour(look["colour"])
         else:
-            shade, nxt = colour(palette[nxt % len(palette)]), nxt + 1
-        out.append({"color": shade, "linestyle": _LINES[look.get("line", "")],
+            shade, line, nxt = colour(palette[nxt % len(palette)]), lines[(nxt // len(palette)) % len(lines)], nxt + 1
+        out.append({"color": shade, "linestyle": _LINES[look.get("line") or line],
                     "linewidth": float(look["width"]) if look.get("width") else float(style["curves"]["width"])})
     return out
 
@@ -383,7 +389,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
     """The curves as Paint draws them (Draw.hh curve), then the reference's points, in the main frame and the ratio
     pad. A curve: its fill first, under every curve, down to 0 or the frame's bottom (`bottom`: it, and whether y is
     log); its steps per run of finite bins (a voided bin a gap); its errors as curves.errors says, bars at the bins'
-    centres, a band (curves.band_alpha) or none, and a band curve its members' envelope, as a band. With the page's
+    centres (across the bin with curves.x_bars), a band (curves.band_alpha) or none, and a band curve its members' envelope, as a band. With the page's
     markers (V86), a marker per bin with its bar. Each of `between` shades between two curves (by their document
     index), over the fills and under the lines (zorder 3), in both panels; one with a label gets a legend box. The
     ratio pad: every curve and the reference over the reference (the first curve without one), on its bins."""
@@ -419,8 +425,9 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
             if as_band:
                 _band(ax, edges, y - down, y + up, pen["color"], band_alpha, zorder)
             elif errors == "bars":
-                ax.errorbar(x, y, yerr=np.array([down, up]), fmt="none", ecolor=pen["color"],
-                            elinewidth=pen["linewidth"], zorder=zorder)
+                ax.errorbar(x, y, xerr=[x - edges[:-1], edges[1:] - x] if style["curves"]["x_bars"] else None,
+                            yerr=np.array([down, up]), fmt="none", ecolor=pen["color"], elinewidth=pen["linewidth"],
+                            zorder=zorder)
             drawn = _plus(ax, pen)
         handles[k] = (fills[k], drawn) if k in fills else drawn       # a filled curve: its "+" over a box
 
@@ -454,8 +461,10 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
                 continue
             _steps(rax, ref_edges, ratio, pen, zorder)
             as_band = c["band"] or errors == "band"
-            rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors == "bars" and not as_band else None, fmt="none",
-                         ecolor=pen["color"], elinewidth=pen["linewidth"], zorder=zorder)
+            bars = errors == "bars" and not as_band
+            rax.errorbar(ref_x, ratio, yerr=[downs, ups] if bars else None, fmt="none", ecolor=pen["color"],
+                         xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if bars and style["curves"]["x_bars"] else None,
+                         elinewidth=pen["linewidth"], zorder=zorder)
             if as_band:
                 _band(rax, ref_edges, ratio - downs, ratio + ups, pen["color"], band_alpha, zorder)
     _between(ax, rax, between, styles, shown, ratios, handles, bottom)

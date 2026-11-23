@@ -1,4 +1,5 @@
-# src/Apps/Paint/base.toml — Paint's base style: rivet-mkhtml's look (its default.mplstyle).
+# src/Apps/Paint/base.toml — Heimdall's base style: rivet-mkhtml's look (YODA's default.mplstyle, mkhtml's rules),
+# drawn alike by Paint (root) and matplotlib (mpl). Today's earlier Paint look is the preset heimdall:root.
 #
 # Every ROOT page starts from this file; edit it to change them all. Over it, key by key, go:
 #   1. [plot].root_style = "file.toml"   a style file of the errand (beside its errand file, ./… from the work dir)
@@ -14,23 +15,25 @@ dpi  = 300                   # PNG resolution: 300 → 1400 × 1264 pixels
 font = "serif"               # serif | sans | mono (ROOT's Times, Helvetica, Courier)
 
 [page.margins]               # fractions of the page, around the axes
-left   = 0.16
-right  = 0.032
-top    = 0.066
-bottom = 0.11
+left   = 0.125              # default.mplstyle figure.subplot.left
+right  = 0.032              # 1 − figure.subplot.right (0.968)
+top    = 0.066              # 1 − figure.subplot.top (0.934)
+bottom = 0.092              # figure.subplot.bottom
 
 [text]                       # sizes in points
-title  = 10.0                # axis titles
-labels = 8.0                 # tick labels
-legend = 9.0                 # legend entries (the yoda backend follows it)
-header = 9.0                 # the legend's first line: legend_header
+title  = 10.0                # axis titles (default.mplstyle axes.labelsize)
+labels = 8.0                 # tick labels (xtick.labelsize, ytick.labelsize)
+legend = 10.0                # legend entries (legend.fontsize)
+header = 10.0                # the legend's first line: legend_header (legend.fontsize, as mkhtml's title)
 page_title = 12.0            # the top_center title, centred above the frame
 corner = 9.0                 # the top_left and top_right titles, just above the frame's corners
 side   = 9.0                 # the right_up, right_middle, right_bottom and right_ratio titles, beside the frame
 
 [curves]                     # the MC
 palette = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]   # #rrggbb, ROOT names (kBlue+1) or numbers
-width   = 1.0                # points: the steps and their error bars
+width   = 0.8                # points: the steps and their error bars (lines.linewidth)
+lines   = ["solid", "dashed", "dashdot", "dotted"]   # a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)
+x_bars  = true               # a curve's error bars span its bin, as mkhtml's
 errors  = "bars"             # bars (at the bin centres) | band | none
 fill    = "none"             # none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom
 band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope). EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg
@@ -39,15 +42,15 @@ fill_alpha = 0.25            # 0 to 1: a curve's fill's opacity. EPS has no tran
 [data]                       # the reference data
 colour      = "kBlack"
 marker      = 20             # ROOT's marker style
-marker_size = 2.0            # points
+marker_size = 2.5            # points (lines.markersize)
 x_bars      = true           # the bin width as a horizontal bar
 
 [axes]
-tick_length     = 6.0        # points; minor ticks are half as long
+tick_length     = 9.0        # points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
 ticks_all_sides = true       # ticks on the top and right edges too
 titles_at_ends  = true       # the x title at the right end, the y title at the top; false centres them
 title_offset    = [1.0, 1.55]   # x, y: ROOT's title offsets (larger is further from the axis)
-label_offset    = 2.5        # points between an axis and its tick labels
+label_offset    = 3.5        # points between an axis and its tick labels (matplotlib's xtick.major.pad)
 
 [legend]
 position = "top-right"       # top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its

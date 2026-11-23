@@ -1039,3 +1039,30 @@ def test_fill_between_is_checked_at_plan_time_wherever_it_is_written(scratch, at
              "figure": {"figures": {"d01": {"objects": ["d01-*"], **table}}}}[at]
     with pytest.raises(HeimdallError, match=message):
         plot.validate(parse(raw(errand__cfgs__one__sweeps=["pdf"], plot=plot_), scratch))
+
+
+def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
+    """Round 08 P1.3: curves.lines, as mkhtml's LineProperties: the palette's colours in turn, all solid, then the
+    next style each time the palette wraps; a curve's own colour or line is its own. A style it does not know is
+    refused."""
+    mpl = plot.backend("mpl")
+    style = plot.base_style()
+    curves = [{"look": {}} for _ in range(6)] + [{"look": {"colour": "#000000"}}, {"look": {"line": "dotted"}}]
+    pens = mpl._pens(curves, style)
+    assert [p["linestyle"] for p in pens] == ["-"] * 5 + ["--", "-", ":"]
+    assert [p["color"] for p in pens[:6]] == style["curves"]["palette"] + style["curves"]["palette"][:1]
+    assert pens[6]["color"] == "#000000" and pens[0]["linewidth"] == style["curves"]["width"]
+    with pytest.raises(HeimdallError, match="curves.lines"):
+        validated(scratch, style={"curves": {"lines": ["solid", "wavy"]}})
+
+
+def test_mpl_draws_palatino_without_latex():
+    """Round 08 P1.3: page.font = "palatino" (mkhtml's) is TeX Gyre Pagella, or the first Palatino a machine has,
+    for the text and the math; no LaTeX run."""
+    style = plot.base_style()
+    style["page"]["font"] = "palatino"
+    rc = plot.backend("mpl")._rc(style)
+    assert rc["font.family"] == "serif" and rc["font.serif"][0] == "TeX Gyre Pagella"
+    assert rc["mathtext.fontset"] == "custom" and rc["mathtext.it"] == "TeX Gyre Pagella:italic"
+    assert "text.usetex" not in rc
+

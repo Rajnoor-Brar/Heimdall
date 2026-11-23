@@ -233,32 +233,34 @@ tools.yd2rt.select | list | -
 style.page.size | list | [4.67, 4.21]
 style.page.dpi | integer | 300
 style.page.font | string | "serif"
-style.page.margins.left | number | 0.16
+style.page.margins.left | number | 0.125
 style.page.margins.right | number | 0.032
 style.page.margins.top | number | 0.066
-style.page.margins.bottom | number | 0.11
+style.page.margins.bottom | number | 0.092
 style.text.title | number | 10.0
 style.text.labels | number | 8.0
-style.text.legend | number | 9.0
-style.text.header | number | 9.0
+style.text.legend | number | 10.0
+style.text.header | number | 10.0
 style.text.page_title | number | 12.0
 style.text.corner | number | 9.0
 style.text.side | number | 9.0
 style.curves.palette | list | ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
-style.curves.width | number | 1.0
+style.curves.width | number | 0.8
+style.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
+style.curves.x_bars | true or false | true
 style.curves.errors | string | "bars"
 style.curves.fill | string | "none"
 style.curves.band_alpha | number | 0.25
 style.curves.fill_alpha | number | 0.25
 style.data.colour | string | "kBlack"
 style.data.marker | integer | 20
-style.data.marker_size | number | 2.0
+style.data.marker_size | number | 2.5
 style.data.x_bars | true or false | true
-style.axes.tick_length | number | 6.0
+style.axes.tick_length | number | 9.0
 style.axes.ticks_all_sides | true or false | true
 style.axes.titles_at_ends | true or false | true
 style.axes.title_offset | list | [1.0, 1.55]
-style.axes.label_offset | number | 2.5
+style.axes.label_offset | number | 3.5
 style.legend.position | string | "top-right"
 style.legend.inset | list | [5.0, 5.0]
 style.legend.spacing | number | 1.2

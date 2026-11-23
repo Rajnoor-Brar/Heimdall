@@ -353,11 +353,15 @@ def test_with_a_joined_ratio_pad_the_lower_marks_are_inside_the_frame(v1, gap, i
 
 
 def vertical_lines(svg: Path) -> list[tuple[str, float, float, float]]:
-    """A page's one-segment vertical lines in a width of 4 (curves, bars): (colour, x, y, length), from the top down."""
+    """A page's one-segment vertical lines in the base style's curve width (curves, bars), in pixels as Paint rounds
+    it: (colour, x, y, length), from the top down."""
+    from runner import plot
+    page = plot.base_style()
+    width = str(max(1, math.floor(float(page["curves"]["width"]) * float(page["page"]["dpi"]) / 72.0 + 0.5)))   # lround
     out = []
     for node in ET.parse(svg).getroot().iter():
         found = re.fullmatch(r"M([-+\d.eE]+),([-+\d.eE]+)v\s*([-+\d.eE]+)", node.get("d", "")) if node.tag.endswith("path") else None
-        if found and node.get("stroke-width") == "4":
+        if found and node.get("stroke-width") == width:
             x, y, length = map(float, found.groups())
             out.append((node.get("stroke"), x, min(y, y + length), abs(length)))
     return out

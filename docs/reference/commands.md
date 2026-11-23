@@ -245,6 +245,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--resume RUN` | resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and checkout (its complete points skipped) |
 | `--forget RUN` | drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept); a queued or held one leaves its queue unrun, the run after it queued to the one before it |
 | `--dispatch RUN` | start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs after it following it |
+| `--prioritise RUN` | move a queued or held run (a run: N, pid:N or id:<tail>) next in its queue, after the run at its head: the runs it passes wait behind it |
 | `--again RUN` | run a failed, stopped or lost run's (a run: N, pid:N or id:<tail>) own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
 | `--resume-queue RUN` | relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the one before it, each from its Run's config/: what was configured |
 | `-i, --index RUN` | a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what to do with it: watch, stop, resume, run again, forget (the word typed to confirm) |

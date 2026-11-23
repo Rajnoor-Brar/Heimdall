@@ -50,6 +50,47 @@ def first_of(job_id: str) -> tuple[str | None, list[str]]:
     return head.id, [e.id for e in live[1:] if e.queued_to == head.id]
 
 
+def prioritise(entry: runs.RunEntry) -> list[str]:
+    """`entry`, queued or held, moved next after its queue's head: under runs.queue_lock, three behind asks (wait_turn
+    applies each): it behind the head, its old follower behind its old predecessor, the head's old follower behind it.
+    Returns the queue's order once the asks are applied. Refused for the head, for the run already next, and while an
+    ask in the queue is not yet applied (each move reads the entries as the last one left them)."""
+    with runs.queue_lock():
+        live = [e for e in runs.queue_of(runs.entries(), entry.queue_id or entry.id) if _live(e)]
+        ids = [e.id for e in live]
+        if entry.id not in ids or ids[0] == entry.id:
+            raise HeimdallError(f"{entry.id} heads its queue: it is next already")
+        if ids[1] == entry.id:
+            raise HeimdallError(f"{entry.id} is already next, after {ids[0]}")
+        moving = [e.id for e in live if runs.queue_asked(e.id)]
+        if moving:
+            raise HeimdallError(f"the queue is still taking an ask ({', '.join(moving)})",
+                                hint=f"try again in {runs.QUEUE_POLL:g} s")
+        head = ids[0]
+        to = {e.id: e.queued_to for e in live}
+        asks = [(entry.id, head)] + [(i, entry.id) for i in ids if to[i] == head and i != entry.id] \
+            + [(i, to[entry.id]) for i in ids if to[i] == entry.id]
+        for who, there in asks:
+            if not runs.ask_queue(who, "behind", to=there):
+                raise HeimdallError(f"{runs.queue_file(who)} cannot be written")
+    to.update(asks)
+    return _order(head, to, ids)
+
+
+def _order(head: str, to: dict[str, str | None], ids: list[str]) -> list[str]:
+    """A queue's ids from its head, each followed by those waiting for it (in `ids`' order), as runs.queue_of walks."""
+    out: list[str] = []
+
+    def walk(at: str) -> None:
+        out.append(at)
+        for i in ids:
+            if to.get(i) == at and i not in out:
+                walk(i)
+
+    walk(head)
+    return out + [i for i in ids if i not in out]
+
+
 def place_last(job_id: str) -> dict:
     """A new job's queue fields, behind the last live run of `job_id`'s queue (last_of)."""
     return queued_fields(last_of(job_id))

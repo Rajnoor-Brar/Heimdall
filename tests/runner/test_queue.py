@@ -549,3 +549,32 @@ def test_priority_puts_a_queued_job_next_after_its_queues_head(monkeypatch, caps
     assert cli.main(["run", name, "single", "--priority"]) == 2
     assert "--priority puts a queued run first in its queue: it needs --queued-to RUN" in capsys.readouterr().err
 
+
+def test_prioritise_moves_a_waiter_next_after_its_queues_head(quick, capsys):
+    """Q3.4: A running, B, C and D waiting in turn; prioritise D gives A, D, B, C, then prioritise C gives A, C, D, B,
+    each move three behind asks that the waiters apply, and the turns come in that order."""
+    a, b, c, d = (runs.new_id() for _ in range(4))
+    runs.begin(a, {})
+    threads = {b: waiting(b, a), c: waiting(c, b), d: waiting(d, c)}
+
+    def order() -> list[str]:
+        deadline = time.time() + 5
+        while any(runs.queue_file(i).exists() for i in (b, c, d)) and time.time() < deadline:
+            time.sleep(0.01)
+        return [e.id for e in runs.queue_of(runs.entries(), a)]
+
+    assert cli.main(["runs", "--prioritise", f"id:{d}"]) == 0
+    assert f"{a} → {d} → {b} → {c}" in capsys.readouterr().out
+    assert order() == [a, d, b, c]
+    assert cli.main(["runs", "--prioritise", f"id:{c}"]) == 0
+    assert f"{a} → {c} → {d} → {b}" in capsys.readouterr().out
+    assert order() == [a, c, d, b]
+    assert cli.main(["runs", "--prioritise", f"id:{c}"]) == 2
+    assert "is already next" in capsys.readouterr().err
+    assert cli.main(["runs", "--prioritise", f"id:{a}"]) == 2
+    assert "is running, not queued" in capsys.readouterr().err
+    for ended, turn in ((a, c), (c, d), (d, b)):
+        assert threads[turn][0].is_alive()
+        runs.finish(ended, 0)
+        settled(threads[turn][0])
+        assert threads[turn][1]["queued"] is False

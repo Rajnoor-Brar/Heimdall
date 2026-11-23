@@ -308,6 +308,9 @@ def parser() -> argparse.ArgumentParser:
     run_limits.add_argument("--dispatch", metavar="RUN",
                             help="start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs "
                                  "after it following it")
+    run_limits.add_argument("--prioritise", metavar="RUN",
+                            help="move a queued or held run (a run: N, pid:N or id:<tail>) next in its queue, after the run at its "
+                                 "head: the runs it passes wait behind it")
     run_limits.add_argument("--again", metavar="RUN",
                             help="run a failed, stopped or lost run's (a run: N, pid:N or id:<tail>) own command again, detached, from its records' "
                                  "config snapshot (its complete points skipped); not a running or paused one")
@@ -2638,6 +2641,8 @@ def cmd_runs(args) -> int:
         return forget_run(args.forget)
     if getattr(args, "dispatch", None) is not None:
         return dispatch_run(args.dispatch)
+    if getattr(args, "prioritise", None) is not None:
+        return prioritise_run(args.prioritise)
     if getattr(args, "again", None) is not None:
         return again_run(args.again)
     if getattr(args, "resume_queue", None) is not None:
@@ -3068,6 +3073,20 @@ def dispatch_run(ref: str | int) -> int:
     jobqueue.ask_dispatch(entry)
     print(f"dispatched: {shown} starts now (within {runs.QUEUE_POLL:g} s), heading a queue of its own; "
           f"heimdall watch --pid {entry.pid} follows it")
+    return 0
+
+
+def prioritise_run(ref: str | int) -> int:
+    """`heimdall runs --prioritise ID|N`: a queued or held run moved next after its queue's head (jobqueue.prioritise:
+    the waiting workers asked), and the queue's order once they apply it."""
+    entry, state, number = run_ref(ref)
+    refuse_newer(entry)
+    shown = f"[{number}] {entry.id}" if number else entry.id
+    if state.word not in ("queued", "held"):
+        raise HeimdallError(f"{shown} is {state}, not queued: only a queued or held run is moved in its queue",
+                            hint="heimdall runs lists the queues")
+    order = jobqueue.prioritise(entry)
+    print(f"prioritised: {shown} is next (within {runs.QUEUE_POLL:g} s); the queue: {' → '.join(order)}")
     return 0
 
 

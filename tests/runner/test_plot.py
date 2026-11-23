@@ -1117,3 +1117,12 @@ def test_mpl_puts_an_auto_legend_where_paint_chose():
         assert legend._loc == matplotlib.legend.Legend.codes[loc], chosen
         assert legend._alignment == ("right" if "right" in chosen else "left")
         plt.close(fig)
+
+
+def test_mpl_centres_the_ratio_title_on_its_pad():
+    """The ratio pad's y title is at the pad's middle even with axes.titles_at_ends, as Paint draws it."""
+    mpl = plot.backend("mpl")
+    style = plot.base_style()
+    style["axes"]["titles_at_ends"] = True
+    assert mpl._title_place("y", style)["loc"] == "top"
+    assert mpl._title_place("y", style, centred=True)["loc"] == "center"

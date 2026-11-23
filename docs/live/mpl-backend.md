@@ -20,11 +20,13 @@ issue: I-162, I-47
 - `legend.position = "auto"` is the default: mkhtml's rule (YODA's `legendDefaults`) over the reference (the data, or the first curve) on the drawn axes, as one of nine places: a corner, `top-center`, `middle-left`, `center`, `middle-right` or `bottom-center` (a void bin is left out). Paint chooses it, when it reads a page's ranges, and writes it into `<PAGE>.ranges.json` and `--dump-ranges` as `"legend"`; mpl draws that place. Neither the nine places nor `auto`'s choice is a key of its own.
 - The ratio pad lays each curve on the reference's bins the same way in both backends (Paint's `weighted` and `ratioOf`, mpl's `on_bins`): a reference bin the curve's bins cover exactly is their mean weighted by the inverse of each one's relative variance, `1/(err/y)²` (1 for a bin without an error or at zero), each counted once, its error `sqrt(Σ (w·err)²) / Σ w`; any other bin is void. One curve bin on one reference bin is that bin (the developer chose this over YODA's `rebinTo`, which counts each new bin's first old bin twice). `Paint.exe PAGE --dump-ratio` prints the pad's numbers, `{"ratio": [[…], …], "error": [[…], …]}`. The statistics (`.stats.json`: areas, χ²) stay on Paint's width-weighted `rebinned`, an integral.
 - `heimdall:root` (`framework/presets/root.toml`) gives back Paint's look before mkhtml's became the default: the keys of `base.toml` at `0b39f5e` that differ from today's (serif, the old margins, sizes and ticks, `curves.lines = ["solid"]`, `curves.x_bars = false`, `legend.position = "top-right"`). It is named after `heimdall:default` (`[config] presets = ["heimdall:default", "heimdall:root"]`); a config's own `[plot.style]` keys win.
+- The ratio pad's y title (`ratio_label`) is centred on its pad in both backends, whatever `axes.titles_at_ends` says of the other titles (the developer, 2026-11-24).
 
 ## No longer holds
 
 - Paint lays a curve on the reference's bins width-weighted, errors in quadrature, for the ratio pad (paint).
 - `page.font` is serif, sans or mono; `legend.position`'s default is `top-right` (plots-style).
+- The ratio pad's y title follows `axes.titles_at_ends`, at its pad's top (plots-style).
 - The mpl backend draws mkhtml's look through rivet's `.plot` reader and the calls of mkhtml's script, honouring only some style keys (`backend.toml`'s `honoured`, `OWN`), and refuses `[plot].root_style` (plot-backends, plots-style).
 
 ## Decisions

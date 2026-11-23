@@ -762,6 +762,7 @@ namespace Paint {
             style(rframe, look, fb, true);
             rframe->GetXaxis()->SetTitle(page.xLabel.c_str());
             rframe->GetYaxis()->SetTitle(page.ratioLabel.c_str());
+            rframe->GetYaxis()->CenterTitle(true);                // the ratio's title at its pad's middle, always
             rframe->GetYaxis()->SetNdivisions(st.divisions), rframe->GetYaxis()->SetDecimals(st.decimals);
             for (const Between& b : page.between) {            // the shadings, divided by the reference too
                 const auto a = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.from; });

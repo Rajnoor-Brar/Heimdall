@@ -994,3 +994,20 @@ def test_a_centred_auto_legend_is_centred_by_what_it_draws(scratch):
     long = float(plot.base_style()["legend"]["symbol"])                  # the "+"'s line, legend.symbol points (the SVG's unit)
     symbol, = [x for _, _, x, length, _ in lines if abs(length - long) < 0.5]
     assert left < symbol < left + 0.5 * width
+
+
+def test_the_ratio_title_is_at_its_pads_middle(scratch):
+    """The ratio pad's y title is centred on the pad, whatever axes.titles_at_ends says of the others: turned to read
+    up from its anchor, it starts below the pad's middle (at the pad's top end it would start above it)."""
+    mc = v1_curve(scratch, "mc", [9.0, 5.0, 3.0])
+    data = v1_curve(scratch, "data", [8.0, 6.0, 3.0])
+    config = styled_page(scratch, "ratio", [mc], {"axes": {"titles_at_ends": True}}, data=data, ratio=True,
+                         formats=["svg"], ratio_label="Ratio")
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    root = ET.parse(scratch / "ratio.svg").getroot()
+    frames = sorted({(float(n.get("y")), float(n.get("height"))) for n in root.iter() if n.tag.endswith("rect")
+                     and n.get("fill") == "none" and n.get("stroke") == "black"})
+    top, height = frames[-1]                                             # the ratio pad, the lower frame
+    anchor = next(float(n.get("y")) for n in root.iter() if n.tag.endswith("text") and (n.text or "").strip() == "Ratio")
+    assert top + 0.5 * height < anchor < top + height

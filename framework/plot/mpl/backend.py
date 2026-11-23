@@ -313,7 +313,7 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     if rax is not None:
         lo, hi = window
         rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] else hi)
-        rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style))
+        rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style, centred=True))
         divisions = int(style["ratio"]["divisions"])
         n1, n2 = max(divisions % 100, 1), (divisions // 100) % 100
         rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(yb._step((hi - lo) / n1)))
@@ -342,10 +342,11 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     return fig
 
 
-def _title_place(axis: str, style: dict) -> dict:
+def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
     """An axis title's place: at its axis's end (the x title's right, the y title's top) or centred
-    (axes.titles_at_ends), axes.title_offset from the tick labels (ROOT's offsets: 1 is the axis's own)."""
-    ends = style["axes"]["titles_at_ends"]
+    (axes.titles_at_ends; the ratio pad's always, `centred`), axes.title_offset from the tick labels (ROOT's offsets:
+    1 is the axis's own)."""
+    ends = style["axes"]["titles_at_ends"] and not centred
     offset = float(style["axes"]["title_offset"][0 if axis == "x" else 1])
     pad = max(0.0, (offset - 1.0) * float(style["text"]["title"]) + 2.0)
     if axis == "x":

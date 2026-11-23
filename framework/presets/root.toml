@@ -27,7 +27,9 @@ marker_size = 2.0
 
 [plot.style.axes]
 tick_length  = 6.0
+title_offset = [1.0, 1.55]    # fixed, both pads
 label_offset = 2.5
 
 [plot.style.legend]
 position = "top-right"
+inset    = [5.0, 5.0]

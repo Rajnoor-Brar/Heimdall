@@ -320,10 +320,13 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
         rax.yaxis.set_minor_locator(mpl.ticker.AutoMinorLocator(n2) if n2 > 1 else mpl.ticker.NullLocator())
         rax.yaxis.set_major_formatter(mpl.ticker.ScalarFormatter(useOffset=False) if style["ratio"]["decimals"]
                                       else mpl.ticker.FormatStrFormatter("%g"))
-        fig.align_ylabels((ax, rax))
+        if float(style["axes"]["title_offset"][1]):           # a fixed offset: both titles in one column, as Paint's
+            fig.align_ylabels((ax, rax))
     if logy:
         ax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
         ax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(0.1, 1, 0.1), numticks=np.inf))
+    if rax is not None and not style["ratio"]["gap"]:        # the main pad's label at the joint gives way, as Paint's
+        ax.yaxis.set_major_formatter(_below_joint(mpl, ax.yaxis.get_major_formatter(), ax, float(style["text"]["labels"])))
     if doc.get("x_labels"):                                  # V160: a statistic's points named under their bins
         s = curves[0]["scatter"]
         (rax or ax).set_xticks(0.5 * (np.asarray(s.xMins()) + np.asarray(s.xMaxs())), [_text(t) for t in doc["x_labels"]],
@@ -342,13 +345,42 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     return fig
 
 
+def _below_joint(mpl, inner, ax, size: float):
+    """`ax`'s y formatter that leaves out its lowest label when it stands within one label's height (`size`, points)
+    of the frame's bottom, where a joined ratio pad's top label is, as Paint's; every other label as `inner` writes it."""
+
+    class BelowJoint(mpl.ticker.Formatter):
+        def set_axis(self, axis):
+            super().set_axis(axis)
+            inner.set_axis(axis)
+
+        def set_locs(self, locs):
+            super().set_locs(locs)
+            inner.set_locs(locs)
+
+        def get_offset(self):
+            return inner.get_offset()
+
+        def __call__(self, x, pos=None):
+            lo, hi = ax.get_ylim()
+            if ax.get_yscale() == "log":
+                at = (math.log10(x) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) if x > 0 and lo > 0 else -1.0
+            else:
+                at = (x - lo) / (hi - lo)
+            height = ax.get_position().height * ax.figure.get_size_inches()[1] * 72.0
+            return "" if -1e-9 <= at and at * height < size else inner(x, pos)
+
+    return BelowJoint()
+
+
 def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
     """An axis title's place: at its axis's end (the x title's right, the y title's top) or centred
     (axes.titles_at_ends; the ratio pad's always, `centred`), axes.title_offset from the tick labels (ROOT's offsets:
-    1 is the axis's own)."""
+    1 is the axis's own; 0 half a title's size clear of them, as ROOT's automatic offset)."""
     ends = style["axes"]["titles_at_ends"] and not centred
     offset = float(style["axes"]["title_offset"][0 if axis == "x" else 1])
-    pad = max(0.0, (offset - 1.0) * float(style["text"]["title"]) + 2.0)
+    size = float(style["text"]["title"])
+    pad = 0.5 * size if offset == 0 else max(0.0, (offset - 1.0) * size + 2.0)
     if axis == "x":
         return {"loc": "right" if ends else "center", "labelpad": pad}
     return {"loc": "top" if ends else "center", "labelpad": pad}

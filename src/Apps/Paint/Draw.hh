@@ -19,6 +19,7 @@
 #include "TH1.h"
 #include "TH1D.h"
 #include "TH2.h"
+#include "THLimitsFinder.h"
 #include "TLatex.h"
 #include "TMarker.h"
 #include "TLine.h"
@@ -251,6 +252,23 @@ namespace Paint {
         ax->SetLabelOffset(look.s.labelOffset * look.px / f.h), ay->SetLabelOffset(look.s.labelOffset * look.px / f.w);
         ax->SetTitleOffset(look.s.titleOffsetX), ay->SetTitleOffset(look.s.titleOffsetY);
         if (!xText) ax->SetLabelSize(0), ax->SetTitleSize(0);
+    }
+
+    // Whether the main pad's lowest y label stands within one label's height of a joined ratio pad, where the
+    // ratio's top label is: its first decade on a log axis, its first tick of ROOT's own choice (510 divisions) else.
+    inline bool atJoint(Range y, bool logy, const Look& look, const Frame& f) {
+        double at = 0;
+        if (logy) {
+            if (!(y.lo > 0)) return false;
+            at = (std::ceil(std::log10(y.lo) - 1e-9) - std::log10(y.lo)) / (std::log10(y.hi) - std::log10(y.lo));
+        } else {
+            double low = 0, high = 0, width = 0;
+            int n = 0;
+            THLimitsFinder::Optimize(y.lo, y.hi, 10, low, high, n, width, "");
+            const double first = low < y.lo - 1e-9 * (y.hi - y.lo) ? low + width : low;
+            at = (first - y.lo) / (y.hi - y.lo);
+        }
+        return at * f.fh() < look.labels;
     }
 
     // How one curve is drawn: its colour, ROOT line style and width in pixels.
@@ -703,7 +721,8 @@ namespace Paint {
         style(frame, look, ft, !page.ratio);
         frame->GetYaxis()->SetTitle(page.yLabel.c_str());
         frame->GetXaxis()->SetTitle(page.ratio ? "" : page.xLabel.c_str());
-        if (page.ratio && !page.logy && y.lo == 0.0) frame->GetYaxis()->ChangeLabel(1, -1, 0);   // the joint's "0"
+        if (page.ratio && st.ratioGap == 0 && atJoint(Range{y.lo, y.hi}, page.logy, look, ft))
+            frame->GetYaxis()->ChangeLabel(1, -1, 0);         // the label at the joint gives way to the ratio's
         if (named) {                                   // the axis's numbers give way to the points' names
             frame->GetXaxis()->SetLabelSize(0), frame->GetXaxis()->SetNdivisions(0), frame->GetXaxis()->SetTitle("");
             for (size_t i = 0; i < page.xLabels.size(); ++i) {

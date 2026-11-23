@@ -804,9 +804,12 @@ def titled(scratch, backend: str, curves: list[Path], titles: dict, name: str, *
 
 
 def ink_box(a, b) -> tuple[int, int, int, int]:
-    """Where two drawings of one layout differ: left, right, top, bottom pixels."""
+    """Where two drawings of one layout differ: left, right, top, bottom pixels. A page saved to its ink's extent
+    (mpl's bbox_inches="tight") can round a pixel apart when one text is blanked: the two are compared where both are."""
     import numpy as np
-    assert a.shape == b.shape
+    assert abs(a.shape[0] - b.shape[0]) <= 1 and abs(a.shape[1] - b.shape[1]) <= 1, (a.shape, b.shape)
+    h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
+    a, b = a[:h, :w], b[:h, :w]
     ys, xs = np.nonzero(np.abs(a - b).sum(axis=2) > 60)
     assert len(xs), "no difference"
     return xs.min(), xs.max(), ys.min(), ys.max()
@@ -1011,3 +1014,37 @@ def test_the_ratio_title_is_at_its_pads_middle(scratch):
     top, height = frames[-1]                                             # the ratio pad, the lower frame
     anchor = next(float(n.get("y")) for n in root.iter() if n.tag.endswith("text") and (n.text or "").strip() == "Ratio")
     assert top + 0.5 * height < anchor < top + height
+
+
+def test_each_y_title_clears_its_own_pads_tick_labels(scratch):
+    """Round 08: axes.title_offset's y 0 (the default) is ROOT's automatic offset, each pad's own. Left of the frame,
+    the main pad's title is apart from its 5-digit labels ("30000"; the fixed 1.55 overlapped them), and the ratio
+    pad's from its own, shorter labels: in each pad's rows there are blank columns between the title's ink and the labels'."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    mc = v1_curve(scratch, "mc", [30000.0, 5000.0, 300.0])
+    data = v1_curve(scratch, "data", [28000.0, 6000.0, 310.0])
+    config = styled_page(scratch, "wide", [mc], {"page": {"dpi": 100}}, data=data, ratio=True, formats=["png"],
+                         ratio_label="Ratio", y_label="Long title")
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    rgb = np.asarray(Image.open(scratch / "wide.png").convert("RGB"), dtype=int)
+    top, joint, foot = frame_rows(rgb)[0], frame_rows(rgb)[1], frame_rows(rgb)[-1]
+    dark = rgb.sum(axis=2) < 400
+    left = int(np.flatnonzero(dark[int(top) + 2:int(joint) - 2].sum(axis=0) > 0.9 * (joint - top - 4))[0])
+    for lo, hi in ((top, joint), (joint, foot)):
+        columns = np.flatnonzero(dark[int(lo) + 4:int(hi) - 4, :left - 1].any(axis=0))
+        runs = np.split(columns, np.flatnonzero(np.diff(columns) > 1) + 1)
+        assert len(runs) >= 2 and runs[1][0] - runs[0][-1] >= 3, [(r[0], r[-1]) for r in runs]
+
+
+def test_the_main_pads_lowest_label_gives_way_at_a_joined_ratio(scratch):
+    """Round 08: on a log page whose frame starts just under a decade (95), "10²" would stand at the joint, on the
+    ratio's top label; it is not drawn. The decades above it are."""
+    mc = v1_curve(scratch, "mc", [190.0, 2000.0, 15000.0])
+    config = styled_page(scratch, "joint", [mc, v1_curve(scratch, "other", [200.0, 2100.0, 14000.0])], {}, ratio=True,
+                         logy=True, y_range=[95.0, 20000.0], formats=["svg"])
+    done = paint(config)
+    assert done.returncode == 0, done.stderr
+    texts = [(n.text or "").strip() for n in ET.parse(scratch / "joint.svg").getroot().iter() if n.tag.endswith("text")]
+    assert texts.count("10") == 2                       # 10³ and 10⁴; not 10²

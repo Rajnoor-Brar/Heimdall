@@ -267,9 +267,9 @@ The x title at the right end, the y title at the top; false centres them.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[1.0, 1.55]` | — |
+| list | `[1.0, 0.0]` | — |
 
-X, y: ROOT's title offsets (larger is further from the axis)
+X, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)
 
 ## `label_offset`
 
@@ -295,9 +295,9 @@ Auto (mkhtml's rule: where the reference leaves room, a corner or the middle of 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[5.0, 5.0]` | — |
+| list | `[12.0, 12.0]` | — |
 
-Points from the frame's corner (x, y), for a named position; from the frame and the page's edge, outside.
+Points from the frame's corner (x, y), for a named position (clear of the 9 pt ticks); from the frame and the page's edge, outside.
 
 ## `spacing`
 

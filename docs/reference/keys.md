@@ -259,10 +259,10 @@ style.data.x_bars | true or false | true
 style.axes.tick_length | number | 9.0
 style.axes.ticks_all_sides | true or false | true
 style.axes.titles_at_ends | true or false | true
-style.axes.title_offset | list | [1.0, 1.55]
+style.axes.title_offset | list | [1.0, 0.0]
 style.axes.label_offset | number | 3.5
 style.legend.position | string | "auto"
-style.legend.inset | list | [5.0, 5.0]
+style.legend.inset | list | [12.0, 12.0]
 style.legend.spacing | number | 1.2
 style.legend.symbol | number | 16.0
 style.legend.gap | number | 5.0

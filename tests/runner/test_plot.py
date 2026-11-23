@@ -1126,3 +1126,32 @@ def test_mpl_centres_the_ratio_title_on_its_pad():
     style["axes"]["titles_at_ends"] = True
     assert mpl._title_place("y", style)["loc"] == "top"
     assert mpl._title_place("y", style, centred=True)["loc"] == "center"
+
+
+@pytest.mark.parametrize("log, limits, gone, kept", [(True, (95.0, 2e4), 100.0, 1000.0), (False, (0.0, 30000.0), 0.0, 5000.0)])
+def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept):
+    """Round 08: as Paint's, the main pad's lowest y label, within one label's height of a joined ratio pad, is
+    not written: "10²" just above a frame starting at 95, or the "0" of a linear one; the next label is."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    mpl = plot.backend("mpl")
+    fig, ax = plt.subplots(figsize=(4.67, 2.8))
+    ax.set_yscale("log" if log else "linear")
+    ax.set_ylim(*limits)
+    ax.yaxis.set_major_formatter(mpl._below_joint(matplotlib, ax.yaxis.get_major_formatter(), ax, 8.0))
+    fig.canvas.draw()
+    written = {float(t): label.get_text() for t, label in zip(ax.get_yticks(), ax.get_yticklabels())}
+    plt.close(fig)
+    assert written[gone] == "" and written[kept] != ""
+
+
+def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
+    """Round 08: axes.title_offset's y 0 is half a title's size from the tick labels, as ROOT's automatic offset; a
+    fixed offset keeps its old rule."""
+    mpl = plot.backend("mpl")
+    style = plot.base_style()
+    assert style["axes"]["title_offset"][1] == 0
+    assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.5 * style["text"]["title"])
+    style["axes"]["title_offset"] = [1.0, 1.55]
+    assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.55 * style["text"]["title"] + 2.0)

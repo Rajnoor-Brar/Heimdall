@@ -141,4 +141,4 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## live
 
 - [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, the behind ask, --priority and --prioritise. (3 KB)
-- [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml, one key one meaning in both backends, palettes. (1 KB)
+- [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (3 KB)

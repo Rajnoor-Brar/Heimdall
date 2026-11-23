@@ -428,6 +428,19 @@ def test_both_backends_draw_both_trees(stage):
     assert said[0].startswith("plot (root): 34 of 34") and any(line.startswith("plot (mpl): 34 of 34") for line in said)
 
 
+
+@pytest.mark.parametrize("stage", ["mpl"], indirect=True)
+def test_mpl_draws_the_page_its_style_gives(stage):
+    """Round 08 P1.2: mpl's page is page.size × page.dpi, as Paint's PNG is."""
+    errand, configuration, plans = stage
+    errand.plot["style"] = {"page": {"size": [3.0, 2.0], "dpi": 100}}
+    errand.plot["figures"] = {}
+    said = []
+    assert plot.draw(errand, configuration, plans, said.append) == 0, said
+    Image = pytest.importorskip("PIL.Image")
+    page = plans[0].folders.plots / "totality" / "mpl" / "em" / "d02-x01-y01.png"
+    assert Image.open(page).size == (300, 200)
+
 def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     """Each point's YODA holds its own variant (/photo_eic:R=0.4/…): one page per object, one curve
     per point, each read from its own path (found by the Lambda masswindow run)."""

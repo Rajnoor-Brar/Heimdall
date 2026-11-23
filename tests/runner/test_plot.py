@@ -181,42 +181,42 @@ def test_a_backslash_in_a_double_quoted_label_says_how_to_write_it(scratch):
     assert "single quotes" in caught.value.hint
 
 
-def test_the_mpl_backend_refuses_what_mkhtml_cannot_do(scratch):
-    validated(scratch, backend="mpl", style={"legend": {"position": "top-left"}})
-    for style, key in (({"text": {"title": 12}}, "text.title"), ({"curves": {"palette": ["kRed"]}}, "palette"),
-                       ({"legend": {"position": [0.5, 0.5]}}, "legend.position")):
+def test_the_mpl_backend_reads_every_style_key_and_refuses_a_colour_it_cannot_draw(scratch):
+    """Round 08 P1.3: mpl is drawn from the page's style, so every base.toml key and [plot].root_style mean what
+    they mean to Paint; a colour matplotlib has no name for is refused, by the key that holds it."""
+    (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
+    validated(scratch, backend="mpl", root_style=str(scratch / "talk.toml"),
+              style={"text": {"title": 12}, "legend": {"position": [0.5, 0.5]}, "page": {"dpi": 100},
+                     "curves": {"palette": ["#112233", "kRed"]}, "data": {"colour": "kBlack"}})
+    for style, key in (({"curves": {"palette": ["kBlue+1"]}}, "curves.palette"), ({"data": {"colour": "2"}}, "data.colour")):
         with pytest.raises(HeimdallError, match=key):
             validated(scratch, backend="mpl", style=style)
-    with pytest.raises(HeimdallError, match="root_style"):
-        validated(scratch, backend="mpl", root_style="/x.toml")
+        with pytest.raises(HeimdallError, match=key):
+            validated(scratch, backend="mpl", figures={"f": {"objects": ["d01*"], "style": style}})
 
 
-def test_no_gutter_leaves_mkhtml_its_own_range(mpl_transforms, scratch):
+def test_no_gutter_leaves_the_tool_its_own_range(mpl_transforms, scratch):
     validated(scratch, y_gutter="default", x_gutter=0, figures={"f": {"objects": ["d04*"], "y_gutter": "default"}})
     page = plot.Page("d01", scratch / "d01.toml", scratch / "d01", object="/A/d01",
                      document={"page": {"logx": False, "logy": False, "ratio": False}},
                      style=plot.base_style(), ranges={"x": [0, 1], "y": [0, 2], "x_tool": False, "y_tool": True})
-    block = mpl_transforms._plot_block(page)
-    assert "XMin=0" in block and "YMin" not in block and "YMax" not in block
+    assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (None, None))
 
 
-def test_explicit_ranges_are_handed_to_mkhtml_even_when_data_exceed_them(mpl_transforms, scratch):
+def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl_transforms, scratch):
     page = plot.Page("d01", scratch / "d01.toml", scratch / "d01", object="/photo_eic/d01-x01-y01",
                      document={"page": {"logx": False, "logy": False, "ratio": False}},
                      style=plot.base_style(), ranges={"x": [0, 1], "y": [-2, 1], "largest": 100,
                                                      "x_tool": False, "y_tool": False})
-    block = mpl_transforms._plot_block(page)
-    assert "YMin=-2" in block and "YMax=1" in block
+    assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (-2.0, 1.0))
 
 
 def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
     assert plot.backends({}) == ["root"] and plot.backends({"backend": "mpl"}) == ["mpl"]
     assert plot.backends({"backend": ["mpl", "root", "mpl"]}) == ["root", "mpl"]
     (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
-    validated(scratch, backend=["root", "mpl"], root_style=str(scratch / "talk.toml"),       # Paint honours these
-              style={"text": {"legend": 9}, "legend": {"position": "top-left"}})
-    with pytest.raises(HeimdallError, match="legend.position"):                         # the pages would disagree
-        validated(scratch, backend=["root", "mpl"], style={"legend": {"position": [0.5, 0.9]}})
+    validated(scratch, backend=["root", "mpl"], root_style=str(scratch / "talk.toml"),       # both read every key
+              style={"text": {"legend": 9}, "legend": {"position": [0.5, 0.9]}})
     for bad, message in (([], "names no backend"), (["root", "matplotlib"], "backend")):
         with pytest.raises(HeimdallError, match=message):
             validated(scratch, backend=bad)
@@ -502,15 +502,15 @@ def test_the_ratio_pad_ticks_step_by_roots_rule(mpl_transforms):
     assert [mpl_transforms._step(w) for w in (0.15, 0.2, 0.21, 0.5, 0.51, 1.0, 1.01)] == [0.2, 0.2, 0.5, 0.5, 1.0, 1.0, 2.0]
 
 
-def test_mpl_sizes_the_legend_title_by_text_header(mpl_transforms):
-    """V50: matplotlib sizes a legend title from legend.title_fontsize (else font.size), not from the
-    entries; the backend sets both, from text.legend and text.header."""
-    from types import SimpleNamespace
-    page = SimpleNamespace(document={"page": {"logx": False, "logy": False, "ratio": False}}, overrides={},
-                           ranges={"x": (0, 1), "y": (0, 1)}, object="/photo_eic/d01-x01-y01",
-                           style={"legend": {"position": "top-right"}, "text": {"legend": 7.0, "header": 8.5}})
-    block = mpl_transforms._plot_block(page)
-    assert "LegendFontSize=7; plt.rcParams['legend.title_fontsize'] = 8.5" in block
+def test_mpl_takes_the_page_and_its_text_from_the_style():
+    """Round 08 P1.2: matplotlib's settings come from the page's style: its font, every text size (V50: the
+    legend's title from text.header), the ticks and the curves' width."""
+    style = plot.style_of({"page": {"font": "sans"}, "text": {"legend": 7.0, "header": 8.5}, "axes": {"tick_length": 4.0}})
+    rc = plot.backend("mpl")._rc(style)
+    assert rc["font.family"] == "sans-serif" and rc["legend.fontsize"] == 7.0 and rc["legend.title_fontsize"] == 8.5
+    assert rc["axes.labelsize"] == style["text"]["title"] and rc["xtick.labelsize"] == style["text"]["labels"]
+    assert rc["ytick.major.size"] == 4.0 and rc["ytick.minor.size"] == 2.0 and rc["xtick.top"] is True
+    assert rc["lines.linewidth"] == style["curves"]["width"]
 
 
 def test_a_page_text_cites_the_points():
@@ -682,14 +682,13 @@ def test_the_root_pages_get_an_index(scratch):
     assert '<object data="cell_b/d01.pdf"' in text and "gone" not in text
 
 
-def test_mpl_is_a_backend_and_refuses_what_mkhtml_cannot_do_in_its_own_name(scratch):
-    """V71: "mpl" may be named; mpl refuses what mkhtml cannot do, in its own name."""
+def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
+    """V71: "mpl" may be named, and reads page.dpi as Paint does; a text's \\newline is a line break, each line with
+    its math closed (V47)."""
     assert plot.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
-    with pytest.raises(HeimdallError, match='backend = "mpl"'):
-        validated(scratch, backend="mpl", style={"page": {"dpi": 100}})
+    validated(scratch, backend="mpl", style={"page": {"dpi": 100}})
     mpl = plot.backend("mpl")
-    from yoda.plotting.mlp_preprocessor import preprocess
-    assert mpl._raw(preprocess(r"$a$\newline$b$")) == "$a$\n$b$" and mpl.INDEX
+    assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("kBlack") == "#000000"
 
 
 @pytest.mark.parametrize(("y_range", "values", "expected_y"), [
@@ -788,10 +787,13 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
     for i, value in enumerate((2.0, 5.0), start=1):
         estimate.bin(i).setVal(value)
         estimate.bin(i).setErr(0.0)
+    mpl = plot.backend("mpl")
+    curve = {"label": "curve", "scatter": putils.mkPlotFriendlyScatter(estimate), "object": estimate, "look": {},
+             "fill": None, "index": 0, "band": False, "markers": False}
+    style = plot.base_style()
     fig, ax = plt.subplots()
-    _, overflow = plot.backend("mpl")._curves(ax, None, {"curve": putils.mkPlotFriendlyScatter(estimate)},
-                                               [{"Title": "curve"}], ["red"], plt, 0.25, (0.0, False))
-    assert len(overflow) == 1
+    _, overflow = mpl._curves(ax, None, [curve], None, mpl._pens([curve], style), style, (0.0, False))
+    assert len(overflow) == 1 and overflow[0]["color"] == style["curves"]["palette"][0]
     assert overflow[0]["edges"].tolist() == [0.0, 1.0, 2.0]
     assert overflow[0]["low"].tolist() == overflow[0]["high"].tolist() == [2.0, 5.0]
     plt.close(fig)

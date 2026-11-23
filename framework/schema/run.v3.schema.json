@@ -1816,7 +1816,7 @@
    "type": "object",
    "properties": {
     "backend": {
-     "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, mkhtml's pages drawn in-process) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired: `\"mpl\"` draws the pages mkhtml did",
+     "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
      "anyOf": [
       {
        "type": [
@@ -1838,7 +1838,7 @@
      "default": "root"
     },
     "formats": {
-     "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. mkhtml writes pdf and png always. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+     "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
      "anyOf": [
       {
        "type": "array",
@@ -3098,7 +3098,7 @@
         "type": "object",
         "properties": {
          "backend": {
-          "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, mkhtml's pages drawn in-process) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired: `\"mpl\"` draws the pages mkhtml did",
+          "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
           "anyOf": [
            {
             "type": [
@@ -3120,7 +3120,7 @@
           "default": "root"
          },
          "formats": {
-          "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. mkhtml writes pdf and png always. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+          "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
           "anyOf": [
            {
             "type": "array",

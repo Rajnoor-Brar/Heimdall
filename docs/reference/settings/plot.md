@@ -19,7 +19,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 - `"default"`: the layer below's value, as if left out
 
-`"root"` (Paint), `"mpl"` (matplotlib, mkhtml's pages drawn in-process) or an array of them, from the same pages. `"yoda"` (rivet-mkhtml) and `"both"` are retired: `"mpl"` draws the pages mkhtml did.
+`"root"` (Paint), `"mpl"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `"yoda"` (rivet-mkhtml) and `"both"` are retired.
 
 ## `formats`
 
@@ -29,7 +29,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 - `"default"`: the layer below's value, as if left out
 
-`pdf`, `png`, `svg`, `eps`. mkhtml writes pdf and png always. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
+`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
 
 ## `band`
 

@@ -1,24 +1,24 @@
 """framework/plot/mpl/backend.py — `[plot] backend = "mpl"`: the pages drawn with matplotlib, in this process.
 
-doc:plots, doc:plot-backends (V71). The pages rivet-mkhtml draws, drawn without it (the retired yoda backend that
-handed them to mkhtml is retired). **Until the user has verified them, they are mkhtml's look**, so
-everything mkhtml decides comes from the library mkhtml runs on, called directly:
+doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib from what Paint reads: the page
+document (its labels, titles, log axes, ratio, legend header, and Paint's --dump-ranges) and its style, base.toml
+with the page's layers over it (plot.style_of: Page.style). Every style key means what it means to Paint:
 
-* the plot settings: rivet's `get_plot_configs` over the analyses' `.plot` files and the block written for
-  the page (transforms.py `_plot_block`: ranges, log axes, legend, overridden labels);
+* the page: page.size and page.dpi, page.font, page.margins around the frames, the text sizes (text.*);
 * the curves: the points' objects with the page's voids, normalisation and band envelopes (transforms.py,
-  applied in memory), made scatters by `mkPlotFriendlyScatter`;
-* the numbers: YODA's `reshape`, `rebinTo` and `safeDiv` (so the ratio is mkhtml's, rebinned onto the
-  reference by inverse relative variance), its legend placement (`legendDefaults`), colour cycle
-  (`LineProperties`) and text macros (`preprocess`), and YODA's `default.mplstyle`;
-* the drawing: the calls of mkhtml's generated script (YODA's `mkPlottingScript1D`), made here, then our
-  own fixes (ratio ticks, a "best" legend, the titles), so no script is written or rerun.
+  applied in memory), made scatters by YODA's mkPlotFriendlyScatter; each a curve's own colour, line and width,
+  else the next of curves.palette, at curves.width, its errors as curves.errors says (bars, a band, none);
+* the reference data: data.colour, marker, marker_size and x_bars;
+* the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_offset, label_offset;
+* the legend: legend.position, inset, spacing, symbol and gap; outside the frame (V185) it is placed beside
+  what is drawn, and the page grows to hold it;
+* the ratio pad: ratio.heights, range and limits (Paint's window), divisions (ROOT's rule), decimals and gap,
+  with every curve over the reference on its bins by YODA's reshape and safeDiv;
 * explicit numeric `y_range` ends: Paint's overflow marks, thin lines in a curve's colour 2 px beyond the
   frame (inside it where the ratio pad joins), split across a bin when several curves pass the same end.
 
-The values are rounded to the 7 digits mkhtml's data files hold. Pages go to results/…/plots/mpl/, laid
-out as Paint's, with an index.html (INDEX). It honours only the style keys mkhtml can (until verified, it
-is mkhtml's look).
+The values are rounded to 7 digits. Pages go to results/…/plots/mpl/, laid out as Paint's, with an index.html
+(INDEX).
 """
 
 from __future__ import annotations
@@ -30,56 +30,37 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from runner.errors import HeimdallError
-from runner.hepfiles import base_path
-from runner.labels import mathtext
+from runner.labels import lines_of, mathtext
 from runner.paths import work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
 _TRANSFORMS = Path(__file__).with_name("transforms.py")
-_STYLES = ["-", "--", "-.", ":"]
-_BREAK = '"+"\\n"+r"'                    # YODA's preprocess writes \newline as code for the script's r"…" strings
-
-
-def _raw(text: str) -> str:
-    """A text as mkhtml's script has it in an r"…" literal (the legend's): its \newline a line break."""
-    return text.replace(_BREAK, "\n")
+_LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
+_FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans")}
+#: ROOT's marker numbers (data.marker) as matplotlib draws them: (marker, filled). Round 08 P2.5 names them.
+_MARKERS = {1: (".", True), 2: ("+", True), 3: ("*", True), 4: ("o", False), 5: ("x", True), 8: ("o", True),
+            20: ("o", True), 21: ("s", True), 22: ("^", True), 23: ("v", True), 24: ("o", False), 25: ("s", False),
+            26: ("^", False), 27: ("D", False), 28: ("P", False), 29: ("*", True), 30: ("*", False), 32: ("v", False),
+            33: ("D", True), 34: ("P", True)}
+#: ROOT's colour names without an offset (data.colour = "kBlack") as #rrggbb. Round 08 P2.5 rewrites them.
+_ROOT_COLOURS = {"kWhite": "#FFFFFF", "kBlack": "#000000", "kGray": "#CCCCCC", "kRed": "#FF0000", "kGreen": "#00FF00",
+                 "kBlue": "#0000FF", "kYellow": "#FFFF00", "kMagenta": "#FF00FF", "kCyan": "#00FFFF"}
+_JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
 
 
 @functools.cache
 def _transforms():
     """transforms.py, loaded by path (a backend is a plugin, not a package): the voids, the normalisation, the
-    envelopes, the reference, the ratio window and the page's `.plot` block."""
+    envelopes, the reference, the ratio window and the axes' limits."""
     spec = importlib.util.spec_from_file_location("heimdall_mpl_transforms", _TRANSFORMS)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-#: What this backend draws beyond mkhtml's (V185): the legend outside the frame, a gap above the ratio pad.
-OWN = {("legend", "position"): ("out-right", "out-left", "out-top", "out-bottom"), ("ratio", "gap"): None}
-
-
-def _without_own(settings: dict) -> dict:
-    """The settings with OWN's keys taken out of every style layer, for mkhtml's check."""
-    def trimmed(style: dict) -> dict:
-        out = {}
-        for table, keys in style.items():
-            if isinstance(keys, dict):
-                keys = {k: v for k, v in keys.items()
-                        if not ((table, k) in OWN and (OWN[(table, k)] is None or v in OWN[(table, k)]))}
-            out[table] = keys
-        return out
-    out = {**settings, "style": trimmed(settings.get("style", {}))}
-    if settings.get("figures"):
-        out["figures"] = {k: {**t, "style": trimmed(t.get("style", {}))} if isinstance(t, dict) else t
-                          for k, t in settings["figures"].items()}
-    return out
-
-
 def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict] = ()) -> None:
-    """mkhtml's limits (the pages are mkhtml's look until verified), but for OWN's keys."""
-    _transforms().validate(_without_own(settings), beside_root=beside_root, curve_styles=curve_styles)
+    """The colours matplotlib can draw (V67); every style key, and [plot].root_style, mean what they mean to Paint."""
+    _transforms().validate(settings, beside_root=beside_root, curve_styles=curve_styles)
 
 
 def draw(cells: dict, settings: dict, say) -> int:
@@ -120,6 +101,18 @@ def _one(job) -> str:
         return f"{type(error).__name__}: {error}"
 
 
+def _text(text: str) -> str:
+    """A page's LaTeX text as matplotlib draws it: each line (\\newline) with its math closed (V47), as mathtext. A
+    blank text is kept as it is: a slot holding a space keeps its room."""
+    return "\n".join(mathtext(line) for line in lines_of(text)) if text.strip() else text
+
+
+def colour(name) -> str:
+    """A style's colour as matplotlib takes it: #rrggbb as written, a bare ROOT name (kBlack) as its #rrggbb."""
+    name = str(name)
+    return _ROOT_COLOURS.get(name, name)
+
+
 # ── one page ───────────────────────────────────────────────────────────────────────────────────
 
 def _page(page, settings: dict) -> None:
@@ -131,39 +124,43 @@ def _page(page, settings: dict) -> None:
     yb = _transforms()
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
-    hists, features, window = _inputs(yb, yoda, page)
+    curves, reference, window = _inputs(yb, yoda, page)
     with matplotlib.rc_context():
-        matplotlib.rcdefaults()                  # as mkhtml's fresh process starts (V164): whatever ran before in this one
-        plt.style.use(_style_file(yoda))
-        plt.rcParams["legend.fontsize"] = page.style["text"]["legend"]     # what LegendFontSize sets (V50)
-        plt.rcParams["legend.title_fontsize"] = page.style["text"]["header"]
-        fig = _figure(plt, hists, features, page, yb, window)
+        matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
+        plt.rcParams.update(_rc(page.style))
+        fig = _figure(plt, curves, reference, page, yb, window)
         formats = settings.get("formats", ["pdf"])
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
-        titled = bool(drawn) \
-            or page.style["legend"]["position"] in OWN[("legend", "position")]                # the page grows to hold it
-        for fmt in (["pdf"] if formats == "default" else formats):
-            fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **({"bbox_inches": "tight"} if titled else {}))
+        outside = isinstance(page.style["legend"]["position"], str) and page.style["legend"]["position"].startswith("out-")
+        for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
+            fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **({"bbox_inches": "tight"} if drawn or outside else {}))
         plt.close(fig)
 
 
-def _style_file(yoda) -> str:
-    for where in yoda.getYodaDataPath():
-        path = Path(where) / "plotting" / "default.mplstyle"
-        if path.is_file():
-            return str(path)
-    raise HeimdallError("YODA's default.mplstyle is not found", hint=f"searched {yoda.getYodaDataPath()}")
+def _rc(style: dict) -> dict:
+    """matplotlib's settings for a page's style: its font, text sizes, ticks and line width (Paint's Look)."""
+    family, math_font = _FONTS[style["page"]["font"]]
+    text, axes = style["text"], style["axes"]
+    out = {"font.family": family, "mathtext.fontset": math_font, "savefig.dpi": "figure",
+           "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],
+           "lines.linewidth": style["curves"]["width"], "legend.frameon": False}
+    for axis in ("x", "y"):
+        out |= {f"{axis}tick.labelsize": text["labels"], f"{axis}tick.direction": "in",
+                f"{axis}tick.major.size": axes["tick_length"], f"{axis}tick.minor.size": 0.5 * axes["tick_length"],
+                f"{axis}tick.major.pad": axes["label_offset"], f"{axis}tick.minor.pad": axes["label_offset"],
+                f"{axis}tick.minor.visible": True}
+    out |= {"xtick.top": axes["ticks_all_sides"], "ytick.right": axes["ticks_all_sides"]}
+    return out
 
 
 def _inputs(yb, yoda, page):
-    """The page's curves as mkhtml gets them, its plot settings, and its ratio window."""
+    """The page's curves, each {"label", "scatter", "object", "look", "fill", "index", "band", "markers"}, in the document's
+    order; the reference ({"label", "scatter"}, or None); and the ratio pad's window (None without a pad)."""
     import yoda.plotting.utils as putils
-    from rivet.plotting.make_plots import type_conversion
-    from yoda.plotting.mlp_preprocessor import preprocess
-    import rivet
 
-    doc, area = page.document["page"], page.document["page"].get("normalise") == "area"
+    doc = page.document["page"]
+    area, markers = doc.get("normalise") == "area", bool(doc.get("markers"))
     voided = page.ranges.get("voided", []) if not page.overlay else []
     read: dict = {}
 
@@ -172,87 +169,38 @@ def _inputs(yb, yoda, page):
             read[path] = yoda.read(str(path))
         return read[path]
 
-    curves = []                                    # (title, object) per MC curve, mkhtml's order
+    def prepared(path, variant):
+        copy = objects(path)[variant].clone()
+        if voided:
+            yb._void(copy, voided, path)
+        if area:
+            yb._normalise(copy)
+        return copy
+
+    curves = []
     bands = page.bands or [[]] * len(page.sources)
-    if page.overlay:
-        for index, ((source, variant), curve) in enumerate(zip(zip(page.sources, page.variants), page.document["curve"])):
-            copy = objects(source)[variant].clone()
+    for index, (source, variant, members, curve) in enumerate(zip(page.sources, page.variants, bands, page.document["curve"])):
+        copy = prepared(source, variant)
+        if page.overlay:
             copy.setPath(page.object)
-            if area:
-                yb._normalise(copy)
-            curves.append((mathtext(curve["label"]), copy, {**({"ConnectBins": 0} if doc.get("markers") else {}),
-                                                            "fill": _fill_of(curve, page.style), "index": index}))
-    else:
-        order = list(dict.fromkeys(page.sources))   # one file per point, as mkhtml's argv
-        for source in order:
-            mine = [(v, b, c, i) for i, (s, v, b, c) in enumerate(zip(page.sources, page.variants, bands, page.document["curve"]))
-                    if s == source]
-            for variant, members, curve, index in sorted(mine, key=lambda m: m[0]):   # mkhtml sorts a file's variants
-                copy = objects(source)[variant].clone()
-                if voided:
-                    yb._void(copy, voided, source)
-                if area:
-                    yb._normalise(copy)
-                if members:
-                    drawn = []
-                    for member, mvariant in members:
-                        m = objects(member)[mvariant].clone()
-                        if voided:
-                            yb._void(m, voided, member)
-                        if area:
-                            yb._normalise(m)
-                        drawn.append(m)
-                    yb._envelope(copy, drawn)
-                look = {k: v for k, v in {"LineColor": curve.get("style", {}).get("colour"),
-                                          "LineStyle": curve.get("style", {}).get("line"),
-                                          "LineWidth": curve.get("style", {}).get("width")}.items() if v is not None}
-                if members:
-                    look.update(ErrorBand=1, ErrorBars=0)
-                if doc.get("markers"):                         # V86: points, as mkhtml draws data
-                    look["ConnectBins"] = 0
-                look["fill"], look["index"] = _fill_of(curve, page.style), index      # index: its place in the document
-                title = mathtext(curve["label"].split(" [")[0]) + rivet.extractOptionString(variant)
-                curves.append((title, copy, look))
+        if members:
+            yb._envelope(copy, [prepared(member, mvariant) for member, mvariant in members])
+        look = {k: v for k, v in curve.get("style", {}).items() if v != "default"}       # "default": the style's
+        curves.append({"label": _text(curve["label"]), "scatter": putils.mkPlotFriendlyScatter(copy), "object": copy, "look": look,
+                       "fill": _fill_of(curve, page.style), "index": index, "band": bool(members), "markers": markers})
 
     reference = None
     if page.data and page.ranges.get("data_bins", 0) > 0 and not page.overlay:
-        reference = yb._reference(yoda, page)
+        made = yb._reference(yoda, page)
+        reference = {"label": _text(page.document["data"]["label"]), "scatter": putils.mkPlotFriendlyScatter(made),
+                     "bins": yb._bins(made)}
 
     window = None
-    if doc["ratio"]:
-        drawn = [yb._bins(c) for _, c, _ in curves]
-        ref = yb._bins(reference) if reference is not None else (drawn[0] if drawn else None)
-        if drawn:
-            window = yb.ratio_window(drawn + ([ref] if reference is not None else []), ref, page.ranges["x"], page.style["ratio"])
-
-    # the settings: the analysis's .plot files, then the page's block (rivet's own reader)
-    from rivet.plotting import plot2yaml
-    block = page.config.with_name(page.config.name + ".mpl.plot")
-    block.write_text(yb._plot_block(page, window), encoding="utf-8")
-    plot_id = base_path(page.object)
-    features = plot2yaml.get_plot_configs(plot_id, plotdirs=rivet.getAnalysisPlotPaths(), config_files=[str(block)])
-    features.pop("LegendFontSize", None)                       # its rcParams are set directly
-    features["RatioPlot"] = int(bool(doc["ratio"]))
-    if reference is not None and doc["ratio"]:                 # rivet's: the reference's, over the .plot's
-        features["RatioPlotYLabel"] = reference.annotation("RatioPlotYLabel", "MC/Data")
-    for key in list(features):
-        if any(key.endswith(s) for s in ("Title", "Label")) and isinstance(features[key], str):
-            features[key] = preprocess(features[key])
-
-    hists = {}                                                 # label → (scatter, its features)
-    if reference is not None:
-        reference.setAnnotation("IsRef", True)
-        label = mathtext(page.document["data"]["label"])
-        hists[label] = (putils.mkPlotFriendlyScatter(reference), {"IsRef": True, "LineColor": "black", "Title": preprocess(label)})
-    for i, (title, obj, look) in enumerate(curves):
-        feats = {"Title": preprocess(str(type_conversion(title))), "ErrorBars": 1}
-        feats.update({k: type_conversion(str(v)) for k, v in look.items() if k not in ("fill", "index")})
-        feats["fill"], feats["index"] = look["fill"], look["index"]
-        key = f"{i:02d}"
-        while key in hists:
-            key = "_" + key
-        hists[key] = (putils.mkPlotFriendlyScatter(obj), feats)
-    return hists, features, window
+    if doc["ratio"] and curves:
+        drawn = [yb._bins(c["object"]) for c in curves]
+        ref = reference["bins"] if reference is not None else drawn[0]
+        window = yb.ratio_window(drawn + ([ref] if reference is not None else []), ref, page.ranges["x"], page.style["ratio"])
+    return curves, reference, window
 
 
 def _fill_of(curve: dict, style: dict) -> dict | None:
@@ -262,309 +210,293 @@ def _fill_of(curve: dict, style: dict) -> dict | None:
     how = own.get("fill", style["curves"]["fill"])
     if how == "none":
         return None
-    return {"to": how, "alpha": float(own.get("fill_alpha", style["curves"]["fill_alpha"])), "colour": own.get("fill_colour")}
+    return {"to": how, "alpha": float(own.get("fill_alpha", style["curves"]["fill_alpha"])),
+            "colour": colour(own["fill_colour"]) if own.get("fill_colour") else None}
 
 
 def _r(values):
-    """As mkhtml's data file holds them: 7 significant digits."""
+    """7 significant digits, as the values are kept."""
     import numpy as np
     return np.array([float(f"{v:.6e}") for v in np.asarray(values, dtype=float).ravel()]).reshape(np.shape(values))
 
 
-def _figure(plt, hists: dict, features: dict, page, yb, window):
-    """mkhtml's mkPlottingScript1D and mkCurves1D, as calls (YODA 2.1)."""
+def _pens(curves: list, style: dict) -> list[dict]:
+    """Each curve's pen (Draw.hh pens, V67): its own colour, line and width where its look gives them; the others
+    take curves.palette in turn."""
+    palette, nxt, out = style["curves"]["palette"], 0, []
+    for c in curves:
+        look = c["look"]
+        if look.get("colour") is not None:
+            shade = colour(look["colour"])
+        else:
+            shade, nxt = colour(palette[nxt % len(palette)]), nxt + 1
+        out.append({"color": shade, "linestyle": _LINES[look.get("line", "")],
+                    "linewidth": float(look["width"]) if look.get("width") else float(style["curves"]["width"])})
+    return out
+
+
+def _figure(plt, curves: list, reference: dict | None, page, yb, window):
+    """The page: its frames within page.margins (the main one over a ratio pad by ratio.heights, ratio.gap
+    apart), the curves and the reference, the axes, the legend, the titles and the overflow marks."""
     import matplotlib as mpl
     import numpy as np
-    import yoda.plotting.utils as putils
-    from yoda.plotting.fetch_data import LineProperties
 
-    data = {k: h for k, (h, _) in hists.items()}
-    feats = [f for _, f in hists.values()]
-    logx, logy = int(features.get("LogX", 0)), int(features.get("LogY", 1))
-    nonzero = any(np.any(h.yVals()) for h in data.values())
-    xscale, yscale = ("log" if logx else "linear"), ("log" if logy and nonzero else "linear")
-
-    xmin = float(features.get("XMin", min(min(h.xMins()) for h in data.values())))
-    xmax = float(features.get("XMax", max(max(h.xMaxs()) for h in data.values())))
-    xlim = (xmin, xmax)
-    ylim = _ylim(features, data)
-
-    # the legend, as mkhtml's 'Legend'
-    entries = []
-    for i, label in enumerate(data):
-        entry = str(feats[i].get("Title", f"Curve {i + 1}")).replace(".yoda.gz", "").replace(".yoda", "")
-        if entries and entry == "":
-            continue
-        entry = entry or "Curve 0"
-        if entry.count("_") and entry.count("$") < 2:
-            entry = entry.replace("_", r"\_")
-        entries.append(_raw(entry))
-    posx, posy, anchor, align = putils.legendDefaults(next(iter(data.values())), xlim, ylim, logx, logy)
-    legend_xy = (float(features.get("LegendXPos", posx)), float(features.get("LegendYPos", posy)))
-    anchor, align = features.get("LegendAnchor", anchor), features.get("LegendAlign", align)
-
-    ratios = [list(data)] if features.get("RatioPlot", 1) else []
-    ratio_logy = features.get("RatioPlotLogY", 0)
-
-    fig_w, fig_h = plt.rcParams["figure.figsize"]
-    specs = [float(features.get("PlotSizeY", 6))] + [float(features.get("RatioPlotYSize", 3)) for _ in ratios]
-    fig_w *= float(features.get("PlotSizeX", 10)) / 10.0
-    fig_h *= sum(specs) / 9.0
-    if ratios:
-        gap = float(page.style["ratio"].get("gap", 0.0)) / 72.0                 # inches between the frames (V185)
-        room = fig_h * (plt.rcParams["figure.subplot.top"] - plt.rcParams["figure.subplot.bottom"])
-        fig, (ax, rax) = plt.subplots(2, 1, sharex=True, figsize=(fig_w, fig_h),
-                                      gridspec_kw={"height_ratios": tuple(specs), "hspace": 2 * gap / max(room - gap, 1e-6)})
+    style, doc = page.style, page.document["page"]
+    width, height = (float(v) for v in style["page"]["size"])
+    margins = style["page"]["margins"]
+    frame = dict(left=margins["left"], right=1 - margins["right"], top=1 - margins["top"], bottom=margins["bottom"])
+    fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
+    ratio = bool(doc["ratio"]) and window is not None
+    if ratio:
+        gap = float(style["ratio"]["gap"]) / 72.0                                   # inches between the frames
+        tall = height * (frame["top"] - frame["bottom"])
+        grid = fig.add_gridspec(2, 1, height_ratios=[float(h) for h in style["ratio"]["heights"]],
+                                hspace=2 * gap / max(tall - gap, 1e-6), **frame)
+        ax = fig.add_subplot(grid[0])
+        rax = fig.add_subplot(grid[1], sharex=ax)
     else:
-        fig, ax = plt.subplots(1, 1)
-        rax = None
-    plt.subplots_adjust(left=plt.rcParams["figure.subplot.left"], right=plt.rcParams["figure.subplot.right"],
-                        top=plt.rcParams["figure.subplot.top"], bottom=plt.rcParams["figure.subplot.bottom"])
+        ax, rax = fig.add_subplot(fig.add_gridspec(1, 1, **frame)[0]), None
+
+    scatters = [c["scatter"] for c in curves] + ([reference["scatter"]] if reference else [])
+    logx = bool(doc["logx"])
+    logy = bool(doc["logy"]) and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
+    (xlo, xhi), y_given = yb.axis_limits(page)
+    if xlo is None:
+        xlo, xhi = min(min(s.xMins()) for s in scatters), max(max(s.xMaxs()) for s in scatters)
+    ylim = y_given if y_given[0] is not None and not (logy and y_given[0] <= 0) else _ylim(scatters, logy)
+    ax.set_xscale("log" if logx else "linear")
+    ax.set_yscale("log" if logy else "linear")
+
+    pens = _pens(curves, style)
+    between = [{"from": b["from"], "to": b["to"], "colour": colour(b["colour"]) if b.get("colour") else None,
+                "label": b.get("label"), "alpha": float(b.get("alpha", style["curves"]["fill_alpha"]))}
+               for b in page.document.get("fill_between", [])]
+    handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between)
+    ax.set_xlim(xlo, xhi)
+    ax.set_ylim(*ylim)
+
+    _axes(ax, rax, doc, style)
     if rax is not None:
-        lo, hi = float(features.get("RatioPlotYMin", 0.5)), float(features.get("RatioPlotYMax", 1.4999))
-        tick = (hi - lo) / 5.0
-        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(round(tick, -int(math.floor(math.log10(abs(tick)))))))
-        rax.set_ylim(lo, hi)
-        rax.set_ylabel(features.get("RatioPlotYLabel", "Ratio"))
-
-    defaults = plt.rcParams["axes.prop_cycle"].by_key()["color"]
-    colours, nxt = [], 0
-    for f in feats:
-        if "LineColor" in f:
-            colours.append(f["LineColor"])
-        else:
-            colours.append(defaults[nxt % len(defaults)])
-            nxt += 1
-    for (label, h), f in zip(data.items(), feats):            # command-line tags become annotations
-        for tag in ("Title", "LineStyle", "LineWidth", "ErrorBars", "ErrorBand", "ConnectBins"):
-            if tag in f:
-                h.setAnnotation(tag, f[tag])
-        if f.get("IsRef"):
-            h.setAnnotation("ConnectBins", 0)
-
-    key_of = {f["index"]: k for k, f in zip(data, feats) if "index" in f}     # a document's curve → its curve here
-    between = [{"from": key_of[b["from"]], "to": key_of[b["to"]], "colour": b.get("colour"), "label": b.get("label"),
-                "alpha": float(b.get("alpha", page.style["curves"]["fill_alpha"]))} for b in page.document.get("fill_between", [])]
-    handles, overflow = _curves(ax, rax, data, feats, colours, plt, float(page.style["curves"]["band_alpha"]),
-                                (ylim[0], yscale == "log"), between)
-    entries += [_raw(mathtext(b["label"])) for b in between if b["label"]]
-
-    legend = ax.legend(list(handles.values()), entries, title=_raw(str(features.get("LegendTitle", ""))),
-                       alignment="right" if align == "r" else "left",
-                       **({"loc": "best"} if page.style["legend"]["position"] == "best" else {"loc": anchor, "bbox_to_anchor": legend_xy}),
-                       **({"markerfirst": False} if align == "r" else {}))
-    ax.add_artist(legend)
-
-    x_label, y_label = features.get("XLabel", ""), features.get("YLabel", "")
-    if rax is not None:
-        rax.set_xlabel(x_label)
-        rax.xaxis.set_label_coords(1.0, float(features.get("XLabelSep", -0.15)))
-    else:
-        ax.set_xlabel(x_label)
-        ax.xaxis.set_label_coords(1.0, float(features.get("XLabelSep", -0.05)))
-    ax.set_ylabel(y_label, ha="right", va="top")
-    ax.yaxis.set_label_coords(float(features.get("YLabelSep", -0.11)), 1.0)
-    ax.set_title(features.get("Title", ""), loc="left")
-    ax.set_xscale(xscale)
-    ax.set_yscale(yscale)
-    if rax is not None:
-        rax.set_yscale("log" if ratio_logy else "linear")
-    ax.set_xlim(xlim)
-    ax.set_ylim(ylim)
-    plt.rcParams["xtick.top"] = features.get("XTwosidedTicks", True)
-    plt.rcParams["ytick.right"] = features.get("YTwosidedTicks", True)
+        lo, hi = window
+        rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] else hi)
+        rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style))
+        divisions = int(style["ratio"]["divisions"])
+        n1, n2 = max(divisions % 100, 1), (divisions // 100) % 100
+        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(yb._step((hi - lo) / n1)))
+        rax.yaxis.set_minor_locator(mpl.ticker.AutoMinorLocator(n2) if n2 > 1 else mpl.ticker.NullLocator())
+        rax.yaxis.set_major_formatter(mpl.ticker.ScalarFormatter(useOffset=False) if style["ratio"]["decimals"]
+                                      else mpl.ticker.FormatStrFormatter("%g"))
+        fig.align_ylabels((ax, rax))
     if logy:
         ax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
         ax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(0.1, 1, 0.1), numticks=np.inf))
-    if rax is not None and ratio_logy:
-        rax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
-        rax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(0.1, 1, 0.1), numticks=np.inf))
-    if rax is not None:
-        fig.align_ylabels((ax, rax))
-        # ratio.divisions, ROOT's rule (ratio_ticks)
-        lo, hi = rax.get_ylim()
-        divisions = int(page.style["ratio"]["divisions"])
-        n1, n2 = max(divisions % 100, 1), (divisions // 100) % 100
-        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(yb._step((hi - lo) / n1)))
-        if n2 > 1:
-            rax.yaxis.set_minor_locator(mpl.ticker.AutoMinorLocator(n2))
+    if doc.get("x_labels"):                                  # V160: a statistic's points named under their bins
+        s = curves[0]["scatter"]
+        (rax or ax).set_xticks(0.5 * (np.asarray(s.xMins()) + np.asarray(s.xMaxs())), [_text(t) for t in doc["x_labels"]],
+                               rotation=90)
+        (rax or ax).xaxis.set_minor_locator(mpl.ticker.NullLocator())
+
+    labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
+        + [_text(b["label"]) for b in between if b["label"]]
+    legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style)
     _titles(ax, page)
-    if page.style["legend"]["position"] in OWN[("legend", "position")]:
-        _outside(fig, ax, rax, legend, page.style)
+    if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
+        _outside(fig, ax, rax, legend, style)
     _right(fig, ax, rax, page)
-    _overflow_marks(ax, overflow, page.document["page"].get("y_range", ["default", "default"]), rax)
+    _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), rax)
     return fig
 
 
-def _outside(fig, ax, rax, legend, style: dict) -> None:
-    """legend.position out-right, out-left, out-top, out-bottom (V185): the legend beside what is drawn (the
-    frames with their labels and titles, as drawn), inset points away; above or below, in as many columns as
-    fit the frame's width. The page grows to hold it (saved with bbox_inches="tight")."""
-    where = style["legend"]["position"]
-    renderer = fig.canvas.get_renderer()
-    fig.canvas.draw()
-    to_figure = fig.transFigure.inverted()
-    axes = [a for a in (ax, rax) if a is not None]
-    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in axes]
+def _title_place(axis: str, style: dict) -> dict:
+    """An axis title's place: at its axis's end (the x title's right, the y title's top) or centred
+    (axes.titles_at_ends), axes.title_offset from the tick labels (ROOT's offsets: 1 is the axis's own)."""
+    ends = style["axes"]["titles_at_ends"]
+    offset = float(style["axes"]["title_offset"][0 if axis == "x" else 1])
+    pad = max(0.0, (offset - 1.0) * float(style["text"]["title"]) + 2.0)
+    if axis == "x":
+        return {"loc": "right" if ends else "center", "labelpad": pad}
+    return {"loc": "top" if ends else "center", "labelpad": pad}
+
+
+def _axes(ax, rax, doc: dict, style: dict) -> None:
+    """The axis titles, below the lowest frame and beside the main one, and the ticks on every side asked."""
+    lowest = rax if rax is not None else ax
+    lowest.set_xlabel(_text(doc.get("x_label", "")), **_title_place("x", style))
+    ax.set_ylabel(_text(doc.get("y_label", "")), **_title_place("y", style))
+    if rax is not None:
+        ax.tick_params(axis="x", which="both", labelbottom=False)
+    for a in (ax, rax) if rax is not None else (ax,):
+        a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
+
+
+def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
+    """The y range when the page leaves it to the tool (no gutter), as ROOT and mkhtml leave room: above the
+    largest value and down to 0 (linear), or a decade around the values (log)."""
+    import numpy as np
+    values = np.concatenate([np.asarray(s.yVals(), dtype=float) for s in scatters])
+    values = values[np.isfinite(values)]
+    if not values.size:
+        return (0.1, 1.0) if logy else (0.0, 1.0)
+    if logy:
+        positive = values[values > 0]
+        top = 1.1 * 10 ** math.ceil(math.log10(positive.max()))
+        return float(0.9 * 10 ** math.floor(math.log10(positive.min()))), float(top)
+    biggest, smallest = float(values.max()), float(values.min())
+    top = 1.1 * biggest if biggest > 0 else 0.9 * biggest
+    bottom = 0.0 if smallest > -1e-4 else 1.1 * smallest
+    return (bottom, top) if not math.isclose(bottom, top) else (bottom, bottom + 1.0)
+
+
+def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict):
+    """The legend as Paint draws it (Draw.hh legend): no frame, the header first, a "+" in each curve's pen beside
+    each entry, on the right of right-aligned text in a right corner; a named corner inset legend.inset points
+    from the frame's, [x, y] its top-right corner in fractions of the frame. None with nothing to show."""
+    if not labels:
+        return None
+    s, size = style["legend"], float(style["text"]["legend"])
+    where = s["position"]
     frame = ax.get_position()
-    width_in, height_in = fig.get_size_inches()
-    ix, iy = (v / 72.0 for v in style["legend"]["inset"])
-    handles, labels = legend.legend_handles, [t.get_text() for t in legend.get_texts()]
-    title = legend.get_title().get_text()
-    legend.set_visible(False)                        # the axes' legend and an artist of its own: hidden as both
-    if where == "out-right":
-        spots = [dict(loc="upper left", bbox_to_anchor=(max(b.x1 for b in drawn) + ix / width_in, frame.y1), ncol=1)]
-    elif where == "out-left":
-        spots = [dict(loc="upper right", bbox_to_anchor=(min(b.x0 for b in drawn) - ix / width_in, frame.y1), ncol=1,
-                      markerfirst=False, alignment="right")]
+    w_in, h_in = fig.get_size_inches()
+    ix, iy = (float(v) / 72.0 for v in s["inset"])
+    ix, iy = ix / (frame.width * w_in), iy / (frame.height * h_in)                     # fractions of the frame
+    right = True
+    if isinstance(where, list):
+        place = {"loc": "upper right", "bbox_to_anchor": (float(where[0]), float(where[1]))}
+    elif where == "best":
+        place = {"loc": "best"}
+    elif where.startswith("out-"):
+        place = {"loc": "upper right", "bbox_to_anchor": (1 - ix, 1 - iy)}              # _outside moves it
     else:
-        y = max(b.y1 for b in drawn) + iy / height_in if where == "out-top" else min(b.y0 for b in drawn) - iy / height_in
-        spots = [dict(loc="lower left" if where == "out-top" else "upper left", bbox_to_anchor=(frame.x0, y), ncol=n)
-                 for n in range(len(labels), 0, -1)]
-    for spot in spots:                                   # the most columns that fit the frame's width
-        placed = fig.legend(handles, labels, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
-                            frameon=False, **spot)
-        if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:
-            return
-        placed.remove()
+        right, top = "right" in where, "top" in where
+        place = {"loc": f"{'upper' if top else 'lower'} {'right' if right else 'left'}",
+                 "bbox_to_anchor": (1 - ix if right else ix, 1 - iy if top else iy)}
+    legend = ax.legend(handles, labels, title=header or None, borderaxespad=0.0, borderpad=0.0, frameon=False,
+                       labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) / size,
+                       handletextpad=float(s["gap"]) / size, alignment="right" if right else "left",
+                       markerfirst=not right, **place)
+    ax.add_artist(legend)
+    return legend
 
 
-def _ylim(features: dict, data: dict) -> tuple[float, float]:
-    """mkhtml's y range when the page leaves it to the tool (no gutter); else the page's YMin/YMax."""
+def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: dict, bottom: tuple[float, bool],
+            between: list = ()) -> tuple[dict, list]:
+    """The curves as Paint draws them (Draw.hh curve), then the reference's points, in the main frame and the ratio
+    pad. A curve: its fill first, under every curve, down to 0 or the frame's bottom (`bottom`: it, and whether y is
+    log); its steps per run of finite bins (a voided bin a gap); its errors as curves.errors says, bars at the bins'
+    centres, a band (curves.band_alpha) or none, and a band curve its members' envelope, as a band. With the page's
+    markers (V86), a marker per bin with its bar. Each of `between` shades between two curves (by their document
+    index), over the fills and under the lines (zorder 3), in both panels; one with a label gets a legend box. The
+    ratio pad: every curve and the reference over the reference (the first curve without one), on its bins."""
     import numpy as np
     import yoda.plotting.utils as putils
-    biggest = np.nanmax([putils.safeMax(h.yVals(), 1.0) for h in data.values()])
-    if features.get("YMax") is not None:
-        ymax = float(features["YMax"])
-    elif features.get("LogY", 1):
-        ymax = 1.1 * 10 ** math.ceil(math.log10(biggest)) if biggest > 0 else 1.0
-    else:
-        ymax = 1.1 * biggest if biggest > 0.0 else 0.9 * biggest
-    smallest = np.nanmin([putils.safeMin(h.yVals(), 0.0) for h in data.values()])
-    positive = [y for h in data.values() for y in h.yVals() if y > 0]
-    if features.get("YMin") is not None:
-        ymin = float(features["YMin"])
-    elif features.get("LogY", 1):
-        ymin = 0.9 * 10 ** math.floor(math.log10(min(positive))) if positive else 0.11 * ymax
-    elif features.get("ShowZero", 1):
-        ymin = 0 if smallest > -1e-4 else 1.1 * smallest
-    else:
-        ymin = 1.1 * smallest if smallest < -1e-4 else 0 if smallest < 1e-4 else 0.9 * smallest
-    if math.isclose(ymin, ymax):
-        ymax = 10 * ymin if ymin else 1.0
-    return float(ymin), float(ymax)
 
-
-def _curves(ax, rax, data: dict, feats: list, colours: list, plt, band_alpha: float,
-            bottom: tuple[float, bool], between: list = ()) -> tuple[dict, list]:
-    """mkCurves1D's numbers and the script's drawing of them: the main panel, then the ratio panel. A curve's fill
-    (feats' "fill", _fill_of) first, under every curve, down to 0 or to the frame's bottom (`bottom`: it, and whether
-    the y axis is log), as Paint draws it. Each of `between` (from and to: curves' keys here) shades between two
-    curves, over the fills and under the bands and lines (zorder 3), in both panels; one with a label gets a
-    legend box (its handle under ("between", n), after the curves')."""
-    import numpy as np
-    import yoda.plotting.utils as putils
-    from yoda.plotting.fetch_data import LineProperties
-
-    errors = [f.get("ErrorBars", 1) for f in feats]
-    props = LineProperties(colours, _STYLES)
-    ref_label, ref = next(iter(data.items()))
-    ref_x = 0.5 * (ref.xMins() + ref.xMaxs())
-    ref_edges = np.append(ref.xMins(), max(ref.xMaxs()))
-    ratio_keys = ["RatioPlot"] if rax is not None else []
-    handles, styles, overflow, fills, shown, ratios = {}, {}, [], {}, {}, {}
-    for i, (k, ao) in enumerate(data.items()):
-        colidx, linestyle = next(props)
-        zorder = 5 + i
-        x = 0.5 * (ao.xMins() + ao.xMaxs())
-        edges = np.append(ao.xMins(), max(ao.xMaxs()))
-        y, xerr, yerr = putils.reshape(ref_x, ref_edges, ao)
-        y, xerr, yerr = _r(y), np.abs(_r(xerr)), np.abs(_r(yerr))
+    errors, band_alpha = style["curves"]["errors"], float(style["curves"]["band_alpha"])
+    data = style["data"]
+    marker, filled = _MARKERS.get(int(data["marker"]), ("o", True))
+    markersize = float(data["marker_size"])
+    handles, overflow, shown, ratios, fills, styles = {}, [], {}, {}, {}, {}
+    if reference is not None:
+        handles["data"] = _points(ax, reference["scatter"], colour(data["colour"]), marker, filled, markersize,
+                                  float(style["curves"]["width"]), bool(data["x_bars"]), zorder=20)
+    for c, pen in zip(curves, pens):
+        k, s = c["index"], c["scatter"]
+        zorder = 5 + k
+        edges = np.append(np.asarray(s.xMins(), dtype=float), max(s.xMaxs()))
+        x, y = 0.5 * (edges[:-1] + edges[1:]), _r(s.yVals())
+        down, up = np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))
         shown[k] = (edges, y)
-        band = None
-        if str(ao.annotation("ErrorBand", "0")) != "0":
-            by, _, be = putils.reshape(ref_x, ref_edges, ao)
-            dn, up = by - np.abs(be[0]), by + np.abs(be[1])
-            band = (_r(np.insert(dn, 0, dn[0])), _r(np.insert(up, 0, up[0])))
-        s = {"color": colours[colidx], "zorder": zorder}
-        for r, pre in enumerate([""] + ratio_keys):
-            histstyle = ao.annotation(pre + "ConnectBins", s["histstyle"] if pre else 1)
-            s[pre] = {
-                "linestyle": ao.annotation(pre + "LineStyle", ao.annotation("LineStyle", linestyle)),
-                "linewidth": ao.annotation(pre + "LineWidth", ao.annotation("LineWidth", 1)),
-                "alpha": ao.annotation(pre + "LineOpacity", ao.annotation("LineOpacity", 1.0)),
-                "marker": ao.annotation(pre + "MarkerStyle", s[""]["marker"] if pre else "none" if histstyle else "o"),
-                "markersize": ao.annotation(pre + "MarkerSize", ao.annotation("MarkerSize", 2)),
-                "capsize": ao.annotation(pre + "ErrorCapSize", ao.annotation("ErrorCapSize", 0.0)),
-                "xbars": int(ao.annotation(pre + "ErrorBars", ao.annotation("ErrorBars", int(errors[i])))),
-                "ybars": int(ao.annotation(pre + "ErrorBars", ao.annotation("ErrorBars", int(errors[i] and True)))),
-                "steps": None if ao.annotation(pre + "ConnectMarkers", ao.annotation("ConnectMarkers", 0)) else "steps-pre",
-                "histstyle": histstyle,
-            }
-            if not pre:
-                s["histstyle"] = histstyle
-        styles[k] = s
-        main = s[""]
-        fill = feats[i].get("fill")
-        if fill and not feats[i].get("IsRef"):
-            fills[k] = _fill(ax, edges, y, fill, colours[colidx], 0.0 if fill["to"] == "zero" else bottom[0], bottom[1])
-        if not feats[i].get("IsRef"):
-            low, high = y.copy(), y.copy()
-            if band is not None:
-                low = np.minimum(low, band[0][1:])
-                high = np.maximum(high, band[1][1:])
-            overflow.append({"edges": edges, "y": y, "low": low, "high": high, "color": s["color"],
-                             "linestyle": main["linestyle"], "linewidth": main["linewidth"],
-                             "alpha": main["alpha"], "zorder": zorder})
-        if not all(np.isnan(v) for v in y):
-            if main["histstyle"]:
-                xpos = edges if main["steps"] else x
-                ypos = np.insert(y, 0, y[0]) if main["steps"] else y
-                ax.plot(xpos, ypos, color=s["color"], linestyle=main["linestyle"], alpha=main["alpha"],
-                        linewidth=main["linewidth"], drawstyle=main["steps"], solid_joinstyle="miter", zorder=zorder, label=k)
-            tmp = ax.errorbar(x, y, xerr=np.array(xerr) * main["xbars"], yerr=np.array(yerr) * main["ybars"],
-                              fmt=main["marker"], capsize=main["capsize"], alpha=main["alpha"], markersize=main["markersize"],
-                              ecolor=s["color"], color=s["color"], zorder=zorder)
-            tmp[-1][0].set_linestyle(main["linestyle"])
-            tmp[-1][0].set_linewidth(main["linewidth"])
-            if ao.annotation("Title", None):
-                handles[k] = (fills[k], tmp) if k in fills else tmp     # a filled curve: its line over a box
-            if band is not None:
-                ax.fill_between(edges, band[0], band[1], color=s["color"], alpha=band_alpha, hatch=None, step="pre",
-                                zorder=zorder, edgecolor=None)
-    if rax is None:
-        _between(ax, rax, between, styles, shown, ratios, handles, bottom)
-        return handles, overflow
+        styles[k] = {"color": pen["color"]}
+        if c["fill"]:
+            fills[k] = _fill(ax, edges, y, c["fill"], pen["color"], 0.0 if c["fill"]["to"] == "zero" else bottom[0], bottom[1])
+        as_band = c["band"] or errors == "band"
+        low, high = (y - down, y + up) if as_band else (y.copy(), y.copy())
+        overflow.append({"edges": edges, "y": y, "low": low, "high": high, "alpha": 1.0, "zorder": zorder, **pen})
+        if c["markers"]:
+            drawn = _points(ax, s, pen["color"], marker, filled, markersize, pen["linewidth"], False, zorder,
+                            bars=errors != "none")
+        else:
+            _steps(ax, edges, y, pen, zorder)
+            if as_band:
+                _band(ax, edges, y - down, y + up, pen["color"], band_alpha, zorder)
+            elif errors == "bars":
+                ax.errorbar(x, y, yerr=np.array([down, up]), fmt="none", ecolor=pen["color"],
+                            elinewidth=pen["linewidth"], zorder=zorder)
+            drawn = _plus(ax, pen)
+        handles[k] = (fills[k], drawn) if k in fills else drawn       # a filled curve: its "+" over a box
 
-    # the ratio panel: every curve over the first (the reference), on its bins (mkhtml's rebinning)
-    ref_y = putils.reshape(ref_x, ref_edges, ref, True)[0]
-    ref_xerr = [np.abs(ref_x - ref_edges[:-1]), np.abs(ref_edges[1:] - ref_x)]
-    for k, ao in data.items():
-        s, rs = styles[k], styles[k]["RatioPlot"]
-        y, _, yerr = putils.reshape(ref_x, ref_edges, ao, True)
-        ratio = _r(putils.safeDiv(y, ref_y))
-        ratios[k] = (ref_edges, ratio)
-        downs, ups = _r(np.abs(putils.safeDiv(yerr[0], ref_y))), _r(np.abs(putils.safeDiv(yerr[1], ref_y)))
-        if all(np.isnan(v) for v in ratio):
-            continue
-        if rs["histstyle"]:
-            xpos = ref_edges if rs["steps"] else ref_x
-            ypos = np.insert(ratio, 0, ratio[0]) if rs["steps"] else ratio
-            rax.plot(xpos, ypos, color=s["color"], linewidth=s[""]["linewidth"], linestyle=rs["linestyle"], alpha=rs["alpha"],
-                     drawstyle=rs["steps"], zorder=s["zorder"], solid_joinstyle="miter")
-        tmp = rax.errorbar(ref_x, ratio, xerr=np.array(ref_xerr) * rs["xbars"], yerr=np.array([downs, ups]) * rs["ybars"],
-                           fmt=rs["marker"], capsize=rs["capsize"], alpha=rs["alpha"], markersize=rs["markersize"],
-                           ecolor=s["color"], color=s["color"])
-        tmp[-1][0].set_linestyle(rs["linestyle"])
-        tmp[-1][0].set_linewidth(rs["linewidth"])
-        if str(ao.annotation("ErrorBand", "0")) != "0":
-            by, _, be = putils.reshape(ref_x, ref_edges, ao, True)
-            den = np.insert(ref_y, 0, ref_y[0])
-            dn, up = by - np.abs(be[0]), by + np.abs(be[1])
-            rax.fill_between(ref_edges, _r(putils.safeDiv(np.insert(dn, 0, dn[0]), den)), _r(putils.safeDiv(np.insert(up, 0, up[0]), den)),
-                             color=s["color"], hatch=None, alpha=band_alpha, step="pre", zorder=s["zorder"], edgecolor=None)
+    if rax is not None:
+        first = reference["scatter"] if reference is not None else curves[0]["scatter"]
+        ref_edges = np.append(np.asarray(first.xMins(), dtype=float), max(first.xMaxs()))
+        ref_x = 0.5 * (ref_edges[:-1] + ref_edges[1:])
+        ref_y = putils.reshape(ref_x, ref_edges, first, True)[0]
+        members = ([("data", reference["scatter"], None)] if reference is not None else []) \
+            + [(c["index"], c["scatter"], (c, pen)) for c, pen in zip(curves, pens)]
+        for k, s, drawn in members:
+            y, _, yerr = putils.reshape(ref_x, ref_edges, s, True)
+            ratio = _r(putils.safeDiv(y, ref_y))
+            downs, ups = _r(np.abs(putils.safeDiv(yerr[0], ref_y))), _r(np.abs(putils.safeDiv(yerr[1], ref_y)))
+            if k != "data":
+                ratios[k] = (ref_edges, ratio)
+            if all(np.isnan(v) for v in ratio):
+                continue
+            if drawn is None:                                           # the data: its points
+                rax.errorbar(ref_x, ratio, xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if data["x_bars"] else None,
+                             yerr=[downs, ups], fmt=marker, color=colour(data["colour"]), markersize=markersize,
+                             markerfacecolor=None if filled else "none", elinewidth=float(style["curves"]["width"]),
+                             linewidth=0, zorder=20)
+                continue
+            c, pen = drawn
+            zorder = 5 + c["index"]
+            if c["markers"]:
+                rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors != "none" else None, fmt=marker,
+                             color=pen["color"], markersize=markersize, markerfacecolor=None if filled else "none",
+                             elinewidth=pen["linewidth"], zorder=zorder)
+                continue
+            _steps(rax, ref_edges, ratio, pen, zorder)
+            as_band = c["band"] or errors == "band"
+            rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors == "bars" and not as_band else None, fmt="none",
+                         ecolor=pen["color"], elinewidth=pen["linewidth"], zorder=zorder)
+            if as_band:
+                _band(rax, ref_edges, ratio - downs, ratio + ups, pen["color"], band_alpha, zorder)
     _between(ax, rax, between, styles, shown, ratios, handles, bottom)
     return handles, overflow
+
+
+def _steps(ax, edges, y, pen: dict, zorder: int) -> None:
+    """A curve's steps, per run of finite bins: a run does not drop to the axis at its ends (Paint's "][")."""
+    import numpy as np
+    for i, j in _runs(np.isfinite(y)):
+        ax.plot(edges[i:j + 1], np.append(y[i:j], y[j - 1]), drawstyle="steps-post", solid_joinstyle="miter",
+                zorder=zorder, **pen)
+
+
+def _band(ax, edges, low, high, shade: str, alpha: float, zorder: int) -> None:
+    """An error band (or an envelope), per run of bins finite in both edges, in the curve's colour."""
+    import numpy as np
+    for i, j in _runs(np.isfinite(low) & np.isfinite(high)):
+        ax.fill_between(edges[i:j + 1], np.append(low[i:j], low[j - 1]), np.append(high[i:j], high[j - 1]),
+                        step="post", color=shade, alpha=alpha, linewidth=0, zorder=zorder)
+
+
+def _plus(ax, pen: dict):
+    """A curve's legend symbol, Paint's "+": its line across in the curve's style, a solid bar up."""
+    import numpy as np
+    handle = ax.errorbar([np.nan], [np.nan], xerr=[1.0], yerr=[1.0], fmt="none", ecolor=pen["color"],
+                         elinewidth=pen["linewidth"])
+    handle[-1][0].set_linestyle(pen["linestyle"])
+    return handle
+
+
+def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: float, xbars: bool, zorder: int,
+            bars: bool = True):
+    """Points at the bins' centres with their error bars (the reference data, a curve drawn as markers)."""
+    import numpy as np
+    lo, hi = np.asarray(s.xMins(), dtype=float), np.asarray(s.xMaxs(), dtype=float)
+    x, y = 0.5 * (lo + hi), _r(s.yVals())
+    yerr = [np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))]
+    return ax.errorbar(x, y, xerr=[x - lo, hi - x] if xbars else None, yerr=yerr if bars else None, fmt=marker,
+                       color=shade, markersize=size, markerfacecolor=None if filled else "none", elinewidth=width,
+                       linewidth=0, zorder=zorder)
 
 
 def _runs(finite) -> list[tuple[int, int]]:
@@ -616,6 +548,39 @@ def _fill(ax, edges, y, fill: dict, colour, base: float, logy: bool):
         ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],
                         linewidth=0, zorder=2)
     return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
+
+
+def _outside(fig, ax, rax, legend, style: dict) -> None:
+    """legend.position out-right, out-left, out-top, out-bottom (V185): the legend beside what is drawn (the
+    frames with their labels and titles, as drawn), inset points away; above or below, in as many columns as
+    fit the frame's width. The page grows to hold it (saved with bbox_inches="tight")."""
+    where = style["legend"]["position"]
+    renderer = fig.canvas.get_renderer()
+    fig.canvas.draw()
+    to_figure = fig.transFigure.inverted()
+    axes = [a for a in (ax, rax) if a is not None]
+    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in axes]
+    frame = ax.get_position()
+    width_in, height_in = fig.get_size_inches()
+    ix, iy = (v / 72.0 for v in style["legend"]["inset"])
+    handles, labels = legend.legend_handles, [t.get_text() for t in legend.get_texts()]
+    title = legend.get_title().get_text()
+    legend.set_visible(False)                        # the axes' legend and an artist of its own: hidden as both
+    if where == "out-right":
+        spots = [dict(loc="upper left", bbox_to_anchor=(max(b.x1 for b in drawn) + ix / width_in, frame.y1), ncol=1)]
+    elif where == "out-left":
+        spots = [dict(loc="upper right", bbox_to_anchor=(min(b.x0 for b in drawn) - ix / width_in, frame.y1), ncol=1,
+                      markerfirst=False, alignment="right")]
+    else:
+        y = max(b.y1 for b in drawn) + iy / height_in if where == "out-top" else min(b.y0 for b in drawn) - iy / height_in
+        spots = [dict(loc="lower left" if where == "out-top" else "upper left", bbox_to_anchor=(frame.x0, y), ncol=n)
+                 for n in range(len(labels), 0, -1)]
+    for spot in spots:                                   # the most columns that fit the frame's width
+        placed = fig.legend(handles, labels, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
+                            frameon=False, **spot)
+        if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:
+            return
+        placed.remove()
 
 
 def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
@@ -680,7 +645,7 @@ def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
 def _titles(ax, page) -> None:
     """titles.top_center above the frame, top_left and top_right over its corners."""
     titles, text = page.document["page"].get("titles", {}), page.style["text"]
-    left, right, main = (mathtext(titles.get(k, "")) for k in ("top_left", "top_right", "top_center"))
+    left, right, main = (_text(titles.get(k, "")) for k in ("top_left", "top_right", "top_center"))
     place = dict(xycoords="axes fraction", textcoords="offset points", va="bottom")
     if left:
         ax.annotate(left, (0, 1), xytext=(0, 3), ha="left", fontsize=text["corner"], **place)
@@ -716,4 +681,4 @@ def _right(fig, ax, rax, page) -> None:
         at["right_ratio"] = (0.5 * (pad.y0 + pad.y1), "center")
     for slot, text in slots:
         y, va = at[slot]
-        fig.text(x, y, mathtext(text), rotation=270, ha="left", va=va, fontsize=side)
+        fig.text(x, y, _text(text), rotation=270, ha="left", va=va, fontsize=side)

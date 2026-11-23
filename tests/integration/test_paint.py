@@ -262,8 +262,8 @@ def test_the_ranges_only_show_the_statistics_are_the_pages(v1):
     assert narrow["curves"] == whole["curves"] and whole["curves"][1]["bins"] == 4      # all 4, though x_range holds none whole
 
 
-def test_paints_ranges_are_what_mkhtml_is_handed(v1):
-    """The handoff: Paint's --ranges, with explicit ends, read back as the mpl backend's plot block."""
+def test_paints_ranges_are_what_mpl_is_handed(v1):
+    """The handoff: Paint's --ranges, with explicit ends, read back as the mpl backend's axis limits."""
     from runner import plot
     where, curves = v1
     config = small_page(where, "handed", curves, auto_range=True, x_range=["default", 3.5], y_range=[0.5, "default"])
@@ -274,9 +274,7 @@ def test_paints_ranges_are_what_mkhtml_is_handed(v1):
     page = plot.Page("handed", config, where / "handed", object="/photo_eic/d01-x01-y01",
                      document={"page": {"logx": False, "logy": False, "ratio": False}}, style=plot.base_style(),
                      ranges=ranges)
-    block = plot.backend("mpl")._transforms()._plot_block(page)
-    assert "XMin=0\n" in block and "XMax=3.5\n" in block and "YMin=0.5\n" in block
-    assert f"YMax={ranges['y'][1]:.10g}" in block
+    assert plot.backend("mpl")._transforms().axis_limits(page) == ((0.0, 3.5), (0.5, float(ranges["y"][1])))
 
 
 def svg_lines(svg: Path) -> tuple[list[tuple[float, float]], list[tuple[str, float, float, float, float]]]:
@@ -697,7 +695,7 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
     backend._page(page, {"formats": ["png"]})
     (figure,) = figures
     alphas = [[c.get_alpha() for c in ax.collections if isinstance(c, PolyCollection)] for ax in figure.axes]
-    assert [x for x in alphas if x] == [[0.5], [0.5]]                         # the frame's and the ratio's
+    assert [set(x) for x in alphas if x] == [{0.5}, {0.5}]           # the frame's and the ratio's (a fill per run of bins)
 
 
 # ── a curve's fill: Paint and mpl shade the same bins ─────────────────────────────────────────────

@@ -120,6 +120,20 @@ def test_a_page_carries_only_the_style_it_changes(stage):
     assert by["em/d02-x01-y01"].style["page"]["size"] == [4.67, 4.21]
 
 
+
+def test_each_pages_style_is_what_paint_merges(stage):
+    """Round 08 P1.1: one style merge. Each page's Page.style, which the mpl backend draws from, is plot.style_of of
+    its document's [style], and both are what Paint prints with --dump-style for that page."""
+    errand, configuration, plans = stage
+    pages = plot.pages(errand, configuration, plans)
+    assert any(tomllib.loads(p.config.read_text(encoding="utf-8")).get("style", {}).get("legend") for p in pages)
+    for page in pages:
+        document = tomllib.loads(page.config.read_text(encoding="utf-8"))
+        done = subprocess.run([str(apps() / "Paint.exe"), str(page.config), "--dump-style"],
+                              capture_output=True, text=True, encoding="utf-8")
+        assert done.returncode == 0, done.stderr
+        assert tomllib.loads(done.stdout) == plot.style_of(document.get("style", {})) == page.style, page.rel
+
 def test_incomplete_points_are_not_drawn(stage):
     errand, configuration, plans = stage
     record.complete_marker(plans[0]).unlink()

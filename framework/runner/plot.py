@@ -362,6 +362,13 @@ def merge_style(*layers: dict) -> dict:
     return out
 
 
+def style_of(*layers: dict, base: dict | None = None) -> dict:
+    """A page's whole style: base.toml with each layer over it, key by key, in Paint's order (the house's style.toml,
+    [plot].root_style's file, [plot.style], the figure's style). What `Paint.exe PAGE --dump-style` prints for a page
+    whose [style] is the layers merged, and what the mpl backend draws from (Page.style). `base`: base.toml as read."""
+    return merge_style(base_style() if base is None else base, *layers)
+
+
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:
     """A style layer from a file: [plot].root_style (beside the errand file, `folder`; configs/<A>/… without one),
     or `heimdall plot --style`."""
@@ -1014,7 +1021,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
         texts = {p.point.name: known[p.point.name] if cell is None else {**known[p.point.name], "cell": cell} for p in plans}
         return filler(list(texts.values()), where)
 
-    palette = list(merge_style(base, style).get("curves", {}).get("palette", []))
+    palette = list(style_of(style, base=base).get("curves", {}).get("palette", []))
 
     def cells(override) -> list[tuple[str, str, list, str | None, list, dict, dict]]:
         """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
@@ -1100,14 +1107,14 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             document["data"] = data_entry
         if between:
             document["fill_between"] = list(between)
-        _check_fills(name, document, merge_style(base, layer))
+        _check_fills(name, document, style_of(layer, base=base))
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
         return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
                     sources=[yodas[plan.point.name] for plan, _, _ in folded], variants=[full for _, full, _ in folded],
                     bands=[[(yodas[m.point.name], f) for m, f in ms] for _, _, ms in folded], data=data_of,
                     overrides={k for k, v in {**keys, **override}.items() if v != DEFAULT},
-                    style=merge_style(base, layer), metric=_metric_of(override, here), overlay=overlay,
+                    style=style_of(layer, base=base), metric=_metric_of(override, here), overlay=overlay,
                     set=set_, rel=rel, root=root, numbers=numbers,
                     merged={plan.point.name: plan.context["members"] for plan, _, _ in folded if "members" in plan.context},
                     runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
@@ -1306,7 +1313,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         config.write_text(tomli_w.dumps(document_root), encoding="utf-8")
         made.append(Page(name, config, folder / "root" / rel, cell=page.cell, object=f"/statistic/{figure.name}",
                          document=document, overrides={k for k, v in override.items() if v != DEFAULT},
-                         style=merge_style(base, layer), set=page.set, rel=rel, root=folder))
+                         style=style_of(layer, base=base), set=page.set, rel=rel, root=folder))
     return made
 
 
@@ -1333,7 +1340,7 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     rel = name.split("/", 1)[1] if set_name else name
     return Page(name, config, output, cell=cell, object=base_of(full), document=document, sources=[],
                 variants=[full], overrides={k for k, v in override.items() if v != DEFAULT},
-                style=merge_style(base, layer), set=set_name, rel=rel, root=root, numbers=numbers)
+                style=style_of(layer, base=base), set=set_name, rel=rel, root=root, numbers=numbers)
 
 
 def texts_of(errand, plan, cell: str) -> dict[str, str]:
@@ -2002,7 +2009,7 @@ def plan_lines(errand, configuration, plans) -> list[str]:
                 lines.append(f"set {spec.name} ({at}): {len(picked)} curve(s){extra}: "
                              + "; ".join(m.point.name for m in picked))
                 continue
-            palette = merge_style(base_style(), errand_style(errand), spec.keys.get("style", {})).get("curves", {}).get("palette", [])
+            palette = style_of(errand_style(errand), spec.keys.get("style", {})).get("curves", {}).get("palette", [])
             cells, notes = set_cells(errand, complete, spec, list(palette))
             roles = cells[0].roles if cells else {}
             look = ", ".join(f"{role} by {q}" for role, q in roles.items())

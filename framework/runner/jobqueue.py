@@ -29,8 +29,25 @@ def last_of(job_id: str) -> str:
     job = runs.entry(job_id)
     if job is None:
         return job_id
-    live = [e for e in runs.queue_of(runs.entries(), job.queue_id or job.id) if e.finished is None or runs.paused(e)]
+    live = [e for e in runs.queue_of(runs.entries(), job.queue_id or job.id) if _live(e)]
     return live[-1].id if live else job_id
+
+
+def _live(entry: runs.RunEntry) -> bool:
+    return entry.finished is None or runs.paused(entry)
+
+
+def first_of(job_id: str) -> tuple[str | None, list[str]]:
+    """`job_id`'s queue's live head, and the live runs waiting directly behind it: where a job queued with --priority
+    goes, and who moves behind it. (None, []) when the queue has no live run."""
+    job = runs.entry(job_id)
+    if job is None:
+        return None, []
+    live = [e for e in runs.queue_of(runs.entries(), job.queue_id or job.id) if _live(e)]
+    if not live:
+        return None, []
+    head = live[0]
+    return head.id, [e.id for e in live[1:] if e.queued_to == head.id]
 
 
 def place_last(job_id: str) -> dict:

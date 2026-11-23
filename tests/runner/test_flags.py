@@ -105,3 +105,10 @@ def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_p
     args, _ = flagged(["run", written(tmp_path, base + '[heimdall.run]\nqueued-to = "id:e17e"\n', "g.toml")])
     assert args.queued_to == "id:e17e"
     assert flagged(["run", written(tmp_path, base + '[heimdall.run]\nqueued-to = false\n', "h.toml")])[0].queued_to is False
+
+
+def test_priority_is_a_preference_taken_beside_queued_to(tmp_path):
+    base = '[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
+    args, given = flagged(["run", written(tmp_path, base + '[heimdall.run]\nqueued-to = 2\npriority = true\n')])
+    assert args.queued_to == "2" and args.priority is True and args.from_file == {"queued_to", "priority"}
+    assert "--priority" in given

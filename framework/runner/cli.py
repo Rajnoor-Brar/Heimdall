@@ -75,6 +75,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--queued-to", metavar="RUN",
                      help="queue the run in another's queue (a run: N, pid:N or id:<tail>), last: it starts, detached, when "
                           "the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch)")
+    run.add_argument("--priority", action="store_true",
+                     help="with --queued-to: first in that queue, next after the run at its head (the run that was next "
+                          "waits behind this one)")
     run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
     run.add_argument("--overwrite", action="store_true",
                      help="answers the question a Run with other points asks: overwrite it (its points the config has "
@@ -1098,6 +1101,12 @@ def _cmd_run(args, worker) -> int:
     if nothing_runs and getattr(args, "queued_to", None) and "queued_to" in getattr(args, "from_file", ()):
         args.queued_to = None                               # a look: the file's key passed over, a typed one refused
         print("heimdall: [heimdall.run] queued-to passed over: this command queues nothing", file=sys.stderr)
+    if nothing_runs and getattr(args, "priority", False) and "priority" in getattr(args, "from_file", ()):
+        args.priority = False                               # with the file's queued_to: passed over by a look
+    if getattr(args, "priority", False) and not worker and not getattr(args, "queued_to", None):
+        raise HeimdallError("--priority puts a queued run first in its queue: it needs --queued-to RUN",
+                            hint="heimdall run … --queued-to RUN --priority" if "priority" not in getattr(args, "from_file", ())
+                            else "[heimdall.run] priority is taken only beside queued_to")
     if getattr(args, "queued_to", None) and not worker and nothing_runs:
         raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --only plot run nothing",
                             hint="leave --queued-to out")
@@ -1253,7 +1262,7 @@ def _worker_signals() -> None:
 
 
 #: Options of `heimdall run` that take no value: _with_option removes them alone.
-SWITCHES = ("--detach", "--overwrite", "--new-serial")
+SWITCHES = ("--detach", "--overwrite", "--new-serial", "--priority")
 
 
 def _with_option(argv: list[str], flag: str, value: str | None) -> list[str]:
@@ -1297,13 +1306,24 @@ def queue_run(args, errand, configured: list) -> int:
     run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
     log = runs.log_file(run_id)
     configured[0].id = run_id
-    with runs.queue_lock():                                 # last in the queue: read and written under one lock
-        last = jobqueue.last_of(target.id)
-        argv = _with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", last), "--detach", None)
+    first = getattr(args, "priority", False)
+    with runs.queue_lock():                                 # its place: read and written under one lock
+        if first:
+            last, behind = jobqueue.first_of(target.id)
+            if last is None:
+                raise HeimdallError(f"{shown}'s queue has no live head: it would start at once", hint="run it now: leave --queued-to out")
+        else:
+            last, behind = jobqueue.last_of(target.id), []
+        argv = _with_option(_with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", last), "--detach", None),
+                            "--priority", None)
         configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
                                                                          configured=configured),
                                           "argv": argv, **jobqueue.queued_fields(last)}], write=stages_of(args) != {"points"})
-    if last != target.id:
+        for waiter in behind:                               # after the new entry: the run that was next waits for this one
+            runs.ask_queue(waiter, "behind", to=run_id)
+    if first:
+        shown = f"{last}, first in {shown}'s queue" + (f" (before {', '.join(behind)})" if behind else "")
+    elif last != target.id:
         shown = f"{last}, last in {shown}'s queue"
     proc = runs.spawn(_answered(_with_option(argv, "--configured", run_id), configured[0]), run_id, log)
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
@@ -1370,9 +1390,16 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
     next queued to the one before), then a worker for each (`--sweep-member KEY`), in turn (wait_turn): its own run,
     entry, [N] and log. `attach`: this terminal follows each in turn; `d` leaves them all going, and a run stopped holds
     the rest."""
-    base = _with_option(_with_option(list(getattr(args, "argv", [])), "--detach", None), "--queued-to", None)
-    with runs.queue_lock():                                 # its head last in `after`'s queue: read and written under one lock
-        after = jobqueue.last_of(after) if after else None
+    base = _with_option(_with_option(_with_option(list(getattr(args, "argv", [])), "--detach", None), "--queued-to", None),
+                        "--priority", None)
+    with runs.queue_lock():                                 # its head's place in `after`'s queue: read and written under one lock
+        behind: list[str] = []
+        if after and getattr(args, "priority", False):      # first: behind the head, the run that was next behind its last
+            after, behind = jobqueue.first_of(after)
+            if after is None:
+                raise HeimdallError("the queue has no live head: the sweep would start at once", hint="run it now: leave --queued-to out")
+        elif after:
+            after = jobqueue.last_of(after)
         fields, argvs, logs, before, queue = [], [], [], after, None
         for each in configured:
             each.id = runs.new_id()
@@ -1391,6 +1418,8 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
             logs.append(log)
             before = each.id
         configuremod.commit(configured, fields, write=stages_of(args) != {"points"})
+        for waiter in behind:
+            runs.ask_queue(waiter, "behind", to=before)
     chain: list[tuple[str, object, Path, str]] = []
     for n, each in enumerate(configured):
         queued = after is not None or n > 0
@@ -3777,7 +3806,7 @@ FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
 UNFLAGGED = {"set", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
-PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to")
+PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to", "priority")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {

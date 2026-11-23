@@ -521,3 +521,31 @@ def test_a_behind_ask_moves_a_waiter_and_is_used_up(quick):
     runs.finish(a, 0)                                              # its new predecessor ends: its turn, before B's
     settled(thread)
     assert got["queued_to"] == a and runs.state(runs.entry(b)) == "queued"
+
+
+def test_priority_puts_a_queued_job_next_after_its_queues_head(monkeypatch, capsys, queued_file):
+    """Q3.3: A running, B and C queued behind it; D queued to C with --priority waits for A, and B is asked to wait
+    for D: A, D, B, C."""
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    a, b, c = runs.new_id(), runs.new_id(), runs.new_id()
+    runs.begin(a, {})
+    runs.begin(b, {"queue": a, "queued_to": a, "queued": True})
+    runs.begin(c, {"queue": a, "queued_to": b, "queued": True})
+    spawned = []
+
+    def spawn(argv: list[str], run_id: str, log: Path) -> subprocess.Popen:
+        spawned.append((run_id, argv))
+        return taken(run_id, subprocess.Popen(["sleep", "1"]), {"queued": True, "queued_to": queued_to(argv), "queue": a})
+
+    monkeypatch.setattr(runs, "spawn", spawn)
+    name = queued_file("false")
+    assert cli.main(["run", name, "single", "--queued-to", f"id:{c}", "--priority"]) == 0
+    (d, argv), = spawned
+    assert queued_to(argv) == a and "--priority" not in argv
+    assert runs.entry(d).queued_to == a and runs.entry(d).queue_id == a
+    assert runs.queue_asked(b)["ask"] == "behind" and runs.queue_asked(b)["to"] == d
+    assert runs.queue_asked(c) is None
+    assert "first in" in capsys.readouterr().out
+    assert cli.main(["run", name, "single", "--priority"]) == 2
+    assert "--priority puts a queued run first in its queue: it needs --queued-to RUN" in capsys.readouterr().err
+

@@ -129,6 +129,20 @@ namespace Paint {
         throw std::runtime_error("cannot find src/Apps/Paint/base.toml: set $HEIMDALL to Heimdall's folder (gjallarhorn.sh does)");
     }
 
+    // data.marker's name as ROOT's marker style, from markers.toml beside base.toml (the runner and mpl read it too).
+    inline int markerStyle(const std::string& name) {
+        const std::filesystem::path path = basePath().parent_path() / "markers.toml";
+        toml::table markers;
+        try {
+            markers = toml::parse_file(path.string());
+        } catch (const toml::parse_error& e) {
+            throw std::runtime_error(path.string() + ": " + std::string(e.description()));
+        }
+        const auto root = markers[name]["root"].value<int64_t>();
+        if (!root) throw std::runtime_error("[style].data.marker '" + name + "' is not a marker (" + path.string() + " names them)");
+        return static_cast<int>(*root);
+    }
+
     inline Style readStyle(const toml::table* over) {
         using namespace detail;
         const std::string path = basePath().string();
@@ -174,7 +188,7 @@ namespace Paint {
         for (const auto& [value, key] : {std::pair{s.bandAlpha, "curves.band_alpha"}, std::pair{s.fillAlpha, "curves.fill_alpha"}})
             if (!(value >= 0 && value <= 1)) throw std::runtime_error(std::string("[style].") + key + " must be from 0 to 1");
         s.dataColour = text(t, "data.colour");
-        s.marker = static_cast<int>(number(t, "data.marker"));
+        s.marker = markerStyle(text(t, "data.marker"));
         s.markerSize = number(t, "data.marker_size");
         s.xBars = flag(t, "data.x_bars");
         s.tick = number(t, "axes.tick_length");

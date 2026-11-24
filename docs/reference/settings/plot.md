@@ -45,7 +45,7 @@ Curve axes drawn as an envelope: per value of the other curve axes, one curve, t
 |---|---|---|
 | list of tables | — | — |
 
-Each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; `#rrggbb` for the mpl backend), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s. A figure may override it.
+Each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s. A figure may override it.
 
 ## `objects`
 
@@ -216,7 +216,7 @@ The pages' cells, instead of the `plot_points` grid. An entry is a selector, a l
 |---|---|---|
 | table | — | — |
 
-[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (`"#rrggbb"`, a ROOT name or number) or a look, as `[quantity].styles` holds one. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone.
+[plot.looks.<quantity>]: a value's look on every page and in every Run, by its tag: a colour (as `[quantity].styles` takes it) or a look, as `[quantity].styles` holds one. A tag a Run does not have is unused, so a value commented out keeps its look. Over the quantity's own styles; a set's look, and a curves filter's styled values, over it; a set's automatic look leaves an axis with looks alone.
 
 ## `derived`
 

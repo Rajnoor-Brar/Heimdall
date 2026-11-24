@@ -181,18 +181,40 @@ def test_a_backslash_in_a_double_quoted_label_says_how_to_write_it(scratch):
     assert "single quotes" in caught.value.hint
 
 
-def test_the_mpl_backend_reads_every_style_key_and_refuses_a_colour_it_cannot_draw(scratch):
-    """Round 08 P1.3: mpl is drawn from the page's style, so every base.toml key and [plot].root_style mean what
-    they mean to Paint; a colour matplotlib has no name for is refused, by the key that holds it."""
-    (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
-    validated(scratch, backend="mpl", root_style=str(scratch / "talk.toml"),
-              style={"text": {"title": 12}, "legend": {"position": [0.5, 0.5]}, "page": {"dpi": 100},
-                     "curves": {"palette": ["#112233", "kRed"]}, "data": {"colour": "kBlack"}})
-    for style, key in (({"curves": {"palette": ["kBlue+1"]}}, "curves.palette"), ({"data": {"colour": "2"}}, "data.colour")):
-        with pytest.raises(HeimdallError, match=key):
-            validated(scratch, backend="mpl", style=style)
-        with pytest.raises(HeimdallError, match=key):
-            validated(scratch, backend="mpl", figures={"f": {"objects": ["d01*"], "style": style}})
+@pytest.mark.parametrize("colour, taken", [("#1f77b4", True), ("#1f77b480", True), ("kBlue", False), ("4", False),
+                                           ("#1f77b", False), ("red", False)])
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+def test_every_drawn_colour_is_rrggbb_or_rrggbbaa_in_both_backends(scratch, backend, colour, taken):
+    """Round 08 P2.5: a palette entry, data.colour, a curve style's colour and fill_colour, a look and a fill_between
+    colour take "#rrggbb" or "#rrggbbaa", whichever backend draws; anything else is refused, by the key that holds
+    it, with one hint."""
+    places = {"curves.palette": {"style": {"curves": {"palette": ["#112233", colour]}}},
+              "data.colour": {"style": {"data": {"colour": colour}}},
+              "figure": {"figures": {"f": {"objects": ["d01*"], "style": {"data": {"colour": colour}}}}},
+              "fill_between": {"fill_between": [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": colour}]},
+              "looks": {"looks": {"pdf": {"MSTW08lo": colour}}}}
+    checked = [raw(errand__cfgs__one__sweeps=["pdf"], plot={"backend": backend, **plot_}) for plot_ in places.values()]
+    checked += [raw(plot={"backend": backend}, quantities__pdf__styles=[style, {}])
+                for style in ({"colour": colour}, {"fill_colour": colour})]
+    for where, text in zip([*places, "styles.colour", "styles.fill_colour"], checked):
+        if taken:
+            plot.validate(parse(text, scratch))
+            continue
+        with pytest.raises(HeimdallError) as caught:                  # when the config is read, or at plan time
+            plot.validate(parse(text, scratch))
+        assert '"#rrggbbaa" with an alpha' in caught.value.hint, where
+
+
+def test_data_marker_is_a_name_each_backend_draws_its_own_way(scratch):
+    """Round 08 P2.5: data.marker takes a name of markers.toml ("circle" by default), which Paint reads as ROOT's
+    style (20) and mpl as matplotlib's marker ("o"); a number or an unknown name is refused."""
+    names = plot.markers()
+    assert plot.base_style()["data"]["marker"] == "circle" and names["circle"] == {"root": 20, "mpl": "o"}
+    assert names["open-circle"] == {"root": 24, "mpl": "o", "filled": False}
+    validated(scratch, style={"data": {"marker": "square"}})
+    for wrong in (21, "squre"):
+        with pytest.raises(HeimdallError, match="data.marker"):
+            validated(scratch, style={"data": {"marker": wrong}})
 
 
 def test_no_gutter_leaves_the_tool_its_own_range(mpl_transforms, scratch):
@@ -589,13 +611,6 @@ def test_fill_zero_on_a_log_axis_is_refused_naming_the_page(own, styled, refused
     plot._check_fills("em/d01", {**document, "page": {"logy": False}}, style)     # a linear axis takes any fill
 
 
-def test_the_mpl_backend_draws_hex_colours_only(scratch):
-    errand = parse(raw(plot={"backend": "mpl"}, quantities__pdf__styles=[{"colour": "kRed"}, {}]), scratch)
-    with pytest.raises(HeimdallError, match="cannot draw the curve colour"):
-        plot.validate(errand)
-    plot.validate(parse(raw(plot={"backend": "mpl"}, quantities__pdf__styles=[{"colour": "#EE3311"}, {}]), scratch))
-
-
 def test_normalise_is_a_page_key_a_child_may_set(scratch):
     """V68: false unless asked; an object's table overrides [plot]'s; "area" or false only."""
     assert page({})["normalise"] is False
@@ -688,7 +703,7 @@ def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
     assert plot.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
     validated(scratch, backend="mpl", style={"page": {"dpi": 100}})
     mpl = plot.backend("mpl")
-    assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("kBlack") == "#000000"
+    assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#00000080"
 
 
 @pytest.mark.parametrize(("y_range", "values", "expected_y"), [
@@ -1032,7 +1047,7 @@ def test_fill_between_two_curves_binned_differently_is_refused_naming_the_first_
     ("figure", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "CT18"}}], "CT18"),
     ("plot", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "alpha": 1.5}], "alpha = 1.5 must be from 0 to 1"),
     ("plot", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "label": 3}], "a fill_between label is text"),
-    ("mpl", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "kGray"}], "cannot draw the fill_between colour")])
+    ("mpl", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "kGray"}], "colour = 'kGray' is not one")])
 def test_fill_between_is_checked_at_plan_time_wherever_it_is_written(scratch, at, entries, message):
     table = {"fill_between": entries}
     plot_ = {"plot": {**table}, "mpl": {**table, "backend": "mpl"}, "set": {"sets": {"pdfs": {"pages": "none", **table}}},

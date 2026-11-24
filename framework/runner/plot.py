@@ -48,7 +48,8 @@ from .statstable import statistics_of
 from .tools import merge_files, run_folders, sha256_file
 from .sweep import resolve as filter_values
 from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check_set, chosen_points, group_key, group_labels,
-                    group_tag, label_of, set_cells, set_entries, split_axes, tag_of, values_of, CURVE_FILLS)
+                    group_tag, is_colour, label_of, set_cells, set_entries, split_axes, tag_of, values_of, COLOUR_HINT,
+                    CURVE_FILLS)
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
@@ -181,19 +182,15 @@ def validate(errand) -> None:
     derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
         derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
-    hex_only = "mpl" in names
-    check_fill_between(errand, settings.get("fill_between", DEFAULT), where, hex_only)
+    check_fill_between(errand, settings.get("fill_between", DEFAULT), where)
     check_titles(settings.get("titles", DEFAULT), where)
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
-        check_fill_between(errand, spec.keys.get("fill_between", DEFAULT), spec.where or f"{where}.sets.{spec.name}", hex_only)
+        check_fill_between(errand, spec.keys.get("fill_between", DEFAULT), spec.where or f"{where}.sets.{spec.name}")
         check_titles(spec.keys.get("titles", DEFAULT), spec.where or f"{where}.sets.{spec.name}")
     for figure in figures(errand):
         check_style(figure.table.get("style", {}), f"{figure.where}.style")
-        check_fill_between(errand, figure.table.get("fill_between", DEFAULT), figure.where, hex_only)
+        check_fill_between(errand, figure.table.get("fill_between", DEFAULT), figure.where)
         check_titles(figure.table.get("titles", DEFAULT), figure.where)
-    for name in names[1:] if names[0] == "root" else names:
-        backend(name).validate(settings, beside_root=names[0] == "root",
-                               curve_styles=[s for q in errand.quantities.values() for s in q.styles])
     data = settings.get("data", {})
     if data and not data.get("map"):
         raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
@@ -211,6 +208,16 @@ def base_style() -> dict:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise HeimdallError(f"cannot read the base style: {error}", where=str(path)) from None
+
+
+def markers() -> dict:
+    """src/Apps/Paint/markers.toml: each name data.marker takes, {"root": its ROOT style, "mpl": its matplotlib
+    marker, "filled": False for an open one}. Paint reads the same file."""
+    path = heimdall_root() / "src" / "Apps" / "Paint" / "markers.toml"
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise HeimdallError(f"cannot read the marker names: {error}", where=str(path)) from None
 
 
 def _number(value) -> bool:
@@ -248,6 +255,11 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             raise HeimdallError(f"style '{name}' = {value!r} is not of the kind base.toml gives it ({mine!r})", where=where)
         if name in STYLE_CHOICES and isinstance(value, str) and value not in STYLE_CHOICES[name]:
             raise HeimdallError(f"style '{name}' must be one of {', '.join(STYLE_CHOICES[name])}, not '{value}'", where=where)
+        if name == "data.marker" and value not in markers():
+            raise HeimdallError(f"style 'data.marker' = {value!r} is not a marker", where=where,
+                                hint=f"one of {', '.join(markers())}")
+        if name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
+            raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
         if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
             raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
         if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
@@ -282,10 +294,10 @@ def titles_of(tables: tuple, title: str) -> dict:
 FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
 
 
-def check_fill_between(errand, entries, where: str, hex_only: bool = False) -> None:
+def check_fill_between(errand, entries, where: str) -> None:
     """A fill_between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
-    `to` curve filters naming the errand's quantities and tags; `colour` a colour (`hex_only`: "#rrggbb", the mpl
-    backend's); `alpha` from 0 to 1; `label` text. Which curves they match is each page's (fill_between_of)."""
+    `to` curve filters naming the errand's quantities and tags; `colour` a colour (sweep.COLOUR); `alpha` from 0 to
+    1; `label` text. Which curves they match is each page's (fill_between_of)."""
     if entries == DEFAULT:
         return
     if not isinstance(entries, list):
@@ -306,9 +318,6 @@ def check_fill_between(errand, entries, where: str, hex_only: bool = False) -> N
                 filter_values(errand, q, what, f"{at}.{end}")
         if "colour" in entry:
             check_curve_style({"colour": entry["colour"]}, at)
-            if hex_only and not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(entry["colour"])):
-                raise HeimdallError(f"the mpl backend cannot draw the fill_between colour {entry['colour']!r}", where=at,
-                                    hint='write it as "#rrggbb", which both backends draw')
         if "alpha" in entry and not (_number(entry["alpha"]) and 0 <= entry["alpha"] <= 1):
             raise HeimdallError(f"fill_between alpha = {entry['alpha']!r} must be from 0 to 1", where=at)
         if "label" in entry and not isinstance(entry["label"], str):

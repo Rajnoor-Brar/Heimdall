@@ -141,7 +141,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 |---|---|---|
 | list | `["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]` | — |
 
-#rrggbb, ROOT names (kBlue+1) or numbers.
+#rrggbb, or #rrggbbaa with an alpha (every colour)
 
 ## `width`
 
@@ -207,7 +207,7 @@ Bars (at the bin centres) | band | none.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"kBlack"` | — |
+| string | `"#000000"` | — |
 
 The reference data.
 
@@ -215,9 +215,9 @@ The reference data.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | `20` | — |
+| string | `"circle"` | — |
 
-ROOT's marker style.
+A name from markers.toml (beside this file): circle, square, triangle-up, open-circle, ….
 
 ## `marker_size`
 

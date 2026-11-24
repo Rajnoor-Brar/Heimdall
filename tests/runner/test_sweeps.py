@@ -332,15 +332,15 @@ def test_a_curves_value_may_carry_its_own_look(scratch):
     assert cell.looks["py8_10x20_10M_pdf2"] == {"colour": "#b", "line": "solid"}
     assert cell.looks["sh3_10x20_10M_pdf1"] == {"colour": "#a", "line": "dashed", "width": 2}
     listed = {"pages": {"generator": "sh3", "events": "10M", "energies": "10x20"},
-              "curves": {"pdf": {"all": True, "colors": ["#1", "#2", "#3", "#4", "#5"], "lines": ["dotted"] * 5}}}
+              "curves": {"pdf": {"all": True, "colors": ["#" + i * 6 for i in "12345"], "lines": ["dotted"] * 5}}}
     (cell,), _ = cells_of(errand, points, listed)
-    assert [cell.looks[m.name] for m in cell.members] == [{"colour": f"#{i}", "line": "dotted"} for i in range(1, 6)]
-    picked = {**listed, "curves": {"pdf": {"tags": ["pdf4", "pdf2"], "colours": ["#4", "#2"]}}}
+    assert [cell.looks[m.name] for m in cell.members] == [{"colour": "#" + i * 6, "line": "dotted"} for i in "12345"]
+    picked = {**listed, "curves": {"pdf": {"tags": ["pdf4", "pdf2"], "colours": ["#444444", "#222222"]}}}
     (cell,), _ = cells_of(errand, points, picked)
-    assert {m.name: cell.looks[m.name]["colour"] for m in cell.members} == {"sh3_10x20_10M_pdf4": "#4", "sh3_10x20_10M_pdf2": "#2"}
+    assert {m.name: cell.looks[m.name]["colour"] for m in cell.members} == {"sh3_10x20_10M_pdf4": "#444444", "sh3_10x20_10M_pdf2": "#222222"}
     for bad, message in ((({"pages": {"pdf": [{"tag": "pdf1", "colour": "#000000"}]}}), "a curves filter's"),
-                         ({"curves": {"pdf": {"all": True, "colours": ["#1", "#2"]}}}, r"pdf: 2 colours for 5 values"),
-                         ({"curves": {"pdf": {"all": True, "shades": ["#1"]}}}, "values with their looks are"),
+                         ({"curves": {"pdf": {"all": True, "colours": ["#111111", "#222222"]}}}, r"pdf: 2 colours for 5 values"),
+                         ({"curves": {"pdf": {"all": True, "shades": ["#111111"]}}}, "values with their looks are"),
                          ({"curves": {"pdf": [{"tag": "pdf1"}]}}, "is { tag"),
                          ({"curves": {"pdf": [{"tag": "pdf1", "line": "wavy"}]}}, "style line = 'wavy' is not one")):
         with pytest.raises(HeimdallError, match=message):

@@ -2,7 +2,7 @@
 id: live-mpl-backend
 summary: The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes.
 affects: plots, plot-backends, plots-style, plots-curves, errand-file
-issue: I-162, I-47, I-48
+issue: I-162, I-47, I-48, N8
 ---
 
 # The mpl backend from the page (live)
@@ -12,7 +12,8 @@ issue: I-162, I-47, I-48
 - One style merge: `plot.style_of(*layers, base=None)` is `src/Apps/Paint/base.toml` with each layer over it, key by key, in Paint's order (the house's `style.toml`, `[plot].root_style`'s file, `[plot.style]`, the figure's style). Every page's `Page.style`, which the mpl backend draws from, is `style_of` of the layers, and equals what `Paint.exe PAGE --dump-style` prints for that page (`test_each_pages_style_is_what_paint_merges`, slow).
 
 - The mpl backend draws from the page document and `Page.style`, with matplotlib's own calls: `page.size` and `page.dpi` (the figure), `page.font`, `page.margins` (the frames' place), `text.*`, `curves.*` (a curve's own colour, line and width, else the palette in turn; `errors` as bars, a band or none), `data.*` (the reference's colour, marker, size and x bars), `axes.*` (ticks inward on every side asked, half-length minor ticks, the titles at their axes' ends), `legend.*` (corner, inset, spacing, symbol and gap), `ratio.*` (heights, gap, Paint's window, ROOT's divisions, decimals). The axes' ranges are Paint's (`transforms.axis_limits`), an axis left to the tool where the page leaves it. The ratio pad's division is YODA's `safeDiv`; the curves are laid on the reference's bins as below.
-- `validate` refuses only what matplotlib cannot draw: a curve colour not `#rrggbb`, and a palette entry or `data.colour` not `#rrggbb` or a bare ROOT name (`kBlack`). Every style key and `[plot].root_style` are read.
+- Every drawn colour is `#rrggbb`, or `#rrggbbaa` with an alpha, whichever backend draws (round 08 P2.5): `curves.palette`'s entries, `data.colour` (`#000000` by default), a quantity's styles' `colour` and `fill_colour`, `[plot.looks]` and a `fill_between` colour. Anything else is refused when the config is read or at plan time, by the key that holds it, with one hint (`sweep.COLOUR`, `check_curve_style`, `plot.check_style`). The mpl backend has no check of its own (`validate` is gone). Paint and matplotlib take an `aa` today and draw the colour opaque; what it does is P2.6's.
+- `data.marker` is a name (`"circle"` by default), one of `src/Apps/Paint/markers.toml`'s: `circle`, `square`, `triangle-up`, `triangle-down`, `diamond`, `cross`, `star`, `open-circle`, `open-square`, `open-triangle-up`, each with ROOT's style and matplotlib's marker. Paint (`Style.hh`'s `markerStyle`), the runner (`plot.markers`, which refuses another name) and mpl read that one file.
 - mkhtml's look is the default (the developer, 2026-11-23). `base.toml`'s numbers are YODA's `default.mplstyle`'s, each with its source: `page.margins` 0.125, 0.032, 0.066, 0.092; `text.legend` and `text.header` 10; `curves.width` 0.8; `data.marker_size` 2.5; `axes.tick_length` 9; `axes.label_offset` 3.5.
 - `curves.lines` (default `["solid", "dashed", "dashdot", "dotted"]`): a curve without its own colour takes the palette's next and this list's style, which moves on each time the palette wraps (mkhtml's `LineProperties`: five curves solid, the sixth dashed). A style not in the list is refused. Both backends draw it.
 - `curves.x_bars` (default true): a curve's error bars span its bin, in the frame and the ratio pad. Both backends draw it.
@@ -37,6 +38,7 @@ issue: I-162, I-47, I-48
 - Paint's PDF and EPS strokes are 0.75 pt per pixel of its PNG, and its axis lines and ticks one pixel; its corner titles sit past an outside legend; mpl places `best` by its own rule (I-47, I-162).
 - `axes.title_offset` defaults to `[1.0, 1.55]` and `legend.inset` to `[5.0, 5.0]`; Paint hides only a linear frame's "0" at the joint, and mpl lines its two y titles up in one column (plots-style).
 - A heat map is Paint's alone; mpl leaves it, and the plot stage says so; Paint colours it `kBird` (plots-figures, plots).
+- A colour may be a ROOT name (`"kBlue+1"`) or number; `data.marker` is ROOT's marker number (plots-curves, plots-sets, plots-style).
 - The mpl backend draws mkhtml's look through rivet's `.plot` reader and the calls of mkhtml's script, honouring only some style keys (`backend.toml`'s `honoured`, `OWN`), and refuses `[plot].root_style` (plot-backends, plots-style).
 
 ## Decisions
@@ -46,4 +48,5 @@ issue: I-162, I-47, I-48
 - plot-backends: the `mpl` paragraph (`.plot` files, `get_plot_configs`, `backend.toml`) becomes the page-document backend above.
 - plots-style, plots, errand-file: wherever they say mpl keeps mkhtml's look or refuses a style key (`grep -rn "mkhtml" docs/stable`).
 - paint: `--dump-ratio`; the ratio pad's `weighted` mean; the font slots and the gs step for palatino; `auto` in the ranges.
+- plots-curves (its `kBlue+1` example), plots-sets: colours are `#rrggbb` or `#rrggbbaa`; `data.marker` takes a name.
 - plots-figures: a heat map is no longer "Paint alone"; `heat.map` chooses its colours.

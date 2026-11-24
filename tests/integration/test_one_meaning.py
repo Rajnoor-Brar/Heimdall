@@ -51,7 +51,7 @@ CHANGED: dict[str, tuple] = {
     "curves.band_alpha": (0.9, {"curves.errors": "band"}),
     "curves.fill_alpha": (0.9, {"curves.fill": "zero"}),
     "data.colour": ("#3366FF", {}),
-    "data.marker": (21, {}),
+    "data.marker": ("square", {}),
     "data.marker_size": (6.0, {}),
     "data.x_bars": (False, {}),
     "axes.tick_length": (20.0, {}),

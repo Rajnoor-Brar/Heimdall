@@ -31,7 +31,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from runner.labels import lines_of, mathtext
-from runner.paths import work_build
+from runner.paths import heimdall_root, work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
 _TRANSFORMS = Path(__file__).with_name("transforms.py")
@@ -40,16 +40,15 @@ _FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mon
           "palatino": ("serif", "custom")}
 #: page.font = "palatino" (mkhtml's Palatino, without LaTeX): the first of these a machine has, for text and math.
 _PALATINO = ["TeX Gyre Pagella", "P052", "Palatino", "DejaVu Serif"]
-#: ROOT's marker numbers (data.marker) as matplotlib draws them: (marker, filled). Round 08 P2.5 names them.
-_MARKERS = {1: (".", True), 2: ("+", True), 3: ("*", True), 4: ("o", False), 5: ("x", True), 8: ("o", True),
-            20: ("o", True), 21: ("s", True), 22: ("^", True), 23: ("v", True), 24: ("o", False), 25: ("s", False),
-            26: ("^", False), 27: ("D", False), 28: ("P", False), 29: ("*", True), 30: ("*", False), 32: ("v", False),
-            33: ("D", True), 34: ("P", True)}
-#: ROOT's colour names without an offset (data.colour = "kBlack") as #rrggbb. Round 08 P2.5 rewrites them.
-_ROOT_COLOURS = {"kWhite": "#FFFFFF", "kBlack": "#000000", "kGray": "#CCCCCC", "kRed": "#FF0000", "kGreen": "#00FF00",
-                 "kBlue": "#0000FF", "kYellow": "#FFFF00", "kMagenta": "#FF00FF", "kCyan": "#00FFFF"}
 _HEAT_SCALE = 0.14                         # a heat map's right margin past a 1D page's: its colour scale (Paint's)
 _JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
+
+
+@functools.cache
+def _markers() -> dict:
+    """src/Apps/Paint/markers.toml: data.marker's names, each {"root", "mpl", "filled"} (the runner has checked the name)."""
+    import tomllib
+    return tomllib.loads((heimdall_root() / "src" / "Apps" / "Paint" / "markers.toml").read_text(encoding="utf-8"))
 
 
 @functools.cache
@@ -60,11 +59,6 @@ def _transforms():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict] = ()) -> None:
-    """The colours matplotlib can draw (V67); every style key, and [plot].root_style, mean what they mean to Paint."""
-    _transforms().validate(settings, beside_root=beside_root, curve_styles=curve_styles)
 
 
 def draw(cells: dict, settings: dict, say) -> int:
@@ -112,9 +106,8 @@ def _text(text: str) -> str:
 
 
 def colour(name) -> str:
-    """A style's colour as matplotlib takes it: #rrggbb as written, a bare ROOT name (kBlack) as its #rrggbb."""
-    name = str(name)
-    return _ROOT_COLOURS.get(name, name)
+    """A style's colour as matplotlib takes it: #rrggbb or #rrggbbaa, as written (the runner has checked it)."""
+    return str(name)
 
 
 # ── one page ───────────────────────────────────────────────────────────────────────────────────
@@ -529,7 +522,8 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
 
     errors, band_alpha = style["curves"]["errors"], float(style["curves"]["band_alpha"])
     data = style["data"]
-    marker, filled = _MARKERS.get(int(data["marker"]), ("o", True))
+    shape = _markers()[data["marker"]]
+    marker, filled = shape["mpl"], shape.get("filled", True)
     markersize = float(data["marker_size"])
     handles, overflow, shown, ratios, fills, styles = {}, [], {}, {}, {}, {}
     if reference is not None:

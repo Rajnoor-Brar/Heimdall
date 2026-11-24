@@ -175,12 +175,19 @@ CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 CURVE_FILLS = ("none", "zero", "axis")
 #: A look's keys: its line's, then its fill's.
 LOOK_KEYS = ("colour", "line", "width", "fill", "fill_alpha", "fill_colour")
+#: Every drawn colour, in both backends: #rrggbb, or #rrggbbaa with an alpha.
+COLOUR = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
+COLOUR_HINT = 'write it as "#rrggbb", or "#rrggbbaa" with an alpha'
+
+
+def is_colour(value) -> bool:
+    return isinstance(value, str) and COLOUR.fullmatch(value) is not None
 
 
 def check_curve_style(look, where: str) -> None:
-    """A quantity value's curve look (V67): colour ("#rrggbb", a ROOT name or number), line, width
-    (points); its fill (CURVE_FILLS), fill_alpha (0 to 1) and fill_colour (a colour; the curve's own when left
-    out); "default" for a key is the style's, as if left out."""
+    """A quantity value's curve look (V67): colour (COLOUR), line, width (points); its fill (CURVE_FILLS),
+    fill_alpha (0 to 1) and fill_colour (a colour; the curve's own when left out); "default" for a key is the
+    style's, as if left out."""
     if not isinstance(look, dict):
         raise HeimdallError(f"a style is a table, {{ {', '.join(LOOK_KEYS)} }}", where=where)
     for key, value in look.items():
@@ -188,7 +195,7 @@ def check_curve_style(look, where: str) -> None:
             continue
         number = isinstance(value, (int, float)) and not isinstance(value, bool)
         if key in ("colour", "fill_colour"):
-            ok = isinstance(value, str) and value or isinstance(value, int) and not isinstance(value, bool)
+            ok = is_colour(value)
         elif key == "line":
             ok = value in CURVE_LINES
         elif key == "width":
@@ -201,9 +208,8 @@ def check_curve_style(look, where: str) -> None:
             raise HeimdallError(f"a style has no key '{key}'", where=where, hint=did_you_mean(key, list(LOOK_KEYS))
                            or f"its keys: {', '.join(LOOK_KEYS)}")
         if not ok:
-            colour = '"#rrggbb", a ROOT colour name ("kBlue+1") or number'
             raise HeimdallError(f"style {key} = {value!r} is not one", where=where,
-                           hint={"colour": colour, "fill_colour": colour, "line": " | ".join(CURVE_LINES),
+                           hint={"colour": COLOUR_HINT, "fill_colour": COLOUR_HINT, "line": " | ".join(CURVE_LINES),
                                  "width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
                                  "fill_alpha": "a number from 0 (clear) to 1 (opaque)"}[key])
 

@@ -2,44 +2,16 @@
 
 doc:plot-backends. The page's curves get their voided bins, their unit area and their band envelopes; the
 reference is cut to the bins Paint aligned; the ratio pad gets Paint's window; the axes get Paint's ranges
-(`axis_limits`); `validate` is what matplotlib cannot draw (a colour it has no name for). Loaded by backend.py
-by path (backends are plugins), so it imports only what a plugin may.
+(`axis_limits`). Loaded by backend.py by path (backends are plugins), so it imports only what a plugin may.
 """
 
 from __future__ import annotations
 
 import math
-import re
 from pathlib import Path
 
 from runner.errors import HeimdallError
 from runner.hepfiles import base_path
-
-_HEX = re.compile(r"#[0-9A-Fa-f]{6}")
-_NAMED = ("kWhite", "kBlack", "kGray", "kRed", "kGreen", "kBlue", "kYellow", "kMagenta", "kCyan")   # backend._ROOT_COLOURS
-
-
-def validate(settings: dict, beside_root: bool = False, curve_styles: list[dict] = ()) -> None:
-    """The colours matplotlib draws (V67): #rrggbb, and for a style's palette and data colour also a bare ROOT name
-    (kBlack). Every style key and [plot].root_style are read as Paint reads them (round 08 P1.3)."""
-    hint = 'write it as "#rrggbb", which both backends draw'
-    for look in curve_styles:
-        for key in ("colour", "fill_colour"):
-            value = look.get(key)
-            if value is not None and value != "default" and not _HEX.fullmatch(str(value)):
-                raise HeimdallError(f"the mpl backend cannot draw the curve {key.replace('_', ' ')} {value!r}",
-                                    where="[quantities].styles", hint=hint)
-    layers = [("[plot.style]", settings.get("style", {}))] + [
-        (f"[plot.figures.{key}].style", table.get("style", {})) for key, table in settings.get("figures", {}).items()
-        if isinstance(table, dict)]
-    for where, layer in layers:
-        palette = layer.get("curves", {}).get("palette", "default")
-        named = [("curves.palette", v) for v in (palette if isinstance(palette, list) else [])]
-        if layer.get("data", {}).get("colour", "default") != "default":
-            named.append(("data.colour", layer["data"]["colour"]))
-        for key, value in named:
-            if not (_HEX.fullmatch(str(value)) or value in _NAMED):
-                raise HeimdallError(f'{where} {key} {value!r} cannot be drawn by backend = "mpl"', where=where, hint=hint)
 
 
 def _void(estimate, voided: list, source: Path) -> bool:

@@ -106,8 +106,32 @@ def _text(text: str) -> str:
 
 
 def colour(name) -> str:
-    """A style's colour as matplotlib takes it: #rrggbb or #rrggbbaa, as written (the runner has checked it)."""
-    return str(name)
+    """A style's colour as matplotlib takes it, without its alpha: #rrggbb (the runner has checked it). Its alpha is
+    passed apart (`alpha=`, which would replace a colour's own), as `_alpha` finds it."""
+    return str(name)[:7]
+
+
+def _given(layer: dict, prefix: str = "") -> frozenset[str]:
+    """The dotted style keys a page's layers above base.toml set: its document's `style` (the house's style.toml,
+    [plot].root_style's file, [plot.style], the figure's), as Paint's page [style] is."""
+    out: set[str] = set()
+    for key, value in layer.items():
+        if value != "default":
+            out |= _given(value, f"{prefix}{key}.") if isinstance(value, dict) else {prefix + key}
+    return frozenset(out)
+
+
+def _alpha(own, given: frozenset, key: str, style: dict, name, fallback: float) -> float:
+    """One drawn thing's opacity, as Paint's alphaOf (Draw.hh): its own key (`own`, not None) when one applies to it;
+    else the style-wide `key` (dotted) when a layer above base.toml sets it (`given`); else its colour's alpha, aa / 255
+    of "#rrggbbaa" (`name`); else base.toml's `fallback`."""
+    if own is not None and own != "default":
+        return float(own)
+    if key in given:
+        table, leaf = key.split(".")
+        return float(style[table][leaf])
+    name = str(name)
+    return int(name[7:9], 16) / 255 if len(name) == 9 else float(fallback)
 
 
 # ── one page ───────────────────────────────────────────────────────────────────────────────────
@@ -205,14 +229,13 @@ def _inputs(yb, yoda, page):
 
 
 def _fill_of(curve: dict, style: dict) -> dict | None:
-    """A curve's fill, as Paint takes it: its look's fill, fill_alpha and fill_colour, else the style's curves.fill
-    and fill_alpha, and the curve's own colour (colour None). None for no fill."""
+    """A curve's fill, as Paint takes it: its look's fill, else the style's curves.fill; its look's fill_alpha (`own`,
+    None when not set) and fill_colour (None: the curve's own), whose alpha `_pens` finds. None for no fill."""
     own = {k: v for k, v in curve.get("style", {}).items() if v != "default"}      # "default": the style's, as if left out
     how = own.get("fill", style["curves"]["fill"])
     if how == "none":
         return None
-    return {"to": how, "alpha": float(own.get("fill_alpha", style["curves"]["fill_alpha"])),
-            "colour": colour(own["fill_colour"]) if own.get("fill_colour") else None}
+    return {"to": how, "own": own.get("fill_alpha"), "colour": own.get("fill_colour")}
 
 
 def _r(values):
@@ -249,19 +272,28 @@ def on_bins(ref_edges, scatter):
     return out, errs
 
 
-def _pens(curves: list, style: dict) -> list[dict]:
+def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dict]:
     """Each curve's pen (Draw.hh pens, V67): its own colour, line and width where its look gives them; the others
     take curves.palette in turn, and curves.lines' style, the next each time the palette wraps (mkhtml's
-    LineProperties: five curves solid, the sixth dashed)."""
+    LineProperties: five curves solid, the sixth dashed). Its line's alpha, its band's and its fill's are `_alpha`'s,
+    over the style's layers above base.toml (`given`); a fill's colour (None: the curve's) is resolved here."""
     palette, lines, nxt, out = style["curves"]["palette"], style["curves"]["lines"], 0, []
+    alphas = style["curves"]
     for c in curves:
         look, line = c["look"], lines[0]
         if look.get("colour") is not None:
-            shade = colour(look["colour"])
+            name = str(look["colour"])
         else:
-            shade, line, nxt = colour(palette[nxt % len(palette)]), lines[(nxt // len(palette)) % len(lines)], nxt + 1
-        out.append({"color": shade, "linestyle": _LINES[look.get("line") or line],
-                    "linewidth": float(look["width"]) if look.get("width") else float(style["curves"]["width"])})
+            name, line, nxt = str(palette[nxt % len(palette)]), lines[(nxt // len(palette)) % len(lines)], nxt + 1
+        out.append({"color": colour(name), "linestyle": _LINES[look.get("line") or line],
+                    "linewidth": float(look["width"]) if look.get("width") else float(style["curves"]["width"]),
+                    "alpha": _alpha(look.get("alpha"), given, "curves.alpha", style, name, 1.0),
+                    "band_alpha": _alpha(None, given, "curves.band_alpha", style, name, alphas["band_alpha"]), "own": name})
+        fill = c.get("fill")
+        if fill:
+            shade = fill["colour"] or name
+            out[-1]["fill"] = {"to": fill["to"], "colour": colour(shade),
+                               "alpha": _alpha(fill["own"], given, "curves.fill_alpha", style, shade, alphas["fill_alpha"])}
     return out
 
 
@@ -297,11 +329,15 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     ax.set_xscale("log" if logx else "linear")
     ax.set_yscale("log" if logy else "linear")
 
-    pens = _pens(curves, style)
-    between = [{"from": b["from"], "to": b["to"], "colour": colour(b["colour"]) if b.get("colour") else None,
-                "label": b.get("label"), "alpha": float(b.get("alpha", style["curves"]["fill_alpha"]))}
-               for b in page.document.get("fill_between", [])]
-    handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between)
+    given = _given(page.document.get("style", {}))
+    pens = _pens(curves, style, given)
+
+    def shading(b):                                 # its colour as written, else its `from` curve's; its alpha by the rule
+        name = b.get("colour") or pens[b["from"]]["own"]
+        return {"from": b["from"], "to": b["to"], "colour": colour(name), "label": b.get("label"),
+                "alpha": _alpha(b.get("alpha"), given, "curves.fill_alpha", style, name, style["curves"]["fill_alpha"])}
+    between = [shading(b) for b in page.document.get("fill_between", [])]
+    handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between, given)
     ax.set_xlim(xlo, xhi)
     ax.set_ylim(*ylim)
 
@@ -509,26 +545,28 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
 
 
 def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: dict, bottom: tuple[float, bool],
-            between: list = ()) -> tuple[dict, list]:
+            between: list = (), given: frozenset = frozenset()) -> tuple[dict, list]:
     """The curves as Paint draws them (Draw.hh curve), then the reference's points, in the main frame and the ratio
     pad. A curve: its fill first, under every curve, down to 0 or the frame's bottom (`bottom`: it, and whether y is
     log); its steps per run of finite bins (a voided bin a gap); its errors as curves.errors says, bars at the bins'
-    centres (across the bin with curves.x_bars), a band (curves.band_alpha) or none, and a band curve its members' envelope, as a band. With the page's
-    markers (V86), a marker per bin with its bar. Each of `between` shades between two curves (by their document
+    centres (across the bin with curves.x_bars), a band or none, and a band curve its members' envelope, as a band, each
+    at its pen's alphas (`_pens`). With the page's markers (V86), a marker per bin with its bar. The reference at
+    data.alpha set above base.toml (`given`), else data.colour's own alpha. Each of `between` shades between two curves (by their document
     index), over the fills and under the lines (zorder 3), in both panels; one with a label gets a legend box. The
     ratio pad: every curve and the reference over the reference (the first curve without one), on its bins."""
     import numpy as np
     import yoda.plotting.utils as putils
 
-    errors, band_alpha = style["curves"]["errors"], float(style["curves"]["band_alpha"])
+    errors = style["curves"]["errors"]
     data = style["data"]
+    data_alpha = _alpha(None, given, "data.alpha", style, data["colour"], 1.0)
     shape = _markers()[data["marker"]]
     marker, filled = shape["mpl"], shape.get("filled", True)
     markersize = float(data["marker_size"])
     handles, overflow, shown, ratios, fills, styles = {}, [], {}, {}, {}, {}
     if reference is not None:
         handles["data"] = _points(ax, reference["scatter"], colour(data["colour"]), marker, filled, markersize,
-                                  float(style["curves"]["width"]), bool(data["x_bars"]), zorder=20)
+                                  float(style["curves"]["width"]), bool(data["x_bars"]), zorder=20, alpha=data_alpha)
     for c, pen in zip(curves, pens):
         k, s = c["index"], c["scatter"]
         zorder = 5 + k
@@ -537,22 +575,22 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
         down, up = np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))
         shown[k] = (edges, y)
         styles[k] = {"color": pen["color"]}
-        if c["fill"]:
-            fills[k] = _fill(ax, edges, y, c["fill"], pen["color"], 0.0 if c["fill"]["to"] == "zero" else bottom[0], bottom[1])
+        if pen.get("fill"):
+            fills[k] = _fill(ax, edges, y, pen["fill"], 0.0 if pen["fill"]["to"] == "zero" else bottom[0], bottom[1])
         as_band = c["band"] or errors == "band"
         low, high = (y - down, y + up) if as_band else (y.copy(), y.copy())
-        overflow.append({"edges": edges, "y": y, "low": low, "high": high, "alpha": 1.0, "zorder": zorder, **pen})
+        overflow.append({"edges": edges, "y": y, "low": low, "high": high, "zorder": zorder, **_line(pen)})
         if c["markers"]:
             drawn = _points(ax, s, pen["color"], marker, filled, markersize, pen["linewidth"], False, zorder,
-                            bars=errors != "none")
+                            bars=errors != "none", alpha=pen["alpha"])
         else:
             _steps(ax, edges, y, pen, zorder)
             if as_band:
-                _band(ax, edges, y - down, y + up, pen["color"], band_alpha, zorder)
+                _band(ax, edges, y - down, y + up, pen["color"], pen["band_alpha"], zorder)
             elif errors == "bars":
                 ax.errorbar(x, y, xerr=[x - edges[:-1], edges[1:] - x] if style["curves"]["x_bars"] else None,
                             yerr=np.array([down, up]), fmt="none", ecolor=pen["color"], elinewidth=pen["linewidth"],
-                            zorder=zorder)
+                            alpha=pen["alpha"], zorder=zorder)
             drawn = _plus(ax, pen)
         handles[k] = (fills[k], drawn) if k in fills else drawn       # a filled curve: its "+" over a box
 
@@ -575,25 +613,30 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
                 rax.errorbar(ref_x, ratio, xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if data["x_bars"] else None,
                              yerr=[downs, ups], fmt=marker, color=colour(data["colour"]), markersize=markersize,
                              markerfacecolor=None if filled else "none", elinewidth=float(style["curves"]["width"]),
-                             linewidth=0, zorder=20)
+                             linewidth=0, alpha=data_alpha, zorder=20)
                 continue
             c, pen = drawn
             zorder = 5 + c["index"]
             if c["markers"]:
                 rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors != "none" else None, fmt=marker,
                              color=pen["color"], markersize=markersize, markerfacecolor=None if filled else "none",
-                             elinewidth=pen["linewidth"], zorder=zorder)
+                             elinewidth=pen["linewidth"], alpha=pen["alpha"], zorder=zorder)
                 continue
             _steps(rax, ref_edges, ratio, pen, zorder)
             as_band = c["band"] or errors == "band"
             bars = errors == "bars" and not as_band
             rax.errorbar(ref_x, ratio, yerr=[downs, ups] if bars else None, fmt="none", ecolor=pen["color"],
                          xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if bars and style["curves"]["x_bars"] else None,
-                         elinewidth=pen["linewidth"], zorder=zorder)
+                         elinewidth=pen["linewidth"], alpha=pen["alpha"], zorder=zorder)
             if as_band:
-                _band(rax, ref_edges, ratio - downs, ratio + ups, pen["color"], band_alpha, zorder)
+                _band(rax, ref_edges, ratio - downs, ratio + ups, pen["color"], pen["band_alpha"], zorder)
     _between(ax, rax, between, styles, shown, ratios, handles, bottom)
     return handles, overflow
+
+
+def _line(pen: dict) -> dict:
+    """A pen's line, as matplotlib's plot takes it: colour, alpha, style and width."""
+    return {k: pen[k] for k in ("color", "alpha", "linestyle", "linewidth")}
 
 
 def _steps(ax, edges, y, pen: dict, zorder: int) -> None:
@@ -601,7 +644,7 @@ def _steps(ax, edges, y, pen: dict, zorder: int) -> None:
     import numpy as np
     for i, j in _runs(np.isfinite(y)):
         ax.plot(edges[i:j + 1], np.append(y[i:j], y[j - 1]), drawstyle="steps-post", solid_joinstyle="miter",
-                zorder=zorder, **pen)
+                zorder=zorder, **_line(pen))
 
 
 def _band(ax, edges, low, high, shade: str, alpha: float, zorder: int) -> None:
@@ -616,13 +659,13 @@ def _plus(ax, pen: dict):
     """A curve's legend symbol, Paint's "+": its line across in the curve's style, a solid bar up."""
     import numpy as np
     handle = ax.errorbar([np.nan], [np.nan], xerr=[1.0], yerr=[1.0], fmt="none", ecolor=pen["color"],
-                         elinewidth=pen["linewidth"])
+                         elinewidth=pen["linewidth"], alpha=pen["alpha"])
     handle[-1][0].set_linestyle(pen["linestyle"])
     return handle
 
 
 def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: float, xbars: bool, zorder: int,
-            bars: bool = True):
+            bars: bool = True, alpha: float = 1.0):
     """Points at the bins' centres with their error bars (the reference data, a curve drawn as markers)."""
     import numpy as np
     lo, hi = np.asarray(s.xMins(), dtype=float), np.asarray(s.xMaxs(), dtype=float)
@@ -630,7 +673,7 @@ def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: fl
     yerr = [np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))]
     return ax.errorbar(x, y, xerr=[x - lo, hi - x] if xbars else None, yerr=yerr if bars else None, fmt=marker,
                        color=shade, markersize=size, markerfacecolor=None if filled else "none", elinewidth=width,
-                       linewidth=0, zorder=zorder)
+                       linewidth=0, alpha=alpha, zorder=zorder)
 
 
 def _runs(finite) -> list[tuple[int, int]]:
@@ -671,12 +714,13 @@ def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, ha
             handles[("between", n)] = Patch(facecolor=colour, alpha=b["alpha"], linewidth=0)
 
 
-def _fill(ax, edges, y, fill: dict, colour, base: float, logy: bool):
-    """One fill: per run of finite bins (a voided bin is a gap), the steps closed down to `base`; below every line
-    (zorder 2). On a log axis a bin below the base fills nothing. Its legend box, a Patch, is returned."""
+def _fill(ax, edges, y, fill: dict, base: float, logy: bool):
+    """One fill (`_pens`': its colour and alpha): per run of finite bins (a voided bin is a gap), the steps closed down
+    to `base`; below every line (zorder 2). On a log axis a bin below the base fills nothing. Its legend box, a Patch,
+    is returned."""
     import numpy as np
     from matplotlib.patches import Patch
-    colour = fill["colour"] or colour
+    colour = fill["colour"]
     for i, j in _runs(np.isfinite(y)):
         top = np.maximum(y[i:j], base) if logy else y[i:j]
         ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],

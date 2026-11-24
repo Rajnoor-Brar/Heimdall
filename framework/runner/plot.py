@@ -74,7 +74,7 @@ STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "curves.err
 #: curves.lines' styles (a curve's own `line`, Paint's names).
 CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
 #: The style's numbers that have a range, (low, high), both allowed.
-STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1)}
+STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1), "curves.alpha": (0, 1), "data.alpha": (0, 1)}
 COUNTERS = hepfiles.COUNTERS
 #: Pages per Paint process (V64): ROOT starts once per batch, and argv stays short.
 PAINT_BATCH = 200

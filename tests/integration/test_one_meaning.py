@@ -50,10 +50,12 @@ CHANGED: dict[str, tuple] = {
     "curves.fill": ("zero", {}),
     "curves.band_alpha": (0.9, {"curves.errors": "band"}),
     "curves.fill_alpha": (0.9, {"curves.fill": "zero"}),
+    "curves.alpha": (0.5, {}),
     "data.colour": ("#3366FF", {}),
     "data.marker": ("square", {}),
     "data.marker_size": (6.0, {}),
     "data.x_bars": (False, {}),
+    "data.alpha": (0.5, {}),
     "axes.tick_length": (20.0, {}),
     "axes.ticks_all_sides": (False, {}),
     "axes.titles_at_ends": (False, {}),
@@ -134,7 +136,7 @@ def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
     variant = "/" + OBJECT
     page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
                      style=plot.merge_style(plot.base_style(), style), data=(data.with_suffix(".yoda"), variant),
-                     document={"page": page_keys, "curve": curve_list, "data": reference},
+                     document={"page": page_keys, "style": style, "curve": curve_list, "data": reference},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves),
                      bands=[[]] * len(curves))
     plot.backend("mpl")._page(page, {"formats": [fmt]})

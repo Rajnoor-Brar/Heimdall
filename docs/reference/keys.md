@@ -250,11 +250,13 @@ style.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
 style.curves.x_bars | true or false | true
 style.curves.errors | string | "bars"
 style.curves.fill | string | "none"
+style.curves.alpha | number | 1.0
 style.curves.band_alpha | number | 0.25
 style.curves.fill_alpha | number | 0.25
 style.data.colour | string | "#000000"
 style.data.marker | string | "circle"
 style.data.marker_size | number | 2.5
+style.data.alpha | number | 1.0
 style.data.x_bars | true or false | true
 style.axes.tick_length | number | 9.0
 style.axes.ticks_all_sides | true or false | true

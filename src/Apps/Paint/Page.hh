@@ -28,6 +28,7 @@ namespace Paint {
         double width = 0;                    // points; 0: the style's
         std::string fill, fillColour;        // none | zero | axis, and its colour; "": the style's fill, the curve's colour
         double fillAlpha = -1;               // 0 to 1; below 0: the style's
+        double alpha = -1;                   // its line, bars and markers, 0 to 1; below 0: as Alpha (Draw.hh) finds it
         std::vector<Source> band;            // V69: the members whose envelope is drawn around this curve
     };
 
@@ -164,7 +165,6 @@ namespace Paint {
                               c["raw"].value_or(std::string("")), c["label"].value_or(std::string(""))};
                 if (const auto* look = c["style"].as_table()) {
                     source.colour = (*look)["colour"].value_or(std::string(""));
-                    if (const auto number = (*look)["colour"].value<int64_t>()) source.colour = std::to_string(*number);
                     source.line = (*look)["line"].value_or(std::string(""));
                     source.width = (*look)["width"].value_or(0.0);
                     if (!source.line.empty() && source.line != "solid" && source.line != "dashed" &&
@@ -172,8 +172,10 @@ namespace Paint {
                         throw std::runtime_error(path + ": a curve's style.line must be solid, dashed, dotted or dashdot");
                     source.fill = (*look)["fill"].value_or(std::string(""));
                     source.fillColour = (*look)["fill_colour"].value_or(std::string(""));
-                    if (const auto number = (*look)["fill_colour"].value<int64_t>()) source.fillColour = std::to_string(*number);
                     source.fillAlpha = (*look)["fill_alpha"].value_or(-1.0);
+                    source.alpha = (*look)["alpha"].value_or(-1.0);
+                    if ((*look)["alpha"] && !(source.alpha >= 0 && source.alpha <= 1))
+                        throw std::runtime_error(path + ": a curve's style.alpha must be from 0 to 1");
                     if (!source.fill.empty() && source.fill != "none" && source.fill != "zero" && source.fill != "axis")
                         throw std::runtime_error(path + ": a curve's style.fill must be none, zero or axis");
                     if ((*look)["fill_alpha"] && !(source.fillAlpha >= 0 && source.fillAlpha <= 1))
@@ -204,7 +206,6 @@ namespace Paint {
                     throw std::runtime_error(path + ": a [[fill_between]]'s from and to are indices of the page's curves");
                 Between one{static_cast<size_t>(*from), static_cast<size_t>(*to), (*b)["colour"].value_or(std::string("")),
                             (*b)["label"].value_or(std::string("")), (*b)["alpha"].value_or(-1.0)};
-                if (const auto number = (*b)["colour"].value<int64_t>()) one.colour = std::to_string(*number);
                 if ((*b)["alpha"] && !(one.alpha >= 0 && one.alpha <= 1))
                     throw std::runtime_error(path + ": a [[fill_between]]'s alpha must be from 0 to 1");
                 page.between.push_back(one);

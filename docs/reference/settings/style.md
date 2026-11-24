@@ -133,7 +133,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
 
 ## `palette`
 
@@ -183,13 +183,21 @@ Bars (at the bin centres) | band | none.
 
 : a curve's fill, down to y = 0 or to the frame's bottom.
 
+## `alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both.
+
 ## `band_alpha`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | number | `0.25` | — |
 
-0 to 1: a band's opacity (errors = "band", an envelope). EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg.
+0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha.
 
 ## `fill_alpha`
 
@@ -197,11 +205,11 @@ Bars (at the bin centres) | band | none.
 |---|---|---|
 | number | `0.25` | — |
 
-0 to 1: a curve's fill's opacity. EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg.
+0 to 1: a fill's and a fill_between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg.
 
 # `data`
 
-[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`x_bars`](#x_bars-1)
+[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`alpha`](#alpha-1) · [`x_bars`](#x_bars-1)
 
 ## `colour`
 
@@ -226,6 +234,14 @@ A name from markers.toml (beside this file): circle, square, triangle-up, open-c
 | number | `2.5` | — |
 
 Points (lines.markersize)
+
+## `alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+0 to 1: the points and bars; over data.colour's own alpha only when set above this file.
 
 ## `x_bars`
 

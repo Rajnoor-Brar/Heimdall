@@ -534,14 +534,16 @@ notes = """\
 [quantity.styles]
 type  = "list"
 items = "table"
-doc   = "one per value: its curves' look, { colour, line, width, fill, fill_alpha, fill_colour }"
+doc   = "one per value: its curves' look, { colour, alpha, line, width, fill, fill_alpha, fill_colour }"
 notes = """\
-  one per value: its curves' look, `{ colour, line, width, fill, fill_alpha, fill_colour }`. `colour` is \
-  `\"#rrggbb\"`, or `\"#rrggbbaa\"` with an alpha, as every drawn colour is, in both backends; `line` is `solid`, \
+  one per value: its curves' look, `{ colour, alpha, line, width, fill, fill_alpha, fill_colour }`. `colour` is \
+  `\"#rrggbb\"`, or `\"#rrggbbaa\"` with an alpha, as every drawn colour is, in both backends; `alpha` (0 to 1) \
+  is its line's, bars' and markers' opacity; `line` is `solid`, \
   `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on \
   a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's \
-  colour when left out). A key left out, or `\"default\"`, is the \
-  style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value \
+  colour when left out). An alpha is its own key; else the style's (`curves.alpha`, `curves.fill_alpha`, \
+  `curves.band_alpha`) where a layer above base.toml sets it; else the colour's `aa`; else base.toml's. \
+  A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value \
   keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later \
   one's keys win"""
 
@@ -752,8 +754,9 @@ notes = """\
   set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the \
   page is refused naming how many it matched; the two curves must have the same bins, or the page is \
   refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; \
-  a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (`curves.fill_alpha` of the style when left \
-  out), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before \
+  a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left \
+  out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, \
+  else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before \
   their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a \
   figure may set its own list, which replaces [plot]'s"""
 

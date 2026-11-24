@@ -37,13 +37,17 @@ lines   = ["solid", "dashed", "dashdot", "dotted"]   # a curve without its own l
 x_bars  = true               # a curve's error bars span its bin, as mkhtml's
 errors  = "bars"             # bars (at the bin centres) | band | none
 fill    = "none"             # none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom
-band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope). EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg
-fill_alpha = 0.25            # 0 to 1: a curve's fill's opacity. EPS has no transparency: a band or fill is drawn opaque there; use pdf, png or svg
+alpha      = 1.0             # 0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own
+                             # (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both
+band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha
+fill_alpha = 0.25            # 0 to 1: a fill's and a fill_between's opacity, when its colour has no alpha. EPS has no
+                             # transparency: what is not opaque is drawn opaque there; use pdf, png or svg
 
 [data]                       # the reference data
 colour      = "#000000"
 marker      = "circle"       # a name from markers.toml (beside this file): circle, square, triangle-up, open-circle, …
 marker_size = 2.5            # points (lines.markersize)
+alpha       = 1.0            # 0 to 1: the points and bars; over data.colour's own alpha only when set above this file
 x_bars      = true           # the bin width as a horizontal bar
 
 [axes]

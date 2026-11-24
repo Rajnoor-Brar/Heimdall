@@ -33,10 +33,10 @@ namespace Paint {
         double lineWidth = 0;
         bool curveXBars = true;                          // a curve's error bars span its bin
         std::string errors, fill;                       // fill: none | zero | axis
-        double bandAlpha = 0, fillAlpha = 0;            // 0 to 1
+        double bandAlpha = 0, fillAlpha = 0, curveAlpha = 1;   // 0 to 1
         std::string dataColour;                          // [data]
         int marker = 20;
-        double markerSize = 0;
+        double markerSize = 0, dataAlpha = 1;
         bool xBars = true;
         double tick = 0, titleOffsetX = 0, titleOffsetY = 0, labelOffset = 0, frameWidth = 0;   // [axes]
         bool allSides = true, atEnds = true;
@@ -49,6 +49,10 @@ namespace Paint {
         bool decimals = true;
         std::string heatMap;                             // [heat]: viridis | cividis
         toml::table merged;                              // what --dump-style prints
+        toml::table given;                               // the page's own [style]: what the layers above base.toml set
+
+        // Whether a layer above base.toml sets `path` (an explicit alpha there beats a colour's own, Alpha in Draw.hh).
+        bool sets(const std::string& path) const { return static_cast<bool>(given.at_path(path)); }
 
         double px() const { return dpi / 72.0; }         // pixels per point
         bool outside() const { return corner.rfind("out-", 0) == 0; }   // a legend beside the frame (V185)
@@ -155,6 +159,7 @@ namespace Paint {
         if (over) merge(t, *over, "");
         Style s;
         s.merged = t;
+        if (over) s.given = *over;
         std::tie(s.width, s.height) = pair(at(t, "page.size"), "page.size");
         s.dpi = static_cast<int>(number(t, "page.dpi"));
         s.font = text(t, "page.font");
@@ -185,7 +190,9 @@ namespace Paint {
         s.fill = text(t, "curves.fill");
         oneOf(s.fill, {"none", "zero", "axis"}, "curves.fill");
         s.bandAlpha = number(t, "curves.band_alpha"), s.fillAlpha = number(t, "curves.fill_alpha");
-        for (const auto& [value, key] : {std::pair{s.bandAlpha, "curves.band_alpha"}, std::pair{s.fillAlpha, "curves.fill_alpha"}})
+        s.curveAlpha = number(t, "curves.alpha"), s.dataAlpha = number(t, "data.alpha");
+        for (const auto& [value, key] : {std::pair{s.bandAlpha, "curves.band_alpha"}, std::pair{s.fillAlpha, "curves.fill_alpha"},
+                                         std::pair{s.curveAlpha, "curves.alpha"}, std::pair{s.dataAlpha, "data.alpha"}})
             if (!(value >= 0 && value <= 1)) throw std::runtime_error(std::string("[style].") + key + " must be from 0 to 1");
         s.dataColour = text(t, "data.colour");
         s.marker = markerStyle(text(t, "data.marker"));

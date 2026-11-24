@@ -703,7 +703,7 @@ def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
     assert plot.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
     validated(scratch, backend="mpl", style={"page": {"dpi": 100}})
     mpl = plot.backend("mpl")
-    assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#00000080"
+    assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#000000"   # its alpha goes as alpha=
 
 
 @pytest.mark.parametrize(("y_range", "values", "expected_y"), [
@@ -1069,6 +1069,25 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
     assert pens[6]["color"] == "#000000" and pens[0]["linewidth"] == style["curves"]["width"]
     with pytest.raises(HeimdallError, match="curves.lines"):
         validated(scratch, style={"curves": {"lines": ["solid", "wavy"]}})
+
+
+@pytest.mark.parametrize("own, given, colour, fallback, alpha", [
+    (0.3, {"curves.alpha"}, "#0000FF80", 1.0, 0.3),         # its own key first
+    ("default", {"curves.alpha"}, "#0000FF80", 1.0, 0.25),  # "default" is as if left out: the style's, set above base
+    (None, set(), "#0000FF80", 1.0, 128 / 255),             # the style's left at base.toml's: the colour's own
+    (None, set(), "#0000FF", 0.7, 0.7),                     # no aa: base.toml's
+])
+def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha):
+    """Round 08 P2.6: an alpha is its own key; else the style-wide key a layer above base.toml sets (the page's
+    [style]); else the colour's aa / 255; else base.toml's (Paint's alphaOf)."""
+    mpl = plot.backend("mpl")
+    style = plot.base_style()
+    style["curves"]["alpha"] = 0.25
+    assert mpl._alpha(own, frozenset(given), "curves.alpha", style, colour, fallback) == pytest.approx(alpha)
+    assert mpl._given({"curves": {"alpha": 0.25, "fill": "default"}, "page": {"dpi": 50}}) == {"curves.alpha", "page.dpi"}
+    pens = mpl._pens([{"look": {"colour": "#0000FF80"}, "fill": {"to": "zero", "own": None, "colour": None}}], style)
+    assert pens[0]["color"] == "#0000FF" and pens[0]["alpha"] == pytest.approx(128 / 255)
+    assert pens[0]["fill"]["alpha"] == pytest.approx(128 / 255)
 
 
 def test_mpl_draws_palatino_without_latex():

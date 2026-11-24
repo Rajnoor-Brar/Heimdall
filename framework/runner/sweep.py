@@ -174,7 +174,7 @@ CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 #: What a curve's fill reaches down to (src/Apps/Paint/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
 CURVE_FILLS = ("none", "zero", "axis")
 #: A look's keys: its line's, then its fill's.
-LOOK_KEYS = ("colour", "line", "width", "fill", "fill_alpha", "fill_colour")
+LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_colour")
 #: Every drawn colour, in both backends: #rrggbb, or #rrggbbaa with an alpha.
 COLOUR = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 COLOUR_HINT = 'write it as "#rrggbb", or "#rrggbbaa" with an alpha'
@@ -185,7 +185,8 @@ def is_colour(value) -> bool:
 
 
 def check_curve_style(look, where: str) -> None:
-    """A quantity value's curve look (V67): colour (COLOUR), line, width (points); its fill (CURVE_FILLS),
+    """A quantity value's curve look (V67): colour (COLOUR), line, width (points), alpha (its line's, 0 to 1, over its
+    colour's own); its fill (CURVE_FILLS),
     fill_alpha (0 to 1) and fill_colour (a colour; the curve's own when left out); "default" for a key is the
     style's, as if left out."""
     if not isinstance(look, dict):
@@ -202,7 +203,7 @@ def check_curve_style(look, where: str) -> None:
             ok = number and value > 0
         elif key == "fill":
             ok = value in CURVE_FILLS
-        elif key == "fill_alpha":
+        elif key in ("alpha", "fill_alpha"):
             ok = number and 0 <= value <= 1
         else:
             raise HeimdallError(f"a style has no key '{key}'", where=where, hint=did_you_mean(key, list(LOOK_KEYS))
@@ -211,6 +212,7 @@ def check_curve_style(look, where: str) -> None:
             raise HeimdallError(f"style {key} = {value!r} is not one", where=where,
                            hint={"colour": COLOUR_HINT, "fill_colour": COLOUR_HINT, "line": " | ".join(CURVE_LINES),
                                  "width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
+                                 "alpha": "a number from 0 (clear) to 1 (opaque)",
                                  "fill_alpha": "a number from 0 (clear) to 1 (opaque)"}[key])
 
 

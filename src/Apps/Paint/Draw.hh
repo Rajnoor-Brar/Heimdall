@@ -81,25 +81,33 @@ namespace Paint {
 
     // ── style ────────────────────────────────────────────────────────────────────────────────
 
-    // "kBlue+1", "kRed-4", "#aa3377", or a number.
-    inline int colour(const std::string& name) {
-        if (!name.empty() && name[0] == '#') return TColor::GetColor(name.c_str());
-        static const std::map<std::string, int> base{
-            {"kWhite", 0}, {"kBlack", 1}, {"kGray", 920}, {"kRed", 632}, {"kGreen", 416}, {"kBlue", 600},
-            {"kYellow", 400}, {"kMagenta", 616}, {"kCyan", 432}, {"kOrange", 800}, {"kSpring", 820},
-            {"kTeal", 840}, {"kAzure", 860}, {"kViolet", 880}, {"kPink", 900}};
-        const size_t sign = name.find_first_of("+-");
-        const std::string head = name.substr(0, sign);
-        const auto it = base.find(head);
-        if (it == base.end()) {
-            try {
-                return std::stoi(name);
-            } catch (...) {
-                throw std::runtime_error("unknown colour '" + name + "'");
-            }
-        }
-        return it->second + (sign == std::string::npos ? 0 : std::stoi(name.substr(sign)));
+    // A drawn colour: "#rrggbb", or "#rrggbbaa" with an alpha (the runner refuses any other): its ROOT index and its
+    // own alpha, aa / 255 (none without aa).
+    struct Rgba {
+        int index;
+        std::optional<double> alpha;
+    };
+    inline Rgba rgba(const std::string& name) {
+        const bool hex = (name.size() == 7 || name.size() == 9) && name[0] == '#' &&
+                         name.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos;
+        if (!hex) throw std::runtime_error("a colour is \"#rrggbb\" or \"#rrggbbaa\", not '" + name + "'");
+        const int index = TColor::GetColor(name.substr(0, 7).c_str());
+        if (name.size() == 9) return {index, std::stoi(name.substr(7), nullptr, 16) / 255.0};
+        return {index, std::nullopt};
     }
+
+    // One drawn thing's opacity: its own key (`own` >= 0) when one applies to it; else the style-wide `key` when a layer
+    // above base.toml sets it; else its colour's aa; else base.toml's `fallback`. An explicit setting beats a colour's
+    // alpha, which beats a default nobody set.
+    inline double alphaOf(double own, const Style& st, const std::string& key, double styleValue, const Rgba& c,
+                          double fallback) {
+        if (own >= 0) return own;
+        if (st.sets(key)) return styleValue;
+        return c.alpha.value_or(fallback);
+    }
+
+    // `index` at `alpha`: itself when opaque, else ROOT's transparent copy of it (EPS draws it opaque).
+    inline int tinted(int index, double alpha) { return alpha >= 1 ? index : TColor::GetColorTransparent(index, static_cast<float>(alpha)); }
 
     // ── drawing ──────────────────────────────────────────────────────────────────────────────
 
@@ -311,12 +319,14 @@ namespace Paint {
         if (look.s.allSides) line(x0, y1, x1, y1, x0, x1, ax, gx + "-"), line(x1, y0, x1, y1, y0, y1, ay, gy + "+");
     }
 
-    // How one curve is drawn: its colour, ROOT line style and width in pixels.
+    // How one curve is drawn: its colour (at its line's alpha: its line, bars, markers and legend "+"), ROOT line style
+    // and width in ROOT's unit; its fill and band.
     struct Pen {
         int colour, line, width;
         std::string fill = "none";                        // none | zero | axis
         int fillColour = 0;
-        double fillAlpha = 0;
+        double fillAlpha = 0, bandAlpha = 0;
+        Rgba own{0, std::nullopt};                         // its colour as written: a shading's from it takes its alpha
     };
 
     // Each curve's pen (V67): its own colour, line and width where its source gives them; the others
@@ -330,10 +340,14 @@ namespace Paint {
         for (const Source& s : sources) {
             std::string line = look.s.lines.front();
             if (s.colour.empty()) line = look.s.lines[(next / n) % look.s.lines.size()];
-            const int c = colour(s.colour.empty() ? look.s.palette[next++ % n] : s.colour);
+            const Style& st = look.s;
+            const Rgba c = rgba(s.colour.empty() ? st.palette[next++ % n] : s.colour);
+            const Rgba f = s.fillColour.empty() ? c : rgba(s.fillColour);
             const int w = s.width > 0 ? look.line(s.width) : look.width;
-            out.push_back({c, lines.at(s.line.empty() ? line : s.line), w, s.fill.empty() ? look.s.fill : s.fill,
-                           s.fillColour.empty() ? c : colour(s.fillColour), s.fillAlpha < 0 ? look.s.fillAlpha : s.fillAlpha});
+            out.push_back({tinted(c.index, alphaOf(s.alpha, st, "curves.alpha", st.curveAlpha, c, 1.0)),
+                           lines.at(s.line.empty() ? line : s.line), w, s.fill.empty() ? st.fill : s.fill, f.index,
+                           alphaOf(s.fillAlpha, st, "curves.fill_alpha", st.fillAlpha, f, st.fillAlpha),
+                           alphaOf(-1, st, "curves.band_alpha", st.bandAlpha, c, st.bandAlpha), c});
         }
         return out;
     }
@@ -386,7 +400,7 @@ namespace Paint {
                 g->SetPoint(n, x, s.y[i]);
                 g->SetPointError(n++, x - s.lo[i], s.hi[i] - x, s.y[i] - s.bandLo[i], s.bandHi[i] - s.y[i]);
             }
-            g->SetFillColorAlpha(colourIndex, look.s.bandAlpha), g->SetLineWidth(0), g->SetMarkerSize(0);
+            g->SetFillColorAlpha(colourIndex, pen.bandAlpha), g->SetLineWidth(0), g->SetMarkerSize(0);
             if (n) g->Draw("2");
             reaching(*g, keep, true, "2");
         }
@@ -403,7 +417,7 @@ namespace Paint {
             h->Draw("HIST ][ SAME");                    // ][: a run does not drop to the axis at its ends
             if (look.s.errors == "band" && !band) {
                 auto* band = static_cast<TH1D*>(keep.hold(h->Clone()));
-                band->SetFillColorAlpha(colourIndex, look.s.bandAlpha), band->SetLineWidth(0), band->SetMarkerSize(0);
+                band->SetFillColorAlpha(colourIndex, pen.bandAlpha), band->SetLineWidth(0), band->SetMarkerSize(0);
                 band->Draw("E2 SAME");
                 reaching(*boxesOf(*band, keep), keep, true, "2");
             }
@@ -416,8 +430,14 @@ namespace Paint {
         reaching(*bars, keep, false, "PZ");
     }
 
+    // The reference data's colour at its alpha (data.alpha set above base.toml, else data.colour's aa, else opaque).
+    inline int dataColour(const Style& st) {
+        const Rgba c = rgba(st.dataColour);
+        return tinted(c.index, alphaOf(-1, st, "data.alpha", st.dataAlpha, c, 1.0));
+    }
+
     inline void dataPoints(const Series& s, const Look& look, Keep& keep, const Series* per = nullptr) {
-        const int c = colour(look.s.dataColour);
+        const int c = dataColour(look.s);
         auto* g = points(s, keep, look.s.xBars, per);
         g->SetLineColor(c), g->SetLineWidth(look.width);
         g->SetMarkerStyle(look.s.marker), g->SetMarkerColor(c), g->SetMarkerSize(look.marker());
@@ -808,13 +828,14 @@ namespace Paint {
         const std::vector<Pen> pen = pens(page.curves, look);
         for (size_t c = 0; c < curves.size(); ++c)            // the fills, in curve order, under all else
             if (pen[c].fill != "none") fill(curves[c], pen[c], pen[c].fill == "zero" ? 0.0 : y.lo, page.logy, keep);
-        auto shade = [&](const Between& b) { return b.colour.empty() ? pen[b.from].colour : colour(b.colour); };
-        auto opacity = [&](const Between& b) { return b.alpha < 0 ? st.fillAlpha : b.alpha; };
+        auto own = [&](const Between& b) { return b.colour.empty() ? pen[b.from].own : rgba(b.colour); };
+        auto shade = [&](const Between& b) { return own(b).index; };
+        auto opacity = [&](const Between& b) { return alphaOf(b.alpha, st, "curves.fill_alpha", st.fillAlpha, own(b), st.fillAlpha); };
         for (const Between& b : page.between)                  // then the shadings between two curves
             between(curves[b.from], curves[b.to], shade(b), opacity(b), page.logy, y.lo, keep);
         if (data) {
             dataPoints(*data, look, keep);
-            entries.push_back({data->label, colour(st.dataColour), true, true});
+            entries.push_back({data->label, dataColour(st), true, true});
         }
         for (size_t c = 0; c < curves.size(); ++c) {
             curve(curves[c], pen[c], look, keep, "c" + std::to_string(c), page.markers);

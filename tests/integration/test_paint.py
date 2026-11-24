@@ -732,6 +732,52 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
     assert [set(x) for x in alphas if x] == [{0.5}, {0.5}]           # the frame's and the ratio's (a fill per run of bins)
 
 
+# ── alphas: one rule in both backends ─────────────────────────────────────────────────────────
+
+def alpha_drawn(where: Path, backend: str, name: str, style: dict, look: dict | None = None) -> Path:
+    """A flat blue curve without error bars, drawn by `backend` into a PNG with `style` over base.toml, and `look` its own."""
+    from runner import plot
+    curve = v1_curve(where, f"flat_{name}", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
+    entry = {"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "flat", **({"style": look} if look else {})}
+    keys = {"ratio": False, "logx": False, "logy": False, "y_range": [0.0, 5.0]}
+    style = {"page": {"dpi": 100}, **style, "curves": {"errors": "none", **style["curves"]}}    # no bar over the step
+    document = {"page": {"name": name, "output": str(where / f"root_{name}"), "formats": ["png"], **keys},
+                "style": style, "curve": [entry]}
+    config = where / f"{name}.toml"
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    if backend == "root":
+        done = paint(config)
+        assert done.returncode == 0, done.stderr
+        return where / f"root_{name}.png"
+    assert paint(config, "--ranges-only").returncode == 0
+    ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+    variant = "/photo_eic/d01-x01-y01"
+    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot.merge_style(plot.base_style(), style),
+                     document={"page": keys, "style": style, "curve": [entry]},
+                     sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
+    plot.backend("mpl")._page(page, {"formats": ["png"]})
+    return where / f"mpl_{name}.png"
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.parametrize("name, style, look, alpha, other", [
+    ("own", {"curves": {"palette": ["#0000FF80"], "width": 6.0}}, None, 128 / 255, 1.0),      # the colour's own
+    ("over", {"curves": {"palette": ["#0000FF80"], "width": 6.0, "alpha": 0.25}}, None, 0.25, 128 / 255),
+    ("look", {"curves": {"palette": ["#0000FF80"], "width": 6.0, "alpha": 0.25}}, {"alpha": 0.75}, 0.75, 0.25),
+    ("fill", {"curves": {"palette": ["#0000FF"], "fill": "zero", "fill_alpha": 0.6}}, None, 0.6, 128 / 255),
+    ("fill_own", {"curves": {"palette": ["#0000FF80"], "fill": "zero"}}, None, 128 / 255, 0.6),
+    ("fill_look", {"curves": {"palette": ["#0000FF80"], "fill": "zero", "fill_alpha": 0.9}}, {"fill_alpha": 0.25},
+     0.25, 0.9),                                   # (0.6 is the line at 0.5 over this fill)
+])
+def test_a_curve_is_drawn_at_its_alpha_by_one_rule(scratch, backend, name, style, look, alpha, other):
+    """Round 08 P2.6: a line's (or a fill's) alpha is its own key; else the style's, where a layer above base.toml sets
+    it; else its colour's aa / 255; else base.toml's. Both backends lay the blue at that alpha over the white page."""
+    png = alpha_drawn(scratch, backend, f"{backend}_{name}", style, look)
+    assert band_pixels(png, alpha) > 300 and band_pixels(png, other) < 50
+
+
 # ── a curve's fill: Paint and mpl shade the same bins ─────────────────────────────────────────────
 
 def frame_of(rgb) -> tuple[int, int, int, int]:

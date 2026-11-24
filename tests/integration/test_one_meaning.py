@@ -16,7 +16,7 @@ import pytest
 import tomli_w
 
 from support import apps
-from test_paint import paint, v1_curve
+from test_paint import heat_drawn, paint, v1_curve
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "Paint.exe").exists(), reason="Paint.exe not built (heimdall build --framework)")]
@@ -71,6 +71,7 @@ CHANGED: dict[str, tuple] = {
     "ratio.divisions": (505, {}),
     "ratio.decimals": (False, {}),
     "ratio.gap": (12.0, {}),
+    "heat.map": ("cividis", {}),
 }
 
 # (backend, key): the step that makes the backend draw it
@@ -141,10 +142,14 @@ def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
 
 
 def draw(sources, backend: str, dotted: dict, name: str):
-    """The page's PNG, as pixels."""
+    """The page's PNG, as pixels: a heat map's for a heat.* key."""
     import numpy as np
     Image = pytest.importorskip("PIL.Image")
-    return np.asarray(Image.open(drawn(sources, backend, dotted, name, "png")).convert("RGB"), dtype=int)
+    if any(k.startswith("heat.") for k in dotted):
+        png = heat_drawn(sources[0], backend, name, nested({"page.dpi": 50, **dotted}))
+    else:
+        png = drawn(sources, backend, dotted, name, "png")
+    return np.asarray(Image.open(png).convert("RGB"), dtype=int)
 
 
 def draw_pdf(sources, backend: str, dotted: dict, name: str) -> Path:
@@ -172,6 +177,11 @@ def test_each_key_changes_what_each_backend_draws(sources, backend, key, request
         request.applymarker(pytest.mark.xfail(strict=True, reason=f"{backend} reads {key} from {UNREAD[backend, key]}"))
     value, needs = CHANGED[key]
     safe = key.replace(".", "_")
+    if key.startswith("heat."):                               # a heat map both times: base.toml's value first
+        node = tomllib.loads(BASE.read_text(encoding="utf-8"))
+        for part in key.split("."):
+            node = node[part]
+        needs = {**needs, key: node}
     before = draw(sources, backend, needs, f"{backend}_{safe}_base")
     after = draw(sources, backend, {**needs, key: value}, f"{backend}_{safe}_changed")
     assert differs(before, after), f"{backend} draws the same page with {key} = {value!r}"

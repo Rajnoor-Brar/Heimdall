@@ -273,6 +273,7 @@ style.ratio.limits | list | [0.0, 3.0]
 style.ratio.divisions | integer | 512
 style.ratio.decimals | true or false | true
 style.ratio.gap | number | 0.0
+style.heat.map | string | "viridis"
 stack.machine | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"

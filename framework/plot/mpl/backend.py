@@ -48,6 +48,7 @@ _MARKERS = {1: (".", True), 2: ("+", True), 3: ("*", True), 4: ("o", False), 5: 
 #: ROOT's colour names without an offset (data.colour = "kBlack") as #rrggbb. Round 08 P2.5 rewrites them.
 _ROOT_COLOURS = {"kWhite": "#FFFFFF", "kBlack": "#000000", "kGray": "#CCCCCC", "kRed": "#FF0000", "kGreen": "#00FF00",
                  "kBlue": "#0000FF", "kYellow": "#FFFF00", "kMagenta": "#FF00FF", "kCyan": "#00FFFF"}
+_HEAT_SCALE = 0.14                         # a heat map's right margin past a 1D page's: its colour scale (Paint's)
 _JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
 
 
@@ -127,11 +128,12 @@ def _page(page, settings: dict) -> None:
     yb = _transforms()
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
-    curves, reference, window = _inputs(yb, yoda, page)
+    heat = bool(page.document["page"].get("heatmap"))
+    curves, reference, window = ([], None, None) if heat else _inputs(yb, yoda, page)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
         plt.rcParams.update(_rc(page.style))
-        fig = _figure(plt, curves, reference, page, yb, window)
+        fig = _heatmap(plt, page) if heat else _figure(plt, curves, reference, page, yb, window)
         formats = settings.get("formats", ["pdf"])
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
@@ -344,6 +346,70 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     _right(fig, ax, rax, page)
     _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), rax)
     return fig
+
+
+def _heatmap(plt, page):
+    """A heat map page as Paint draws it (Draw.hh heatmapAs): the page's one 2D object, each bin coloured by heat.map
+    from its value (a Histo2D's sum of weights, an Estimate2D's value: what App_yd2rt hands Paint), an empty bin left
+    blank; log z with the page's logz; the colour scale beside the frame, titled z_label, in the right margin, 0.14 of
+    the page wider than a 1D page's; the frame, ticks, titles and text a 1D page's. x_range and y_range take the whole
+    bins holding their ends, within the object."""
+    import matplotlib as mpl
+    import numpy as np
+    import yoda
+
+    style, doc = page.style, page.document["page"]
+    made = yoda.read(str(page.sources[0]))[page.variants[0]]
+    xs, ys = np.asarray(made.xEdges(), dtype=float), np.asarray(made.yEdges(), dtype=float)
+    z = np.full((len(ys) - 1, len(xs) - 1), np.nan)
+    for b in made.bins():
+        value = b.sumW() if hasattr(b, "sumW") else b.val()
+        z[np.searchsorted(ys, b.yMid()) - 1, np.searchsorted(xs, b.xMid()) - 1] = value
+    logz = bool(doc.get("logz"))
+    finite = z[np.isfinite(z)]
+    z[~np.isfinite(z) | (z == 0) | ((z <= 0) if logz else False)] = np.nan          # ROOT's COLZ leaves these blank
+    shown = z[np.isfinite(z)]
+    if logz:
+        norm = mpl.colors.LogNorm(*(float(shown.min()), float(shown.max())) if shown.size else (0.1, 1.0))
+    else:                                    # ROOT's z: the bins' least to greatest, 10 % either way if they are one
+        lo, hi = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 1.0)
+        if lo == hi:
+            lo, hi = (lo - 0.1 * abs(lo), hi + 0.1 * abs(hi)) if lo else (-1.0, 1.0)
+        norm = mpl.colors.Normalize(lo, hi)
+
+    width, height = (float(v) for v in style["page"]["size"])
+    margins = style["page"]["margins"]
+    right = 1 - margins["right"] - _HEAT_SCALE
+    fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
+    ax = fig.add_subplot(fig.add_gridspec(1, 1, left=margins["left"], right=right, top=1 - margins["top"],
+                                          bottom=margins["bottom"])[0])
+    ax.set_xscale("log" if doc.get("logx") else "linear")
+    ax.set_yscale("log" if doc.get("logy") else "linear")
+    mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False)
+    ax.set_xlim(*_heat_span(xs, doc.get("x_range")))
+    ax.set_ylim(*_heat_span(ys, doc.get("y_range")))
+    _axes(ax, None, doc, style)
+    frame = ax.get_position()
+    scale = fig.add_axes((right + 0.01, frame.y0, 0.04, frame.height))
+    bar = fig.colorbar(mesh, cax=scale)
+    bar.set_label(_text(doc.get("z_label", "")), **_title_place("y", style))
+    bar.outline.set_linewidth(float(style["axes"]["frame_width"]))
+    scale.tick_params(which="both", direction="out", width=float(style["axes"]["frame_width"]))
+    _titles(ax, page)
+    return fig
+
+
+def _heat_span(edges, given) -> tuple[float, float]:
+    """An axis's range on a heat map: each number of `given` (x_range, y_range; "default" is the object's end) widened
+    to the bin holding it, within the object's edges, as ROOT's SetRangeUser takes it."""
+    import numpy as np
+    lo, hi = float(edges[0]), float(edges[-1])
+    a, b = given if given else ("default", "default")
+    if isinstance(a, (int, float)):
+        lo = float(edges[max(np.searchsorted(edges, max(a, edges[0]), side="right") - 1, 0)])
+    if isinstance(b, (int, float)):
+        hi = float(edges[min(np.searchsorted(edges, min(b, edges[-1]), side="left"), len(edges) - 1)])
+    return lo, hi
 
 
 def _below_joint(mpl, inner, ax, size: float):

@@ -1284,8 +1284,8 @@ notes = """\
   draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D \
   object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, \
   `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the \
-  `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding). Paint draws heat maps; mkhtml and \
-  mpl draw the 1D pages only, and the plot stage says so. A 1D object cannot be a HeatMap, a 2D \
+  `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in the style's `heat.map`. Both \
+  backends draw them. A 1D object cannot be a HeatMap, a 2D \
   object neither a Hist1D nor a Scatter2D, nor in an overlay"""
 
 [figure.name]

@@ -2,7 +2,7 @@
 id: live-mpl-backend
 summary: The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes.
 affects: plots, plot-backends, plots-style, plots-curves, errand-file
-issue: I-162, I-47
+issue: I-162, I-47, I-48
 ---
 
 # The mpl backend from the page (live)
@@ -27,6 +27,7 @@ issue: I-162, I-47
 - `axes.frame_width` (default 0.6 pt, the developer's "slightly lighter", 2026-11-24; mkhtml's is 0.3) strokes the frame, the axis lines and their ticks, in both. ROOT draws an axis line and its ticks at width 1 whatever is set, so Paint hides them (alpha 0) and draws them again over each pad with `TGaxis` at that width (`axesOver`); ROOT's labels and titles stay. `heimdall:root` keeps one pixel at 300 dpi (0.24 pt).
 - `legend.position = "best"` is chosen by Paint with the ranges, as `auto` is (`bestLegend`, `main.cc`): of the four named corners, the one whose legend box (its text sizes over the frame the margins leave) covers the fewest drawn points, ties to top-right, then left, then bottom. It goes into `<PAGE>.ranges.json` as `"legend"`, and mpl draws that corner; mpl's own `loc="best"` is gone.
 - The top titles (`top_left`, `top_center`, `top_right`) are anchored to the frame in both backends (I-162): Paint once put them past an outside legend's column or the right titles' room.
+- Both backends draw heat maps (round 08 P2.4, I-48), in the new style key `heat.map`: `"viridis"` (the default) or `"cividis"`, ROOT's `kViridis` and `kCividis` in Paint, matplotlib's own maps in mpl; ROOT's viridis is the darker at its low end, a signature of the tool. mpl's `_heatmap` draws the member's 2D object from its YODA file (a `Histo2D`'s sum of weights, an `Estimate2D`'s value, as `App_yd2rt` hands Paint), an empty bin blank, log z with `logz`, its z range ROOT's (the bins' least to greatest, 10 % either way if they are one), the colour scale in the right margin, 0.14 of the page wider, titled `z_label`, and `x_range`, `y_range` widened to whole bins. A heat map page Paint fails is drawn by mpl, as a 1D page is.
 
 ## No longer holds
 
@@ -35,6 +36,7 @@ issue: I-162, I-47
 - The ratio pad's y title follows `axes.titles_at_ends`, at its pad's top (plots-style).
 - Paint's PDF and EPS strokes are 0.75 pt per pixel of its PNG, and its axis lines and ticks one pixel; its corner titles sit past an outside legend; mpl places `best` by its own rule (I-47, I-162).
 - `axes.title_offset` defaults to `[1.0, 1.55]` and `legend.inset` to `[5.0, 5.0]`; Paint hides only a linear frame's "0" at the joint, and mpl lines its two y titles up in one column (plots-style).
+- A heat map is Paint's alone; mpl leaves it, and the plot stage says so; Paint colours it `kBird` (plots-figures, plots).
 - The mpl backend draws mkhtml's look through rivet's `.plot` reader and the calls of mkhtml's script, honouring only some style keys (`backend.toml`'s `honoured`, `OWN`), and refuses `[plot].root_style` (plot-backends, plots-style).
 
 ## Decisions
@@ -44,3 +46,4 @@ issue: I-162, I-47
 - plot-backends: the `mpl` paragraph (`.plot` files, `get_plot_configs`, `backend.toml`) becomes the page-document backend above.
 - plots-style, plots, errand-file: wherever they say mpl keeps mkhtml's look or refuses a style key (`grep -rn "mkhtml" docs/stable`).
 - paint: `--dump-ratio`; the ratio pad's `weighted` mean; the font slots and the gs step for palatino; `auto` in the ranges.
+- plots-figures: a heat map is no longer "Paint alone"; `heat.map` chooses its colours.

@@ -382,3 +382,13 @@ Labels 1.0, 1.2, … rather than 1, 1.2, ….
 | number | `0.0` | — |
 
 Points between the main frame and the ratio's: 0 joins them (mkhtml's)
+
+# `heat`
+
+## `map`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"viridis"` | `viridis`, `cividis` |
+
+(matplotlib's and ROOT's own, alike in both)

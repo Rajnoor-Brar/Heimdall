@@ -69,7 +69,7 @@ def formats_of(settings: dict) -> list[str]:
     value = settings.get("formats", schema.default("plot", "formats"))
     return ["pdf"] if value == DEFAULT else list(value)
 STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
-                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
+                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 #: curves.lines' styles (a curve's own `line`, Paint's names).
 CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
 #: The style's numbers that have a range, (low, high), both allowed.
@@ -1342,7 +1342,7 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
     rel = name.split("/", 1)[1] if set_name else name
-    return Page(name, config, output, cell=cell, object=base_of(full), document=document, sources=[],
+    return Page(name, config, output, cell=cell, object=base_of(full), document=document, sources=[yoda_of(plan)],
                 variants=[full], overrides={k for k, v in override.items() if v != DEFAULT},
                 style=style_of(layer, base=base), set=set_name, rel=rel, root=root, numbers=numbers)
 
@@ -2324,12 +2324,11 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
             failed += 1
             say(f"plot: {page.name} failed: {why}")
             if rescue:
-                heat, read = page.document["page"].get("heatmap"), _ranges_of(page).is_file()
-                if read and not heat:
+                read = _ranges_of(page).is_file()
+                if read:
                     page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
                     rescued.append(page)
-                fallback.append((page.set, page.rel, FELL_BACK if read and not heat else
-                                 "a heat map, Paint's alone" if heat else "Paint did not read it"))
+                fallback.append((page.set, page.rel, FELL_BACK if read else "Paint did not read it"))
         elif others:
             page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
     if "root" in names:
@@ -2344,10 +2343,6 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
                 write_index(root / "root", f"{title} · {set_}" if set_ else title, drawn)
     if others and failed:
         todo = [p for p in todo if p.ranges]                 # a page Paint could not read has no ranges
-    maps = [p for p in todo if p.document["page"].get("heatmap")]
-    if others and maps:                                      # V87: Paint's alone, for now
-        say(f"plot: {len(maps)} heat map page(s) drawn by Paint only ({', '.join(others)} draw 1D pages)")
-        todo = [p for p in todo if not p.document["page"].get("heatmap")]
     for name in others:
         cells: dict[str, list[Page]] = {}                    # a page set: one folder of pages (a cell's, or a merged figure's in it)
         for page in todo:

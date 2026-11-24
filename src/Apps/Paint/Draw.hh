@@ -950,7 +950,7 @@ namespace Paint {
         const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
         gStyle->SetOptStat(0), gStyle->SetOptTitle(0);
-        gStyle->SetPalette(kBird), gStyle->SetNumberContours(255);
+        gStyle->SetPalette(st.heatMap == "cividis" ? kCividis : kViridis), gStyle->SetNumberContours(255);
         gStyle->SetPaperSize(static_cast<float>(st.width * 2.54), static_cast<float>(st.height * 2.54));
         const Look look(st, vector);
         lineSettings(look);

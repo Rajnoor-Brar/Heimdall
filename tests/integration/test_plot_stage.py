@@ -260,7 +260,7 @@ def test_a_scatter2d_figure_is_drawn_as_markers(stage):
 
 
 def test_a_2d_object_is_a_heat_map_per_point(stage):
-    """V87: a 2D object's pages are heat maps, one per point of the cell, drawn by Paint alone; a
+    """V87: a 2D object's pages are heat maps, one per point of the cell, drawn by both backends; a
     derived figure projects it; a HeatMap type on a 1D object, or a 2D object in an overlay, is refused."""
     yoda = pytest.importorskip("yoda")
     errand, configuration, plans = stage
@@ -281,8 +281,10 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
     assert by["em/d01-x01-y01"].document["page"]["y_range"] == ["default", 1e9]
     assert by["em/px"].document["page"]["x_label"] is not None
     said = []
+    errand.plot["backend"] = ["root", "mpl"]
     assert plot.draw(errand, configuration, plans, said.append) == 0, said
-    assert (plans[0].folders.plots / "totality" / "root" / maps[0]).with_suffix(".png").is_file()
+    for backend in ("root", "mpl"):
+        assert (plans[0].folders.plots / "totality" / backend / maps[0]).with_suffix(".png").is_file(), backend
     errand.plot["figures"]["bad"] = {"objects": ["d01-*"], "type": "HeatMap"}
     with pytest.raises(plot.HeimdallError, match="is a HeatMap, and /photo_eic/d01-x01-y01 is a 1D object"):
         plot.pages(errand, configuration, plans)

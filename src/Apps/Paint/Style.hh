@@ -47,6 +47,7 @@ namespace Paint {
         double ratioGap = 0;                             // points between the main frame and the ratio frame (V185)
         int divisions = 0;
         bool decimals = true;
+        std::string heatMap;                             // [heat]: viridis | cividis
         toml::table merged;                              // what --dump-style prints
 
         double px() const { return dpi / 72.0; }         // pixels per point
@@ -200,6 +201,8 @@ namespace Paint {
         s.divisions = static_cast<int>(number(t, "ratio.divisions"));
         s.decimals = flag(t, "ratio.decimals");
         s.ratioGap = number(t, "ratio.gap");
+        s.heatMap = text(t, "heat.map");
+        oneOf(s.heatMap, {"viridis", "cividis"}, "heat.map");
         if (s.dpi <= 0 || s.width <= 0 || s.height <= 0) throw std::runtime_error("[style].page: size and dpi must be positive");
         if (s.mainHeight <= 0 || s.ratioHeight <= 0) throw std::runtime_error("[style].ratio.heights must be positive");
         if (s.ratioGap < 0) throw std::runtime_error("[style].ratio.gap must be 0 or more (points)");

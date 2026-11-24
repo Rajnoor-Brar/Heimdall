@@ -407,7 +407,7 @@ def heat_map(where: Path, name: str, **keys) -> Path:
     yoda = pytest.importorskip("yoda")
     h = yoda.Histo2D(4, 0, 4, 3, 0, 3, "/photo_eic/d90-x01-y01")
     for i in range(60):
-        h.fill(i % 4 + 0.5, i % 3 + 0.5, 1.0 + i % 5)
+        h.fill(i % 4 + 0.5, i % 3 + 0.5, 1.0 + i % 7)        # not one value: a map shows its colours
     source, target = where / "h2.yoda", where / "h2.root"
     if not target.exists():
         yoda.write([h], str(source))
@@ -439,6 +439,36 @@ def test_a_heat_maps_range_is_checked_against_its_histogram(scratch, keys, refus
         assert (scratch / "map.png").is_file()
         (scratch / "map.png").unlink()
     assert paint(config, "--dump-ranges").stdout.strip() == '{"heatmap": true}'
+
+
+def heat_drawn(where: Path, backend: str, name: str, style: dict, **keys) -> Path:
+    """The fixture heat map drawn by `backend` with `style` over base.toml: its PNG."""
+    from runner import plot
+    config = heat_map(where, name, **keys)
+    document = tomllib.loads(config.read_text(encoding="utf-8"))
+    document["style"] = style
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    if backend == "root":
+        done = paint(config)
+        assert done.returncode == 0, done.stderr
+        return where / f"{name}.png"
+    variant = "/photo_eic/d90-x01-y01"
+    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges={"heatmap": True},
+                     style=plot.merge_style(plot.base_style(), style), document={"page": document["page"],
+                                                                                 "curve": document["curve"]},
+                     sources=[where / "h2.yoda"], variants=[variant])
+    plot.backend("mpl")._page(page, {"formats": ["png"]})
+    return where / f"mpl_{name}.png"
+
+
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+def test_both_backends_draw_a_heat_map_in_heat_maps_colours(scratch, backend):
+    """The heat map in viridis (the default) and in cividis: each backend draws both, and the two differ."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    viridis, cividis = (np.asarray(Image.open(heat_drawn(scratch, backend, f"{backend}_{m}", {"heat": {"map": m}})).convert("RGB"),
+                                   dtype=int) for m in ("viridis", "cividis"))
+    assert viridis.shape == cividis.shape and (np.abs(viridis - cividis).sum(axis=2) > 30).any()
 
 
 def test_exit_codes(inputs):

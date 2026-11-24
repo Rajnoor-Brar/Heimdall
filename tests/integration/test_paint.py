@@ -740,7 +740,7 @@ def alpha_drawn(where: Path, backend: str, name: str, style: dict, look: dict | 
     curve = v1_curve(where, f"flat_{name}", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
     entry = {"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "flat", **({"style": look} if look else {})}
     keys = {"ratio": False, "logx": False, "logy": False, "y_range": [0.0, 5.0]}
-    style = {"page": {"dpi": 100}, **style, "curves": {"errors": "none", **style["curves"]}}    # no bar over the step
+    style = {"page": {"dpi": 100}, **style, "curves": {"errors": "none", **style.get("curves", {})}}    # no bar over the step
     document = {"page": {"name": name, "output": str(where / f"root_{name}"), "formats": ["png"], **keys},
                 "style": style, "curve": [entry]}
     config = where / f"{name}.toml"
@@ -776,6 +776,84 @@ def test_a_curve_is_drawn_at_its_alpha_by_one_rule(scratch, backend, name, style
     it; else its colour's aa / 255; else base.toml's. Both backends lay the blue at that alpha over the white page."""
     png = alpha_drawn(scratch, backend, f"{backend}_{name}", style, look)
     assert band_pixels(png, alpha) > 300 and band_pixels(png, other) < 50
+
+
+# ── page.background and page.aspect ─────────────────────────────────────────────────────────────
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.parametrize("ground, corner", [("none", 0), ("#ff000080", 128), ("#00ff00", 255)])
+def test_a_png_keeps_the_backgrounds_alpha(scratch, backend, ground, corner):
+    """Round 08 P3.1: page.background fills the page: "none" leaves a PNG's corners transparent, an aa translucent,
+    in both backends (ROOT writes RGB only: Paint draws the page on white and on black and keeps what differs)."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    png = alpha_drawn(scratch, backend, f"ground_{backend}_{ground.strip('#')}", {"page": {"background": ground}})
+    rgba = np.asarray(Image.open(png).convert("RGBA"), dtype=int)
+    assert abs(rgba[2, 2, 3] - corner) <= 2 and rgba[2, 2, 3] == rgba[-3, -3, 3]
+    if corner:
+        assert abs(rgba[2, 2, :3] - np.array([int(ground[i:i + 2], 16) for i in (1, 3, 5)])).max() <= 2
+    ink = rgba[..., 3] == 255                         # the frame and the curve stay opaque over any background
+    assert ink.sum() > 500
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.parametrize("ratio", [False, True])
+def test_page_aspect_sets_the_height_from_the_frames_width(scratch, backend, ratio):
+    """Round 08 P3.1: page.aspect with page.size = [width, "auto"]: the page as tall as a main frame aspect times its
+    width needs, with the margins and a ratio pad (ratio.heights, ratio.gap points apart)."""
+    from runner import plot
+    Image = pytest.importorskip("PIL.Image")
+    style = {"page": {"size": [4.0, "auto"], "aspect": 0.75}}
+    where = scratch / f"aspect_{ratio}"
+    where.mkdir()
+    curve = v1_curve(where, "flat", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
+    keys = {"ratio": ratio, "logx": False, "logy": False}
+    config = where / "aspect.toml"
+    document = {"page": {"name": "aspect", "output": str(where / "root"), "formats": ["png"], **keys},
+                "style": {"page": {"dpi": 100, **style["page"]}},
+                "curve": [{"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "flat"}],
+                "data": {"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "data"}}
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    if backend == "root":
+        assert paint(config).returncode == 0
+        png = where / "root.png"
+    else:
+        assert paint(config, "--ranges-only").returncode == 0
+        ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+        variant = "/photo_eic/d01-x01-y01"
+        page = plot.Page("aspect", config, where / "mpl", object=variant, ranges=ranges,
+                         style=plot.style_of(document["style"]), document={**document, "page": keys},
+                         data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
+                         variants=[variant], bands=[[]])
+        plot.backend("mpl")._page(page, {"formats": ["png"]})
+        png = where / "mpl.png"
+    base = plot.base_style()
+    m, r = base["page"]["margins"], base["ratio"]
+    frame = 0.75 * 4.0 * (1 - m["left"] - m["right"])
+    tall = frame * sum(r["heights"]) / r["heights"][0] + r["gap"] / 72 if ratio else frame
+    assert Image.open(png).size == (400, pytest.approx(100 * tall / (1 - m["top"] - m["bottom"]), abs=1))
+
+
+def test_page_aspect_and_an_auto_height_come_together(scratch):
+    """Round 08 P3.1: a number page.aspect needs page.size = [width, "auto"], and "auto" needs the number: Paint and
+    the runner refuse either alone, naming both keys."""
+    from runner import plot
+    from runner.errors import HeimdallError
+    for page in ({"aspect": 1.0}, {"size": [4.0, "auto"]}):
+        with pytest.raises(HeimdallError, match="page.size .* page.aspect"):
+            plot.style_of({"page": page})
+    where = scratch / "fit"
+    where.mkdir()
+    curve = v1_curve(where, "flat", [4.0, 4.0, 4.0, 4.0])
+    for page in ({"aspect": 1.0}, {"size": [4.0, "auto"]}):
+        config = where / "fit.toml"
+        config.write_text(tomli_w.dumps({"page": {"name": "fit", "output": str(where / "fit")}, "style": {"page": page},
+                                         "curve": [{"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "a"}]}),
+                          encoding="utf-8")
+        done = paint(config)
+        assert done.returncode == 1 and "page.aspect" in done.stdout + done.stderr and "page.size" in done.stdout + done.stderr
 
 
 # ── a curve's fill: Paint and mpl shade the same bins ─────────────────────────────────────────────

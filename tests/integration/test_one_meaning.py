@@ -29,6 +29,8 @@ TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top 
 # key: (its changed value, {other dotted key: value} drawn both times so that the key shows)
 CHANGED: dict[str, tuple] = {
     "page.size": ([5.5, 4.21], {}),
+    "page.aspect": (0.6, {"page.size": [4.67, "auto"], "page.aspect": 1.0}),   # a number needs size's "auto" both times
+    "page.background": ("#ffcc00", {}),
     "page.dpi": (60, {}),
     "page.font": ("sans", {}),
     "page.margins.left": (0.2, {}),

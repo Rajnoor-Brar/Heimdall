@@ -1,5 +1,5 @@
 // src/Apps/Paint/main.cc — the ROOT plotting app (doc:paint).
-// requires: root toml
+// requires: root toml pkg:libpng
 //
 //     Paint.exe PAGE.toml [PAGE.toml …] [--ranges | --ranges-only]
 //     Paint.exe PAGE.toml --dump-ranges

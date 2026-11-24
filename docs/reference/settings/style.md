@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `page`
 
-[`size`](#size) · [`dpi`](#dpi) · [`font`](#font)
+[`size`](#size) · [`aspect`](#aspect) · [`background`](#background) · [`dpi`](#dpi) · [`font`](#font)
 
 ## `size`
 
@@ -17,7 +17,23 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 |---|---|---|
 | list | `[4.67, 4.21]` | — |
 
-Inches: the PDF's page; the PNG is size × dpi pixels.
+Inches: the PDF's page; the PNG is size × dpi pixels. [width, "auto"]: the height follows from aspect.
+
+## `aspect`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+"auto" (size gives the height) | a number: the main frame's height over its width, with size = [width, "auto"]; the page grows by the margins and the ratio pad.
+
+## `background`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"#ffffff"` | — |
+
+#rrggbb, #rrggbbaa (translucent) | "none" (a PNG with alpha, a PDF without a fill)
 
 ## `dpi`
 

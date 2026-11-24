@@ -155,8 +155,11 @@ def _page(page, settings: dict) -> None:
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
         outside = isinstance(page.style["legend"]["position"], str) and page.style["legend"]["position"].startswith("out-")
+        ground = page.style["page"]["background"]                                          # "none": transparent
+        under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
-            fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **({"bbox_inches": "tight"} if drawn or outside else {}))
+            fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **under,
+                        **({"bbox_inches": "tight"} if drawn or outside else {}))
         plt.close(fig)
 
 
@@ -297,6 +300,26 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dic
     return out
 
 
+def _size(style: dict, ratio: bool) -> tuple[float, float]:
+    """The page's inches, as Paint's Style::fitHeight finds them: page.size, or with page.aspect (size's height
+    "auto") as tall as a main frame aspect times its width needs, with the margins and, on a page with a ratio pad,
+    the pad (ratio.heights, ratio.gap points apart)."""
+    page = style["page"]
+    width, height = page["size"]
+    if page["aspect"] == "auto":
+        return float(width), float(height)
+    margins, heights = page["margins"], style["ratio"]["heights"]
+    frame = float(page["aspect"]) * float(width) * (1 - margins["left"] - margins["right"])
+    tall = frame * (heights[0] + heights[1]) / heights[0] + float(style["ratio"]["gap"]) / 72.0 if ratio else frame
+    return float(width), tall / (1 - margins["top"] - margins["bottom"])
+
+
+def _rgba(name: str) -> tuple[float, float, float, float]:
+    """A "#rrggbb" or "#rrggbbaa" colour as matplotlib's (r, g, b, a), from 0 to 1."""
+    parts = [int(name[i:i + 2], 16) / 255 for i in range(1, len(name), 2)]
+    return tuple(parts + [1.0] * (4 - len(parts)))
+
+
 def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     """The page: its frames within page.margins (the main one over a ratio pad by ratio.heights, ratio.gap
     apart), the curves and the reference, the axes, the legend, the titles and the overflow marks."""
@@ -304,7 +327,7 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     import numpy as np
 
     style, doc = page.style, page.document["page"]
-    width, height = (float(v) for v in style["page"]["size"])
+    width, height = _size(style, bool(doc["ratio"]))
     margins = style["page"]["margins"]
     frame = dict(left=margins["left"], right=1 - margins["right"], top=1 - margins["top"], bottom=margins["bottom"])
     fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
@@ -406,7 +429,7 @@ def _heatmap(plt, page):
             lo, hi = (lo - 0.1 * abs(lo), hi + 0.1 * abs(hi)) if lo else (-1.0, 1.0)
         norm = mpl.colors.Normalize(lo, hi)
 
-    width, height = (float(v) for v in style["page"]["size"])
+    width, height = _size(style, bool(doc.get("ratio")))
     margins = style["page"]["margins"]
     right = 1 - margins["right"] - _HEAT_SCALE
     fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))

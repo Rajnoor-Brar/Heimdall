@@ -158,6 +158,7 @@ namespace Paint {
         page.minEntries = p["min_entries"].value_or(0);
         page.rangePad = p["range_pad"].value_or(0);
         page.style = readStyle(doc["style"].as_table());
+        page.style.fitHeight(page.ratio);                // page.aspect: the height from the frame's width
         if (auto* curves = doc["curve"].as_array()) {
             for (auto& node : *curves) {
                 const auto& c = *node.as_table();

@@ -10,7 +10,11 @@
 # Sizes are points (1/72 in) of the page unless said otherwise.
 
 [page]
-size = [4.67, 4.21]          # inches: the PDF's page; the PNG is size × dpi pixels
+size = [4.67, 4.21]          # inches: the PDF's page; the PNG is size × dpi pixels. [width, "auto"]: the height
+                             # follows from aspect
+aspect = "auto"              # "auto" (size gives the height) | a number: the main frame's height over its width, with
+                             # size = [width, "auto"]; the page grows by the margins and the ratio pad
+background = "#ffffff"       # #rrggbb, #rrggbbaa (translucent) | "none" (a PNG with alpha, a PDF without a fill)
 dpi  = 300                   # PNG resolution: 300 → 1400 × 1264 pixels
 font = "palatino"            # palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif |
                              # sans | mono (ROOT's Times, Helvetica, Courier)

@@ -23,9 +23,11 @@
 namespace Paint {
 
     struct Style {
-        double width = 0, height = 0;                    // [page], inches
+        double width = 0, height = 0;                    // [page], inches; height 0 until fitHeight, for size's "auto"
         int dpi = 0;
         std::string font;
+        std::string background;                          // "#rrggbb", "#rrggbbaa" or "none"
+        double aspect = 0;                               // the main frame's height over its width; 0: "auto"
         double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
         std::vector<std::string> palette;                // [curves]
@@ -58,6 +60,14 @@ namespace Paint {
         bool outside() const { return corner.rfind("out-", 0) == 0; }   // a legend beside the frame (V185)
         int pixelsWide() const { return static_cast<int>(std::lround(width * dpi)); }
         int pixelsHigh() const { return static_cast<int>(std::lround(height * dpi)); }
+
+        // page.aspect, with page.size's height "auto": the page as tall as a main frame `aspect` times its width needs,
+        // with the margins, and with a ratio pad (ratio.heights, ratio.gap points apart) when the page has one.
+        void fitHeight(bool ratio) {
+            if (aspect <= 0) return;
+            const double frame = aspect * width * (1 - left - right);
+            height = ((ratio ? frame * (mainHeight + ratioHeight) / mainHeight + ratioGap / 72.0 : frame)) / (1 - top - bottom);
+        }
         int fontCode() const { return font == "sans" ? 43 : font == "mono" ? 83 : 133; }   // precision 3: pixels;
                                                                                            // palatino is serif's slot, refilled (Font.hh)
     };
@@ -77,7 +87,8 @@ namespace Paint {
                 }
                 const bool same = !mine->is_table() && !value.is_table() &&
                                   (mine->type() == value.type() || (numeric(*mine) && numeric(value)) ||
-                                   (name == "legend.position" && (value.is_string() || value.is_array())));
+                                   (name == "legend.position" && (value.is_string() || value.is_array())) ||
+                                   (name == "page.aspect" && (value.is_string() || numeric(value))));
                 if (!same) throw std::runtime_error("[style]." + name + " is not of the type base.toml gives it");
                 value.visit([&](auto&& v) { base.insert_or_assign(key, v); });
             }
@@ -160,7 +171,25 @@ namespace Paint {
         Style s;
         s.merged = t;
         if (over) s.given = *over;
-        std::tie(s.width, s.height) = pair(at(t, "page.size"), "page.size");
+        const auto* size = at(t, "page.size").as_array();
+        const bool fitted = size && size->size() == 2 && (*size)[0].value<double>() &&
+                            (*size)[1].value<std::string>() == std::string("auto");
+        if (fitted) s.width = *(*size)[0].value<double>();
+        else std::tie(s.width, s.height) = pair(at(t, "page.size"), "page.size");
+        if (const auto a = at(t, "page.aspect").value<double>()) {
+            s.aspect = *a;
+            if (s.aspect <= 0) throw std::runtime_error("[style].page.aspect must be positive, or \"auto\"");
+        } else if (at(t, "page.aspect").value<std::string>() != std::string("auto")) {
+            throw std::runtime_error("[style].page.aspect must be a number or \"auto\"");
+        }
+        if ((s.aspect > 0) != fitted)
+            throw std::runtime_error(fitted ? "[style].page.size's \"auto\" height needs a number page.aspect"
+                                            : "[style].page.aspect needs page.size = [width, \"auto\"]");
+        s.background = text(t, "page.background");
+        const bool hex = (s.background.size() == 7 || s.background.size() == 9) && s.background[0] == '#' &&
+                         s.background.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos;
+        if (!hex && s.background != "none")
+            throw std::runtime_error("[style].page.background must be \"#rrggbb\", \"#rrggbbaa\" or \"none\", not '" + s.background + "'");
         s.dpi = static_cast<int>(number(t, "page.dpi"));
         s.font = text(t, "page.font");
         oneOf(s.font, {"palatino", "serif", "sans", "mono"}, "page.font");
@@ -224,7 +253,7 @@ namespace Paint {
         s.ratioGap = number(t, "ratio.gap");
         s.heatMap = text(t, "heat.map");
         oneOf(s.heatMap, {"viridis", "cividis"}, "heat.map");
-        if (s.dpi <= 0 || s.width <= 0 || s.height <= 0) throw std::runtime_error("[style].page: size and dpi must be positive");
+        if (s.dpi <= 0 || s.width <= 0 || (s.height <= 0 && !fitted)) throw std::runtime_error("[style].page: size and dpi must be positive");
         if (s.mainHeight <= 0 || s.ratioHeight <= 0) throw std::runtime_error("[style].ratio.heights must be positive");
         if (s.ratioGap < 0) throw std::runtime_error("[style].ratio.gap must be 0 or more (points)");
         return s;

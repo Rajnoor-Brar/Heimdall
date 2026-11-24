@@ -10,6 +10,7 @@
 #include "Font.hh"
 #include "Page.hh"
 #include "Transform.hh"
+#include <png.h>
 
 #include "TCanvas.h"
 #include "TColor.h"
@@ -20,6 +21,7 @@
 #include "TH1.h"
 #include "TH1D.h"
 #include "TH2.h"
+#include "TImage.h"
 #include "THLimitsFinder.h"
 #include "TLatex.h"
 #include "TMarker.h"
@@ -710,6 +712,81 @@ namespace Paint {
         return {std::max(lo, s.limitLo), std::min(hi, s.limitHi)};
     }
 
+    // page.background: the canvas's fill, its alpha the colour's aa; "none" fills nothing. Pads and the frame are never
+    // filled, so it shows through them.
+    inline double backgroundAlpha(const Style& st) {
+        return st.background == "none" ? 0.0 : rgba(st.background).alpha.value_or(1.0);
+    }
+    inline void background(TCanvas& canvas, const Style& st) {
+        if (st.background == "none") return canvas.SetFillStyle(0);
+        const Rgba c = rgba(st.background);
+        canvas.SetFillStyle(1001), canvas.SetFillColorAlpha(c.index, c.alpha.value_or(1.0));
+    }
+
+    // An 8-bit RGBA PNG, rows top first.
+    inline void writeRgba(const std::string& path, unsigned w, unsigned h, const std::vector<unsigned char>& rgba) {
+        FILE* f = std::fopen(path.c_str(), "wb");
+        if (!f) throw std::runtime_error("cannot write " + path);
+        png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+        png_infop info = png ? png_create_info_struct(png) : nullptr;
+        if (!info || setjmp(png_jmpbuf(png))) {
+            png_destroy_write_struct(&png, info ? &info : nullptr), std::fclose(f);
+            throw std::runtime_error("cannot write " + path + " (libpng)");
+        }
+        png_init_io(png, f);
+        png_set_IHDR(png, info, w, h, 8, PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT,
+                     PNG_FILTER_TYPE_DEFAULT);
+        png_write_info(png, info);
+        for (unsigned y = 0; y < h; ++y) png_write_row(png, rgba.data() + size_t(y) * w * 4);
+        png_write_end(png, nullptr);
+        png_destroy_write_struct(&png, &info), std::fclose(f);
+    }
+
+    // A PNG over a background that is not opaque: ROOT writes RGB only, so the page is drawn on white and on black,
+    // and each pixel's ink is what differs (alpha 1 − (white − black) / 255, its colour black / alpha), laid over the
+    // background at its alpha (none for "none").
+    inline void savePngWithAlpha(TCanvas& canvas, const std::string& path, const Style& st) {
+        std::unique_ptr<TImage> white(TImage::Create()), black(TImage::Create());     // ROOT's TASImage, as a plugin
+        if (!white || !black) throw std::runtime_error("ROOT has no TImage to draw " + path + " with alpha");
+        canvas.SetFillStyle(1001), canvas.SetFillColor(kWhite), canvas.Modified(), canvas.Update(), white->FromPad(&canvas);
+        canvas.SetFillColor(kBlack), canvas.Modified(), canvas.Update(), black->FromPad(&canvas);
+        background(canvas, st), canvas.Modified(), canvas.Update();
+        const double under = backgroundAlpha(st);
+        double bg[3] = {0, 0, 0};
+        if (st.background != "none") {
+            const TColor* c = gROOT->GetColor(rgba(st.background).index);
+            bg[0] = 255 * c->GetRed(), bg[1] = 255 * c->GetGreen(), bg[2] = 255 * c->GetBlue();
+        }
+        const unsigned w = white->GetWidth(), h = white->GetHeight();
+        const UInt_t* pw = white->GetArgbArray();
+        const UInt_t* pk = black->GetArgbArray();
+        std::vector<unsigned char> out(size_t(w) * h * 4);
+        for (size_t i = 0; i < size_t(w) * h; ++i) {
+            const double shift[3] = {16, 8, 0};
+            double ink[3], spread = 0;
+            for (int k = 0; k < 3; ++k) {
+                const int s = static_cast<int>(shift[k]);
+                const double on = (pw[i] >> s) & 255, off = (pk[i] >> s) & 255;
+                ink[k] = off, spread += on - off;
+            }
+            const double a = std::clamp(1 - spread / (3 * 255.0), 0.0, 1.0);        // the ink's own alpha
+            const double total = a + under * (1 - a);
+            for (int k = 0; k < 3; ++k) {
+                const double colour = total > 0 ? (ink[k] + bg[k] * under * (1 - a)) / total : 0;   // ink is premultiplied
+                out[4 * i + k] = static_cast<unsigned char>(std::clamp(std::lround(colour), 0L, 255L));
+            }
+            out[4 * i + 3] = static_cast<unsigned char>(std::lround(255 * total));
+        }
+        writeRgba(path, w, h, out);
+    }
+
+    // One page into one format: a PNG over a background that is not opaque with its alpha, else ROOT's own writer.
+    inline void save(TCanvas& canvas, const std::string& output, const std::string& format, const Style& st) {
+        const std::string path = output + "." + format;
+        if (format == "png" && backgroundAlpha(st) < 1) savePngWithAlpha(canvas, path, st);
+        else canvas.SaveAs(path.c_str());
+    }
+
     // A page's formats in two kinds, each drawn once with its line widths in its own unit (Look): PNG and SVG in
     // pixels (an SVG's strokes are in its canvas's pixels, and ROOT's SVG writer ignores the line scale), PDF and EPS
     // in tenths of a point. An unknown format is refused.
@@ -742,8 +819,10 @@ namespace Paint {
         lineSettings(look);
         Keep keep;
         const int W = st.pixelsWide(), H = st.pixelsHigh();
+        gStyle->SetFrameFillStyle(0);                  // the background shows through the frame
         TCanvas canvas("paint", page.name.c_str(), W, H);
         canvas.SetCanvasSize(W, H);
+        background(canvas, st);
 
         // titles above the frame (V51): the corner line, then the main title over it; the top margin
         // grows by what they need, so a page without them is unchanged
@@ -915,7 +994,7 @@ namespace Paint {
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
         gSystem->mkdir(dir.c_str(), kTRUE);
         for (const auto& format : formats) {
-            canvas.SaveAs((page.output + "." + format).c_str());
+            save(canvas, page.output, format, st);
             if (palatino) embed(page.output + "." + format, format);
         }
     }
@@ -978,8 +1057,10 @@ namespace Paint {
         Keep keep;
         TH2* h = keep.hold(histogram.release());
         const int W = st.pixelsWide(), H = st.pixelsHigh();
+        gStyle->SetFrameFillStyle(0);                  // the background shows through the frame
         TCanvas canvas("paint", page.name.c_str(), W, H);
         canvas.SetCanvasSize(W, H);
+        background(canvas, st);
         const Titles& T = page.titles;                          // the top three; a right one is refused (readPage)
         const bool corners = !T.topLeft.empty() || !T.topRight.empty(), main = !T.topCenter.empty();
         const double cornerH = 1.5 * st.cornerTitle * look.px, mainH = 1.6 * st.pageTitle * look.px;
@@ -1025,7 +1106,7 @@ namespace Paint {
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
         gSystem->mkdir(dir.c_str(), kTRUE);
         for (const auto& format : formats) {
-            canvas.SaveAs((page.output + "." + format).c_str());
+            save(canvas, page.output, format, st);
             if (palatino) embed(page.output + "." + format, format);
         }
     }

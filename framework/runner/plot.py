@@ -243,6 +243,10 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             continue
         if name == "legend.position" and isinstance(value, list):
             ok = len(value) == 2 and all(_number(v) for v in value)
+        elif name == "page.size":                   # [width, height], or [width, "auto"] with page.aspect
+            ok = isinstance(value, list) and len(value) == 2 and _number(value[0]) and (_number(value[1]) or value[1] == "auto")
+        elif name == "page.aspect":
+            ok = value == "auto" or (_number(value) and value > 0)
         elif _number(mine):
             ok = _number(value)
         elif isinstance(mine, list):
@@ -258,6 +262,9 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
         if name == "data.marker" and value not in markers():
             raise HeimdallError(f"style 'data.marker' = {value!r} is not a marker", where=where,
                                 hint=f"one of {', '.join(markers())}")
+        if name == "page.background" and value != "none" and not is_colour(value):
+            raise HeimdallError(f"style 'page.background' = {value!r} is not a colour", where=where,
+                                hint=COLOUR_HINT + ', or "none" for no background')
         if name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
             raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
         if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
@@ -379,7 +386,12 @@ def style_of(*layers: dict, base: dict | None = None) -> dict:
     """A page's whole style: base.toml with each layer over it, key by key, in Paint's order (the house's style.toml,
     [plot].root_style's file, [plot.style], the figure's style). What `Paint.exe PAGE --dump-style` prints for a page
     whose [style] is the layers merged, and what the mpl backend draws from (Page.style). `base`: base.toml as read."""
-    return merge_style(base_style() if base is None else base, *layers)
+    style = merge_style(base_style() if base is None else base, *layers)
+    page = style["page"]
+    if (page["aspect"] != "auto") != (page["size"][1] == "auto"):
+        raise HeimdallError(f"the style's page.size = {page['size']!r} and page.aspect = {page['aspect']!r} do not agree",
+                            where="the style", hint='a number page.aspect takes page.size = [width, "auto"], and only it')
+    return style
 
 
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:

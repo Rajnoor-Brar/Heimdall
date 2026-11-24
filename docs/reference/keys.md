@@ -231,6 +231,8 @@ tools.rivet.analyses | list | required
 tools.rivet.options | table | -
 tools.yd2rt.select | list | -
 style.page.size | list | [4.67, 4.21]
+style.page.aspect | string | "auto"
+style.page.background | string | "#ffffff"
 style.page.dpi | integer | 300
 style.page.font | string | "palatino"
 style.page.margins.left | number | 0.125

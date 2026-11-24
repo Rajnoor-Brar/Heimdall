@@ -217,8 +217,8 @@ def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is
     errand, configuration, plans, address = folder
     real = plot._paint
 
-    def failing(paint, configs, mode=(), sets=None, counted=None):
-        out = real(paint, configs, mode, sets, counted)
+    def failing(paint, configs, mode=(), sets=None, counted=None, warned=None):
+        out = real(paint, configs, mode, sets, counted, warned)
         for config in configs:
             page = tomllib.loads(Path(config).read_text(encoding="utf-8"))["page"]
             if (sets or {}).get(str(config)) == "totality" and page["name"] in ("totality/em/d01-x01-y01", "totality/ep/d01-x01-y01"):

@@ -165,21 +165,40 @@ namespace Paint {
         return static_cast<int>(*root);
     }
 
-    // A palette's colours by name, from framework/plot/palettes.toml in the checkout (the runner and mpl read it too).
+    // framework/plot/palettes.toml in the checkout, read once (the runner, the report and mpl read it too).
+    inline std::filesystem::path palettesPath() {
+        return basePath().parent_path().parent_path().parent_path().parent_path() / "framework" / "plot" / "palettes.toml";
+    }
+
+    inline const toml::table& palettesFile() {
+        static const toml::table file = []() -> toml::table {
+            const std::string path = palettesPath().string();
+            try {
+                return toml::parse_file(path);
+            } catch (const toml::parse_error& e) {
+                throw std::runtime_error(path + ": " + std::string(e.description()));
+            }
+        }();
+        return file;
+    }
+
+    // axes.grid's colour, "major" or "minor" ([grid]).
+    inline const std::string& gridColour(const std::string& which) {
+        static const std::string major = palettesFile()["grid"]["major"].value_or(std::string{});
+        static const std::string minor = palettesFile()["grid"]["minor"].value_or(std::string{});
+        const std::string& c = which == "major" ? major : minor;
+        if (c.empty()) throw std::runtime_error(palettesPath().string() + " has no grid." + which);
+        return c;
+    }
+
+    // A palette's colours by name ([palettes]).
     inline std::vector<std::string> paletteNamed(const std::string& name) {
-        const std::filesystem::path path =
-            basePath().parent_path().parent_path().parent_path().parent_path() / "framework" / "plot" / "palettes.toml";
-        toml::table file;
-        try {
-            file = toml::parse_file(path.string());
-        } catch (const toml::parse_error& e) {
-            throw std::runtime_error(path.string() + ": " + std::string(e.description()));
-        }
+        const std::string path = palettesPath().string();
         std::vector<std::string> out;
-        if (const auto* colours = file["palettes"][name].as_array())
+        if (const auto* colours = palettesFile()["palettes"][name].as_array())
             for (const auto& c : *colours)
                 if (auto colour = c.value<std::string>()) out.push_back(*colour);
-        if (out.empty()) throw std::runtime_error("[style].curves.palette '" + name + "' is not a palette (" + path.string() + " names them)");
+        if (out.empty()) throw std::runtime_error("[style].curves.palette '" + name + "' is not a palette (" + path + " names them)");
         return out;
     }
 

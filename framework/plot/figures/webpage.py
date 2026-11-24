@@ -17,6 +17,8 @@ from __future__ import annotations
 import html
 import re
 
+from runner.palettes import load as load_palettes
+
 #: TeX's commands as characters, for a label's $…$.
 SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "δ", "Delta": "Δ", "epsilon": "ε",
            "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "Theta": "Θ", "kappa": "κ", "lambda": "λ",
@@ -26,7 +28,7 @@ SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "
            "rightarrow": "→", "leftarrow": "←", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠",
            "approx": "≈", "sim": "∼", "infty": "∞", "sqrt": "√", "langle": "⟨", "rangle": "⟩", "prime": "′",
            "circ": "°", "gg": "≫", "ll": "≪", "propto": "∝", "sum": "Σ", "int": "∫", "partial": "∂"}
-INK, SURFACE = "#0b0b0b", "#fcfcfb"                 # document.py's: a cell of them needs no style
+INK, SURFACE = load_palettes().report["ink"], load_palettes().report["surface"]   # document.py's: a cell of them needs no style
 SPACES = {",": "\u2009", ";": "\u2005", ":": "\u2005", " ": " ", "!": "", "quad": "\u2003", "qquad": "\u2003\u2003"}
 
 CSS = """

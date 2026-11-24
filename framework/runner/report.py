@@ -41,6 +41,7 @@ from pathlib import Path
 
 from . import config as configmod
 from . import plot as plotting
+from .palettes import load as load_palettes
 from . import plotdoc, plugins, progress, record, statstable, viewer
 from .errors import HeimdallError, did_you_mean
 from .paths import apps_dir, cache_root, config_file, configs_root, heimdall_root, reports_root, results_root, work_root
@@ -787,7 +788,7 @@ class Look:
     density its lines, gaps and tables are set at (typeset.DENSITY)."""
     font: str = "sans"           # "sans": TeX Gyre Heros throughout; "serif": TeX Gyre Termes for the body
     size: float = 9.5            # the body's pt (its line the density's stretch times it)
-    accent: str = "#2a78d6"
+    accent: str = field(default_factory=lambda: load_palettes().report["accent"])   # palettes.toml's [report]
     contents: bool = True
     columns: int = 2
     density: str = "normal"
@@ -2159,7 +2160,8 @@ def _highlight_html(line: str) -> str:
     marked = highlight(line)
     out, at = [], 0
     pattern = re.compile(r"\\hd(K|P|N|B)\{((?:[^{}]|\\hd(?:LB|RB|BS)\{\})*)\}|\{\\hdC (.*)\}$|\\hd(LB|RB|BS)\{\}")
-    colours = {"K": "var(--accent-code)", "P": "var(--muted)", "N": "#0b6e4f", "B": "#7b3fb5"}
+    report = load_palettes().report
+    colours = {"K": "var(--accent-code)", "P": "var(--muted)", "N": report["code_number"], "B": report["code_keyword"]}
     for found in pattern.finditer(marked):
         out.append(html.escape(marked[at:found.start()]))
         if found[1]:

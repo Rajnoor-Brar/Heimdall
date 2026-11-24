@@ -31,6 +31,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from runner.labels import lines_of, mathtext
+from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
@@ -44,16 +45,10 @@ _HEAT_SCALE = 0.14                         # a heat map's right margin past a 1D
 _JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
 
 
-@functools.cache
-def _palettes() -> dict:
-    """framework/plot/palettes.toml's [palettes], by name (the runner has checked a name)."""
-    import tomllib
-    return tomllib.loads((heimdall_root() / "framework" / "plot" / "palettes.toml").read_text(encoding="utf-8"))["palettes"]
-
-
 def _palette(value) -> list[str]:
-    """curves.palette's colours: a name resolved, a list as it is."""
-    return list(_palettes()[value]) if isinstance(value, str) else list(value)
+    """curves.palette's colours: a name resolved (framework/plot/palettes.toml; the runner has checked it), a list as
+    it is."""
+    return list(load_palettes().curves[value]) if isinstance(value, str) else list(value)
 
 
 def _served_again(page) -> str:
@@ -552,7 +547,7 @@ def _set_scale(ax, name: str, scale: str, style: dict) -> None:
         set_scale(scale)
 
 
-_GRID = {"major": "#b0b0b0", "minor": "#dddddd", "width": 0.5}     # Draw.hh's gridMajor, gridMinor, gridWidth
+_GRID_WIDTH = 0.5                          # Draw.hh's gridWidth; the colours are palettes.toml's [grid], as Paint's
 
 
 def _axes(ax, rax, doc: dict, style: dict) -> None:
@@ -577,9 +572,9 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
     if style["axes"]["grid"] != "none":
         for a in (ax, rax) if rax is not None else (ax,):
             a.set_axisbelow(not doc.get("heatmap"))       # over a heat map's cells, as Paint's
-            a.grid(True, which="major", color=_GRID["major"], linewidth=_GRID["width"])
+            a.grid(True, which="major", color=load_palettes().grid["major"], linewidth=_GRID_WIDTH)
             if style["axes"]["grid"] == "both":
-                a.grid(True, which="minor", color=_GRID["minor"], linewidth=_GRID["width"])
+                a.grid(True, which="minor", color=load_palettes().grid["minor"], linewidth=_GRID_WIDTH)
 
 
 def _ylim(scatters: list, logy: bool) -> tuple[float, float]:

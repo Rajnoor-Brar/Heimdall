@@ -1,7 +1,9 @@
-# framework/plot/palettes.toml — the curves' palettes, by name: what style.curves.palette names, served first to last
-# and again from the start when a page has more curves (each backend says so). Paint, the runner and the mpl backend
-# read this one file. Scored on white by WCAG contrast and by CIE76 ΔE between pairs, for normal vision and under
-# deuteranopia (Machado 2009): tests/runner/test_palettes.py holds the floors.
+# framework/plot/palettes.toml — every colour Heimdall draws with, and the terminal's styles. Read by
+# runner/palettes.py (the runner, the report's figures, the mpl backend) and by Paint (its [palettes] and [grid]).
+#
+# [palettes]: the curves' palettes by name, what style.curves.palette names, served first to last and again from the
+# start when a page has more curves (each backend says so). Scored on white by WCAG contrast and by CIE76 ΔE between
+# pairs, for normal vision and under deuteranopia (Machado 2009): tests/runner/test_palettes.py holds the floors.
 
 [palettes]
 # the default: the most distinct first, Okabe–Ito's strongest, then Tol's darker
@@ -16,3 +18,61 @@ similar  = ["#C6DBEF", "#9ECAE1", "#6BAED6", "#4292C6", "#2171B5", "#08519C", "#
 mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 # Paint's five before round 08 (the same as mkhtml's)
 paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+
+[grid]
+# axes.grid's lines, both backends (Draw.hh, the mpl backend): at the major ticks, and with "both" at the minor ones
+major = "#b0b0b0"
+minor = "#dddddd"
+
+[report]
+# a set's report: its bar graphs and summary (framework/plot/figures), and the report's web page; opaque, #rrggbb
+ink     = "#0b0b0b"
+muted   = "#52514e"
+grid    = "#e4e3df"
+surface = "#fcfcfb"
+series  = "#2a78d6"                    # a ranking's bars, unless it names its own
+accent  = "#2a78d6"                    # [report] accent's default: section numbers, kickers, code's keys
+# a bar's colours (the developer, 2026-10-26), above its base and below it: blue and orange as it is, violet and golden
+# yellow when too big (cut), pink and red when absurd
+bar_above   = "#2a78d6"
+bar_below   = "#e8710a"
+bar_too_big = ["#6741d9", "#e0a800"]
+bar_wild    = ["#e64980", "#d62828"]
+# the summary's tables: one hue light to dark, and a ratio's 1 and below it
+scale_light   = "#eff4fb"
+scale_dark    = "#14457a"
+ratio_neutral = "#f0f0ee"
+ratio_warm    = "#8f3d14"
+# a card's highlighted code in the web page (typeset.py's \definecolor hdnumber, hdkeyword in the PDF)
+code_number  = "#0b6e4f"
+code_keyword = "#7b3fb5"
+
+[terminal]
+# rich style names (house.SGR). Each word shown, runs.STAGES and runs.STATES: at its points bright cyan, drawing or
+# reporting cyan, done green, failed red, stopped magenta, waiting yellow or blue, the rest grey
+[terminal.state]
+running   = "bright-cyan"
+plotting  = "cyan"
+reporting = "cyan"
+queued    = "blue"
+held      = "bright-yellow"
+paused    = "yellow"
+failed    = "red"
+stopped   = "magenta"
+done      = "green"
+lost      = "grey"
+"not run" = "grey"
+submitted = "bright-blue"
+"on Slurm" = "bright-blue"
+ended     = "dim"
+cancelled = "grey"
+forgotten = "grey"
+exit      = "red"
+unknown   = "dim"
+# a state line's counts: 3 done, 1 failed, 2 stopped, (1 with warnings), 2 ongoing
+[terminal.count]
+done     = "green"
+failed   = "red"
+stopped  = "magenta"
+warnings = "yellow"
+ongoing  = "bright-cyan"

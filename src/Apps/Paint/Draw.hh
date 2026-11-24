@@ -279,9 +279,10 @@ namespace Paint {
         for (TAxis* a : {ax, ay}) a->SetAxisColor(kBlack, 0.0);   // drawn by axesOver, at axes.frame_width
     }
 
-    // axes.grid's colours and width, mpl's too: the major lines a light grey, the minor lighter, at 0.5 pt.
-    constexpr const char* gridMajor = "#b0b0b0";
-    constexpr const char* gridMinor = "#dddddd";
+    // axes.grid's colours (palettes.toml's [grid], mpl's too) and width: the major lines a light grey, the minor
+    // lighter, at 0.5 pt.
+    inline const char* gridMajor() { return gridColour("major").c_str(); }
+    inline const char* gridMinor() { return gridColour("minor").c_str(); }
     constexpr double gridWidth = 0.5;
 
     // The minor ticks' places on one axis, as ROOT puts them: on a linear axis its divisions' N2 between the majors
@@ -312,7 +313,7 @@ namespace Paint {
     inline void grid(TPad* pad, TH1* frame, Range x, Range y, const Look& look, Keep& keep, const Scale& sx = {},
                      const Scale& sy = {}) {
         if (look.s.grid == "none") return;
-        gStyle->SetGridColor(TColor::GetColor(gridMajor)), gStyle->SetGridStyle(1);
+        gStyle->SetGridColor(TColor::GetColor(gridMajor())), gStyle->SetGridStyle(1);
         gStyle->SetGridWidth(static_cast<Width_t>(look.line(gridWidth)));
         pad->SetGridx(!sx.transformed()), pad->SetGridy(!sy.transformed());
         auto across = [&](double ax, double ay, double bx, double by, const char* colour) {
@@ -326,13 +327,13 @@ namespace Paint {
             std::vector<std::pair<double, const char*>> at;
             if (s.transformed()) {
                 const Ticks t = ticksOf(s, s.from(r.lo), s.from(r.hi));
-                for (double v : t.major) at.emplace_back(s.to(v), gridMajor);
+                for (double v : t.major) at.emplace_back(s.to(v), gridMajor());
                 if (both)
-                    for (double v : t.minor) at.emplace_back(s.to(v), gridMinor);
+                    for (double v : t.minor) at.emplace_back(s.to(v), gridMinor());
             } else if (both) {
                 TAxis* a = isX ? frame->GetXaxis() : frame->GetYaxis();
                 for (double v : minorTicks(r.lo, r.hi, a->GetNdivisions(), isX ? pad->GetLogx() : pad->GetLogy()))
-                    at.emplace_back(v, gridMinor);
+                    at.emplace_back(v, gridMinor());
             }
             for (const auto& [v, colour] : at)
                 isX ? across(v, y.lo, v, y.hi, colour) : across(x.lo, v, x.hi, v, colour);

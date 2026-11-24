@@ -18,7 +18,7 @@ import tomllib
 from pathlib import Path
 
 from . import config as configmod
-from . import knowledge, schema, tools
+from . import knowledge, palettes, schema, tools
 from .errors import HeimdallError, did_you_mean
 from . import runs
 from .events import greeting, hubs
@@ -566,12 +566,9 @@ SGR = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33", "blu
        "grey": "90", "bright-yellow": "93", "bright-blue": "94", "bright-cyan": "96"}
 #: Each word shown, runs.STAGES and runs.STATES, its colour (by `shown_word`): at its points bright cyan, drawing or
 #: reporting cyan, done green, failed red, stopped magenta, waiting yellow or blue, the rest grey. `live` is never shown.
-STATE_STYLE = {"running": "bright-cyan", "plotting": "cyan", "reporting": "cyan",
-               "queued": "blue", "held": "bright-yellow", "paused": "yellow", "failed": "red",
-               "stopped": "magenta", "done": "green", "lost": "grey", "not run": "grey", "submitted": "bright-blue",
-               "on Slurm": "bright-blue", "ended": "dim", "cancelled": "grey", "forgotten": "grey", "exit": "red", "unknown": "dim"}
+STATE_STYLE = palettes.load().terminal["state"]                     # framework/plot/palettes.toml's [terminal]
 #: The words of a state line's counts: `3 done`, `1 failed`, `2 stopped`, `(1 with warnings)`, `2 ongoing`.
-COUNT_STYLE = {"done": "green", "failed": "red", "stopped": "magenta", "warnings": "yellow", "ongoing": "bright-cyan"}
+COUNT_STYLE = palettes.load().terminal["count"]
 
 
 def wants_colour(stream, plain: bool = False) -> bool:

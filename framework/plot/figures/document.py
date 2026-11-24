@@ -20,19 +20,21 @@ import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
-SERIES = "#2a78d6"                                  # a ranking's bars, unless it names its own
+from runner.palettes import load as load_palettes
+
+REPORT = load_palettes().report                     # framework/plot/palettes.toml's [report]: every colour below
+INK, MUTED, GRID, SURFACE = REPORT["ink"], REPORT["muted"], REPORT["grid"], REPORT["surface"]
+SERIES = REPORT["series"]                           # a ranking's bars, unless it names its own
 A4 = (8.27, 11.69)                                  # inches, portrait
 SIDE, EDGE = 0.5, 0.45                              # the margins: left and right, top and bottom
 WIDTH = A4[0] - 2 * SIDE                            # what a page holds across
 BODY, SMALL = 7.0, 6.5                              # pt: text measured and wrapped by default
 OUTLIER = 20.0                                      # a bar this many times the bars' median, or more, is cut (V205)
 ABSURD = 1e6                                        # … this many times, or more, or infinite: absurd
-# A bar's colours (the user, 2026-10-26), above its base and below it: blue and orange as it is, violet and golden
-# yellow when too big (cut), pink and red when absurd.
-ABOVE, BELOW = SERIES, "#e8710a"
-TOO_BIG = ("#6741d9", "#e0a800")
-WILD = ("#e64980", "#d62828")
+# A bar's colours (the developer's, 2026-10-26), above its base and below it: as it is, too big (cut), absurd.
+ABOVE, BELOW = REPORT["bar_above"], REPORT["bar_below"]
+TOO_BIG = tuple(REPORT["bar_too_big"])
+WILD = tuple(REPORT["bar_wild"])
 CUT = ("» ", " «")                                  # beside a cut bar's value, as it points: out, or back
 CUT_KEY = ("Too big, cut at the axis's end (20 times the others' median or more): violet above, golden yellow below. "
            "Absurd (a million times or more, or infinite): pink above, red below.")

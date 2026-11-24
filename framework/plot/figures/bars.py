@@ -31,6 +31,7 @@ from pathlib import Path
 
 from runner import plugins
 from runner.errors import HeimdallError
+from runner.palettes import load as load_palettes
 from stats import metrics as M
 from stats import ranking as S
 
@@ -243,8 +244,9 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
 
 # ── the summary's tables: a metric each (V174) ───────────────────────────────────────────────────────────
 
-LIGHT, DARK = (0.937, 0.957, 0.984), (0.078, 0.271, 0.478)     # #eff4fb → #14457a: one hue, light to dark
-NEUTRAL, WARM = (0.941, 0.941, 0.933), (0.561, 0.239, 0.078)   # a ratio's 1 (#f0f0ee), and below it (#8f3d14)
+_COLOURS = load_palettes()                          # palettes.toml's [report]
+LIGHT, DARK = _COLOURS.rgb("scale_light"), _COLOURS.rgb("scale_dark")          # one hue, light to dark
+NEUTRAL, WARM = _COLOURS.rgb("ratio_neutral"), _COLOURS.rgb("ratio_warm")      # a ratio's 1, and below it
 
 #: How a table's cells are shaded, by its rule, as its subtitle says.
 SHADING = {"cost": "Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; the darkest is "

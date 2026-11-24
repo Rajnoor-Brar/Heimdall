@@ -6,7 +6,7 @@ doc:runner to it. A tool folder's plugin (render.py, backend.py) may import only
 """
 
 RANKS = {
-    "errors": 0, "cards": 0, "paths": 0, "schema": 0, "hepfiles": 0, "plugins": 0, "viewer": 0, "v3": 0, "shellrc": 0, "image": 0,
+    "errors": 0, "cards": 0, "paths": 0, "schema": 0, "hepfiles": 0, "palettes": 0, "plugins": 0, "viewer": 0, "v3": 0, "shellrc": 0, "image": 0,
     "config": 1, "quantities": 1, "sweep": 1, "labels": 1, "events": 1, "workdirs": 1, "runs": 1, "knowledge": 1, "progress": 1,
     "derived": 1,
     "tools": 2,
@@ -15,4 +15,4 @@ RANKS = {
     "cli": 5, "configure": 5, "complete": 5, "house": 5, "diffcmd": 5, "migrate": 5, "docs": 5, "setup": 5, "doctor": 5, "bifrost": 5,
 }
 
-PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "labels", "hepfiles"}
+PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "labels", "hepfiles", "palettes"}

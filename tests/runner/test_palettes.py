@@ -90,3 +90,52 @@ def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl
         plot.check_style({"curves": {"palette": ["red"]}}, "here")
     with pytest.raises(HeimdallError, match="is not a palette"):
         plot.palette_of("pastel")
+
+
+# ── the report's and the terminal's colours: palettes.toml's [report], [terminal], [grid] (round 08 P4.3) ──────────
+
+def test_the_shipped_file_loads_with_every_report_key():
+    from runner import palettes
+    loaded = palettes.load()
+    assert set(palettes.REPORT) <= set(loaded.report) and loaded.grid.keys() >= {"major", "minor"}
+    assert {"running", "done", "failed"} <= set(loaded.terminal["state"]) and "ongoing" in loaded.terminal["count"]
+    assert loaded.rgb("ratio_neutral") == (240 / 255, 240 / 255, 238 / 255)
+
+
+@pytest.mark.parametrize("key, value, said", [
+    ("ink", '"#0b0b0b80"', "report.ink = '#0b0b0b80' is not an opaque colour"),     # the report's are opaque
+    ("bar_wild", '"#e64980"', "report.bar_wild = '#e64980' is not two opaque colours"),
+    ("muted", '"grey"', "report.muted = 'grey' is not an opaque colour"),
+])
+def test_a_report_colour_that_is_not_rrggbb_is_refused_naming_its_key(scratch, monkeypatch, key, value, said):
+    import re
+    from runner import palettes
+    shipped = palettes.path().read_text(encoding="utf-8")
+    broken = scratch / "palettes.toml"
+    broken.write_text(re.sub(rf"(?m)^{key}( *)= .*$", lambda m: f"{key}{m[1]}= {value}", shipped, count=1), encoding="utf-8")
+    monkeypatch.setattr(palettes, "path", lambda: broken)
+    palettes.load.cache_clear()
+    try:
+        with pytest.raises(HeimdallError, match=re.escape(said)):
+            palettes.load()
+    finally:
+        palettes.load.cache_clear()
+
+
+def test_no_colour_is_written_in_the_runner_or_the_plotting_code():
+    """Every colour drawn is palettes.toml's: no string that is a colour, and no (r, g, b) of floats, in
+    framework/runner/ or framework/plot/. A colour inside a hint or a template's text is an example, not drawn."""
+    import ast
+    import re
+    from pathlib import Path
+    colour = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
+    framework = Path(__file__).resolve().parents[2] / "framework"
+    found = []
+    for path in sorted([*framework.glob("runner/*.py"), *framework.glob("plot/**/*.py")]):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and colour.fullmatch(node.value):
+                found.append(f"{path.relative_to(framework)}:{node.lineno}: {node.value}")
+            if (isinstance(node, ast.Tuple) and len(node.elts) == 3 and all(
+                    isinstance(e, ast.Constant) and isinstance(e.value, float) and 0 <= e.value <= 1 for e in node.elts)):
+                found.append(f"{path.relative_to(framework)}:{node.lineno}: an (r, g, b)")
+    assert not found, "colours written in the code:\n  " + "\n  ".join(found)

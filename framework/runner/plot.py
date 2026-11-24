@@ -42,6 +42,7 @@ from . import derived, hepfiles, plugins, progress, schema, statstable
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of, root_text, tlatex
 from .paths import apps_dir, cache_root, heimdall_root, log_settings, resolve, results_root
+from .palettes import load as load_palettes
 from .record import check_format, manifest_file, recorded_identity
 from .status import clean_text, digest
 from .statstable import statistics_of
@@ -216,13 +217,9 @@ def base_style() -> dict:
 
 
 def palettes() -> dict:
-    """framework/plot/palettes.toml's [palettes]: each name curves.palette takes, its colours first to last. Paint and
-    the mpl backend read the same file."""
-    path = heimdall_root() / "framework" / "plot" / "palettes.toml"
-    try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))["palettes"]
-    except (OSError, KeyError, tomllib.TOMLDecodeError) as error:
-        raise HeimdallError(f"cannot read the palettes: {error}", where=str(path)) from None
+    """framework/plot/palettes.toml's [palettes] (runner.palettes): each name curves.palette takes, its colours first to
+    last. Paint and the mpl backend read the same file."""
+    return load_palettes().curves
 
 
 def palette_of(value) -> list[str]:

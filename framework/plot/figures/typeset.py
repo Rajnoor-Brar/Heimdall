@@ -36,6 +36,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from runner.palettes import load as load_palettes
+
 SIZE = 8.0                      # pt: a table's text, as the preamble's \hdTable sets it
 PAD = 5.0                       # bp: a cell's padding, each side (\tabcolsep)
 LABEL_MOST = 170.0              # bp: a row label's column, at most (its text wraps)
@@ -473,7 +475,7 @@ def unicode(texts: list[str]) -> list[str]:
             for c in odd]
 
 #: A set's summary's look, the report's defaults: its font, its body's size in pt (None: its density's), its accent.
-LOOK = {"font": "sans", "size": None, "accent": "#2a78d6"}
+LOOK = {"font": "sans", "size": None, "accent": load_palettes().report["accent"]}
 #: The text's width in bp, as PREAMBLE's geometry leaves it: A4, 18 mm each side.
 TEXT_W = 595.28 - 2 * 18 * 72 / 25.4
 #: The summary's sections: each starts a page, is in the contents and heads its pages, over PREAMBLE's \hdStatSection.

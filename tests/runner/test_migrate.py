@@ -188,7 +188,7 @@ executable = "path:python3"
 ratio = true
 
 [plot.object."d04-*"]              # the tails
-logy = true
+normalise = "area"
 
 [plot.object."/photo_eic/d0[5-6]*".style]
 legend.position = "top-left"
@@ -205,7 +205,7 @@ def test_the_old_figure_tables_become_figures(scratch, capsys):
     """V81: overlays and object tables as [plot.figures]; a bare style key (not TOML beside ratio = true)
     under style. The text is migrated first, so the file reads once migrated."""
     new = migrate.figure_text(FIGURES)
-    assert '[plot.figures.d04]              # the tails\nobjects = ["d04-*"]\nlogy = true\n' in new
+    assert '[plot.figures.d04]              # the tails\nobjects = ["d04-*"]\nnormalise = "area"\n' in new
     assert '[plot.figures.d0_5_6]\nobjects = ["/photo_eic/d0[5-6]*"]\n[plot.figures.d0_5_6.style]\nlegend.position' in new
     assert '[plot.figures.eta]\nclass = "overlay"\nobjects' in new
     assert "ratio   = true\nstyle.ratio.range  = [0.8, 1.1]\nstyle.ratio.limits = [0.8, 1.1]\n" in new
@@ -215,7 +215,7 @@ def test_the_old_figure_tables_become_figures(scratch, capsys):
     assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
     errand = config.load(str(path))
     assert errand.plot["figures"]["eta"]["style"] == {"ratio": {"range": [0.8, 1.1], "limits": [0.8, 1.1]}}
-    assert errand.plot["figures"]["d04"] == {"objects": ["d04-*"], "logy": True}
+    assert errand.plot["figures"]["d04"] == {"objects": ["d04-*"], "normalise": "area"}
 
 
 @pytest.mark.parametrize(("old", "new"), [

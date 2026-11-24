@@ -101,9 +101,6 @@ plot.y_gutter | number | 0.5
 plot.x_gutter | number | -
 plot.x_range | list of numbers or strings | -
 plot.y_range | list of numbers or strings | -
-plot.logy | true or false | -
-plot.logx | true or false | -
-plot.logz | true or false | -
 plot.auto_range | true or false | true
 plot.normalise | string or true or false | false
 plot.void_empty | true or false | false
@@ -267,6 +264,10 @@ style.axes.titles_at_ends | true or false | true
 style.axes.title_offset | list | [1.0, 0.0]
 style.axes.label_offset | number | 3.5
 style.axes.frame_width | number | 0.6
+style.axes.symlog_linear | number | 1.0
+style.axes.scale.x | string | "auto"
+style.axes.scale.y | string | "auto"
+style.axes.scale.z | string | "auto"
 style.axes.ticks.x | string | "auto"
 style.axes.ticks.y | string | "auto"
 style.legend.position | string | "auto"

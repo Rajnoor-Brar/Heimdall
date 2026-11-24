@@ -159,15 +159,15 @@ namespace Paint {
         auto* g = keep.hold(new TGraphAsymmErrors());
         int n = 0;
         for (size_t i = 0; i < s.size(); ++i) {
-            double y = s.y[i], e = s.err[i];
+            double y = s.y[i], e = s.err[i], up = s.errUp.empty() ? s.err[i] : s.errUp[i];
             if (per) {
                 if (!(per->y[i] != 0.0) || !std::isfinite(per->y[i])) continue;
-                y /= per->y[i], e /= std::fabs(per->y[i]);
+                y /= per->y[i], e /= std::fabs(per->y[i]), up /= std::fabs(per->y[i]);
             }
             if (!std::isfinite(y)) continue;
             const double x = 0.5 * (s.lo[i] + s.hi[i]);
             g->SetPoint(n, x, y);
-            g->SetPointError(n, xbars ? x - s.lo[i] : 0.0, xbars ? s.hi[i] - x : 0.0, e, e);
+            g->SetPointError(n, xbars ? x - s.lo[i] : 0.0, xbars ? s.hi[i] - x : 0.0, e, up);
             ++n;
         }
         return g;
@@ -308,19 +308,74 @@ namespace Paint {
 
     // axes.grid on one pad, under what is drawn after it: ROOT's own grid at the major ticks, and for "both" a line
     // at each minor tick.
-    inline void grid(TPad* pad, TH1* frame, Range x, Range y, const Look& look, Keep& keep) {
+    // On a symlog or logit axis (`sx`, `sy`; `x` and `y` the drawn, transformed ranges) the lines are at its own ticks.
+    inline void grid(TPad* pad, TH1* frame, Range x, Range y, const Look& look, Keep& keep, const Scale& sx = {},
+                     const Scale& sy = {}) {
         if (look.s.grid == "none") return;
         gStyle->SetGridColor(TColor::GetColor(gridMajor)), gStyle->SetGridStyle(1);
         gStyle->SetGridWidth(static_cast<Width_t>(look.line(gridWidth)));
-        pad->SetGridx(), pad->SetGridy();
-        if (look.s.grid != "both") return;
-        auto across = [&](double ax, double ay, double bx, double by) {
+        pad->SetGridx(!sx.transformed()), pad->SetGridy(!sy.transformed());
+        auto across = [&](double ax, double ay, double bx, double by, const char* colour) {
             auto* l = keep.hold(new TLine(ax, ay, bx, by));
-            l->SetLineColor(TColor::GetColor(gridMinor)), l->SetLineWidth(static_cast<Width_t>(look.line(gridWidth)));
+            l->SetLineColor(TColor::GetColor(colour)), l->SetLineWidth(static_cast<Width_t>(look.line(gridWidth)));
             l->Draw();
         };
-        for (double v : minorTicks(x.lo, x.hi, frame->GetXaxis()->GetNdivisions(), pad->GetLogx())) across(v, y.lo, v, y.hi);
-        for (double v : minorTicks(y.lo, y.hi, frame->GetYaxis()->GetNdivisions(), pad->GetLogy())) across(x.lo, v, x.hi, v);
+        const bool both = look.s.grid == "both";
+        for (const auto& [s, isX] : {std::pair<const Scale&, bool>{sx, true}, {sy, false}}) {
+            const Range r = isX ? x : y;
+            std::vector<std::pair<double, const char*>> at;
+            if (s.transformed()) {
+                const Ticks t = ticksOf(s, s.from(r.lo), s.from(r.hi));
+                for (double v : t.major) at.emplace_back(s.to(v), gridMajor);
+                if (both)
+                    for (double v : t.minor) at.emplace_back(s.to(v), gridMinor);
+            } else if (both) {
+                TAxis* a = isX ? frame->GetXaxis() : frame->GetYaxis();
+                for (double v : minorTicks(r.lo, r.hi, a->GetNdivisions(), isX ? pad->GetLogx() : pad->GetLogy()))
+                    at.emplace_back(v, gridMinor);
+            }
+            for (const auto& [v, colour] : at)
+                isX ? across(v, y.lo, v, y.hi, colour) : across(x.lo, v, x.hi, v, colour);
+        }
+    }
+
+    // A symlog or logit axis (axes.scale): the frame's own axis is linear in the transformed coordinates, so its labels
+    // are hidden (unseen, they hold the title's place) and its ticks left out (axesOver's `bare`), and they are drawn
+    // here at the transformed places of round values (ticksOf): inward, on the far side too with
+    // axes.ticks_all_sides, labelled where `labelled` (a main pad over a ratio pad leaves x to the ratio pad).
+    inline void scaledAxis(TVirtualPad* pad, TAxis* axis, bool isX, const Scale& s, const Frame& f, const Look& look,
+                           Keep& keep, bool labelled) {
+        axis->SetLabelColor(kBlack, 0.0);
+        pad->cd();
+        pad->Update();
+        const bool logOther = isX ? pad->GetLogy() : pad->GetLogx();
+        auto value = [](double u, bool log) { return log ? std::pow(10.0, u) : u; };
+        const double u0 = isX ? pad->GetUxmin() : pad->GetUymin(), u1 = isX ? pad->GetUxmax() : pad->GetUymax();
+        const double o0 = isX ? pad->GetUymin() : pad->GetUxmin(), o1 = isX ? pad->GetUymax() : pad->GetUxmax();
+        const double across = isX ? f.fh() : f.fw();                    // the frame across the axis, in pixels
+        const Ticks t = ticksOf(s, s.from(u0), s.from(u1));
+        auto tick = [&](double v, double length) {
+            const double u = s.to(v), frac = length / across;
+            for (bool far : {false, true}) {
+                if (far && !look.s.allSides) continue;
+                const double a = far ? o1 : o0, b = far ? o1 - frac * (o1 - o0) : o0 + frac * (o1 - o0);
+                auto* l = keep.hold(isX ? new TLine(u, value(a, logOther), u, value(b, logOther))
+                                        : new TLine(value(a, logOther), u, value(b, logOther), u));
+                l->SetLineColor(kBlack), l->SetLineWidth(static_cast<Width_t>(look.frame));
+                l->Draw();
+            }
+        };
+        for (double v : t.major) tick(v, look.tick);
+        for (double v : t.minor) tick(v, 0.5 * look.tick);
+        if (!labelled) return;
+        for (double v : t.major) {
+            const double at = (s.to(v) - u0) / (u1 - u0);
+            const double nx = isX ? f.l + at * (1 - f.l - f.r) : f.l - look.s.labelOffset * look.px / f.w;
+            const double ny = isX ? f.b - look.s.labelOffset * look.px / f.h : f.b + at * (1 - f.b - f.t);
+            auto* l = keep.hold(new TLatex(nx, ny, tickLabel(s, v).c_str()));
+            l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(look.labels), l->SetTextAlign(isX ? 23 : 32);
+            l->Draw();
+        }
     }
 
     // Whether the main pad's lowest y label stands within one label's height of a joined ratio pad, where the
@@ -345,7 +400,7 @@ namespace Paint {
     // pad, unlabelled, from the frame's own axes: their divisions, tick lengths and log scales, inward on each side,
     // and on the top and right too with axes.ticks_all_sides. ROOT's labels and titles stay. Positions are values, as
     // a log pad takes them.
-    inline void axesOver(TVirtualPad* pad, TH1* frame, const Look& look, Keep& keep) {
+    inline void axesOver(TVirtualPad* pad, TH1* frame, const Look& look, Keep& keep, bool bareX = false, bool bareY = false) {
         pad->cd();
         pad->Update();
         const bool logx = pad->GetLogx(), logy = pad->GetLogy();
@@ -362,9 +417,10 @@ namespace Paint {
         TAxis* ax = frame->GetXaxis();
         TAxis* ay = frame->GetYaxis();
         const std::string gx = logx ? "USG" : "US", gy = logy ? "USG" : "US";   // S: the ticks take the axis tick length
-        line(x0, y0, x1, y0, x0, x1, ax, gx);
-        line(x0, y0, x0, y1, y0, y1, ay, gy);
-        if (look.s.allSides) line(x0, y1, x1, y1, x0, x1, ax, gx + "-"), line(x1, y0, x1, y1, y0, y1, ay, gy + "+");
+        if (!bareX) line(x0, y0, x1, y0, x0, x1, ax, gx);                 // bare: a symlog or logit axis (scaledAxis)
+        if (!bareY) line(x0, y0, x0, y1, y0, y1, ay, gy);
+        if (look.s.allSides && !bareX) line(x0, y1, x1, y1, x0, x1, ax, gx + "-");
+        if (look.s.allSides && !bareY) line(x1, y0, x1, y1, y0, y1, ay, gy + "+");
     }
 
     // How one curve is drawn: its colour (at its line's alpha: its line, bars, markers and legend "+"), ROOT line style
@@ -463,12 +519,19 @@ namespace Paint {
         for (TH1D* h : segments(s, keep, id)) {
             h->SetLineColor(colourIndex), h->SetLineWidth(pen.width), h->SetLineStyle(pen.line);
             h->Draw("HIST ][ SAME");                    // ][: a run does not drop to the axis at its ends
+            if (look.s.errors == "band" && !band && !s.errUp.empty()) continue;   // drawn below, each way its own
             if (look.s.errors == "band" && !band) {
                 auto* band = static_cast<TH1D*>(keep.hold(h->Clone()));
                 band->SetFillColorAlpha(colourIndex, pen.bandAlpha), band->SetLineWidth(0), band->SetMarkerSize(0);
                 band->Draw("E2 SAME");
                 reaching(*boxesOf(*band, keep), keep, true, "2");
             }
+        }
+        if (look.s.errors == "band" && !band && !s.errUp.empty()) {      // a transformed axis: up and down differ
+            auto* boxes = points(s, keep, true);
+            boxes->SetFillColorAlpha(colourIndex, pen.bandAlpha), boxes->SetLineWidth(0), boxes->SetMarkerSize(0);
+            boxes->Draw("2");
+            reaching(*boxes, keep, true, "2");
         }
         if (look.s.errors != "bars" || band) return;   // a band curve shows its envelope, not its own errors
         auto* bars = points(s, keep, look.s.curveXBars);
@@ -854,8 +917,11 @@ namespace Paint {
         gStyle->SetFrameLineWidth(frame), gStyle->SetLineWidth(frame), gStyle->SetHistLineWidth(frame);
     }
 
-    inline void drawAs(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
-                       const std::vector<std::string>& formats, bool vector, const std::string& legendAt) {
+    // `curves`, `data`, `x` and `y` as drawn (on a symlog or logit axis, transformed); `plain` and `plainData` the same
+    // on a transformed x only, for the ratio pad, whose values are the curves' own.
+    inline void drawAs(const Page& page, std::vector<Series>& curves, Series* data, const std::vector<Series>& plain,
+                       const Series* plainData, Range x, YRange y, const std::vector<std::string>& formats, bool vector,
+                       const std::string& legendAt) {
         const Style& st = page.style;
         const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
@@ -949,7 +1015,7 @@ namespace Paint {
             }
         }
 
-        grid(top, frame, x, Range{y.lo, y.hi}, look, keep);
+        grid(top, frame, x, Range{y.lo, y.hi}, look, keep, page.scaleX, page.scaleY);
 
         std::vector<Entry> entries;
         const std::vector<Pen> pen = pens(page.curves, look);
@@ -983,14 +1049,16 @@ namespace Paint {
         }
         overflowMarks(curves, pen, x, ft, page.logx, page.logy, page.yRangeMin, page.yRangeMax, keep);
         top->RedrawAxis();
-        axesOver(top, frame, look, keep);
+        if (page.scaleX.transformed()) scaledAxis(top, frame->GetXaxis(), true, page.scaleX, ft, look, keep, !page.ratio);
+        if (page.scaleY.transformed()) scaledAxis(top, frame->GetYaxis(), false, page.scaleY, ft, look, keep, true);
+        axesOver(top, frame, look, keep, page.scaleX.transformed(), page.scaleY.transformed());
 
         if (bottom) {
             bottom->cd();
-            const Series& reference = data ? *data : curves.front();
+            const Series& reference = plainData ? *plainData : plain.front();
             std::vector<std::pair<size_t, Series>> ratios;     // each curve over the reference, on its bins (weighted)
-            for (size_t c = 0; c < curves.size(); ++c) {
-                ratios.emplace_back(c, ratioOf(curves[c], reference));
+            for (size_t c = 0; c < plain.size(); ++c) {
+                ratios.emplace_back(c, ratioOf(plain[c], reference));
             }
             const RatioRange r = ratioRange(ratios, x, st);
             TH1F* rframe = bottom->DrawFrame(x.lo, r.lo, x.hi, r.hi - 5e-3 * (r.hi - r.lo));   // no label at the joint
@@ -999,7 +1067,7 @@ namespace Paint {
             rframe->GetYaxis()->SetTitle(page.ratioLabel.c_str());
             rframe->GetYaxis()->CenterTitle(true);                // the ratio's title at its pad's middle, always
             rframe->GetYaxis()->SetNdivisions(st.divisions), rframe->GetYaxis()->SetDecimals(st.decimals);
-            grid(bottom, rframe, x, Range{r.lo, r.hi - 5e-3 * (r.hi - r.lo)}, look, keep);
+            grid(bottom, rframe, x, Range{r.lo, r.hi - 5e-3 * (r.hi - r.lo)}, look, keep, page.scaleX);
             for (const Between& b : page.between) {            // the shadings, divided by the reference too
                 const auto a = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.from; });
                 const auto z = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.to; });
@@ -1009,7 +1077,8 @@ namespace Paint {
             for (auto& [c, ratio] : ratios)
                 curve(ratio, pen[c], look, keep, "r" + std::to_string(c), page.markers);
             bottom->RedrawAxis();
-            axesOver(bottom, rframe, look, keep);
+            if (page.scaleX.transformed()) scaledAxis(bottom, rframe->GetXaxis(), true, page.scaleX, fb, look, keep, true);
+            axesOver(bottom, rframe, look, keep, page.scaleX.transformed());
         }
 
         if (corners || main) {                       // in the canvas's NDC, over the frame's top edge
@@ -1048,11 +1117,27 @@ namespace Paint {
         }
     }
 
+    // A page drawn once per kind of format. On a symlog or logit axis (axes.scale) the series and ranges are drawn in
+    // its transformed coordinates; the ratio pad divides the curves' own values, on a transformed x.
     inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
                      const std::string& legendAt = "") {
         const auto [raster, vector] = formatKinds(page);
-        if (!raster.empty()) drawAs(page, curves, data, x, y, raster, false, legendAt);
-        if (!vector.empty()) drawAs(page, curves, data, x, y, vector, true, legendAt);
+        const Scale& sx = page.scaleX;
+        const Scale& sy = page.scaleY;
+        std::vector<Series> shown, plain;
+        for (const Series& c : curves) shown.push_back(scaled(c, sx, sy)), plain.push_back(scaled(c, sx, Scale{}));
+        std::optional<Series> shownData, plainData;
+        if (data) shownData = scaled(*data, sx, sy), plainData = scaled(*data, sx, Scale{});
+        const Range sxr{sx.to(x.lo), sx.to(x.hi)};
+        YRange syr = y;
+        syr.lo = sy.to(y.lo), syr.hi = sy.to(y.hi);
+        Page drawn = page;                                  // y_range's ends, for the overflow marks, where they are drawn
+        if (drawn.yRangeMin) drawn.yRangeMin = sy.to(*drawn.yRangeMin);
+        if (drawn.yRangeMax) drawn.yRangeMax = sy.to(*drawn.yRangeMax);
+        Series* d = shownData ? &*shownData : nullptr;
+        const Series* pd = plainData ? &*plainData : nullptr;
+        if (!raster.empty()) drawAs(drawn, shown, d, plain, pd, sxr, syr, raster, false, legendAt);
+        if (!vector.empty()) drawAs(drawn, shown, d, plain, pd, sxr, syr, vector, true, legendAt);
     }
 
     // A heat map's one 2D object (App_yd2rt's TH2D), out of its file.

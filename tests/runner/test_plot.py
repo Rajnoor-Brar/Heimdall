@@ -26,7 +26,7 @@ def test_a_valid_plot_table_passes(scratch):
               x_range=["default", 100], y_range=[0, "default"],
               data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01-x01-y01"}},
               style={"page": {"dpi": 300}, "legend": {"position": "top-left"}},
-              figures={"f": {"objects": ["d04-*"], "logy": True, "style": {"legend": {"position": [0.5, 0.9]}}}})
+              figures={"f": {"objects": ["d04-*"], "ratio": True, "style": {"legend": {"position": [0.5, 0.9]}}}})
 
 
 @pytest.mark.parametrize("table, message", [
@@ -283,7 +283,7 @@ def test_references_are_cut_to_the_aligned_run_and_renamed(mpl_transforms):
 
 # ── "default": keep it as it is (V55): a child's is its parent's; [plot]'s sets nothing ──────────
 
-DRAWING = ("backend", "formats", "objects", "ratio", "y_gutter", "x_gutter", "logy", "logx", "auto_range",
+DRAWING = ("backend", "formats", "objects", "ratio", "y_gutter", "x_gutter", "auto_range",
            "void_empty", "min_entries", "range_pad", "root_style")
 
 
@@ -328,7 +328,7 @@ def test_titles_are_checked_at_every_level(scratch, titles, match):
 
 def test_default_is_what_the_tool_does_by_itself():
     ours = page({})                                                    # nothing set: the runner's defaults
-    native = page({key: "default" for key in ("logy", "ratio", "auto_range", "void_empty", "min_entries", "y_gutter")})
+    native = page({key: "default" for key in ("ratio", "auto_range", "void_empty", "min_entries", "y_gutter")})
     assert ours["auto_range"] and not native["auto_range"]             # the tool's own range
     assert (native["void_empty"], native["min_entries"]) == (False, 0)
     assert native["logy"] and native["y_gutter"] == "default"          # photo_eic's .plot says LogY=1
@@ -344,7 +344,7 @@ def test_each_end_of_a_range_is_the_layer_belows_when_default():
     here = plot.layered({"x_range": [1, 5], "y_range": [0.1, "default"]}, {"x_range": ["default", 4]})
     assert here["x_range"] == [1, 4] and here["y_range"] == [0.1, "default"]           # a set's over [plot]'s
     assert page(here, child={"x_range": [2, "default"]})["x_range"] == [2, 4]
-    assert plot.layered({"logy": True}, {"x_range": ["default", 3]})["x_range"] == ["default", 3]
+    assert plot.layered({"ratio": True}, {"x_range": ["default", 3]})["x_range"] == ["default", 3]
 
 
 def test_a_heat_map_and_a_statistic_figure_take_only_their_own_ranges():
@@ -369,10 +369,10 @@ def test_an_entry_choice_alone_is_an_enum_in_the_editor_schema():
 
 def test_an_objects_default_keeps_what_plot_says():
     """V55: "default" in a child is its parent's value; only at the top level does the tool decide."""
-    settings = {"logy": False, "titles": {"top_center": "every page"}}
-    shown = page(settings, child={"objects": ["d01-*"], "logy": "default", "titles": {"top_center": "default"}})
-    assert shown["logy"] is False and shown["titles"]["top_center"] == "every page"   # [plot]'s, inherited
-    assert page({}, child={"logy": "default"})["logy"] == page({})["logy"]   # no parent: as if absent
+    settings = {"ratio": False, "titles": {"top_center": "every page"}}
+    shown = page(settings, child={"objects": ["d01-*"], "ratio": "default", "titles": {"top_center": "default"}})
+    assert shown["ratio"] is False and shown["titles"]["top_center"] == "every page"   # [plot]'s, inherited
+    assert page({}, child={"ratio": "default"})["ratio"] == page({})["ratio"]   # no parent: as if absent
 
 
 def test_a_figure_overrides_every_page_key_of_plot(scratch):
@@ -455,7 +455,7 @@ def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
     ({"class": "scan", "x": "pdf", "y": "sigma", "objects": ["a", "b"]}, 'y = "sigma" reads one object'),
     ({"objects": ["d01-*"], "x": "pdf"}, "x and y are a scan figure's"),
     ({"class": "sheet"}, "a sheet needs pages"),
-    ({"class": "sheet", "pages": ["*/d01*"], "logy": True}, "a sheet takes no logy"),
+    ({"class": "sheet", "pages": ["*/d01*"], "ratio": True}, "a sheet takes no ratio"),
     ({"objects": ["d01-*"], "columns": 2}, "pages and columns are a sheet's"),
     ({"class": "compare", "objects": ["d01-*"], "configurations": ["a", "b"], "labels": ["x"]}, "one label per configuration"),
 ])
@@ -473,10 +473,10 @@ def test_the_tables_figures_replaced_are_refused_with_the_figure_to_write(scratc
 
 
 def test_the_figures_of_a_run_in_file_order(scratch):
-    errand = validated(scratch, figures={"tails": {"objects": ["d04-*"], "logy": True},
+    errand = validated(scratch, figures={"tails": {"objects": ["d04-*"], "ratio": True},
                                          "eta": {"class": "overlay", "objects": ["d02-*", "d03-*"], "name": "algorithms"}})
     shown = [(f.key, f.kind, f.name, f.objects, f.table) for f in plot.figures(errand)]
-    assert shown == [("tails", "defined", "tails", ("d04-*",), {"logy": True}),
+    assert shown == [("tails", "defined", "tails", ("d04-*",), {"ratio": True}),
                      ("eta", "overlay", "algorithms", ("d02-*", "d03-*"), {})]
 
 
@@ -494,8 +494,8 @@ def test_a_style_default_falls_through_to_the_layer_below():
 
 def test_an_object_value_of_the_wrong_kind_is_refused(scratch):
     with pytest.raises(HeimdallError, match="must be true or false"):
-        validated(scratch, figures={"f": {"objects": ["d01-*"], "logy": "yes"}})
-    validated(scratch, figures={"f": {"objects": ["d01-*"], "logy": "default", "ratio": True}})
+        validated(scratch, figures={"f": {"objects": ["d01-*"], "ratio": "yes"}})
+    validated(scratch, figures={"f": {"objects": ["d01-*"], "void_empty": "default", "ratio": True}})
 
 
 def test_the_mpl_backend_has_nothing_to_honour_in_a_default(scratch):
@@ -603,12 +603,19 @@ def test_fill_zero_on_a_log_axis_is_refused_naming_the_page(own, styled, refused
     style = plot.merge_style(plot.base_style(), {"curves": {"fill": styled}})
     document = {"page": {"logy": True}, "curve": [{"label": "a", "style": {"fill": "none"}}, {"label": "b", **({"style": own} if own else {})}]}
     if refused:
-        with pytest.raises(HeimdallError, match='em/d01: fill = "zero" needs a linear y axis: "axis" fills to the frame') as caught:
+        with pytest.raises(HeimdallError, match='em/d01: fill = "zero" needs a linear or symlog y axis: "axis" fills to the frame') as caught:
             plot._check_fills("em/d01", document, style)
         assert caught.value.where == "em/d01: curve 'b'"
     else:
         plot._check_fills("em/d01", document, style)
     plot._check_fills("em/d01", {**document, "page": {"logy": False}}, style)     # a linear axis takes any fill
+    for scale, takes in (("symlog", True), ("logit", not refused), ("linear", True)):  # axes.scale.y over the .plot's
+        over = plot.merge_style(style, {"axes": {"scale": {"y": scale}}})
+        if takes:
+            plot._check_fills("em/d01", document, over)
+        else:
+            with pytest.raises(HeimdallError, match="linear or symlog"):
+                plot._check_fills("em/d01", {**document, "page": {"logy": False}}, over)
 
 
 def test_normalise_is_a_page_key_a_child_may_set(scratch):

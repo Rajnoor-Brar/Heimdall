@@ -343,14 +343,15 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
         ax, rax = fig.add_subplot(fig.add_gridspec(1, 1, **frame)[0]), None
 
     scatters = [c["scatter"] for c in curves] + ([reference["scatter"]] if reference else [])
-    logx = bool(doc["logx"])
-    logy = bool(doc["logy"]) and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
+    sx, sy = _scale(doc, style, "x"), _scale(doc, style, "y")
+    logx = sx == "log"
+    logy = sy == "log" and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
     (xlo, xhi), y_given = yb.axis_limits(page)
     if xlo is None:
         xlo, xhi = min(min(s.xMins()) for s in scatters), max(max(s.xMaxs()) for s in scatters)
     ylim = y_given if y_given[0] is not None and not (logy and y_given[0] <= 0) else _ylim(scatters, logy)
-    ax.set_xscale("log" if logx else "linear")
-    ax.set_yscale("log" if logy else "linear")
+    _set_scale(ax, "x", sx, style)
+    _set_scale(ax, "y", "log" if logy else sy if sy != "log" else "linear", style)
 
     given = _given(page.document.get("style", {}))
     pens = _pens(curves, style, given)
@@ -417,7 +418,7 @@ def _heatmap(plt, page):
     for b in made.bins():
         value = b.sumW() if hasattr(b, "sumW") else b.val()
         z[np.searchsorted(ys, b.yMid()) - 1, np.searchsorted(xs, b.xMid()) - 1] = value
-    logz = bool(doc.get("logz"))
+    logz = _scale(doc, style, "z") == "log"
     finite = z[np.isfinite(z)]
     z[~np.isfinite(z) | (z == 0) | ((z <= 0) if logz else False)] = np.nan          # ROOT's COLZ leaves these blank
     shown = z[np.isfinite(z)]
@@ -435,8 +436,8 @@ def _heatmap(plt, page):
     fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
     ax = fig.add_subplot(fig.add_gridspec(1, 1, left=margins["left"], right=right, top=1 - margins["top"],
                                           bottom=margins["bottom"])[0])
-    ax.set_xscale("log" if doc.get("logx") else "linear")
-    ax.set_yscale("log" if doc.get("logy") else "linear")
+    ax.set_xscale(_scale(doc, style, "x"))
+    ax.set_yscale(_scale(doc, style, "y"))
     mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False)
     ax.set_xlim(*_heat_span(xs, doc.get("x_range")))
     ax.set_ylim(*_heat_span(ys, doc.get("y_range")))
@@ -503,6 +504,27 @@ def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
     if axis == "x":
         return {"loc": "right" if ends else "center", "labelpad": pad}
     return {"loc": "top" if ends else "center", "labelpad": pad}
+
+
+def _scale(doc: dict, style: dict, axis: str) -> str:
+    """The axis's scale: axes.scale's, or with "auto" the page's own (its .plot's LogX, LogY, LogZ), as Paint's Page."""
+    chosen = style["axes"]["scale"][axis]
+    return chosen if chosen != "auto" else "log" if doc.get(f"log{axis}") else "linear"
+
+
+def _set_scale(ax, name: str, scale: str, style: dict) -> None:
+    """One axis's scale; symlog as Paint's (Transform.hh symlog: base 10, linear within axes.symlog_linear, linscale
+    1), logit labelled as Paint's (%g: 0.01, 0.5, 0.99)."""
+    import matplotlib as mpl
+    set_scale, axis = (ax.set_xscale, ax.xaxis) if name == "x" else (ax.set_yscale, ax.yaxis)
+    if scale == "symlog":
+        set_scale("symlog", linthresh=float(style["axes"]["symlog_linear"]), linscale=1.0, base=10)
+    elif scale == "logit":
+        set_scale("logit")
+        axis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:.15g}"))
+        axis.set_minor_formatter(mpl.ticker.NullFormatter())
+    else:
+        set_scale(scale)
 
 
 _GRID = {"major": "#b0b0b0", "minor": "#dddddd", "width": 0.5}     # Draw.hh's gridMajor, gridMinor, gridWidth

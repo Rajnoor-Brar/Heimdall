@@ -269,7 +269,7 @@ The bin width as a horizontal bar.
 
 # `axes`
 
-[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width)
+[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width) · [`symlog_linear`](#symlog_linear)
 
 ## `tick_length`
 
@@ -327,9 +327,45 @@ Points between an axis and its tick labels (matplotlib's xtick.major.pad)
 
 Points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
 
+## `symlog_linear`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+Symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond.
+
+## `scale`
+
+[`x`](#x) · [`y`](#y) · [`z`](#z)
+
+### `x`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
+
+### `y`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
+
+### `z`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
+
 ## `ticks`
 
-[`x`](#x) · [`y`](#y)
+[`x`](#x-1) · [`y`](#y-1)
 
 ### `x`
 

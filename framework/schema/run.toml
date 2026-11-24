@@ -832,26 +832,6 @@ notes = """\
   room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on \
   a log axis"""
 
-[plot.logy]
-page       = true
-type       = "bool"
-default_ok = true
-doc        = "log y (default: the .plot's)"
-
-[plot.logx]
-page       = true
-type       = "bool"
-default_ok = true
-doc        = "log x (default: the .plot's)"
-
-[plot.logz]
-page       = true
-type       = "bool"
-default_ok = true
-doc        = "a heat map's log z (default: the .plot's LogZ)"
-notes = """\
-  a heat map's colour scale"""
-
 [plot.auto_range]
 page       = true
 type       = "bool"

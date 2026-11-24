@@ -1970,48 +1970,6 @@
      "minItems": 2,
      "maxItems": 2
     },
-    "logy": {
-     "description": "log y (default: the .plot's)",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
-    "logx": {
-     "description": "log x (default: the .plot's)",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
-    "logz": {
-     "description": "a heat map's log z (default: the .plot's LogZ)\n\na heat map's colour scale",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
     "auto_range": {
      "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
      "anyOf": [
@@ -2384,48 +2342,6 @@
          },
          {
           "const": "default"
-         }
-        ]
-       },
-       "logy": {
-        "description": "as [plot].logy, for these pages",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "logx": {
-        "description": "as [plot].logx, for these pages",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "logz": {
-        "description": "as [plot].logz, for these pages\n\na heat map's colour scale",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
          }
         ]
        },
@@ -3252,48 +3168,6 @@
           "minItems": 2,
           "maxItems": 2
          },
-         "logy": {
-          "description": "log y (default: the .plot's)",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
-         "logx": {
-          "description": "log x (default: the .plot's)",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
-         "logz": {
-          "description": "a heat map's log z (default: the .plot's LogZ)\n\na heat map's colour scale",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
          "auto_range": {
           "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
           "anyOf": [
@@ -3666,48 +3540,6 @@
               },
               {
                "const": "default"
-              }
-             ]
-            },
-            "logy": {
-             "description": "as [plot].logy, for these pages",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "logx": {
-             "description": "as [plot].logx, for these pages",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "logz": {
-             "description": "as [plot].logz, for these pages\n\na heat map's colour scale",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
               }
              ]
             },

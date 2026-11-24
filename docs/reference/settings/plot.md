@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`logy`](#logy) · [`logx`](#logx) · [`logz`](#logz) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
 
 ## `backend`
 
@@ -105,39 +105,6 @@ The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the l
 | list of numbers or strings | — | — |
 
 The y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis. A figure may override it.
-
-## `logy`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | — | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Log y (default: the .plot's) A figure may override it.
-
-## `logx`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | — | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Log x (default: the .plot's) A figure may override it.
-
-## `logz`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | — | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-A heat map's colour scale. A figure may override it.
 
 ## `auto_range`
 

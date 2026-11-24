@@ -856,6 +856,66 @@ def test_page_aspect_and_an_auto_height_come_together(scratch):
         assert done.returncode == 1 and "page.aspect" in done.stdout + done.stderr and "page.size" in done.stdout + done.stderr
 
 
+def scaled_png(where: Path, backend: str, name: str, values: list[float], style: dict) -> Path:
+    """One curve and itself as data, drawn by `backend` with `style`: its PNG."""
+    from runner import plot
+    curve = v1_curve(where, name, values, errors=[0.05 * abs(v) for v in values])
+    keys = {"ratio": True, "logx": False, "logy": False}
+    config = where / f"{name}.toml"
+    document = {"page": {"name": name, "output": str(where / f"root_{name}"), "formats": ["png"], **keys},
+                "style": {"page": {"dpi": 50}, **style},
+                "curve": [{"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": name}],
+                "data": {"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "data"}}
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    if backend == "root":
+        done = paint(config)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return where / f"root_{name}.png"
+    done = paint(config, "--ranges-only")
+    assert done.returncode == 0, done.stdout + done.stderr
+    ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+    variant = "/photo_eic/d01-x01-y01"
+    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot.style_of(document["style"]), document={**document, "page": keys},
+                     data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
+                     variants=[variant], bands=[[]])
+    plot.backend("mpl")._page(page, {"formats": ["png"]})
+    return where / f"mpl_{name}.png"
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.parametrize("scale, values", [
+    ("symlog", [-80.0, -2.0, 3.0, 90.0]),                   # both signs, across the linear part
+    ("logit", [0.01, 0.2, 0.7, 0.99]),                      # fractions, near both ends
+])
+def test_symlog_and_logit_axes_are_drawn_by_both_backends(scratch, backend, scale, values):
+    """Round 08 P3.3: axes.scale.y = "symlog" or "logit" draws the page, on its own axis, unlike its linear one; a
+    logit axis's ends are inside (0, 1), Paint's, handed to mpl."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    where = scratch / f"{scale}_{backend}"
+    where.mkdir()
+    linear, shown = (np.asarray(Image.open(scaled_png(where, backend, f"{scale}_{kind}", values,
+                                                      {"axes": {"scale": {"y": kind}}})).convert("RGB"), dtype=int)
+                     for kind in ("linear", scale))
+    assert linear.shape == shown.shape and (np.abs(linear - shown).sum(axis=2) > 30).any()
+    if scale == "logit":
+        ranges = json.loads((where / "logit_logit.toml.ranges.json").read_text(encoding="utf-8")) if backend == "mpl" \
+            else dump(where / "logit_logit.toml")
+        assert 0 < ranges["y"][0] < values[0] and values[-1] < ranges["y"][1] < 1 and not ranges["y_tool"]
+
+
+def test_a_heat_maps_axes_are_linear_or_log(scratch):
+    """Round 08 P3.3: a heat map refuses a symlog or logit x or y, in Paint and in the runner's check."""
+    config = heat_map(scratch, "heat_symlog")
+    document = tomllib.loads(config.read_text(encoding="utf-8"))
+    document["style"] = {"axes": {"scale": {"x": "symlog"}}}
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    done = paint(config)
+    assert done.returncode == 1 and "symlog" in done.stdout + done.stderr
+
+
 # ── a curve's fill: Paint and mpl shade the same bins ─────────────────────────────────────────────
 
 def frame_of(rgb) -> tuple[int, int, int, int]:
@@ -922,7 +982,7 @@ def test_paint_refuses_fill_zero_on_a_log_axis(v1):
                                    "style": {"curves": {"fill": "zero"}},
                                    "curve": [{"file": str(a), "object": "photo_eic/d01-x01-y01", "label": "a"}]}), encoding="utf-8")
     done = paint(path)
-    assert done.returncode == 1 and 'fill = "zero" needs a linear y axis' in done.stderr + done.stdout
+    assert done.returncode == 1 and 'fill = "zero" needs a linear or symlog y axis' in done.stderr + done.stdout
 
 
 # ── seven title slots ─────────────────────────────────────────────────────────────────────────

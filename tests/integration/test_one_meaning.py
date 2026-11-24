@@ -67,6 +67,10 @@ CHANGED: dict[str, tuple] = {
     "axes.ticks.x": (3, {}),
     "axes.ticks.y": (3, {}),
     "axes.grid": ("both", {}),
+    "axes.scale.x": ("symlog", {}),
+    "axes.scale.y": ("log", {}),
+    "axes.scale.z": ("log", {}),                 # a heat map's, as heat.*
+    "axes.symlog_linear": (5.0, {"axes.scale.y": "symlog"}),
     "legend.position": ("bottom-left", {}),
     "legend.inset": ([30.0, 30.0], {}),
     "legend.spacing": (2.5, {}),
@@ -152,7 +156,7 @@ def draw(sources, backend: str, dotted: dict, name: str):
     """The page's PNG, as pixels: a heat map's for a heat.* key."""
     import numpy as np
     Image = pytest.importorskip("PIL.Image")
-    if any(k.startswith("heat.") for k in dotted):
+    if any(k.startswith("heat.") or k == "axes.scale.z" for k in dotted):
         png = heat_drawn(sources[0], backend, name, nested({"page.dpi": 50, **dotted}))
     else:
         png = drawn(sources, backend, dotted, name, "png")

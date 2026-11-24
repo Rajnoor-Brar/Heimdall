@@ -58,6 +58,9 @@ LEGENDS = ("auto", "top-right", "top-left", "bottom-right", "bottom-left", "best
 #: ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may override it.
 TITLE_KEYS = ("legend_header",)
 #: A page's seven title slots ([plot.titles], a set's and a figure's over it key by key): the top three, then the
+#: axes.scale's (x, y): "auto" is the page's own, its .plot's LogX or LogY.
+#: A heat map's x and y take only the first three: its cells are drawn by ROOT's COLZ.
+AXIS_SCALES = ("auto", "linear", "log", "symlog", "logit")
 #: right edge's four, turned to read downward (top to bottom, and beside the ratio pad).
 TITLE_SLOTS = ("top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio")
 RIGHT_SLOTS = TITLE_SLOTS[3:]
@@ -70,6 +73,7 @@ def formats_of(settings: dict) -> list[str]:
     value = settings.get("formats", schema.default("plot", "formats"))
     return ["pdf"] if value == DEFAULT else list(value)
 STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
+                 **{f"axes.scale.{a}": AXIS_SCALES for a in "xy"}, "axes.scale.z": ("auto", "linear", "log"),
                  "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 #: curves.lines' styles (a curve's own `line`, Paint's names).
@@ -248,6 +252,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = isinstance(value, list) and len(value) == 2 and _number(value[0]) and (_number(value[1]) or value[1] == "auto")
         elif name == "page.aspect":
             ok = value == "auto" or (_number(value) and value > 0)
+        elif name == "axes.symlog_linear":
+            ok = _number(value) and value > 0
         elif name in ("axes.ticks.x", "axes.ticks.y"):
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99)
         elif _number(mine):
@@ -362,16 +368,23 @@ def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=
     return out
 
 
+def scale_of(document: dict, axis: str, style: dict | None = None) -> str:
+    """A page's scale on `axis` ("x", "y", "z"), as Paint's Page and mpl resolve it: the style's axes.scale (`style`
+    the page's whole, else the document's own layer over base.toml's "auto"), with "auto" the page's own log flag."""
+    chosen = (style if style is not None else document.get("style", {})).get("axes", {}).get("scale", {}).get(axis, "auto")
+    return chosen if chosen not in ("auto", DEFAULT) else "log" if document.get("page", {}).get(f"log{axis}") else "linear"
+
+
 def _check_fills(name: str, document: dict, style: dict) -> None:
-    """A page's fills: `fill = "zero"` (a curve's look's, else its style's curves.fill) needs a linear y axis, since
-    y = 0 is not on a log one."""
-    if not document["page"].get("logy"):
+    """A page's fills: `fill = "zero"` (a curve's look's, else its style's curves.fill) needs a linear or symlog y
+    axis, since y = 0 is on neither a log nor a logit one."""
+    if scale_of(document, "y", style) not in ("log", "logit"):
         return
     for curve in document["curve"]:
         fill = curve.get("style", {}).get("fill", DEFAULT)
         if (style["curves"]["fill"] if fill == DEFAULT else fill) == "zero":
-            raise HeimdallError(f'{name}: fill = "zero" needs a linear y axis: "axis" fills to the frame\'s bottom',
-                                where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or logy = false')
+            raise HeimdallError(f'{name}: fill = "zero" needs a linear or symlog y axis: "axis" fills to the frame\'s bottom',
+                                where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or axes.scale.y = "linear"')
 
 
 def merge_style(*layers: dict) -> dict:
@@ -1135,7 +1148,10 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             document["data"] = data_entry
         if between:
             document["fill_between"] = list(between)
-        _check_fills(name, document, style_of(layer, base=base))
+        whole = style_of(layer, base=base)
+        document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
+        # (the scale resolved: the statistics read log x from the page)
+        _check_fills(name, document, whole)
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
         return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
@@ -1323,14 +1339,14 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         root = convert(where / f"{stem}.yoda", where / f"{stem}.root")
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
-        table = {"y_label": f"{METRIC_LABELS[figure.metric]}{compared}", "x_label": "", "logy": False,
+        table = {"y_label": f"{METRIC_LABELS[figure.metric]}{compared}", "x_label": "",
                  **figure.table, "ratio": False, "normalise": False, "void_empty": False, "min_entries": 0,
                  "auto_range": False, "x_gutter": DEFAULT if "x_gutter" not in figure.table else figure.table["x_gutter"]}
         folder = page.numbers / "figures" if page.numbers else page.root
         name = f"{page.set}/figures/{rel}" if page.set else f"figures/{rel}"
         settings_page, override = page_settings(errand.plot, page.object, name, folder / "root" / rel, False, child=table,
                                                 own_ranges=True)    # [plot]'s ranges are for its own pages
-        settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept]})
+        settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, override.get("style", {}))
         document = {"page": settings_page, "style": layer,
                     "curve": [{"file": str(root), "object": root_name(path), "label": METRIC_LABELS[figure.metric]}]}
@@ -1359,8 +1375,12 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
         raise HeimdallError(f"{name}: a heat map has no {right[0]}: its colour scale is on the right",
                             hint=f"set titles.{right[0]} = \"\" for this figure, or keep the text in a top slot")
     page.update({"heatmap": True, "ratio": False, "z_label": canonical(fill(labels.get("ZLabel", ""))),
-                 "logz": bool(chosen("logz", labels.get("LogZ") == "1", labels.get("LogZ") == "1", (override, settings)))})
+                 "logz": labels.get("LogZ") == "1"})
     layer = merge_style(style, override.get("style", {}))
+    for axis in "xy":
+        if (scale := style_of(layer, base=base)["axes"]["scale"][axis]) in ("symlog", "logit"):
+            raise HeimdallError(f'{name}: a heat map\'s {axis} axis is linear or log, not "{scale}"',
+                                hint=f'set style.axes.scale.{axis} = "auto" for this figure')
     document = {"page": page, "style": layer, "curve": [{"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
                                                          "label": plan.point.name}]}
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -1660,8 +1680,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         "legend_header": canonical(fill(pick("legend_header", header, header))),
         "x_label": canonical(fill(pick("x_label", x_label, x_label, tables=(override,)))),
         "y_label": canonical(fill(pick("y_label", y_label, y_label, tables=(override,)))),
-        "logx": bool(pick("logx", log_x, log_x)),
-        "logy": bool(pick("logy", log_y, log_y)),
+        "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.scale may override them
         "y_gutter": _gutter(pick("y_gutter", ours("y_gutter"), DEFAULT)),
         "x_gutter": _gutter(pick("x_gutter", DEFAULT, DEFAULT)),
         **{name: endpoints(name, (override,) if own_ranges else (override, settings)) for name in RANGES},

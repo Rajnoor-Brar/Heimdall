@@ -53,8 +53,9 @@ namespace {
         for (size_t i = 0; i < mask.size(); ++i)
             if (mask[i]) voided += (voided.empty() ? "" : ", ") + std::to_string(i + 1);
         // x_tool / y_tool: the range is the drawing tool's own choice, which another backend may make itself
-        const bool xTool = !page.xRangeMin && !page.xRangeMax && !page.xGutter && !page.autoRange;
-        const bool yTool = !page.yRangeMin && !page.yRangeMax && y.tool;
+        // (never on a logit axis: its ends are Paint's, inside (0, 1))
+        const bool xTool = !page.xRangeMin && !page.xRangeMax && !page.xGutter && !page.autoRange && page.scaleX.kind != "logit";
+        const bool yTool = !page.yRangeMin && !page.yRangeMax && y.tool && page.scaleY.kind != "logit";
         char buffer[512];
         std::snprintf(buffer, sizeof buffer,
                       "{\"x\": [%.10g, %.10g], \"y\": [%.10g, %.10g], \"largest\": %.10g, \"voided\": [%s], "
@@ -211,24 +212,40 @@ namespace {
         const Paint::Range span = x;                               // the statistics' span: the ranges only show
         if (!limited(x, page.xRangeMin, page.xRangeMax, page.logx))
             return {Kit::Config, "[page].x_range must leave an increasing range (positive on log x)"};
+        if (page.scaleX.kind == "logit") x = Paint::insideLogit(x, all, false);
         Paint::YRange y = Paint::yRange(all, x, page.yGutter, page.logy);
         if (!limited(y, page.yRangeMin, page.yRangeMax, page.logy))
             return {Kit::Config, "[page].y_range must leave an increasing range (positive on log y)"};
+        if (page.scaleY.kind == "logit") {
+            const Paint::Range inside = Paint::insideLogit({y.lo, y.hi}, all, true);
+            y.lo = inside.lo, y.hi = inside.hi;
+        }
 
         // legend.position "auto" (mkhtml's rule over the reference) or "best" (the corner over the fewest points), on
         // these axes, handed to the other backends too
+        // (a symlog or logit axis: in its drawn coordinates)
         std::string legendAt;
-        if (page.style.corner == "auto" && (haveData || !curves.empty()))
-            legendAt = Paint::autoLegend(haveData ? data : curves.front(), x, Paint::Range{y.lo, y.hi}, page.logx, page.logy);
-        if (page.style.corner == "best") {
-            std::vector<const Paint::Series*> drawn;
-            std::vector<std::string> labels;
-            if (haveData) drawn.push_back(&data), labels.push_back(data.label);
-            for (const auto& c : curves) drawn.push_back(&c), labels.push_back(c.label);
-            for (const auto& b : page.between)
-                if (!b.label.empty()) labels.push_back(b.label);
-            legendAt = Paint::bestLegend(drawn, x, Paint::Range{y.lo, y.hi}, page.logx, page.logy, page.style,
-                                         page.legendHeader, labels, page.ratio);
+        {
+            const Paint::Scale& sx = page.scaleX;
+            const Paint::Scale& sy = page.scaleY;
+            auto shown = [&](const Paint::Series& s) { return Paint::scaled(s, sx, sy); };
+            const Paint::Range dx{sx.to(x.lo), sx.to(x.hi)}, dy{sy.to(y.lo), sy.to(y.hi)};
+            std::vector<Paint::Series> seen;
+            if (haveData) seen.push_back(shown(data));
+            for (const auto& c : curves) seen.push_back(shown(c));
+            if (page.style.corner == "auto" && !seen.empty())
+                legendAt = Paint::autoLegend(seen.front(), dx, dy, page.logx, page.logy);
+            if (page.style.corner == "best") {
+                std::vector<const Paint::Series*> drawn;
+                std::vector<std::string> labels;
+                for (const auto& s : seen) drawn.push_back(&s);
+                if (haveData) labels.push_back(data.label);
+                for (const auto& c : curves) labels.push_back(c.label);
+                for (const auto& b : page.between)
+                    if (!b.label.empty()) labels.push_back(b.label);
+                legendAt = Paint::bestLegend(drawn, dx, dy, page.logx, page.logy, page.style, page.legendHeader, labels,
+                                             page.ratio);
+            }
         }
         const std::string json = rangesJson(page, mask, x, y, haveData, data, legendAt);
         if (dump) {

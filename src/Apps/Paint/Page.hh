@@ -9,6 +9,7 @@
 //     [data]    file, object, label                       (optional: reference data)
 
 #include "Style.hh"
+#include "Transform.hh"
 
 #include <toml++/toml.hpp>
 
@@ -57,6 +58,7 @@ namespace Paint {
         bool normalise = false;                                 // "area": unit area over the bins drawn (V68)
         bool markers = false;                                   // the curves as markers, as data (type Scatter2D, V86)
         bool heatmap = false, logz = false;                     // one 2D object, coloured (type HeatMap, V87)
+        Scale scaleX, scaleY;                                   // each axis's, from axes.scale over the .plot's log flags
         std::string zLabel;
         std::vector<std::string> xLabels;                       // V160: a label under each bin centre 1, 2, … (a statistic figure)
         std::optional<double> yGutter, xGutter;                 // none: ROOT's own range ("default")
@@ -159,6 +161,15 @@ namespace Paint {
         page.rangePad = p["range_pad"].value_or(0);
         page.style = readStyle(doc["style"].as_table());
         page.style.fitHeight(page.ratio);                // page.aspect: the height from the frame's width
+        // axes.scale: the style's, else the .plot's LogX, LogY, LogZ (logx, logy, logz); the log flags the effective log
+        auto scaleOf = [&](const std::string& style, bool log) {
+            return Scale{style == "auto" ? (log ? "log" : "linear") : style, page.style.symlogLinear};
+        };
+        page.scaleX = scaleOf(page.style.scaleX, page.logx), page.scaleY = scaleOf(page.style.scaleY, page.logy);
+        page.logx = page.scaleX.kind == "log", page.logy = page.scaleY.kind == "log";
+        page.logz = page.style.scaleZ == "auto" ? page.logz : page.style.scaleZ == "log";
+        if (page.heatmap && (page.scaleX.transformed() || page.scaleY.transformed()))
+            throw std::runtime_error(path + ": a heat map's axes are linear or log, not symlog or logit");
         if (auto* curves = doc["curve"].as_array()) {
             for (auto& node : *curves) {
                 const auto& c = *node.as_table();
@@ -195,8 +206,8 @@ namespace Paint {
         if (page.heatmap && page.titles.right(true))
             throw std::runtime_error(path + ": a heat map has no right titles: its colour scale is on the right");
         for (const Source& c : page.curves)
-            if (page.logy && (c.fill.empty() ? page.style.fill : c.fill) == "zero")
-                throw std::runtime_error(path + ": fill = \"zero\" needs a linear y axis: \"axis\" fills to the frame's bottom");
+            if ((page.logy || page.scaleY.kind == "logit") && (c.fill.empty() ? page.style.fill : c.fill) == "zero")
+                throw std::runtime_error(path + ": fill = \"zero\" needs a linear or symlog y axis: \"axis\" fills to the frame's bottom");
         if (auto* between = doc["fill_between"].as_array())
             for (const auto& node : *between) {
                 const auto* b = node.as_table();

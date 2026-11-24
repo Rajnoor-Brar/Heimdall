@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <limits>
 #include <optional>
 #include <string>
@@ -25,6 +26,7 @@ namespace Paint {
     struct Series {
         std::string label;
         std::vector<double> lo, hi, y, err, raw;   // raw: per-bin entry counts when known
+        std::vector<double> errUp;                 // its errors above, when they differ (a transformed axis); empty: err
         std::vector<double> bandLo, bandHi;        // V69: the envelope of a band curve's members; empty: none
         bool data = false;
         size_t size() const { return y.size(); }
@@ -385,6 +387,122 @@ namespace Paint {
             if (sigma2 > 0) out.chi2 += d * d / sigma2, ++out.ndf;
         }
         return out;
+    }
+
+    // ── axes.scale's symlog and logit (round 08 P3.3) ───────────────────────────────────────────
+    //
+    // Paint draws a symlog or logit axis in its transformed coordinates, as matplotlib's own transforms put them: base
+    // 10; symlog linear within ±t (axes.symlog_linear) at linscale 1, logarithmic beyond; logit log10(v / (1 − v)).
+    // Linear and log stay ROOT's own axes.
+
+    inline double symlog(double v, double t) {
+        constexpr double c = 1 / (1 - 0.1);                   // matplotlib's linscale 1, over base 10
+        const double a = std::fabs(v);
+        return a <= t ? v * c : std::copysign(t * (c + std::log10(a / t)), v);
+    }
+    inline double symexp(double u, double t) {
+        constexpr double c = 1 / (1 - 0.1);
+        const double a = std::fabs(u);
+        return a <= t * c ? u / c : std::copysign(t * std::pow(10.0, a / t - c), u);
+    }
+    inline double logit(double v) { return std::log10(v / (1 - v)); }
+    inline double expit(double u) { return 1 / (1 + std::pow(10.0, -u)); }
+
+    // One axis's scale: linear, log, symlog (with its linear half-width) or logit.
+    struct Scale {
+        std::string kind = "linear";
+        double linear = 1;
+        bool transformed() const { return kind == "symlog" || kind == "logit"; }
+        double to(double v) const {
+            if (kind == "symlog") return symlog(v, linear);
+            if (kind == "logit") return logit(std::clamp(v, 1e-15, 1 - 1e-15));   // past (0, 1): the frame's edge
+            return v;
+        }
+        double from(double u) const { return kind == "symlog" ? symexp(u, linear) : kind == "logit" ? expit(u) : u; }
+        bool holds(double v) const { return kind != "logit" || (v > 0 && v < 1); }
+    };
+
+    // A series in transformed coordinates: x its edges, y its values and band; each error the distance each way
+    // (err below, errUp above). A logit value outside (0, 1) is void.
+    inline Series scaled(Series s, const Scale& x, const Scale& y) {
+        if (x.transformed()) {
+            for (double& v : s.lo) v = x.to(v);
+            for (double& v : s.hi) v = x.to(v);
+        }
+        if (!y.transformed()) return s;
+        s.errUp.assign(s.size(), 0.0);
+        for (size_t i = 0; i < s.size(); ++i) {
+            const double v = s.y[i], e = std::isfinite(s.err[i]) ? s.err[i] : 0.0;
+            if (!std::isfinite(v) || !y.holds(v)) {
+                s.y[i] = std::numeric_limits<double>::quiet_NaN();
+                continue;
+            }
+            const double at = y.to(v);
+            s.y[i] = at, s.err[i] = at - y.to(v - e), s.errUp[i] = y.to(v + e) - at;
+            if (!s.bandLo.empty()) s.bandLo[i] = y.to(s.bandLo[i]), s.bandHi[i] = y.to(s.bandHi[i]);
+        }
+        return s;
+    }
+
+    // The labelled values of a transformed axis within [lo, hi], and its minor ones: symlog 0 and ±10^k from the
+    // linear region out (every few decades over many), minor 2 to 9 × 10^k beyond it; logit 10^-k, 1/2 and 1 − 10^-k.
+    struct Ticks {
+        std::vector<double> major, minor;
+    };
+    inline Ticks ticksOf(const Scale& s, double lo, double hi) {
+        Ticks out;
+        auto inside = [&](double v) { return v >= lo - 1e-12 * std::fabs(v) && v <= hi + 1e-12 * std::fabs(v); };
+        if (s.kind == "logit") {
+            for (int k = 15; k >= 1; --k)
+                if (const double v = std::pow(10.0, -k); inside(v)) out.major.push_back(v);
+            if (inside(0.5)) out.major.push_back(0.5);
+            for (int k = 1; k <= 15; ++k)
+                if (const double v = 1 - std::pow(10.0, -k); inside(v)) out.major.push_back(v);
+            return out;
+        }
+        if (s.kind != "symlog") return out;
+        const int first = static_cast<int>(std::ceil(std::log10(s.linear) - 1e-9));
+        const double reach = std::max(std::fabs(lo), std::fabs(hi));
+        const int last = reach > 0 ? static_cast<int>(std::floor(std::log10(reach) + 1e-9)) : first;
+        const int step = std::max(1, (last - first + 1 + 5) / 6);       // at most about six decades each way
+        if (inside(0.0)) out.major.push_back(0.0);
+        for (int k = first; k <= last; ++k)
+            for (double sign : {-1.0, 1.0}) {
+                const double v = sign * std::pow(10.0, k);
+                if (!inside(v)) continue;
+                ((k - first) % step == 0 ? out.major : out.minor).push_back(v);
+                if (step == 1)
+                    for (int m = 2; m <= 9; ++m)
+                        if (inside(sign * m * std::pow(10.0, k))) out.minor.push_back(sign * m * std::pow(10.0, k));
+            }
+        std::sort(out.major.begin(), out.major.end()), std::sort(out.minor.begin(), out.minor.end());
+        return out;
+    }
+
+    // A tick's label, in ROOT's TLatex: symlog "0" and "#minus10^{k}"; logit as the number, shortest.
+    inline std::string tickLabel(const Scale& s, double v) {
+        if (s.kind == "symlog") {
+            if (v == 0) return "0";
+            const int k = static_cast<int>(std::lround(std::log10(std::fabs(v))));
+            return std::string(v < 0 ? "#minus" : "") + "10^{" + std::to_string(k) + "}";
+        }
+        char text[32];
+        std::snprintf(text, sizeof text, "%.15g", v);
+        return text;
+    }
+
+    // A logit axis's range within (0, 1): an end at or past 0 or 1 moves to half the way from the series' nearest value
+    // (values for y, bin edges for x) to it, so the drawn bins and points are on the axis.
+    inline Range insideLogit(Range r, const std::vector<const Series*>& all, bool y) {
+        double least = 1, most = 0;
+        for (const Series* s : all)
+            for (size_t i = 0; i < s->size(); ++i)
+                for (double v : y ? std::vector<double>{s->y[i]} : std::vector<double>{s->lo[i], s->hi[i]})
+                    if (std::isfinite(v) && v > 0 && v < 1) least = std::min(least, v), most = std::max(most, v);
+        if (least > most) least = 0.01, most = 0.99;
+        if (!(r.lo > 0)) r.lo = 0.5 * least;
+        if (!(r.hi < 1)) r.hi = 1 - 0.5 * (1 - most);
+        return r;
     }
 
 }  // namespace Paint

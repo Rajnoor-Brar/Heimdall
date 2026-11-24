@@ -63,6 +63,13 @@ title_offset    = [1.0, 0.0]    # x, y: ROOT's title offsets (larger is further 
                                 # of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)
 label_offset    = 3.5        # points between an axis and its tick labels (matplotlib's xtick.major.pad)
 frame_width     = 0.6        # points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
+symlog_linear   = 1.0        # symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond
+
+[axes.scale]                 # auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z
+                             # (a heat map's colours) linear or log. A heat map's x and y are linear or log
+x = "auto"
+y = "auto"
+z = "auto"
 
 [axes.ticks]                 # at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each
                              # tool's own. A log axis keeps its decades; the ratio pad's y is ratio.divisions'

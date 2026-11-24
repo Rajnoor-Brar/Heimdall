@@ -30,6 +30,8 @@ namespace Paint {
         double aspect = 0;                               // the main frame's height over its width; 0: "auto"
         int ticksX = 0, ticksY = 0;                      // [axes].ticks: at most N labelled ticks; 0: "auto"
         std::string grid;                                // none | major | both
+        std::string scaleX, scaleY, scaleZ;              // [axes.scale]: auto (the .plot's) | linear | log | symlog | logit
+        double symlogLinear = 1;                         // axes.symlog_linear: symlog's linear region, ± this
         double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
         std::vector<std::string> palette;                // [curves]
@@ -260,6 +262,12 @@ namespace Paint {
             else if (v.value<std::string>() != std::string("auto"))
                 throw std::runtime_error(std::string("[style].") + key + " must be \"auto\" or a whole number from 1 to 99");
         }
+        s.scaleX = text(t, "axes.scale.x"), s.scaleY = text(t, "axes.scale.y"), s.scaleZ = text(t, "axes.scale.z");
+        oneOf(s.scaleX, {"auto", "linear", "log", "symlog", "logit"}, "axes.scale.x");
+        oneOf(s.scaleY, {"auto", "linear", "log", "symlog", "logit"}, "axes.scale.y");
+        oneOf(s.scaleZ, {"auto", "linear", "log"}, "axes.scale.z");
+        s.symlogLinear = number(t, "axes.symlog_linear");
+        if (!(s.symlogLinear > 0)) throw std::runtime_error("[style].axes.symlog_linear must be positive");
         s.grid = text(t, "axes.grid");
         oneOf(s.grid, {"none", "major", "both"}, "axes.grid");
         s.heatMap = text(t, "heat.map");

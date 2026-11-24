@@ -41,8 +41,8 @@ def stage(scratch, request):
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
                      "style": {"page": {"dpi": 100}},
-                     "figures": {"d04": {"objects": ["d04-*"], "logy": True, "y_gutter": 3.0, "titles": {"top_center": "override"},
-                                         "style": {"legend": {"position": "top-left"}}}}})
+                     "figures": {"d04": {"objects": ["d04-*"], "y_gutter": 3.0, "titles": {"top_center": "override"},
+                                         "style": {"legend": {"position": "top-left"}, "axes": {"scale": {"y": "log"}}}}}})
     errand = parse(data, scratch)
     configuration = errand.configuration(None)
     return errand, configuration, completed(errand, configuration)
@@ -114,7 +114,7 @@ def test_a_page_carries_only_the_style_it_changes(stage):
     errand, configuration, plans = stage
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     assert tomllib.loads(by["em/d04-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {
-        "page": {"dpi": 100}, "legend": {"position": "top-left"}}
+        "page": {"dpi": 100}, "legend": {"position": "top-left"}, "axes": {"scale": {"y": "log"}}}
     assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"page": {"dpi": 100}}
     assert by["em/d02-x01-y01"].style["legend"]["position"] == plot.base_style()["legend"]["position"]   # base.toml's
     assert by["em/d02-x01-y01"].style["page"]["size"] == [4.67, 4.21]
@@ -227,7 +227,7 @@ def test_a_scan_figure_draws_one_number_per_point(scratch):
     of names, or a page axis."""
     data = raw(errand__name="plotscan", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["pdf"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11, 22], "tags": ["em", "ep", "g"]},
-               plot={"formats": ["png"], "figures": {"xs": {"class": "scan", "x": "lepton", "y": "sigma", "logy": False},
+               plot={"formats": ["png"], "figures": {"xs": {"class": "scan", "x": "lepton", "y": "sigma", "style": {"axes": {"scale": {"y": "linear"}}}},
                                                      "b2": {"class": "scan", "x": "lepton", "y": "bin:2",
                                                             "objects": ["d01-x01-y01"], "y_label": "second bin"}}})
     errand = parse(data, scratch)

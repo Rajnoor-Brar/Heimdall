@@ -69,7 +69,8 @@ def formats_of(settings: dict) -> list[str]:
     """[plot].formats; "default" is Paint's own, pdf (mkhtml writes pdf and png whatever it is given)."""
     value = settings.get("formats", schema.default("plot", "formats"))
     return ["pdf"] if value == DEFAULT else list(value)
-STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "curves.errors": ("bars", "band", "none"),
+STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
+                 "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 #: curves.lines' styles (a curve's own `line`, Paint's names).
 CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
@@ -247,6 +248,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = isinstance(value, list) and len(value) == 2 and _number(value[0]) and (_number(value[1]) or value[1] == "auto")
         elif name == "page.aspect":
             ok = value == "auto" or (_number(value) and value > 0)
+        elif name in ("axes.ticks.x", "axes.ticks.y"):
+            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99)
         elif _number(mine):
             ok = _number(value)
         elif isinstance(mine, list):

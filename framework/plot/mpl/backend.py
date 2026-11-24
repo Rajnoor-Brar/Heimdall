@@ -505,8 +505,15 @@ def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
     return {"loc": "top" if ends else "center", "labelpad": pad}
 
 
+_GRID = {"major": "#b0b0b0", "minor": "#dddddd", "width": 0.5}     # Draw.hh's gridMajor, gridMinor, gridWidth
+
+
 def _axes(ax, rax, doc: dict, style: dict) -> None:
-    """The axis titles, below the lowest frame and beside the main one, and the ticks on every side asked."""
+    """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.ticks'
+    steps (ROOT's: the smallest 1, 2 or 5 × 10^k giving at most N, 5 minor between; a log axis keeps its decades; the
+    ratio pad's y is ratio.divisions'), and axes.grid under all else."""
+    import matplotlib as mpl
+    step = _transforms()._step
     lowest = rax if rax is not None else ax
     lowest.set_xlabel(_text(doc.get("x_label", "")), **_title_place("x", style))
     ax.set_ylabel(_text(doc.get("y_label", "")), **_title_place("y", style))
@@ -514,6 +521,18 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
         ax.tick_params(axis="x", which="both", labelbottom=False)
     for a in (ax, rax) if rax is not None else (ax,):
         a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
+    for n, axis, scale in ((style["axes"]["ticks"]["x"], ax.xaxis, ax.get_xscale()),
+                           (style["axes"]["ticks"]["y"], ax.yaxis, ax.get_yscale())):
+        if n != "auto" and scale == "linear":
+            lo, hi = sorted(axis.get_view_interval())
+            axis.set_major_locator(mpl.ticker.MultipleLocator(step((hi - lo) / int(n))))
+            axis.set_minor_locator(mpl.ticker.AutoMinorLocator(5))
+    if style["axes"]["grid"] != "none":
+        for a in (ax, rax) if rax is not None else (ax,):
+            a.set_axisbelow(not doc.get("heatmap"))       # over a heat map's cells, as Paint's
+            a.grid(True, which="major", color=_GRID["major"], linewidth=_GRID["width"])
+            if style["axes"]["grid"] == "both":
+                a.grid(True, which="minor", color=_GRID["minor"], linewidth=_GRID["width"])
 
 
 def _ylim(scatters: list, logy: bool) -> tuple[float, float]:

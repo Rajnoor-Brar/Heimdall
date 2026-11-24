@@ -269,7 +269,7 @@ The bin width as a horizontal bar.
 
 # `axes`
 
-[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width)
+[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width)
 
 ## `tick_length`
 
@@ -286,6 +286,14 @@ Points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
 | true or false | `true` | — |
 
 Ticks on the top and right edges too.
+
+## `grid`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"none"` | `none`, `major`, `both` |
+
+: light lines across the frames at the major ticks (both: the minor too)
 
 ## `titles_at_ends`
 
@@ -318,6 +326,26 @@ Points between an axis and its tick labels (matplotlib's xtick.major.pad)
 | number | `0.6` | — |
 
 Points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
+
+## `ticks`
+
+[`x`](#x) · [`y`](#y)
+
+### `x`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each.
+
+### `y`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each.
 
 # `legend`
 

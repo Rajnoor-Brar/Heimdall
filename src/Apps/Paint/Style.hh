@@ -28,6 +28,8 @@ namespace Paint {
         std::string font;
         std::string background;                          // "#rrggbb", "#rrggbbaa" or "none"
         double aspect = 0;                               // the main frame's height over its width; 0: "auto"
+        int ticksX = 0, ticksY = 0;                      // [axes].ticks: at most N labelled ticks; 0: "auto"
+        std::string grid;                                // none | major | both
         double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
         std::vector<std::string> palette;                // [curves]
@@ -88,7 +90,8 @@ namespace Paint {
                 const bool same = !mine->is_table() && !value.is_table() &&
                                   (mine->type() == value.type() || (numeric(*mine) && numeric(value)) ||
                                    (name == "legend.position" && (value.is_string() || value.is_array())) ||
-                                   (name == "page.aspect" && (value.is_string() || numeric(value))));
+                                   (name == "page.aspect" && (value.is_string() || numeric(value))) ||
+                                   ((name == "axes.ticks.x" || name == "axes.ticks.y") && (value.is_string() || value.is_integer())));
                 if (!same) throw std::runtime_error("[style]." + name + " is not of the type base.toml gives it");
                 value.visit([&](auto&& v) { base.insert_or_assign(key, v); });
             }
@@ -251,6 +254,14 @@ namespace Paint {
         s.divisions = static_cast<int>(number(t, "ratio.divisions"));
         s.decimals = flag(t, "ratio.decimals");
         s.ratioGap = number(t, "ratio.gap");
+        for (auto [key, n] : {std::pair<const char*, int*>{"axes.ticks.x", &s.ticksX}, {"axes.ticks.y", &s.ticksY}}) {
+            const toml::node& v = at(t, key);
+            if (const auto i = v.value<int64_t>(); i && v.is_integer() && *i >= 1 && *i <= 99) *n = static_cast<int>(*i);
+            else if (v.value<std::string>() != std::string("auto"))
+                throw std::runtime_error(std::string("[style].") + key + " must be \"auto\" or a whole number from 1 to 99");
+        }
+        s.grid = text(t, "axes.grid");
+        oneOf(s.grid, {"none", "major", "both"}, "axes.grid");
         s.heatMap = text(t, "heat.map");
         oneOf(s.heatMap, {"viridis", "cividis"}, "heat.map");
         if (s.dpi <= 0 || s.width <= 0 || (s.height <= 0 && !fitted)) throw std::runtime_error("[style].page: size and dpi must be positive");

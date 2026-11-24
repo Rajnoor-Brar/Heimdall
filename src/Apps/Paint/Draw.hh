@@ -274,7 +274,53 @@ namespace Paint {
         ax->SetLabelOffset(look.s.labelOffset * look.px / f.h), ay->SetLabelOffset(look.s.labelOffset * look.px / f.w);
         ax->SetTitleOffset(look.s.titleOffsetX), ay->SetTitleOffset(look.s.titleOffsetY);
         if (!xText) ax->SetLabelSize(0), ax->SetTitleSize(0);
+        if (look.s.ticksX) ax->SetNdivisions(look.s.ticksX + 100 * 5);    // axes.ticks: at most N, 5 minor between
+        if (look.s.ticksY) ay->SetNdivisions(look.s.ticksY + 100 * 5);
         for (TAxis* a : {ax, ay}) a->SetAxisColor(kBlack, 0.0);   // drawn by axesOver, at axes.frame_width
+    }
+
+    // axes.grid's colours and width, mpl's too: the major lines a light grey, the minor lighter, at 0.5 pt.
+    constexpr const char* gridMajor = "#b0b0b0";
+    constexpr const char* gridMinor = "#dddddd";
+    constexpr double gridWidth = 0.5;
+
+    // The minor ticks' places on one axis, as ROOT puts them: on a linear axis its divisions' N2 between the majors
+    // THLimitsFinder lays (the majors left out), on a log axis 2 to 9 of each decade.
+    inline std::vector<double> minorTicks(double lo, double hi, int divisions, bool log) {
+        std::vector<double> out;
+        if (log) {
+            if (!(lo > 0)) return out;
+            for (int e = static_cast<int>(std::floor(std::log10(lo))); e <= static_cast<int>(std::ceil(std::log10(hi))); ++e)
+                for (int k = 2; k <= 9; ++k)
+                    if (const double v = k * std::pow(10.0, e); v > lo && v < hi) out.push_back(v);
+            return out;
+        }
+        const int n1 = std::abs(divisions) % 100, n2 = (std::abs(divisions) / 100) % 100;
+        if (n1 <= 0 || n2 <= 1) return out;
+        double low = 0, high = 0, width = 0;
+        int n = 0;
+        THLimitsFinder::Optimize(lo, hi, n1, low, high, n, width, "");
+        const double step = width / n2;
+        for (long k = static_cast<long>(std::floor((lo - low) / step)); low + k * step < hi; ++k)
+            if (const double v = low + k * step; v > lo && k % n2 != 0) out.push_back(v);
+        return out;
+    }
+
+    // axes.grid on one pad, under what is drawn after it: ROOT's own grid at the major ticks, and for "both" a line
+    // at each minor tick.
+    inline void grid(TPad* pad, TH1* frame, Range x, Range y, const Look& look, Keep& keep) {
+        if (look.s.grid == "none") return;
+        gStyle->SetGridColor(TColor::GetColor(gridMajor)), gStyle->SetGridStyle(1);
+        gStyle->SetGridWidth(static_cast<Width_t>(look.line(gridWidth)));
+        pad->SetGridx(), pad->SetGridy();
+        if (look.s.grid != "both") return;
+        auto across = [&](double ax, double ay, double bx, double by) {
+            auto* l = keep.hold(new TLine(ax, ay, bx, by));
+            l->SetLineColor(TColor::GetColor(gridMinor)), l->SetLineWidth(static_cast<Width_t>(look.line(gridWidth)));
+            l->Draw();
+        };
+        for (double v : minorTicks(x.lo, x.hi, frame->GetXaxis()->GetNdivisions(), pad->GetLogx())) across(v, y.lo, v, y.hi);
+        for (double v : minorTicks(y.lo, y.hi, frame->GetYaxis()->GetNdivisions(), pad->GetLogy())) across(x.lo, v, x.hi, v);
     }
 
     // Whether the main pad's lowest y label stands within one label's height of a joined ratio pad, where the
@@ -903,6 +949,8 @@ namespace Paint {
             }
         }
 
+        grid(top, frame, x, Range{y.lo, y.hi}, look, keep);
+
         std::vector<Entry> entries;
         const std::vector<Pen> pen = pens(page.curves, look);
         for (size_t c = 0; c < curves.size(); ++c)            // the fills, in curve order, under all else
@@ -951,6 +999,7 @@ namespace Paint {
             rframe->GetYaxis()->SetTitle(page.ratioLabel.c_str());
             rframe->GetYaxis()->CenterTitle(true);                // the ratio's title at its pad's middle, always
             rframe->GetYaxis()->SetNdivisions(st.divisions), rframe->GetYaxis()->SetDecimals(st.decimals);
+            grid(bottom, rframe, x, Range{r.lo, r.hi - 5e-3 * (r.hi - r.lo)}, look, keep);
             for (const Between& b : page.between) {            // the shadings, divided by the reference too
                 const auto a = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.from; });
                 const auto z = std::find_if(ratios.begin(), ratios.end(), [&](const auto& r) { return r.first == b.to; });
@@ -1090,7 +1139,15 @@ namespace Paint {
         ax->SetLabelOffset(st.labelOffset * look.px / f.h), ay->SetLabelOffset(st.labelOffset * look.px / f.w);
         ax->SetTitleOffset(st.titleOffsetX), ay->SetTitleOffset(st.titleOffsetY), az->SetTitleOffset(st.titleOffsetY);
         ax->SetTitle(page.xLabel.c_str()), ay->SetTitle(page.yLabel.c_str()), az->SetTitle(page.zLabel.c_str());
+        if (st.ticksX) ax->SetNdivisions(st.ticksX + 100 * 5);
+        if (st.ticksY) ay->SetNdivisions(st.ticksY + 100 * 5);
         h->Draw("COLZ");
+        if (st.grid != "none") {                                // over the cells, as mpl's on a heat map
+            canvas.Update();
+            auto value = [](double u, bool log) { return log ? std::pow(10.0, u) : u; };
+            grid(&canvas, h, Range{value(canvas.GetUxmin(), page.logx), value(canvas.GetUxmax(), page.logx)},
+                 Range{value(canvas.GetUymin(), page.logy), value(canvas.GetUymax(), page.logy)}, look, keep);
+        }
         const double edge = 1 - topMargin, gap = 0.25 * st.cornerTitle * look.px / H;
         auto put = [&](double x, double y, const std::string& t, int align, double size) {
             auto* l = keep.hold(new TLatex(x, y, t.c_str()));

@@ -1090,6 +1090,19 @@ def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha)
     assert pens[0]["fill"]["alpha"] == pytest.approx(128 / 255)
 
 
+@pytest.mark.parametrize("style, message", [
+    ({"axes": {"ticks": {"x": 0}}}, "axes.ticks.x"), ({"axes": {"ticks": {"y": "few"}}}, "axes.ticks.y"),
+    ({"axes": {"ticks": {"x": 2.5}}}, "axes.ticks.x"), ({"axes": {"grid": "minor"}}, "axes.grid"),
+    ({"page": {"aspect": 0}}, "page.aspect"), ({"page": {"background": "white"}}, "page.background"),
+])
+def test_ticks_grid_aspect_and_background_are_checked(scratch, style, message):
+    """Round 08 P3.1, P3.2: axes.ticks takes "auto" or a whole N from 1 to 99, axes.grid none, major or both,
+    page.aspect "auto" or a positive number, page.background a colour or "none"."""
+    validated(scratch, style={"axes": {"ticks": {"x": 3, "y": "auto"}, "grid": "both"}, "page": {"background": "none"}})
+    with pytest.raises(HeimdallError, match=message):
+        validated(scratch, style=style)
+
+
 def test_mpl_draws_palatino_without_latex():
     """Round 08 P1.3: page.font = "palatino" (mkhtml's) is TeX Gyre Pagella, or the first Palatino a machine has,
     for the text and the math; no LaTeX run."""

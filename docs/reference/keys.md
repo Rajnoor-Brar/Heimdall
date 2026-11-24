@@ -262,10 +262,13 @@ style.data.alpha | number | 1.0
 style.data.x_bars | true or false | true
 style.axes.tick_length | number | 9.0
 style.axes.ticks_all_sides | true or false | true
+style.axes.grid | string | "none"
 style.axes.titles_at_ends | true or false | true
 style.axes.title_offset | list | [1.0, 0.0]
 style.axes.label_offset | number | 3.5
 style.axes.frame_width | number | 0.6
+style.axes.ticks.x | string | "auto"
+style.axes.ticks.y | string | "auto"
 style.legend.position | string | "auto"
 style.legend.inset | list | [12.0, 12.0]
 style.legend.spacing | number | 1.2

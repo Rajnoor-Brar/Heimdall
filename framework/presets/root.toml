@@ -28,6 +28,7 @@ marker_size = 2.0
 [plot.style.axes]
 tick_length  = 6.0
 title_offset = [1.0, 1.55]    # fixed, both pads
+frame_width  = 0.24          # one pixel at 300 dpi, as ROOT's frame was
 label_offset = 2.5
 
 [plot.style.legend]

@@ -38,7 +38,7 @@ namespace Paint {
         int marker = 20;
         double markerSize = 0;
         bool xBars = true;
-        double tick = 0, titleOffsetX = 0, titleOffsetY = 0, labelOffset = 0;   // [axes]
+        double tick = 0, titleOffsetX = 0, titleOffsetY = 0, labelOffset = 0, frameWidth = 0;   // [axes]
         bool allSides = true, atEnds = true;
         std::string corner;                              // [legend]: a corner, or placed at [x, y]
         bool placed = false;
@@ -181,6 +181,8 @@ namespace Paint {
         s.atEnds = flag(t, "axes.titles_at_ends");
         std::tie(s.titleOffsetX, s.titleOffsetY) = pair(at(t, "axes.title_offset"), "axes.title_offset");
         s.labelOffset = number(t, "axes.label_offset");
+        s.frameWidth = number(t, "axes.frame_width");
+        if (!(s.frameWidth > 0)) throw std::runtime_error("[style].axes.frame_width must be above 0");
         const toml::node& position = at(t, "legend.position");
         if (position.is_array()) {
             std::tie(s.atX, s.atY) = pair(position, "legend.position");

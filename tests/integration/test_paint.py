@@ -706,9 +706,10 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
 
 def frame_of(rgb) -> tuple[int, int, int, int]:
     """The frame's left, right, top and bottom pixels: the columns and rows that are grey or black (not white, not a
-    colour) over half the page; mpl's frame is a light grey where it meets a fill."""
+    colour) over half the page; mpl's frame is a light grey where it meets a fill, and near black but tinted where a
+    fill overlaps a thin one."""
     import numpy as np
-    dark = (rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)
+    dark = ((rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)) | (rgb.max(axis=2) < 60)
     columns, rows = np.flatnonzero(dark.sum(axis=0) > 0.5 * rgb.shape[0]), np.flatnonzero(dark.sum(axis=1) > 0.5 * rgb.shape[1])
     return columns[0], columns[-1], rows[0], rows[-1]
 
@@ -1048,3 +1049,34 @@ def test_the_main_pads_lowest_label_gives_way_at_a_joined_ratio(scratch):
     assert done.returncode == 0, done.stderr
     texts = [(n.text or "").strip() for n in ET.parse(scratch / "joint.svg").getroot().iter() if n.tag.endswith("text")]
     assert texts.count("10") == 2                       # 10³ and 10⁴; not 10²
+
+
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_the_top_titles_are_anchored_to_the_frame_beside_an_outside_legend(scratch, backend):
+    """Round 08 P2.3: with an out-right legend, top_right ends at the frame's right edge and top_left starts
+    at its left, in both backends (Paint once anchored them past the legend's column). Their ink is compared, to
+    6 px at 100 dpi, as the seven titles' are: ROOT's right-aligned text ends a few pixels short of its anchor."""
+    curves = [v1_curve(scratch, "a", [5.0, 3.0, 4.0, 2.0]), v1_curve(scratch, "b", [4.0, 2.0, 3.0, 1.0])]
+    titles = {"top_left": "top left", "top_right": "top right"}
+    every = titled(scratch, backend, curves, titles, "anchored", legend="out-right")
+    left, right, *_ = frame_of(every)
+    tl = ink_box(every, titled(scratch, backend, curves, {**titles, "top_left": " "}, "no_left", legend="out-right"))
+    tr = ink_box(every, titled(scratch, backend, curves, {**titles, "top_right": " "}, "no_right", legend="out-right"))
+    assert abs(tl[0] - left) <= 6 and abs(tr[1] - right) <= 6, (left, right, tl, tr)
+
+
+@pytest.mark.parametrize("values, corner", [([1.0, 1.0, 1.0, 1.0, 8.0, 9.0, 9.0, 9.0], "top-left"),
+                                            ([9.0, 9.0, 9.0, 8.0, 1.0, 1.0, 1.0, 1.0], "top-right"),
+                                            ([9.0, 9.0, 9.0, 1.0, 1.0, 9.0, 9.0, 9.0], "bottom-right")])
+def test_paint_chooses_best_with_the_ranges(scratch, values, corner):
+    """Round 08 P2.3: legend.position = "best" is chosen with the ranges (`--dump-ranges`' "legend", which mpl draws):
+    the named corner whose legend box covers the fewest points, ties to top-right; curves high on the right leave
+    the top left. The last, high at both ends, has a point under both top corners and none under the bottom ones:
+    bottom-right."""
+    edges = tuple(float(e) for e in range(9))
+    config = styled_page(scratch, "best", [v1_curve(scratch, "mc", values, edges=edges)], {"legend": {"position": "best"}},
+                         formats=["png"])
+    done = paint(config, "--dump-ranges")
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["legend"] == corner

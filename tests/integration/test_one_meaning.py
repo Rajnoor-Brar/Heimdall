@@ -59,6 +59,7 @@ CHANGED: dict[str, tuple] = {
     "axes.titles_at_ends": (False, {}),
     "axes.title_offset": ([2.0, 2.5], {}),
     "axes.label_offset": (12.0, {}),
+    "axes.frame_width": (3.0, {}),
     "legend.position": ("bottom-left", {}),
     "legend.inset": ([30.0, 30.0], {}),
     "legend.spacing": (2.5, {}),
@@ -108,11 +109,9 @@ def sources(tmp_path_factory):
         v1_curve(where, "data", [8.5, 6.5, 3.5, 2.2], edges=edges)
 
 
-def draw(sources, backend: str, dotted: dict, name: str):
-    """The page drawn by `backend` with `dotted` style keys over base.toml (and dpi 50 unless set): its PNG's pixels."""
-    import numpy as np
+def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
+    """The page drawn by `backend` into `fmt` with `dotted` style keys over base.toml (and dpi 50 unless set)."""
     from runner import plot
-    Image = pytest.importorskip("PIL.Image")
     where, curves, data = sources
     style = nested({"page.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith("page:")}})
     page_keys = {"ratio": True, "logx": False, "logy": False, "titles": TITLES, "legend_header": "header",
@@ -120,14 +119,14 @@ def draw(sources, backend: str, dotted: dict, name: str):
                  **{k[5:]: v for k, v in dotted.items() if k.startswith("page:")}}
     curve_list = [{"file": str(c), "object": OBJECT, "label": c.stem} for c in curves]
     reference = {"file": str(data), "object": OBJECT, "label": "data"}
-    document = {"page": {"name": name, "output": str(where / f"root_{name}"), "formats": ["png"], **page_keys},
+    document = {"page": {"name": name, "output": str(where / f"root_{name}"), "formats": [fmt], **page_keys},
                 "style": style, "curve": curve_list, "data": reference}
     config = where / f"{name}.toml"
     config.write_text(tomli_w.dumps(document), encoding="utf-8")
     if backend == "root":
         done = paint(config)
         assert done.returncode == 0, done.stderr
-        return np.asarray(Image.open(where / f"root_{name}.png").convert("RGB"), dtype=int)
+        return where / f"root_{name}.{fmt}"
     done = paint(config, "--ranges-only")
     assert done.returncode == 0, done.stderr
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
@@ -137,8 +136,19 @@ def draw(sources, backend: str, dotted: dict, name: str):
                      document={"page": page_keys, "curve": curve_list, "data": reference},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves),
                      bands=[[]] * len(curves))
-    plot.backend("mpl")._page(page, {"formats": ["png"]})
-    return np.asarray(Image.open(where / f"mpl_{name}.png").convert("RGB"), dtype=int)
+    plot.backend("mpl")._page(page, {"formats": [fmt]})
+    return where / f"mpl_{name}.{fmt}"
+
+
+def draw(sources, backend: str, dotted: dict, name: str):
+    """The page's PNG, as pixels."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    return np.asarray(Image.open(drawn(sources, backend, dotted, name, "png")).convert("RGB"), dtype=int)
+
+
+def draw_pdf(sources, backend: str, dotted: dict, name: str) -> Path:
+    return drawn(sources, backend, dotted, name, "pdf")
 
 
 def differs(a, b) -> bool:

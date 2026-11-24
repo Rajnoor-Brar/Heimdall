@@ -9,7 +9,7 @@ with the page's layers over it (plot.style_of: Page.style). Every style key mean
   applied in memory), made scatters by YODA's mkPlotFriendlyScatter; each a curve's own colour, line and width,
   else the next of curves.palette, at curves.width, its errors as curves.errors says (bars, a band, none);
 * the reference data: data.colour, marker, marker_size and x_bars;
-* the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_offset, label_offset;
+* the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_offset, label_offset, frame_width;
 * the legend: legend.position, inset, spacing, symbol and gap; outside the frame (V185) it is placed beside
   what is drawn, and the page grows to hold it;
 * the ratio pad: ratio.heights, range and limits (Paint's window), divisions (ROOT's rule), decimals and gap,
@@ -149,12 +149,13 @@ def _rc(style: dict) -> dict:
            **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
                "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["page"]["font"] == "palatino" else {}),
            "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],
-           "lines.linewidth": style["curves"]["width"], "legend.frameon": False}
+           "lines.linewidth": style["curves"]["width"], "legend.frameon": False, "axes.linewidth": axes["frame_width"]}
     for axis in ("x", "y"):
         out |= {f"{axis}tick.labelsize": text["labels"], f"{axis}tick.direction": "in",
                 f"{axis}tick.major.size": axes["tick_length"], f"{axis}tick.minor.size": 0.5 * axes["tick_length"],
                 f"{axis}tick.major.pad": axes["label_offset"], f"{axis}tick.minor.pad": axes["label_offset"],
-                f"{axis}tick.minor.visible": True}
+                f"{axis}tick.minor.visible": True, f"{axis}tick.major.width": axes["frame_width"],
+                f"{axis}tick.minor.width": axes["frame_width"]}
     out |= {"xtick.top": axes["ticks_all_sides"], "ytick.right": axes["ticks_all_sides"]}
     return out
 
@@ -418,12 +419,13 @@ def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
 def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict, chosen: str = "top-right"):
     """The legend as Paint draws it (Draw.hh legend): no frame, the header first, a "+" in each curve's pen beside
     each entry, on the right of right-aligned text at the right; a named corner inset legend.inset points from the
-    frame's, [x, y] its top-right corner in fractions of the frame. "auto" is `chosen`, where Paint's mkhtml rule
-    put it (the ranges' "legend"): a corner, or the middle of an edge or of the frame. None with nothing to show."""
+    frame's, [x, y] its top-right corner in fractions of the frame. "auto" and "best" are `chosen`, where Paint put
+    it (the ranges' "legend"): by mkhtml's rule a corner or the middle of an edge or of the frame, or the corner
+    over the fewest points. None with nothing to show."""
     if not labels:
         return None
     s, size = style["legend"], float(style["text"]["legend"])
-    where = chosen if s["position"] == "auto" else s["position"]
+    where = chosen if s["position"] in ("auto", "best") else s["position"]
     frame = ax.get_position()
     w_in, h_in = fig.get_size_inches()
     ix, iy = (float(v) / 72.0 for v in s["inset"])
@@ -431,8 +433,6 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
     right = True
     if isinstance(where, list):
         place = {"loc": "upper right", "bbox_to_anchor": (float(where[0]), float(where[1]))}
-    elif where == "best":
-        place = {"loc": "best"}
     elif where.startswith("out-"):
         place = {"loc": "upper right", "bbox_to_anchor": (1 - ix, 1 - iy)}              # _outside moves it
     else:

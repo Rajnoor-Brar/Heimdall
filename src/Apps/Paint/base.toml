@@ -32,7 +32,7 @@ side   = 9.0                 # the right_up, right_middle, right_bottom and righ
 
 [curves]                     # the MC
 palette = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]   # #rrggbb, ROOT names (kBlue+1) or numbers
-width   = 0.8                # points: the steps and their error bars (lines.linewidth)
+width   = 0.8                # points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels
 lines   = ["solid", "dashed", "dashdot", "dotted"]   # a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)
 x_bars  = true               # a curve's error bars span its bin, as mkhtml's
 errors  = "bars"             # bars (at the bin centres) | band | none
@@ -53,6 +53,7 @@ titles_at_ends  = true       # the x title at the right end, the y title at the 
 title_offset    = [1.0, 0.0]    # x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear
                                 # of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)
 label_offset    = 3.5        # points between an axis and its tick labels (matplotlib's xtick.major.pad)
+frame_width     = 0.6        # points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
 
 [legend]
 position = "auto"            # auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an

@@ -215,10 +215,21 @@ namespace {
         if (!limited(y, page.yRangeMin, page.yRangeMax, page.logy))
             return {Kit::Config, "[page].y_range must leave an increasing range (positive on log y)"};
 
-        // legend.position = "auto": mkhtml's rule over the reference on these axes, handed to the other backends too
+        // legend.position "auto" (mkhtml's rule over the reference) or "best" (the corner over the fewest points), on
+        // these axes, handed to the other backends too
         std::string legendAt;
         if (page.style.corner == "auto" && (haveData || !curves.empty()))
             legendAt = Paint::autoLegend(haveData ? data : curves.front(), x, Paint::Range{y.lo, y.hi}, page.logx, page.logy);
+        if (page.style.corner == "best") {
+            std::vector<const Paint::Series*> drawn;
+            std::vector<std::string> labels;
+            if (haveData) drawn.push_back(&data), labels.push_back(data.label);
+            for (const auto& c : curves) drawn.push_back(&c), labels.push_back(c.label);
+            for (const auto& b : page.between)
+                if (!b.label.empty()) labels.push_back(b.label);
+            legendAt = Paint::bestLegend(drawn, x, Paint::Range{y.lo, y.hi}, page.logx, page.logy, page.style,
+                                         page.legendHeader, labels, page.ratio);
+        }
         const std::string json = rangesJson(page, mask, x, y, haveData, data, legendAt);
         if (dump) {
             std::printf("%s\n", json.c_str());

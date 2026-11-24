@@ -23,11 +23,17 @@ issue: I-162, I-47
 - The ratio pad's y title (`ratio_label`) is centred on its pad in both backends, whatever `axes.titles_at_ends` says of the other titles (the developer, 2026-11-24).
 - Text clears the lines (the developer, 2026-11-24). `axes.title_offset`'s y defaults to 0: each pad's y title stands just clear of that pad's own tick labels, the main pad's by its widest ("30000"), the ratio pad's by its digits. Paint uses ROOT's automatic offset (`SetTitleOffset(0)`), and mpl sets half a title's size from the labels. A fixed offset (`heimdall:root` keeps 1.55) is ROOT's as before, and mpl then puts both y titles in one column. `legend.inset` defaults to 12 pt, clear of the 9 pt inward ticks (`heimdall:root` keeps 5). With the ratio pad joined (`ratio.gap = 0`), the main pad's lowest y label is not drawn when it stands within one label's height of the joint, where the ratio's top label is: a linear frame's "0", or "10²" just above a log frame starting at 95. Paint does this in `atJoint` (`Draw.hh`), mpl in `_below_joint`.
 
+- Line widths are points in both backends (round 08 P2.2, I-47). mpl strokes in points. Paint draws a page once for PNG and SVG, with widths in whole pixels at `page.dpi` (an SVG's strokes are in its canvas's pixels), and once for PDF and EPS, with widths in tenths of a point (at most 9.9 pt), which it has ROOT's vector writers draw as points (`gStyle`'s `LineScalePS`, `Look::line` in `Draw.hh`). Before, a PDF stroked 0.75 pt per pixel of the PNG: 0.8 pt drew 2.25 pt at 300 dpi. `tests/integration/test_line_width.py` reads both PDFs' `w` operators.
+- `axes.frame_width` (default 0.6 pt, the developer's "slightly lighter", 2026-11-24; mkhtml's is 0.3) strokes the frame, the axis lines and their ticks, in both. ROOT draws an axis line and its ticks at width 1 whatever is set, so Paint hides them (alpha 0) and draws them again over each pad with `TGaxis` at that width (`axesOver`); ROOT's labels and titles stay. `heimdall:root` keeps one pixel at 300 dpi (0.24 pt).
+- `legend.position = "best"` is chosen by Paint with the ranges, as `auto` is (`bestLegend`, `main.cc`): of the four named corners, the one whose legend box (its text sizes over the frame the margins leave) covers the fewest drawn points, ties to top-right, then left, then bottom. It goes into `<PAGE>.ranges.json` as `"legend"`, and mpl draws that corner; mpl's own `loc="best"` is gone.
+- The top titles (`top_left`, `top_center`, `top_right`) are anchored to the frame in both backends (I-162): Paint once put them past an outside legend's column or the right titles' room.
+
 ## No longer holds
 
 - Paint lays a curve on the reference's bins width-weighted, errors in quadrature, for the ratio pad (paint).
 - `page.font` is serif, sans or mono; `legend.position`'s default is `top-right` (plots-style).
 - The ratio pad's y title follows `axes.titles_at_ends`, at its pad's top (plots-style).
+- Paint's PDF and EPS strokes are 0.75 pt per pixel of its PNG, and its axis lines and ticks one pixel; its corner titles sit past an outside legend; mpl places `best` by its own rule (I-47, I-162).
 - `axes.title_offset` defaults to `[1.0, 1.55]` and `legend.inset` to `[5.0, 5.0]`; Paint hides only a linear frame's "0" at the joint, and mpl lines its two y titles up in one column (plots-style).
 - The mpl backend draws mkhtml's look through rivet's `.plot` reader and the calls of mkhtml's script, honouring only some style keys (`backend.toml`'s `honoured`, `OWN`), and refuses `[plot].root_style` (plot-backends, plots-style).
 

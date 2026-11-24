@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 |---|---|---|
 | number | `0.8` | — |
 
-Points: the steps and their error bars (lines.linewidth)
+Points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels.
 
 ## `lines`
 
@@ -237,7 +237,7 @@ The bin width as a horizontal bar.
 
 # `axes`
 
-[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset)
+[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width)
 
 ## `tick_length`
 
@@ -278,6 +278,14 @@ X, y: ROOT's title offsets (larger is further from the axis); 0 sets a title jus
 | number | `3.5` | — |
 
 Points between an axis and its tick labels (matplotlib's xtick.major.pad)
+
+## `frame_width`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.6` | — |
+
+Points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
 
 # `legend`
 

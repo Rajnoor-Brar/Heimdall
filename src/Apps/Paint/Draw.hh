@@ -14,6 +14,7 @@
 #include "TCanvas.h"
 #include "TColor.h"
 #include "TFile.h"
+#include "TGaxis.h"
 #include "TGraph.h"
 #include "TGraphAsymmErrors.h"
 #include "TH1.h"
@@ -202,7 +203,7 @@ namespace Paint {
         if (!n) return;
         out->SetLineColor(g.GetLineColor()), out->SetLineWidth(g.GetLineWidth()), out->SetLineStyle(g.GetLineStyle());
         out->SetFillColor(g.GetFillColor()), out->SetFillStyle(g.GetFillStyle());
-        out->SetMarkerSize(0);
+        out->SetMarkerSize(0), out->SetMarkerColor(g.GetLineColor());
         out->Draw(option);
     }
 
@@ -223,14 +224,25 @@ namespace Paint {
     // Sizes in the style are points of the page (size, in inches); here they become pixels at the
     // style's dpi. Text is sized in pixels (ROOT's precision 3), so both pads share one text size.
 
+    // A width in points as ROOT's line width: whole pixels at the PNG's dpi, or, for PDF and EPS (`vector`),
+    // tenths of a point, which `lineScale` makes ROOT's vector writers draw as points (they stroke 0.25 pt per
+    // unit per unit of gStyle's LineScalePS). ROOT's widths are whole numbers, and above 99 a graph draws an
+    // exclusion zone: a vector width is at most 9.9 pt.
     struct Look {
+        static constexpr double tenth = 0.1;
+        static constexpr float lineScale = static_cast<float>(4 * tenth);
         const Style& s;
+        bool vector;
         double px, title, labels, legend, header, tick;   // pixels per point; the rest in pixels
-        int width, font;
-        explicit Look(const Style& style)
-            : s(style), px(style.px()), title(style.title * px), labels(style.labels * px), legend(style.legend * px),
-              header(style.header * px), tick(style.tick * px),
-              width(std::max(1, static_cast<int>(std::lround(style.lineWidth * px)))), font(style.fontCode()) {}
+        int width, frame, font;
+        Look(const Style& style, bool vectorFormats)
+            : s(style), vector(vectorFormats), px(style.px()), title(style.title * px), labels(style.labels * px),
+              legend(style.legend * px), header(style.header * px), tick(style.tick * px), width(line(style.lineWidth)),
+              frame(line(style.frameWidth)), font(style.fontCode()) {}
+        int line(double points) const {
+            const double units = vector ? points / tenth : points * px;
+            return std::clamp(static_cast<int>(std::lround(units)), 1, vector ? 99 : 1000);
+        }
         float marker() const { return static_cast<float>(s.markerSize * px / 8.0); }   // ROOT's size 1 is 8 px
     };
 
@@ -252,6 +264,7 @@ namespace Paint {
         ax->SetLabelOffset(look.s.labelOffset * look.px / f.h), ay->SetLabelOffset(look.s.labelOffset * look.px / f.w);
         ax->SetTitleOffset(look.s.titleOffsetX), ay->SetTitleOffset(look.s.titleOffsetY);
         if (!xText) ax->SetLabelSize(0), ax->SetTitleSize(0);
+        for (TAxis* a : {ax, ay}) a->SetAxisColor(kBlack, 0.0);   // drawn by axesOver, at axes.frame_width
     }
 
     // Whether the main pad's lowest y label stands within one label's height of a joined ratio pad, where the
@@ -269,6 +282,33 @@ namespace Paint {
             at = (first - y.lo) / (y.hi - y.lo);
         }
         return at * f.fh() < look.labels;
+    }
+
+    // The pad's axis lines and ticks at axes.frame_width. ROOT draws an axis's line and ticks at width 1 whatever is
+    // set (its TGaxis has no width of its own), so `style` hides them (alpha 0) and this draws them again over the
+    // pad, unlabelled, from the frame's own axes: their divisions, tick lengths and log scales, inward on each side,
+    // and on the top and right too with axes.ticks_all_sides. ROOT's labels and titles stay. Positions are values, as
+    // a log pad takes them.
+    inline void axesOver(TVirtualPad* pad, TH1* frame, const Look& look, Keep& keep) {
+        pad->cd();
+        pad->Update();
+        const bool logx = pad->GetLogx(), logy = pad->GetLogy();
+        auto value = [](double u, bool log) { return log ? std::pow(10.0, u) : u; };
+        const double x0 = value(pad->GetUxmin(), logx), x1 = value(pad->GetUxmax(), logx);
+        const double y0 = value(pad->GetUymin(), logy), y1 = value(pad->GetUymax(), logy);
+        auto line = [&](double ax, double ay, double bx, double by, double w0, double w1, TAxis* a, std::string opt) {
+            auto* g = keep.hold(new TGaxis(ax, ay, bx, by, w0, w1, a->GetNdivisions(), opt.c_str()));
+            // not ImportAxisAttributes: it would share the axis's changed labels (ChangeLabel), freed by both
+            g->SetTickSize(a->GetTickLength()), g->SetLabelSize(0), g->SetTitle("");
+            g->SetLineColor(kBlack), g->SetLineWidth(static_cast<Width_t>(look.frame));
+            g->Draw();
+        };
+        TAxis* ax = frame->GetXaxis();
+        TAxis* ay = frame->GetYaxis();
+        const std::string gx = logx ? "USG" : "US", gy = logy ? "USG" : "US";   // S: the ticks take the axis tick length
+        line(x0, y0, x1, y0, x0, x1, ax, gx);
+        line(x0, y0, x0, y1, y0, y1, ay, gy);
+        if (look.s.allSides) line(x0, y1, x1, y1, x0, x1, ax, gx + "-"), line(x1, y0, x1, y1, y0, y1, ay, gy + "+");
     }
 
     // How one curve is drawn: its colour, ROOT line style and width in pixels.
@@ -291,7 +331,7 @@ namespace Paint {
             std::string line = look.s.lines.front();
             if (s.colour.empty()) line = look.s.lines[(next / n) % look.s.lines.size()];
             const int c = colour(s.colour.empty() ? look.s.palette[next++ % n] : s.colour);
-            const int w = s.width > 0 ? std::max(1, static_cast<int>(std::lround(s.width * look.px))) : look.width;
+            const int w = s.width > 0 ? look.line(s.width) : look.width;
             out.push_back({c, lines.at(s.line.empty() ? line : s.line), w, s.fill.empty() ? look.s.fill : s.fill,
                            s.fillColour.empty() ? c : colour(s.fillColour), s.fillAlpha < 0 ? look.s.fillAlpha : s.fillAlpha});
         }
@@ -371,6 +411,7 @@ namespace Paint {
         if (look.s.errors != "bars" || band) return;   // a band curve shows its envelope, not its own errors
         auto* bars = points(s, keep, look.s.curveXBars);
         bars->SetLineColor(colourIndex), bars->SetLineWidth(pen.width), bars->SetMarkerSize(0);
+        bars->SetMarkerColor(colourIndex);              // ROOT's dot marker draws at any size: the bar's colour, on it
         bars->Draw("PZ");
         reaching(*bars, keep, false, "PZ");
     }
@@ -479,25 +520,9 @@ namespace Paint {
     // mkhtml's legend: no frame, the title as its header, and a "+" beside each entry — on the right
     // of right-aligned text, on the left of left-aligned text. Data come first, as in mkhtml. A
     // corner is inset from the frame's; [x, y] places the top-right corner in fractions of the frame.
-    // Where the drawn points are, in the frame's NDC: each bin's centre at its value, for "best".
     struct Placed {
-        std::vector<std::pair<double, double>> points;
-        std::string chosen;                              // legend.position = "auto": where autoLegend put it
+        std::string chosen;                              // legend.position "auto" or "best": where main.cc put it
     };
-
-    inline Placed placed(const std::vector<const Series*>& drawn, Range x, Range y, bool logx, bool logy, const Frame& f) {
-        auto at = [](double v, Range r, bool log) {
-            return log ? (std::log10(v) - std::log10(r.lo)) / (std::log10(r.hi) - std::log10(r.lo)) : (v - r.lo) / (r.hi - r.lo);
-        };
-        Placed out;
-        for (const Series* series : drawn)
-            for (size_t i = 0; i < series->size(); ++i) {
-                const double xc = 0.5 * (series->lo[i] + series->hi[i]), v = series->y[i];
-                if (!std::isfinite(v) || (logy && v <= 0) || (logx && xc <= 0)) continue;
-                out.points.push_back({f.l + at(xc, x, logx) * (1 - f.l - f.r), f.b + at(v, y, logy) * (1 - f.b - f.t)});
-            }
-        return out;
-    }
 
     // V185: a legend outside the frame. A text's width is guessed from its visible characters (TLatex's
     // #commands, braces, ^ and _ left out) at half the text size each, as "best" guesses it.
@@ -513,6 +538,44 @@ namespace Paint {
             ++n;
         }
         return n;
+    }
+
+    // legend.position = "best": of the four named corners, the one whose legend box covers the fewest drawn points
+    // (each bin's centre at its value), ties to the first of top-right, top-left, bottom-right, bottom-left. Chosen
+    // with the ranges, before the page is drawn, so the ranges hand it to the other backends as "auto"'s place is:
+    // the box and the frame in points, the frame as the margins leave it (a ratio page's main pad by ratio.heights).
+    // The box's width is a guess from the longest text, at half the legend's size a character.
+    inline std::string bestLegend(const std::vector<const Series*>& drawn, Range x, Range y, bool logx, bool logy,
+                                  const Style& s, const std::string& title, const std::vector<std::string>& labels,
+                                  bool ratio) {
+        const double fw = s.width * 72.0 * (1 - s.left - s.right);
+        const double fh = s.height * 72.0 * (1 - s.top - s.bottom) * (ratio ? s.mainHeight / (s.mainHeight + s.ratioHeight) : 1.0);
+        size_t longest = title.size();
+        for (const auto& l : labels) longest = std::max(longest, l.size());
+        const double width = (s.symbol + s.gap + 0.5 * double(longest) * s.legend) / fw;
+        const double height = (double(labels.size()) + (title.empty() ? 0.0 : 1.0)) * s.spacing * s.legend / fh;
+        const double ix = s.insetX / fw, iy = s.insetY / fh;
+        auto at = [](double v, Range r, bool log) {
+            return log ? (std::log10(v) - std::log10(r.lo)) / (std::log10(r.hi) - std::log10(r.lo)) : (v - r.lo) / (r.hi - r.lo);
+        };
+        std::vector<std::pair<double, double>> points;
+        for (const Series* series : drawn)
+            for (size_t i = 0; i < series->size(); ++i) {
+                const double xc = 0.5 * (series->lo[i] + series->hi[i]), v = series->y[i];
+                if (!std::isfinite(v) || (logy && v <= 0) || (logx && xc <= 0)) continue;
+                points.push_back({at(xc, x, logx), at(v, y, logy)});
+            }
+        std::string chosen = "top-right";
+        size_t fewest = std::numeric_limits<size_t>::max();
+        for (const std::string option : {"top-right", "top-left", "bottom-right", "bottom-left"}) {
+            const bool r = option.find("right") != std::string::npos, t = option.find("top") != std::string::npos;
+            const double x1 = r ? 1 - ix : ix + width, x0 = x1 - width;
+            const double y1 = t ? 1 - iy : iy + height, y0 = y1 - height;
+            const size_t n = std::count_if(points.begin(), points.end(), [&](const auto& p) {
+                return p.first >= x0 && p.first <= x1 && p.second >= y0 && p.second <= y1; });
+            if (n < fewest) fewest = n, chosen = option;
+        }
+        return chosen;
     }
 
     struct LegendBox {                                   // pixels; its entries in columns, filled row by row
@@ -544,24 +607,10 @@ namespace Paint {
     inline void legend(const std::string& title, const std::vector<Entry>& entries, const Look& look, const Frame& f,
                        Keep& keep, const Placed& under = {}, const LegendBox* box = nullptr) {
         const Style& s = look.s;
-        std::string corner = s.corner == "auto" ? under.chosen : s.corner;
+        const std::string corner = s.corner == "auto" || s.corner == "best" ? under.chosen : s.corner;
         size_t longest = title.size();                // a guess at its width, from the longest text
         for (const auto& e : entries) longest = std::max(longest, e.label.size());
         const double width = (s.symbol + s.gap) * look.px / f.w + 0.5 * longest * look.legend / f.w;
-        if (corner == "best") {                       // the corner with the fewest drawn points under the legend
-            const double rows = static_cast<double>(entries.size()) + (title.empty() ? 0.0 : 1.0);
-            const double height = rows * s.spacing * look.legend / f.h;
-            const double ix = s.insetX * look.px / f.w, iy = s.insetY * look.px / f.h;
-            size_t fewest = std::numeric_limits<size_t>::max();
-            for (const std::string option : {"top-right", "top-left", "bottom-right", "bottom-left"}) {
-                const bool r = option.find("right") != std::string::npos, t = option.find("top") != std::string::npos;
-                const double x1 = r ? 1 - f.r - ix : f.l + ix + width, x0 = x1 - width;
-                const double y1 = t ? 1 - f.t - iy : f.b + iy + height, y0 = y1 - height;
-                const size_t n = std::count_if(under.points.begin(), under.points.end(), [&](const auto& p) {
-                    return p.first >= x0 && p.first <= x1 && p.second >= y0 && p.second <= y1; });
-                if (n < fewest) fewest = n, corner = option;
-            }
-        }
         const bool outside = s.outside() && box != nullptr;      // V185: `f` is then the page, its margins the frame's
         const bool right = outside ? corner == "out-left" : corner.find("right") != std::string::npos;
         const bool top = corner.find("top") != std::string::npos;
@@ -641,14 +690,36 @@ namespace Paint {
         return {std::max(lo, s.limitLo), std::min(hi, s.limitHi)};
     }
 
-    inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
-                     const std::string& legendAt = "") {
+    // A page's formats in two kinds, each drawn once with its line widths in its own unit (Look): PNG and SVG in
+    // pixels (an SVG's strokes are in its canvas's pixels, and ROOT's SVG writer ignores the line scale), PDF and EPS
+    // in tenths of a point. An unknown format is refused.
+    inline std::pair<std::vector<std::string>, std::vector<std::string>> formatKinds(const Page& page) {
+        std::vector<std::string> raster, vector;
+        for (const auto& format : page.formats) {
+            if (format != "pdf" && format != "png" && format != "svg" && format != "eps")
+                throw std::runtime_error("format must be pdf, png, svg or eps, not '" + format + "'");
+            (format == "png" || format == "svg" ? raster : vector).push_back(format);
+        }
+        return {raster, vector};
+    }
+
+    // ROOT's settings for one pass: its vector writers' line scale, and the frame's width for the frame, the axes and
+    // their ticks (drawn with the frame histogram's width, gStyle's) and any line not given its own.
+    inline void lineSettings(const Look& look) {
+        gStyle->SetLineScalePS(look.vector ? Look::lineScale : 3.0f);
+        const auto frame = static_cast<Width_t>(look.frame);
+        gStyle->SetFrameLineWidth(frame), gStyle->SetLineWidth(frame), gStyle->SetHistLineWidth(frame);
+    }
+
+    inline void drawAs(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
+                       const std::vector<std::string>& formats, bool vector, const std::string& legendAt) {
         const Style& st = page.style;
         const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
-        gStyle->SetOptStat(0), gStyle->SetOptTitle(0), gStyle->SetEndErrorSize(0), gStyle->SetFrameLineWidth(1);
+        gStyle->SetOptStat(0), gStyle->SetOptTitle(0), gStyle->SetEndErrorSize(0);
         gStyle->SetPaperSize(static_cast<float>(st.width * 2.54), static_cast<float>(st.height * 2.54));   // cm
-        const Look look(st);
+        const Look look(st, vector);
+        lineSettings(look);
         Keep keep;
         const int W = st.pixelsWide(), H = st.pixelsHigh();
         TCanvas canvas("paint", page.name.c_str(), W, H);
@@ -754,20 +825,17 @@ namespace Paint {
         }
         for (const Between& b : page.between)
             if (!b.label.empty()) entries.push_back({b.label, shade(b), false, true, 1, 0, false, shade(b), opacity(b), true});
-        std::vector<const Series*> drawn;
-        if (data) drawn.push_back(&*data);
-        for (const Series& c : curves) drawn.push_back(&c);
         if (st.outside()) {                            // on the page, beside the frames (V185)
             canvas.cd();
             legend(page.legendHeader, entries, look, Frame{double(W), double(H), left, right, low, high}, keep, {}, &box);
             top->cd();
         } else {
-            Placed under = placed(drawn, x, Range{y.lo, y.hi}, page.logx, page.logy, ft);
-            under.chosen = legendAt.empty() ? "top-right" : legendAt;
+            const Placed under{legendAt.empty() ? "top-right" : legendAt};
             legend(page.legendHeader, entries, look, ft, keep, under);
         }
         overflowMarks(curves, pen, x, ft, page.logx, page.logy, page.yRangeMin, page.yRangeMax, keep);
         top->RedrawAxis();
+        axesOver(top, frame, look, keep);
 
         if (bottom) {
             bottom->cd();
@@ -792,6 +860,7 @@ namespace Paint {
             for (auto& [c, ratio] : ratios)
                 curve(ratio, pen[c], look, keep, "r" + std::to_string(c), page.markers);
             bottom->RedrawAxis();
+            axesOver(bottom, rframe, look, keep);
         }
 
         if (corners || main) {                       // in the canvas's NDC, over the frame's top edge
@@ -801,10 +870,10 @@ namespace Paint {
                 auto* l = keep.hold(new TLatex(x, y, t.c_str()));
                 l->SetNDC(), l->SetTextFont(look.font), l->SetTextSize(size), l->SetTextAlign(align), l->Draw();
             };
-            const double edgeRight = st.right + sideRoom;     // over the frame: the right titles' column beside it
-            if (!T.topLeft.empty()) put(st.left, edge + gap, T.topLeft, 11, st.cornerTitle * look.px);
-            if (!T.topRight.empty()) put(1 - edgeRight, edge + gap, T.topRight, 31, st.cornerTitle * look.px);
-            if (main) put(st.left + 0.5 * (1 - st.left - edgeRight), edge + (corners ? cornerH / H : 0.0) + gap,
+            // anchored to the frame's corners, past any room an outside legend or the right titles took
+            if (!T.topLeft.empty()) put(left, edge + gap, T.topLeft, 11, st.cornerTitle * look.px);
+            if (!T.topRight.empty()) put(1 - right, edge + gap, T.topRight, 31, st.cornerTitle * look.px);
+            if (main) put(left + 0.5 * (1 - left - right), edge + (corners ? cornerH / H : 0.0) + gap,
                           T.topCenter, 21, st.pageTitle * look.px);
         }
         if (sided) {                                  // in the canvas's NDC; each hangs from its anchor, reading down
@@ -824,12 +893,17 @@ namespace Paint {
 
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
         gSystem->mkdir(dir.c_str(), kTRUE);
-        for (const auto& format : page.formats) {
-            if (format != "pdf" && format != "png" && format != "svg" && format != "eps")
-                throw std::runtime_error("format must be pdf, png, svg or eps, not '" + format + "'");
+        for (const auto& format : formats) {
             canvas.SaveAs((page.output + "." + format).c_str());
             if (palatino) embed(page.output + "." + format, format);
         }
+    }
+
+    inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
+                     const std::string& legendAt = "") {
+        const auto [raster, vector] = formatKinds(page);
+        if (!raster.empty()) drawAs(page, curves, data, x, y, raster, false, legendAt);
+        if (!vector.empty()) drawAs(page, curves, data, x, y, vector, true, legendAt);
     }
 
     // A heat map's one 2D object (App_yd2rt's TH2D), out of its file.
@@ -870,14 +944,16 @@ namespace Paint {
     // and text sizes are the 1D pages' (base.toml), the right margin wider. Its x_range and y_range (its own
     // figure's: heatmapRefusal has checked them) are kept within the histogram, and ROOT widens each to
     // the whole bins holding its ends.
-    inline void heatmap(const Page& page, std::unique_ptr<TH2> histogram) {
+    inline void heatmapAs(const Page& page, std::unique_ptr<TH2> histogram, const std::vector<std::string>& formats,
+                          bool vector) {
         const Style& st = page.style;
         const bool palatino = fontSlots(st);            // before any text is measured
         gROOT->SetBatch(kTRUE);
-        gStyle->SetOptStat(0), gStyle->SetOptTitle(0), gStyle->SetFrameLineWidth(1);
+        gStyle->SetOptStat(0), gStyle->SetOptTitle(0);
         gStyle->SetPalette(kBird), gStyle->SetNumberContours(255);
         gStyle->SetPaperSize(static_cast<float>(st.width * 2.54), static_cast<float>(st.height * 2.54));
-        const Look look(st);
+        const Look look(st, vector);
+        lineSettings(look);
         Keep keep;
         TH2* h = keep.hold(histogram.release());
         const int W = st.pixelsWide(), H = st.pixelsHigh();
@@ -922,15 +998,22 @@ namespace Paint {
         if (!T.topRight.empty()) put(1 - right, edge + gap, T.topRight, 31, st.cornerTitle * look.px);
         if (main) put(st.left + 0.5 * (1 - st.left - right), edge + (corners ? cornerH / H : 0.0) + gap, T.topCenter, 21,
                       st.pageTitle * look.px);
+        for (TAxis* a : {ax, ay}) a->SetAxisColor(kBlack, 0.0);
         canvas.RedrawAxis();
+        axesOver(&canvas, h, look, keep);
         const std::string dir = gSystem->GetDirName(page.output.c_str()).Data();
         gSystem->mkdir(dir.c_str(), kTRUE);
-        for (const auto& format : page.formats) {
-            if (format != "pdf" && format != "png" && format != "svg" && format != "eps")
-                throw std::runtime_error("format must be pdf, png, svg or eps, not '" + format + "'");
+        for (const auto& format : formats) {
             canvas.SaveAs((page.output + "." + format).c_str());
             if (palatino) embed(page.output + "." + format, format);
         }
+    }
+
+    // The heat map drawn once per kind of format: `histogram` for the first, read again for a second.
+    inline void heatmap(const Page& page, std::unique_ptr<TH2> histogram) {
+        const auto [raster, vector] = formatKinds(page);
+        if (!raster.empty()) heatmapAs(page, std::move(histogram), raster, false);
+        if (!vector.empty()) heatmapAs(page, histogram ? std::move(histogram) : heatmapHistogram(page), vector, true);
     }
 
 }  // namespace Paint

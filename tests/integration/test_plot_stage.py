@@ -49,6 +49,22 @@ def stage(scratch, request):
 
 
 
+def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
+                density="normal") -> int:
+    """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
+    drawing here, and only the tests marked `report` read it."""
+    return 0
+
+
+@pytest.fixture(autouse=True)
+def no_report(request, monkeypatch):
+    """The report left out, unless the test is marked `report`: the numbers are measured and written all the same. Its
+    sets are stamped apart (the code's hash), so a reported test never keeps a set drawn without its report."""
+    if request.node.get_closest_marker("report") is None:
+        monkeypatch.setattr(statstable.bars(), "draw", _unreported)      # the one module, loaded once a process
+        monkeypatch.setattr(statstable, "code_hash", lambda: "unreported")
+
+
 @pytest.fixture(autouse=True)
 def keeps_the_working_files():
     """These tests read the plot stage's working files (derived and merged YODAs, mkhtml's), and its skip
@@ -629,6 +645,7 @@ def test_a_set_table_naming_what_no_point_has_is_refused_at_plan_time(stage):
 
 # ── V160: page statistics ─────────────────────────────────────────────────────────────────────
 
+@pytest.mark.report
 def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     """Paint's numbers as it draws each page: statistics.csv, a row per curve; the d01 pages against the
     mapped data, the others against their first curve; legend_metric in each entry but the reference's."""
@@ -774,6 +791,7 @@ def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
 
 # ── V168: statistics, linked to a drawing or alone ───────────────────────────────────────────────
 
+@pytest.mark.report
 def test_statistics_alone_draw_no_page(stage):
     """`draw = False`: the pages' numbers only (Paint --ranges-only on documents of their own), into
     statistics/<set>/; no page drawn, the drawing's documents untouched."""
@@ -823,6 +841,7 @@ def test_plot_stats_only_measures_a_runs_document(stage, capsys):
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
 
 
+@pytest.mark.report
 def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_measure_it(stage, capsys):
     """A drawing again after a title alone changed: Paint's numbers are the same, so the set's statistics/ is kept
     byte for byte, and one line says since when; a member's YODA changed measures it again, and so do --restat and
@@ -1015,6 +1034,7 @@ def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):
 
 
 
+@pytest.mark.report
 def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage, monkeypatch):
     """R9: pdflatex failing on a set's summary is said with its first TeX error and its log, the set is not stamped,
     the drawing's exit is 1, and the set's numbers, bar graphs and summary.html are kept."""
@@ -1047,6 +1067,7 @@ def streams(pdf: Path) -> list[bytes]:
             pass
     return [data, *parts]
 
+@pytest.mark.report
 def test_the_summary_is_scored_by_category(stage):
     """V174, V196: statistics/<set>/summary.pdf, every page A4 portrait: the leaderboard (loss, worst page, veto, a column a
     category), then a section per category with a metric on: its ranking, then each metric's ranking, page cells against

@@ -815,7 +815,7 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
     style = plot.base_style()
     fig, ax = plt.subplots()
     _, overflow = mpl._curves(ax, None, [curve], None, mpl._pens([curve], style), style, (0.0, False))
-    assert len(overflow) == 1 and overflow[0]["color"] == style["curves"]["palette"][0]
+    assert len(overflow) == 1 and overflow[0]["color"] == plot.palette_of(style["curves"]["palette"])[0]
     assert overflow[0]["edges"].tolist() == [0.0, 1.0, 2.0]
     assert overflow[0]["low"].tolist() == overflow[0]["high"].tolist() == [2.0, 5.0]
     plt.close(fig)
@@ -1068,11 +1068,12 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
     next style each time the palette wraps; a curve's own colour or line is its own. A style it does not know is
     refused."""
     mpl = plot.backend("mpl")
-    style = plot.base_style()
+    style = plot.merge_style(plot.base_style(), {"curves": {"palette": "mkhtml"}})     # five colours: the sixth wraps
+    five = plot.palette_of("mkhtml")
     curves = [{"look": {}} for _ in range(6)] + [{"look": {"colour": "#000000"}}, {"look": {"line": "dotted"}}]
     pens = mpl._pens(curves, style)
     assert [p["linestyle"] for p in pens] == ["-"] * 5 + ["--", "-", ":"]
-    assert [p["color"] for p in pens[:6]] == style["curves"]["palette"] + style["curves"]["palette"][:1]
+    assert [p["color"] for p in pens[:6]] == five + five[:1]
     assert pens[6]["color"] == "#000000" and pens[0]["linewidth"] == style["curves"]["width"]
     with pytest.raises(HeimdallError, match="curves.lines"):
         validated(scratch, style={"curves": {"lines": ["solid", "wavy"]}})

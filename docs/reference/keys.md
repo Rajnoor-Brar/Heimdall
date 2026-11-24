@@ -243,7 +243,7 @@ style.text.header | number | 10.0
 style.text.page_title | number | 12.0
 style.text.corner | number | 9.0
 style.text.side | number | 9.0
-style.curves.palette | list | ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+style.curves.palette | string | "distinct"
 style.curves.width | number | 0.8
 style.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
 style.curves.x_bars | true or false | true

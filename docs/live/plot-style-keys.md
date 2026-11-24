@@ -1,6 +1,6 @@
 ---
 id: live-plot-style-keys
-summary: Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale.
+summary: Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale, palettes.
 affects: plots-style, plots-curves, plots-sets, plots-figures
 issue: I-48, N8
 ---
@@ -24,6 +24,7 @@ The backends themselves are [the mpl backend's live page](mpl-backend.md).
 - Paint draws a symlog or logit axis by transforming what it draws (`Transform.hh`'s `Scale`, `scaled`): the curves and ranges in the axis's coordinates, the up and down errors each transformed (`Series::errUp`), and its own ticks and labels (`ticksOf`, `tickLabel`, `Draw.hh`'s `scaledAxis`): 0 and ±10^k on symlog with 2…9 × 10^k minors, 10^-k, 0.5 and 1 − 10^-k on logit. ROOT's labels on that axis are hidden, not removed, so the title keeps its place. The ratio pad divides the curves' own values, on the transformed x. A logit axis's open ends are Paint's (halfway from the nearest value to 0 or 1), handed to mpl: `x_tool`, `y_tool` are never true there.
 - A value outside (0, 1) on logit is not drawn, nor an error end past it: mpl then drops that whole error bar where Paint draws the half inside; mpl labels fewer logit ticks and no symlog minors. Signatures of the tools.
 - A heat map's x and y are linear or log; `symlog` and `logit` are refused, by Paint and by the runner. `fill = "zero"` needs a linear or symlog y.
+- Palettes are data (round 08 P4.1, P4.2): `framework/plot/palettes.toml`'s `[palettes]`, `distinct` (the default: Okabe–Ito's strongest, then Tol's darker, 12), `rainbow` (12), `similar` (7, one hue light to dark, for an ordered scan), `mkhtml` and `paint` (both the five rivet-mkhtml colours, YODA 2.1.4's `axes.prop_cycle`). `curves.palette` takes a name or a list of colours. Paint (`Style.hh`'s `paletteNamed`), the runner (`plot.palettes`, `palette_of`, which a set's colour axis uses) and mpl (`_palette`) each read the file; the runner refuses an unknown name. More curves than a palette holds: it is served again from its start, and each backend says so once a page (Paint's warning, which the runner now passes on with any other Paint warning on a page it drew; mpl's `draw`). `heimdall:root` keeps the five (`palette = "paint"`). The file is not in `framework/presets/`, whose every `.toml` is a `heimdall:` preset. `tests/runner/test_palettes.py` holds each palette's scores as floors: WCAG contrast on white, CIE76 ΔE, and ΔE under deuteranopia (Machado 2009).
 - `[plot].logx`, `logy`, `logz` (in `[plot]`, a set's or a figure's table) are gone from the schema: `style.axes.scale` sets them. A metric figure's page stays linear.
 
 ## No longer holds
@@ -40,4 +41,5 @@ The backends themselves are [the mpl backend's live page](mpl-backend.md).
 
 - plots-curves (its `kBlue+1` example), plots-sets: colours are `#rrggbb` or `#rrggbbaa`; `data.marker` takes a name.
 - plots-figures: a heat map is no longer "Paint alone"; `heat.map` chooses its colours; its `logy = true` example is `style.axes.scale.y = "log"`.
+- plots-style, plots-curves: `curves.palette` takes a palette's name (`distinct` by default, `framework/plot/palettes.toml`) or a list of colours.
 - plots-curves: `fill = "zero"` is refused on a log or logit y (`axes.scale.y`), not "a page with `logy`".

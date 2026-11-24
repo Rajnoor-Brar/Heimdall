@@ -1,0 +1,92 @@
+"""framework/plot/palettes.toml: the curves' palettes by name, scored, and read alike by the runner and the backends.
+
+The scores are computed here, by the formulas written out (no colour library): WCAG 2's contrast on white, CIE76 ΔE
+(sRGB, D65) between each pair, and the same under deuteranopia, Machado, Oliveira and Fernandes (2009) at severity 1,
+applied to linear RGB. The floors are what these formulas give the shipped colours, rounded down.
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+
+import pytest
+
+from runner import plot
+from runner.errors import HeimdallError
+
+#: sRGB (linear) to XYZ, and D65's white.
+XYZ = ((0.4124564, 0.3575761, 0.1804375), (0.2126729, 0.7151522, 0.0721750), (0.0193339, 0.1191920, 0.9503041))
+WHITE = (0.95047, 1.0, 1.08883)
+#: Machado 2009, deuteranopia at severity 1.0, on linear RGB.
+DEUTERANOPIA = ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))
+
+
+def linear(colour: str) -> tuple[float, ...]:
+    def one(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(one(int(colour[i:i + 2], 16) / 255) for i in (1, 3, 5))
+
+
+def contrast(colour: str) -> float:
+    """WCAG 2: (white's luminance + 0.05) / (the colour's + 0.05)."""
+    r, g, b = linear(colour)
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+
+
+def lab(rgb) -> tuple[float, float, float]:
+    x, y, z = (sum(m * c for m, c in zip(row, rgb)) / w for row, w in zip(XYZ, WHITE))
+    f = [v ** (1 / 3) if v > (6 / 29) ** 3 else v / (3 * (6 / 29) ** 2) + 4 / 29 for v in (x, y, z)]
+    return 116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])
+
+
+def deuteranope(rgb) -> tuple[float, ...]:
+    return tuple(min(1.0, max(0.0, sum(m * c for m, c in zip(row, rgb)))) for row in DEUTERANOPIA)
+
+
+def least_delta(colours: list[str], seen=lambda rgb: rgb) -> float:
+    """CIE76: the least distance in L*a*b* between two of `colours`, as `seen`."""
+    return min(math.dist(lab(seen(linear(a))), lab(seen(linear(b)))) for a, b in itertools.combinations(colours, 2))
+
+
+@pytest.mark.parametrize("name, count, least_contrast, delta, delta_deuteranope", [
+    ("distinct", 12, 2.25, 22.0, 13.6),
+    ("distinct", 8, None, 30.7, 17.8),             # its first eight: the most distinct
+    ("rainbow", 12, 1.95, 13.7, None),
+    ("similar", 7, 1.42, 10.4, None),
+])
+def test_a_palettes_colours_keep_their_scores(name, count, least_contrast, delta, delta_deuteranope):
+    colours = plot.palettes()[name][:count]
+    assert len(colours) == count and len({c.lower() for c in colours}) == count
+    if least_contrast is not None:
+        assert min(map(contrast, colours)) >= least_contrast
+    assert least_delta(colours) >= delta
+    if delta_deuteranope is not None:
+        assert least_delta(colours, deuteranope) >= delta_deuteranope
+
+
+def test_similar_darkens_in_order():
+    lightness = [lab(linear(c))[0] for c in plot.palettes()["similar"]]
+    assert lightness == sorted(lightness, reverse=True)
+
+
+def test_every_palette_is_colours_and_distinct_is_the_default():
+    for name, colours in plot.palettes().items():
+        assert colours and all(plot.is_colour(c) for c in colours), name
+    assert plot.base_style()["curves"]["palette"] == "distinct"
+    assert plot.palettes()["mkhtml"] == plot.palettes()["paint"] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+
+
+def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl():
+    mpl = plot.backend("mpl")
+    for value in ("rainbow", ["#123456", "#abcdef"]):
+        plot.check_style({"curves": {"palette": value}}, "here")
+        assert plot.palette_of(value) == mpl._palette(value)
+    assert plot.palette_of("similar") == plot.palettes()["similar"]
+    with pytest.raises(HeimdallError, match="'pastel' is not a palette") as caught:
+        plot.check_style({"curves": {"palette": "pastel"}}, "here")
+    assert "distinct" in caught.value.hint
+    with pytest.raises(HeimdallError, match="is not a colour"):
+        plot.check_style({"curves": {"palette": ["red"]}}, "here")
+    with pytest.raises(HeimdallError, match="is not a palette"):
+        plot.palette_of("pastel")

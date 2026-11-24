@@ -155,9 +155,9 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]` | — |
+| string | `"distinct"` | — |
 
-#rrggbb, or #rrggbbaa with an alpha (every colour)
+A name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page.
 
 ## `width`
 

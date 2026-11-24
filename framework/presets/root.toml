@@ -18,6 +18,7 @@ legend = 9.0
 header = 9.0
 
 [plot.style.curves]
+palette = "paint"             # its five colours, mkhtml's
 width  = 1.0
 lines  = ["solid"]            # every curve solid, whatever the palette's length
 x_bars = false                # a curve's error bars at the bin centres only

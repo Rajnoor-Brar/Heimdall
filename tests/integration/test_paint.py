@@ -187,7 +187,7 @@ def test_explicit_y_range_draws_clipped_overflow_marks_outside_the_frame(inputs,
     bottom = top + float(frame.get("height"))
     markers = []
     for node in root.iter():
-        if not node.tag.endswith("path") or node.get("stroke") not in {"#ee3311", "#3366ff"}:
+        if not node.tag.endswith("path") or node.get("stroke") not in {A, B}:
             continue
         path = re.fullmatch(r"M([-+\d.eE]+),([-+\d.eE]+)h\s*([-+\d.eE]+)", node.get("d", ""))
         if path:
@@ -196,7 +196,7 @@ def test_explicit_y_range_draws_clipped_overflow_marks_outside_the_frame(inputs,
             if outside:
                 markers.append((node.get("stroke"), y, width))
     assert len(markers) >= 2
-    assert {colour for colour, _, _ in markers} == {"#ee3311", "#3366ff"}
+    assert {colour for colour, _, _ in markers} == {A, B}
     assert all(width < 4 for _, _, width in markers)
     gap = 2 * 72 / 300
     if edge == "top":
@@ -293,7 +293,7 @@ def svg_lines(svg: Path) -> tuple[list[tuple[float, float]], list[tuple[str, flo
 
 
 GAP = 2 * 72 / 300                      # 2 px at the base style's 300 dpi, in the SVG's points
-A, B = "#ee3311", "#3366ff"             # the palette's first two: curve a [5, 0, 0, 2], b [4, 0, 3, 1]
+A, B = "#0072b2", "#d55e00"             # the palette's first two (distinct's): curve a [5, 0, 0, 2], b [4, 0, 3, 1]
 
 
 def marks_at(lines, y: float) -> list[tuple[str, float, float]]:
@@ -1109,18 +1109,52 @@ def styled_page(where: Path, name: str, curves: list[Path], style: dict, *, data
     return path
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("backend", ["root", "mpl"])
+def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(scratch, backend):
+    """Round 08 P4.1, P4.2: the default palette, `distinct`, by name in base.toml, is resolved by each backend from
+    framework/plot/palettes.toml: twelve curves stroke its twelve colours; with a thirteenth the palette is served
+    again from its start, and the backend says so."""
+    from runner import plot
+    curves = [v1_curve(scratch, f"c{n:02d}", [4.0 + n, 9.0, 16.0, 9.0]) for n in range(13)]
+    stroked, said = {}, {}
+    for count in (12, 13):
+        name = f"{backend}_{count}"
+        config = styled_page(scratch, name, curves[:count], {}, formats=["svg"], ratio=False, logx=False, logy=False)
+        document = tomllib.loads(config.read_text(encoding="utf-8"))
+        if backend == "root":
+            done = paint(config)
+            assert done.returncode == 0, done.stderr
+            svg, said[count] = scratch / f"{name}.svg", done.stdout + done.stderr
+        else:
+            assert paint(config, "--ranges-only").returncode == 0
+            ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
+            variant = "/photo_eic/d01-x01-y01"
+            page = plot.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
+                             style=plot.style_of({}), document=document, sources=[c.with_suffix(".yoda") for c in curves[:count]],
+                             variants=[variant] * count, bands=[[]] * count)
+            lines = []
+            assert plot.backend("mpl").draw({"": [page]}, {"formats": ["svg"]}, lines.append) == 0, lines
+            svg, said[count] = scratch / f"mpl_{name}.svg", "\n".join(lines)
+        text = svg.read_text(encoding="utf-8").replace('stroke="black"', 'stroke="#000000"')     # ROOT's SVG names black
+        stroked[count] = {c.lower() for c in re.findall(r'stroke[=:]\s*"?(#[0-9a-fA-F]{6})', text)}
+    distinct = {c.lower() for c in plot.palettes()["distinct"]}
+    assert distinct <= stroked[12] and "served again" not in said[12]
+    assert "13 curves take the palette 'distinct', which holds 12: served again from its start" in said[13]
+
+
 def test_paint_cycles_mkhtmls_line_styles_and_spans_a_curves_bars(scratch):
     """Round 08 P1.4: curves.lines as mkhtml's LineProperties: six curves on a five-colour palette are five solid
     lines and a dashed one, in the first colour; with curves.x_bars a curve's error bar spans its bin."""
     from runner import plot
     curve = v1_curve(scratch, "mc", [4.0, 9.0, 16.0, 9.0], errors=[1.0, 1.0, 1.0, 1.0])
-    config = styled_page(scratch, "six", [curve] * 6, {"curves": {"lines": ["solid", "dashed"], "x_bars": True}},
+    config = styled_page(scratch, "six", [curve] * 6, {"curves": {"palette": "mkhtml", "lines": ["solid", "dashed"], "x_bars": True}},
                          formats=["svg"])
     done = paint(config)
     assert done.returncode == 0, done.stderr
     root = ET.parse(scratch / "six.svg").getroot()
     dashed = {n.get("stroke").lower() for n in root.iter() if n.tag.endswith("path") and n.get("stroke-dasharray")}
-    assert dashed == {plot.base_style()["curves"]["palette"][0].lower()}
+    assert dashed == {plot.palette_of("mkhtml")[0].lower()}
     frames, lines = svg_lines(scratch / "six.svg")
     left, width = next((float(n.get("x")), float(n.get("width"))) for n in root.iter() if n.tag.endswith("rect")
                        and n.get("stroke") == "black")

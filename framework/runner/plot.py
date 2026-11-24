@@ -215,6 +215,27 @@ def base_style() -> dict:
         raise HeimdallError(f"cannot read the base style: {error}", where=str(path)) from None
 
 
+def palettes() -> dict:
+    """framework/plot/palettes.toml's [palettes]: each name curves.palette takes, its colours first to last. Paint and
+    the mpl backend read the same file."""
+    path = heimdall_root() / "framework" / "plot" / "palettes.toml"
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))["palettes"]
+    except (OSError, KeyError, tomllib.TOMLDecodeError) as error:
+        raise HeimdallError(f"cannot read the palettes: {error}", where=str(path)) from None
+
+
+def palette_of(value) -> list[str]:
+    """curves.palette's colours: a palette's name (palettes.toml) resolved, a list as it is."""
+    if isinstance(value, str):
+        known = palettes()
+        if value not in known:
+            raise HeimdallError(f"curves.palette '{value}' is not a palette", hint=f"one of {', '.join(known)}, "
+                                "or a list of colours")
+        return list(known[value])
+    return list(value)
+
+
 def markers() -> dict:
     """src/Apps/Paint/markers.toml: each name data.marker takes, {"root": its ROOT style, "mpl": its matplotlib
     marker, "filled": False for an open one}. Paint reads the same file."""
@@ -254,6 +275,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = value == "auto" or (_number(value) and value > 0)
         elif name == "axes.symlog_linear":
             ok = _number(value) and value > 0
+        elif name == "curves.palette":              # a palette's name, or the colours themselves
+            ok = isinstance(value, str) or isinstance(value, list) and bool(value)
         elif name in ("axes.ticks.x", "axes.ticks.y"):
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99)
         elif _number(mine):
@@ -274,7 +297,11 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
         if name == "page.background" and value != "none" and not is_colour(value):
             raise HeimdallError(f"style 'page.background' = {value!r} is not a colour", where=where,
                                 hint=COLOUR_HINT + ', or "none" for no background')
-        if name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
+        if name == "curves.palette" and isinstance(value, str):
+            if value not in palettes():
+                raise HeimdallError(f"style 'curves.palette' = {value!r} is not a palette", where=where,
+                                    hint=f"one of {', '.join(palettes())} (framework/plot/palettes.toml), or a list of colours")
+        elif name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
             raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
         if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
             raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
@@ -1062,7 +1089,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
         texts = {p.point.name: known[p.point.name] if cell is None else {**known[p.point.name], "cell": cell} for p in plans}
         return filler(list(texts.values()), where)
 
-    palette = list(style_of(style, base=base).get("curves", {}).get("palette", []))
+    palette = palette_of(style_of(style, base=base).get("curves", {}).get("palette", []))
 
     def cells(override) -> list[tuple[str, str, list, str | None, list, dict, dict]]:
         """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
@@ -1080,8 +1107,8 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
                 if drawing not in (None, DEFAULT) and spec.name not in drawing:
                     continue
                 if spec.axes:                         # V163: a cell per combination of its page axes
-                    found, said = set_cells(errand, complete, spec, merge_style({"curves": {"palette": palette}},
-                                                                                spec.keys.get("style", {}))["curves"]["palette"],
+                    found, said = set_cells(errand, complete, spec, palette_of(merge_style({"curves": {"palette": palette}},
+                                                                                spec.keys.get("style", {}))["curves"]["palette"]),
                                             looked=set(settings.get("looks") or {}))
                     if notes is not None:
                         notes.extend(said)
@@ -1777,16 +1804,19 @@ def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
 
 
 def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[str, str] | None = None,
-           counted=None) -> dict[str, tuple[bool, str]]:
+           counted=None, warned: list[str] | None = None) -> dict[str, tuple[bool, str]]:
     """Paint on many pages, PAINT_BATCH per process (V64): each config's (ok, why). A batch with a failed page
     leaves its output's digest in the drawing's log folder (V204), <set>.root.log for each set its pages are of
     (`sets`: config → set), and a failed page's why names it. Paint's stdout is read as it writes, a JSON line a
     page, and `counted(n)` hears the pages done so far (a one-page batch, when it ends); its stderr goes to a
-    temporary file, so neither pipe can block."""
+    temporary file, so neither pipe can block. `warned` gathers what Paint warns of ("warn: …" on its stderr), a page's
+    drawing all the same."""
     outcomes: dict[str, tuple[bool, str]] = {}
     for number, start in enumerate(range(0, len(configs), PAINT_BATCH), 1):
         batch = [str(c) for c in configs[start:start + PAINT_BATCH]]
         done = _paint_batch(paint, batch, mode, start, counted)
+        if warned is not None:
+            warned += [line[len("warn: "):] for line in done.stderr.splitlines() if line.startswith("warn: ")]
         if len(batch) == 1:
             outcomes[batch[0]] = (done.returncode == 0, _why(done) if done.returncode else "")
         else:
@@ -2057,7 +2087,7 @@ def plan_lines(errand, configuration, plans) -> list[str]:
                              + "; ".join(m.point.name for m in picked))
                 continue
             palette = style_of(errand_style(errand), spec.keys.get("style", {})).get("curves", {}).get("palette", [])
-            cells, notes = set_cells(errand, complete, spec, list(palette))
+            cells, notes = set_cells(errand, complete, spec, palette_of(palette))
             roles = cells[0].roles if cells else {}
             look = ", ".join(f"{role} by {q}" for role, q in roles.items())
             names = [*spec.held, *(spec.pages or {}), *(q for c in spec.curves for q in c), *(spec.reference or {})]
@@ -2358,8 +2388,9 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
     _with_statistics(paint, todo)                            # V160: a legend's numbers, before any backend draws
     if "root" in names:
         say.step("plot (root)", len(todo), "page")
+    warned: list[str] = []
     outcomes = _paint(paint, [p.config for p in todo], mode, sets={str(p.config): p.set for p in todo},
-                      counted=(lambda n: say.count("plot (root)", n)) if "root" in names else None)
+                      counted=(lambda n: say.count("plot (root)", n)) if "root" in names else None, warned=warned)
     rescued: list[Page] = []
     for page in todo:
         ok, why = outcomes[str(page.config)]
@@ -2375,6 +2406,8 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, table: bool = 
         elif others:
             page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
     if "root" in names:
+        for line in dict.fromkeys(warned):                  # a page drawn, with what Paint warned of
+            say(f"plot (root): {line}")
         where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
         say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
     if table and chosen("statistics", True, True, (errand.plot,)) is not False:       # V160, V164: a set's own

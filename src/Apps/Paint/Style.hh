@@ -34,7 +34,8 @@ namespace Paint {
         double symlogLinear = 1;                         // axes.symlog_linear: symlog's linear region, ± this
         double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
-        std::vector<std::string> palette;                // [curves]
+        std::vector<std::string> palette;                // [curves], its name resolved (palettes.toml)
+        std::string paletteName;                         // the name it was given, or "" for a list
         std::vector<std::string> lines;                  // solid | dashed | dashdot | dotted, the next as the palette wraps
         double lineWidth = 0;
         bool curveXBars = true;                          // a curve's error bars span its bin
@@ -92,6 +93,7 @@ namespace Paint {
                 const bool same = !mine->is_table() && !value.is_table() &&
                                   (mine->type() == value.type() || (numeric(*mine) && numeric(value)) ||
                                    (name == "legend.position" && (value.is_string() || value.is_array())) ||
+                                   (name == "curves.palette" && (value.is_string() || value.is_array())) ||
                                    (name == "page.aspect" && (value.is_string() || numeric(value))) ||
                                    ((name == "axes.ticks.x" || name == "axes.ticks.y") && (value.is_string() || value.is_integer())));
                 if (!same) throw std::runtime_error("[style]." + name + " is not of the type base.toml gives it");
@@ -163,6 +165,24 @@ namespace Paint {
         return static_cast<int>(*root);
     }
 
+    // A palette's colours by name, from framework/plot/palettes.toml in the checkout (the runner and mpl read it too).
+    inline std::vector<std::string> paletteNamed(const std::string& name) {
+        const std::filesystem::path path =
+            basePath().parent_path().parent_path().parent_path().parent_path() / "framework" / "plot" / "palettes.toml";
+        toml::table file;
+        try {
+            file = toml::parse_file(path.string());
+        } catch (const toml::parse_error& e) {
+            throw std::runtime_error(path.string() + ": " + std::string(e.description()));
+        }
+        std::vector<std::string> out;
+        if (const auto* colours = file["palettes"][name].as_array())
+            for (const auto& c : *colours)
+                if (auto colour = c.value<std::string>()) out.push_back(*colour);
+        if (out.empty()) throw std::runtime_error("[style].curves.palette '" + name + "' is not a palette (" + path.string() + " names them)");
+        return out;
+    }
+
     inline Style readStyle(const toml::table* over) {
         using namespace detail;
         const std::string path = basePath().string();
@@ -203,7 +223,8 @@ namespace Paint {
         s.title = number(t, "text.title"), s.labels = number(t, "text.labels");
         s.legend = number(t, "text.legend"), s.header = number(t, "text.header");
         s.pageTitle = number(t, "text.page_title"), s.cornerTitle = number(t, "text.corner"), s.side = number(t, "text.side");
-        if (const auto* palette = at(t, "curves.palette").as_array())
+        if (auto named = at(t, "curves.palette").value<std::string>()) s.paletteName = *named, s.palette = paletteNamed(*named);
+        else if (const auto* palette = at(t, "curves.palette").as_array())
             for (const auto& c : *palette) {
                 if (auto name = c.value<std::string>()) s.palette.push_back(*name);
                 else if (auto number = c.value<int64_t>()) s.palette.push_back(std::to_string(*number));

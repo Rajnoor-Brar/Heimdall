@@ -1,0 +1,18 @@
+# framework/plot/palettes.toml — the curves' palettes, by name: what style.curves.palette names, served first to last
+# and again from the start when a page has more curves (each backend says so). Paint, the runner and the mpl backend
+# read this one file. Scored on white by WCAG contrast and by CIE76 ΔE between pairs, for normal vision and under
+# deuteranopia (Machado 2009): tests/runner/test_palettes.py holds the floors.
+
+[palettes]
+# the default: the most distinct first, Okabe–Ito's strongest, then Tol's darker
+distinct = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#000000", "#E69F00",
+            "#332288", "#882255", "#117733", "#56B4E9", "#999933", "#AA4499"]
+# a hue each, red to pink, then a second shade
+rainbow  = ["#CC3311", "#EE7733", "#CCBB44", "#228833", "#009988", "#0077BB",
+            "#332288", "#AA3377", "#882255", "#994F00", "#447733", "#225588"]
+# one hue, light to dark: an ordered scan
+similar  = ["#C6DBEF", "#9ECAE1", "#6BAED6", "#4292C6", "#2171B5", "#08519C", "#08306B"]
+# YODA 2.1.4's share/YODA/plotting/default.mplstyle, axes.prop_cycle: rivet-mkhtml's colours
+mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+# Paint's five before round 08 (the same as mkhtml's)
+paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]

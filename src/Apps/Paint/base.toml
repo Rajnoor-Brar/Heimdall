@@ -35,7 +35,7 @@ corner = 9.0                 # the top_left and top_right titles, just above the
 side   = 9.0                 # the right_up, right_middle, right_bottom and right_ratio titles, beside the frame
 
 [curves]                     # the MC
-palette = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]   # #rrggbb, or #rrggbbaa with an alpha (every colour)
+palette = "distinct"         # a name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page
 width   = 0.8                # points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels
 lines   = ["solid", "dashed", "dashdot", "dotted"]   # a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)
 x_bars  = true               # a curve's error bars span its bin, as mkhtml's

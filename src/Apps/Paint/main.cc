@@ -175,6 +175,16 @@ namespace {
             return {Kit::Input, error.what()};
         }
 
+        {                                                          // the palette served again from its start: said
+            size_t plain = 0;
+            for (const auto& source : page.curves) plain += source.colour.empty();
+            if (plain > page.style.palette.size())
+                status.log("warn", page.name + ": " + std::to_string(plain) + " curves take the palette " +
+                                       (page.style.paletteName.empty() ? "given" : "'" + page.style.paletteName + "'") +
+                                       ", which holds " + std::to_string(page.style.palette.size()) +
+                                       ": served again from its start");
+        }
+
         // void, across the page
         const std::vector<bool> mask = Paint::voidMask(curves, page.voidEmpty, page.minEntries);
         if ((page.voidEmpty || page.minEntries > 0) && mask.empty() && curves.size() > 1)

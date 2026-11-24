@@ -45,6 +45,29 @@ _JOINED = 1e-4                             # a joined ratio pad's top, below its
 
 
 @functools.cache
+def _palettes() -> dict:
+    """framework/plot/palettes.toml's [palettes], by name (the runner has checked a name)."""
+    import tomllib
+    return tomllib.loads((heimdall_root() / "framework" / "plot" / "palettes.toml").read_text(encoding="utf-8"))["palettes"]
+
+
+def _palette(value) -> list[str]:
+    """curves.palette's colours: a name resolved, a list as it is."""
+    return list(_palettes()[value]) if isinstance(value, str) else list(value)
+
+
+def _served_again(page) -> str:
+    """What the page says when more of its curves take the palette than it holds, else ""."""
+    palette = page.style["curves"]["palette"]
+    plain = sum(1 for c in page.document.get("curve", []) if not (c.get("style") or {}).get("colour"))
+    held = len(_palette(palette))
+    if plain <= held:
+        return ""
+    named = f"'{palette}'" if isinstance(palette, str) else "given"
+    return f"{plain} curves take the palette {named}, which holds {held}: served again from its start"
+
+
+@functools.cache
 def _markers() -> dict:
     """src/Apps/Paint/markers.toml: data.marker's names, each {"root", "mpl", "filled"} (the runner has checked the name)."""
     import tomllib
@@ -86,6 +109,8 @@ def draw(cells: dict, settings: dict, say) -> int:
         if why:
             failed += 1
             say(f"plot (mpl): {page.name} failed: {why}")
+        elif not page.document.get("page", {}).get("heatmap") and (again := _served_again(page)):
+            say(f"plot (mpl): {page.name}: {again}")
     say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")
     return failed
 
@@ -280,7 +305,7 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dic
     take curves.palette in turn, and curves.lines' style, the next each time the palette wraps (mkhtml's
     LineProperties: five curves solid, the sixth dashed). Its line's alpha, its band's and its fill's are `_alpha`'s,
     over the style's layers above base.toml (`given`); a fill's colour (None: the curve's) is resolved here."""
-    palette, lines, nxt, out = style["curves"]["palette"], style["curves"]["lines"], 0, []
+    palette, lines, nxt, out = _palette(style["curves"]["palette"]), style["curves"]["lines"], 0, []
     alphas = style["curves"]
     for c in curves:
         look, line = c["look"], lines[0]

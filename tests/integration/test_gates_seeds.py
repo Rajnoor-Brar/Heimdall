@@ -93,5 +93,5 @@ def test_a_random_seed_is_new_each_time_the_point_runs_and_recorded(scratch):
         shapes.append(histograms(scratch))
     assert seeds[0] != seeds[1] and shapes[0] != shapes[1]
     again = run(toml, scratch)                                   # complete: kept, not drawn again
-    assert again.returncode == 0 and "complete, skipped" in again.stdout
+    assert again.returncode == 0 and "1 point complete (--rerun" in again.stdout          # its skip, in the grid
     assert provenance(scratch)["seed"] == seeds[1]

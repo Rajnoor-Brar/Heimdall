@@ -105,7 +105,7 @@ def test_the_swept_configurations_run_one_after_another(scratch):
     assert records(base(scratch) / "b" / "status.jsonl")[-1]["next"] == str(base(scratch) / "d" / "status.jsonl")
     assert "next" not in records(base(scratch) / "d" / "status.jsonl")[-1]
     alone = heimdall(config, scratch, "d")                                  # the very run `heimdall run sw d` makes
-    assert alone.returncode == 0 and "complete, skipped" in alone.stdout and "run 0" not in alone.stdout
+    assert alone.returncode == 0 and "1 point complete (--rerun" in alone.stdout and "run 0" not in alone.stdout
 
 
 def test_a_config_error_anywhere_runs_nothing(scratch):

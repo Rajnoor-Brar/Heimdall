@@ -303,7 +303,7 @@ def parser() -> argparse.ArgumentParser:
                        help="configs to check (default: every configs/<A>/*.toml with an [errand])")
     check.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's: check what that job would")
 
-    watch = commands.add_parser("watch", help="attach the live view to a running job")
+    watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")
     watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
                        help=f"the running job to watch ({JOB_HELP}; default: the latest job)")
     watch.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
@@ -320,10 +320,10 @@ def parser() -> argparse.ArgumentParser:
                             help="show all jobs from the last 7 days")
     run_limits.add_argument("--month", dest="days", action="store_const", const=28,
                             help="show all jobs from the last 28 days")
-    run_limits.add_argument("-w", "--watch", nargs="?", const="", type=job_ref, metavar="JOB",
+    run_limits.add_argument("-w", "--watch", nargs="?", const=True, type=job_ref, metavar="JOB",   # True: none named
                             help="attach the live view to a running job (default: the latest job); with --file, a file's "
                                  "events instead")
-    run_limits.add_argument("-s", "--stop", nargs="?", const="", type=job_ref, metavar="JOB",
+    run_limits.add_argument("-s", "--stop", nargs="?", const=True, type=job_ref, metavar="JOB",
                             help="stop a running job as Ctrl-C would (default: your only running job in this work dir): its "
                                  "points end cleanly, a rerun resumes; a second stop kills its tools at once")
     run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
@@ -395,8 +395,8 @@ def parser() -> argparse.ArgumentParser:
     compared.add_argument("--full", action="store_true", help="every line of a file's or a point's difference")
     compared.add_argument("--json", action="store_true", help="the same as JSON")
 
-    stop = commands.add_parser("stop", help="stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes "
-                                            "(a second stop kills its tools at once)")
+    stop = commands.add_parser("stop", help="heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end "
+                                            "cleanly, a rerun resumes (a second stop kills its tools at once)")
     stop.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
                       help=f"the running job to stop ({JOB_HELP}; default: your only running job in this work dir)")
     stop.add_argument("--no-wait", action="store_true", help=STOP_NO_WAIT_HELP)
@@ -2681,9 +2681,9 @@ def cmd_runs(args) -> int:
             raise HeimdallError(f"{flag} goes with -{needs[0]}", hint=f"heimdall runs -{needs[0]} {flag}"
                                 + (" EVENTS.JSONL" if given == "file" else " JOB"))
     if getattr(args, "watch", None) is not None:
-        return watch_named(args.watch or None, args.file, args.plain, live(args))
+        return watch_named(None if args.watch is True else args.watch, args.file, args.plain, live(args))
     if getattr(args, "stop", None) is not None:
-        return stop_named(args.stop or None, args.hold, not args.no_wait)
+        return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
     if getattr(args, "resume", None) is not None:
         return resume_run(args.resume)
     if getattr(args, "forget", None) is not None:

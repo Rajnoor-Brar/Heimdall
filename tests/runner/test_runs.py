@@ -807,3 +807,19 @@ def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
         _command(verb)(run_id)
     if hint:
         assert hint in f"{refused.value.message} {refused.value.hint}"
+
+
+@pytest.mark.parametrize("alias, form", [
+    (["watch", "3", "--plain"], ["runs", "-w", "3", "--plain"]), (["watch"], ["runs", "-w"]),
+    (["watch", "--file", "status.jsonl"], ["runs", "-w", "--file", "status.jsonl"]),
+    (["stop", "pid:7", "--hold", "--no-wait"], ["runs", "-s", "pid:7", "--hold", "--no-wait"]), (["stop"], ["runs", "-s"]),
+])
+def test_the_alias_watch_and_stop_call_what_runs_w_and_runs_s_call(monkeypatch, alias, form):
+    calls = []
+    monkeypatch.setattr(cli, "watch_named", lambda *a: calls.append(("watch_named", a)) or 0)
+    monkeypatch.setattr(cli, "stop_named", lambda *a: calls.append(("stop_named", a)) or 0)
+    assert cli.main(alias) == 0 and cli.main(form) == 0
+    assert len(calls) == 2 and calls[0] == calls[1], calls
+    commands = cli.parser()._subparsers._group_actions[0]
+    said = {c.dest: c.help for c in commands._choices_actions}
+    assert said[alias[0]].startswith(f"heimdall runs -{alias[0][0]} [JOB]: ")

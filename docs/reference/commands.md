@@ -219,7 +219,7 @@ check errand files: every configuration loaded, validated and planned
 
 ## `heimdall watch`
 
-attach the live view to a running job
+heimdall runs -w [JOB]: attach the live view to a running job
 
 | Argument | Meaning |
 |---|---|
@@ -316,7 +316,7 @@ what two Runs of one Errand did differently: the config each ran with, and each 
 
 ## `heimdall stop`
 
-stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
+heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
 
 | Argument | Meaning |
 |---|---|

@@ -168,14 +168,14 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 - `heimdall reproduce`: run a finished point again, from its provenance, beside it
 - `heimdall clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
 - `heimdall check`: check errand files: every configuration loaded, validated and planned
-- `heimdall watch`: attach the live view to a running job
+- `heimdall watch`: heimdall runs -w [JOB]: attach the live view to a running job
 - `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
 - `heimdall tag`: a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts
 - `heimdall library`: the points library: list its points, verify them, prune the unlinked, adopt a Run's points
 - `heimdall diff`: what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
-- `heimdall stop`: stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
+- `heimdall stop`: heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
 - `heimdall cluster`: run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job
 - `heimdall setup`: make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
 - `heimdall doctor`: what this machine's stack and Heimdall can do, checked

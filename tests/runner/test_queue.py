@@ -261,20 +261,6 @@ def test_dispatch_and_cancel_ask_the_waiter_and_refuse_what_is_not_queued(capsys
     assert "only a queued or held job is cancelled" in capsys.readouterr().err
 
 
-def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_waits_its_turn(capsys):
-    before, me = runs.new_id(), runs.new_id()
-    runs.begin(before, {})
-    runs.begin(me, {"queue": before, "queued_to": before, "queued": True})
-    entry_, state, number = cli.run_ref(me)
-    assert state.word == "queued" and cli.offered(entry_, state, number) == ["d", "s", "f", "q"]
-    assert cli.act_on(me, {}, plain=True, key_reader=lambda: "d", line_reader=lambda prompt: "dispatch") == 0
-    assert runs.queue_asked(me)["ask"] == "dispatch"
-    with pytest.raises(cli.HeimdallError, match="a queued job is cancelled, not stopped"):
-        cli.running_at(str(number), "stopped")
-    with pytest.raises(cli.HeimdallError, match="nothing is watched until its turn"):
-        cli.running_at(str(number), "watched")
-
-
 def sweep_of(monkeypatch, keys: list[str]) -> None:
     """Demo/jets with a sweep of `keys` (as [errand].sweep_runs would give)."""
     from runner import config

@@ -602,16 +602,19 @@ def test_an_action_needs_its_word_typed_and_anything_else_cancels(capsys, mixed,
 
 
 def test_the_stop_and_resume_keys_do_what_the_commands_do(capsys, mixed, monkeypatch):
+    hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
+    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
+                        [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     stopped, resumed = [], []
-    monkeypatch.setattr(cli, "cmd_stop", lambda args: stopped.append((args.index, args.pid)) or 0)
+    monkeypatch.setattr(cli, "stop_job", lambda found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)
     monkeypatch.setattr(cli, "resume_run", lambda index: resumed.append(index) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "s", line_reader=lambda text: "stop") == 0
     assert cli.act_on("2", {}, key_reader=lambda: "r", line_reader=lambda text: "resume") == 0
-    assert (stopped, resumed) == ([("3", None)], [2])
+    assert (stopped, resumed) == ([(mixed["running"], False, True)], [2])
     watched = []
-    monkeypatch.setattr(cli, "cmd_watch", lambda args: watched.append(args.index) or 0)
+    monkeypatch.setattr(cli, "follow_job", lambda found, plain, keyed: watched.append(found[1]["id"]) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "w") == 0                                 # watching asks for no word
-    assert watched == ["3"]
+    assert watched == [mixed["running"]]
 
 
 def test_a_control_request_is_read_whole_and_a_bad_one_says_what_is_wrong():

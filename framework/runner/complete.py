@@ -49,7 +49,7 @@ KINDS = {
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "plot_file"): "file", ("watch", "file"): "file",
-    **{("runs", d): "run" for d in ("dispatch", "prioritise", "forget", "again", "resume_queue", "index", "resume")},
+    **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume")},
     ("watch", "index"): "run", ("stop", "index"): "run",
     ("run", "queued_to"): "run_going", ("watch", "pid"): "pid", ("stop", "pid"): "pid",
     ("runs", "state"): "states",

@@ -1582,7 +1582,6 @@ def pause_key(pid: int, shown, pausing: list, rest: str) -> None:
 def cmd_stop(args) -> int:
     """`heimdall stop [CONFIG [CFG]] [--pid N]` (V183): a running job of yours asked to stop, as Ctrl-C does (its
     points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting)."""
-    from .events import namespace
     positional_ref(args, "stop")
     if getattr(args, "index", None) is not None:
         if args.config or args.pid is not None:
@@ -1606,7 +1605,14 @@ def cmd_stop(args) -> int:
         raise HeimdallError(f"{len(found)} jobs match: " + "; ".join(
             f"pid {h.get('pid')} {Path(h.get('config', '')).stem} · {', '.join(h.get('configurations', []))}" for _, h in found),
             hint="name one: heimdall stop --pid N")
-    _, hello = found[0]
+    return stop_job(found[0], getattr(args, "hold", False), not args.no_wait)
+
+
+def stop_job(found: tuple, hold: bool, wait: bool) -> int:
+    """A found running job (house.live_runs' (name, hello)) asked to stop (SIGINT); `hold`: the jobs queued after it
+    held first; `wait`: waited for until it ends (Ctrl-C leaves the waiting)."""
+    from .events import namespace
+    _, hello = found
     if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
         raise HeimdallError(f"pid {hello.get('pid')} is another PID namespace's (a container's): stopping it from here could "
                        "signal another process", hint="stop it from where it runs")
@@ -1616,7 +1622,7 @@ def cmd_stop(args) -> int:
         raise HeimdallError(f"{stopped.id} is {runs.state_of(stopped).word}: a queued job is cancelled, not stopped",
                             hint=f"heimdall runs --cancel {stopped.id}")
     pid = hello["pid"]
-    held = jobqueue.followers_of(stopped.id) if stopped is not None and getattr(args, "hold", False) else []
+    held = jobqueue.followers_of(stopped.id) if stopped is not None and hold else []
     for follower in held:                                   # asked before the signal: none takes its turn meanwhile
         jobqueue.ask_hold(follower)
     os.kill(pid, signal.SIGINT)
@@ -1625,7 +1631,7 @@ def cmd_stop(args) -> int:
           f"heimdall watch --pid {pid} shows it)")
     if held:
         print("held until heimdall runs --dispatch: " + ", ".join(f.id for f in held))
-    if args.no_wait:
+    if not wait:
         return 0
     try:
         while not runs.ended(pid):
@@ -2945,25 +2951,64 @@ def _snapshotted(entry: runs.RunEntry) -> bool:
     return bool(named) and (Path(named[-1]).expanduser() / "config" / record.SNAPSHOT).is_file()
 
 
-#: The keys of `heimdall runs -i`, and the word typed to confirm each that changes something.
-ACTIONS = {"w": ("watch", None), "s": ("stop", "stop"), "j": ("set jobs", None), "r": ("resume", "resume"),
-           "a": ("run again", "again"), "f": ("forget", "forget"), "d": ("dispatch", "dispatch"), "q": ("leave", None)}
+def _found(entry: runs.RunEntry, number: int | None, verb: str) -> tuple:
+    """The live job a run reference names, as house.live_runs finds it, for the prompt's watch and stop."""
+    pid = running_at(number or "id:" + entry.id, verb)
+    found = house.live_runs(None, None, pid)
+    if not found:
+        raise HeimdallError(f"pid {pid} has no watch socket: nothing to be {verb}", hint="heimdall runs lists what runs")
+    return found[0]
+
+
+def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_reader) -> int:
+    text = (line_reader or input)("points at once now: ").strip()
+    if not text.isdigit():
+        print(f"cancelled: '{text}' is no number of points")
+        return 0
+    return set_jobs(number or entry.id, int(text))
+
+
+#: What `heimdall runs -i` does to a run, by its state (`prompt_state`): each key, its verb, the word typed to confirm it
+#: (None: none asked) and its handler, called as handler(entry, number, plain, line_reader). The keys offered, their
+#: words and what each does are this table's alone.
+VERBS = {
+    "running": (("w", "watch", None, lambda e, n, plain, _: follow_job(_found(e, n, "watched"), plain, not plain and live(None))),
+                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(_found(e, n, "stopped"), False, True)),
+                ("j", "set jobs", None, _jobs_typed)),
+    "drawing": (("w", "watch", None, lambda e, n, plain, _: follow_job(_found(e, n, "watched"), plain, not plain and live(None))),
+                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(_found(e, n, "stopped"), False, True))),
+    "queued": (("c", "cancel", "cancel", lambda e, n, plain, _: cancel_run(n or e.id)),
+               ("d", "dispatch", "dispatch", lambda e, n, plain, _: dispatch_run(e.id)),
+               ("p", "prioritise", "prioritise", lambda e, n, plain, _: prioritise_run(e.id))),
+    "paused": (("r", "resume", "resume", lambda e, n, plain, _: resume_run(n or e.id)),
+               ("f", "forget", "forget", lambda e, n, plain, _: forget_run(n or e.id))),
+    "ended": (("a", "run again", "again", lambda e, n, plain, _: again_run(e.id)),),
+    "none": (),
+}
+#: The key that leaves the prompt, offered with every state's.
+LEAVE = ("q", "leave")
+
+
+def prompt_state(entry: runs.RunEntry, state: runs.RunState, number: int | None) -> str:
+    """The row of VERBS a run is in: a running live one (a drawing has no points to set), a queued or held one, a pause
+    in the current list, a failed, stopped or lost one (run again), and the rest (nothing but leave)."""
+    if entry.cluster:
+        return "none"
+    if number and state.word == "live":
+        return "drawing" if entry.kind == "plot" else "running"
+    if state.word in ("queued", "held"):
+        return "queued"
+    if number and runs.paused(entry):
+        return "paused"
+    if not house._going(entry, state) and (entry.finished is not None or state.word == "lost") \
+            and state.word in ("failed", "stopped", "lost"):
+        return "ended"
+    return "none"
 
 
 def offered(entry: runs.RunEntry, state: runs.RunState, number: int | None) -> list[str]:
-    """The keys that fit a run: a running live one is watched or stopped, a paused one resumed or forgotten, a failed,
-    stopped or lost one run again."""
-    if entry.cluster:
-        return ["q"]
-    if number and state.word == "live":
-        return ["w", "s", "q"] if entry.kind == "plot" else ["w", "s", "j", "q"]
-    if state.word in ("queued", "held"):
-        return ["d", "s", "f", "q"]
-    if number and runs.paused(entry):
-        return ["r", "f", "q"]
-    if not house._going(entry, state) and (entry.finished is not None or state.word == "lost"):
-        return ["a", "q"] if state.word in ("failed", "stopped", "lost") else ["q"]
-    return ["q"]
+    """The keys that fit a run, VERBS' row for it (prompt_state), then q."""
+    return [key for key, *_ in VERBS[prompt_state(entry, state, number)]] + [LEAVE[0]]
 
 
 def read_key() -> str:
@@ -2974,8 +3019,8 @@ def read_key() -> str:
 
 
 def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_reader=None) -> int:
-    """`heimdall runs -i N|ID`: the run's block; on a terminal (or with readers given) the keys that fit it, one read; the
-    ones that change something ask for their word typed (`stop`, `resume`, `again`, `forget`) and anything else cancels."""
+    """`heimdall runs -i N|ID`: the run's block; on a terminal (or with readers given) the keys that fit it (VERBS), one
+    read; one that changes something asks for its word typed, and anything else cancels."""
     entry, state, number = run_ref(ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     color = house.wants_colour(sys.stdout, plain)
@@ -2983,40 +3028,25 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     for line in house.runs_listing(runs.entries(), house.live_runs(), titles, color=color, width=width, only=entry):
         print(line)
     refuse_newer(entry)
-    keys = offered(entry, state, number)
+    row = {key: (verb, word, handler) for key, verb, word, handler in VERBS[prompt_state(entry, state, number)]}
     if key_reader is None and not tty:
         return 0
-    if keys == ["q"]:
+    if not row:
         print(f"nothing to do with a run that is {state}")
         return 0
-    print("  " + " · ".join(f"{k} {ACTIONS[k][0]}" for k in keys))
+    print("  " + " · ".join(f"{k} {verb}" for k, (verb, *_) in row.items()) + f" · {LEAVE[0]} {LEAVE[1]}")
     key = (key_reader or read_key)().lower()
-    if key not in keys or key == "q":
-        print("left it" if key in ("q", "", "\x03", "\x1b", "\n") else f"'{key}' is not one of: {' '.join(keys)}")
+    if key not in row:
+        print("left it" if key in (LEAVE[0], "", "\x03", "\x1b", "\n")
+              else f"'{key}' is not one of: {' '.join([*row, LEAVE[0]])}")
         return 0
-    verb, word = ACTIONS[key]
+    verb, word, handler = row[key]
     if word is not None:
         typed = (line_reader or input)(f"type {word} to {verb} it (anything else cancels): ").strip()
         if typed != word:
             print(f"cancelled: {verb} not done")
             return 0
-    if key == "j":
-        text = (line_reader or input)("points at once now: ").strip()
-        if not text.isdigit():
-            print(f"cancelled: '{text}' is no number of points")
-            return 0
-        return set_jobs(number, int(text))
-    if key == "w":
-        return cmd_watch(argparse.Namespace(index=str(number), file=None, config=None, configuration=None, plain=plain, pid=None))
-    if key == "d":
-        return dispatch_run(entry.id)
-    if key == "s":
-        return cmd_stop(argparse.Namespace(index=str(number), config=None, configuration=None, pid=None, no_wait=False, hold=False))
-    if key == "r":
-        return resume_run(number)
-    if key == "f":
-        return forget_run(number or entry.id)
-    return again_run(entry.id)
+    return handler(entry, number, plain, line_reader)
 
 
 def set_jobs(ref: str | int, count: int) -> int:
@@ -3237,10 +3267,16 @@ def cmd_watch(args) -> int:
                        + (f" with pid {args.pid}" if getattr(args, "pid", None) else ""),
                        hint=f"heimdall runs lists them{ended}; a finished run's events: heimdall run … --journal, then "
                             "heimdall watch --file records/<A>/<E>/<R>/status.jsonl")
-    name, hello = found[0]
+    return follow_job(found[0], args.plain, live(args))
+
+
+def follow_job(found: tuple, plain: bool, keyed: bool) -> int:
+    """A found job (house.live_runs' (name, hello)) followed: its events, or (`keyed`, a live terminal) its view with
+    its keys (d detaches, p pauses, q stops)."""
+    name, hello = found
     where = hello.get("address") or name
-    if not live(args):
-        return follow_events(connect(where), plain=args.plain)
+    if not keyed:
+        return follow_events(connect(where), plain=plain)
     from .events import namespace, open_stream
     from .watch import Keys, follow
     hint = "d or Ctrl-C: detach · p: pause the run · q: stop the run"
@@ -3271,7 +3307,7 @@ def cmd_watch(args) -> int:
         return None
 
     with Keys(sys.stdin) as keys_in:
-        outcome = follow(open_stream(where), plain=args.plain, keys=keys_in.fd, on_key=on_key,
+        outcome = follow(open_stream(where), plain=plain, keys=keys_in.fd, on_key=on_key,
                          on_interrupt=lambda shown: "detached", hint=hint)
     if outcome == "dropped":
         print(f"this terminal fell behind the run: heimdall watch --pid {hello.get('pid')} follows it again", file=sys.stderr)
@@ -3860,7 +3896,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", 
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
-                     "no_wait", "stats_only", "restat"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "hold", "stats_only", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "pid", "file", "plot_file", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),

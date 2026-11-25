@@ -735,3 +735,72 @@ def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, opt
     cli.main(argv)
     capsys.readouterr()
     assert reached and reached[0] == target, (argv, reached)
+
+
+def _in_state(state: str) -> str:
+    """A scratch registry entry in one of the prompt's states, as the registry writes it (read back by RunEntry.parse)."""
+    head = runs.new_id()
+    runs.begin(head, {"config": "/w/configs/P/h.toml", "configurations": ["c"]})
+    if state == "running":
+        return head
+    run_id = runs.new_id()
+    if state in ("queued", "held"):
+        runs.begin(run_id, {"config": "/w/configs/P/q.toml", "queue": head, "queued_to": head, "queued": True,
+                            "held": state == "held"})
+        return run_id
+    runs.begin(run_id, {"config": "/w/configs/P/e.toml", "configurations": ["c"]})
+    if state == "paused":
+        runs.finish(run_id, 6, state="paused")
+    else:
+        runs.finish(run_id, *{"failed": (1,), "stopped": (6,), "cancelled": (2, "cancelled")}[state])
+    return run_id
+
+
+#: The audit's 3.7 table, as round 01 decided it: each (state, verb) either offered by the prompt (its key), or refused
+#: by the command with its way on (the hint's words). A cell the table leaves empty is neither offered nor tested.
+OFFERED = {"running": "wsj", "queued": "cdp", "held": "cdp", "paused": "rf", "failed": "a", "stopped": "a",
+           "cancelled": ""}
+VERB_KEYS = {"watch": "w", "stop": "s", "jobs": "j", "cancel": "c", "dispatch": "d", "prioritise": "p", "resume": "r",
+             "forget": "f", "again": "a"}
+REFUSED = [("running", "cancel", "heimdall stop --pid"), ("running", "forget", "heimdall runs shows the current list"),
+           ("running", "dispatch", "heimdall runs lists the queues"), ("running", "prioritise", None),
+           ("running", "again", None),
+           ("queued", "stop", "heimdall runs --cancel"), ("queued", "forget", "heimdall runs --cancel"),
+           ("queued", "watch", "heimdall runs --dispatch"), ("held", "stop", "heimdall runs --cancel"),
+           ("paused", "stop", "heimdall runs --resume"), ("paused", "watch", "heimdall runs --resume")]
+
+
+def _command(verb: str):
+    """The command a verb is, called as `heimdall runs` or `stop -i`/`watch -i` calls it."""
+    return {"cancel": cli.cancel_run, "forget": cli.forget_run, "dispatch": cli.dispatch_run,
+            "prioritise": cli.prioritise_run, "again": cli.again_run,
+            "stop": lambda ref: cli.running_at(ref, "stopped"), "watch": lambda ref: cli.running_at(ref, "watched")}[verb]
+
+
+@pytest.mark.parametrize("state", list(OFFERED))
+def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_its_command(state, monkeypatch):
+    run_id = _in_state(state)
+    entry, shown, number = cli.run_ref(run_id)
+    keys = cli.offered(entry, shown, number)
+    assert keys == [*OFFERED[state], "q"]
+    called = []
+    for name in ("follow_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
+                 "forget_run", "again_run", "_found"):
+        monkeypatch.setattr(cli, name, lambda *a, name=name, **k: called.append(name) or 0)
+    want = {"w": "follow_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
+            "p": "prioritise_run", "r": "resume_run", "f": "forget_run", "a": "again_run"}
+    for key, verb, word, handler in cli.VERBS[cli.prompt_state(entry, shown, number)]:
+        called.clear()
+        assert handler(entry, number, True, lambda text: "2") == 0
+        assert called[-1] == want[key], (state, key)
+
+
+@pytest.mark.parametrize("state, verb, hint", REFUSED)
+def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
+    run_id = _in_state(state)
+    entry, shown, number = cli.run_ref(run_id)
+    assert VERB_KEYS[verb] not in cli.offered(entry, shown, number)
+    with pytest.raises(cli.HeimdallError) as refused:
+        _command(verb)(run_id)
+    if hint:
+        assert hint in f"{refused.value.message} {refused.value.hint}"

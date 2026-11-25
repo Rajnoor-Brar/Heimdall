@@ -146,6 +146,25 @@ def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, lis
             for (word, hint), events in ordered]
 
 
+def grid(names: list[str], columns: int, width: int | None) -> list[str]:
+    """`names` in rows of `columns`, in their order, joined by ` | `, each row led by a space, each cell padded to the
+    longest name. With `width` (a console's columns) a cell that would make a row longer is cut, ending in `…`; a cell
+    is never under 8 characters, so `columns` is lowered until one fits. `width=None` (a log) cuts nothing."""
+    if not names:
+        return []
+    cell = max(len(name) for name in names)
+    columns = max(1, columns)
+    if width is not None:
+        while columns > 1 and (width - 1 - 3 * (columns - 1)) // columns < min(cell, 8):
+            columns -= 1
+        cell = max(1, min(cell, (width - 1 - 3 * (columns - 1)) // columns))
+
+    def fit(name: str) -> str:
+        return (name if len(name) <= cell else name[:cell - 1] + "…").ljust(cell)
+
+    return [" " + " | ".join(fit(name) for name in names[at:at + columns]).rstrip() for at in range(0, len(names), columns)]
+
+
 class State:
     """Events in, what to print out: `apply` returns ("title", header, title), ("say", text),
     ("block", point, verdict, seconds, lines, finished) and ("ended", groups) items (`groups`: the points that ended

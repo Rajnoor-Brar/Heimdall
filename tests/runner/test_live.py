@@ -1060,3 +1060,24 @@ def test_a_live_view_counts_a_snapshots_points_in_its_summary():
     out = io.StringIO()
     Console(width=100, height=24, file=out).print(view.render())
     assert out.getvalue().splitlines()[0] == "running 0 · done 9/13 · failed 3 · 0 ev/s"
+
+
+@pytest.mark.parametrize("names, columns, width, rows", [
+    ([f"p{n:02d}" for n in range(12)], 5, None, [5, 5, 2]),
+    ([f"{n:02d}" + "x" * 18 for n in range(5)], 5, 40, None),
+    ([f"{n:02d}" + "x" * 18 for n in range(5)], 5, 20, None),
+    ([f"{n:02d}" + "x" * 18 for n in range(5)], 5, None, [5]),
+])
+def test_grid_puts_names_in_rows_and_cuts_them_to_the_width(names, columns, width, rows):
+    from runner.watch import grid
+    got = grid(names, columns, width)
+    cells = [row[1:].split(" | ") for row in got]
+    if rows is not None:
+        assert [len(c) for c in cells] == rows and all(row.startswith(" ") for row in got)
+        assert [c.strip() for row in cells for c in row] == names           # nothing cut, in the order given
+    if width is not None:
+        assert all(len(row) <= width for row in got), got
+        assert all(c.strip().endswith("…") for row in cells for c in row)
+        assert all(len(c) >= 8 for row in cells for c in row[:-1]) or len(cells[0]) == 1
+    if width == 20:
+        assert len(cells[0]) < 5                                          # the columns lowered

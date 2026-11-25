@@ -1002,3 +1002,24 @@ def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed()
     state.apply({"k": "point", "state": "done", "point": "p0", "index": 1, "t": time.time()})
     state.apply({"k": "point", "state": "failed", "point": "p1", "index": 2, "t": time.time()})
     assert state.summary() == "running 1 · done 2/5 · failed 1 · 0 ev/s"
+
+
+def test_plain_counts_a_running_step_at_least_every_worker_every(monkeypatch):
+    import io as _io
+    from runner import watch
+    clock = [1000.0]
+    monkeypatch.setattr(watch.time, "monotonic", lambda: clock[0])
+    out = _io.StringIO()
+    view = watch.PlainView(stream=out, every=600)
+    try:
+        step = {"k": "step", "stage": "plotting", "of": "Demo/jets/01_pdf", "name": "stats"}
+        view.event({**step, "state": "started", "done": 0, "total": 492, "unit": "page", "t": 0.0})
+        for second in range(0, 1501, 30):                 # a count every 30 s, no end
+            clock[0] = 1000.0 + second
+            view.event({**step, "state": "counted", "done": second // 3, "t": float(second)})
+            view._tick()
+        view.flush()
+    finally:
+        view.end()
+    counts = [line for line in out.getvalue().splitlines() if "stats" in line and "/492" in line]
+    assert len(counts) >= 2, out.getvalue()

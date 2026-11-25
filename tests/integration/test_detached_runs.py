@@ -210,11 +210,24 @@ def test_d_leaves_a_live_run_running(where):
     assert heimdall(environment, "stop", f"pid:{worker}").returncode == 0
 
 
-def test_ctrl_c_at_a_live_run_stops_its_worker(where):
+def test_ctrl_c_at_a_live_run_leaves_it_running(where):
     scratch, environment = where
     pid, master, read = at_a_terminal(environment, "run", config_of(scratch, 30))
     wait_until(lambda: "leave it running" in read())
     os.write(master, b"\x03")                                     # the line discipline: SIGINT to the client
+    _, status = os.waitpid(pid, 0)
+    assert os.waitstatus_to_exitcode(status) == 0 and "left running" in read()
+    os.close(master)
+    worker = entries(scratch)[0]["pid"]
+    os.kill(worker, 0)                                            # it goes on
+    assert heimdall(environment, "stop", f"pid:{worker}").returncode == 0
+
+
+def test_s_at_a_live_run_stops_its_worker(where):
+    scratch, environment = where
+    pid, master, read = at_a_terminal(environment, "run", config_of(scratch, 30))
+    wait_until(lambda: "s: stop it" in read())
+    os.write(master, b"s")
     _, status = os.waitpid(pid, 0)
     read()
     os.close(master)

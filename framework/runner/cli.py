@@ -325,7 +325,7 @@ def parser() -> argparse.ArgumentParser:
                             help="attach the live view to a running job (default: the latest job); with --file, a file's "
                                  "events instead")
     run_limits.add_argument("-s", "--stop", nargs="?", const=True, type=job_ref, metavar="JOB",
-                            help="stop a running job as Ctrl-C would (default: your only running job in this work dir): its "
+                            help="stop a running job as s in its view does (default: your only running job in this work dir): its "
                                  "points end cleanly, a rerun resumes; a second stop kills its tools at once")
     run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
                             help="resume a paused job: its own command again, detached, in its work dir and "
@@ -398,7 +398,7 @@ def parser() -> argparse.ArgumentParser:
     compared.add_argument("--full", action="store_true", help="every line of a file's or a point's difference")
     compared.add_argument("--json", action="store_true", help="the same as JSON")
 
-    stop = commands.add_parser("stop", help="heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end "
+    stop = commands.add_parser("stop", help="heimdall runs -s [JOB]: stop a running job as s in its view does: its points end "
                                             "cleanly, a rerun resumes (a second stop kills its tools at once)")
     stop.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
                       help=f"the running job to stop ({JOB_HELP}; default: your only running job in this work dir)")
@@ -1499,7 +1499,8 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
     """The run, configured and accepted here (its config/, its entry), as a worker of its own (V183): this command
     again with --worker <id> --configured <id>, in a session of its own, its output in the registry's <id>.log, which
     takes the entry over. `attach`: followed here as heimdall watch does (`d` leaves it running; `p` pauses it, twice
-    discards its running points; Ctrl-C stops it, once cleanly, twice hard); else (--detach) left once it has taken its
+    discards its running points; `s` stops it, once cleanly, twice hard; Ctrl-C leaves it running, as `d` does); else
+    (--detach) left once it has taken its
     entry over. Its id is $HEIMDALL_RUN_ID when that is a free one (`heimdall runs --resume` gives it), taken out of the
     environment its worker inherits."""
     given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume's new run
@@ -1546,18 +1547,20 @@ NOTHING_TO_RESUME = "a drawing has nothing to resume: heimdall runs --again {} d
 
 
 def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_only: bool = False) -> tuple[str, int]:
-    """A worker followed here as heimdall watch does (`d` leaves it running; `p` pauses it, twice discards its running
-    points; Ctrl-C stops it, once cleanly, twice hard): (how it was left: "detached", "dropped" or "ended", its code).
-    `drawing_only`: a plot job's, which `p` does not pause (NOTHING_TO_RESUME)."""
+    """A worker followed here as heimdall watch does (`d` or Ctrl-C leaves it running; `p` pauses it, twice discards its
+    running points; `s` stops it, once cleanly, twice hard, a third time killed): (how it was left: "detached",
+    "dropped" or "ended", its code). `drawing_only`: a plot job's, which `p` does not pause (NOTHING_TO_RESUME)."""
     from .watch import follow, socket_of, tail
 
     asked, pausing = [], []
-    rest = "d: leave it running · Ctrl-C: stop it"
+    rest = "d or Ctrl-C: leave it running · s: stop it"
 
     def on_key(key: str, shown) -> str | None:
         if key in "dD":
             return "detached"
-        if key in "pP":
+        if key in "sS":
+            stop(shown)
+        elif key in "pP":
             if drawing_only:
                 shown.say(NOTHING_TO_RESUME.format(run_id))
             elif asked:
@@ -1566,18 +1569,18 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_
                 pause_key(proc.pid, shown, pausing, rest)
         return None
 
-    def on_interrupt(shown) -> None:
+    def stop(shown) -> None:                                # s: once cleanly, twice hard, then killed
         asked.append(True)
         os.kill(proc.pid, signal.SIGINT)
-        shown.keys({1: "stopping: each point ends cleanly (Ctrl-C again: a hard stop)",
-                    2: "stopping hard: the tools are killed (Ctrl-C again: at once)"}.get(len(asked), "killing it"))
-        return None
+        shown.keys({1: "stopping: each point ends cleanly (s again: a hard stop)",
+                    2: "stopping hard: the tools are killed (s again: at once)"}.get(len(asked), "killing it"))
 
     from .watch import Keys
     with Keys(sys.stdin) as keys_in:
-        outcome = follow(socket_of(proc.pid), plain=plain, keys=keys_in.fd, on_key=on_key, on_interrupt=on_interrupt,
-                         proc=proc, hint="d: leave it drawing · Ctrl-C: stop it" if drawing_only
-                         else "d: leave it running · p: pause it · Ctrl-C: stop it")
+        outcome = follow(socket_of(proc.pid), plain=plain, keys=keys_in.fd, on_key=on_key,
+                         on_interrupt=lambda shown: "detached", proc=proc,      # Ctrl-C leaves it, as d does
+                         hint="d or Ctrl-C: leave it drawing · s: stop it" if drawing_only
+                         else "d or Ctrl-C: leave it running · p: pause it · s: stop it")
     if outcome == "detached":
         _left(proc, log, what)
         return "detached", 0
@@ -1609,7 +1612,7 @@ def pause_key(pid: int, shown, pausing: list, rest: str) -> None:
 
 
 def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
-    """`heimdall runs -s [JOB]`, `heimdall stop [JOB]` (V183): a running job of yours asked to stop, as Ctrl-C does (its
+    """`heimdall runs -s [JOB]`, `heimdall stop [JOB]` (V183): a running job of yours asked to stop, as s in its view does (its
     points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting). Without
     a JOB: your only running job in this work dir."""
     if job:
@@ -2300,7 +2303,7 @@ def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
 def plot_job(args, targets: list[Path], *, attach: bool) -> int:
     """`heimdall plot` on a terminal, or with --detach: configured here, then a worker of its own (this command again
     with --worker <id>), its entry begun here, its output in the registry's <id>.log. `attach`: followed here as heimdall
-    watch does (`d` leaves it drawing, Ctrl-C stops it); else left once its worker has taken its entry over."""
+    watch does (`d` or Ctrl-C leaves it drawing, `s` stops it); else left once its worker has taken its entry over."""
     given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --again's new run
     run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
     log = runs.log_file(run_id)
@@ -3325,20 +3328,20 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
 
 def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
     """A found job (house.live_runs' (name, hello)) followed: its events, or (`keyed`, a live terminal) its view with
-    its keys (d detaches, p pauses, q stops)."""
+    its keys (d or Ctrl-C detaches, p pauses, s or q stops)."""
     name, hello = found
     where = hello.get("address") or name
     if not keyed:
         return follow_events(connect(where), plain=plain)
     from .events import open_stream
     from .watch import Keys, follow
-    hint = "d or Ctrl-C: detach · p: pause the run · q: stop the run"
+    hint = "d or Ctrl-C: detach · p: pause the run · s: stop the run"
     stopping, pausing = [], []
 
-    def on_key(key: str, shown) -> str | None:              # d leaves; q stops the run, once (V183); p pauses it
+    def on_key(key: str, shown) -> str | None:              # d leaves; s (or q) stops the run, once (V183); p pauses it
         if key in "dD":
             return "detached"
-        if key not in "qQpP":
+        if key not in "sSqQpP":
             return None
         pause = key in "pP"
         if other_namespace(hello.get("pidns")):
@@ -3350,8 +3353,8 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
             if stopping:
                 shown.say("already stopping: a stop is not made a pause")
             else:
-                pause_key(hello["pid"], shown, pausing, "q: stop the run · d or Ctrl-C: detach")
-        elif stopping:                                      # a second q is no hard stop: that is asked for by name
+                pause_key(hello["pid"], shown, pausing, "s: stop the run · d or Ctrl-C: detach")
+        elif stopping:                                      # a second s is no hard stop: that is asked for by name
             shown.say(f"already stopping; heimdall stop pid:{hello['pid']} asks again: a hard stop, its tools killed at once")
         else:
             stopping.append(True)

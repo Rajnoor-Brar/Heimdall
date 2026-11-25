@@ -240,7 +240,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--week` | show all jobs from the last 7 days |
 | `--month` | show all jobs from the last 28 days |
 | `-w, --watch JOB` | attach the live view to a running job (default: the latest job); with --file, a file's events instead |
-| `-s, --stop JOB` | stop a running job as Ctrl-C would (default: your only running job in this work dir): its points end cleanly, a rerun resumes; a second stop kills its tools at once |
+| `-s, --stop JOB` | stop a running job as s in its view does (default: your only running job in this work dir): its points end cleanly, a rerun resumes; a second stop kills its tools at once |
 | `--resume JOB` | resume a paused job: its own command again, detached, in its work dir and checkout (its complete points skipped) |
 | `--forget JOB` | drop a paused job from the current list (its entry is kept) |
 | `--cancel JOB` | end a queued or held job unrun: it leaves its queue, and the job behind it is then behind the one it was behind |
@@ -317,7 +317,7 @@ what two Runs of one Errand did differently: the config each ran with, and each 
 
 ## `heimdall stop`
 
-heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
+heimdall runs -s [JOB]: stop a running job as s in its view does: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
 
 | Argument | Meaning |
 |---|---|

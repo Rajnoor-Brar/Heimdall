@@ -940,7 +940,7 @@ def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(sc
 
 # ── the live view fitted to its console ──────────────────────────────────────────────────────────
 
-KEYS_HINT = "d or Ctrl-C: detach · p: pause the run · q: stop the run"
+KEYS_HINT = "d or Ctrl-C: detach · p: pause the run · s: stop the run"
 
 
 def rendered(points: int, height: int = 24, width: int = 100) -> list[str]:

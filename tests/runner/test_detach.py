@@ -285,10 +285,29 @@ def test_watch_a_real_sigint_detaches(fake, keys):
     assert proc.poll() is None
 
 
-def test_watch_the_old_keys_s_and_y_stop_nothing(fake, keys, interrupts):
+def test_watch_s_stops_the_run_as_q_does_and_y_stops_nothing(fake, keys, interrupts):
+    """One set of keys in a watch and in a run's own view: s stops (q still does); the old y is nothing."""
     proc = fake()
-    os.write(keys, b"syd")
+    os.write(keys, b"yd")
     assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and interrupts == []
+    os.write(keys, b"s")
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.wait(10) == 6 and interrupts == [proc.pid]
+
+
+def test_ctrl_c_leaves_a_followed_run_running_and_s_stops_it(fake, keys, interrupts, tmp_path, capsys):
+    """A run followed at its own terminal (follow_worker): Ctrl-C leaves it, as d does; s stops it, and s again is
+    the hard stop."""
+    proc = fake()
+    os.write(keys, b"\x03")
+    assert cli.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("detached", 0)
+    assert proc.poll() is None and interrupts == [] and "left running: a run" in capsys.readouterr().out
+    os.write(keys, b"s")
+    assert cli.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("ended", 6)
+    assert interrupts == [proc.pid] and "stopping: each point ends cleanly (s again: a hard stop)" in capsys.readouterr().out
+    again = fake()
+    os.write(keys, b"ss")
+    assert cli.follow_worker(again, "id", tmp_path / "w.log", "a run", plain=True)[0] == "ended"
+    assert "stopping hard: the tools are killed (s again: at once)" in capsys.readouterr().out
 
 
 def test_watch_a_second_q_is_no_hard_stop(fake, keys, interrupts, capsys):

@@ -14,14 +14,18 @@ the time `t`, and its kind `k`:
     step   state = started | counted | ended (stage, name, done, total, unit, extra, line): a stage's step
            (progress.Reporter), its section named by `of`; an ended step with no name ends the stage
     dropped  to one watcher, last: it fell too far behind and is cut off (V181)
+    snapshot to a late watcher: `ended`, one record a point already ended (its ending event, with `started`, the
+           `t` its start had, None for a skipped one), by index; `run` when they are one run's
 
 Runtime state stays off disk (the user, 2026-10-03), but for the run registry and a worker's log (V182,
 runs.py: the user, 2026-10-23). Who hears the bus:
 * the view, always (watch.py);
 * the **Hub**, while the process lives: an abstract Unix socket `@heimdall-watch-<pid>` (no file, no path
   limit) on Linux, which `heimdall watch` finds in /proc/net/unix; elsewhere (macOS has neither) a socket
-  file <tmp>/heimdall-watch/heimdall-watch-<pid>, removed when the process ends. The watcher gets a greeting, the current run's events so far
-  (a tool's progress only as its latest), then every event live. A sweep of runs is one process, so
+  file <tmp>/heimdall-watch/heimdall-watch-<pid>, removed when the process ends. The watcher gets a greeting, the current run's
+  own events (`run`, its last 50 `say`s, its `step`s), one `snapshot` of the points already ended (a sweep: one a run),
+  each running point's events since it started, a tool's progress, line and a step's count as their latest, then every
+  event live. What the hub keeps grows with points, not events. A sweep of runs is one process, so
   the stream follows from run to run by itself. Only this user's processes may connect (V181:
   SO_PEERCRED on Linux, the 0700 folder elsewhere); when the run ends, every watcher gets its last
   events before the stream ends;
@@ -196,15 +200,20 @@ def last_run(path: Path) -> tuple[int, float]:
 
 
 class Hub:
-    """The watch socket of this process (V72): a greeting, the current run's events so far, then the live
-    events, to every client of this user that connects. A client that falls 10,000 events behind is
+    """The watch socket of this process (V72): a greeting, what the current run has said (`backlog`: one snapshot of
+    its ended points), then the live events, to every client of this user that connects. A client that falls 10,000 events behind is
     dropped, and told so (V181). The greeting says who and where: pid, uid, host, its PID namespace and
     its address, and what the CLI adds (config, run, configurations; the registry's id, log, work dir)."""
 
+    #: The run's `say` events a late watcher is sent: the last ones only.
+    SAYS = 50
+
     def __init__(self, greeting: dict, name: str | None = None, *, depth: int = 10000):
         self._depth = depth
-        self._kept: list[dict] = []                     # the current run's events …
-        self._latest: dict[tuple, dict] = {}            # … with a tool's progress as its latest only
+        self._run: list[dict] = []                      # the current run's own events: run, its last SAYS says, step
+        self._running: dict[tuple, list[dict]] = {}     # (run, point) → a running point's events since it started
+        self._ended: dict[tuple, dict] = {}             # (run, point) → an ended point's ending event, with "started"
+        self._latest: dict[tuple, dict] = {}            # (run, point, tool, kind) → a tool's latest progress or line
         self._clients: list[queue.Queue] = []
         self._dropped: set[int] = set()                 # ids of the clients cut off, still being drained
         self._threads: list[threading.Thread] = []
@@ -237,19 +246,47 @@ class Hub:
 
     def event(self, event: dict) -> None:
         with self._lock:
-            if (event.get("k") == "run" and event.get("state") == "started"
-                    and (not event.get("run") or event.get("alone"))):
-                self._kept, self._latest = [], {}             # a run alone: the new run is all a watcher needs
-            if event.get("k") in ("progress", "line") or (event.get("k") == "step" and event.get("state") == "counted"):
-                self._latest[(event["point"], event["tool"], event["k"])] = event
-            else:
-                self._kept.append(event)
+            self._keep(event)
             for client in list(self._clients):
                 try:
                     client.put_nowait(event)
                 except queue.Full:                    # it stopped reading: cut off, told when drained
                     self._clients.remove(client)
                     self._dropped.add(id(client))
+
+    def _keep(self, event: dict) -> None:
+        """What a late watcher will need of `event` (under the lock): one record a point once it ends."""
+        kind, run, point = event.get("k"), event.get("run"), event.get("point", "")
+        if kind == "run" and event.get("state") == "started" and (not run or event.get("alone")):
+            self._run, self._running, self._ended, self._latest = [], {}, {}, {}   # a run alone: all a watcher needs
+        if kind in ("progress", "line") or (kind == "step" and event.get("state") == "counted"):
+            self._latest[(run, point, event.get("tool", ""), kind)] = event
+        elif kind in ("run", "step", "say") or not point:
+            self._run.append(event)
+            if kind == "say" and sum(e.get("k") == "say" for e in self._run) > self.SAYS:
+                self._run.remove(next(e for e in self._run if e.get("k") == "say"))
+        elif kind == "point" and event.get("state") == "started":
+            self._running[(run, point)] = [event]
+        elif kind == "point":                           # done, failed, stopped, skipped: one record
+            began = self._running.pop((run, point), None)
+            self._ended[(run, point)] = {**event, "started": began[0].get("t") if began else None}
+            self._latest = {k: e for k, e in self._latest.items() if k[:2] != (run, point)}
+        elif (run, point) in self._running:
+            self._running[(run, point)].append(event)
+        elif (run, point) not in self._ended:           # a point's event before its start (a stage's prepare)
+            self._run.append(event)
+
+    def backlog(self) -> list[dict]:
+        """What a late watcher is sent before the live events (under the lock): the greeting, the run's own events,
+        a snapshot of the ended points a run, each running point's events, and the latest counts."""
+        runs: dict = {}
+        for (run, _), record in self._ended.items():
+            runs.setdefault(run, []).append(record)
+        now = round(time.time(), 3)
+        snapshots = [{"k": "snapshot", "v": VERSION, "t": now, **({"run": run} if run else {}),
+                      "ended": sorted(records, key=lambda r: r.get("index") or 0)} for run, records in runs.items()]
+        running = sorted(self._running.values(), key=lambda events: events[0].get("index") or 0)
+        return [self.greeting, *self._run, *snapshots, *(e for events in running for e in events), *self._latest.values()]
 
     def _accept(self) -> None:
         while not self._closed:
@@ -261,7 +298,7 @@ class Hub:
                 connection.close()
                 continue
             with self._lock:
-                backlog = [self.greeting, *self._kept, *self._latest.values()]
+                backlog = self.backlog()
                 client: queue.Queue = queue.Queue(maxsize=self._depth)
                 self._clients.append(client)
                 thread = threading.Thread(target=self._serve, args=(connection, backlog, client), daemon=True)

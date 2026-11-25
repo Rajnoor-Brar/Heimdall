@@ -382,3 +382,38 @@ def test_the_live_view_puts_each_running_point_over_its_tools():
     assert lines[6].startswith("   rivet.12 analysing  ") and lines[6].endswith("1.70M")
     assert lines[7] == "      ↳ WARN Analysis 'x' is unvalidated"
     assert lines[5].index("1.70M") == lines[6].index("1.70M") and lines[1].index("init") == lines[5].index("generating")
+
+
+def test_a_late_watcher_gets_one_snapshot_of_the_ended_points_not_their_events():
+    """A run of 1,000 ended points and 3 running: the backlog is the run's events, one snapshot naming the 1,000 by
+    index, and the running points' own events; the hub keeps a record a point, not its events."""
+    from runner.events import open_stream, Lines
+    bus = Bus()
+    hub = Hub({}, name=f"heimdall-watch-test-{os.getpid()}-snapshot")
+    bus.subscribe(hub)
+    try:
+        bus.emit("", "", {"k": "run", "state": "started", "points": 1003})
+        for index in range(1, 1004):
+            name = f"p{index:04d}"
+            bus.emit(name, "", {"k": "point", "state": "started", "index": index})
+            bus.emit(name, "pythia", {"k": "tool", "state": "started"})
+            bus.emit(name, "pythia", {"k": "progress", "done": 10, "total": 10})
+            if index <= 1000:
+                bus.emit(name, "pythia", {"k": "exit", "code": 0, "seconds": 1.0})
+                bus.emit(name, "", {"k": "point", "state": "done", "index": index, "res": f"results/{name}"})
+        assert len(hub._running) == 3 and len(hub._ended) == 1000
+        with open_stream(hub.name, 2.0) as client:
+            client.settimeout(5.0)
+            lines, got = Lines(), []
+            while not got:                                   # the greeting: the backlog is taken, the rest is live
+                got.extend(lines.feed(client.recv(65536)))
+            bus.say("the first live event")
+            while not any(e.get("msg") == "the first live event" for e in got):
+                got.extend(lines.feed(client.recv(65536)))
+    finally:
+        hub.close()
+    backlog = got[1:[e.get("msg") for e in got].index("the first live event")]
+    snapshots = [e for e in backlog if e["k"] == "snapshot"]
+    assert len(snapshots) == 1 and [r["index"] for r in snapshots[0]["ended"]] == list(range(1, 1001))
+    assert snapshots[0]["ended"][0]["state"] == "done" and snapshots[0]["ended"][0]["started"] is not None
+    assert len(backlog) - 1 < 30, [e["k"] for e in backlog]

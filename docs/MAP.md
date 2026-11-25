@@ -42,7 +42,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-job-queue, live-mpl-backend
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, migrate, reproduce, and pinning which stack a study was made with (4 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB)
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-live-view
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @tag, [from], prefer and ignore (4 KB)
@@ -61,7 +61,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (3 KB)
-- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (5 KB) ⟵ live: live-job-queue
+- [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (5 KB) ⟵ live: live-job-queue, live-live-view
 
 ## stable/tools
 
@@ -101,12 +101,12 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (6 KB)
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (4 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners, the views (7 KB)
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners, the views (7 KB) ⟵ live: live-live-view
 - [extending](stable/internals/extending.md): how to add a standard tool, a plot backend or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB)
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB)
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-job-queue
+- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-job-queue, live-live-view
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (4 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages, what they honour and refuse (2 KB) ⟵ live: live-mpl-backend
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
@@ -141,6 +141,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## live
 
 - [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (9 KB)
+- [live-live-view](live/live-view.md): The live view fits its terminal: a summary line, points in full while they fit, else one line each with … and N more; the keys always last. (2 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale, palettes. (9 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)

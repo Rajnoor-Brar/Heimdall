@@ -127,6 +127,7 @@ class State:
         self.total: dict[str, int] = {}
         self.number: dict[str, int] = {}
         self.points: dict[tuple[str, str], _Point] = {}
+        self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete)
 
     def _heading(self, event: dict) -> tuple[str, str]:
         name, index, run = event["point"], event.get("index", 1), event.get("run", "")
@@ -157,7 +158,7 @@ class State:
             if event.get("state") == "started":
                 self.total[run], self.number[run] = event.get("points", 0), 0
                 if not run:                              # a run of its own: a new start
-                    self.points = {}
+                    self.points, self.ended = {}, {}
                 return [("title", event.get("header", ""), event.get("title", ""))]
             return []
         if kind == "say":
@@ -173,9 +174,12 @@ class State:
                 self.points[key] = _Point(prefix, name, event.get("t", time.time()))
                 return []
             if state == "skipped":
+                self.ended["complete"] = self.ended.get("complete", 0) + 1
                 prefix, name = self._heading(event)
                 return [("say", f"{prefix}{name}: {event.get('msg') or 'complete, skipped (--rerun to run it again)'}")]
             ended = event.get("t", time.time())
+            word = state if state in ("done", "stopped") else "failed"
+            self.ended[word] = self.ended.get(word, 0) + 1
             part = self.points.pop(key, None) or _Point("── ", point, ended)
             seconds = ended - part.started
             shown = {(s.tag, s.error) for s in part.states if s.exit not in (0, None) and s.error}   # on its exit line
@@ -261,6 +265,14 @@ class State:
 
     def running(self) -> list[_Point]:
         return list(self.points.values())
+
+    def summary(self) -> str:
+        """`running R · done D/T · failed F · E ev/s`: what the live frame's hidden rows would say in sum (a point
+        skipped as complete is done; the rate is the running tools' together)."""
+        rate = sum(s.rate or 0 for part in self.points.values() for s in part.states if s.running)
+        done = self.ended.get("done", 0) + self.ended.get("complete", 0)
+        return (f"running {len(self.points)} · done {done}/{sum(self.total.values()) or '?'} · "
+                f"failed {self.ended.get('failed', 0)} · {rate:,.0f} ev/s")
 
 
 # ── the screen ────────────────────────────────────────────────────────────────────────────────
@@ -446,7 +458,8 @@ class LiveView(PlainView):
         from rich.console import Console
         from rich.live import Live
         self.console = Console()
-        self.live = Live(console=self.console, refresh_per_second=4, transient=True)
+        self.live = Live(console=self.console, refresh_per_second=4, transient=True,
+                         vertical_overflow="crop")      # a guard only: render fits the frame to the console's height
         self.frame = 0
         super().__init__()
 
@@ -510,13 +523,45 @@ class LiveView(PlainView):
         except Exception:                        # a tool's text that looks like markup
             return len(cell)
 
+    #: Below this many rows for points, the frame shows only the summary and the keys.
+    FEWEST = 4
+
+    def _heading(self, part: _Point, now: float) -> str:
+        return f"{part.prefix.replace('── ', '')}{f'[bold]{part.name}[/bold]' if part.name else ''} · {clock(now - part.started)}"
+
+    def _slowest(self, part: _Point):
+        """The running tool furthest from its end (the least done of its total; one with no total after those with),
+        for a point shown on one line."""
+        running = [s for s in part.states if s.running] or part.states
+        if not running:
+            return None
+        return min(running, key=lambda s: (s.done / s.total) if s.done is not None and s.total else 2.0)
+
     def render(self):
+        """The frame, fitted to the console's height (read each time: a resize redraws at the next refresh): the summary
+        line; the running points in full while they fit; when they do not, each point on one line, the longest-running
+        first, and `… and N more` past the last that fits; the keys last. Under FEWEST rows for points, none is shown."""
         from rich.console import Group
-        from rich.table import Table
         from rich.text import Text
         now = time.time()
-        sections = [(f"{part.prefix.replace('── ', '')}{f'[bold]{part.name}[/bold]' if part.name else ''} · "
-                     f"{clock(now - part.started)}", self._rows(part.states)) for part in self.state.running()]
+        height = self.console.size.height
+        parts = self.state.running()
+        head = [Text(self.state.summary(), style="bold")]
+        tail = [Text(""), Text(self.hint, style="dim")] if self.hint else []
+        room = height - len(head) - len(tail) - (1 if parts else 0)      # a blank line under the summary
+        if not parts or room < self.FEWEST:
+            return Group(*head, *tail)
+        full = self._full(parts, now)
+        if len(full) <= room:
+            return Group(*head, Text(""), *full, *tail)
+        return Group(*head, Text(""), *self._short(parts, now, room), *tail)
+
+    def _full(self, parts: list[_Point], now: float) -> list:
+        """Each running point in full, in the order they started: its heading, a row per running tool, a note under a
+        row; a blank line between two points. One renderable a row."""
+        from rich.table import Table
+        from rich.text import Text
+        sections = [(self._heading(part, now), self._rows(part.states)) for part in parts]
         widths: list[int] = []
         for _, rows in sections:
             for row, _ in rows:
@@ -538,11 +583,26 @@ class LiveView(PlainView):
                 shown.append(table)
                 if note is not None:
                     shown.append(Text(f"      ↳ {note[0]}", style=note[1], no_wrap=True, overflow="ellipsis"))
-        if self.hint:                            # the keys (V183), under everything
-            if shown:
-                shown.append(Text(""))
-            shown.append(Text(self.hint, style="dim"))
-        return Group(*shown)
+        return shown
+
+    def _short(self, parts: list[_Point], now: float, room: int) -> list:
+        """Each running point on one line, the longest-running first: its heading and time, its slowest tool's bar and
+        count; past `room` rows, the last row is `… and N more`."""
+        from rich.table import Table
+        from rich.text import Text
+        oldest = sorted(parts, key=lambda part: part.started)
+        fits = oldest if len(oldest) <= room else oldest[:room - 1]
+        table = Table.grid(padding=(0, 1))
+        for part in fits:
+            slowest = self._slowest(part)
+            cells = self._rows([slowest])[0][0] if slowest is not None and slowest.running else ["", "", "", "", ""]
+            heading = Text.from_markup(self._heading(part, now))
+            heading.no_wrap, heading.overflow = True, "ellipsis"
+            table.add_row(heading, *cells[:4])
+        shown = [table]
+        if len(fits) < len(oldest):
+            shown.append(Text(f"… and {len(oldest) - len(fits)} more", style="dim"))
+        return shown
 
 
 def view(plain: bool = False, every: float = 5.0) -> PlainView:

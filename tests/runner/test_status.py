@@ -373,7 +373,8 @@ def test_the_live_view_puts_each_running_point_over_its_tools():
         Console(file=out, width=120).print(view.render())
     finally:
         view.end()
-    lines = [line.rstrip() for line in out.getvalue().splitlines()]
+    summary, blank, *lines = [line.rstrip() for line in out.getvalue().splitlines()]
+    assert summary == "running 2 · done 2/4 · failed 0 · 2,812 ev/s" and blank == ""   # two skipped as complete: done
     assert lines[0].startswith("point 3/4: MSTW08lo · 00:0")
     assert lines[1].startswith("   pythia   init ") and lines[2] == "      ↳ reading the PDF set"
     assert lines[3] == "" and lines[4].startswith("point 4/4: PDF4LHC21 · 09:47:1")

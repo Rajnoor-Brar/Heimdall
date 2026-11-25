@@ -936,3 +936,69 @@ def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(sc
     kept = [json.loads(line) for line in (scratch / "run.jsonl").read_text().splitlines()]
     steps = [(e["name"], e["state"]) for e in kept if e["k"] == "step"]
     assert steps.count(("plot (root)", "counted")) == 2 and ("", "ended") in steps   # the first, and 61 s on
+
+
+# ── the live view fitted to its console ──────────────────────────────────────────────────────────
+
+KEYS_HINT = "d or Ctrl-C: detach · p: pause the run · q: stop the run"
+
+
+def rendered(points: int, height: int = 24, width: int = 100) -> list[str]:
+    """LiveView.render's rows for `points` running points of two tools each, a point n minutes old the nth, drawn
+    into a console of `width` × `height`."""
+    import io
+    from rich.console import Console
+    from runner.watch import LiveView, State
+    view = object.__new__(LiveView)
+    view.console = Console(width=width, height=height, file=io.StringIO())
+    view.state, view.hint, view.frame = State(), KEYS_HINT, 0
+    now = time.time()
+    view.state.apply({"k": "run", "state": "started", "points": points})
+    for n in range(points):
+        point = f"pdf_{n:02d}"
+        view.state.apply({"k": "point", "point": point, "state": "started", "index": n + 1, "t": now - 60 * (n + 1)})
+        for tool, phase in (("pythia", "generating"), ("rivet", "analysing")):
+            view.state.apply({"k": "tool", "point": point, "tool": tool})
+            view.state.apply({"k": "phase", "point": point, "tool": tool, "phase": phase})
+            view.state.apply({"k": "progress", "point": point, "tool": tool, "done": 1000 * (n + 1), "total": 100000})
+    view.console.print(view.render())
+    return view.console.file.getvalue().splitlines()
+
+
+@pytest.mark.parametrize("points", [4, 8, 30])
+def test_the_live_view_fits_its_console_with_the_keys_on_the_last_row(points):
+    rows = rendered(points)
+    assert len(rows) <= 24 and rows[-1] == KEYS_HINT, (points, len(rows))
+
+
+def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and_the_keys():
+    assert rendered(4, height=7) == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", KEYS_HINT]
+
+
+def test_points_that_do_not_fit_in_full_are_one_line_each_the_longest_running_first():
+    rows = rendered(4, height=10)
+    assert [row.split(" · ")[0] for row in rows[2:6]] == [f"point {n}/4: pdf_0{n - 1}" for n in (4, 3, 2, 1)]
+    assert rows[-1] == KEYS_HINT and len(rows) == 8
+
+
+def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
+    rows = rendered(4, height=60)
+    blocks = []
+    for n in range(1, 5):
+        bar = "╸" if n > 2 else " "
+        blocks += [f"point {n}/4: pdf_0{n - 1} · 0{n}:00",
+                   f"   pythia generating {bar}                        {n}000/100.0k  ",
+                   f"   rivet  analysing  {bar}                        {n}000/100.0k  ", ""]
+    assert rows == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", *blocks, KEYS_HINT]
+
+
+def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed():
+    from runner.watch import State
+    state = State()
+    state.apply({"k": "run", "state": "started", "points": 5})
+    for n in range(3):
+        state.apply({"k": "point", "state": "started", "point": f"p{n}", "index": n + 1, "t": time.time()})
+    state.apply({"k": "point", "state": "skipped", "point": "p3", "index": 4})
+    state.apply({"k": "point", "state": "done", "point": "p0", "index": 1, "t": time.time()})
+    state.apply({"k": "point", "state": "failed", "point": "p1", "index": 2, "t": time.time()})
+    assert state.summary() == "running 1 · done 2/5 · failed 1 · 0 ev/s"

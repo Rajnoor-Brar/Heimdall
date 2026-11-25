@@ -2216,13 +2216,19 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         _clear(numbers)
         own = statstable.own_ranking(errand, set_)
 
+        latest = [done]                                          # the count the summary's phase is shown at
+
         def counting(n: int, before: int = done) -> None:
-            say.count("stats", before + n)
+            latest[0] = before + n
+            say.count("stats", latest[0])
+
+        def phasing(word: str) -> None:
+            say.count("stats", latest[0], phase=word)
 
         try:
             count, drawn = statstable.write_set(read, numbers, formats_of(errand.plot), bars,
                                                 statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
-                                                ranking=errand.ranking, over=own, set_name=set_, counted=counting,
+                                                ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
                                                 work=_summary_work(pages_), say=say,
                                                 density=((errand.stats or {}).get("summary") or {}).get("density", "normal"),
                                                 preset=_preset_given(errand, "ranking"))
@@ -2240,6 +2246,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             tables.append(numbers)
             images += drawn
             say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {images} bar graph(s)")
+        else:                                                   # a set with no rows: its pages read, none drawn
+            say.count("stats", done)
     also = f", {len(kept)} set(s) kept" if kept else ""
     if counted:
         shown = tables[0] if len(tables) == 1 else tables[0].parent

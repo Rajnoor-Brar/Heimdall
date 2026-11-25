@@ -1,6 +1,6 @@
 ---
 id: live-live-view
-summary: The live view fits its terminal: a summary line, points in full while they fit, else one line each with … and N more; the keys always last.
+summary: The live view fits its terminal (a summary line, points in full or one line each, … and N more, the keys last); stats counts through the bar graphs.
 affects: watching, live-runs, events, outputs
 ---
 
@@ -15,7 +15,9 @@ affects: watching, live-runs, events, outputs
   - with fewer than 4 rows left for points (`LiveView.FEWEST`), no point: only the summary and the keys;
   - a blank line and the keys hint, always on the last row.
 - `rich.live.Live` crops what overflows (`vertical_overflow="crop"`), as a guard only: the frame never overflows.
+- The plot stage's `stats` step counts as each bar graph is drawn (round 02 P2.1): `bars.draw(…, counted=, phase=)` calls `counted(n)` after the n-th page with rows, then `phase("summary")` before the summary; `statstable.write_set` passes both and no longer counts while it reads. The step's total is still the pages read: which have rows is known only once measured, and a set's count reaches its pages when the set ends.
 
 ## Stable pages need
 
+- outputs: the `stats` step's count moves through the bar graphs, then shows the phase `summary`.
 - watching, live-runs: the live view's summary line, its fitting to the terminal's height (points in full, else one line each, `… and N more`, the summary alone under 4 rows), the keys always on the last row.

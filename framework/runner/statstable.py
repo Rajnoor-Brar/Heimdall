@@ -150,13 +150,14 @@ def point_values(numbers: Path) -> dict:
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "", counted=None, work: Path | None = None, say=print,
-              density: str = "normal", preset=()) -> tuple[int, int]:
+              over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
+              say=print, density: str = "normal", preset=()) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
     page weights and the method record, and the summary is drawn from that same ranking. (rows written, images made).
-    `module`: bars, loaded once by the caller; `counted(n)`: called as each page is measured; `work`: the set's working
+    `module`: bars, loaded once by the caller; `counted(n)`: called as the n-th page with rows is drawn, and
+    `phase("summary")` before the summary (bars.draw's); `work`: the set's working
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
     is not on PATH. A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
@@ -164,11 +165,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     names = list(names) if names is not None else metric_names(None, table)
     values = point_values(numbers)
     merged = {name: members for page in pages for name, members in getattr(page, "merged", {}).items()}
-    drawn = []
-    for n, p in enumerate(pages, 1):                   # `counted(n)`: a page measured (progress.Reporter.count)
-        drawn.append((p.rel, statistics_of(p, names) or []))
-        if counted is not None:
-            counted(n)
+    drawn = [(p.rel, statistics_of(p, names) or []) for p in pages]
     rows = [r for _, page_rows in drawn for r in page_rows]
     if not rows:
         return 0, 0
@@ -181,5 +178,5 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict()})
     module = module or bars()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
-                         work=work, say=say, density=density)
+                         work=work, say=say, density=density, counted=counted, phase=phase)
     return count, images

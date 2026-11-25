@@ -391,3 +391,15 @@ def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not
                          say=lines.append)
     assert lines == ["stats: summary PNG pages not made: pdftoppm is not on PATH"]
     assert (numbers / "summary.pdf").is_file() and not list(numbers.glob("summary/summary_*.png"))
+
+
+def test_the_count_moves_as_each_bar_graph_is_drawn_and_ends_before_the_summarys_phase(tmp_path, monkeypatch):
+    bars = statstable.bars()
+    order = []
+    monkeypatch.setattr(bars, "page", lambda rows, path, *a, **k: order.append(("page", path.name)) or path)
+    monkeypatch.setattr(bars, "summary_of", lambda *a, **k: order.append(("summary",)) or tmp_path / "summary")
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    statstable.write_set(pages, tmp_path / "statistics" / "totality", ["png"], bars, ranking={"metrics": ["chi2_ndf"]},
+                         counted=lambda n: order.append(("counted", n)), phase=lambda word: order.append(("phase", word)))
+    assert order == [("page", "d01-x01-y01"), ("counted", 1), ("page", "d02-x01-y01"), ("counted", 2),
+                     ("phase", "summary"), ("summary",)]

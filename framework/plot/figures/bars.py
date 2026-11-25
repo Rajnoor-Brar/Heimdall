@@ -1016,17 +1016,25 @@ def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
-         heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal") -> int:
+         heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal",
+         counted=None, phase=None) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
     `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work` at `density`, its lines to `say`); the
-    number of images."""
+    number of images. `counted(n)`: called after the n-th page with rows is drawn; `phase("summary")`: before the
+    summary."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
     every = [r for _, rows in pages for r in rows]
     names = _on(every, st) or default_names()
+    drawn = 0
     for name, rows in pages:
         if rows:
             made += bool(page(rows, folder / name, formats, name, names))
+            drawn += 1
+            if counted is not None:
+                counted(drawn)
+    if phase is not None:
+        phase("summary")
     made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, density))
     return made

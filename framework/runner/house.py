@@ -657,7 +657,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
     these states (a run of the current list keeps its [N]).
     The current list in the order its runs began ([N] stays put); a history list by when each ended (ended_at; a run still
     going last), the latest last. A block each (a history list's names the run's id first, the current list's its [N]):
-        [N] <host> | <work dir's title> | <config>                  (the config cut to CONFIG_WIDTH)
+        [N] <host> | <work dir's title> | [queue <q> P of L | ]<config>   (the config cut to CONFIG_WIDTH; a queue's place)
             MM-DD HH:MM · <span> · <state> HH:MM                        (began, how long, how it ended and when, in the
                                                                        state's colour; ~ before a lost run's log's last write)
             <A>/<E> · <R>, …                                           (its record folders: records/<A>/<E>/<R>)
@@ -727,7 +727,9 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         made = ", ".join((f"{serials[key]:02d}_{key}" if isinstance(serials.get(key), int) else key)
                          + (f" [{tags[key]}]" if tags.get(key) else "") for key in keys)      # NN_ only when it is known
         prefix = (f"[{number}] " if number else "") + ("" if live_list else f"{e.id or '?'} ")
-        head = _cut(f"{prefix}{e.host or runs.host()} | {where(e.work)} | {shown}", width)
+        queued = (f"queue {short_id(e.queue_id)} {places[e.id][0]} of {places[e.id][1]} | "     # before the config, which is cut first
+                  if e.queue_id and e.id in places and places[e.id][1] > 1 else "")
+        head = _cut(f"{prefix}{e.host or runs.host()} | {where(e.work)} | {queued}{shown}", width)
         if number:
             head = paint(f"[{number}]", "bold", color) + head[len(f"[{number}]"):]
         recorded = _records_line(e.records or _snapshot_record(e.config or ""))
@@ -760,9 +762,6 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             parts.append(counted)
         if word in ("queued", "held") and e.queued_to:
             parts.insert(1, f"after {named(e.queued_to)}")
-        if e.queue_id and e.id in places and places[e.id][1] > 1:
-            place, length = places[e.id]
-            parts.append(f"queue {short_id(e.queue_id)} {place} of {length}")
         tail = []
         if e.cluster:
             tail.append(f"    cluster jobs {', '.join(map(str, e.jobs or []))}: "

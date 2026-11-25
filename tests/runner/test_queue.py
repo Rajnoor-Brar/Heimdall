@@ -43,9 +43,14 @@ def test_runs_lists_a_queue_with_its_places_and_what_each_waits_for():
     lines = house.runs_listing([a, b, c], [], {}, now=time.time())
     blocks = "\n".join(lines).split("\n\n")
     assert len(blocks) == 3
-    assert "    running · NULL/NULL · queue …aaaa 1 of 3" in blocks[0]
-    assert "    queued · after [1] …aaaa · NULL/NULL · queue …aaaa 2 of 3" in blocks[1]
-    assert "    held · after [2] …bbbb · NULL/NULL · queue …aaaa 3 of 3" in blocks[2]
+    for n, (block, state) in enumerate(zip(blocks, ("running · NULL/NULL", "queued · after [1] …aaaa · NULL/NULL",
+                                                    "held · after [2] …bbbb · NULL/NULL")), 1):
+        first = next(line for line in block.splitlines() if line.startswith("["))       # its [N] line, under "current"
+        assert f" | queue …aaaa {n} of 3 | P/a" in first, first             # the place on the first line, before the config
+        assert f"    {state}" in block.splitlines() and "queue …aaaa" not in block.split(first, 1)[1], block
+    width = max(len(line) for line in lines if line.startswith("[")) - 1          # one short: the config's end goes
+    cut = [line for line in house.runs_listing([a, b, c], [], {}, now=time.time(), width=width) if line.startswith("[")]
+    assert all(line.endswith(" | P…") and " | queue …aaaa " in line for line in cut), cut     # the config is cut first
     assert f"pid {os.getpid()} : heimdall runs --dispatch 2 · heimdall runs --cancel 2" in blocks[1]
     assert house.live_entries([a, b, c], []) and len(house.live_entries([a, b, c], [])) == 3
     tinted = "\n".join(house.runs_listing([a, b, c], [], {}, now=time.time(), color=True))

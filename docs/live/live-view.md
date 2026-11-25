@@ -1,6 +1,6 @@
 ---
 id: live-live-view
-summary: The live view fits its terminal (a summary line, points in full or one line each, … and N more, the keys last); stats counts through the bar graphs.
+summary: The live view fits its terminal; late watchers get a snapshot and grids; one run.jsonl a run, compacted when clean; Ctrl-C leaves, s stops.
 affects: watching, live-runs, events, outputs
 ---
 
@@ -27,12 +27,33 @@ affects: watching, live-runs, events, outputs
 - Ctrl-C leaves a followed run running, as `d` does; `s` stops it (round 02 P7.1). At a run's own terminal (`cli.follow_worker`) the keys are `d or Ctrl-C: leave it running · p: pause it · s: stop it` (a drawing: `d or Ctrl-C: leave it drawing · s: stop it`); `s` once is a clean stop, twice a hard one, a third time a kill. `heimdall watch` takes `s` as it takes `q` (one stop), and says `s: stop the run`. A run nothing follows (`--plain`, a pipe, a worker, Slurm, `HEIMDALL_DETACH=never`) still stops on Ctrl-C. `runs -s` and `stop`'s help say "as s in its view does".
 - A worker's log says its progress every minute (P7.2): `[run] log.worker_every` is 60 by default (`paths.LOG_DEFAULTS`), as `run.jsonl`'s rate (`RunLog.PROGRESS`); a work dir or a machine that sets it keeps its value.
 
+## No longer holds
+
+- A late watcher is sent "the current run's events so far", each ended point again as a block (events: the watch socket).
+- `run.jsonl` holds every run, appended run after run, and `heimdall log` prints them all (events: the run log; outputs: the record's layout).
+- Ctrl-C at a run's own terminal stops it; its hint says `Ctrl-C: stop it` (live-runs: a plot job; first-run).
+- A worker's progress line comes every 600 s (outputs: `[run] log`).
+- A point skipped because another session runs it counts as done.
+
+## Decisions
+
+- **V393** The live view fits its terminal: the summary line first, the keys last, the points in full while they fit, else one line each, the longest-running first, then `… and N more`; under 4 rows for points, none.
+- **V394** A late watcher learns what ended from one snapshot the run's process keeps in memory, a record a point; what the hub keeps grows with points, not events. No file (runtime state stays off disk, 2026-10-03).
+- **V395** Points that ended before the view began are grids, a group a verdict in the order complete, held, done, failed, stopped, each with its count and hint; points ending while the view is on keep their blocks.
+- **V396** A grid's names a row is `machine.toml`'s `[watch] columns` (1 to 12, 5 by default): the terminal's, never a study's file.
+- **V397** A Run's `run.jsonl` is its last run's; the runs before are in `log/`, `[run] log.runs` of them (5, counting the last). An old file of many runs moves whole: no work dir is rewritten.
+- **V398** A run whose points all ended done or skipped is compacted to its start, a line a point with its tools' exits, and its end (`[run] log.compact`, true by default); a failed, stopped or killed run keeps every event.
+- **V399** Ctrl-C leaves a followed run running and `s` stops it, in its own view and in `heimdall watch`; a run nothing follows still stops on Ctrl-C.
+- **V400** A worker's progress line comes every 60 s by default (`worker_every`), as `run.jsonl`'s.
+- **V401** A step's count moves with the slow part: the statistics count by bar graph drawn, the summary a phase; `library adopt` and `verify` by point, `clean`'s scan by Run, the pre and post stages by tool.
+
 ## Stable pages need
 
 - machine-settings: `[watch] columns`.
 - run-log, live-runs: `worker_every` 60 by default.
 - live-runs, watching, first-run: Ctrl-C leaves a followed run, `s` stops it; the keys' hints.
 - run-log: a clean run's compacted log, `[run] log.compact`, and how `heimdall log` prints it.
+- events (the watch socket, `events.md:64`; the run log, `:66`), outputs (`outputs.md:17`, `:73`), live-runs (`live-runs.md:19`): each sentence of **No longer holds**.
 - run-log, outputs: one `run.jsonl` a run, `log/` and `[run] log.runs`, `heimdall log --run N`.
 - watching, live-runs: the grids of points ended before the view began; a run's complete points at its start as one grid.
 - events, watching: the `snapshot` kind and what a late watcher is sent first.

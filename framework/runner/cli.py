@@ -303,8 +303,10 @@ def parser() -> argparse.ArgumentParser:
                             help="resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and "
                                  "checkout (its complete points skipped)")
     run_limits.add_argument("--forget", metavar="RUN",
-                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept); a queued or held one leaves "
-                                 "its queue unrun, the run after it queued to the one before it")
+                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept)")
+    run_limits.add_argument("--cancel", metavar="RUN",
+                            help="end a queued or held job (a run: N, pid:N or id:<tail>) unrun: it leaves its queue, the run after it "
+                                 "queued to the one before it")
     run_limits.add_argument("--dispatch", metavar="RUN",
                             help="start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs "
                                  "after it following it")
@@ -1358,7 +1360,7 @@ def _never_began(run_id: str, proc, code: int | None) -> None:
 def _begun(proc, run_id: str, log: Path, ready, *, queued: bool) -> int | None:
     """None once a spawned worker has taken its entry over (`ready(entry)`: its pid there); else, once it has ended by itself or
     runs.BEGIN_WAIT seconds have gone by, its log's tail said and an exit code. A worker still there is ended, never left
-    to begin later as a run no one waits for: a queued one asked to forget its run (it leaves unrun, its entry its own),
+    to begin later as a run no one waits for: a queued one asked to cancel its run (it leaves unrun, its entry its own),
     then stopped (SIGTERM) if it has not ended within two of its looks."""
     until = time.monotonic() + runs.BEGIN_WAIT
     while time.monotonic() < until and proc.poll() is None and not ready(runs.entry(run_id)):
@@ -1368,7 +1370,7 @@ def _begun(proc, run_id: str, log: Path, ready, *, queued: bool) -> int | None:
     code = proc.poll()
     if code is None:
         if queued:
-            runs.ask_queue(run_id, "forget")
+            runs.ask_queue(run_id, "cancel")
             try:
                 proc.wait(2 * runs.QUEUE_POLL + 1)
             except subprocess.TimeoutExpired:
@@ -1429,9 +1431,9 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
         proc = runs.spawn(_answered(_with_option(argvs[n], "--configured", each.id), each), each.id, logs[n])
         failed = _begun(proc, each.id, logs[n], lambda e, pid=proc.pid, q=queued: e is not None and e.pid == pid
                         and (e.queued or not q), queued=queued)
-        if failed is not None:                          # it never began: the ones queued so far are forgotten
+        if failed is not None:                          # it never began: the ones queued so far are cancelled
             for queued_id, *_ in chain[1:] if after is None else chain:
-                runs.ask_queue(queued_id, "forget")
+                runs.ask_queue(queued_id, "cancel")
             for rest in configured[n + 1:]:             # and those not started: never begun
                 runs.finish(rest.id, 2, "not run: a run before it in the sweep never began", queued=False)
             if chain and after is None:
@@ -1452,7 +1454,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
         while proc.poll() is None and (got := runs.entry(run_id)) is not None and got.queued:
             if got.held:
                 print(f"queue held: {key} ({run_id}) waits for a dispatch, the run before it stopped\n"
-                      f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --forget {run_id} drops it")
+                      f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --cancel {run_id} cancels it")
                 return code or 6
             time.sleep(0.5)
         outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", args.plain)
@@ -2639,6 +2641,8 @@ def cmd_runs(args) -> int:
         return resume_run(args.resume)
     if getattr(args, "forget", None) is not None:
         return forget_run(args.forget)
+    if getattr(args, "cancel", None) is not None:
+        return cancel_run(args.cancel)
     if getattr(args, "dispatch", None) is not None:
         return dispatch_run(args.dispatch)
     if getattr(args, "prioritise", None) is not None:
@@ -3042,17 +3046,31 @@ def set_jobs(ref: str | int, count: int) -> int:
     return 0
 
 
+def cancel_run(ref: str | int) -> int:
+    """`heimdall runs --cancel N|ID`: a queued or held job out of its queue, unrun (its waiting worker ends it
+    `cancelled`: wait_turn), the run after it then waiting for the one before it."""
+    entry, state, number = run_ref(ref)
+    refuse_newer(entry)
+    index = number or entry.id
+    if state.word not in ("queued", "held"):
+        raise HeimdallError(f"[{index}] is {state}, not queued: only a queued or held job is cancelled",
+                            hint=f"heimdall stop --pid {entry.pid} stops a running one" if state.word == "live"
+                            else "heimdall runs shows the current list")
+    jobqueue.ask_cancel(entry)
+    print(f"cancelling: [{index}] {entry.id} leaves its queue unrun"
+          + (f"; the run after it waits for {entry.queued_to}" if entry.queued_to else ""))
+    return 0
+
+
 def forget_run(ref: str | int) -> int:
-    """`heimdall runs --forget N|ID`: a paused job out of the current list; a queued or held one out of its queue, unrun
-    (its waiting worker ends it: wait_turn), the run after it then waiting for the one before it."""
+    """`heimdall runs --forget N|ID`: a paused job out of the current list, its entry kept. A queued or held one is
+    cancelled, not forgotten (cancel_run)."""
     entry, state, number = run_ref(ref)
     refuse_newer(entry)
     index = number or entry.id
     if state.word in ("queued", "held"):
-        jobqueue.ask_cancel(entry)
-        print(f"forgetting: [{index}] {entry.id} leaves its queue unrun"
-              + (f"; the run after it waits for {entry.queued_to}" if entry.queued_to else ""))
-        return 0
+        raise HeimdallError(f"[{index}] is {state.word}: a queued job is cancelled, not forgotten",
+                            hint=f"heimdall runs --cancel {entry.id}")
     if not runs.paused(entry):
         raise HeimdallError(f"[{index}] is {state}, not paused: only a paused job is forgotten",
                             hint="heimdall runs shows the current list")

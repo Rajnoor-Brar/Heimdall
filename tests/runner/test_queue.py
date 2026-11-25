@@ -1,5 +1,5 @@
 """Run queues: a run queued to another waits for it (queued, held), a queue's order, how `heimdall runs` shows them,
-dispatch and forget, and sweeps as chains."""
+dispatch and cancel, and sweeps as chains."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_runs_lists_a_queue_with_its_places_and_what_each_waits_for():
     assert "    running · NULL/NULL · queue …aaaa 1 of 3" in blocks[0]
     assert "    queued · after [1] …aaaa · NULL/NULL · queue …aaaa 2 of 3" in blocks[1]
     assert "    held · after [2] …bbbb · NULL/NULL · queue …aaaa 3 of 3" in blocks[2]
-    assert f"pid {os.getpid()} : heimdall runs --dispatch 2 · heimdall runs --forget 2" in blocks[1]
+    assert f"pid {os.getpid()} : heimdall runs --dispatch 2 · heimdall runs --cancel 2" in blocks[1]
     assert house.live_entries([a, b, c], []) and len(house.live_entries([a, b, c], [])) == 3
     tinted = "\n".join(house.runs_listing([a, b, c], [], {}, now=time.time(), color=True))
     assert "\x1b[34mqueued\x1b[0m" in tinted and "\x1b[93mheld\x1b[0m" in tinted
@@ -130,15 +130,40 @@ def test_a_waiter_follows_a_resume_and_a_forgotten_predecessor(quick):
     assert got["queued_to"] == resumed
 
 
-def test_forget_ends_a_queued_run_unrun(quick):
+def test_cancel_ends_a_queued_run_unrun(quick):
     before, me = runs.new_id(), runs.new_id()
     runs.begin(before, {})
     thread, got = waiting(me, before)
-    runs.ask_queue(me, "forget")
+    runs.ask_queue(me, "cancel")
     settled(thread)
-    assert got == {"verdict": "forgotten", "code": 2}
+    assert got == {"verdict": "cancelled", "code": 2}
     ended = runs.entry(me)
-    assert ended.left_queue and ended.verdict == "forgotten" and ended.queued_to == before
+    assert ended.left_queue and ended.verdict == "cancelled" and ended.queued_to == before
+
+
+def test_a_cancelled_runs_follower_moves_up_to_its_predecessor(quick):
+    before, me, after = runs.new_id(), runs.new_id(), runs.new_id()
+    runs.begin(before, {})
+    mine, got = waiting(me, before)
+    theirs, follower = waiting(after, me)
+    runs.ask_queue(me, "cancel")
+    settled(mine)
+    runs.finish(before, 0)
+    settled(theirs)
+    assert got["verdict"] == "cancelled" and follower["queued_to"] == before and "verdict" not in follower
+
+
+def test_an_interrupt_on_a_waiting_worker_cancels_it_and_holds_no_one(quick, monkeypatch):
+    before, me = runs.new_id(), runs.new_id()
+    runs.begin(before, {})
+
+    def interrupted(_run_id):
+        raise KeyboardInterrupt                                    # a SIGINT while it looks at its asks
+    monkeypatch.setattr(runs, "queue_asked", interrupted)
+    got = jobqueue.wait_turn(me, before, {})
+    ended = runs.entry(me)
+    assert got == {"verdict": "cancelled", "code": 2}
+    assert ended.verdict == "cancelled" and ended.left_queue and not ended.held
 
 
 def test_queued_to_checks_the_run_now_and_starts_a_waiting_worker(monkeypatch, capsys):
@@ -208,16 +233,20 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
     assert "nothing in this queue was lost" in capsys.readouterr().err and len(launched) == 2
 
 
-def test_dispatch_and_forget_ask_the_waiter_and_refuse_what_is_not_queued(capsys):
+def test_dispatch_and_cancel_ask_the_waiter_and_refuse_what_is_not_queued(capsys):
     before, me = runs.new_id(), runs.new_id()
     runs.begin(before, {})
     runs.begin(me, {"queue": before, "queued_to": before, "queued": True})
     assert cli.main(["runs", "--dispatch", me]) == 0
     assert runs.queue_asked(me)["ask"] == "dispatch" and "starts now" in capsys.readouterr().out
-    assert cli.main(["runs", "--forget", me]) == 0
-    assert runs.queue_asked(me)["ask"] == "forget" and f"waits for {before}" in capsys.readouterr().out
+    assert cli.main(["runs", "--forget", me]) == 2
+    assert f"hint:  heimdall runs --cancel {me}" in capsys.readouterr().err
+    assert cli.main(["runs", "--cancel", me]) == 0
+    assert runs.queue_asked(me)["ask"] == "cancel" and f"waits for {before}" in capsys.readouterr().out
     assert cli.main(["runs", "--dispatch", before]) == 2
     assert "is running, not queued" in capsys.readouterr().err
+    assert cli.main(["runs", "--cancel", before]) == 2
+    assert "only a queued or held job is cancelled" in capsys.readouterr().err
 
 
 def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_waits_its_turn(capsys):
@@ -352,7 +381,7 @@ def test_a_sweep_worker_that_never_begins_is_ended_and_the_queue_forgotten(monke
     assert cli.main(["run", "Demo/jets", "--detach"]) == 1
     assert slow[0].poll() is not None                                 # ended, not left to begin later
     ids = [i for _, i in spawned]
-    assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1])["ask"] == "forget"
+    assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1])["ask"] == "cancel"
     err = capsys.readouterr().err
     assert "had not begun after 0.3 s" in err and "heimdall stop --pid" in err and ids[0] in err
 
@@ -388,7 +417,7 @@ def test_the_queue_decides_on_the_state_word_and_not_on_how_it_is_written(quick,
     while not runs.entry(held_one).held and time.time() < deadline:
         time.sleep(0.01)
     assert runs.entry(held_one).held is True and thread.is_alive()       # a stopped predecessor holds it
-    assert runs.ask_queue(held_one, "forget")
+    assert runs.ask_queue(held_one, "cancel")
     settled(thread)
 
     paused, behind = runs.new_id(), runs.new_id()
@@ -402,7 +431,7 @@ def test_the_queue_decides_on_the_state_word_and_not_on_how_it_is_written(quick,
     while not runs.entry(behind).held and time.time() < deadline:
         time.sleep(0.01)
     assert runs.entry(behind).held is True                               # a forgotten one holds
-    assert runs.ask_queue(behind, "forget")
+    assert runs.ask_queue(behind, "cancel")
     settled(thread)
 
 

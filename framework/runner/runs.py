@@ -596,17 +596,17 @@ def queue_file(run_id: str) -> Path:
 
 
 #: What a waiting worker may be asked (jobqueue.wait_turn): start now, leave its queue unrun, or wait behind another run.
-QUEUE_ASKS = ("dispatch", "forget", "behind")
+QUEUE_ASKS = ("dispatch", "cancel", "behind")
 
 
 def ask_queue(run_id: str, what: str, **extra) -> bool:
-    """A queued run asked to start now ("dispatch"), to leave its queue ("forget"), or to wait behind another run
+    """A queued run asked to start now ("dispatch"), to leave its queue unrun ("cancel"), or to wait behind another run
     ("behind", `to=ID`), whole and atomically."""
     return _write(queue_file(run_id), {"ask": what, **extra, "by": os.getpid(), "at": round(time.time(), 3)})
 
 
 def queue_asked(run_id: str) -> dict | None:
-    """What a queued run was asked, as written ({"ask": "dispatch" | "forget" | "behind", …}), or None."""
+    """What a queued run was asked, as written ({"ask": "dispatch" | "cancel" | "behind", …}), or None."""
     try:
         data = json.loads(queue_file(run_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -1,7 +1,7 @@
 """The job queue's rules (rank 3; doc:run-queue): a queued run's worker waiting its turn, and the asks that another
-process writes to it. A waiting run's entry has one writer, its worker: `heimdall runs --dispatch` and `--forget`
+process writes to it. A waiting run's entry has one writer, its worker: `heimdall runs --dispatch` and `--cancel`
 write an ask file (runs.queue_file) that the worker reads every runs.QUEUE_POLL seconds. The commands that resolve
-a JOB and print stay in cli (queue_run, queue_sweep, dispatch_run, forget_run)."""
+a JOB and print stay in cli (queue_run, queue_sweep, dispatch_run, cancel_run)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def ask_dispatch(entry: runs.RunEntry) -> None:
 
 def ask_cancel(entry: runs.RunEntry) -> None:
     """A queued or held run asked to leave its queue unrun (wait_turn applies it)."""
-    if not runs.ask_queue(entry.id, "forget"):
+    if not runs.ask_queue(entry.id, "cancel"):
         raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
 
 
@@ -108,14 +108,21 @@ def say(text: str) -> None:
     print(f"{time.strftime('%H:%M:%S')}  queue: {text}", flush=True)
 
 
+def _cancelled(run_id: str, to: str, why: str) -> dict:
+    """A waiting run ended unrun: `cancelled`, out of its queue (`left_queue`), so the run after it waits for `to`."""
+    say(f"{why}: it leaves the queue unrun; the run after it waits for {to} instead")
+    runs.finish(run_id, 2, "cancelled", left_queue=True, queued=False)
+    return {"verdict": "cancelled", "code": 2}
+
+
 def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     """A queued run's worker: its entry written as queued (`queue`, `queued_to`, `queued`), then its turn waited
     for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, not run or lost: its turn. Stopped:
     held (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
     queue (`left_queue`): it is queued to that run's own predecessor. Its queue is its predecessor's, so a split goes down
-    the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--forget` ends it unrun; a `behind` ask
-    makes it wait for another run (in that run's queue, held no more); a stop
-    (SIGINT) ends it stopped, holding its followers. Returns the fields its run's entry keeps (or a verdict: it ends)."""
+    the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--cancel`, or a SIGINT, ends it unrun
+    (`cancelled`, `left_queue`), the run after it then waiting for its predecessor; a `behind` ask makes it wait for
+    another run (in that run's queue, held no more). Returns the fields its run's entry keeps (or a verdict: it ends)."""
     queued_at = round(time.time(), 3)
     to = queued_to
     before = runs.entry(to)
@@ -143,10 +150,8 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                 say(f"dispatched before its turn: it starts now, heading a queue of its own (was after {to})")
                 return {"queue": run_id, "queued_to": None, "dispatched_from": to, "queued": False, "held": False,
                         "began": round(time.time(), 3), "started": queued_at}
-            if asked.get("ask") == "forget":
-                say(f"forgotten: it leaves the queue unrun; the run after it waits for {to} instead")
-                runs.finish(run_id, 2, "forgotten", left_queue=True, queued=False)
-                return {"verdict": "forgotten", "code": 2}
+            if asked.get("ask") == "cancel":
+                return _cancelled(run_id, to, "cancelled")
             other = runs.entry(to)
             if other is None:
                 say(f"{to}'s entry is gone: its turn")
@@ -179,8 +184,6 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                            f"heimdall runs --dispatch {run_id}")
             time.sleep(runs.QUEUE_POLL)
     except KeyboardInterrupt:
-        say("stopped while queued: the runs after it are held")
-        runs.finish(run_id, 6, queued=False)
-        return {"verdict": "stopped", "code": 6}
+        return _cancelled(run_id, to, "interrupted while queued, so cancelled")
     return {"queue": queue, "queued_to": to, "queued": False, "held": False, "began": round(time.time(), 3),
             "started": queued_at}

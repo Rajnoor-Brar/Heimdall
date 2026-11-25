@@ -298,7 +298,8 @@ def test_a_point_is_one_block_when_it_ends():
     bus.emit("NNPDF23lo", "", {"k": "point", "state": "done", "res": "results/x/NNPDF23lo", "t": 1792591380.0})
     view.flush()                                                       # the view writes on its own thread (V32)
     lines = out.getvalue().splitlines()
-    assert lines[0] == "── point 1/4: MSTW08lo: complete, skipped (--rerun to run it again)"
+    assert lines[:3] == ["── 1 point complete (--rerun to run them again)", " MSTW08lo", ""]   # a run's start: a grid
+    lines = lines[2:]
     assert lines[1].startswith("── point 2/4: NNPDF23lo ── ok after ")
     assert lines[1].endswith(" at " + time.strftime("%a %d %b %H:%M", time.localtime(1792591380.0)))
     assert lines[2:] == ["", "   sherpa:prepare: ok after 3.0s", "   done → results/x/NNPDF23lo", ""]
@@ -307,7 +308,7 @@ def test_a_point_is_one_block_when_it_ends():
     bus.emit("NNPDF23lo", "rivet", {"k": "exit", "code": 1, "seconds": 2.0})
     bus.emit("NNPDF23lo", "", {"k": "point", "state": "failed", "cause": "rivet", "msg": "rivet exited 1"})
     view.end()
-    tail = out.getvalue().splitlines()[6:]
+    tail = out.getvalue().splitlines()[8:]
     assert "── FAILED [rivet] after" in tail[0] and " at " in tail[0]
     assert tail[1:] == ["", "   rivet: exit 1 after 2.0s  (boom)", "   rivet exited 1", ""]
 

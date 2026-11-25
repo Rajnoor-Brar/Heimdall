@@ -1081,3 +1081,39 @@ def test_grid_puts_names_in_rows_and_cuts_them_to_the_width(names, columns, widt
         assert all(len(c) >= 8 for row in cells for c in row[:-1]) or len(cells[0]) == 1
     if width == 20:
         assert len(cells[0]) < 5                                          # the columns lowered
+
+
+def test_a_runs_already_complete_points_are_one_grid_then_a_live_point_is_its_block():
+    import io
+    from runner.watch import PlainView
+    out = io.StringIO()
+    view = PlainView(stream=out)
+    try:
+        view.event({"k": "run", "state": "started", "points": 8, "record": "/w/records/Demo/jets/01_pdf"})
+        for n in range(1, 8):
+            view.event({"k": "point", "state": "skipped", "point": f"p{n}", "index": n})
+        view.event({"k": "point", "state": "started", "point": "p8", "index": 8, "t": 100.0})
+        view.event({"k": "point", "state": "done", "point": "p8", "index": 8, "t": 160.0, "res": "results/p8"})
+        view.flush()
+    finally:
+        view.end()
+    lines = out.getvalue().splitlines()
+    at = lines.index("── 7 points complete (--rerun to run them again)")
+    assert lines[at + 1] == " p1 | p2 | p3 | p4 | p5" and lines[at + 2] == " p6 | p7"
+    assert lines[at + 4].startswith("── point 8/8: p8 ── ok after")
+
+
+def test_a_live_view_prints_a_snapshots_grids_with_their_hints():
+    import io
+    from rich.console import Console
+    from runner.watch import LiveView, State
+    view = object.__new__(LiveView)
+    view.console = Console(width=100, height=24, file=io.StringIO())
+    view.state, view.hint, view.frame = State(), KEYS_HINT, 0
+    said = []
+    view.say = said.append
+    for event in snapshot_of(skipped=0):
+        for item in view.state.apply(event):
+            view._show(item)
+    assert "── 8 points done" in said and " p01 | p02 | p03 | p04 | p05" in said
+    assert "── 3 points failed (heimdall log Demo/jets/01_pdf/<point> says why)" in said

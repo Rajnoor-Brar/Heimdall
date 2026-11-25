@@ -178,6 +178,7 @@ class State:
         self.points: dict[tuple[str, str], _Point] = {}
         self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
         self.record: dict[str, str] = {}                 # a run's record, <A>/<E>/<R> (its `run started` names it)
+        self.gathered: dict[str, list[dict]] = {}        # a run's skips before its first point starts: one grid
 
     def _heading(self, event: dict) -> tuple[str, str]:
         name, index, run = event["point"], event.get("index", 1), event.get("run", "")
@@ -201,11 +202,21 @@ class State:
             part.states.append(found)
         return found
 
+    def _gathered(self, run: str) -> list[tuple]:
+        """The skips a run's start gathered, as one ("ended", groups); after it, a skip is a line of its own."""
+        skips = self.gathered.pop(run, None)
+        return [("ended", groups_of(skips, self.record.get(run, "")))] if skips else []
+
     def apply(self, event: dict) -> list[tuple]:
         kind, point, tag, run = event.get("k"), event.get("point", ""), event.get("tool", ""), event.get("run", "")
         key = (run, point)
+        if kind == "run" and event.get("state") != "started":
+            return self._gathered(run)
+        if kind == "point" and event.get("state") == "started" and run in self.gathered:
+            return self._gathered(run) + self.apply(event)
         if kind == "run":
             if event.get("state") == "started":
+                self.gathered[run] = []
                 self.total[run], self.number[run] = event.get("points", 0), 0
                 if event.get("record"):
                     self.record[run] = "/".join(Path(event["record"]).parts[-3:])
@@ -237,9 +248,12 @@ class State:
                 word = verdict_of(event)
                 self.ended[word] = self.ended.get(word, 0) + 1
                 prefix, name = self._heading(event)
+                if run in self.gathered:                 # a run's already-complete points: gathered for one grid
+                    self.gathered[run].append(event)
+                    return []
                 return [("say", f"{prefix}{name}: {event.get('msg') or 'complete, skipped (--rerun to run it again)'}")]
             ended = event.get("t", time.time())
-            word = state if state in ("done", "stopped") else "failed"
+            word = verdict_of(event)
             self.ended[word] = self.ended.get(word, 0) + 1
             part = self.points.pop(key, None) or _Point("── ", point, ended)
             seconds = ended - part.started
@@ -425,6 +439,7 @@ class PlainView:
     While a point runs, a progress line every few seconds (the live view draws a table instead)."""
 
     bold = False
+    columns = 5                                   # a grid's names a row
 
     def __init__(self, stream=None, every: float = 5.0):
         self.stream = stream or sys.stdout
@@ -467,9 +482,13 @@ class PlainView:
                     self.say(self._title(line) if number == 0 else self._text(line))
         elif item[0] == "say":
             self.say(self._text(item[1]))
-        elif item[0] == "ended":                  # the points that ended before the view began: a line a group
+        elif item[0] == "ended":                  # the points that ended before the view began: a grid a group
             for word, hint, names in item[1]:
-                self.say(f"{len(names)} point{'s' if len(names) != 1 else ''} {word}" + (f" ({hint})" if hint else ""))
+                self.say(self._text(f"── {len(names)} point{'s' if len(names) != 1 else ''} {word}"
+                                    + (f" ({hint})" if hint else "")))
+                for row in grid(names, self.columns, self._grid_width()):
+                    self.say(self._text(row))
+                self.say("")
         else:
             _, part, verdict, seconds, lines, ended = item
             for line in self._block(part, verdict, seconds, lines, ended):
@@ -477,6 +496,10 @@ class PlainView:
 
     def _title(self, line: str) -> str:
         return line
+
+    def _grid_width(self) -> int | None:
+        """The width a grid is cut to: none in a log."""
+        return None
 
     def _text(self, line: str) -> str:
         """A line of the run's, as this view prints it."""
@@ -539,6 +562,9 @@ class LiveView(PlainView):
         """Escaped: a message's own brackets (`[quantities.pdf]`) are text, not rich's markup (V195)."""
         from rich.markup import escape
         return escape(line)
+
+    def _grid_width(self) -> int | None:
+        return self.console.size.width
 
     def _block(self, part: _Point, verdict: str, seconds: float, lines: list[str], ended: float) -> list[str]:
         from rich.markup import escape

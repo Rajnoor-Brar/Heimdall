@@ -797,7 +797,7 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
                                     + ([] if paged else loose))) if curves else [q for q in swept if q not in page_axes]
 
     def order_of(q, index):
-        return pages_[q].index(index) if q in pages_ else index
+        return pages_[q].index(index) if index in pages_.get(q, ()) else (len(pages_[q]) if q in pages_ else index)
 
     cells: dict[tuple, list] = {}
     for m in picked:

@@ -167,3 +167,12 @@ def test_an_entrys_settings_are_the_means_own_and_refused_otherwise():
         spec_of({"merge": {"pdf": "all", "how": "combine", "settings": {"x": 1}}})
     with pytest.raises(HeimdallError, match="settings are a table"):
         spec_of({"merge": {"pdf": "all", "settings": 3}})
+
+
+def test_a_point_without_a_paged_quantity_is_a_page_after_its_values(scratch):
+    import dataclasses
+    errand, points = sweep_of(scratch)
+    lacking = dataclasses.replace(points[0], choice={q: i for q, i in points[0].choice.items() if q != "pdf"})
+    spec = spec_of({"pages": {"pdf": "all"}, "curves": {"gen": "all"}})
+    cells, _ = sweep.set_cells(errand, [lacking, *points[1:]], spec)       # a listed row may leave pdf out
+    assert names(cells[-1]) == [lacking.name] and len(cells) == 5

@@ -439,11 +439,13 @@ class PlainView:
     While a point runs, a progress line every few seconds (the live view draws a table instead)."""
 
     bold = False
-    columns = 5                                   # a grid's names a row
+    columns = 5                                   # a grid's names a row (the instance's: machine.toml's [watch])
 
     def __init__(self, stream=None, every: float = 5.0):
+        from .paths import watch_settings
         self.stream = stream or sys.stdout
         self.every = every
+        self.columns = watch_settings()["columns"]     # machine.toml's [watch], read once
         self.state = State()
         self.hint = ""
         self._lock = threading.RLock()

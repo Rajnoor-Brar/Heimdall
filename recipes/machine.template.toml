@@ -29,5 +29,8 @@
 # partition = "standard"
 # setup     = ["module load gcc/13"]
 
+# [watch]                         # how heimdall watch reads on this machine's terminal
+# columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)
+
 # [run]                           # what every heimdall run here keeps beyond records/ and results/ (with a
 # keep = ["logs"]                 # work dir's heimdall.toml [run] keep, and --keep): logs, journal, work, cache

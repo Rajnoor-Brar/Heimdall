@@ -223,3 +223,22 @@ def test_the_work_dir_is_found_once_a_process_for_a_start_and_a_heimdall_work(mo
     paths.forget_work()
     with pytest.raises(HeimdallError, match="is not a work dir"):
         paths.find_work()
+
+
+@pytest.mark.parametrize("table, columns, refused", [
+    (None, 5, None),
+    ("[watch]\ncolumns = 3\n", 3, None),
+    ("[watch]\ncolumns = 0\n", None, "from 1 to 12"),
+    ('[watch]\ncolumns = "5"\n', None, "from 1 to 12"),
+    ("[watch]\ncolums = 3\n", None, "columns"),
+])
+def test_the_watch_grids_columns_are_the_machines(tmp_path, monkeypatch, table, columns, refused):
+    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    if table is not None:
+        (tmp_path / "machine.toml").write_text(table, encoding="utf-8")
+    if refused is None:
+        assert paths.watch_settings() == {"columns": columns}
+    else:
+        with pytest.raises(HeimdallError) as error:
+            paths.watch_settings()
+        assert refused in f"{error.value} {getattr(error.value, 'hint', '')}"

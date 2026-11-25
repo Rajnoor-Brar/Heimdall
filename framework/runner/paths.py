@@ -91,6 +91,8 @@ WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log"
 #: a digest's first and last lines, the earlier attempts kept with their digests and cards and with their whole
 #: logs, and a detached worker's progress line every so many seconds.
 LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 600}
+#: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
+WATCH_DEFAULTS = {"columns": 5}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
 KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tag>.full.log; its digest, <tag>.log, always)",
@@ -155,6 +157,23 @@ def log_settings() -> dict:
     if work is not None:
         out.update(work_meta(work)["log"])
     return out
+
+
+def watch_settings() -> dict:
+    """machine.toml's [watch] over WATCH_DEFAULTS: the machine's alone, never a work dir's or an errand's (it says how
+    the developer's terminal reads, not what a study is). `columns` is a whole number from 1 to 12."""
+    given = machine_settings().get("watch", {})
+    where = f"{machine_file()}: [watch]"
+    if not isinstance(given, dict):
+        raise HeimdallError(f"{where} is a table, [watch] columns = 5", where=str(machine_file()))
+    for key, value in given.items():
+        if key not in WATCH_DEFAULTS:
+            raise HeimdallError(f"{where}: no '{key}' to set", where=str(machine_file()),
+                                hint=did_you_mean(key, WATCH_DEFAULTS) or f"it has {', '.join(WATCH_DEFAULTS)}")
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 12:
+            raise HeimdallError(f"{where}: {key} must be a whole number from 1 to 12, got {value!r}",
+                                where=str(machine_file()))
+    return {**WATCH_DEFAULTS, **given}
 
 
 def keep_words(given, where: str = "--keep") -> set[str]:

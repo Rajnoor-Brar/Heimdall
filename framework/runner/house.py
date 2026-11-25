@@ -761,7 +761,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         if counted:
             parts.append(counted)
         if word in ("queued", "held") and e.queued_to:
-            parts.insert(1, f"after {named(e.queued_to)}")
+            parts.insert(1, f"behind {named(e.queued_to)}")
         tail = []
         if e.cluster:
             tail.append(f"    cluster jobs {', '.join(map(str, e.jobs or []))}: "

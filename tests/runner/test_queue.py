@@ -43,8 +43,8 @@ def test_runs_lists_a_queue_with_its_places_and_what_each_waits_for():
     lines = house.runs_listing([a, b, c], [], {}, now=time.time())
     blocks = "\n".join(lines).split("\n\n")
     assert len(blocks) == 3
-    for n, (block, state) in enumerate(zip(blocks, ("running · NULL/NULL", "queued · after [1] …aaaa · NULL/NULL",
-                                                    "held · after [2] …bbbb · NULL/NULL")), 1):
+    for n, (block, state) in enumerate(zip(blocks, ("running · NULL/NULL", "queued · behind [1] …aaaa · NULL/NULL",
+                                                    "held · behind [2] …bbbb · NULL/NULL")), 1):
         first = next(line for line in block.splitlines() if line.startswith("["))       # its [N] line, under "current"
         assert f" | queue …aaaa {n} of 3 | P/a" in first, first             # the place on the first line, before the config
         assert f"    {state}" in block.splitlines() and "queue …aaaa" not in block.split(first, 1)[1], block
@@ -196,7 +196,7 @@ def test_queued_to_checks_the_run_now_and_starts_a_waiting_worker(monkeypatch, c
     assert cli.main(["run", "Demo/jets", "single", "--queued-to", "id:" + before[-4:], "--detach"]) == 0
     assert queued_to(spawned[-1]) == before and "--detach" not in spawned[-1]
     out = capsys.readouterr().out
-    assert f"{before}\n" in out and ", after [" in out and str(runs.folder()) in out
+    assert f"{before}\n" in out and ", behind [" in out and str(runs.folder()) in out
     runs.finish(before, 0)
     assert cli.main(["run", "Demo/jets", "single", "--queued-to", before]) == 2
     assert "has ended (done)" in capsys.readouterr().err
@@ -259,7 +259,7 @@ def test_dispatch_and_cancel_ask_the_waiter_and_refuse_what_is_not_queued(capsys
     assert cli.main(["runs", "--forget", me]) == 2
     assert f"hint:  heimdall runs --cancel {me}" in capsys.readouterr().err
     assert cli.main(["runs", "--cancel", me]) == 0
-    assert runs.queue_asked(me)["ask"] == "cancel" and f"waits for {before}" in capsys.readouterr().out
+    assert runs.queue_asked(me)["ask"] == "cancel" and f"is now behind {before}" in capsys.readouterr().out
     assert cli.main(["runs", "--dispatch", before]) == 2
     assert "is running, not queued" in capsys.readouterr().err
     assert cli.main(["runs", "--cancel", before]) == 2
@@ -463,7 +463,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     monkeypatch.setattr(runs, "spawn", spawn)
     name = queued_file("1")
     assert cli.main(["run", name, "single"]) == 0
-    assert queued_to(spawned[-1]) == before and ", after [1] " in capsys.readouterr().out
+    assert queued_to(spawned[-1]) == before and ", behind [1] " in capsys.readouterr().out
     name = queued_file("3")                         # [1] and the run queued to it, [2], are live
     assert cli.main(["run", name, "single"]) == 2
     err = capsys.readouterr().err
@@ -599,7 +599,7 @@ def test_prioritise_moves_a_waiter_next_after_its_queues_head(quick, capsys):
     assert f"{a} → {c} → {d} → {b}" in capsys.readouterr().out
     assert order() == [a, c, d, b]
     assert cli.main(["runs", "--prioritise", f"id:{c}"]) == 2
-    assert "is already next" in capsys.readouterr().err
+    assert "is already first, behind its head" in capsys.readouterr().err
     assert cli.main(["runs", "--prioritise", f"id:{a}"]) == 2
     assert "is running, not queued" in capsys.readouterr().err
     for ended, turn in ((a, c), (c, d), (d, b)):

@@ -244,7 +244,7 @@ def test_a_queued_run_runs_what_was_queued_and_a_changed_input_fails_its_point(w
     edited, rebuilt = named(scratch, "edited", 0), named(scratch, "rebuilt", 0)
     for config in (edited, rebuilt):
         done = heimdall(environment, "run", config, "--queued-to", head["id"])
-        assert done.returncode == 0 and " queued after " in done.stdout, done.stdout + done.stderr
+        assert done.returncode == 0 and " queued behind " in done.stdout, done.stdout + done.stderr
     edited.write_text(edited.read_text(encoding="utf-8").replace("values = [0, 0]", "values = [1, 1]"), encoding="utf-8")
     script = scratch / "rebuilt.py"
     script.write_text(SLEEPY + "# rebuilt\n", encoding="utf-8")          # a scratch binary, its sha256 another
@@ -288,7 +288,7 @@ def test_resume_queue_relaunches_a_lost_queued_run_from_what_was_configured(wher
                             timeout=120)
     assert (relaunched["code"], relaunched["counts"]["done"]) == (0, 2), relaunched           # the values configured
     log = Path(relaunched["log"]).read_text(encoding="utf-8")
-    assert "queue: queued after " in log and "executing what was configured" in log           # its turn waited for
+    assert "queue: queued behind " in log and "executing what was configured" in log           # its turn waited for
 
 
 # ── heimdall plot as a job ────────────────────────────────────────────────────────────────────────────

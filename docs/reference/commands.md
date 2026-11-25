@@ -23,8 +23,8 @@ plan and run a configuration
 | `--card TAG` | with --plan: that tool's card for the first point, each line with where its value comes from |
 | `--points SEL` | run a subset: tags, indices or quantity=tag |
 | `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
-| `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), last: it starts, detached, when the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch) |
-| `--priority` | with --queued-to: first in that queue, next after the run at its head (the run that was next waits behind this one) |
+| `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until heimdall runs --dispatch) |
+| `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `--set KEY=VALUE` | override one value for this invocation (repeatable), in the file's own names: errand.events=100 (v3), errand.event_count=100 (v2) |
@@ -243,15 +243,15 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `-s, --stop JOB` | stop a running job as Ctrl-C would (default: your only running job in this work dir): its points end cleanly, a rerun resumes; a second stop kills its tools at once |
 | `--resume JOB` | resume a paused job: its own command again, detached, in its work dir and checkout (its complete points skipped) |
 | `--forget JOB` | drop a paused job from the current list (its entry is kept) |
-| `--cancel JOB` | end a queued or held job unrun: it leaves its queue, the run after it queued to the one before it |
-| `--dispatch JOB` | start a queued or held run now, before its turn: it heads a queue of its own, the runs after it following it |
-| `--prioritise JOB` | move a queued or held run next in its queue, after the run at its head: the runs it passes wait behind it |
+| `--cancel JOB` | end a queued or held job unrun: it leaves its queue, and the job behind it is then behind the one it was behind |
+| `--dispatch JOB` | start a queued or held job now, before its turn: it heads a queue of its own, the jobs behind it following it |
+| `--prioritise JOB` | move a queued or held job to its queue's first place, behind its head: the jobs it passes are then behind it |
 | `--again JOB` | run a failed, stopped or lost run's own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
-| `--resume-queue JOB` | relaunch the lost runs of the queue this run belongs to, in order, each queued to the one before it, each from its Run's config/: what was configured |
+| `--resume-queue JOB` | relaunch the lost jobs of this job's queue, in their places, each behind the one before it, each from its Run's config/: what was configured |
 | `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, resume, run again, forget (the word typed to confirm) |
 | `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end) |
 | `--file EVENTS.JSONL` | with -w: follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
-| `--hold` | with -s: hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start |
+| `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
 | `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
@@ -322,7 +322,7 @@ heimdall runs -s [JOB]: stop a running job as Ctrl-C would: its points end clean
 |---|---|
 | `[JOB]` | the running job to stop (a job: N, pid:N or id:<tail>, as heimdall runs lists them; default: your only running job in this work dir) |
 | `--no-wait` | ask it to stop and return, without waiting for it to end |
-| `--hold` | hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start |
+| `--hold` | hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 
 ## `heimdall cluster`
 

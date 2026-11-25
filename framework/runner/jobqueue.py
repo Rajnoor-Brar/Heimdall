@@ -72,7 +72,7 @@ def prioritise(entry: runs.RunEntry) -> list[str]:
         if entry.id not in ids or ids[0] == entry.id:
             raise HeimdallError(f"{entry.id} heads its queue: it is next already")
         if ids[1] == entry.id:
-            raise HeimdallError(f"{entry.id} is already next, after {ids[0]}")
+            raise HeimdallError(f"{entry.id} is already first, behind its head {ids[0]}")
         moving = [e.id for e in live if runs.queue_asked(e.id)]
         if moving:
             raise HeimdallError(f"the queue is still taking an ask ({', '.join(moving)})",
@@ -121,7 +121,7 @@ def say(text: str) -> None:
 
 def _cancelled(run_id: str, to: str, why: str) -> dict:
     """A waiting run ended unrun: `cancelled`, out of its queue (`left_queue`), so the run after it waits for `to`."""
-    say(f"{why}: it leaves the queue unrun; the run after it waits for {to} instead")
+    say(f"{why}: it leaves the queue unrun; the job behind it is now behind {to}")
     runs.finish(run_id, 2, "cancelled", left_queue=True, queued=False)
     return {"verdict": "cancelled", "code": 2}
 
@@ -140,7 +140,7 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     queue = (before.queue_id if before else None) or to
     runs.take_over(run_id, {**fields, "queue": queue, "queued_to": to, "queued": True})
     ahead = runs.queue_of(runs.entries(), queue)
-    say(f"queued after {to} (queue {queue}, {len(ahead)} of {len(ahead)})")
+    say(f"queued behind {to} (queue {queue}, place {len(ahead)} of {len(ahead)})")
     held = asked_hold = False
     try:
         while True:
@@ -165,7 +165,7 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                     say(f"held: it waits, whatever {to} does, until heimdall runs --dispatch {run_id}")
                 asked = {}
             if asked.get("ask") == "dispatch":
-                say(f"dispatched before its turn: it starts now, heading a queue of its own (was after {to})")
+                say(f"dispatched before its turn: it starts now, heading a queue of its own (was behind {to})")
                 return {"queue": run_id, "queued_to": None, "dispatched_from": to, "queued": False, "held": False,
                         "began": round(time.time(), 3), "started": queued_at}
             if asked.get("ask") == "cancel":
@@ -182,17 +182,17 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                 runs.update(run_id, queue=queue)
                 say(f"its queue is now {queue}")
             if other.resumed_by:
-                to = other.resumed_by
+                was, to = to, other.resumed_by
                 runs.update(run_id, queued_to=to)
-                say(f"its predecessor was resumed as {to}: it waits for that")
+                say(f"{was} was resumed as {to}: it is behind that")
                 continue
             if other.left_queue:
                 if not other.queued_to:
                     say(f"{to} left the queue and was its head: its turn")
                     break
-                to = other.queued_to
+                was, to = to, other.queued_to
                 runs.update(run_id, queued_to=to)
-                say(f"its predecessor left the queue: it waits for {to}")
+                say(f"{was} left the queue: it is behind {to}")
                 continue
             there = runs.state_of(other)
             if there.gives_turn:

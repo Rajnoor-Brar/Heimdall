@@ -55,7 +55,7 @@ JOB_FORMS = "N, pid:N or id:<tail>"
 JOB_HELP = f"a job: {JOB_FORMS}, as heimdall runs lists them"
 RUN_FORMS = f"a job is {JOB_FORMS}"
 WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
-STOP_HOLD_HELP = "hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start"
+STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start"
 STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
 
 
@@ -98,11 +98,12 @@ def parser() -> argparse.ArgumentParser:
                           "(on a terminal, a job started without it leaves on d too)")
     run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
     run.add_argument("--queued-to", metavar="JOB", type=job_ref,
-                     help=f"queue the run in another's queue ({JOB_HELP}), last: it starts, detached, when "
-                          "the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch)")
+                     help=f"queue the run in another's queue ({JOB_HELP}), in its last place: it starts, detached, when "
+                          "the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until "
+                          "heimdall runs --dispatch)")
     run.add_argument("--priority", action="store_true",
-                     help="with --queued-to: first in that queue, next after the run at its head (the run that was next "
-                          "waits behind this one)")
+                     help="with --queued-to: in that queue's first place, behind its head (the job that was there "
+                          "is then behind this one)")
     run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
     run.add_argument("--overwrite", action="store_true",
                      help="answers the question a Run with other points asks: overwrite it (its points the config has "
@@ -332,19 +333,19 @@ def parser() -> argparse.ArgumentParser:
     run_limits.add_argument("--forget", metavar="JOB", type=job_ref,
                             help="drop a paused job from the current list (its entry is kept)")
     run_limits.add_argument("--cancel", metavar="JOB", type=job_ref,
-                            help="end a queued or held job unrun: it leaves its queue, the run after it "
-                                 "queued to the one before it")
+                            help="end a queued or held job unrun: it leaves its queue, and the job behind it is "
+                                 "then behind the one it was behind")
     run_limits.add_argument("--dispatch", metavar="JOB", type=job_ref,
-                            help="start a queued or held run now, before its turn: it heads a queue of its own, the runs "
-                                 "after it following it")
+                            help="start a queued or held job now, before its turn: it heads a queue of its own, the jobs "
+                                 "behind it following it")
     run_limits.add_argument("--prioritise", metavar="JOB", type=job_ref,
-                            help="move a queued or held run next in its queue, after the run at its "
-                                 "head: the runs it passes wait behind it")
+                            help="move a queued or held job to its queue's first place, behind its "
+                                 "head: the jobs it passes are then behind it")
     run_limits.add_argument("--again", metavar="JOB", type=job_ref,
                             help="run a failed, stopped or lost run's own command again, detached, from its records' "
                                  "config snapshot (its complete points skipped); not a running or paused one")
     run_limits.add_argument("--resume-queue", metavar="JOB", type=job_ref,
-                            help="relaunch the lost runs of the queue this run belongs to, in order, each queued to the "
+                            help="relaunch the lost jobs of this job's queue, in their places, each behind the "
                                  "one before it, each from its Run's config/: what was configured")
     run_limits.add_argument("-i", "--index", metavar="JOB", type=job_ref,
                             help="a job's block, and on a terminal a prompt of what "
@@ -1328,9 +1329,9 @@ def queue_run(args, errand, configured: list) -> int:
                             hint="--set heimdall.run.queued-to=false runs it now") from None
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
-        raise HeimdallError(f"{shown} is a cluster submission: a run here is not queued to Slurm's jobs")
+        raise HeimdallError(f"{shown} is a cluster submission: a job here is not queued behind Slurm's jobs")
     if target.finished is not None and not runs.paused(target) or state.word == "lost":
-        raise HeimdallError(f"{shown} has ended ({state}): a run queued to it would start at once",
+        raise HeimdallError(f"{shown} has ended ({state}): a job behind it would start at once",
                             hint="run it now: leave --queued-to out")
     if len(configured) > 1:                                 # a sweep: its chain, its head queued to that run
         return queue_sweep(args, errand, configured, target.id, attach=False)
@@ -1362,8 +1363,8 @@ def queue_run(args, errand, configured: list) -> int:
     failed = _begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
     if failed is not None:
         return failed
-    print(f"{configuremod.configured_line(configured[0])} queued after {shown}")
-    print(f"queued: {configmod.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), after {shown}\n"
+    print(f"{configuremod.configured_line(configured[0])} queued behind {shown}")
+    print(f"queued: {configmod.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), behind {shown}\n"
           f"  heimdall runs lists the queue · heimdall runs --dispatch {run_id} starts it now\n  log {log}")
     return 0
 
@@ -1481,13 +1482,13 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
     for run_id, proc, log, key in chain:
         while proc.poll() is None and (got := runs.entry(run_id)) is not None and got.queued:
             if got.held:
-                print(f"queue held: {key} ({run_id}) waits for a dispatch, the run before it stopped\n"
+                print(f"queue held: {key} ({run_id}) is held until a dispatch\n"
                       f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --cancel {run_id} cancels it")
                 return code or 6
             time.sleep(0.5)
         outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", args.plain)
         if outcome != "ended":
-            print("  the runs after it start in turn: heimdall runs lists them")
+            print("  the jobs behind it start in turn: heimdall runs lists them")
             return 0
     return code
 
@@ -3127,7 +3128,7 @@ def cancel_run(ref: str | int) -> int:
                             else "heimdall runs shows the current list")
     jobqueue.ask_cancel(entry)
     print(f"cancelling: [{index}] {entry.id} leaves its queue unrun"
-          + (f"; the run after it waits for {entry.queued_to}" if entry.queued_to else ""))
+          + (f"; the job behind it is now behind {entry.queued_to}" if entry.queued_to else ""))
     return 0
 
 
@@ -3173,7 +3174,7 @@ def prioritise_run(ref: str | int) -> int:
         raise HeimdallError(f"{shown} is {state}, not queued: only a queued or held run is moved in its queue",
                             hint="heimdall runs lists the queues")
     order = jobqueue.prioritise(entry)
-    print(f"prioritised: {shown} is next (within {runs.QUEUE_POLL:g} s); the queue: {' → '.join(order)}")
+    print(f"prioritised: {shown} is first, behind the head (within {runs.QUEUE_POLL:g} s); the queue: {' → '.join(order)}")
     return 0
 
 

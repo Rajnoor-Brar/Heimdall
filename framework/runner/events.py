@@ -152,13 +152,21 @@ class RunLog:
     """records/…/run.jsonl (V202): a run's own account, always written, the last run's only: every event of the
     run (with `run`, that run's alone) but its tools' latest lines, and a tool's progress at most once every
     PROGRESS seconds. The run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
-    of them (`[run] log.runs`; 0 keeps every one). A write that fails is passed over: the log never stops a run."""
+    of them (`[run] log.runs`; 0 keeps every one). With `compact` (`[run] log.compact`), a run whose points all ended
+    done or skipped is rewritten at its `run finished` to three parts: its `run started`, a line a point (its ending
+    event, with its index, `started` and `tools`: each exit's tool, code and seconds), its `run finished`. A run with a
+    failed or stopped point, or with no end, keeps every event. A write that fails is passed over: the log never
+    stops a run."""
 
     PROGRESS = 60.0
 
-    def __init__(self, path: Path, run: str | None = None, runs: int = 0):
+    def __init__(self, path: Path, run: str | None = None, runs: int = 0, compact: bool = False):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.path, self.run = path, run
+        self.path, self.run, self.compact = path, run, compact
+        self._began: dict | None = None                 # the run's `run started`
+        self._points: dict[str, dict] = {}              # a point's start: its index and time; at its end, its record
+        self._exits: dict[str, list[dict]] = {}         # a point's tools' exits, until it ends
+        self._clean = True                              # no point failed or stopped
         try:
             kept_before(path, runs)
         except OSError:
@@ -172,6 +180,8 @@ class RunLog:
         kind = event.get("k")
         if kind == "line":
             return
+        if self.compact:
+            self._note(event)
         if kind == "progress" or (kind == "step" and event.get("state") == "counted"):
             key, at = (event.get("point", ""), event.get("tool", ""), kind), event.get("t", time.time())
             if at - self._last.get(key, float("-inf")) < self.PROGRESS:
@@ -182,6 +192,38 @@ class RunLog:
             self.handle.flush()
         except (OSError, ValueError):
             pass
+        if self.compact and kind == "run" and event.get("state") == "finished" and self._clean and self._began:
+            self._compacted(event)
+
+    def _note(self, event: dict) -> None:
+        """What compacting keeps: no more than the compacted file."""
+        kind, point, state = event.get("k"), event.get("point", ""), event.get("state")
+        if kind == "run" and state == "started":
+            self._began, self._points, self._exits, self._clean = event, {}, {}, True
+        elif kind == "exit" and point:
+            self._exits.setdefault(point, []).append({"tool": event.get("tool", ""), "code": event.get("code"),
+                                                      "seconds": event.get("seconds")})
+        elif kind == "point" and state == "started":
+            self._points[point] = {"index": event.get("index"), "started": event.get("t")}
+        elif kind == "point":
+            if state not in ("done", "skipped"):
+                self._clean = False
+            began = self._points.pop(point, {"index": event.get("index"), "started": None})
+            self._points[point] = {**event, "index": event.get("index", began["index"]), "started": began["started"],
+                                   "tools": self._exits.pop(point, [])}
+
+    def _compacted(self, finished: dict) -> None:
+        """The run's file as its start, a line a point by index, its end: written beside it, then put in its place."""
+        ended = sorted((r for r in self._points.values() if "k" in r), key=lambda r: r.get("index") or 0)
+        partial = self.path.with_name(self.path.name + ".partial")
+        try:
+            partial.write_text("".join(json.dumps(e, default=str) + "\n" for e in (self._began, *ended, finished)),
+                               encoding="utf-8")
+            self.handle.close()
+            os.replace(partial, self.path)
+            self.handle = open(self.path, "a", encoding="utf-8")
+        except (OSError, ValueError):
+            partial.unlink(missing_ok=True)
 
     def close(self) -> None:
         self.handle.close()

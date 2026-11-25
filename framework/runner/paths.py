@@ -90,7 +90,7 @@ WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log"
 #: What a point's logs keep (V201), `[run] log` in heimdall.toml or machine.toml (the work dir's over the machine's):
 #: a digest's first and last lines, the earlier attempts kept with their digests and cards and with their whole
 #: logs, and a detached worker's progress line every so many seconds.
-LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 600, "runs": 5}
+LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 600, "runs": 5, "compact": True}
 #: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
 WATCH_DEFAULTS = {"columns": 5}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
@@ -134,14 +134,18 @@ def work_meta(root: Path) -> dict:
 
 
 def log_values(given, where: str) -> dict:
-    """`[run] log`'s table, checked: each key one of LOG_DEFAULTS, each value a whole number ≥ 0."""
+    """`[run] log`'s table, checked: each key one of LOG_DEFAULTS, each value a whole number ≥ 0 (compact: a bool)."""
     if not isinstance(given, dict):
-        raise HeimdallError(f"{where}: a table, {{ {', '.join(f'{k} = {v}' for k, v in LOG_DEFAULTS.items())} }}", where=where)
+        shown = ", ".join(f"{k} = {str(v).lower() if isinstance(v, bool) else v}" for k, v in LOG_DEFAULTS.items())
+        raise HeimdallError(f"{where}: a table, {{ {shown} }}", where=where)
     for key, value in given.items():
         if key not in LOG_DEFAULTS:
             raise HeimdallError(f"{where}: no '{key}' to set", where=where,
                            hint=did_you_mean(key, LOG_DEFAULTS) or f"it has {', '.join(LOG_DEFAULTS)}")
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        if isinstance(LOG_DEFAULTS[key], bool):              # compact: true or false
+            if not isinstance(value, bool):
+                raise HeimdallError(f"{where}: {key} is true or false, got {value!r}", where=where)
+        elif isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise HeimdallError(f"{where}: {key} must be a whole number ≥ 0, got {value!r}", where=where)
     return dict(given)
 

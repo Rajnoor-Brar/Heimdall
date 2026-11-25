@@ -156,3 +156,55 @@ def test_a_run_log_of_many_runs_written_before_moves_whole(scratch):
     RunLog(path, runs=5).close()
     moved = list((scratch / "log").glob("*.jsonl"))
     assert len(moved) == 1 and len(lines_of(moved[0])) == 3 and path.read_text(encoding="utf-8") == ""
+
+
+def a_run(fail: bool = False, finished: bool = True) -> list[dict]:
+    """A run of 3 points as the bus says it: phases, progress, notes, exits; the second fails if `fail`."""
+    out = [{"k": "run", "state": "started", "points": 3, "title": "jets", "t": 0.0}]
+    for index, name in enumerate(("a", "b", "c"), start=1):
+        at = 10.0 * index
+        out += [{"k": "point", "state": "started", "point": name, "index": index, "t": at},
+                {"k": "phase", "point": name, "tool": "pythia", "phase": "generating", "t": at},
+                {"k": "progress", "point": name, "tool": "pythia", "done": 5, "total": 10, "t": at + 1},
+                {"k": "note", "point": name, "msg": "a note", "t": at + 2},
+                {"k": "exit", "point": name, "tool": "pythia", "code": 0, "seconds": 3.0, "t": at + 3},
+                {"k": "exit", "point": name, "tool": "rivet", "code": 1 if fail and name == "b" else 0, "seconds": 4.0, "t": at + 4},
+                {"k": "point", "state": "failed" if fail and name == "b" else "done", "point": name, "t": at + 5,
+                 "res": f"results/{name}"}]
+    return out + ([{"k": "run", "state": "finished", "verdict": "3 done", "t": 50.0}] if finished else [])
+
+
+@pytest.mark.parametrize("fail, finished, compact, lines", [
+    (False, True, True, 5), (True, True, True, None), (False, False, True, None), (False, True, False, None)])
+def test_a_clean_runs_log_is_compacted_to_a_line_a_point(scratch, fail, finished, compact, lines):
+    path = scratch / "run.jsonl"
+    log = RunLog(path, compact=compact)
+    events = a_run(fail, finished)
+    for event in events:
+        log.event(event)
+    log.close()
+    kept = lines_of(path)
+    if lines is not None:
+        assert len(kept) == lines and [e.get("point") for e in kept[1:4]] == ["a", "b", "c"]
+        assert kept[1]["tools"] == [{"tool": "pythia", "code": 0, "seconds": 3.0}, {"tool": "rivet", "code": 0, "seconds": 4.0}]
+        assert kept[1]["started"] == 10.0 and kept[1]["index"] == 1 and kept[-1]["state"] == "finished"
+    else:
+        assert len(kept) == len(events)                                  # every event kept: none is a line or late progress
+
+
+def test_heimdall_log_prints_a_compacted_run_a_line_a_point(trees, capsys):
+    record = records_root() / "Demo" / "jets" / "01_single"
+    log = RunLog(record / "run.jsonl", compact=True)
+    for event in a_run():
+        log.event({"v": 1, "point": "", "tool": "", **event})
+    log.close()
+    assert cli.main(["log", "Demo/jets/01_single"]) == 0
+    out = capsys.readouterr().out
+    assert "   a: done after 5.0s (pythia 0 · rivet 0)" in out and out.rstrip().endswith("3 done")
+
+
+def test_the_run_logs_compact_is_true_or_false(scratch):
+    assert paths.LOG_DEFAULTS["compact"] is True
+    assert paths.log_values({"compact": False}, "w") == {"compact": False}
+    with pytest.raises(paths.HeimdallError, match="compact is true or false"):
+        paths.log_values({"compact": 1}, "w")

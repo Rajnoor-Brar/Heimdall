@@ -1942,7 +1942,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     if journal:
         bus.subscribe(journal)
     run_log = RunLog(tools.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),   # always (V202)
-                     runs=paths.log_settings()["runs"])
+                     runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"])
     bus.subscribe(run_log)
     title = run_title(errand, configuration, plans, tag)
     tally = runs.Tally()                     # the verdict's counts and failures (V200)
@@ -3212,6 +3212,16 @@ def resume_snapshot(entry: runs.RunEntry, index: int | str) -> tuple[Path, str]:
     return config_root, str(config_file.relative_to(config_root.resolve()).with_suffix(""))
 
 
+def compact_line(event: dict) -> str:
+    """A point's line in a compacted run log: its name, its verdict, how long it took, each tool's exit code."""
+    from .watch import duration
+    took = (f" after {duration(event['t'] - event['started'])}"
+            if isinstance(event.get("t"), (int, float)) and isinstance(event.get("started"), (int, float)) else "")
+    tools_ = " · ".join(f"{t.get('tool')} {t.get('code')}" for t in event.get("tools") or [])
+    verdict = "complete, skipped" if event.get("state") == "skipped" else event.get("state", "?")
+    return f"   {event.get('point', '')}: {verdict}{took}" + (f" ({tools_})" if tools_ else "")
+
+
 def cmd_log(args) -> int:
     """`heimdall log RECORD[/POINT[/TAG]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
     (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
@@ -3232,14 +3242,22 @@ def cmd_log(args) -> int:
         if not path.is_file():
             raise HeimdallError("this record has no run.jsonl: it ran before Runs kept their own log", where=str(record_dir),
                            hint=f"heimdall log {args.target}/<point> shows a point's attempts and logs")
+        events = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                events.append(json.loads(line))
+            except ValueError:
+                continue
         shown = PlainView(stream=sys.stdout, every=float("inf"))
+        compacted = any(e.get("k") == "point" and "tools" in e for e in events)    # a clean run's (RunLog)
         try:
-            for line in path.read_text(encoding="utf-8").splitlines():
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    continue
-                shown.event(event)
+            for event in events:
+                if compacted and event.get("k") == "point":
+                    shown.say(compact_line(event))
+                elif compacted and event.get("k") == "run" and event.get("state") == "finished":
+                    shown.say(f"{event.get('verdict', '')}")
+                else:
+                    shown.event(event)
             shown.screen.drain(timeout=60.0)
         finally:
             shown.end()

@@ -39,7 +39,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-mpl-backend
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-job-queue, live-mpl-backend
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, migrate, reproduce, and pinning which stack a study was made with (4 KB)
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB)
@@ -140,7 +140,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## live
 
-- [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (8 KB)
+- [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (9 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale, palettes. (9 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)

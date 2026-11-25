@@ -509,7 +509,7 @@ def failed_run(mixed, scratch):
 
 def test_a_relaunch_of_a_file_with_queued_to_never_waits(capsys, failed_run, monkeypatch):
     """`runs --again` (as `--resume` and `--resume-queue`, by relaunch_entry) of a run whose file sets queued-to
-    adds `--set heimdall.run.queued-to=false`; of a file without it, nothing, so an older checkout is never handed it."""
+    adds `--set heimdall.run.queued_to=false`; of a file without it, nothing, so an older checkout is never handed it."""
     monkeypatch.delenv(runs.RESUMES_VAR, raising=False)
     launched = []
     monkeypatch.setattr(runs, "relaunch", lambda command, cwd, env: launched.append(command)
@@ -517,12 +517,12 @@ def test_a_relaunch_of_a_file_with_queued_to_never_waits(capsys, failed_run, mon
     assert cli.main(["runs", "--again", failed_run]) == 0
     assert "--set" not in launched[-1]
     saved = Path(runs.entry(failed_run).records[-1]) / "config" / "P" / "z.toml"
-    saved.write_text('[errand]\n\n[heimdall.run]\nqueued-to = 2\n', encoding="utf-8")
+    saved.write_text('[errand]\n\n[heimdall.run]\nqueued_to = 2\n', encoding="utf-8")
     assert cli.main(["runs", "--again", failed_run]) == 0
-    assert launched[-1][-2:] == ["--set", "heimdall.run.queued-to=false"]
-    saved.write_text('[errand]\n\n[heimdall]\nqueued-to = "id:e17e"\n', encoding="utf-8")
+    assert launched[-1][-2:] == ["--set", "heimdall.run.queued_to=false"]
+    saved.write_text('[errand]\n\n[heimdall]\nqueued_to = "id:e17e"\n', encoding="utf-8")
     assert cli.main(["runs", "--again", failed_run]) == 0
-    assert launched[-1][-2:] == ["--set", "heimdall.run.queued-to=false"]
+    assert launched[-1][-2:] == ["--set", "heimdall.run.queued_to=false"]
     capsys.readouterr()
 
 

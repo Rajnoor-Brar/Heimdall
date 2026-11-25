@@ -1134,7 +1134,7 @@ def _cmd_run(args, worker) -> int:
     nothing_runs = looks(args)
     if nothing_runs and getattr(args, "queued_to", None) and "queued_to" in getattr(args, "from_file", ()):
         args.queued_to = None                               # a look: the file's key passed over, a typed one refused
-        print("heimdall: [heimdall.run] queued-to passed over: this command queues nothing", file=sys.stderr)
+        print("heimdall: [heimdall.run] queued_to passed over: this command queues nothing", file=sys.stderr)
     if nothing_runs and getattr(args, "priority", False) and "priority" in getattr(args, "from_file", ()):
         args.priority = False                               # with the file's queued_to: passed over by a look
     if getattr(args, "priority", False) and not worker and not getattr(args, "queued_to", None):
@@ -1325,8 +1325,8 @@ def queue_run(args, errand, configured: list) -> int:
     except HeimdallError as e:
         if "queued_to" not in getattr(args, "from_file", ()):
             raise
-        raise HeimdallError(f"[heimdall.run] queued-to = {args.queued_to} names no live run: {e.message}",
-                            hint="--set heimdall.run.queued-to=false runs it now") from None
+        raise HeimdallError(f"[heimdall.run] queued_to = {args.queued_to} names no live run: {e.message}",
+                            hint="--set heimdall.run.queued_to=false runs it now") from None
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: a job here is not queued behind Slurm's jobs")
@@ -2869,7 +2869,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         config_root = Path(work) / "configs"
         env.pop(paths.CONFIGS_VAR, None)
     if command[0] == "run" and _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
-        command += ["--set", "heimdall.run.queued-to=false"]  # then, so an older checkout is never handed the key
+        command += ["--set", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
     if after:
         command += ["--queued-to", after]
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
@@ -2898,7 +2898,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
 
 
 def _file_queues(name: str, configs: Path) -> bool:
-    """Whether an errand file (`<A>/<E>` under `configs`, or a path) sets [heimdall] or [heimdall.run] queued-to
+    """Whether an errand file (`<A>/<E>` under `configs`, or a path) sets [heimdall] or [heimdall.run] queued_to
     itself; its imports are not read. False when it cannot be read: the relaunch then says nothing of it."""
     path = Path(name) if name.endswith(".toml") else configs / f"{name}.toml"
     try:
@@ -2906,7 +2906,7 @@ def _file_queues(name: str, configs: Path) -> bool:
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
         return False
     tables = [table, table.get("run", {})] if isinstance(table, dict) else []
-    return any(isinstance(t, dict) and ("queued-to" in t or "queued_to" in t) for t in tables)
+    return any(isinstance(t, dict) and "queued_to" in t for t in tables)
 
 
 def resume_run(ref: str | int) -> int:
@@ -3984,8 +3984,12 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
     any other option is refused with why (NOT_PREFERENCES). For `command`: its option name → (value, the option
     as typed). `heimdall check` checks every command's."""
     options = _options()
-    def dest_of(key: str) -> str:
-        return key.lstrip("-").replace("-", "_")
+    def dest_of(key: str, known, at: str) -> str:
+        """A key is its option's name in snake_case (`queued_to`, `no_plot`): a dashed one is refused, naming that."""
+        if "-" in key and key.replace("-", "_") in known:
+            raise HeimdallError(f"{at} {key}: a [heimdall] key is written in snake_case", where=where,
+                                hint=f"did you mean '{key.replace('-', '_')}'?")
+        return key
 
     def refused(key: str, dest: str, at: str) -> None:
         """A known option that is not a preference: said, with why (V190)."""
@@ -4001,7 +4005,7 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
                 raise HeimdallError(f"[heimdall.{key}]: no such command reads a config", where=where,
                                hint=did_you_mean(key, FLAGGED) or f"the commands: {', '.join(FLAGGED)}")
             continue
-        dest = dest_of(key)
+        dest = dest_of(key, every, "[heimdall]")
         if dest not in every:
             raise HeimdallError(f"[heimdall] {key}: no command that reads a config has that option", where=where,
                            hint=did_you_mean(dest, sorted(every)) or "a command's options: heimdall help <command>")
@@ -4013,7 +4017,7 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
                     mine[actions[dest].dest] = (value_, actions[dest].option_strings[-1])
     for name, sub in ((k, v) for k, v in table.items() if isinstance(v, dict)):
         for key, value in sub.items():
-            dest = dest_of(key)
+            dest = dest_of(key, options[name], f"[heimdall.{name}]")
             if dest not in options[name]:
                 raise HeimdallError(f"[heimdall.{name}] {key}: heimdall {name} has no such option", where=where,
                                hint=did_you_mean(dest, list(options[name])) or f"heimdall help {name}")

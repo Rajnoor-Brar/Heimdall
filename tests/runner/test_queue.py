@@ -437,12 +437,12 @@ def test_the_queue_decides_on_the_state_word_and_not_on_how_it_is_written(quick,
 
 @pytest.fixture
 def queued_file():
-    """Demo/jetsq: Demo/jets with `[heimdall.run] queued-to` (its value written by the test), removed after."""
+    """Demo/jetsq: Demo/jets with `[heimdall.run] queued_to` (its value written by the test), removed after."""
     path = paths.work_root() / "configs" / "Demo" / "jetsq.toml"
     jets = (paths.work_root() / "configs" / "Demo" / "jets.toml").read_text(encoding="utf-8")
 
     def write(value: str) -> str:
-        path.write_text(jets + f"\n[heimdall.run]\nqueued-to = {value}\n", encoding="utf-8")
+        path.write_text(jets + f"\n[heimdall.run]\nqueued_to = {value}\n", encoding="utf-8")
         return "Demo/jetsq"
 
     yield write
@@ -467,13 +467,13 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     name = queued_file("3")                         # [1] and the run queued to it, [2], are live
     assert cli.main(["run", name, "single"]) == 2
     err = capsys.readouterr().err
-    assert "[heimdall.run] queued-to = 3 names no live run: no run [3] in the current list" in err
-    assert "--set heimdall.run.queued-to=false runs it now" in err and len(spawned) == 1
+    assert "[heimdall.run] queued_to = 3 names no live run: no run [3] in the current list" in err
+    assert "--set heimdall.run.queued_to=false runs it now" in err and len(spawned) == 1
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
     assert queued_to(spawned[-1]) == ids[0]         # last in [1]'s queue: behind the run queued to it first (Q3.1)
     ran = []
     monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
-    assert cli.main(["run", name, "single", "--set", "heimdall.run.queued-to=false"]) == 0 and ran == [False]
+    assert cli.main(["run", name, "single", "--set", "heimdall.run.queued_to=false"]) == 0 and ran == [False]
 
 
 def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkeypatch, capsys, queued_file):
@@ -484,7 +484,7 @@ def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkey
     for look in (["--plan"], ["--why"], ["--show-config"]):
         assert cli.main(["run", name, "single", *look]) == 0, look
         err = capsys.readouterr().err
-        assert err.count("[heimdall.run] queued-to passed over: this command queues nothing") == 1, look
+        assert err.count("[heimdall.run] queued_to passed over: this command queues nothing") == 1, look
     assert not spawned and cli.main(["check", name]) == 0 and cli.main(["status", name]) in (0, 1)
     assert "queued-to" not in capsys.readouterr().err                       # check and status never read it
     assert cli.main(["run", name, "single", "--plan", "--queued-to", "1"]) == 2

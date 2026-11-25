@@ -117,9 +117,39 @@ class _Point:
         return self.prefix + self.name
 
 
+#: A point's verdict word, by how it ended: the groups of a late watcher's grids, in their order.
+GROUPS = ("complete", "held", "done", "failed", "stopped")
+HELD = "running in another session"
+
+
+def verdict_of(event: dict) -> str:
+    """An ended point's group: a skip is `complete`, or `held` when another session runs it (its message says so)."""
+    state = event.get("state")
+    if state == "skipped":
+        return "held" if str(event.get("msg", "")).startswith(HELD) else "complete"
+    return state if state in ("done", "stopped") else "failed"
+
+
+def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, list[str]]]:
+    """Ended points as groups, (word, hint, names by index), in GROUPS' order, each only when it has a point; the held
+    a group a holder, its hint the skip's own words. `record`: the run's <A>/<E>/<R>, for the failed group's hint."""
+    hints = {"complete": "--rerun to run them again", "done": "",
+             "failed": f"heimdall log {record or '<A>/<E>/<R>'}/<point> says why",
+             "stopped": "partial outputs keep their .partial names"}
+    found: dict[tuple[str, str], list[dict]] = {}
+    for event in records:
+        word = verdict_of(event)
+        hint = str(event.get("msg", "")).removesuffix(": skipped") if word == "held" else hints[word]
+        found.setdefault((word, hint), []).append(event)
+    ordered = sorted(found.items(), key=lambda item: GROUPS.index(item[0][0]))
+    return [(word, hint, [e.get("point", "") for e in sorted(events, key=lambda e: e.get("index") or 0)])
+            for (word, hint), events in ordered]
+
+
 class State:
-    """Events in, what to print out: `apply` returns ("title", header, title), ("say", text) and
-    ("block", point, verdict, seconds, lines, finished) items. Points are numbered in the order they start, per run;
+    """Events in, what to print out: `apply` returns ("title", header, title), ("say", text),
+    ("block", point, verdict, seconds, lines, finished) and ("ended", groups) items (`groups`: the points that ended
+    before the view began, by verdict, see `groups_of`). Points are numbered in the order they start, per run;
     in a sweep of runs (events with `run`, V75) a heading names its run, since a pipelined sweep's runs
     overlap and two runs have points of the same name."""
 
@@ -127,7 +157,8 @@ class State:
         self.total: dict[str, int] = {}
         self.number: dict[str, int] = {}
         self.points: dict[tuple[str, str], _Point] = {}
-        self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete)
+        self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
+        self.record: dict[str, str] = {}                 # a run's record, <A>/<E>/<R> (its `run started` names it)
 
     def _heading(self, event: dict) -> tuple[str, str]:
         name, index, run = event["point"], event.get("index", 1), event.get("run", "")
@@ -157,12 +188,22 @@ class State:
         if kind == "run":
             if event.get("state") == "started":
                 self.total[run], self.number[run] = event.get("points", 0), 0
+                if event.get("record"):
+                    self.record[run] = "/".join(Path(event["record"]).parts[-3:])
                 if not run:                              # a run of its own: a new start
                     self.points, self.ended = {}, {}
                 return [("title", event.get("header", ""), event.get("title", ""))]
             return []
         if kind == "say":
             return [("say", event.get("msg", ""))]
+        if kind == "snapshot":                           # a late watcher: what ended before it came, in one
+            records = event.get("ended") or []
+            for record in records:
+                word = verdict_of(record)
+                self.ended[word] = self.ended.get(word, 0) + 1
+                if (record.get("index") or 0) > 0 and record.get("stage") != "combined":
+                    self.number[run] = self.number.get(run, 0) + 1      # a live point after them is numbered on
+            return [("ended", groups_of(records, self.record.get(run, "")))] if records else []
         if kind == "step":                               # a stage's step (progress.Reporter): a section, a row a step
             return self._step(event)
         if kind == "parallelism":                        # a live `heimdall runs --jobs JOB M`
@@ -174,7 +215,8 @@ class State:
                 self.points[key] = _Point(prefix, name, event.get("t", time.time()))
                 return []
             if state == "skipped":
-                self.ended["complete"] = self.ended.get("complete", 0) + 1
+                word = verdict_of(event)
+                self.ended[word] = self.ended.get(word, 0) + 1
                 prefix, name = self._heading(event)
                 return [("say", f"{prefix}{name}: {event.get('msg') or 'complete, skipped (--rerun to run it again)'}")]
             ended = event.get("t", time.time())
@@ -406,6 +448,9 @@ class PlainView:
                     self.say(self._title(line) if number == 0 else self._text(line))
         elif item[0] == "say":
             self.say(self._text(item[1]))
+        elif item[0] == "ended":                  # the points that ended before the view began: a line a group
+            for word, hint, names in item[1]:
+                self.say(f"{len(names)} point{'s' if len(names) != 1 else ''} {word}" + (f" ({hint})" if hint else ""))
         else:
             _, part, verdict, seconds, lines, ended = item
             for line in self._block(part, verdict, seconds, lines, ended):

@@ -1023,3 +1023,40 @@ def test_plain_counts_a_running_step_at_least_every_worker_every(monkeypatch):
         view.end()
     counts = [line for line in out.getvalue().splitlines() if "stats" in line and "/492" in line]
     assert len(counts) >= 2, out.getvalue()
+
+
+def snapshot_of(done=8, failed=3, skipped=1, run_record="/w/records/Demo/jets/01_pdf") -> list[dict]:
+    """A run started and a late watcher's snapshot of its ended points (the hub's records: ending events)."""
+    states = ["done"] * done + ["failed"] * failed + ["skipped"] * skipped
+    records = [{"k": "point", "state": state, "point": f"p{n:02d}", "index": n, "t": 100.0 + n,
+                "started": None if state == "skipped" else 50.0 + n} for n, state in enumerate(states, start=1)]
+    return [{"k": "run", "state": "started", "points": len(records) + 1, "record": run_record},
+            {"k": "snapshot", "ended": records}]
+
+
+def test_a_snapshot_is_one_ended_item_and_a_later_point_is_drawn_as_a_block():
+    from runner.watch import State
+    state = State()
+    items = [item for event in snapshot_of() for item in state.apply(event)]
+    items += state.apply({"k": "point", "state": "started", "point": "p13", "index": 13, "t": 200.0})
+    items += state.apply({"k": "point", "state": "done", "point": "p13", "index": 13, "t": 260.0, "res": "results/p13"})
+    kinds = [item[0] for item in items]
+    assert kinds == ["title", "ended", "block"], kinds
+    groups = items[1][1]
+    assert [(word, len(names)) for word, _, names in groups] == [("complete", 1), ("done", 8), ("failed", 3)]
+    assert groups[2][1] == "heimdall log Demo/jets/01_pdf/<point> says why"
+    assert items[2][1].heading.startswith("── point 13/13: ")      # numbered after the ended ones
+
+
+def test_a_live_view_counts_a_snapshots_points_in_its_summary():
+    import io
+    from rich.console import Console
+    from runner.watch import LiveView, State
+    view = object.__new__(LiveView)
+    view.console = Console(width=100, height=24, file=io.StringIO())
+    view.state, view.hint, view.frame = State(), KEYS_HINT, 0
+    for event in snapshot_of():
+        view.state.apply(event)
+    out = io.StringIO()
+    Console(width=100, height=24, file=out).print(view.render())
+    assert out.getvalue().splitlines()[0] == "running 0 · done 9/13 · failed 3 · 0 ev/s"

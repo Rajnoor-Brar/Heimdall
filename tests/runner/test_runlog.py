@@ -38,11 +38,12 @@ def test_the_run_log_keeps_every_event_but_lines_and_progress_once_a_minute(scra
     kept = lines_of(path)
     assert [(e["k"], e.get("tool"), e.get("done")) for e in kept] == [
         ("progress", "pythia", 1), ("progress", "rivet", 2), ("progress", "pythia", 3), ("say", None, None)]
-    again = RunLog(path, run="b")                                              # appended; a sweep's run: its own
+    again = RunLog(path, run="b")                                     # the next run: its own file; a sweep's run, its own
     again.event({"k": "say", "msg": "other run", "run": "a"})
     again.event({"k": "say", "msg": "mine", "run": "b"})
     again.close()
-    assert [e.get("msg") for e in lines_of(path)][-2:] == ["hello", "mine"]
+    assert [e.get("msg") for e in lines_of(path)] == ["mine"]
+    assert [e.get("msg") for e in lines_of(next((scratch / "log").glob("*.jsonl")))][-1] == "hello"
 
 
 def test_the_journal_appends_and_watch_starts_at_the_last_run(scratch):
@@ -124,3 +125,34 @@ def test_heimdall_log_prints_a_record_a_point_and_a_tool(trees, capsys):
     assert capsys.readouterr().out == "all of it\n"
     assert cli.main(["log", f"{name}/p1/pythia", "--attempt", "7"]) == 2
     assert "no logs of attempt 7 kept" in capsys.readouterr().err
+
+
+
+def test_a_run_log_holds_its_last_run_and_log_keeps_the_runs_before_it(trees, capsys):
+    record = records_root() / "Demo" / "jets" / "01_single"
+    path = record / "run.jsonl"
+    began = 1_800_000_000.0
+    for number in range(1, 8):
+        log = RunLog(path, runs=5)
+        log.event({"k": "run", "state": "started", "points": 0, "title": f"run {number}", "t": began + number,
+                   "v": 1, "point": "", "tool": ""})
+        log.event({"k": "run", "state": "finished", "verdict": "done", "t": began + number, "v": 1, "point": "", "tool": ""})
+        log.close()
+    assert [e.get("title") for e in lines_of(path)] == ["run 7", None]
+    from runner.events import kept_runs
+    assert [lines_of(f)[0]["title"] for f in kept_runs(path)] == ["run 3", "run 4", "run 5", "run 6"]
+    assert cli.main(["log", "Demo/jets/01_single", "--run", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "run 6" in out and "run 7" not in out
+    assert cli.main(["log", "Demo/jets/01_single", "--run", "5"]) != 0
+    said = capsys.readouterr().err
+    assert "no run 5 before the last: 4 kept" in said and "[run] log.runs keeps 5" in said
+
+
+def test_a_run_log_of_many_runs_written_before_moves_whole(scratch):
+    path = scratch / "run.jsonl"
+    path.write_text("".join(json.dumps({"k": "run", "state": "started", "t": float(t)}) + "\n" for t in (1, 2, 3)),
+                    encoding="utf-8")
+    RunLog(path, runs=5).close()
+    moved = list((scratch / "log").glob("*.jsonl"))
+    assert len(moved) == 1 and len(lines_of(moved[0])) == 3 and path.read_text(encoding="utf-8") == ""

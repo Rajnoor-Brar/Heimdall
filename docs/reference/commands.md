@@ -274,6 +274,7 @@ a record's own account, a point's attempts and logs, or a tool's log
 | Argument | Meaning |
 |---|---|
 | `RECORD[/POINT[/TAG]]` | a record, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
+| `--run N` | the Nth run before the last (1: the one before), from the record's log/, which keeps [run] log.runs of them |
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
 

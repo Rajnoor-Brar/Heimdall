@@ -369,7 +369,9 @@ def parser() -> argparse.ArgumentParser:
     tagged.add_argument("--clear", action="store_true", help="remove its tag and labels")
 
     logged = commands.add_parser("log", help="a record's own account, a point's attempts and logs, or a tool's log")
-    record_options(logged, "a record, <A>/<E>/<R>, then a point and a tool, or a path under records/")
+    record_options(logged, "a record, <A>/<E>/<R>, then a point and a tool, or a path under records/", own=lambda p: (
+        p.add_argument("--run", type=int, metavar="N", help="the Nth run before the last (1: the one before), from the "
+                                                            "record's log/, which keeps [run] log.runs of them")))
 
     shown = commands.add_parser("show", help="what a Run, a point or a tool did, read from its record: identity, seed, tools, "
                                               "cross section, products, attempts")
@@ -1939,7 +1941,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         if plans and paths.keeping("journal") else None
     if journal:
         bus.subscribe(journal)
-    run_log = RunLog(tools.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None))   # always (V202)
+    run_log = RunLog(tools.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),   # always (V202)
+                     runs=paths.log_settings()["runs"])
     bus.subscribe(run_log)
     title = run_title(errand, configuration, plans, tag)
     tally = runs.Tally()                     # the verdict's counts and failures (V200)
@@ -3210,14 +3213,22 @@ def resume_snapshot(entry: runs.RunEntry, index: int | str) -> tuple[Path, str]:
 
 
 def cmd_log(args) -> int:
-    """`heimdall log RECORD[/POINT[/TAG]] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl, as the
-    plain view prints it (each of its runs in turn); a point's attempts and its tools' digests (--full: their whole
+    """`heimdall log RECORD[/POINT[/TAG]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
+    (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
     logs; --attempt N: an earlier attempt's, from its history/); a tool's log."""
     record_dir, point, tag = house.log_target(args.target)
     if point is None:
         if args.full or args.attempt is not None:
             raise HeimdallError("--full and --attempt are a point's: name one", hint=f"heimdall log {args.target}/<point>")
         path = record_dir / "run.jsonl"
+        if (back := getattr(args, "run", None)) is not None:
+            from .events import kept_runs
+            kept = kept_runs(path)
+            if back < 1 or back > len(kept):
+                raise HeimdallError(f"no run {back} before the last: {len(kept)} kept", where=str(record_dir / "log"),
+                                    hint=f"[run] log.runs keeps {paths.log_settings()['runs']} runs, the last counted"
+                                         + (f"; --run 1 to {len(kept)}" if kept else ""))
+            path = kept[-back]
         if not path.is_file():
             raise HeimdallError("this record has no run.jsonl: it ran before Runs kept their own log", where=str(record_dir),
                            hint=f"heimdall log {args.target}/<point> shows a point's attempts and logs")
@@ -3233,6 +3244,8 @@ def cmd_log(args) -> int:
         finally:
             shown.end()
         return 0
+    if getattr(args, "run", None) is not None:
+        raise HeimdallError("--run is a record's: a point's attempts are --attempt N", hint=f"heimdall log {args.target} --attempt N")
     full = args.full or args.target.endswith(".full.log")              # a whole log named by its path
     for line in house.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
         print(line)

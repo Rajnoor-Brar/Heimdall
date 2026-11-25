@@ -149,15 +149,20 @@ class Journal:
 
 
 class RunLog:
-    """records/…/run.jsonl (V202): a run's own account, always written, appended run after run: every event of the
+    """records/…/run.jsonl (V202): a run's own account, always written, the last run's only: every event of the
     run (with `run`, that run's alone) but its tools' latest lines, and a tool's progress at most once every
-    PROGRESS seconds. A write that fails is passed over: the log never stops a run."""
+    PROGRESS seconds. The run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
+    of them (`[run] log.runs`; 0 keeps every one). A write that fails is passed over: the log never stops a run."""
 
     PROGRESS = 60.0
 
-    def __init__(self, path: Path, run: str | None = None):
+    def __init__(self, path: Path, run: str | None = None, runs: int = 0):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path, self.run = path, run
+        try:
+            kept_before(path, runs)
+        except OSError:
+            pass
         self.handle = open(path, "a", encoding="utf-8")
         self._last: dict[tuple, float] = {}
 
@@ -180,6 +185,46 @@ class RunLog:
 
     def close(self) -> None:
         self.handle.close()
+
+
+def earlier_runs(path: Path) -> Path:
+    """Where a run.jsonl's earlier runs are kept: log/ beside it."""
+    return path.parent / "log"
+
+
+def kept_before(path: Path, runs: int) -> Path | None:
+    """`path` (a run.jsonl), when it holds a run, moved to log/<t>.jsonl, <t> its first event's time (local,
+    %Y%m%d-%H%M%S; -2, -3, … when taken); then log/ cut to its newest `runs - 1` (`runs` counts the run starting;
+    0 keeps every one). A file of many runs, written before one file was a run's, moves whole. Where it went."""
+    if not path.is_file() or path.stat().st_size == 0:
+        return None
+    try:
+        with open(path, encoding="utf-8") as handle:
+            began = float(json.loads(handle.readline()).get("t"))
+    except (ValueError, TypeError, AttributeError):
+        began = path.stat().st_mtime
+    folder = earlier_runs(path)
+    folder.mkdir(exist_ok=True)
+    stem = time.strftime("%Y%m%d-%H%M%S", time.localtime(began))
+    target, number = folder / f"{stem}.jsonl", 1
+    while target.exists():
+        number += 1
+        target = folder / f"{stem}-{number}.jsonl"
+    os.replace(path, target)
+    if runs > 0:
+        for old in kept_runs(path)[:-(runs - 1) or None]:
+            old.unlink(missing_ok=True)
+    return target
+
+
+def kept_runs(path: Path) -> list[Path]:
+    """A run.jsonl's earlier runs in log/, oldest first."""
+    folder = earlier_runs(path)
+
+    def when(file: Path) -> tuple:                  # <date>-<time>[-<n>]: by the time, then the n
+        parts = file.stem.split("-")
+        return "-".join(parts[:2]), int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
+    return sorted(folder.glob("*.jsonl"), key=when) if folder.is_dir() else []
 
 
 def last_run(path: Path) -> tuple[int, float]:

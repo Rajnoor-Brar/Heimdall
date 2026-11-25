@@ -653,8 +653,12 @@ class RunFolders:
         return self.record / "points.json"
 
     @property
-    def run_log(self) -> Path:         # the run's own account, every run's (V202)
+    def run_log(self) -> Path:         # the run's own account, the last run's (V202)
         return self.record / "run.jsonl"
+
+    @property
+    def run_logs(self) -> Path:        # the runs before it, up to [run] log.runs
+        return self.record / "log"
 
     @property
     def journal(self) -> Path:         # --journal's events

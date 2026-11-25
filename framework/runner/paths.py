@@ -90,7 +90,7 @@ WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log"
 #: What a point's logs keep (V201), `[run] log` in heimdall.toml or machine.toml (the work dir's over the machine's):
 #: a digest's first and last lines, the earlier attempts kept with their digests and cards and with their whole
 #: logs, and a detached worker's progress line every so many seconds.
-LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 600}
+LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 600, "runs": 5}
 #: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
 WATCH_DEFAULTS = {"columns": 5}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards

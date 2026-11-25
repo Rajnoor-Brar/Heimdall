@@ -935,7 +935,8 @@ def follow_file(journal: Path, *, plain: bool = False, idle_exit: float = 0.0) -
     runs names the next one's journal when it finishes: follow on to it, from the run begun there since."""
     from .events import last_run
     shown = view(plain)
-    offset, last = (last_run(journal)[0] if journal.exists() else 0), time.monotonic()
+    appended = journal.name != "run.jsonl"          # a run.jsonl holds one run: from its start, no scan
+    offset, last = (last_run(journal)[0] if appended and journal.exists() else 0), time.monotonic()
     begun = 0.0
     try:
         while True:

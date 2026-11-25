@@ -172,26 +172,27 @@ def test_the_worker_flag_is_hidden():
 
 def test_stop_finds_one_of_your_runs_and_waits_for_it(fake, capsys):
     proc = fake()
-    assert cli.main(["stop", "--pid", str(proc.pid)]) == 0
+    assert cli.main(["stop", f"pid:{proc.pid}"]) == 0
     assert proc.wait(10) == 6
     out = capsys.readouterr().out
     assert f"stopping pid {proc.pid}" in out and "it has ended" in out
 
 
 def test_stop_refuses_none_several_and_another_namespace(fake, monkeypatch, capsys):
-    """Named by neither config nor pid, stop looks only at this work dir's runs: never at another work dir's (a
-    study's run of hours on the same machine)."""
+    """Named by no JOB, stop looks only at this work dir's runs: never at another work dir's (a study's run of hours
+    on the same machine)."""
     from runner.paths import work_root
-    assert cli.main(["stop", "--pid", "1"]) == 2 and "no running job to stop" in capsys.readouterr().err
+    assert cli.main(["stop", "pid:1"]) == 2 and "no run of pid 1 in the current list" in capsys.readouterr().err
     elsewhere = fake()
     assert cli.main(["stop"]) == 2 and "no running job to stop" in capsys.readouterr().err and elsewhere.poll() is None
     here = str(work_root())
     one, two = fake(config=f"{here}/configs/P/a.toml", work=here), fake(config=f"{here}/configs/P/a.toml", work=here)
     assert cli.main(["stop"]) == 2
     err = capsys.readouterr().err
-    assert "2 jobs match" in err and f"pid {one.pid}" in err and f"pid {two.pid}" in err and f"pid {elsewhere.pid}" not in err
+    assert "2 jobs run in this work dir" in err and f"pid:{one.pid}" in err and f"pid:{two.pid}" in err
+    assert f"pid:{elsewhere.pid}" not in err and "heimdall stop pid:N" in err
     monkeypatch.setattr("runner.events.namespace", lambda kind: "pid:[1]")
-    assert cli.main(["stop", "--pid", str(one.pid)]) == 2 and "another PID namespace" in capsys.readouterr().err
+    assert cli.main(["stop", f"pid:{one.pid}"]) == 2 and "another PID namespace" in capsys.readouterr().err
     assert one.poll() is None
 
 
@@ -264,11 +265,11 @@ def test_watch_d_and_ctrl_c_detach_and_q_stops_the_run(fake, keys):
     """V183: in `heimdall watch`, d and Ctrl-C leave; q asks the run to stop cleanly."""
     proc = fake()
     os.write(keys, b"d")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None
     os.write(keys, b"\x03")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None
     os.write(keys, b"q")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.wait(10) == 6
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.wait(10) == 6
 
 
 def test_watch_a_real_sigint_detaches(fake, keys):
@@ -278,7 +279,7 @@ def test_watch_a_real_sigint_detaches(fake, keys):
     timer = threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGINT))
     timer.start()
     try:
-        assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0
+        assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0
     finally:
         timer.cancel()
     assert proc.poll() is None
@@ -287,16 +288,16 @@ def test_watch_a_real_sigint_detaches(fake, keys):
 def test_watch_the_old_keys_s_and_y_stop_nothing(fake, keys, interrupts):
     proc = fake()
     os.write(keys, b"syd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None and interrupts == []
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and interrupts == []
 
 
 def test_watch_a_second_q_is_no_hard_stop(fake, keys, interrupts, capsys):
     """The first q stops the run cleanly; a second sends nothing, and names the hard stop's command."""
     proc = fake()
     os.write(keys, b"qqd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.wait(10) == 6
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.wait(10) == 6
     assert interrupts == [proc.pid]
-    assert f"already stopping; heimdall stop --pid {proc.pid} asks again: a hard stop" in capsys.readouterr().out
+    assert f"already stopping; heimdall stop pid:{proc.pid} asks again: a hard stop" in capsys.readouterr().out
 
 
 def test_watch_function_and_arrow_keys_are_no_letters(fake, keys, interrupts):
@@ -304,14 +305,14 @@ def test_watch_function_and_arrow_keys_are_no_letters(fake, keys, interrupts):
     them stops the run; the d after them leaves."""
     proc = fake()
     os.write(keys, b"\x1bOQ\x1b[A\x1b[15~\x1b[[B\x1bqd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None and interrupts == []
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and interrupts == []
 
 
 def test_watch_q_refuses_to_signal_another_pid_namespace(fake, keys, interrupts, monkeypatch, capsys):
     monkeypatch.setattr("runner.events.namespace", lambda kind: "pid:[another]")
     proc = fake()
     os.write(keys, b"qd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None and interrupts == []
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and interrupts == []
     assert "not stopped: its process is another PID namespace's" in capsys.readouterr().out
 
 
@@ -322,14 +323,14 @@ def test_watch_p_pauses_and_a_second_p_discards(fake, keys, pauses, interrupts, 
     import re
     proc = fake()
     os.write(keys, b"pd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None
     out = capsys.readouterr().out
     assert "p: pause the run" in out
     assert re.search(r"pausing: [01] running points? end first, no more start; p again discards them", out)
     assert pauses == [proc.pid] and interrupts == []
     time.sleep(0.5)                          # the first SIGUSR1 handled: two pending at once are one
     os.write(keys, b"pp")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.wait(10) == 6
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.wait(10) == 6
     assert "pausing now: the running points are discarded" in capsys.readouterr().out
     assert pauses == [proc.pid] * 3 and interrupts == []
 
@@ -339,14 +340,14 @@ def test_watch_p_after_q_and_in_another_pid_namespace_sends_nothing(fake, keys, 
     proc, namespace = fake(), events.namespace
     monkeypatch.setattr(events, "namespace", lambda kind: "pid:[another]")
     os.write(keys, b"pd")
-    assert cli.main(["watch", "--pid", str(proc.pid), "--plain"]) == 0 and proc.poll() is None and pauses == []
+    assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and pauses == []
     assert "not paused: its process is another PID namespace's" in capsys.readouterr().out
     monkeypatch.setattr(events, "namespace", namespace)
     stopping = fake()
     hold = []
     monkeypatch.setattr(os, "kill", lambda pid, signum: hold.append(signum))      # the q's SIGINT held back
     os.write(keys, b"qpd")
-    assert cli.main(["watch", "--pid", str(stopping.pid), "--plain"]) == 0
+    assert cli.main(["watch", f"pid:{stopping.pid}", "--plain"]) == 0
     assert hold == [signal.SIGINT] and "already stopping: a stop is not made a pause" in capsys.readouterr().out
 
 
@@ -385,10 +386,11 @@ def test_keys_set_cbreak_and_put_the_terminal_back():
         os.close(slave)
 
 
-def test_watch_with_no_run_names_the_last_one(capsys):
+def test_watch_with_no_run_names_the_last_one(capsys, monkeypatch):
+    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])        # no job of the machine's own is live here
     run_id = runs.new_id()
     runs.begin(run_id, {"config": "/w/configs/P/a.toml", "configurations": ["one"], "log": "/l/a.log"})
     runs.finish(run_id, 0)
-    assert cli.main(["watch", "--pid", "1"]) == 2
+    assert cli.main(["watch"]) == 2
     err = capsys.readouterr().err
-    assert "no running job to watch with pid 1" in err and run_id in err and "/l/a.log" in err
+    assert "no running job to watch" in err and run_id in err and "/l/a.log" in err

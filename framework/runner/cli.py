@@ -50,6 +50,31 @@ def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) 
     parser.add_argument("--attempt", type=int, metavar="N", help="an earlier attempt's logs, from the point's history/")
 
 
+#: The forms of a job's name, said once (doc:run-queue): every option naming a job takes them (job_ref), as JOB.
+JOB_FORMS = "N, pid:N or id:<tail>"
+JOB_HELP = f"a job: {JOB_FORMS}, as heimdall runs lists them"
+RUN_FORMS = f"a job is {JOB_FORMS}"
+WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
+STOP_HOLD_HELP = "hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start"
+STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
+
+
+def job_form(text: str) -> bool:
+    """Whether `text` has a job's form (run_ref resolves it): digits, `pid:N` or `p:N`, `id:<t>`, or text holding a letter
+    or a dash that is neither `pidN` nor holds a colon."""
+    if re.fullmatch(r"\d+|(?:pid|p):\d+|id:.+", text):
+        return True
+    return ":" not in text and bool(re.search(r"[A-Za-z-]", text)) and not re.fullmatch(r"(?:pid|p)\d+", text)
+
+
+def job_ref(text: str) -> str:
+    """The argparse type of every option naming a job (JOB): its form checked, else refused with the forms."""
+    text = text.strip()
+    if not job_form(text):
+        raise argparse.ArgumentTypeError(f"'{text}' names no job: {RUN_FORMS}")
+    return text
+
+
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
                                                        "`heimdall help <command>` for one command.")
@@ -72,8 +97,8 @@ def parser() -> argparse.ArgumentParser:
                      help="start the job in the background and return: heimdall watch follows it, heimdall stop stops it "
                           "(on a terminal, a job started without it leaves on d too)")
     run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
-    run.add_argument("--queued-to", metavar="RUN",
-                     help="queue the run in another's queue (a run: N, pid:N or id:<tail>), last: it starts, detached, when "
+    run.add_argument("--queued-to", metavar="JOB", type=job_ref,
+                     help=f"queue the run in another's queue ({JOB_HELP}), last: it starts, detached, when "
                           "the run before it ends (done, failed or lost; one stopped holds it until heimdall runs --dispatch)")
     run.add_argument("--priority", action="store_true",
                      help="with --queued-to: first in that queue, next after the run at its head (the run that was next "
@@ -279,14 +304,10 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's: check what that job would")
 
     watch = commands.add_parser("watch", help="attach the live view to a running job")
-    watch.add_argument("config", nargs="?", help="the errand file whose job to watch (default: the latest job), "
-                                                 "or a run: N, pid:N or id:<tail>")
-    watch.add_argument("configuration", nargs="?", help="overrides [errand].configuration (or the sweep's latest)")
+    watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
+                       help=f"the running job to watch ({JOB_HELP}; default: the latest job)")
     watch.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
-    watch.add_argument("--file", metavar="EVENTS.JSONL",
-                       help="follow a Run's run.jsonl, or a --journal job's status.jsonl, instead")
-    watch.add_argument("--pid", type=int, metavar="N", help="the job of this process (heimdall runs lists them)")
-    watch.add_argument("-i", "--index", metavar="RUN", help="a running job (a run: N, pid:N or id:<tail>; not a paused one)")
+    watch.add_argument("--file", metavar="EVENTS.JSONL", help=WATCH_FILE_HELP)
 
     listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
                                  help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
@@ -299,32 +320,41 @@ def parser() -> argparse.ArgumentParser:
                             help="show all jobs from the last 7 days")
     run_limits.add_argument("--month", dest="days", action="store_const", const=28,
                             help="show all jobs from the last 28 days")
-    run_limits.add_argument("--resume", metavar="RUN",
-                            help="resume a paused job (a run: N, pid:N or id:<tail>): its own command again, detached, in its work dir and "
+    run_limits.add_argument("-w", "--watch", nargs="?", const="", type=job_ref, metavar="JOB",
+                            help="attach the live view to a running job (default: the latest job); with --file, a file's "
+                                 "events instead")
+    run_limits.add_argument("-s", "--stop", nargs="?", const="", type=job_ref, metavar="JOB",
+                            help="stop a running job as Ctrl-C would (default: your only running job in this work dir): its "
+                                 "points end cleanly, a rerun resumes; a second stop kills its tools at once")
+    run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
+                            help="resume a paused job: its own command again, detached, in its work dir and "
                                  "checkout (its complete points skipped)")
-    run_limits.add_argument("--forget", metavar="RUN",
-                            help="drop a paused job (a run: N, pid:N or id:<tail>) from the current list (its entry is kept)")
-    run_limits.add_argument("--cancel", metavar="RUN",
-                            help="end a queued or held job (a run: N, pid:N or id:<tail>) unrun: it leaves its queue, the run after it "
+    run_limits.add_argument("--forget", metavar="JOB", type=job_ref,
+                            help="drop a paused job from the current list (its entry is kept)")
+    run_limits.add_argument("--cancel", metavar="JOB", type=job_ref,
+                            help="end a queued or held job unrun: it leaves its queue, the run after it "
                                  "queued to the one before it")
-    run_limits.add_argument("--dispatch", metavar="RUN",
-                            help="start a queued or held run (a run: N, pid:N or id:<tail>) now, before its turn: it heads a queue of its own, the runs "
+    run_limits.add_argument("--dispatch", metavar="JOB", type=job_ref,
+                            help="start a queued or held run now, before its turn: it heads a queue of its own, the runs "
                                  "after it following it")
-    run_limits.add_argument("--prioritise", metavar="RUN",
-                            help="move a queued or held run (a run: N, pid:N or id:<tail>) next in its queue, after the run at its "
+    run_limits.add_argument("--prioritise", metavar="JOB", type=job_ref,
+                            help="move a queued or held run next in its queue, after the run at its "
                                  "head: the runs it passes wait behind it")
-    run_limits.add_argument("--again", metavar="RUN",
-                            help="run a failed, stopped or lost run's (a run: N, pid:N or id:<tail>) own command again, detached, from its records' "
+    run_limits.add_argument("--again", metavar="JOB", type=job_ref,
+                            help="run a failed, stopped or lost run's own command again, detached, from its records' "
                                  "config snapshot (its complete points skipped); not a running or paused one")
-    run_limits.add_argument("--resume-queue", metavar="RUN",
-                            help="relaunch the lost runs of the queue this run (a run: N, pid:N or id:<tail>) belongs to, in order, each queued to the "
+    run_limits.add_argument("--resume-queue", metavar="JOB", type=job_ref,
+                            help="relaunch the lost runs of the queue this run belongs to, in order, each queued to the "
                                  "one before it, each from its Run's config/: what was configured")
-    run_limits.add_argument("-i", "--index", metavar="RUN",
-                            help="a run (N, pid:N or id:<tail>): its block, and on a terminal a prompt of what "
+    run_limits.add_argument("-i", "--index", metavar="JOB", type=job_ref,
+                            help="a job's block, and on a terminal a prompt of what "
                                  "to do with it: watch, stop, resume, run again, forget (the word typed to confirm)")
-    listed.add_argument("--jobs", type=int, metavar="M",
-                        help="with -i N: change the running job's points at once to M, while it runs (never stops a running "
-                             "point; lowering waits for them to end)")
+    run_limits.add_argument("--jobs", nargs=2, metavar=("JOB", "M"),
+                            help="change a running job's points at once to M, while it runs (never stops a running "
+                                 "point; lowering waits for them to end)")
+    listed.add_argument("--file", metavar="EVENTS.JSONL", help="with -w: " + WATCH_FILE_HELP)
+    listed.add_argument("--hold", action="store_true", help="with -s: " + STOP_HOLD_HELP)
+    listed.add_argument("--no-wait", action="store_true", help="with -s: " + STOP_NO_WAIT_HELP)
     listed.add_argument("--state", metavar="S[,S]", help="only the runs at these stages or in these states (live: every stage): "
                         + ", ".join(runs.STAGES + runs.STATES))
     listed.add_argument("--plots", action="store_true",
@@ -367,14 +397,10 @@ def parser() -> argparse.ArgumentParser:
 
     stop = commands.add_parser("stop", help="stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes "
                                             "(a second stop kills its tools at once)")
-    stop.add_argument("config", nargs="?", help="the errand file whose job to stop (default: your only running job), "
-                                                "or a run: N, pid:N or id:<tail>")
-    stop.add_argument("configuration", nargs="?", help="the configuration it runs")
-    stop.add_argument("--pid", type=int, metavar="N", help="the job of this process (heimdall runs lists them)")
-    stop.add_argument("-i", "--index", metavar="RUN", help="a running job (a run: N, pid:N or id:<tail>)")
-    stop.add_argument("--no-wait", action="store_true", help="ask it to stop and return, without waiting for it to end")
-    stop.add_argument("--hold", action="store_true",
-                      help="hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start")
+    stop.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
+                      help=f"the running job to stop ({JOB_HELP}; default: your only running job in this work dir)")
+    stop.add_argument("--no-wait", action="store_true", help=STOP_NO_WAIT_HELP)
+    stop.add_argument("--hold", action="store_true", help=STOP_HOLD_HELP)
 
     batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
     batch.add_argument("config", help="the errand file, as heimdall run names it")
@@ -667,7 +693,7 @@ def drawing(target: Path):
             listed = house.live_entries(runs.entries(), house.live_runs())
             number = next((n for n, (e, _) in enumerate(listed, 1) if pid and e.pid == pid), None)
             raise HeimdallError(f"{shown} is being drawn by " + (f"[{number}] (pid {pid})" if number else f"pid {pid}"),
-                                hint=f"heimdall watch {number} follows it" if number else f"heimdall stop --pid {pid}") from None
+                                hint=f"heimdall watch {number} follows it" if number else f"heimdall stop pid:{pid}") from None
         handle.seek(0)
         handle.truncate()
         handle.write(json.dumps({"pid": os.getpid(), "run": os.environ.get(runs.ID_VAR) or None,
@@ -939,7 +965,7 @@ def catch_pause(stopper: execute.Stopper):
 
 
 def catch_control(stopper: execute.Stopper) -> None:
-    """SIGUSR2, a `heimdall runs -i N --jobs M`: the control file is to be read. The handler only says so
+    """SIGUSR2, a `heimdall runs --jobs JOB M`: the control file is to be read. The handler only says so
     (`stopper.control`); `control_thread` does the rest, never inside a handler (the bus has locks)."""
     signal.signal(signal.SIGUSR2, lambda signum, frame: stopper.control.set())
 
@@ -1440,7 +1466,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
                 runs.finish(rest.id, 2, "not run: a run before it in the sweep never began", queued=False)
             if chain and after is None:
                 print(f"the sweep's first run, {chain[0][3]} ({chain[0][0]}, pid {chain[0][1].pid}), runs on: "
-                      f"heimdall stop --pid {chain[0][1].pid} stops it", file=sys.stderr)
+                      f"heimdall stop pid:{chain[0][1].pid} stops it", file=sys.stderr)
             return failed
         chain.append((each.id, proc, logs[n], each.key))
     print(f"configured: {len(configured)} run(s): {', '.join(configuremod.shown(each.id) for each in configured)}")
@@ -1500,8 +1526,8 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
 
 
 def _left(proc, log: Path, what: str) -> None:
-    print(f"left running: {what} (pid {proc.pid})\n  heimdall watch --pid {proc.pid}   follow it again\n"
-          f"  heimdall stop --pid {proc.pid}    stop it\n  log {log}")
+    print(f"left running: {what} (pid {proc.pid})\n  heimdall watch pid:{proc.pid}   follow it again\n"
+          f"  heimdall stop pid:{proc.pid}    stop it\n  log {log}")
 
 
 def _ended(proc, run_id: str) -> int:
@@ -1553,7 +1579,7 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_
         _left(proc, log, what)
         return "detached", 0
     if outcome == "dropped":
-        print(f"this terminal fell behind the run: heimdall watch --pid {proc.pid} follows it again", file=sys.stderr)
+        print(f"this terminal fell behind the run: heimdall watch pid:{proc.pid} follows it again", file=sys.stderr)
         _left(proc, log, what)
         return "dropped", 0
     if outcome == "gone":
@@ -1579,44 +1605,39 @@ def pause_key(pid: int, shown, pausing: list, rest: str) -> None:
                    f"again) · {rest}")
 
 
-def cmd_stop(args) -> int:
-    """`heimdall stop [CONFIG [CFG]] [--pid N]` (V183): a running job of yours asked to stop, as Ctrl-C does (its
-    points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting)."""
-    positional_ref(args, "stop")
-    if getattr(args, "index", None) is not None:
-        if args.config or args.pid is not None:
-            raise HeimdallError("-i names the job itself: no config or --pid with it", hint=f"heimdall stop -i {args.index}")
-        args.pid = running_at(args.index, "stopped")
-    wanted = configmod.load(args.config) if args.config else None
-    found = house.live_runs(str(wanted.path) if wanted else None, args.configuration, args.pid)
-    if wanted is None and args.pid is None:                 # named by neither: this work dir's alone
-        work = find_work()
-        if work is None:
-            raise HeimdallError("stop which job? outside a work dir, name it", hint="heimdall stop --pid N (heimdall runs lists them)")
-        found = [(n, h) for n, h in found if h in house.runs_here(work)]
+def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
+    """`heimdall runs -s [JOB]`, `heimdall stop [JOB]` (V183): a running job of yours asked to stop, as Ctrl-C does (its
+    points end cleanly, partial outputs kept, a rerun resumes), then waited for (Ctrl-C leaves the waiting). Without
+    a JOB: your only running job in this work dir."""
+    if job:
+        return stop_job(*job_at(job, "stopped"), hold, wait)
+    work = find_work()
+    if work is None:
+        raise HeimdallError("stop which job? outside a work dir, name it", hint="heimdall stop JOB (heimdall runs lists them)")
+    here = house.runs_here(work)
+    found = [(n, h) for n, h in house.live_runs() if h in here]
     if not found:
-        cluster = next((e for e in runs.entries() if e.cluster and runs.state_of(e).word == "submitted"
-                        and (wanted is None or e.config == str(wanted.path))), None)
-        raise HeimdallError("no running job to stop" + (f" for {wanted.path}" if wanted else "")
-                       + (f" with pid {args.pid}" if args.pid else ""),
-                       hint=(f"its cluster jobs: heimdall cluster {cluster.config} {cluster.configuration or ''} --cancel"
-                             if cluster else "heimdall runs lists what runs"))
+        cluster = next((e for e in runs.entries() if e.cluster and runs.state_of(e).word == "submitted"), None)
+        raise HeimdallError("no running job to stop in this work dir",
+                            hint=(f"its cluster jobs: heimdall cluster {cluster.config} {cluster.configuration or ''} --cancel"
+                                  if cluster else "heimdall runs lists what runs"))
     if len(found) > 1:
-        raise HeimdallError(f"{len(found)} jobs match: " + "; ".join(
-            f"pid {h.get('pid')} {Path(h.get('config', '')).stem} · {', '.join(h.get('configurations', []))}" for _, h in found),
-            hint="name one: heimdall stop --pid N")
-    return stop_job(found[0], getattr(args, "hold", False), not args.no_wait)
+        raise HeimdallError(f"{len(found)} jobs run in this work dir: " + "; ".join(
+            f"pid:{h.get('pid')} {Path(h.get('config', '')).stem} · {', '.join(h.get('configurations', []))}" for _, h in found),
+            hint="name one: heimdall stop pid:N")
+    hello = found[0][1]
+    return stop_job(runs.entry(hello["id"]) if hello.get("id") else None, found[0], hold, wait)
 
 
-def stop_job(found: tuple, hold: bool, wait: bool) -> int:
-    """A found running job (house.live_runs' (name, hello)) asked to stop (SIGINT); `hold`: the jobs queued after it
-    held first; `wait`: waited for until it ends (Ctrl-C leaves the waiting)."""
+def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool) -> int:
+    """A resolved running job, its entry (None: a socket without one) and its watch socket (house.live_runs' (name,
+    hello)), asked to stop (SIGINT); `hold`: the jobs queued after it held first; `wait`: waited for until it ends
+    (Ctrl-C leaves the waiting). The watch sockets are not asked again."""
     from .events import namespace
     _, hello = found
     if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
         raise HeimdallError(f"pid {hello.get('pid')} is another PID namespace's (a container's): stopping it from here could "
                        "signal another process", hint="stop it from where it runs")
-    stopped = runs.entry(hello["id"]) if hello.get("id") else None
     refuse_newer(stopped)
     if stopped is not None and runs.state_of(stopped).word in ("queued", "held"):
         raise HeimdallError(f"{stopped.id} is {runs.state_of(stopped).word}: a queued job is cancelled, not stopped",
@@ -1628,7 +1649,7 @@ def stop_job(found: tuple, hold: bool, wait: bool) -> int:
     os.kill(pid, signal.SIGINT)
     what = f"{Path(hello.get('config', '')).stem} · {', '.join(hello.get('configurations', []))}"
     print(f"stopping pid {pid}: {what} (a first stop lets its points end cleanly, a second kills its tools at once; "
-          f"heimdall watch --pid {pid} shows it)")
+          f"heimdall watch pid:{pid} shows it)")
     if held:
         print("held until heimdall runs --dispatch: " + ", ".join(f.id for f in held))
     if not wait:
@@ -2653,7 +2674,16 @@ def _has_configurations(name: str) -> bool:
 
 def cmd_runs(args) -> int:
     """`heimdall runs [--5|--10|--20|--50|--week|--month]`: the current list (live, queued, held and paused jobs, indexed) or
-    recent runs; `--resume N`, `--forget N`: the paused job [N]."""
+    recent runs; else the one action its flag names on a JOB (`-w`, `-s`, `--cancel`, `--resume`, …, `-i`, `--jobs JOB M`)."""
+    for given, needs in (("file", "watch"), ("hold", "stop"), ("no_wait", "stop")):
+        if getattr(args, given, None) and getattr(args, needs, None) is None:
+            flag = "--" + given.replace("_", "-")
+            raise HeimdallError(f"{flag} goes with -{needs[0]}", hint=f"heimdall runs -{needs[0]} {flag}"
+                                + (" EVENTS.JSONL" if given == "file" else " JOB"))
+    if getattr(args, "watch", None) is not None:
+        return watch_named(args.watch or None, args.file, args.plain, live(args))
+    if getattr(args, "stop", None) is not None:
+        return stop_named(args.stop or None, args.hold, not args.no_wait)
     if getattr(args, "resume", None) is not None:
         return resume_run(args.resume)
     if getattr(args, "forget", None) is not None:
@@ -2674,9 +2704,10 @@ def cmd_runs(args) -> int:
     except HeimdallError:
         titles = {}
     if getattr(args, "jobs", None) is not None:
-        if getattr(args, "index", None) is None:
-            raise HeimdallError("--jobs changes one running job: name it", hint="heimdall runs -i N --jobs 4")
-        return set_jobs(args.index, args.jobs)
+        job, count = args.jobs
+        if not count.strip().isdigit():
+            raise HeimdallError(f"--jobs {job} {count}: M is a number of points at once", hint=f"heimdall runs --jobs {job} 4")
+        return set_jobs(job, int(count))
     if getattr(args, "index", None) is not None:
         return act_on(args.index, titles, plain=getattr(args, "plain", False))
     states = house.check_states(args.state) if getattr(args, "state", None) else None
@@ -2694,10 +2725,10 @@ def refuse_newer(entry: runs.RunEntry | None) -> None:
         raise HeimdallError("this entry is from a newer Heimdall", hint="act on it from the checkout that started it")
 
 
-def live_at(index: int) -> tuple[runs.RunEntry, runs.RunState]:
-    """The job [index] of the current list, `heimdall runs` (house.live_entries: the same list, made again now), or
-    refused, naming the list's runs."""
-    listed = house.live_entries(runs.entries(), house.live_runs())
+def live_at(index: int, live: list | None = None) -> tuple[runs.RunEntry, runs.RunState]:
+    """The job [index] of the current list, `heimdall runs` (house.live_entries: the same list, made again now, over
+    `live`, the watch sockets' answer, asked here when not given), or refused, naming the list's runs."""
+    listed = house.live_entries(runs.entries(), house.live_runs() if live is None else live)
     if not 1 <= index <= len(listed):
         there = "; ".join(house.live_line(n, e, s) for n, (e, s) in enumerate(listed, 1))
         raise HeimdallError(f"no run [{index}] in the current list: " + (f"it holds {len(listed)}" if listed else "it is empty"),
@@ -2705,19 +2736,16 @@ def live_at(index: int) -> tuple[runs.RunEntry, runs.RunState]:
     return listed[index - 1]
 
 
-#: The forms of a run's name, for a refusal of one that is none (doc:run-queue).
-RUN_FORMS = "a run is N, pid:N or id:<tail>"
-
-
-def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
-    """A run named by its form alone (doc:run-queue), never by its size or by what is live: digits are the live
-    [N] of `heimdall runs`; `pid:N` or `p:N` the live run of that worker; `id:<t>`, or text holding a letter or a
-    dash, the run whose id is <t> or ends in it. Anything else is refused with the forms. (entry, state, its live
-    number or None)."""
+def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, runs.RunState, int | None]:
+    """A job named by its form alone (job_form, doc:run-queue), never by its size or by what is live: digits are the
+    live [N] of `heimdall runs`; `pid:N` or `p:N` the live run of that worker; `id:<t>`, or text holding a letter or a
+    dash, the run whose id is <t> or ends in it. Anything else is refused with the forms. `live`: the watch sockets'
+    answer (house.live_runs), asked once here when not given. (entry, state, its live number or None)."""
     text = str(ref).strip()
+    live = house.live_runs() if live is None else live
     if re.fullmatch(r"\d+", text):
         try:
-            entry, state = live_at(int(text))
+            entry, state = live_at(int(text), live)
         except HeimdallError as e:
             tails = [x.id for x in runs.entries() if x.id.endswith(text)]
             named = f"id:{text} is the run {tails[0]}" if len(tails) == 1 else \
@@ -2728,7 +2756,7 @@ def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
         return entry, state, int(text)
     pid = re.fullmatch(r"(?:pid|p):(\d+)", text)
     if pid:
-        listed = house.live_entries(runs.entries(), house.live_runs())
+        listed = house.live_entries(runs.entries(), live)
         found = [(n, e, s) for n, (e, s) in enumerate(listed, 1) if e.pid == int(pid[1])]
         if not found:
             raise HeimdallError(f"no run of pid {pid[1]} in the current list",
@@ -2739,8 +2767,8 @@ def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
                                 hint=f"heimdall runs shows its [N]: {number}")
         return entry, state, number
     named = re.fullmatch(r"id:(.+)", text)
-    if not named and (":" in text or not re.search(r"[A-Za-z-]", text) or re.fullmatch(r"(?:pid|p)\d+", text)):
-        raise HeimdallError(f"'{text}' names no run: {RUN_FORMS}",
+    if not job_form(text):
+        raise HeimdallError(f"'{text}' names no job: {RUN_FORMS}",
                             hint="heimdall runs shows each live run's [N] and pid, and its id")
     tail = named[1] if named else text
     entries = runs.entries()
@@ -2750,16 +2778,17 @@ def run_ref(ref: str | int) -> tuple[runs.RunEntry, runs.RunState, int | None]:
                             + ", ".join(e.id for e in found[:5]),
                             hint="name more of it" if found else "its id as heimdall runs --week shows it, or its live [N]")
     entry = found[0]
-    live = house.live_runs()
     by_pid = {hello.get("pid"): hello for _, hello in live}
     numbers = {id(e): n for n, (e, _) in enumerate(house.live_entries(entries, live), 1)}
     return entry, house._states([entry], by_pid)[0][1], numbers.get(id(entry))
 
 
-def running_at(ref: str | int, verb: str) -> int:
-    """The pid of a running job named by a run reference (run_ref), for `watch -i` and `stop -i`: a paused job, a
-    cluster submission and one that is no longer running are refused, each saying what to do."""
-    entry, state, number = run_ref(ref)
+def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
+    """A running job named by a JOB (run_ref), to be watched or stopped: its entry and its watch socket, (name, hello),
+    from one answer of the watch sockets. A paused job, a cluster submission, a queued one and one no longer running
+    are refused, each saying what to do."""
+    live = house.live_runs()
+    entry, state, number = run_ref(ref, live)
     shown = f"[{number}] {entry.id}" if number else entry.id
     if verb == "stopped":
         refuse_newer(entry)
@@ -2777,22 +2806,11 @@ def running_at(ref: str | int, verb: str) -> int:
                             hint=f"its log: {entry.log or runs.log_of(entry.id)}; heimdall runs --dispatch {number or 'id:' + entry.id} starts it now")
     if state.word != "live" or number is None:
         raise HeimdallError(f"{shown} is {state}: it cannot be {verb} from here")
-    return entry.pid
-
-
-#: A positional of `watch` and `stop` that is a run reference, not a config (a config is <A>/<E> or a path).
-RUN_POSITIONAL = re.compile(r"\d+|(?:pid|p|id):.*")
-
-
-def positional_ref(args, command: str) -> None:
-    """`heimdall watch 2`, `stop pid:4242`, `stop id:e17e`: a positional that is a run reference moves to `-i`;
-    a configuration, --file, --pid or -i beside it is refused."""
-    if not args.config or not RUN_POSITIONAL.fullmatch(args.config.strip()):
-        return
-    if args.configuration or getattr(args, "file", None) or args.pid is not None or args.index is not None:
-        raise HeimdallError(f"'{args.config}' names a run: it stands alone, with no configuration, --file, --pid or -i",
-                            hint=f"heimdall {command} {args.config}; a config named by digits is ./{args.config}")
-    args.index, args.config = args.config, None
+    found = next(((name, hello) for name, hello in live if hello.get("pid") == entry.pid), None)
+    if found is None:
+        raise HeimdallError(f"{shown} (pid {entry.pid}) has no watch socket: nothing to be {verb}",
+                            hint="heimdall runs lists what runs")
+    return entry, found
 
 
 def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: str | None = None,
@@ -2879,7 +2897,7 @@ def resume_run(ref: str | int) -> int:
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
-                            hint=f"heimdall watch -i {number} follows it" if state.word == "live" and number else
+                            hint=f"heimdall watch {number} follows it" if state.word == "live" and number else
                             "heimdall runs shows the current list")
     return relaunch_entry(entry, number, True)
 
@@ -2898,7 +2916,7 @@ def again_run(ref: str | int) -> int:
                             hint="a pause continues from its records; --again is for a run that ended")
     if house._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
-                            hint=f"heimdall watch -i {number} follows it" if number else "heimdall runs shows the current list")
+                            hint=f"heimdall watch {number} follows it" if number else "heimdall runs shows the current list")
     return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=entry.kind != "plot")
 
 
@@ -2951,13 +2969,9 @@ def _snapshotted(entry: runs.RunEntry) -> bool:
     return bool(named) and (Path(named[-1]).expanduser() / "config" / record.SNAPSHOT).is_file()
 
 
-def _found(entry: runs.RunEntry, number: int | None, verb: str) -> tuple:
-    """The live job a run reference names, as house.live_runs finds it, for the prompt's watch and stop."""
-    pid = running_at(number or "id:" + entry.id, verb)
-    found = house.live_runs(None, None, pid)
-    if not found:
-        raise HeimdallError(f"pid {pid} has no watch socket: nothing to be {verb}", hint="heimdall runs lists what runs")
-    return found[0]
+def _found(entry: runs.RunEntry, number: int | None, verb: str) -> tuple[runs.RunEntry, tuple]:
+    """The live job the prompt's run names (job_at), for its watch and stop."""
+    return job_at(number or "id:" + entry.id, verb)
 
 
 def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_reader) -> int:
@@ -2972,11 +2986,11 @@ def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_read
 #: (None: none asked) and its handler, called as handler(entry, number, plain, line_reader). The keys offered, their
 #: words and what each does are this table's alone.
 VERBS = {
-    "running": (("w", "watch", None, lambda e, n, plain, _: follow_job(_found(e, n, "watched"), plain, not plain and live(None))),
-                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(_found(e, n, "stopped"), False, True)),
+    "running": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and live(None))),
+                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True)),
                 ("j", "set jobs", None, _jobs_typed)),
-    "drawing": (("w", "watch", None, lambda e, n, plain, _: follow_job(_found(e, n, "watched"), plain, not plain and live(None))),
-                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(_found(e, n, "stopped"), False, True))),
+    "drawing": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and live(None))),
+                ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True))),
     "queued": (("c", "cancel", "cancel", lambda e, n, plain, _: cancel_run(n or e.id)),
                ("d", "dispatch", "dispatch", lambda e, n, plain, _: dispatch_run(e.id)),
                ("p", "prioritise", "prioritise", lambda e, n, plain, _: prioritise_run(e.id))),
@@ -3050,7 +3064,7 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
 
 
 def set_jobs(ref: str | int, count: int) -> int:
-    """`heimdall runs -i N --jobs M`: the running job's points at once changed while it runs (the request written to
+    """`heimdall runs --jobs JOB M`: the running job's points at once changed while it runs (the request written to
     `runs/<id>.control.json`, then SIGUSR2): raising starts more points, lowering starts none until fewer than M run and
     stops none; the identity is untouched. Refused for a cluster submission, a run that is not running here (another PID namespace, a
     pause, an ended run; the registry lists this user's runs alone, so another uid's is none) and a count below 1; a note when M of its costliest points want more cores than
@@ -3060,7 +3074,7 @@ def set_jobs(ref: str | int, count: int) -> int:
     refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
     if count < 1 or count > execute.Stopper.CEILING:
-        raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint="heimdall runs -i N --jobs 4")
+        raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
     if entry.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
                             hint="heimdall cluster submits it again with another cluster.parallelism")
@@ -3096,7 +3110,7 @@ def cancel_run(ref: str | int) -> int:
     index = number or entry.id
     if state.word not in ("queued", "held"):
         raise HeimdallError(f"[{index}] is {state}, not queued: only a queued or held job is cancelled",
-                            hint=f"heimdall stop --pid {entry.pid} stops a running one" if state.word == "live"
+                            hint=f"heimdall stop pid:{entry.pid} stops a running one" if state.word == "live"
                             else "heimdall runs shows the current list")
     jobqueue.ask_cancel(entry)
     print(f"cancelling: [{index}] {entry.id} leaves its queue unrun"
@@ -3132,7 +3146,7 @@ def dispatch_run(ref: str | int) -> int:
                             hint="heimdall runs lists the queues")
     jobqueue.ask_dispatch(entry)
     print(f"dispatched: {shown} starts now (within {runs.QUEUE_POLL:g} s), heading a queue of its own; "
-          f"heimdall watch --pid {entry.pid} follows it")
+          f"heimdall watch pid:{entry.pid} follows it")
     return 0
 
 
@@ -3241,36 +3255,30 @@ def cmd_tag(args) -> int:
     return 0
 
 
-def cmd_watch(args) -> int:
-    """Follow a job from another terminal (V72): a running `heimdall run`'s watch socket (the latest one, or
-    the one running CONFIG [CONFIGURATION]), or with --file a --journal run's status.jsonl; `-i N` the live run [N]
-    of `heimdall runs`, refused for a paused one; a positional run reference (positional_ref) is `-i`."""
-    positional_ref(args, "watch")
-    if getattr(args, "index", None) is not None:
-        if args.file or args.config or args.pid is not None:
-            raise HeimdallError("-i names the job itself: no config, --file or --pid with it",
-                                hint=f"heimdall watch -i {args.index}")
-        args.pid = running_at(args.index, "watched")
-    if args.file:
-        path = Path(args.file)
+def watch_named(job: str | None, file: str | None = None, plain: bool = False, keyed: bool = False) -> int:
+    """`heimdall runs -w [JOB]`, `heimdall watch [JOB]` (V72): a running job followed from another terminal, the latest
+    one without a JOB, refused for a paused one; with `file`, a Run's run.jsonl or a --journal job's status.jsonl instead."""
+    if file:
+        if job:
+            raise HeimdallError("--file follows a file, not a job: no JOB with it", hint=f"heimdall watch --file {file}")
+        path = Path(file)
         if not path.exists():
             raise HeimdallError("no such status file", where=str(path), hint="a run writes one with heimdall run … --journal")
-        return follow_file(path, plain=args.plain)
-    wanted = configmod.load(args.config) if args.config else None
-    found = house.live_runs(str(wanted.path) if wanted else None, args.configuration, getattr(args, "pid", None))
+        return follow_file(path, plain=plain)
+    if job:
+        return watch_job(job_at(job, "watched")[1], plain, keyed)
+    found = house.live_runs()
     if not found:
-        last = next((e for e in runs.entries() if e.kind == "run" and e.finished is not None
-                     and (wanted is None or e.config == str(wanted.path))), None)
+        last = next((e for e in runs.entries() if e.kind == "run" and e.finished is not None), None)
         ended = (f"; the last ({last.id}) ended {runs.state(last)}" + (f", its log {last.log}" if last.log else "")
                  if last else "")
-        raise HeimdallError("no running job to watch" + (f" for {wanted.path}" if wanted else "")
-                       + (f" with pid {args.pid}" if getattr(args, "pid", None) else ""),
-                       hint=f"heimdall runs lists them{ended}; a finished run's events: heimdall run … --journal, then "
-                            "heimdall watch --file records/<A>/<E>/<R>/status.jsonl")
-    return follow_job(found[0], args.plain, live(args))
+        raise HeimdallError("no running job to watch",
+                            hint=f"heimdall runs lists them{ended}; a finished run's events: heimdall run … --journal, then "
+                                 "heimdall watch --file records/<A>/<E>/<R>/status.jsonl")
+    return watch_job(found[0], plain, keyed)
 
 
-def follow_job(found: tuple, plain: bool, keyed: bool) -> int:
+def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
     """A found job (house.live_runs' (name, hello)) followed: its events, or (`keyed`, a live terminal) its view with
     its keys (d detaches, p pauses, q stops)."""
     name, hello = found
@@ -3299,7 +3307,7 @@ def follow_job(found: tuple, plain: bool, keyed: bool) -> int:
             else:
                 pause_key(hello["pid"], shown, pausing, "q: stop the run · d or Ctrl-C: detach")
         elif stopping:                                      # a second q is no hard stop: that is asked for by name
-            shown.say(f"already stopping; heimdall stop --pid {hello['pid']} asks again: a hard stop, its tools killed at once")
+            shown.say(f"already stopping; heimdall stop pid:{hello['pid']} asks again: a hard stop, its tools killed at once")
         else:
             stopping.append(True)
             os.kill(hello["pid"], signal.SIGINT)
@@ -3310,7 +3318,7 @@ def follow_job(found: tuple, plain: bool, keyed: bool) -> int:
         outcome = follow(open_stream(where), plain=plain, keys=keys_in.fd, on_key=on_key,
                          on_interrupt=lambda shown: "detached", hint=hint)
     if outcome == "dropped":
-        print(f"this terminal fell behind the run: heimdall watch --pid {hello.get('pid')} follows it again", file=sys.stderr)
+        print(f"this terminal fell behind the run: heimdall watch pid:{hello.get('pid')} follows it again", file=sys.stderr)
     return 0
 
 
@@ -3897,7 +3905,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", 
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
                      "no_wait", "hold", "stats_only", "restat"), ("a mode: what this one command does", "type it on the command line")),
-    **dict.fromkeys(("card", "pid", "file", "plot_file", "index", "resume", "forget", "dispatch"),
+    **dict.fromkeys(("card", "file", "plot_file", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),
                     ("a selection: a part of the run, chosen when it is run",
@@ -4357,7 +4365,7 @@ def _main(argv: list[str]) -> int:
         if args.command == "runs":
             return cmd_runs(args)
         if args.command == "stop":
-            return cmd_stop(args)
+            return stop_named(args.job, args.hold, not args.no_wait)
         if args.command == "log":
             return cmd_log(args)
         if args.command == "show":
@@ -4366,7 +4374,7 @@ def _main(argv: list[str]) -> int:
             return cmd_library(args)
         if args.command == "tag":
             return cmd_tag(args)
-        return cmd_watch(args)
+        return watch_named(args.job, args.file, args.plain, live(args))
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)
         return 2

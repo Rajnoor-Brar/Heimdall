@@ -1,7 +1,7 @@
 ---
 id: live-job-queue
-summary: The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, the behind ask, --priority, --prioritise, runs --cancel.
-affects: run-queue, watching, runs-listing, live-runs, glossary
+summary: The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s.
+affects: run-queue, watching, runs-listing, live-runs, glossary, first-run, run-flow
 ---
 
 # The job queue (live)
@@ -15,7 +15,8 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 - `heimdall runs --prioritise RUN` moves a queued or held run next after its queue's head (`jobqueue.prioritise`), under the queue lock, by behind asks: it behind the head, the runs that waited for the head behind it, and the runs that waited for it behind its old predecessor. It prints the queue's order once the waiters apply them (within `runs.QUEUE_POLL`). It refuses a run not queued or held, the head, the run already next, and a queue with an ask not yet applied.
 - `heimdall runs --cancel RUN` ends a queued or held job unrun (round 01 P3.1): it writes the `cancel` ask (the ask word was `forget`), and the waiting worker ends `cancelled` with `left_queue`, so the run after it waits for its predecessor. A SIGINT on a waiting worker does the same: it no longer ends `stopped` holding its followers. `--cancel` refuses any other job (a running one: `heimdall stop`). `runs --forget` is for a pause only: on a queued or held job it is refused with the hint `heimdall runs --cancel JOB`. Old entries that ended `forgotten` are read as before.
 - A run that ended `stopped` gives its turn, as a failed one does (round 01 P3.2, `runs.GIVES_TURN`): the next in its queue starts. `heimdall stop --hold` holds them instead: before the SIGINT it writes a `hold` ask to each run queued directly after the stopped one (`jobqueue.followers_of`, `ask_hold`), and a waiter that reads one is `held`, whatever its predecessor does, until `runs --dispatch` (or `--cancel`). A paused run that was forgotten still holds. `stop` on a queued or held job is refused, with the hint `heimdall runs --cancel JOB`.
-- `heimdall runs -i JOB`'s keys come from one table, `cli.VERBS` (round 01 P3.3), by the job's row (`prompt_state`): a running job `w` watch, `s` stop, `j` set jobs (a drawing: no `j`); a queued or held one `c` cancel, `d` dispatch, `p` prioritise; a pause `r` resume, `f` forget; a failed, stopped or lost one `a` run again; `q` leaves, always. A key that changes something asks for its word typed. Each key calls its command's function itself (`follow_job`, `stop_job`, `cancel_run`, …), not the command with built arguments; `cmd_watch` and `cmd_stop` find the job, then call `follow_job` and `stop_job`. A queued job is no longer offered `s` stop or `f` forget.
+- `heimdall runs -i JOB`'s keys come from one table, `cli.VERBS` (round 01 P3.3), by the job's row (`prompt_state`): a running job `w` watch, `s` stop, `j` set jobs (a drawing: no `j`); a queued or held one `c` cancel, `d` dispatch, `p` prioritise; a pause `r` resume, `f` forget; a failed, stopped or lost one `a` run again; `q` leaves, always. A key that changes something asks for its word typed. Each key calls its command's function itself (`watch_job`, `stop_job`, `cancel_run`, …), not the command with built arguments. A queued job is no longer offered `s` stop or `f` forget.
+- A job is named one way everywhere, `JOB`: `N`, `pid:N` or `id:<tail>` (round 01 P4.1). Every option naming one takes the argparse type `cli.job_ref`, and the forms are written once (`cli.JOB_FORMS`). `heimdall runs` takes each action as a flag on a JOB: `-w/--watch [JOB]` (no JOB: the latest live job; `--file` a file's events instead), `-s/--stop [JOB]` (no JOB: your only running job in this work dir; `--hold`, `--no-wait`), `--cancel`, `--forget`, `--dispatch`, `--prioritise`, `--resume`, `--again`, `--resume-queue`, `-i`, and `--jobs JOB M`. `heimdall watch [JOB]` and `heimdall stop [JOB]` take a JOB too, and call what `-w` and `-s` call (`watch_named`, `stop_named`). A config, `--pid` and `-i` on `watch` and `stop` are gone: a config is read as an id's tail, which none ends in. Watching or stopping a JOB asks the watch sockets once (`cli.job_at`, `run_ref(ref, live)`). Every hint names the new forms: `heimdall watch pid:N`, `heimdall stop pid:N`, `heimdall runs --jobs JOB M`.
 - The last run is read, and the new entry written, under `runs.queue_lock()`: an exclusive `flock` on `<runs folder>/.queue.lock`, so two jobs queued at once never wait for the same run.
 
 ## No longer holds
@@ -27,6 +28,8 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 
 - A stopped run holds the runs queued after it until they are dispatched (run-queue, live-runs).
 
+- `heimdall watch CONFIG [CONFIGURATION]`, `watch --pid N`, `watch -i N`, `stop CONFIG`, `stop --pid N`, `stop -i N` and `runs -i N --jobs M` (watching, first-run, run-queue, runs-listing, run-flow).
+
 ## Decisions
 
 ## Stable pages need
@@ -37,3 +40,4 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 - live-runs: `runs -i`'s keys by state, as above (`c` and `p` new; a queued job's `s` and `f` gone).
 - runs-listing: a queued job's line offers `runs --cancel`, not `--forget`.
 - runs-listing: a queue no longer forks when two jobs are queued to one run.
+- watching, first-run, run-queue, runs-listing, run-flow: `JOB` (`N`, `pid:N`, `id:<tail>`) for `watch` and `stop`; `runs -w`, `runs -s`, `runs --jobs JOB M`; a live job's line offers `heimdall watch pid:P · heimdall stop pid:P`.

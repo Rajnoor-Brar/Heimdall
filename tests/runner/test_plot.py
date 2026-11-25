@@ -875,7 +875,7 @@ def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder
             with cli.drawing(run / "plot.toml"):
                 pass
         assert f"is being drawn by pid {child.pid}" in refused.value.message
-        assert refused.value.hint == f"heimdall stop --pid {child.pid}"
+        assert refused.value.hint == f"heimdall stop pid:{child.pid}"
     finally:
         child.kill()
         child.wait()

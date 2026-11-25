@@ -111,7 +111,7 @@ def test_no_live_runs(capsys, no_sockets):
     assert capsys.readouterr().out.startswith("nothing in the current list on this machine: no run live, queued or paused")
 
 
-def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
+def test_watch_follows_the_nth_live_run(capsys, mixed, monkeypatch):
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"]}
     name = f"heimdall-watch-{os.getpid()}-1"
     monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
@@ -124,21 +124,22 @@ def test_watch_i_follows_the_nth_live_run(capsys, mixed, monkeypatch):
         yield {"k": "log", "msg": "from the run"}
 
     monkeypatch.setattr(cli, "connect", connect)
-    assert cli.main(["watch", "-i", "3", "--plain"]) == 0
+    assert cli.main(["runs", "-w", "3", "--plain"]) == 0
     assert connected == [name]
 
 
 @pytest.mark.parametrize(("argv", "said"), [
-    (["watch", "-i", "2"], "heimdall: [2] "),
-    (["watch", "-i", "9"], "heimdall: no run [9] in the current list: it holds 4"),
-    (["watch", "--index", "0"], "heimdall: no run [0] in the current list: it holds 4"),
-    (["watch", "-i", "1", "--pid", "7"], "heimdall: -i names the job itself"),
+    (["runs", "-w", "2"], "heimdall: [2] "),
+    (["runs", "--watch", "9"], "heimdall: no run [9] in the current list: it holds 4"),
+    (["watch", "0"], "heimdall: no run [0] in the current list: it holds 4"),
+    (["runs", "-w", "1", "--file", "x.jsonl"], "heimdall: --file follows a file, not a job"),
+    (["runs", "--file", "x.jsonl"], "heimdall: --file goes with -w"),
 ])
-def test_watch_i_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, said):
+def test_watch_refuses_a_pause_and_an_index_out_of_range(capsys, mixed, argv, said):
     assert cli.main(argv) == 2
     err = capsys.readouterr().err
     assert err.startswith(said)
-    if argv[2] == "2":                                        # the pause, named with its id
+    if argv[-1] == "2":                                        # the pause, named with its id
         assert err.startswith(f"heimdall: [2] {mixed['pause']} is paused: heimdall runs --resume 2")
     if "it holds" in said:                                    # the current list listed
         assert f"[2] {mixed['pause']}  P/b · c · paused" in err and f"[4] {mixed['old']}" in err
@@ -304,7 +305,7 @@ def test_a_coloured_listing_carries_its_codes_and_says_the_same_words(mixed):
     assert "\x1b[1m[1]\x1b[0m" in out                              # the index, bold
     assert "\x1b[96mrunning\x1b[0m" in out and "\x1b[33mpaused\x1b[0m" in out        # bright cyan, yellow
     assert "\x1b[36mheimdall runs --resume 2 · heimdall runs --forget 2\x1b[0m" in out     # commands cyan
-    assert __import__("re").search(r"\x1b\[36mheimdall watch --pid \d+ · heimdall stop --pid \d+\x1b\[0m", out)
+    assert __import__("re").search(r"\x1b\[36mheimdall watch pid:\d+ · heimdall stop pid:\d+\x1b\[0m", out)
 
 
 def test_each_state_has_its_colour_and_a_finished_one_its_again():
@@ -431,31 +432,32 @@ def test_a_run_records_its_parallelism_and_its_failures_as_it_goes(monkeypatch):
     assert lines[4] == "    running · 0 ongoing · 1/3 (1 failed)"
 
 
-def test_stop_i_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkeypatch):
-    assert cli.main(["stop", "-i", "2"]) == 2                      # [2] is the pause
+def test_stop_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkeypatch):
+    assert cli.main(["runs", "-s", "2"]) == 2                      # [2] is the pause
     assert f"[2] {mixed['pause']} is paused: heimdall runs --resume 2" in capsys.readouterr().err
-    assert cli.main(["stop", "-i", "9"]) == 2
+    assert cli.main(["stop", "9"]) == 2
     assert "no run [9] in the current list" in capsys.readouterr().err
-    assert cli.main(["stop", "-i", "3", "--pid", "4"]) == 2
-    assert "-i names the job itself" in capsys.readouterr().err
+    for flag in ("--hold", "--no-wait"):
+        assert cli.main(["runs", flag]) == 2
+        assert f"{flag} goes with -s" in capsys.readouterr().err
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
     monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
                         [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     signalled = []
     real = os.kill
     monkeypatch.setattr(os, "kill", lambda pid, sig: signalled.append((pid, sig)) if sig else real(pid, sig))
-    assert cli.main(["stop", "-i", "3", "--no-wait"]) == 0
+    assert cli.main(["runs", "-s", "3", "--no-wait"]) == 0
     assert signalled == [(os.getpid(), __import__("signal").SIGINT)] and "stopping pid" in capsys.readouterr().out
 
 
-def test_watch_and_stop_take_a_run_as_their_positional(capsys, mixed, monkeypatch):
-    """`watch 3` and `watch pid:N` follow what `watch -i 3` does; `stop pid:N` signals what `stop --pid N` does; a
-    configuration beside a run is refused; `Demo/jets` and `./2` stay configs."""
+def test_watch_and_stop_reach_a_job_by_every_form_and_ask_the_watch_sockets_once(capsys, mixed, monkeypatch):
+    """`watch JOB` and `runs -w JOB` follow the job of each form; `runs -s 3` and `stop pid:N` signal the same worker,
+    each asking the watch sockets once; a config is no JOB: it is read as an id's tail, and none ends so."""
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
     name = f"heimdall-watch-{os.getpid()}-1"
     asked = []
 
-    def live_runs(config=None, configuration=None, pid=None):
+    def live_runs(config=None, configuration=None, pid=None):     # house.live_runs' shape: (name, greeting), newest first
         asked.append((config, configuration, pid))
         return [(name, hello)] if pid in (None, os.getpid()) else []
 
@@ -469,23 +471,18 @@ def test_watch_and_stop_take_a_run_as_their_positional(capsys, mixed, monkeypatc
     monkeypatch.setattr(cli, "connect", connect)
     for typed in ("3", f"pid:{os.getpid()}", f"p:{os.getpid()}", "id:" + mixed["running"][-6:]):
         assert cli.main(["watch", typed, "--plain"]) == 0, typed
-    assert connected == [name] * 4
-    assert cli.main(["watch", "3", "c"]) == 2
-    err = capsys.readouterr().err
-    assert "'3' names a run: it stands alone" in err and "a config named by digits is ./3" in err
+        assert cli.main(["runs", "-w", typed, "--plain"]) == 0, typed
+    assert connected == [name] * 8
+    assert cli.main(["watch", "Demo/jets"]) == 2
+    assert "no run 'Demo/jets'" in capsys.readouterr().err
     signalled = []
     real = os.kill
     monkeypatch.setattr(os, "kill", lambda pid, sig: signalled.append((pid, sig)) if sig else real(pid, sig))
-    asked.clear()
-    assert cli.main(["stop", f"pid:{os.getpid()}", "--no-wait"]) == 0
-    by_ref = (list(signalled), asked[-1])
-    signalled.clear()
-    assert cli.main(["stop", "--pid", str(os.getpid()), "--no-wait"]) == 0
-    assert (signalled, asked[-1]) == by_ref == ([(os.getpid(), __import__("signal").SIGINT)], (None, None, os.getpid()))
-    for config in ("Demo/jets", "./2", "P/a.toml"):
-        args = argparse.Namespace(config=config, configuration=None, pid=None, index=None, file=None)
-        cli.positional_ref(args, "watch")
-        assert (args.config, args.index) == (config, None)
+    for argv in (["runs", "-s", "3", "--no-wait"], ["stop", f"pid:{os.getpid()}", "--no-wait"]):
+        asked.clear()
+        signalled.clear()
+        assert cli.main(argv) == 0, argv
+        assert signalled == [(os.getpid(), __import__("signal").SIGINT)] and asked == [(None, None, None)], argv
 
 
 def test_the_log_is_a_link_only_with_colour_and_its_text_is_the_same():
@@ -606,13 +603,13 @@ def test_the_stop_and_resume_keys_do_what_the_commands_do(capsys, mixed, monkeyp
     monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
                         [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     stopped, resumed = [], []
-    monkeypatch.setattr(cli, "stop_job", lambda found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)
+    monkeypatch.setattr(cli, "stop_job", lambda entry, found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)
     monkeypatch.setattr(cli, "resume_run", lambda index: resumed.append(index) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "s", line_reader=lambda text: "stop") == 0
     assert cli.act_on("2", {}, key_reader=lambda: "r", line_reader=lambda text: "resume") == 0
     assert (stopped, resumed) == ([(mixed["running"], False, True)], [2])
     watched = []
-    monkeypatch.setattr(cli, "follow_job", lambda found, plain, keyed: watched.append(found[1]["id"]) or 0)
+    monkeypatch.setattr(cli, "watch_job", lambda found, plain, keyed: watched.append(found[1]["id"]) or 0)
     assert cli.act_on("3", {}, key_reader=lambda: "w") == 0                                 # watching asks for no word
     assert watched == [mixed["running"]]
 
@@ -691,7 +688,7 @@ def goes(mixed, monkeypatch):
 
 def test_jobs_writes_the_request_and_signals_the_worker(capsys, mixed, goes):
     import signal
-    assert cli.main(["runs", "-i", "3", "--jobs", "4"]) == 0
+    assert cli.main(["runs", "--jobs", "3", "4"]) == 0
     assert goes == [(os.getpid(), signal.SIGUSR2)]
     assert runs.read_control(mixed["running"])["parallelism"] == 4
     out = capsys.readouterr()
@@ -700,21 +697,21 @@ def test_jobs_writes_the_request_and_signals_the_worker(capsys, mixed, goes):
 
 
 def test_jobs_is_refused_for_what_is_not_a_running_job_here(capsys, mixed, goes):
-    for argv, said in ((["runs", "--jobs", "4"], "--jobs changes one running job: name it"),
-                       (["runs", "-i", "3", "--jobs", "0"], "a number from 1 to 256"),
-                       (["runs", "-i", "3", "--jobs", "9999"], "a number from 1 to 256"),
-                       (["runs", "-i", "2", "--jobs", "2"], "is paused, not running"),
-                       (["runs", "-i", mixed["stopped"], "--jobs", "2"], "is stopped, not running")):
+    for argv, said in ((["runs", "--jobs", "3", "x"], "--jobs 3 x: M is a number of points at once"),
+                       (["runs", "--jobs", "3", "0"], "a number from 1 to 256"),
+                       (["runs", "--jobs", "3", "9999"], "a number from 1 to 256"),
+                       (["runs", "--jobs", "2", "2"], "is paused, not running"),
+                       (["runs", "--jobs", mixed["stopped"], "2"], "is stopped, not running")):
         assert cli.main(argv) == 2, argv
         assert said in capsys.readouterr().err, argv
     runs.update(mixed["running"], kind="cluster")
-    assert cli.main(["runs", "-i", "3", "--jobs", "2"]) == 2
+    assert cli.main(["runs", "--jobs", "3", "2"]) == 2
     assert "cluster submission" in capsys.readouterr().err
     runs.update(mixed["running"], kind="run", pidns="pid:[1]")
-    assert cli.main(["runs", "-i", "3", "--jobs", "2"]) == 2
+    assert cli.main(["runs", "--jobs", "3", "2"]) == 2
     assert "another PID namespace's" in capsys.readouterr().err
     runs.update(mixed["running"], pidns=runs.here()["pidns"], uid=os.getuid() + 1)           # another user's: not in this user's list
-    assert cli.main(["runs", "-i", mixed["running"], "--jobs", "2"]) == 2
+    assert cli.main(["runs", "--jobs", mixed["running"], "2"]) == 2
     assert f"no run '{mixed['running']}'" in capsys.readouterr().err
     assert goes == [] and not runs.control_file(mixed["running"]).exists()      # nothing was written or signalled
 

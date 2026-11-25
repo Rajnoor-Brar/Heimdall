@@ -537,7 +537,7 @@ def _unrecorded(states: list[tuple[runs.RunEntry, runs.RunState]], by_pid: dict)
 
 
 def live_entries(entries: list[runs.RunEntry], live: list[tuple[str, dict]]) -> list[tuple[runs.RunEntry, runs.RunState]]:
-    """The current list, (entry, state), as `heimdall runs` numbers it, `heimdall watch -i` and `heimdall runs
+    """The current list, (entry, state), as `heimdall runs` numbers it, `heimdall watch N` and `heimdall runs
     --resume`/`--forget` take them: the going jobs (recorded, and live sockets with no entry) and the paused runs
     neither resumed nor forgotten (runs.paused), in the order they began; a run that resumed a pause in that pause's
     place (its `resumed_by` chain's first start). [N] is the Nth, recomputed each time: a run that ends drops out."""
@@ -663,7 +663,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             <A>/<E> · <R>, …                                           (its record folders: records/<A>/<E>/<R>)
             <state> · <P> ongoing · <ended>/<total> (<F> failed)      (NULL: not recorded, as by an older entry)
                                                                       (once it ended: · X done (W with warnings), F failed)
-            pid P : heimdall watch --pid P · heimdall stop --pid P    (a pause's resume and forget, a failed or
+            pid P : heimdall watch pid:P · heimdall stop pid:P        (a pause's resume and forget, a failed or
             log <path>                                                 stopped one's --again, a cluster submission's)
     `color`: the state, the index, the commands and the log in colour (the caller says: wants_colour); `width`: the
     first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first)."""
@@ -771,7 +771,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             ref = number or e.id
             tail.append(f"    pid {e.pid} : " + paint(f"heimdall runs --dispatch {ref} · heimdall runs --cancel {ref}", "cyan", color))
         elif going:
-            watch = f"--pid {e.pid}"
+            watch = f"pid:{e.pid}"
             tail.append(f"    pid {e.pid} : " + paint(f"heimdall watch {watch} · heimdall stop {watch}", "cyan", color))
         elif number and runs.paused(e):
             tail.append("    " + paint(f"heimdall runs --resume {number} · heimdall runs --forget {number}", "cyan", color))

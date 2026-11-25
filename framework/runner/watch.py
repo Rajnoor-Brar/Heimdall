@@ -164,7 +164,7 @@ class State:
             return [("say", event.get("msg", ""))]
         if kind == "step":                               # a stage's step (progress.Reporter): a section, a row a step
             return self._step(event)
-        if kind == "parallelism":                        # a live `heimdall runs -i N --jobs M`
+        if kind == "parallelism":                        # a live `heimdall runs --jobs JOB M`
             return [("say", f"   {event.get('to')} points at once now" + (f" (was {event['from']})" if event.get("from") else ""))]
         if kind == "point":
             state = event.get("state")

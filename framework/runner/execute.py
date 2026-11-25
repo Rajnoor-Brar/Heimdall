@@ -76,7 +76,7 @@ class Stopper:
     end; a second `p` is a force pause, `requested` and `hard` as a hard stop. `paused`: the run ends as a pause
     (a stop after it, a `q`, clears it)."""
 
-    #: The most points at once a live `heimdall runs -i N --jobs M` may ask for (threads are made as points start).
+    #: The most points at once a live `heimdall runs --jobs JOB M` may ask for (threads are made as points start).
     CEILING = 256
 
     def __init__(self):

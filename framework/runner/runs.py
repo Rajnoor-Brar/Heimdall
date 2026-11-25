@@ -321,7 +321,7 @@ def entry(run_id: str) -> RunEntry | None:
 
 
 def control_file(run_id: str) -> Path:
-    """`<id>.control.json` beside the entry: what `heimdall runs -i N --jobs M` asks a running worker (the entry keeps its
+    """`<id>.control.json` beside the entry: what `heimdall runs --jobs JOB M` asks a running worker (the entry keeps its
     one writer, the run)."""
     return folder() / f"{run_id}.control.json"
 

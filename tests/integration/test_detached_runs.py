@@ -120,7 +120,7 @@ def test_stop_ends_a_detached_run_as_ctrl_c_would(where):
     assert heimdall(environment, "run", config_of(scratch, 60), "--detach").returncode == 0
     (entry,) = entries(scratch)
     wait_until(lambda: "point" in Path(entry["log"]).read_text(encoding="utf-8") or True)
-    done = heimdall(environment, "stop", "--pid", entry["pid"])
+    done = heimdall(environment, "stop", f"pid:{entry['pid']}")
     assert done.returncode == 0 and "stopped: stopped" in done.stdout, done.stdout + done.stderr
     (entry,) = entries(scratch)
     assert entry["code"] == 6 and not list((scratch / "records").glob("Demo/det/*/points/*/.complete"))
@@ -140,13 +140,13 @@ def test_jobs_changes_a_detached_runs_points_at_once_while_it_runs(where):
     block = next(b for b in listed.split("\n\n") if f"pid {entry['pid']} " in b)   # a run of the user's may be live too: ours is not always [1]
     assert "running · 1 ongoing" in block
     number = block.split("]")[0].lstrip("current\n[")
-    done = heimdall(environment, "runs", "-i", number, "--jobs", "3")
+    done = heimdall(environment, "runs", "--jobs", number, "3")
     assert done.returncode == 0 and "points at once 1 → 3" in done.stdout, done.stdout + done.stderr
     wait_until(lambda: entries(scratch)[0].get("parallelism") == 3)
     wait_until(lambda: (entries(scratch)[0].get("active_parallel_points") or 0) == 3, timeout=30)
     log = Path(entries(scratch)[0]["log"]).read_text(encoding="utf-8")
     assert "3 points at once now (was 1)" in log
-    watched = heimdall(environment, "watch", "--pid", entries(scratch)[0]["pid"], "--plain", timeout=180)
+    watched = heimdall(environment, "watch", f"pid:{entries(scratch)[0]['pid']}", "--plain", timeout=180)
     assert watched.returncode == 0, watched.stdout
     (entry,) = entries(scratch)
     assert entry["code"] == 0 and entry["parallelism"] == 3 and entry["counts"]["done"] == 6
@@ -206,7 +206,7 @@ def test_d_leaves_a_live_run_running(where):
     os.close(master)
     worker = entries(scratch)[0]["pid"]
     os.kill(worker, 0)                                            # it goes on
-    assert heimdall(environment, "stop", "--pid", worker).returncode == 0
+    assert heimdall(environment, "stop", f"pid:{worker}").returncode == 0
 
 
 def test_ctrl_c_at_a_live_run_stops_its_worker(where):
@@ -338,7 +338,7 @@ def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(dra
     assert done.returncode == 0 and f"drawing in the background: {address} (pid " in done.stdout, done.stdout + done.stderr
     (entry,) = entries(scratch)
     assert (entry["kind"], entry["stage"], entry["config"]) == ("plot", "plotting", address) and entry["argv"][0] == "plot"
-    watched = heimdall(environment, "watch", "--pid", entry["pid"], "--plain", timeout=180)
+    watched = heimdall(environment, "watch", f"pid:{entry['pid']}", "--plain", timeout=180)
     assert watched.returncode == 0 and f"── plotting · {address} ── ok" in watched.stdout, watched.stdout + watched.stderr
     entry = ended(scratch, entry["id"])
     took = time.monotonic() - started
@@ -367,7 +367,7 @@ def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_star
     assert heimdall(environment, "plot", address, "--detach").returncode == 0
     (entry,) = entries(scratch)
     wait_until(lambda: "plot (root)" in json.dumps(entries(scratch)[0].get("step") or {}), timeout=60)   # Paint draws
-    done = heimdall(environment, "stop", "--pid", entry["pid"])
+    done = heimdall(environment, "stop", f"pid:{entry['pid']}")
     assert done.returncode == 0, done.stdout + done.stderr
     entry = ended(scratch, entry["id"])
     assert (entry["code"], entry["verdict"], entry["stage"]) == (6, "stopped", None), entry

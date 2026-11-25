@@ -382,7 +382,7 @@ def test_a_sweep_worker_that_never_begins_is_ended_and_the_queue_forgotten(monke
     ids = [i for _, i in spawned]
     assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1])["ask"] == "cancel"
     err = capsys.readouterr().err
-    assert "had not begun after 0.3 s" in err and "heimdall stop --pid" in err and ids[0] in err
+    assert "had not begun after 0.3 s" in err and "heimdall stop pid:" in err and ids[0] in err
 
 
 def test_a_queued_worker_that_never_begins_is_ended(monkeypatch, capsys, quick):
@@ -605,7 +605,7 @@ def test_prioritise_moves_a_waiter_next_after_its_queues_head(quick, capsys):
 
 
 def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses_a_queued_job(capsys, monkeypatch):
-    """`heimdall stop --hold`: a `hold` ask to each run queued directly after the stopped one, written before the
+    """`heimdall runs -s JOB --hold`: a `hold` ask to each run queued directly after the stopped one, written before the
     SIGINT; a run queued further back is left to its own predecessor. `stop` on a queued job: refused, with --cancel."""
     head, first, second = runs.new_id(), runs.new_id(), runs.new_id()
     runs.begin(head, {})
@@ -617,11 +617,11 @@ def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses
     real = os.kill                                                 # signal 0, a liveness look, goes through; no other is sent
     monkeypatch.setattr(cli.os, "kill", lambda pid, sig: events.append(("kill", pid, sig, runs.queue_asked(first)))
                         if sig else real(pid, sig))
-    assert cli.main(["stop", "--pid", str(os.getpid()), "--hold", "--no-wait"]) == 0
+    assert cli.main(["runs", "-s", "id:" + head, "--hold", "--no-wait"]) == 0
     (_, pid, sig, asked), = events
     assert (pid, sig) == (os.getpid(), signal.SIGINT) and asked["ask"] == "hold"       # asked before the signal
     assert runs.queue_asked(second) is None and f"held until heimdall runs --dispatch: {first}" in capsys.readouterr().out
 
-    hello["id"] = first
-    assert cli.main(["stop", "--pid", str(os.getpid()), "--no-wait"]) == 2 and len(events) == 1
-    assert f"hint:  heimdall runs --cancel {first}" in capsys.readouterr().err
+    assert cli.main(["stop", "id:" + first, "--no-wait"]) == 2 and len(events) == 1
+    err = capsys.readouterr().err
+    assert "a queued job is cancelled, not stopped" in err and "hint:  heimdall runs --cancel " in err

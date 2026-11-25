@@ -174,14 +174,16 @@ def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, m
     running, done, lost = registry
     before = sorted(p.name for p in runs.folder().iterdir())
     everyone = sorted([running, done, lost])
-    for argv in (["runs", "--again"], ["runs", "-i"], ["runs", "--resume"], ["watch", "-i"], ["stop", "-i"]):
+    going = sorted("id:" + i for i in (running, lost))                                # not finished
+    every = ["id:" + i for i in everyone]
+    for argv, ids in [*((a, every) for a in (["runs", "--again"], ["runs", "-i"], ["runs", "--resume"])),
+                      *((a, going) for a in (["watch"], ["stop"], ["runs", "-w"], ["runs", "-s"], ["runs", "--jobs"]))]:
         assert ask(*argv, "") == (["1", "id:", "pid:"], "nospace"), argv                 # [1] is the running one
-        assert ask(*argv, "id:")[0] == ["id:" + i for i in everyone], argv
+        assert ask(*argv, "id:")[0] == ids, argv
         assert ask(*argv, "pid:") == ([f"pid:{os.getpid()}"], "plain") and ask(*argv, "p:")[0] == [f"p:{os.getpid()}"]
     assert ask("runs", "--again", running[:15])[0] == [running]                         # an id typed bare, as before
     assert ask("runs", "--resume-queue", "id:" + running[:15])[0] == ["id:" + running]
-    assert ask("run", "Demo/jets", "--queued-to", "id:")[0] == sorted("id:" + i for i in (running, lost))   # not finished
-    assert ask("stop", "--pid", "")[0] == sorted({str(os.getpid()), str(2 ** 22 + 7)})
+    assert ask("run", "Demo/jets", "--queued-to", "id:")[0] == going
     assert sorted(p.name for p in runs.folder().iterdir()) == before
 
 
@@ -221,7 +223,7 @@ def hear(*words: str, cwd: Path | None = None) -> tuple[list[str], str, float]:
 
 CASES = [("",), ("r",), ("run", "--q"), ("run", ""), ("run", "Demo/jets/"), ("run", "Demo/jets", ""), ("plot", "Demo/jets/"),
          ("show", "Demo/jets/01_first/pdf_a/"), ("rank", "Demo/"), ("explain", "plot.y_"), ("tools", "p"),
-         ("runs", "--again", ""), ("runs", "--state", "failed,"), ("stop", "--pid", ""), ("diff", "Demo/jets/01_first", ""),
+         ("runs", "--again", ""), ("runs", "--state", "failed,"), ("stop", ""), ("diff", "Demo/jets/01_first", ""),
          ("records", "upgrade", ""), ("library", "list", ""), ("report", ""), ("ls", ""), ("help", "")]
 
 

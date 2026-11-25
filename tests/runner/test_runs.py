@@ -161,7 +161,7 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
     assert out[0] == "current" and out[1].startswith("[1] ") and out[1].endswith("| P/b")
     assert out[3].endswith("P/b · two")                                        # no serial: no NN_
     assert out[4].startswith("    running (unrecorded)")
-    assert "heimdall watch --pid " in out[5] and " · heimdall stop --pid " in out[5]
+    assert "heimdall watch pid:" in out[5] and " · heimdall stop pid:" in out[5]
     assert done not in "\n".join(out) and "P/a · one" not in "\n".join(out)
 
 
@@ -220,7 +220,7 @@ def test_heimdall_runs_uses_title_and_configuration_serial_columns():
                          f"    {time.strftime('%m-%d %H:%M', time.localtime(entry.started))} · 1h 25m",
                          "    Demo/jets_more · 12_generator_pdf",           # its records' <A>/<E>, not the config's name
                          "    running · 2 ongoing · 3/7",
-                         f"    pid {pid} : heimdall watch --pid {pid} · heimdall stop --pid {pid}",
+                         f"    pid {pid} : heimdall watch pid:{pid} · heimdall stop pid:{pid}",
                          f"    log {entry.log}"]
 
 
@@ -589,8 +589,8 @@ def test_an_entry_of_a_newer_heimdall_is_listed_and_never_acted_on(capsys, monke
     out = capsys.readouterr().out
     assert "queued (newer Heimdall)" in out and "failed (newer Heimdall)" not in out
     for argv in (["runs", "--resume", "1"], ["runs", "--again", run_id], ["runs", "--dispatch", run_id],
-                 ["runs", "--forget", run_id], ["runs", "-i", "1", "--jobs", "2"], ["runs", "-i", run_id],
-                 ["stop", "-i", "1"]):
+                 ["runs", "--forget", run_id], ["runs", "--jobs", "1", "2"], ["runs", "-i", run_id],
+                 ["stop", "1"], ["runs", "-s", "1"]):
         assert cli.main(argv) == 2, argv
         err = capsys.readouterr().err
         assert "this entry is from a newer Heimdall" in err and "act on it from the checkout that started it" in err, argv
@@ -707,23 +707,24 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     with pytest.raises(cli.HeimdallError, match="no run of pid 7 in the current list"):
         cli.run_ref("pid:7")
     for typed in ("p12", "pid12", "pid:", "p:", "id:", "", "pid:x1"):
-        with pytest.raises(cli.HeimdallError, match="a run is N, pid:N or id:<tail>"):
+        with pytest.raises(cli.HeimdallError, match="a job is N, pid:N or id:<tail>"):
             cli.run_ref(typed)
 
 
-@pytest.mark.parametrize("option", ["--resume", "--forget", "--dispatch", "--again", "--resume-queue", "-i", "--queued-to"])
+@pytest.mark.parametrize("option", ["--resume", "--forget", "--dispatch", "--again", "--resume-queue", "-i", "-w", "-s",
+                                    "--jobs", "--queued-to"])
 @pytest.mark.parametrize("form", ["number", "pid", "id"])
 def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, option, form):
-    """`runs --resume/--forget/--dispatch/--again/--resume-queue/-i` and `run --queued-to` reach the same run by its
-    [N], its worker's pid and its id's tail, through the one resolver."""
+    """`runs --resume/--forget/--dispatch/--again/--resume-queue/-i/-w/-s/--jobs` and `run --queued-to` reach the same
+    run by its [N], its worker's pid and its id's tail, through the one resolver."""
     monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
     target = runs.new_id()
     runs.begin(target, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w"})
     reached = []
     real = cli.run_ref
 
-    def recorded(ref):
-        got = real(ref)
+    def recorded(ref, live=None):
+        got = real(ref, live)
         reached.append(got[0].id)
         return got
 
@@ -731,7 +732,8 @@ def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, opt
     monkeypatch.setattr(cli, "relaunch_entry", lambda entry, ref, resuming, *a, **k: 0)
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: subprocess.Popen(["true"]))
     typed = {"number": "1", "pid": f"pid:{os.getpid()}", "id": "id:" + target[-4:]}[form]
-    argv = ["run", "Demo/jets", "single", "--queued-to", typed] if option == "--queued-to" else ["runs", option, typed]
+    argv = (["run", "Demo/jets", "single", "--queued-to", typed] if option == "--queued-to" else
+            ["runs", "--jobs", typed, "2"] if option == "--jobs" else ["runs", option, typed])
     cli.main(argv)
     capsys.readouterr()
     assert reached and reached[0] == target, (argv, reached)
@@ -762,7 +764,7 @@ OFFERED = {"running": "wsj", "queued": "cdp", "held": "cdp", "paused": "rf", "fa
            "cancelled": ""}
 VERB_KEYS = {"watch": "w", "stop": "s", "jobs": "j", "cancel": "c", "dispatch": "d", "prioritise": "p", "resume": "r",
              "forget": "f", "again": "a"}
-REFUSED = [("running", "cancel", "heimdall stop --pid"), ("running", "forget", "heimdall runs shows the current list"),
+REFUSED = [("running", "cancel", "heimdall stop pid:"), ("running", "forget", "heimdall runs shows the current list"),
            ("running", "dispatch", "heimdall runs lists the queues"), ("running", "prioritise", None),
            ("running", "again", None),
            ("queued", "stop", "heimdall runs --cancel"), ("queued", "forget", "heimdall runs --cancel"),
@@ -771,10 +773,10 @@ REFUSED = [("running", "cancel", "heimdall stop --pid"), ("running", "forget", "
 
 
 def _command(verb: str):
-    """The command a verb is, called as `heimdall runs` or `stop -i`/`watch -i` calls it."""
+    """The command a verb is, called as `heimdall runs` calls it (`-s` and `-w` resolve their job by job_at)."""
     return {"cancel": cli.cancel_run, "forget": cli.forget_run, "dispatch": cli.dispatch_run,
             "prioritise": cli.prioritise_run, "again": cli.again_run,
-            "stop": lambda ref: cli.running_at(ref, "stopped"), "watch": lambda ref: cli.running_at(ref, "watched")}[verb]
+            "stop": lambda ref: cli.job_at(ref, "stopped"), "watch": lambda ref: cli.job_at(ref, "watched")}[verb]
 
 
 @pytest.mark.parametrize("state", list(OFFERED))
@@ -784,10 +786,11 @@ def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_i
     keys = cli.offered(entry, shown, number)
     assert keys == [*OFFERED[state], "q"]
     called = []
-    for name in ("follow_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
-                 "forget_run", "again_run", "_found"):
+    for name in ("watch_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
+                 "forget_run", "again_run"):
         monkeypatch.setattr(cli, name, lambda *a, name=name, **k: called.append(name) or 0)
-    want = {"w": "follow_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
+    monkeypatch.setattr(cli, "_found", lambda *a: (entry, ("heimdall-watch-x", {})))     # the job and its socket
+    want = {"w": "watch_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
             "p": "prioritise_run", "r": "resume_run", "f": "forget_run", "a": "again_run"}
     for key, verb, word, handler in cli.VERBS[cli.prompt_state(entry, shown, number)]:
         called.clear()

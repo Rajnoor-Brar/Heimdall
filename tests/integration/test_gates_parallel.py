@@ -144,7 +144,7 @@ def test_ctrl_c_stops_the_running_points_and_starts_no_more(scratch):
 
 
 def test_heimdall_watch_follows_a_run_over_its_socket_and_nothing_runtime_is_on_disk(scratch):
-    """V72: no --journal, no status.jsonl; `heimdall watch CONFIG` attaches to the running process's socket,
+    """V72: no --journal, no status.jsonl; `heimdall watch pid:N` attaches to the running process's socket,
     shows the run so far and what follows, and ends with the run. Each tool's digest is on disk (V201), the
     whole output is not."""
     config = checker(scratch, "fail", extra="[tools.check.config]\nsleep = 4\n")
@@ -153,7 +153,7 @@ def test_heimdall_watch_follows_a_run_over_its_socket_and_nothing_runtime_is_on_
     watcher = None
     while time.monotonic() < deadline:
         time.sleep(0.5)
-        watcher = heimdall(scratch, config, command="watch", wait=False)
+        watcher = heimdall(scratch, f"pid:{runner.pid}", command="watch", wait=False)
         try:
             watcher.wait(timeout=1.0)                                # no job yet: it says so and exits
         except Exception:

@@ -33,9 +33,9 @@ REST = {"stack": ("build", "list", "status", "doctor")}
 
 #: (command, dest) → the kind of what that positional or option takes.
 KINDS = {
-    **{(c, "config"): "errand" for c in ("run", "status", "watch", "stop", "cluster")},
+    **{(c, "config"): "errand" for c in ("run", "status", "cluster")},
     ("plot", "config"): "drawing", ("clean", "config"): "errand_file",
-    **{(c, "configuration"): "configuration" for c in ("run", "plot", "status", "watch", "stop", "cluster")},
+    **{(c, "configuration"): "configuration" for c in ("run", "plot", "status", "cluster")},
     ("check", "configs"): "errand_file", ("migrate", "configs"): "errand_file",
     ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
     ("show", "target"): "deep", ("log", "target"): "deep",
@@ -48,10 +48,10 @@ KINDS = {
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
-    ("plot", "plot_file"): "file", ("watch", "file"): "file",
+    ("plot", "plot_file"): "file", ("watch", "file"): "file", ("runs", "file"): "file",
     **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume")},
-    ("watch", "index"): "run", ("stop", "index"): "run",
-    ("run", "queued_to"): "run_going", ("watch", "pid"): "pid", ("stop", "pid"): "pid",
+    **{key: "run_going" for key in (("watch", "job"), ("stop", "job"), ("runs", "watch"), ("runs", "stop"), ("runs", "jobs"))},
+    ("run", "queued_to"): "run_going",
     ("runs", "state"): "states",
 }
 
@@ -65,7 +65,7 @@ FREE = {
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),
     ("status", "set"), ("clean", "set"), ("check", "set"), ("migrate", "set"), ("cluster", "points"), ("cluster", "set"),
     ("cluster", "keep"), ("diff", "points"),
-    ("runs", "jobs"), ("log", "attempt"), ("show", "attempt"),
+    ("log", "attempt"), ("show", "attempt"),
     ("setup", "old_project"), ("setup", "name"), ("setup", "example"),
     ("tag", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
@@ -424,13 +424,9 @@ def run_going(current: str, typed: list[str], command: str) -> tuple[list[str], 
     return _run_forms(current, [e.id for e in _registry() if e.finished is None])
 
 
-def pid(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    return _with([str(e.pid) for e in _registry() if e.finished is None and e.pid], current), "plain"
-
-
 #: kind → what answers it.
 KIND = {"errand": errand, "errand_file": errand_file, "drawing": drawing, "assignment": assignment, "record": record,
         "record_or_run": record_or_run, "deep": deep, "result": result, "scope": scope, "recipe": recipe,
         "configuration": configuration, "provenance": provenance, "data_file": data_file, "file": file, "dir": directory,
         "schema_key": schema_key, "tool": tool, "command": command_name, "states": states, "run": run,
-        "run_going": run_going, "pid": pid}
+        "run_going": run_going}

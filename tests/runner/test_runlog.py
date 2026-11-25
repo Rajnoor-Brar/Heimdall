@@ -78,8 +78,17 @@ def test_runs_lists_an_entrys_counts():
     assert lines[4] == "    failed · NULL/NULL · 14 done (5 with warnings), 2 failed"
 
 
-def test_a_worker_logs_progress_every_ten_minutes_unless_told_otherwise():
-    assert paths.LOG_DEFAULTS["worker_every"] == 600 == paths.log_settings()["worker_every"]
+def test_a_worker_logs_progress_every_minute_unless_told_otherwise(trees, monkeypatch):
+    assert paths.LOG_DEFAULTS["worker_every"] == 60 == paths.log_settings()["worker_every"] == RunLog.PROGRESS
+    work = trees / "work"
+    (work / "configs").mkdir(parents=True)
+    (work / "heimdall.toml").write_text('[work]\nname = "w"\n\n[run]\nlog = { worker_every = 600 }\n', encoding="utf-8")
+    monkeypatch.setenv("HEIMDALL_WORK", str(work))
+    paths.forget_work()
+    try:
+        assert paths.log_settings()["worker_every"] == 600                      # a work dir's own value kept
+    finally:
+        paths.forget_work()
 
 
 def record_with(scratch) -> str:

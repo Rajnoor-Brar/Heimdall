@@ -1934,7 +1934,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
 
     bus = bus if bus is not None else Bus()
     shown = view(args.plain, every=paths.log_settings()["worker_every"] if getattr(args, "worker", None) else 5.0)
-    # a worker's log: a progress line each [run] log worker_every seconds (V202), 10 minutes by default
+    # a worker's log: a progress line each [run] log worker_every seconds (V202), a minute by default
     bus.subscribe(shown)
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)

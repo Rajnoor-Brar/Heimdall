@@ -23,6 +23,17 @@ def ask_cancel(entry: runs.RunEntry) -> None:
         raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
 
 
+def ask_hold(entry: runs.RunEntry) -> None:
+    """A queued run asked to wait until it is dispatched, whatever its predecessor does (wait_turn applies it)."""
+    if not runs.ask_queue(entry.id, "hold"):
+        raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
+
+
+def followers_of(job_id: str) -> list[runs.RunEntry]:
+    """The queued or held runs waiting directly for `job_id` (their `queued_to`)."""
+    return [e for e in runs.entries() if e.queued_to == job_id and runs.state_of(e).word in ("queued", "held")]
+
+
 def last_of(job_id: str) -> str:
     """The run that a job queued to `job_id` waits for: the last run of `job_id`'s queue still live (running, queued,
     held or paused), or `job_id` itself. Read under runs.queue_lock, with the new entry written before it is let go."""
@@ -117,8 +128,8 @@ def _cancelled(run_id: str, to: str, why: str) -> dict:
 
 def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     """A queued run's worker: its entry written as queued (`queue`, `queued_to`, `queued`), then its turn waited
-    for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, not run or lost: its turn. Stopped:
-    held (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
+    for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, stopped, not run or lost: its turn.
+    A `hold` ask (`heimdall stop --hold` on its predecessor) holds it (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
     queue (`left_queue`): it is queued to that run's own predecessor. Its queue is its predecessor's, so a split goes down
     the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--cancel`, or a SIGINT, ends it unrun
     (`cancelled`, `left_queue`), the run after it then waiting for its predecessor; a `behind` ask makes it wait for
@@ -130,7 +141,7 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     runs.take_over(run_id, {**fields, "queue": queue, "queued_to": to, "queued": True})
     ahead = runs.queue_of(runs.entries(), queue)
     say(f"queued after {to} (queue {queue}, {len(ahead)} of {len(ahead)})")
-    held = False
+    held = asked_hold = False
     try:
         while True:
             asked = runs.queue_asked(run_id) or {}
@@ -138,7 +149,7 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                 to = asked["to"]
                 other = runs.entry(to)
                 fresh = {"queued_to": to, **({"queue": other.queue_id or to} if other else {}), "held": False}
-                queue, held = fresh.get("queue", queue), False      # a hold was its old predecessor's
+                queue, held, asked_hold = fresh.get("queue", queue), False, False  # a hold was its old predecessor's
                 runs.update(run_id, **fresh)
                 runs.used_up(run_id, asked)
                 say(f"now behind {to} (queue {queue})")
@@ -146,12 +157,22 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
             if asked.get("ask") == "behind":                    # already behind it, or not a run's id
                 runs.used_up(run_id, asked)
                 asked = {}
+            if asked.get("ask") == "hold":
+                runs.used_up(run_id, asked)
+                if not asked_hold:
+                    held = asked_hold = True
+                    runs.update(run_id, held=True)
+                    say(f"held: it waits, whatever {to} does, until heimdall runs --dispatch {run_id}")
+                asked = {}
             if asked.get("ask") == "dispatch":
                 say(f"dispatched before its turn: it starts now, heading a queue of its own (was after {to})")
                 return {"queue": run_id, "queued_to": None, "dispatched_from": to, "queued": False, "held": False,
                         "began": round(time.time(), 3), "started": queued_at}
             if asked.get("ask") == "cancel":
                 return _cancelled(run_id, to, "cancelled")
+            if asked_hold:
+                time.sleep(runs.QUEUE_POLL)
+                continue
             other = runs.entry(to)
             if other is None:
                 say(f"{to}'s entry is gone: its turn")
@@ -180,8 +201,7 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
             if there.holds and not held:
                 held = True
                 runs.update(run_id, held=True)
-                say(f"{to} was {'stopped' if there.word == 'stopped' else 'paused and forgotten'}: held until "
-                           f"heimdall runs --dispatch {run_id}")
+                say(f"{to} was paused and forgotten: held until heimdall runs --dispatch {run_id}")
             time.sleep(runs.QUEUE_POLL)
     except KeyboardInterrupt:
         return _cancelled(run_id, to, "interrupted while queued, so cancelled")

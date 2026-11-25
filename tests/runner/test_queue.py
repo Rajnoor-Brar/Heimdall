@@ -4,6 +4,7 @@ dispatch and cancel, and sweeps as chains."""
 from __future__ import annotations
 
 import os
+import signal
 import time
 
 from runner import house, jobqueue, paths, record, runs
@@ -96,14 +97,25 @@ def test_a_queued_run_starts_when_its_predecessor_ends_done_or_failed(quick):
         assert got["queued"] is False and got["queue"] == before and got["queued_to"] == before and "began" in got
 
 
-def test_a_stopped_predecessor_holds_it_until_it_is_dispatched_and_then_it_heads_its_own_queue(quick):
+def test_a_stopped_predecessor_gives_its_turn(quick):
     before, me = runs.new_id(), runs.new_id()
     runs.begin(before, {})
     thread, got = waiting(me, before)
     runs.finish(before, 6)                                         # stopped
+    settled(thread)
+    assert got["queued"] is False and got["queued_to"] == before and "began" in got and not got["held"]
+
+
+def test_a_hold_ask_holds_it_until_it_is_dispatched_and_then_it_heads_its_own_queue(quick):
+    before, me = runs.new_id(), runs.new_id()
+    runs.begin(before, {})
+    thread, got = waiting(me, before)
+    assert runs.ask_queue(me, "hold")
     deadline = time.time() + 5
     while not runs.entry(me).held and time.time() < deadline:
         time.sleep(0.01)
+    runs.finish(before, 6)                                         # stopped after the hold: it is not its turn
+    time.sleep(0.1)
     assert runs.state(runs.entry(me)) == "held" and thread.is_alive()
     assert runs.ask_queue(me, "dispatch")
     settled(thread)
@@ -257,7 +269,8 @@ def test_the_prompt_offers_dispatch_stop_and_forget_for_a_queued_run_and_watch_w
     assert state.word == "queued" and cli.offered(entry_, state, number) == ["d", "s", "f", "q"]
     assert cli.act_on(me, {}, plain=True, key_reader=lambda: "d", line_reader=lambda prompt: "dispatch") == 0
     assert runs.queue_asked(me)["ask"] == "dispatch"
-    assert cli.running_at(str(number), "stopped") == cli.running_at("id:" + me, "stopped") == os.getpid()
+    with pytest.raises(cli.HeimdallError, match="a queued job is cancelled, not stopped"):
+        cli.running_at(str(number), "stopped")
     with pytest.raises(cli.HeimdallError, match="nothing is watched until its turn"):
         cli.running_at(str(number), "watched")
 
@@ -409,16 +422,12 @@ def test_the_queue_decides_on_the_state_word_and_not_on_how_it_is_written(quick,
     settled(thread)
     assert got["queued"] is False and got["queued_to"] == before and "began" in got
 
-    stopped, held_one = runs.new_id(), runs.new_id()
+    stopped, after_it = runs.new_id(), runs.new_id()
     runs.begin(stopped, {})
-    thread, got = waiting(held_one, stopped)
+    thread, got = waiting(after_it, stopped)
     runs.finish(stopped, 6)
-    deadline = time.time() + 5
-    while not runs.entry(held_one).held and time.time() < deadline:
-        time.sleep(0.01)
-    assert runs.entry(held_one).held is True and thread.is_alive()       # a stopped predecessor holds it
-    assert runs.ask_queue(held_one, "cancel")
     settled(thread)
+    assert not got["held"] and "began" in got                            # a stopped predecessor gives its turn
 
     paused, behind = runs.new_id(), runs.new_id()
     runs.begin(paused, {})
@@ -607,3 +616,26 @@ def test_prioritise_moves_a_waiter_next_after_its_queues_head(quick, capsys):
         runs.finish(ended, 0)
         settled(threads[turn][0])
         assert threads[turn][1]["queued"] is False
+
+
+def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses_a_queued_job(capsys, monkeypatch):
+    """`heimdall stop --hold`: a `hold` ask to each run queued directly after the stopped one, written before the
+    SIGINT; a run queued further back is left to its own predecessor. `stop` on a queued job: refused, with --cancel."""
+    head, first, second = runs.new_id(), runs.new_id(), runs.new_id()
+    runs.begin(head, {})
+    runs.begin(first, {"queue": head, "queued_to": head, "queued": True})
+    runs.begin(second, {"queue": head, "queued_to": first, "queued": True})
+    hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": head}
+    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None: [("heimdall-watch-x", hello)])
+    events: list = []
+    real = os.kill                                                 # signal 0, a liveness look, goes through; no other is sent
+    monkeypatch.setattr(cli.os, "kill", lambda pid, sig: events.append(("kill", pid, sig, runs.queue_asked(first)))
+                        if sig else real(pid, sig))
+    assert cli.main(["stop", "--pid", str(os.getpid()), "--hold", "--no-wait"]) == 0
+    (_, pid, sig, asked), = events
+    assert (pid, sig) == (os.getpid(), signal.SIGINT) and asked["ask"] == "hold"       # asked before the signal
+    assert runs.queue_asked(second) is None and f"held until heimdall runs --dispatch: {first}" in capsys.readouterr().out
+
+    hello["id"] = first
+    assert cli.main(["stop", "--pid", str(os.getpid()), "--no-wait"]) == 2 and len(events) == 1
+    assert f"hint:  heimdall runs --cancel {first}" in capsys.readouterr().err

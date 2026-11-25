@@ -373,6 +373,8 @@ def parser() -> argparse.ArgumentParser:
     stop.add_argument("--pid", type=int, metavar="N", help="the job of this process (heimdall runs lists them)")
     stop.add_argument("-i", "--index", metavar="RUN", help="a running job (a run: N, pid:N or id:<tail>)")
     stop.add_argument("--no-wait", action="store_true", help="ask it to stop and return, without waiting for it to end")
+    stop.add_argument("--hold", action="store_true",
+                      help="hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start")
 
     batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
     batch.add_argument("config", help="the errand file, as heimdall run names it")
@@ -1608,12 +1610,21 @@ def cmd_stop(args) -> int:
     if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
         raise HeimdallError(f"pid {hello.get('pid')} is another PID namespace's (a container's): stopping it from here could "
                        "signal another process", hint="stop it from where it runs")
-    refuse_newer(runs.entry(hello["id"]) if hello.get("id") else None)
+    stopped = runs.entry(hello["id"]) if hello.get("id") else None
+    refuse_newer(stopped)
+    if stopped is not None and runs.state_of(stopped).word in ("queued", "held"):
+        raise HeimdallError(f"{stopped.id} is {runs.state_of(stopped).word}: a queued job is cancelled, not stopped",
+                            hint=f"heimdall runs --cancel {stopped.id}")
     pid = hello["pid"]
+    held = jobqueue.followers_of(stopped.id) if stopped is not None and getattr(args, "hold", False) else []
+    for follower in held:                                   # asked before the signal: none takes its turn meanwhile
+        jobqueue.ask_hold(follower)
     os.kill(pid, signal.SIGINT)
     what = f"{Path(hello.get('config', '')).stem} · {', '.join(hello.get('configurations', []))}"
     print(f"stopping pid {pid}: {what} (a first stop lets its points end cleanly, a second kills its tools at once; "
           f"heimdall watch --pid {pid} shows it)")
+    if held:
+        print("held until heimdall runs --dispatch: " + ", ".join(f.id for f in held))
     if args.no_wait:
         return 0
     try:
@@ -2753,8 +2764,9 @@ def running_at(ref: str | int, verb: str) -> int:
         raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
                             hint="heimdall runs names its heimdall cluster … --status")
     if state.word in ("queued", "held"):
-        if verb == "stopped":                               # its waiting worker: stopped unrun, holding the runs after it
-            return entry.pid
+        if verb == "stopped":
+            raise HeimdallError(f"{shown} is {state.word}: a queued job is cancelled, not stopped",
+                                hint=f"heimdall runs --cancel {number or 'id:' + entry.id}")
         raise HeimdallError(f"{shown} is {state}: nothing is {verb} until its turn",
                             hint=f"its log: {entry.log or runs.log_of(entry.id)}; heimdall runs --dispatch {number or 'id:' + entry.id} starts it now")
     if state.word != "live" or number is None:
@@ -2999,7 +3011,7 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     if key == "d":
         return dispatch_run(entry.id)
     if key == "s":
-        return cmd_stop(argparse.Namespace(index=str(number), config=None, configuration=None, pid=None, no_wait=False))
+        return cmd_stop(argparse.Namespace(index=str(number), config=None, configuration=None, pid=None, no_wait=False, hold=False))
     if key == "r":
         return resume_run(number)
     if key == "f":

@@ -14,6 +14,7 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 - `heimdall run … --queued-to JOB --priority` queues the new job **first in JOB's queue**: next after the run at its head (`jobqueue.first_of`), and each run that waited directly for the head is asked to wait `behind` the new job (for a sweep, behind its last run). `--priority` is a preference (`priority = true` in a `[heimdall]` table, beside `queued_to`), passed over on a look; without `--queued-to` it is refused. A queue with no live head is refused too.
 - `heimdall runs --prioritise RUN` moves a queued or held run next after its queue's head (`jobqueue.prioritise`), under the queue lock, by behind asks: it behind the head, the runs that waited for the head behind it, and the runs that waited for it behind its old predecessor. It prints the queue's order once the waiters apply them (within `runs.QUEUE_POLL`). It refuses a run not queued or held, the head, the run already next, and a queue with an ask not yet applied.
 - `heimdall runs --cancel RUN` ends a queued or held job unrun (round 01 P3.1): it writes the `cancel` ask (the ask word was `forget`), and the waiting worker ends `cancelled` with `left_queue`, so the run after it waits for its predecessor. A SIGINT on a waiting worker does the same: it no longer ends `stopped` holding its followers. `--cancel` refuses any other job (a running one: `heimdall stop`). `runs --forget` is for a pause only: on a queued or held job it is refused with the hint `heimdall runs --cancel JOB`. Old entries that ended `forgotten` are read as before.
+- A run that ended `stopped` gives its turn, as a failed one does (round 01 P3.2, `runs.GIVES_TURN`): the next in its queue starts. `heimdall stop --hold` holds them instead: before the SIGINT it writes a `hold` ask to each run queued directly after the stopped one (`jobqueue.followers_of`, `ask_hold`), and a waiter that reads one is `held`, whatever its predecessor does, until `runs --dispatch` (or `--cancel`). A paused run that was forgotten still holds. `stop` on a queued or held job is refused, with the hint `heimdall runs --cancel JOB`.
 - The last run is read, and the new entry written, under `runs.queue_lock()`: an exclusive `flock` on `<runs folder>/.queue.lock`, so two jobs queued at once never wait for the same run.
 
 ## No longer holds
@@ -23,11 +24,14 @@ affects: run-queue, watching, runs-listing, live-runs, glossary
 
 - A queued or held job is forgotten (`runs --forget`), ending `forgotten`; a SIGINT on its waiting worker ends it `stopped` and holds the runs after it (run-queue, live-runs).
 
+- A stopped run holds the runs queued after it until they are dispatched (run-queue, live-runs).
+
 ## Decisions
 
 ## Stable pages need
 
 - run-queue: `cli.wait_turn` → `jobqueue.wait_turn`; `--queued-to` puts a job last in its queue, under the queue lock; `--priority` puts it first, next after the head; `runs --prioritise` moves a waiting run there.
 - run-queue, live-runs, glossary: `runs --cancel` for a queued or held job, its verdict `cancelled`; `--forget` for a pause only; a SIGINT on a waiting worker cancels it.
+- run-queue, live-runs: a stopped job's followers start in turn; `stop --hold` holds them; `stop` refuses a queued job.
 - runs-listing: a queued job's line offers `runs --cancel`, not `--forget`.
 - runs-listing: a queue no longer forks when two jobs are queued to one run.

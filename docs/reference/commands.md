@@ -323,6 +323,7 @@ stop a running job as Ctrl-C would: its points end cleanly, a rerun resumes (a s
 | `--pid N` | the job of this process (heimdall runs lists them) |
 | `-i, --index RUN` | a running job (a run: N, pid:N or id:<tail>) |
 | `--no-wait` | ask it to stop and return, without waiting for it to end |
+| `--hold` | hold the jobs queued after it (until heimdall runs --dispatch), instead of letting the next start |
 
 ## `heimdall cluster`
 

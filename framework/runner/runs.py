@@ -56,10 +56,8 @@ STATES = ("live", "queued", "held", "paused", "failed", "stopped", "done", "lost
 #: What a live run is doing, shown and typed in its state's place: its points (and their pre and post stages), its
 #: drawing and measuring, its report (`[plot] make_report`). An entry's `stage` is written only for the last two.
 STAGES = ("running", "plotting", "reporting")
-#: A queued run's turn comes when its predecessor is in one of these (or any finished state but a hold, below).
-GIVES_TURN = frozenset({"done", "failed", "not run", "lost", "forgotten", "exit", "cancelled", "ended"})
-#: What holds the run after it: a stopped predecessor, and a paused one that was forgotten (a plain pause is waited for).
-HOLDS = frozenset({"stopped"})
+#: A queued run's turn comes when its predecessor is in one of these (or any finished state but a pause).
+GIVES_TURN = frozenset({"done", "failed", "stopped", "not run", "lost", "forgotten", "exit", "cancelled", "ended"})
 #: An entry's id, as new_id makes it: <YYYYmmdd-HHMMSS>-<host>-<4 hex>. Nothing else is read as one.
 ID = re.compile(r"\d{8}-\d{6}-[A-Za-z0-9_-]+-[0-9a-f]{4}")
 #: The id a detached run takes when it is given one: `heimdall runs --resume` names its new run so, and the
@@ -508,13 +506,14 @@ class RunState:
 
     @property
     def gives_turn(self) -> bool:
-        """For a queued run behind this one: its turn. A finished run in no set but a hold gives it too."""
-        return self.word in GIVES_TURN or (self.ended and self.word not in ("stopped", "paused"))
+        """For a queued run behind this one: its turn. A finished run in no set but a pause gives it too."""
+        return self.word in GIVES_TURN or (self.ended and self.word != "paused")
 
     @property
     def holds(self) -> bool:
-        """For a queued run behind this one: it is held (stopped; paused and forgotten)."""
-        return self.word in HOLDS or (self.word == "paused" and self.forgotten)
+        """For a queued run behind this one: it is held (a pause that was forgotten; a plain pause is waited for). A
+        stopped run gives its turn: `heimdall stop --hold` holds the runs after it by a `hold` ask instead."""
+        return self.word == "paused" and self.forgotten
 
 
 def _verdict_word(data: RunEntry) -> tuple[str, str]:
@@ -596,17 +595,17 @@ def queue_file(run_id: str) -> Path:
 
 
 #: What a waiting worker may be asked (jobqueue.wait_turn): start now, leave its queue unrun, or wait behind another run.
-QUEUE_ASKS = ("dispatch", "cancel", "behind")
+QUEUE_ASKS = ("dispatch", "cancel", "behind", "hold")
 
 
 def ask_queue(run_id: str, what: str, **extra) -> bool:
-    """A queued run asked to start now ("dispatch"), to leave its queue unrun ("cancel"), or to wait behind another run
-    ("behind", `to=ID`), whole and atomically."""
+    """A queued run asked to start now ("dispatch"), to leave its queue unrun ("cancel"), to wait until dispatched
+    ("hold"), or to wait behind another run ("behind", `to=ID`), whole and atomically."""
     return _write(queue_file(run_id), {"ask": what, **extra, "by": os.getpid(), "at": round(time.time(), 3)})
 
 
 def queue_asked(run_id: str) -> dict | None:
-    """What a queued run was asked, as written ({"ask": "dispatch" | "cancel" | "behind", …}), or None."""
+    """What a queued run was asked, as written ({"ask": "dispatch" | "cancel" | "behind" | "hold", …}), or None."""
     try:
         data = json.loads(queue_file(run_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):

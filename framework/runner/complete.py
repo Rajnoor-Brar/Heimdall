@@ -65,7 +65,7 @@ FREE = {
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),
     ("status", "set"), ("clean", "set"), ("check", "set"), ("migrate", "set"), ("cluster", "points"), ("cluster", "set"),
     ("cluster", "keep"), ("diff", "points"),
-    ("log", "attempt"), ("show", "attempt"),
+    ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "old_project"), ("setup", "name"), ("setup", "example"),
     ("tag", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),

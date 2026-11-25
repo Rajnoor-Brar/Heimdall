@@ -16,8 +16,11 @@ affects: watching, live-runs, events, outputs
   - a blank line and the keys hint, always on the last row.
 - `rich.live.Live` crops what overflows (`vertical_overflow="crop"`), as a guard only: the frame never overflows.
 - The plot stage's `stats` step counts as each bar graph is drawn (round 02 P2.1): `bars.draw(…, counted=, phase=)` calls `counted(n)` after the n-th page with rows, then `phase("summary")` before the summary; `statstable.write_set` passes both and no longer counts while it reads. The step's total is still the pages read: which have rows is known only once measured, and a set's count reaches its pages when the set ends.
+- Other long steps count by their unit (round 02 P2.2), each a `progress.Reporter` step when one is handed in (`report=`): `library.adopt` (`adopt`, by point), `library.verify` (`verify`, by entry), `house.clean_targets` (`scan`, by planned Run folder). With no bus (these commands in their own process) a step emits nothing, as `heimdall plot`'s do.
+- The pre and post stages count their tools: under a bus, `post._run_stage` opens the stage's section (`── post · <Run>`) with the step `tools`, total the stage's tools, counted as each exits, and closes it `ok` or `FAILED`. The count is emitted by a wrapping bus (`post._Counting`) after the exit event, never from a subscriber: a bus holds its lock while its subscribers hear an event.
 
 ## Stable pages need
 
+- events: the pre and post stages' section and its `tools` step; `library adopt`, `library verify` and `clean`'s steps.
 - outputs: the `stats` step's count moves through the bar graphs, then shows the phase `summary`.
 - watching, live-runs: the live view's summary line, its fitting to the terminal's height (points in full, else one line each, `… and N more`, the summary alone under 4 rows), the keys always on the last row.

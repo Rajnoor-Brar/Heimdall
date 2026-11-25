@@ -277,18 +277,24 @@ def list_lines(scope: str = "") -> list[str]:
     return out or ["no points library" + (f" under {scope}" if scope else "")]
 
 
-def verify(scope: str = "") -> tuple[list[str], int]:
+def verify(scope: str = "", report=None) -> tuple[list[str], int]:
     """`heimdall library verify [A]`: each entry complete for its key (its .complete begins with the folder's name and is the
     key its identity.json gives), its products there, each link resolving, and the index and the folders agreeing. Reports
-    and fixes nothing. (the lines, the number of problems)"""
+    and fixes nothing. (the lines, the number of problems) `report`: a progress.Reporter, its step `verify` counted by
+    entry."""
     problems: list[str] = []
     checked = 0
-    for assignment in assignments(scope):
+    folders = {assignment: _entry_folders(assignment) for assignment in assignments(scope)}
+    if report is not None:
+        report.step("verify", sum(len(found) for found in folders.values()), "point")
+    for assignment, found in folders.items():
         folded, linked = entries(assignment), links(assignment)
         names = set()
-        for entry in _entry_folders(assignment):
+        for entry in found:
             names.add(entry.name)
             checked += 1
+            if report is not None:
+                report.count("verify", checked)
             key = _complete_key(entry)
             if key is None:
                 problems.append(f"{assignment}/library/{entry.name}: not complete (no .complete)")
@@ -312,6 +318,8 @@ def verify(scope: str = "") -> tuple[list[str], int]:
             for at, _ in found:
                 if not at.exists():
                     problems.append(f"{at}: dangles ({os.readlink(at)})")
+    if report is not None:
+        report.end("verify")
     if not assignments(scope):
         return ["no points library" + (f" under {scope}" if scope else "")], 0
     return problems + [f"{len(problems)} problem(s) in {checked} entr{'y' if checked == 1 else 'ies'}" if problems
@@ -387,7 +395,7 @@ def prune(scope: str = "", yes: bool = False, duplicates: bool = False) -> list[
 DUPLICATE = ".adopted-duplicate"
 
 
-def adopt(run: str, apply: bool = False, documents=None) -> list[str]:
+def adopt(run: str, apply: bool = False, documents=None, report=None) -> list[str]:
     """`heimdall library adopt <A>/<E>/<R> [--yes]`: a Run's complete generation points (those its points.json lists, whose
     `.complete` is the hash of their recorded `identity.json`) moved into the Assignment's points library under their keys, and
     linked back as a Run that used the library has them: a reorganisation, nothing is run. A point whose key is already complete
@@ -395,7 +403,7 @@ def adopt(run: str, apply: bool = False, documents=None) -> list[str]:
     (`heimdall library prune --duplicates` removes them). Without `apply` it says what it would do. The Run's points.json gets
     `library` and the key as `identity` for each adopted point; `documents(products folder, {old identity: key})`, when given,
     does the same for the Run's plot document (`plotdoc.rekey`, which this rank cannot import), so its drawing finds them
-    complete."""
+    complete. `report`: a progress.Reporter, its step `adopt` counted by point."""
     parts_ = [p for p in run.strip("/").split("/") if p]
     if len(parts_) != 3:
         raise HeimdallError(f"'{run}' is not a Run", hint="a Run is <A>/<E>/<R> (heimdall runs names them)")
@@ -410,7 +418,12 @@ def adopt(run: str, apply: bool = False, documents=None) -> list[str]:
     changed = False
     rekeyed: dict[str, str] = {}                 # the identity each adopted point ran with → its key
     verb = "" if apply else "would "
-    for entry in manifest.get("points", []):
+    listed = manifest.get("points", [])
+    if report is not None:
+        report.step("adopt", len(listed), "point")
+    for number, entry in enumerate(listed):
+        if report is not None and number:
+            report.count("adopt", number)            # the points before this one are done (a `continue` counts too)
         name = entry.get("name", "")
         folder, results = here / "points" / name, products / "points" / name
         if folder.is_symlink():
@@ -462,6 +475,9 @@ def adopt(run: str, apply: bool = False, documents=None) -> list[str]:
             rekeyed[marker] = key
         entry["library"], entry["identity"] = key[:16], key
         changed = True
+    if report is not None:
+        report.count("adopt", len(listed))
+        report.end("adopt")
     if apply and changed:
         write_atomic(manifest_path, json.dumps(manifest, indent=1, default=str) + "\n")
         if documents is not None:

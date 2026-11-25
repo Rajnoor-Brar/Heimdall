@@ -95,7 +95,10 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
     with_records, _ = house.clean_targets([p], everything=False, records=True)
     assert set(with_records) == set(targets) | {orphan_record}                          # never cluster/
     assert kept == [base_res / "oldtag"]
-    everything, _ = house.clean_targets([p], everything=True)
+    from test_library import counts_of, recorded
+    report, events = recorded("clean")
+    everything, _ = house.clean_targets([p], everything=True, report=report)
+    assert counts_of(events, "scan") == (1, 1)                                         # by Run folder: one planned
     assert old_run / "logs" in everything and old_run / "points" not in everything     # another run's logs only
     assert (point.res / "jets.yoda") not in everything
     house.remove(targets)

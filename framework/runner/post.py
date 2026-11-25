@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import execute, record, tools
+from . import execute, progress, record, tools
 from .config import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
@@ -60,7 +60,40 @@ def _run_stage(stage: tools.PointPlan, waits_on: list, errand, configuration, *,
             bus.emit(stage.point.name, "", {"k": "point", "state": "skipped", "index": stage.point.index,
                                             **({"stage": stage.point.stage} if stage.point.stage else {})})
         return None
-    return execute.run_point(stage, errand, configuration, bus=bus, stopper=stopper, logs=logs)
+    tags = {step.tag for group in stage.groups for step in group}
+    if bus is None or not tags:
+        return execute.run_point(stage, errand, configuration, bus=bus, stopper=stopper, logs=logs)
+    report = progress.Reporter(bus=bus, stage=stage.point.stage or stage.point.name,
+                               of=str(tools.run_dir(errand, configuration)))
+    report.step("tools", len(tags), "tool")
+    result = execute.run_point(stage, errand, configuration, bus=_Counting(bus, tags, report), stopper=stopper, logs=logs)
+    report.end("tools")
+    report.close("ok" if result.ok else "FAILED")
+    return result
+
+
+class _Counting:
+    """A stage's bus, as the bus it wraps, that counts the stage's tools as each exits: the count is emitted after the
+    exit, not from a subscriber (a bus holds its lock while its subscribers hear an event)."""
+
+    def __init__(self, bus, tags: set[str], report: progress.Reporter):
+        self.bus, self.tags, self.report, self.exited = bus, tags, report, set()
+
+    def emit(self, point: str, tool: str, message: dict) -> dict:
+        event = self.bus.emit(point, tool, message)
+        if message.get("k") == "exit" and tool in self.tags and tool not in self.exited:
+            self.exited.add(tool)
+            self.report.count("tools", len(self.exited))
+        return event
+
+    def say(self, text: str) -> None:
+        self.bus.say(text)
+
+    def subscribe(self, subscriber) -> None:
+        self.bus.subscribe(subscriber)
+
+    def unsubscribe(self, subscriber) -> None:
+        self.bus.unsubscribe(subscriber)
 
 
 def _reserved(errand, configuration, names, name: str, stage: str) -> None:

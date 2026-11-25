@@ -93,6 +93,19 @@ def test_a_post_tool_gets_every_point_and_its_products(scratch):
     assert post_plan.res == plans[0].folders.results / "post" and record.is_complete(post_plan)
 
 
+def test_the_post_stage_counts_its_tools_to_their_total(scratch):
+    errand, configuration, master, plans = stage(scratch)
+    complete(plans, errand, configuration)
+    post_plan = post.plan(errand, configuration, master, plans)
+    bus, events = Bus(), []
+    bus.subscribe(lambda event: events.append(event) if event.get("k") == "step" else None)
+    assert post.run(post_plan, plans, errand, configuration, bus=bus, stopper=execute.Stopper(), rerun=False, say=bus.say)
+    started = [e for e in events if e["name"] == "tools" and e["state"] == "started"]
+    counted = [e["done"] for e in events if e["name"] == "tools" and e["state"] == "counted"]
+    assert [(e["stage"], e["total"]) for e in started] == [("post", 1)] and counted == [1]
+    assert events[-1]["name"] == "" and events[-1]["state"] == "ended" and events[-1]["line"] == "ok"   # the stage's block
+
+
 def test_post_is_skipped_when_nothing_changed_and_reruns_when_a_point_did(scratch):
     errand, configuration, master, plans = stage(scratch)
     complete(plans, errand, configuration)

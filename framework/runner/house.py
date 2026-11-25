@@ -1155,20 +1155,22 @@ def older_serials(planned: list) -> list[Path]:
     return list(dict.fromkeys(found))
 
 
-def clean_targets(planned: list, everything: bool, records: bool = False) -> tuple[list[Path], list[Path]]:
+def clean_targets(planned: list, everything: bool, records: bool = False, report=None) -> tuple[list[Path], list[Path]]:
     """What `heimdall clean` removes, and the results it only lists, by lifecycle (V157): within each
     planned configuration's records/<A>/<E>/<R>/logs/ (ephemeral), the working folders no plan has, and `.partial`
     leftovers there and in results/<A>/<E>/<R>/. With `everything` (no config named: every config was planned):
     also the logs/ of an assignment's configuration folders no configuration has, and the prepare caches of
     .cache/ (derived) no plan references. A point's records (records/<A>/<E>/<R>/points/) only with `records`:
     those no plan has (never a configuration's cluster/ submissions). results/ is never removed, only
-    listed."""
+    listed. `report`: a progress.Reporter, its step `scan` counted by Run folder (a planned configuration's)."""
     remove: list[Path] = []
     kept: list[Path] = []
     outs, ress = _stage_dirs(planned)
     recs = {record_dir(s) for s in outs_stages(planned)}
     recs |= {s.folders.points / s.point.name for s in outs_stages(planned) if s.library}      # a Run's link into the library
-    for p in planned:
+    if report is not None:
+        report.step("scan", len(planned), "Run")
+    for number, p in enumerate(planned, start=1):
         run_folders = tools.run_folders(p.errand, p.configuration)
         base_out, base_res, base_rec = run_folders.logs, run_folders.products, run_folders.points
         for folder in sorted(base_out.iterdir()) if base_out.is_dir() else ():
@@ -1183,6 +1185,10 @@ def clean_targets(planned: list, everything: bool, records: bool = False) -> tup
         for root in (base_out, run_folders.results):
             if root.is_dir():
                 remove.extend(sorted(f for f in root.rglob("*.partial*") if f.is_file()))
+        if report is not None:
+            report.count("scan", number)
+    if report is not None:
+        report.end("scan")
     if everything:
         used_runs: dict[str, set[Path]] = {}
         referenced: set[Path] = set()

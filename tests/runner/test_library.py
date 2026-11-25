@@ -470,3 +470,29 @@ def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new
     assert not any((q.folders.points / q.point.name).is_symlink() for q in again.every[:-1])
     pooled_run = planned("Demo/lib_a", "pdf")
     assert library.own_line(pooled_run.every, pooled_run.configuration) == ""                  # nothing of its own
+
+
+def recorded(stage: str = "library"):
+    """A progress.Reporter on a bus whose step events are kept: (the reporter, the events)."""
+    from runner import progress
+    from runner.events import Bus
+    bus, events = Bus(), []
+    bus.subscribe(lambda event: events.append(event) if event.get("k") == "step" else None)
+    return progress.Reporter(bus=bus, stage=stage), events
+
+
+def counts_of(events: list, name: str) -> tuple[int | None, int | None]:
+    """A step's total as it started, and its last count."""
+    started = [e["total"] for e in events if e["name"] == name and e["state"] == "started"]
+    counted = [e["done"] for e in events if e["name"] == name and e["state"] == "counted"]
+    return (started[0] if started else None), (counted[-1] if counted else None)
+
+
+def test_adopt_and_verify_count_by_point_to_their_total(lib_configs, capsys):
+    p, run = own_run("Demo/plain_a")
+    report, events = recorded()
+    library.adopt(run, apply=True, report=report)
+    assert counts_of(events, "adopt") == (4, 4)
+    report, events = recorded()
+    assert library.verify("", report=report)[1] == 0
+    assert counts_of(events, "verify") == (4, 4)

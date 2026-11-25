@@ -823,3 +823,23 @@ def test_the_alias_watch_and_stop_call_what_runs_w_and_runs_s_call(monkeypatch, 
     commands = cli.parser()._subparsers._group_actions[0]
     said = {c.dest: c.help for c in commands._choices_actions}
     assert said[alias[0]].startswith(f"heimdall runs -{alias[0][0]} [JOB]: ")
+
+
+@pytest.mark.parametrize("unreachable, said", [
+    ("cluster", "is a cluster submission: its jobs are on Slurm's nodes"),
+    ("namespace", "is another PID namespace's (a container's): a signal from here could reach another process"),
+    ("newer", "this entry is from a newer Heimdall"),
+])
+def test_stop_job_refuses_what_is_unreachable_each_in_its_one_text_and_signals_nothing(monkeypatch, unreachable, said):
+    run_id = runs.new_id()
+    runs.begin(run_id, {"config": "/w/configs/P/a.toml", "configurations": ["c"],
+                        **{"cluster": {"kind": "cluster"}, "namespace": {"pidns": "pid:[another]"}, "newer": {"v": 99}}[unreachable]})
+    entry = runs.entry(run_id)
+    assert (entry.cluster, entry.newer, entry.pidns == "pid:[another]") == (unreachable == "cluster", unreachable == "newer",
+                                                                           unreachable == "namespace")
+    hello = {"k": "hello", "pid": os.getpid(), "id": run_id, "pidns": entry.pidns}
+    signalled = []
+    monkeypatch.setattr(cli.os, "kill", lambda pid, sig: signalled.append(sig))
+    with pytest.raises(cli.HeimdallError) as refused:
+        cli.stop_job(entry, ("heimdall-watch-x", hello), False, False)
+    assert said in refused.value.message and signalled == []

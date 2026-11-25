@@ -313,7 +313,7 @@ def test_watch_q_refuses_to_signal_another_pid_namespace(fake, keys, interrupts,
     proc = fake()
     os.write(keys, b"qd")
     assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and interrupts == []
-    assert "not stopped: its process is another PID namespace's" in capsys.readouterr().out
+    assert f"not stopped: pid {proc.pid} is another PID namespace's" in capsys.readouterr().out
 
 
 def test_watch_p_pauses_and_a_second_p_discards(fake, keys, pauses, interrupts, capsys):
@@ -341,7 +341,7 @@ def test_watch_p_after_q_and_in_another_pid_namespace_sends_nothing(fake, keys, 
     monkeypatch.setattr(events, "namespace", lambda kind: "pid:[another]")
     os.write(keys, b"pd")
     assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None and pauses == []
-    assert "not paused: its process is another PID namespace's" in capsys.readouterr().out
+    assert f"not paused: pid {proc.pid} is another PID namespace's" in capsys.readouterr().out
     monkeypatch.setattr(events, "namespace", namespace)
     stopping = fake()
     hold = []

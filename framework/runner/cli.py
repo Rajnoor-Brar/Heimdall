@@ -1633,12 +1633,8 @@ def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool
     """A resolved running job, its entry (None: a socket without one) and its watch socket (house.live_runs' (name,
     hello)), asked to stop (SIGINT); `hold`: the jobs queued after it held first; `wait`: waited for until it ends
     (Ctrl-C leaves the waiting). The watch sockets are not asked again."""
-    from .events import namespace
     _, hello = found
-    if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
-        raise HeimdallError(f"pid {hello.get('pid')} is another PID namespace's (a container's): stopping it from here could "
-                       "signal another process", hint="stop it from where it runs")
-    refuse_newer(stopped)
+    refuse_unreachable(stopped, stopped.id if stopped is not None else f"pid {hello.get('pid')}", hello)
     if stopped is not None and runs.state_of(stopped).word in ("queued", "held"):
         raise HeimdallError(f"{stopped.id} is {runs.state_of(stopped).word}: a queued job is cancelled, not stopped",
                             hint=f"heimdall runs --cancel {stopped.id}")
@@ -2725,6 +2721,32 @@ def refuse_newer(entry: runs.RunEntry | None) -> None:
         raise HeimdallError("this entry is from a newer Heimdall", hint="act on it from the checkout that started it")
 
 
+#: Why a worker in a container's PID namespace is not signalled from here, said once.
+OTHER_NAMESPACE = "is another PID namespace's (a container's): a signal from here could reach another process"
+
+
+def other_namespace(pidns: str | None) -> bool:
+    """Whether a worker's PID namespace (its entry's or its greeting's `pidns`) is not this process's."""
+    from .events import namespace
+    return bool(pidns) and bool(namespace("pid")) and pidns != namespace("pid")
+
+
+def refuse_unreachable(entry: runs.RunEntry | None, shown: str, hello: dict | None = None, *, act: bool = True,
+                       signal_it: bool = True) -> None:
+    """A job this process cannot reach, refused, each in one text: a cluster submission (its jobs are on Slurm's nodes);
+    with `act` (the job is changed), an entry of a newer Heimdall; with `signal_it` (its worker is signalled), a worker
+    in a PID namespace not this process's, read from its entry or else its watch socket's greeting `hello`."""
+    if act:
+        refuse_newer(entry)
+    if entry is not None and entry.cluster:
+        raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
+                            hint="heimdall runs names its heimdall cluster … --status")
+    pidns = (entry.pidns if entry is not None else None) or (hello or {}).get("pidns")
+    if signal_it and other_namespace(pidns):
+        pid = entry.pid if entry is not None and entry.pid else (hello or {}).get("pid")
+        raise HeimdallError(f"{shown} (pid {pid}) {OTHER_NAMESPACE}", hint="act on it from where it runs")
+
+
 def live_at(index: int, live: list | None = None) -> tuple[runs.RunEntry, runs.RunState]:
     """The job [index] of the current list, `heimdall runs` (house.live_entries: the same list, made again now, over
     `live`, the watch sockets' answer, asked here when not given), or refused, naming the list's runs."""
@@ -2795,9 +2817,7 @@ def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
     if runs.paused(entry):
         raise HeimdallError(f"{shown} is paused: heimdall runs --resume {number or 'id:' + entry.id}",
                             hint=f"a paused job has nothing to be {verb} until it is resumed")
-    if entry.cluster:
-        raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
-                            hint="heimdall runs names its heimdall cluster … --status")
+    refuse_unreachable(entry, shown, act=verb == "stopped", signal_it=verb == "stopped")
     if state.word in ("queued", "held"):
         if verb == "stopped":
             raise HeimdallError(f"{shown} is {state.word}: a queued job is cancelled, not stopped",
@@ -3066,23 +3086,16 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
 def set_jobs(ref: str | int, count: int) -> int:
     """`heimdall runs --jobs JOB M`: the running job's points at once changed while it runs (the request written to
     `runs/<id>.control.json`, then SIGUSR2): raising starts more points, lowering starts none until fewer than M run and
-    stops none; the identity is untouched. Refused for a cluster submission, a run that is not running here (another PID namespace, a
+    stops none; the identity is untouched. Refused for a cluster submission, a run that is not running here (a container's PID namespace, a
     pause, an ended run; the registry lists this user's runs alone, so another uid's is none) and a count below 1; a note when M of its costliest points want more cores than
     the machine has."""
-    from .events import namespace
     entry, state, number = run_ref(ref)
-    refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
+    refuse_unreachable(entry, shown)
     if count < 1 or count > execute.Stopper.CEILING:
         raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
-    if entry.cluster:
-        raise HeimdallError(f"{shown} is a cluster submission: its jobs are on Slurm's nodes",
-                            hint="heimdall cluster submits it again with another cluster.parallelism")
     if entry.kind == "plot":
         raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn in batches by Paint")
-    if entry.pidns and namespace("pid") and entry.pidns != namespace("pid"):
-        raise HeimdallError(f"{shown} (pid {entry.pid}) is another PID namespace's (a container's): signalling it from here "
-                            "could reach another process", hint="change it from where it runs")
     if state.word != "live":
         raise HeimdallError(f"{shown} is {state}, not running: there is nothing to change",
                             hint=f"heimdall runs --resume {number} continues a pause" if number and runs.paused(entry) else
@@ -3139,8 +3152,8 @@ def dispatch_run(ref: str | int) -> int:
     """`heimdall runs --dispatch ID|N`: a queued or held run started now (its waiting worker asked: wait_turn), heading
     a queue of its own with the runs after it."""
     entry, state, number = run_ref(ref)
-    refuse_newer(entry)
     shown = f"[{number}] {entry.id}" if number else entry.id
+    refuse_unreachable(entry, shown, signal_it=False)                 # an ask file, read by the worker: no signal
     if state.word not in ("queued", "held"):
         raise HeimdallError(f"{shown} is {state}, not queued: only a queued or held run is dispatched",
                             hint="heimdall runs lists the queues")
@@ -3285,7 +3298,7 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
     where = hello.get("address") or name
     if not keyed:
         return follow_events(connect(where), plain=plain)
-    from .events import namespace, open_stream
+    from .events import open_stream
     from .watch import Keys, follow
     hint = "d or Ctrl-C: detach · p: pause the run · q: stop the run"
     stopping, pausing = [], []
@@ -3296,8 +3309,8 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
         if key not in "qQpP":
             return None
         pause = key in "pP"
-        if hello.get("pidns") and namespace("pid") and hello["pidns"] != namespace("pid"):
-            shown.say(f"not {'paused' if pause else 'stopped'}: its process is another PID namespace's; "
+        if other_namespace(hello.get("pidns")):
+            shown.say(f"not {'paused' if pause else 'stopped'}: pid {hello['pid']} {OTHER_NAMESPACE}; "
                       f"{'pause' if pause else 'stop'} it from where it runs")
         elif pause and hello.get("kind") == "plot":
             shown.say(NOTHING_TO_RESUME.format(hello.get("id") or f"pid:{hello['pid']}"))

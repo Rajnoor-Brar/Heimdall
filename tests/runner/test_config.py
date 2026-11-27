@@ -225,14 +225,12 @@ def test_serial_is_an_integer_or_a_table_of_its_auto_mode_and_a_configuration_ov
     assert config.load(written(scratch, V3, "c.toml")).configuration("pdf").serial_mode == "append_last"
 
 
-def test_a_bad_serial_auto_mode_is_refused_listing_both_and_a_table_in_a_v2_file_is_refused(scratch):
+def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
     from runner import config
-    from test_v3 import V2, V3, written
+    from test_v3 import V3, written
     bad = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "first" }', 1)
     with pytest.raises(HeimdallError, match="append_last, occupy_first"):
         config.load(written(scratch, bad, "a.toml"))
-    with pytest.raises(HeimdallError, match="needs a v3 file"):
-        config.load(written(scratch, V2.replace('threads       = 1', 'threads       = 1\nserial        = { auto_mode = "append_last" }', 1), "b.toml"))
 
 
 def test_the_summarys_density_is_checked_with_stats():

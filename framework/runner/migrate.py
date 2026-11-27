@@ -716,9 +716,9 @@ def v3_text(text: str) -> str:
     [cfgs.<name>], keys renamed, tools typed by their table's name, [prelim] inferred (keep = false on a
     scratch file's producer; its commands to [errand]), [static] into each quantity's fixed, quantities as
     rows. A v3 file is left as it is."""
-    from .v3 import is_v3
+    from .v3 import has_v3_tables
     data = tomllib.loads(text)
-    if is_v3(data):
+    if has_v3_tables(data):
         return text
     errand, prelim, static = data.get("errand", {}), data.get("prelim", {}), data.get("static", {})
     cfgs, tool_tables, quantities = errand.get("cfgs", {}), data.get("tools", {}), data.get("quantities", {})

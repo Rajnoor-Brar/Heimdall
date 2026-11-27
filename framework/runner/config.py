@@ -532,16 +532,15 @@ def _read(path: Path) -> dict:
 
 
 def _form(raw: dict, path: Path) -> dict:
-    """A v3 file as v2's tables; a v2 file as it is ([file] schema = 2 says so: its other keys are [config]'s).
+    """An errand file's tables as the parser reads them (runner/v3.py). A file with an [errand] and none of v3's
+    tables is refused; one with no [errand] (a file another imports) is read as it is.
     A file in the names before Assignment/Errand ([run]) is refused, with the command that rewrites it."""
     v3.refuse_old_names(raw, str(path))
-    if v3.is_v3(raw):
+    if v3.has_v3_tables(raw):
         return v3.translate(raw, str(path))
-    if isinstance(raw.get("file"), dict):
-        given = {k: v for k, v in raw["file"].items() if k != "schema"}
-        raw = {k: v for k, v in raw.items() if k != "file"}
-        if given:
-            raw["config"] = {**raw.get("config", {}), **given}
+    if "errand" in raw:
+        raise HeimdallError("not an errand file of this Heimdall: it has no [file], [cfgs] or [errand] chain",
+                            where=str(path), hint="docs: errand-file")
     return raw
 
 
@@ -1293,7 +1292,7 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
             given = _loaded(text, path)
         except tomllib.TOMLDecodeError as error:
             raise HeimdallError(f"not valid TOML, even migrated: {error}", where=str(path)) from None
-    own_names = v3.is_v3(given)                 # a v3 file takes --set in its own names: run.events, cfgs.pdf.vary
+    own_names = v3.has_v3_tables(given)                 # a v3 file takes --set in its own names: run.events, cfgs.pdf.vary
     if own_names:
         apply_sets(given, list(sets))
     raw, included, imported = _with_imports(_form(given, path), path)
@@ -1327,7 +1326,7 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
     --set applied as load applies it. {} when it has none."""
     path = config_file(name)
     given = _toml(path)
-    own_names = v3.is_v3(given)
+    own_names = v3.has_v3_tables(given)
     if own_names:
         apply_sets(given, list(sets))
     raw, _, _ = _with_imports(_form(given, path), path)

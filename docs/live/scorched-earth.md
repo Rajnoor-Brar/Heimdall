@@ -1,0 +1,20 @@
+---
+id: live-scorched-earth
+summary: One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named.
+affects: errand-file, failures, validation, glossary
+---
+
+# Scorched earth (live)
+
+## Now holds
+
+- An errand file has one form. A file with an `[errand]` and none of `[file]`, `[cfgs]` or an `[errand] chain` is refused: `not an errand file of this Heimdall: it has no [file], [cfgs] or [errand] chain`, hint `docs: errand-file`. A file with no `[errand]` (one another file imports) is read as before.
+- `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
+
+## No longer holds
+
+- A file without v3's tables is read as a v2 file, and `[file] schema = 2` keeps one v2.
+
+## Stable pages need
+
+- errand-file: nothing said v2 was read; the page stands. housekeeping's `migrate --v3` line and decision V130 go with `migrate` (this round's P5).

@@ -1,5 +1,4 @@
-"""The run TOML's third form (runner/v3.py): read as the second's, so a
-study written either way is the same run, the same points and the same identities."""
+"""The errand file's one form (runner/v3.py), read into the model the parser checks; a file of any other form is refused."""
 
 from __future__ import annotations
 
@@ -117,17 +116,6 @@ def load(scratch: Path, text: str, name: str = "run.toml") -> config.Errand:
     return config.load(written(scratch, text, name))
 
 
-@pytest.mark.parametrize("cfg", ["single", "pdf"])
-def test_the_v3_file_is_the_v2_file(scratch, cfg):
-    """Every point: the same name, interfaces and identity, so v3 reruns nothing that v2 ran."""
-    _, conf2, points2, plans2 = plans_of(written(scratch, V2, "v2.toml"), cfg)
-    run3, conf3, points3, plans3 = plans_of(written(scratch, V3, "v3.toml"), cfg)
-    assert run3.form == 3 and [p.name for p in points3] == [p.name for p in points2]
-    assert conf3.prelim == conf2.prelim == {"fifo": ["events.hepmc"]}
-    assert conf3.static == conf2.static and conf3.tools == conf2.tools
-    assert [p.identity for p in plans3] == [p.identity for p in plans2]
-
-
 def test_an_input_names_its_producer(scratch):
     errand = load(scratch, V3)
     assert errand.tools["rivet"].input == ["events.hepmc"] and errand.tools["yd2rt"].input == ["jets.yoda"]
@@ -194,7 +182,6 @@ def test_the_seed_is_one_key(scratch):
 
 
 @pytest.mark.parametrize("change, message", [
-    (("[cfgs.single]", "[static]\npdf = \"MSTW08lo\"\n\n[cfgs.single]"), r"\[static\] is the v2 form"),
     (('card   = "ep.cmnd"', 'tool = "pythia"\ncard   = "ep.cmnd"'), "'tool' is the v2 form"),
     (('card   = "ep.cmnd"', 'baseconfig = "ep.cmnd"'), "'baseconfig' is the v2 form: this file is v3, where it is card"),
     (('vary = ["pdf"]', 'sweeps = ["pdf"]'), "'sweeps' is the v2 form: this file is v3, where it is vary"),
@@ -209,10 +196,15 @@ def test_the_v2_forms_are_refused_with_their_v3_names(scratch, change, message):
         load(scratch, text)
 
 
-def test_a_v2_file_stays_v2(scratch):
-    """For one release: a file without v3's tables, or one that says [file] schema = 2."""
-    assert load(scratch, V2).form == 2
-    assert load(scratch, "[file]\nschema = 2\n\n" + V2, "said.toml").form == 2
+def test_a_file_that_is_not_v3_is_refused(scratch):
+    """One form: an errand file without v3's tables is no errand file of this Heimdall; a v2 table in a v3 file is
+    an unknown table, with nothing to rename it to."""
+    with pytest.raises(HeimdallError, match=r"not an errand file of this Heimdall: it has no \[file\], \[cfgs\] or \[errand\] chain") as caught:
+        load(scratch, V2)
+    assert caught.value.hint == "docs: errand-file" and caught.value.where.endswith("run.toml")
+    with pytest.raises(HeimdallError, match=r"unknown table \[static\]") as caught:
+        load(scratch, V3 + '\n[static]\npdf = "MSTW08lo"\n', "static.toml")
+    assert "v2" not in caught.value.message and "fixed" not in caught.value.hint     # a closeness guess at most
 
 
 def test_an_imported_tool_table_merges_key_by_key(scratch):
@@ -235,33 +227,6 @@ def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
     assert "pythia's card for point NNPDF23lo" in shown
     assert "← [quantities.pdf] = NNPDF23lo, over ep.cmnd:" in shown
     assert "← the runner (the seed)" in shown and "!" not in shown
-
-
-def _identities(errand) -> dict:
-    from runner import record
-    master = quantities.load_master(errand.assignment, errand.master_toml)
-    out = {}
-    for key, conf in errand.configurations.items():
-        plans = [tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)]
-        out[key] = [(p.point.name, conf.prelim, record.identity(p)) for p in plans]
-    return out
-
-
-def test_every_fixture_config_is_its_v2_text_in_v3():
-    """06_Plan's phase-6 row: the fixture's configs were migrated by heimdall migrate --v3; their v2 texts
-    (tests/reference/v2_configs/, in the older names: read through heimdall migrate --names' errand_text)
-    and they plan every point to the same name and identity, and the v2 text migrates to the file as it is."""
-    from runner import house, migrate
-    from support import REPO
-    for name in house.config_names():
-        v2 = migrate.errand_text((REPO / "tests" / "reference" / "v2_configs" / f"{name}.toml").read_text(encoding="utf-8"))
-        v2 = re.sub(r'(backend\s*=\s*\["root", )"yoda"\]', r'\1"mpl"]', v2)    # the retired backend: the reference stays as it was written
-        mine = _identities(config.load(name))
-        theirs = _identities(config.load(name, text=v2))
-        assert {k: [(n, i) for n, _, i in v] for k, v in mine.items()} == \
-               {k: [(n, i) for n, _, i in v] for k, v in theirs.items()}, name
-        assert migrate.v3_text(config.config_file(name).read_text(encoding="utf-8")) == \
-               config.config_file(name).read_text(encoding="utf-8"), name           # v3 stays as it is
 
 
 def test_the_migration_says_each_fact_once(scratch):
@@ -301,9 +266,6 @@ def test_the_editor_schemas_take_the_fixture_and_catch_a_typo():
     v2, v3 = schema.json_schema(), schema.json_schema_v3()
     for path in (REPO / "tests" / "fixtures" / "work" / "configs").rglob("*.toml"):
         assert not list(jsonschema.Draft7Validator(v3).iter_errors(tomllib.loads(path.read_text(encoding="utf-8")))), path.name
-    from runner import migrate
-    for path in (REPO / "tests" / "reference" / "v2_configs").rglob("*.toml"):              # in today's names
-        assert not list(jsonschema.Draft7Validator(v2).iter_errors(tomllib.loads(migrate.errand_text(path.read_text(encoding="utf-8"))))), path.name
     wrong = tomllib.loads(V3.replace('analyses = ["photo_eic"]', 'analysis = ["photo_eic"]'))
     assert any("analysis" in e.message for e in jsonschema.Draft7Validator(v3).iter_errors(wrong))
     for name in ("run.schema.json", "run.v3.schema.json"):                     # make schema keeps them current
@@ -366,7 +328,7 @@ def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own)
 
 def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_own, capsys):
     """doc:errand-file: a serial the file sets keeps its folder, and a changed configuration is refused there, with
-    the bump as the hint; --rerun says to overwrite. A v2 file runs as ever."""
+    the bump as the hint; --rerun says to overwrite."""
     import argparse
     from runner import cli
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "kept"\nserial  = 3'), "kept.toml")
@@ -381,19 +343,14 @@ def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_ow
     cli.refuse_overwrites(changed, argparse.Namespace(rerun=False), frozenset({"post", "plot"}))   # no point runs
     cli.print_plan(changed.errand, changed.configuration, changed.plans, pre_plan=changed.pre)
     assert "running refuses to overwrite them (serial = 4, or --rerun)" in capsys.readouterr().out
-    v2 = written(scratch, V2.replace('name          = "pair"', 'name          = "kept2"\nserial        = 3'), "kept2.toml")
-    _complete(_planned(v2, "pdf"))
-    assert cli.overwrites(_planned(v2, "pdf", sets=["errand.event_count=20"])) == []
 
 
 def test_a_numbered_folder_is_one_configurations(scratch):
     text = V3 + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\nvary   = ["pdf"]\n'
     with pytest.raises(HeimdallError, match="'pdf' and 'other' would both write Demo/pair/NN_pdf"):
         load(scratch, text)
-    with pytest.raises(HeimdallError, match="would both write Demo/pair/01_pdf"):                 # either form
-        twice = V2.replace("[errand.cfgs.pdf]", "[errand.cfgs.pdf]\nserial = 1").replace(
-            "[prelim]", '[errand.cfgs.other]\nlabel  = "pdf"\nserial = 1\nsweeps = ["pdf"]\ntools  = ["pythia"]\n\n[prelim]')
-        load(scratch, twice, "two.toml")
+    with pytest.raises(HeimdallError, match="would both write Demo/pair/01_pdf"):
+        load(scratch, V3.replace("[cfgs.pdf]", "[cfgs.pdf]\nserial = 1") + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\nvary   = ["pdf"]\n', "two.toml")
 
 
 def test_default_is_the_layer_below_and_native_the_tools_own(scratch):

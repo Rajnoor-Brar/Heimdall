@@ -34,10 +34,6 @@ from .errors import HeimdallError, did_you_mean
 
 #: The tables of a v3 file.
 TABLES = ("file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "cluster", "heimdall")
-#: v2 tables a v3 file may not have: where their content goes.
-V2_TABLES = {"config": "[file]", "static": "each quantity's fixed (a configuration's own: fixed = { q = tag })",
-             "prelim": "nothing: FIFOs and files are inferred from the chain (keep = false on a scratch file's producer; "
-                       "[errand] commands for per-point commands)"}
 #: v2 keys renamed in v3, per table: the v2 name → the v3 name.
 RUN_RENAMED = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary",
                "seed_type": "seed", "manual_seed": "seed"}
@@ -63,11 +59,8 @@ def refuse_old_names(raw: dict, where: str) -> None:
                             hint=NAMES_HINT)
 
 
-def is_v3(raw: dict) -> bool:
-    """A v3 file: [file] (unless it says schema = 2), [cfgs], or an [errand] with a chain."""
-    file = raw.get("file")
-    if isinstance(file, dict) and file.get("schema") == 2:
-        return False
+def has_v3_tables(raw: dict) -> bool:
+    """An errand file of this Heimdall: [file], [cfgs], or an [errand] with a chain."""
     errand = raw.get("errand")
     return "file" in raw or "cfgs" in raw or (isinstance(errand, dict) and "chain" in errand)
 
@@ -326,9 +319,6 @@ def translate(raw: dict, where: str) -> dict:
     """A v3 file's tables as v2's (see the module's text), marked for the parser."""
     refuse_old_names(raw, where)
     for table in raw:
-        if table in V2_TABLES:
-            raise HeimdallError(f"[{table}] is the v2 form: this file is v3, where it is {V2_TABLES[table]}",
-                           where=f"{where}: [{table}]", hint="heimdall migrate --v3 rewrites a v2 file")
         if table not in TABLES:
             raise HeimdallError(f"unknown table [{table}]", where=where, hint=did_you_mean(table, TABLES) or ", ".join(TABLES))
     out: dict = {MARK: True}
@@ -418,4 +408,4 @@ def v2_path(dotted: str) -> str:
     return ".".join(parts)
 
 
-__all__ = ["NAMES_HINT", "count_name", "is_v3", "refuse_old_names", "translate", "v2_path"]
+__all__ = ["NAMES_HINT", "count_name", "has_v3_tables", "refuse_old_names", "translate", "v2_path"]

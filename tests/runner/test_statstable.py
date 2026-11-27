@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from runner import plot, statstable
+from runner.errors import HeimdallError
 
 
 def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot.Page:
@@ -123,15 +124,21 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
     assert norm["gate"] is None and not norm["shown"] and side["metrics"]["yield_sign"]["gate"] == 1.0
 
 
-def test_a_csv_from_before_format_2_has_no_sidecar_and_reads_as_format_1(tmp_path):
+def test_a_table_of_another_format_is_refused(tmp_path):
+    """Format 3 alone: a csv with no sidecar (format 1) or a sidecar of format 2 is refused, saying how to measure it again."""
     old = tmp_path / "statistics.csv"
     old.write_text(",".join(statstable.STATISTIC_COLUMNS) + "\n"
                    + "d01,em,/A/d01,NNPDF,p1,Data,False,9,1.0,0.1,2.0,1.0,1.0,0.5,0.5,0.4,0.3,20.0,9,2.2\n", encoding="utf-8")
-    assert statstable.format_of(old) == 1 and statstable.sidecar(old) is None
-    rows = statstable.read(old)
-    assert list(rows[0]) == list(statstable.STATISTIC_COLUMNS) and rows[0]["chi2_ndf"] == 2.2 and rows[0]["ndf"] == 9
+    assert statstable.format_of(old) == 1
+    for side in (None, {"format": 2}):
+        if side:
+            (tmp_path / "statistics.json").write_text(json.dumps(side), encoding="utf-8")
+        for read in (statstable.sidecar, statstable.read):
+            with pytest.raises(HeimdallError, match=f"statistics.json is format {side['format'] if side else 1}; "
+                                                    "this Heimdall reads format 3") as caught:
+                read(old)
+            assert caught.value.hint == "heimdall plot <AER> --stats-only measures it again"
     assert statstable.columns_for(["log_yield_ratio", "chi2_ndf", "log_yield_ratio"]) == [*statstable.STATISTIC_COLUMNS, "log_yield_ratio"]
-
 
 def test_a_set_is_ranked_with_the_errands_ranking_and_its_own_laid_over_it(tmp_path):
     from types import SimpleNamespace
@@ -195,37 +202,6 @@ def test_a_table_of_runs_together_has_a_run_column_after_point_and_no_other_tabl
     assert [(r["point"], r["run"]) for r in rows] == [("p1", "03·nlo"), ("p2", "04·pdfs")]
     columns = table.sidecar(across)["columns"]
     assert columns[columns.index("point") + 1] == "run" and list(rows[0]) == columns[:len(rows[0])]
-
-
-def test_a_format_2_table_reads_with_every_metric_under_its_id_now_and_no_value_changed(tmp_path):
-    """A csv and sidecar as format 2 wrote them, with the old ids: the rows carry the new ids, the sidecar says format 3's
-    keys, and every number is the one written."""
-    target = tmp_path / "statistics.csv"
-    old = ["page", "cell", "object", "curve", "point", "reference", "is_reference", "bins", "area", "rel_abs_area",
-           "area_ratio", "ratio_dev", "chi2_ndf", "norm", "shape", "worst", "lambda"]
-    values = ["p", "c", "/A/b", "x", "x", "data", "False", "9", "2.5", "0.1", "1.2", "0.3", "1.5", "0.02", "0.04", "8.0", "0.7"]
-    target.write_text(",".join(old) + "\n" + ",".join(values) + "\n", encoding="utf-8")
-    side = {"format": 2, "columns": old,
-            "metrics": {"norm": {"purpose": "normalisation", "better": "lower", "thresholds": [0.02, 0.15]},
-                        "lambda": {"purpose": "quality", "better": "none", "thresholds": None},
-                        "shape": {"purpose": "shape", "better": "lower"}},
-            "score": {"metrics": {"norm": 2.0, "shape": 1.0}, "thresholds": {"worst": [5, 20]}, "normalise": "thresholds"},
-            "axes": {"x": {"pdf": "A"}}}
-    (tmp_path / "statistics.json").write_text(json.dumps(side), encoding="utf-8")
-    (row,) = statstable.read(target)
-    assert list(row)[9:] == ["yield_weighted_abs_dev", "yield_ratio", "mean_abs_ratio_dev", "chi2_ndf", "log_yield_ratio",
-                             "log_dev_shrunk", "peak_pull2", "tail_slope"]
-    assert [row[k] for k in list(row)[8:]] == [2.5, 0.1, 1.2, 0.3, 1.5, 0.02, 0.04, 8.0, 0.7]
-    read = statstable.sidecar(target)
-    assert read["format"] == 3 and statstable.format_of(target) == 2               # the file's own format, as written
-    assert read["columns"] == list(row)
-    assert read["metrics"]["log_yield_ratio"] == {"category": "normalisation", "polarity": "lower", "thresholds": [0.02, 0.15]}
-    assert read["metrics"]["tail_slope"]["polarity"] == "descriptor"
-    assert read["metrics"]["log_dev_shrunk"]["category"] == "accuracy"                # the category's key was shape
-    assert read["ranking"]["metrics"] == {"log_yield_ratio": 2.0, "log_dev_shrunk": 1.0}
-    assert read["ranking"]["thresholds"] == {"peak_pull2": [5, 20]} and read["ranking"]["cost"] == "thresholds"
-    assert read["values"] == {"x": {"pdf": "A"}} and "score" not in read and "axes" not in read
-    assert json.loads((tmp_path / "statistics.json").read_text(encoding="utf-8")) == side          # never written back
 
 
 def test_a_normalised_pages_curves_know_it_and_their_yield_sign_is_not_asked(tmp_path):

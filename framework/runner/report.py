@@ -1471,7 +1471,7 @@ def detail_of(keys: list[str]) -> list[str]:
     """The metrics a report's section keys name (`chi2_sigma`, `chi2_sigma:crossed`): their own sections are drawn for it,
     whatever `[ranking].detail` says."""
     from stats import metrics
-    return [m for k in keys if (m := metrics.resolve(k.partition(":")[0])) in metrics.REGISTRY]
+    return [m for k in keys if (m := k.partition(":")[0]) in metrics.REGISTRY]
 
 
 def chosen(document, keys: list[str]):

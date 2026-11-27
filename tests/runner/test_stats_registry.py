@@ -123,29 +123,9 @@ def test_every_polarity_has_a_glyph_an_ascii_form_a_name_and_a_phrase():
     assert {n for n, m in metrics.REGISTRY.items() if m.scale == "log"} == {"n_eff"}
 
 
-def test_an_old_id_is_an_alias_of_one_metric_and_never_a_metric_itself():
-    assert len(metrics.ALIASES) == 24
-    for old, new in metrics.ALIASES.items():
-        assert old not in metrics.REGISTRY, old
-        assert new in metrics.REGISTRY, (old, new)
-        assert metrics.resolve(old) == new
-    assert metrics.resolve("tilt") == "tilt"
-    assert metrics.ALIASES["wmape_yield"] == "yield_weighted_abs_dev" and metrics.ALIASES["wmape_axis"] == "mean_abs_ratio_dev"
-
-
 def test_no_two_metrics_share_a_function():
     fns = [m.fn for m in metrics.REGISTRY.values()]
     assert len(fns) == len(set(fns))
-
-
-def test_an_old_id_evaluates_and_describes_as_its_new_one():
-    import numpy as np
-    from stats import bins
-    lo = np.arange(10, dtype=float)
-    ref = np.full(10, 10.0)
-    curve = bins.Curve(lo, lo + 1, ref * np.linspace(0.9, 1.2, 10), ref * 0.05, ref, ref * 0.05)
-    assert metrics.evaluate("shape", curve) == metrics.evaluate("log_dev_shrunk", curve)
-    assert metrics.describe("worst") == metrics.describe("peak_pull2")
 
 
 def test_target_zero_and_the_floor():

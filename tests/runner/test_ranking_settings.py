@@ -134,7 +134,7 @@ def test_a_derived_axis_in_by_is_refused_where_a_drawing_ranks_and_by_heimdall_r
     (run / "statistics" / "totality").mkdir(parents=True, exist_ok=True)
     (run / plotdoc.FILE).write_text('[plot.derived.beam_e]\nfrom = "energies"\npart = 1\n', encoding="utf-8")
     (run / "statistics" / "totality" / "statistics.csv").write_text("page\n", encoding="utf-8")
-    (run / "statistics" / "totality" / "statistics.json").write_text(json.dumps({"format": 2}), encoding="utf-8")
+    (run / "statistics" / "totality" / "statistics.json").write_text(json.dumps({"format": 3}), encoding="utf-8")
     table = rankcmd.Table("R", "", "totality", run / "statistics" / "totality" / "statistics.csv")
     with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
         rankcmd.settings_for(table, {"by": ["beam_e"]})

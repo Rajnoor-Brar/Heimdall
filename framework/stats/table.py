@@ -143,54 +143,15 @@ def _raw(path: Path) -> dict | None:
     return json.loads(side.read_text(encoding="utf-8")) if side.is_file() else None
 
 
-#: A format 2 sidecar's tables, and its ranking table's keys, by their names in format 3.
-OLD_TABLES = {"score": "ranking", "axes": "values"}
-OLD_RANKING_KEYS = {"normalise": "cost", "mean": "over_pages", "veto": "veto_loss"}
-#: A metric's keys in a format 2 sidecar → (their key in format 3, the values that changed).
-OLD_KEYS = {"better": ("polarity", {"none": "descriptor"}), "purpose": ("category", {"shape": "accuracy"})}
-
-
-def upgraded(side: dict) -> dict:
-    """A sidecar of format 1, 2 or 3 as format 3 says it, never written back: each metric under its id now, a metric's
-    old keys as OLD_KEYS says. A key format 3 has and the file lacks stays absent."""
-    from . import metrics
-    out = dict(side)
-    out["format"] = FORMAT
-    if "columns" in out:
-        out["columns"] = [metrics.resolve(c) for c in out["columns"]]
-    if "metrics" in out:
-        named = {}
-        for name, entry in out["metrics"].items():
-            entry = dict(entry)
-            for old, (new, values) in OLD_KEYS.items():
-                if old in entry:
-                    value = entry.pop(old)
-                    entry.setdefault(new, values.get(value, value))
-            named[metrics.resolve(name)] = entry
-        out["metrics"] = named
-    for old, new in OLD_TABLES.items():
-        if old in out and new not in out:
-            out[new] = out.pop(old)
-    if isinstance(out.get("ranking"), dict):
-        table = dict(out["ranking"])
-        for old, new in OLD_RANKING_KEYS.items():
-            if old in table and new not in table:
-                table[new] = table.pop(old)
-        given = table.get("metrics")
-        if isinstance(given, dict):
-            table["metrics"] = {metrics.resolve(n): w for n, w in given.items()}
-        elif isinstance(given, list):
-            table["metrics"] = [metrics.resolve(n) for n in given]
-        if isinstance(table.get("thresholds"), dict):
-            table["thresholds"] = {metrics.resolve(n): v for n, v in table["thresholds"].items()}
-        out["ranking"] = table
-    return out
-
-
-def sidecar(path: Path) -> dict | None:
-    """The statistics.json beside a csv, `upgraded` to format 3; None for a csv from before format 2."""
+def sidecar(path: Path) -> dict:
+    """The statistics.json beside a csv, of format 3: one of another format, or a csv with none, is refused."""
     side = _raw(path)
-    return upgraded(side) if side is not None else None
+    found = int(side.get("format", 1)) if side else 1
+    if found != FORMAT:
+        from runner.errors import HeimdallError
+        raise HeimdallError(f"statistics.json is format {found}; this Heimdall reads format {FORMAT}",
+                            where=str(Path(path).with_name(SIDECAR)), hint="heimdall plot <AER> --stats-only measures it again")
+    return side
 
 
 def format_of(path: Path) -> int:
@@ -201,9 +162,8 @@ def format_of(path: Path) -> int:
 
 def read(path: Path) -> list[dict]:
     """A statistics.csv's rows, typed as statistics_of gives them: text as str, is_reference a bool, bins and
-    ndf ints, every other number (the metrics too) a float ("" is NaN). A format 1 csv has only the old columns; a column
-    named by a metric's former id is read under its id now."""
-    from . import metrics
+    ndf ints, every other number (the metrics too) a float ("" is NaN). A table of another format is refused (sidecar)."""
+    sidecar(path)
     def value(key: str, text: str):
         if key in TEXT:
             return text
@@ -217,4 +177,4 @@ def read(path: Path) -> list[dict]:
             return math.nan
 
     with open(path, encoding="utf-8", newline="") as handle:
-        return [{metrics.resolve(k): value(k, v) for k, v in row.items()} for row in csv.DictReader(handle)]
+        return [{k: value(k, v) for k, v in row.items()} for row in csv.DictReader(handle)]

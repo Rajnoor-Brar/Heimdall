@@ -188,7 +188,7 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     document, missing = report.chosen(bars.summary_model(rows, "here", report._ranked(csv_path, rows), report.detail_of(keys)), keys)
     assert [s.key for s in document.sections] == ["leaderboard", "chi2_ndf"] and missing == ["area:ranking"]
     assert [i.key for i in document.sections[1].items] == ["chi2_ndf-ranking", "chi2_ndf-ranking-made"]     # with its "Made by"
-    assert report.detail_of(["leaderboard", "chi2_ndf:table", "category:trend", "roughness:crossed"]) == ["chi2_ndf", "log_ratio_roughness"]
+    assert report.detail_of(["leaderboard", "chi2_ndf:table", "category:trend", "log_ratio_roughness:crossed"]) == ["chi2_ndf", "log_ratio_roughness"]
     headline, _ = report.chosen(whole, report.HEADLINE)
     order = {k.replace("category:", "category-"): i for i, k in enumerate(report.HEADLINE)}
     keys = [s.key for s in headline.sections]

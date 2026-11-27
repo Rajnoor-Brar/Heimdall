@@ -57,7 +57,6 @@ class Settings:
     sources: dict = field(default_factory=dict)        # key → "default", "[ranking]", "set <name>" or "--<flag>"
 
     def thresholds_of(self, name: str):
-        name = metrics.resolve(name)
         return self.thresholds.get(name) or metrics.REGISTRY[name].thresholds
 
     def gate_ids(self) -> tuple:
@@ -92,9 +91,9 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     if given is None:
         weights = {n: 1.0 for n in presets.ranking_metrics()}
     elif isinstance(given, dict):
-        weights = {metrics.resolve(n): float(w) for n, w in given.items()}
+        weights = {n: float(w) for n, w in given.items()}
     else:
-        weights = {metrics.resolve(n): 1.0 for n in given}
+        weights = {n: 1.0 for n in given}
     for name in weights:
         if name not in metrics.REGISTRY:
             raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
@@ -108,7 +107,6 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         raise HeimdallError(f"no mean '{mean}'", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall explain ranking")
     thresholds = {}
     for name, pair in (merged.get("thresholds") or {}).items():
-        name = metrics.resolve(name)
         if name not in metrics.REGISTRY:
             raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
         thresholds[name] = (float(pair[0]), float(pair[1]))
@@ -142,7 +140,7 @@ def gates_of(given) -> object:
     gates = [n for n, m in metrics.REGISTRY.items() if m.gate is not None]
     out = []
     for name in given:
-        name = metrics.resolve(str(name))
+        name = str(name)
         if name not in gates:
             raise HeimdallError(f"'{name}' is not a gate metric", hint="gates: " + ", ".join(gates))
         out.append(name)
@@ -190,7 +188,6 @@ def chi2_p(chi2: float, ndf: float) -> float:
 def null_p(name: str, value: float, row: dict) -> float:
     """The probability that a true curve gives a value this large, for the metrics with a known null: chi2_ndf (with the
     row's ndf), chi2_sigma (one-sided Gaussian) and tail_excess_sigma (two-sided Gaussian). Others have none."""
-    name = metrics.resolve(name)
     if name == "chi2_ndf":
         ndf = row.get("ndf") or 0
         if not ndf:

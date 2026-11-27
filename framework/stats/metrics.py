@@ -3,8 +3,7 @@
 `REGISTRY` maps an id to a `Metric`: its function, the category it answers (CATEGORIES), its polarity (which way is
 better, POLARITIES), its scale, the (good, bad) thresholds that normalise it (a value at or under `good` costs nothing; at `bad`, 1), whether it needs a
 reference, and a note saying what it measures and what it is blind to. A function takes a
-`bins.Curve` and returns a float, NaN when the curve has too little to say. `ALIASES` maps an id a metric had before to
-the one it has, and `resolve` reads either. Which metrics are on by default is the default preset's (`stats.presets`).
+`bins.Curve` and returns a float, NaN when the curve has too little to say. Which metrics are on by default is the default preset's (`stats.presets`).
 
 Notation, for the curve y ± σ on the reference's bins (ref, σ_ref), bin width Δx (drawn: log10 x on a log-x page):
     ℓ = ln(max(y, ε·ref) / ref)                         the log ratio, floored so a hole is finite (ε = 0.01)
@@ -69,17 +68,6 @@ TITLES = {
     "peak_bin_ratio": "largest bin ratio (decades)", "yield_sign": "page yield ≤ 0", "negative_share": "negative-weight share",
 }
 
-#: Each metric's id before the catalogue was renamed → its id now. Two retired twins read as the metric they equal.
-ALIASES = {
-    "chi2_z": "chi2_sigma", "poisson": "poisson_dev", "tail": "tail_excess_sigma", "norm": "log_yield_ratio",
-    "area_ratio": "yield_ratio", "ratio_mean": "mean_bin_ratio", "wmape_yield": "yield_weighted_abs_dev",
-    "shape": "log_dev_shrunk", "L4": "log_dev_l4", "ratio_dev": "mean_abs_ratio_dev", "rel_abs_area": "yield_weighted_abs_dev",
-    "wmape_axis": "mean_abs_ratio_dev", "consensus": "consensus_dev", "js": "js_divergence", "ad": "ad_distance",
-    "rho1": "pull_autocorr", "worst": "peak_pull2", "cvar": "peak_deviance", "roughness": "log_ratio_roughness",
-    "holes": "hole_fraction", "r_int": "log_roughness", "chi2_smooth": "smoothness_chi2", "r2_ln": "tail_nonlinearity",
-    "lambda": "tail_slope",
-}
-
 #: Which way a metric is better. How each is said is the metric's own (glyph, shown_name, phrase): a lower metric
 #: with a floor of 0 is said apart from one without.
 POLARITIES = ("lower", "higher", "one", "zero", "descriptor")
@@ -113,11 +101,6 @@ def shown_name(m: "Metric") -> str:
 def phrase(m: "Metric") -> str:
     """What a metric's polarity means, in words."""
     return _form(m)[3]
-
-
-def resolve(name: str) -> str:
-    """A metric's id, from its id or the id it had before."""
-    return ALIASES.get(name, name)
 
 
 def title_of(name: str) -> str:
@@ -748,7 +731,6 @@ _check_floors()
 def describe(name: str, thresholds: tuple[float, float] | None = None) -> str:
     """A metric as a footnote says it: its title and note, then what it costs at its thresholds (`thresholds`: the setting's,
     else the registry's, with why)."""
-    name = resolve(name)
     m = REGISTRY[name]
     text = f"{title_of(name)}: {m.note}."
     used = thresholds or m.thresholds
@@ -768,7 +750,6 @@ def describe(name: str, thresholds: tuple[float, float] | None = None) -> str:
 def evaluate(name: str, curve: Curve, **settings) -> float:
     """metric `name` of `curve` (`pool=` the page's curves for a pooled one); an unknown name is an error that lists the known ones."""
     from runner.errors import HeimdallError
-    name = resolve(name)
     if name not in REGISTRY:
         raise HeimdallError(f"no metric '{name}'", hint="metrics: " + ", ".join(REGISTRY))
     return REGISTRY[name](curve, **settings)

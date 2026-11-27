@@ -16,6 +16,9 @@ affects: errand-file, failures, validation, glossary
 - A plot document's `[plot]`, `[stats]` and `[ranking]` are checked when it is read, as an errand file's are.
 - A v2 key in a v3 table (`event_count`, `sweeps`, `tool`, `baseconfig`, `tags`, …) is an unknown key, found from the schema: v2's table has it and v3's does not. `[run]` is an unknown table and `[errand].project` an unknown key; `--set run.x` reaches `[run]` and is refused so.
 - A report section's `top5`, `scoreboard…` or `head-to-head-<n>` is `no section '<name>'`.
+- A metric has one id: an id from before the catalogue was renamed (`chi2_z`, `shape`, `roughness`, …) is `no metric '<id>'` wherever it is named.
+- A statistics table is format 3 or refused: `statistics.json is format <n>; this Heimdall reads format 3`, hint `heimdall plot <AER> --stats-only measures it again` (a csv with no sidecar is format 1). `heimdall rank` on one says so and exits 2.
+- `stats/` is in each set's stamp, so every set is measured again at its next drawing after this round.
 - `config.load` has no `strict`: what was refused only in a strict load is refused always.
 - `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
 

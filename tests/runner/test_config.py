@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import tomli_w
 
 from runner import config
 from runner.errors import HeimdallError
@@ -50,41 +51,51 @@ def test_the_names_before_i112_are_refused_with_what_rewrites_them(scratch):
         config._parts("run.cfgs.one", "an import's only")
 
 
-@pytest.mark.parametrize("where, table", [
-    ("[plot].title", {"plot__title": "x"}),
-    ("[plot].sets.s.title_left", {"plot__sets": {"s": {"pages": "none", "title_left": "x"}}}),
-    ("[plot.figures.f].title_right", {"plot__figures": {"f": {"objects": ["d01-*"], "title_right": "x"}}}),
-])
-def test_the_old_titles_are_refused_naming_their_slot(scratch, where, table):
-    """title, title_left and title_right are the slots top_center, top_left and top_right of `titles` now: refused in
-    [plot], a set or a figure, with what rewrites them."""
-    from runner import config
-    old = where.rsplit(".", 1)[1]
-    slot = {"title": "top_center", "title_left": "top_left", "title_right": "top_right"}[old]
-    path = scratch / "old.toml"
-    path.write_text(file_text(raw(**table)), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=rf"^heimdall: {old} is now titles\.{slot}") as caught:
-        config.load(str(path))
-    assert caught.value.hint == "heimdall migrate <A>/<E> rewrites it" and caught.value.where.endswith(where)
-
-
 def test_a_configurations_own_title_is_none_of_the_titles(scratch):
     """[errand.cfgs.<x>] title is the Run's header, another key: never refused, never moved."""
     errand = parse(raw(errand__cfgs__one__title="the long one"), scratch)
     assert errand.configuration(None).title == "the long one"
 
 
-def test_the_old_titles_are_mapped_on_read_in_a_record():
-    """A record's snapshot and an older plot document draw as they did: each old key read into its slot, a slot the
-    document sets itself kept."""
-    from runner import config
-    old = {"plot": {"title": "all", "title_right": "R", "titles": {"top_right": "kept"},
-                    "sets": {"s": {"title_left": "L"}}, "figures": {"f": {"objects": ["d01-*"], "title": "own"}}}}
-    plot = config.renamed(old, "plot.toml", True)["plot"]
-    assert plot["titles"] == {"top_center": "all", "top_right": "kept"} and "title" not in plot
-    assert plot["sets"]["s"] == {"titles": {"top_left": "L"}}
-    assert plot["figures"]["f"] == {"objects": ["d01-*"], "titles": {"top_center": "own"}}
-    assert "`title` → `titles.top_center`" in config.OLD_NAMES
+#: Each old name of the rename tables (`[score]`, a page's `title_left`, a figure's class `statistic`, …), as a table
+#: a file might still hold: the table it goes under and its text there.
+OLD_KEYS = [
+    ("score", {"score": {"veto": 2}}),
+    ("legend_statistic", {"plot": {"legend_statistic": "chi2_ndf"}}),
+    ("title_left", {"plot": {"title_left": "L"}}),
+    ("statistic", {"plot": {"figures": {"f": {"class": "statistic", "objects": ["d01-*"]}}}}),
+    ("normalise", {"ranking": {"normalise": "median"}}),
+]
+
+
+@pytest.mark.parametrize("old,tables", OLD_KEYS, ids=[o for o, _ in OLD_KEYS])
+def test_an_old_key_is_an_unknown_key(old, tables, scratch):
+    """No rename layer: an old name in an errand file or a plot document is refused as any key the schema does not know,
+    naming its place; nothing says what it is now."""
+    from runner import plotdoc
+    path = scratch / "old.toml"
+    path.write_text(file_text(raw(**tables)), encoding="utf-8")
+    with pytest.raises(HeimdallError) as caught:
+        config.load(str(path))
+    said = f"{caught.value.message} {caught.value.hint or ''}"
+    assert ("unknown" in said or "must be one of" in said) and old in said and "is now" not in said and "renamed" not in said
+    assert caught.value.where.startswith(str(path))
+    if old == "score":
+        return                                                   # a plot document has no [score] to read
+    document = scratch / "plot.toml"
+    document.write_text(tomli_w.dumps(tables), encoding="utf-8")
+    with pytest.raises(HeimdallError) as caught:
+        plotdoc.load(document)
+    assert "is now" not in caught.value.message and caught.value.where.startswith(str(document))
+
+
+def test_a_section_standings_is_an_unknown_section(scratch):
+    from runner import report
+    recipe = scratch / "report.toml"
+    recipe.write_text('[report]\nsection = [{ title = "a", stats = ["standings"] }]\n', encoding="utf-8")
+    with pytest.raises(HeimdallError) as caught:
+        report.load_recipe(recipe)
+    assert "standings" in caught.value.message and "is now" not in caught.value.message
 
 
 def test_c1_an_unknown_section(scratch):

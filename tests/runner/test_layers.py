@@ -65,15 +65,14 @@ def test_extends_chains_and_refuses_a_circle_or_a_missing_parent(scratch):
 
 
 def test_run_cannot_set_a_configurations_own_keys_and_run_defaults_is_gone(scratch):
-    """V99: label, title and extends are each configuration's own; [errand.defaults] is refused, read
-    leniently (heimdall migrate's) as keys of [errand], and `defaults` may now name a configuration."""
+    """V99: label, title and extends are each configuration's own; [errand.defaults] is refused, and `defaults`
+    may now name a configuration."""
     with pytest.raises(HeimdallError, match="unknown key 'label'"):
         parse(configurations(errand={"label": "x"}, a={"tools": [["pythia", "rivet"]]}), scratch)
     data = raw(errand__defaults={"threads": 3})
     with pytest.raises(HeimdallError, match=r"\[errand.defaults\] is \[errand\] now") as error:
         parse(data, scratch)
     assert "heimdall migrate" in error.value.hint
-    assert config.parse(data, scratch / "t.toml", strict=False).configuration(None).threads == 3
     assert "defaults" in parse(configurations(defaults={"tools": [["pythia", "rivet"]]}), scratch).configurations
 
 

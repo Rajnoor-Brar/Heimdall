@@ -338,7 +338,10 @@ def configuration(current: str, typed: list[str], command: str) -> tuple[list[st
     name = typed[0]
     if not _is_path(name):
         name = "/".join(name.split("/")[:2])
-    names = config.load(name, strict=False).configurations
+    try:
+        names = config.load(name).configurations
+    except HeimdallError:                                   # a half-written file completes nothing
+        return [], "plain"
     return _with([str(n) for n in names], current), "plain"
 
 

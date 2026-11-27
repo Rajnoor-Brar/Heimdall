@@ -9,7 +9,6 @@ Every error names the file and the key (`where`) and says what to do (`hint`).
 
 from __future__ import annotations
 
-import contextvars
 import copy
 import os
 import re
@@ -204,7 +203,7 @@ def _layers(errand: dict, where: str) -> dict[str, list[tuple[str, dict]]]:
             raise HeimdallError("a configuration is a table", where=f"{where}: [errand.{CFGS}.{key}]")
     out = {}
     for key, table in tables.items():
-        # swept is refused in a strict load (V79); heimdall migrate's lenient one reads it to write sweep_runs
+        # swept is refused in parse (V79), with what replaced it
         schema.check({k: v for k, v in table.items() if k != "swept"}, "configuration", f"{where}: [errand.{CFGS}.{key}]")
         chain, seen, parent = [(f"[errand.{CFGS}.{key}]", table)], {key}, table.get("extends")
         while parent:
@@ -529,179 +528,9 @@ def _form(raw: dict, path: Path) -> dict:
     return raw
 
 
-# ── old names (a record keeps the names it was written in) ──────────────────────────────────────
-
-#: Each old name read from a record by this process, said once by the CLI (`` `<old>` → `<new>` ``).
-OLD_NAMES: list[str] = []
-#: True while a lenient load reads a file (heimdall migrate, completion): old names are read there, never refused.
-LENIENT: contextvars.ContextVar[bool] = contextvars.ContextVar("lenient", default=False)
-
-
-def _metric_ids() -> dict:
-    from stats import metrics                     # numpy loads here, only when a file names a metric
-    return metrics.ALIASES
-
-
-def _id(found: list, place: str, name):
-    """A metric id at `place`: its id now, the rename noted in `found`."""
-    if isinstance(name, str) and name in (aliases := _metric_ids()):
-        found.append((place, name, aliases[name]))
-        return aliases[name]
-    return name
-
-
-def _ids_in(found: list, place: str, table: dict, key: str) -> None:
-    """`table[key]` names metrics: a list of ids, or a table keyed by them."""
-    given = table.get(key)
-    if isinstance(given, list):
-        table[key] = [_id(found, f"{place}.{key}", n) for n in given]
-    elif isinstance(given, dict):
-        table[key] = {_id(found, f"{place}.{key}", n): v for n, v in given.items()}
-
-
-#: A page's key, a figure's key and a figure's class as they were (old → new).
-PAGE_KEYS = {"legend_statistic": "legend_metric"}
-#: A page's titles as they were (old key → its slot in `titles`); a configuration's own `title` is another key.
-OLD_TITLES = {"title": "top_center", "title_left": "top_left", "title_right": "top_right"}
-FIGURE_KEYS = {"statistic": "metric"}
-OLD_CLASSES = {"statistic": "metric"}
-
-
-def _page_keys(found: list, place: str, table) -> None:
-    """The key a page may carry that names a metric, under its name now."""
-    if not isinstance(table, dict):
-        return
-    _keys(found, place, table, PAGE_KEYS)
-    for old, slot in OLD_TITLES.items():
-        if old in table:
-            titles = table.setdefault("titles", {})
-            value = table.pop(old)
-            if isinstance(titles, dict) and slot not in titles:
-                titles[slot] = value
-            found.append((f"{place}.{old}", old, f"titles.{slot}"))
-    if "legend_metric" in table:
-        table["legend_metric"] = _id(found, f"{place}.legend_metric", table["legend_metric"])
-
-
-def _figure(found: list, place: str, table) -> None:
-    """A figure's table: its page keys, its class and its own key under their names now."""
-    if not isinstance(table, dict):
-        return
-    _page_keys(found, place, table)
-    if table.get("class") in OLD_CLASSES:
-        old, table["class"] = table["class"], OLD_CLASSES[table["class"]]
-        found.append((f"{place}.class", f'class = "{old}"', f'class = "{table["class"]}"'))
-    _keys(found, place, table, FIGURE_KEYS)
-    if "metric" in table:
-        table["metric"] = _id(found, f"{place}.metric", table["metric"])
-
-
-#: The ranking table's name and keys as they were (old → new): the table was [score].
-RANKING_TABLE = ("score", "ranking")
-RANKING_KEYS = {"normalise": "cost", "mean": "over_pages", "veto": "veto_loss"}
-
-
-def _keys(found: list, place: str, table: dict, keys: dict) -> None:
-    """`table`'s keys renamed in place, as `keys` says (old → new), each noted in `found`."""
-    for old, new in keys.items():
-        if old in table and new not in table:
-            table[new] = table.pop(old)
-            found.append((f"{place}.{old}", old, new))
-
-
-def _table(found: list, owner, names: tuple, place: str, said: tuple) -> None:
-    """`owner[names[0]]` moved to `owner[names[1]]` (a table under its old name), noted in `found` as `said` (old, new)."""
-    old, new = names
-    if isinstance(owner, dict) and old in owner and new not in owner:
-        owner[new] = owner.pop(old)
-        found.append((place, *said))
-
-
-def _scoring(found: list, place: str, table) -> None:
-    """A ranking table: its old keys and the metric ids it names."""
-    if isinstance(table, dict):
-        _keys(found, place, table, RANKING_KEYS)
-        for key in ("metrics", "thresholds"):
-            _ids_in(found, place, table, key)
-
-
-#: A metric's category, by the key it had as a report's `purpose:<key>`; a summary section's key as it was.
-OLD_CATEGORIES = {"shape": "accuracy"}
-OLD_SECTIONS = {"standings": "leaderboard"}
-
-
-def _stats_entry(found: list, place: str, entry):
-    """A report section's `stats` entry: `<what>[:<part>]`, the part before `:` a metric's id or a section's key;
-    `purpose:<key>` is `category:<key>`, and `standings` is `leaderboard`."""
-    if not isinstance(entry, str):
-        return entry
-    head, colon, tail = entry.partition(":")
-    if entry in OLD_SECTIONS:
-        found.append((place, entry, OLD_SECTIONS[entry]))
-        return OLD_SECTIONS[entry]
-    if head == "purpose":
-        new = f"category:{OLD_CATEGORIES.get(tail, tail)}"
-        found.append((place, entry, new))
-        return new
-    return _id(found, place, head) + colon + tail
-
-
-def _report(found: list, place: str, table) -> None:
-    sections = table.get("section") if isinstance(table, dict) else None
-    for k, section in enumerate(sections if isinstance(sections, list) else [], start=1):
-        if not isinstance(section, dict):
-            continue
-        at = f"{place}.section[{k}]"
-        if isinstance(section.get("stats"), list):
-            section["stats"] = [_stats_entry(found, f"{at}.stats", e) for e in section["stats"]]
-        _page_keys(found, f"{at}.plot", section.get("plot"))
-
-
-def _sets(found: list, place: str, sets) -> None:
-    entries = sets.items() if isinstance(sets, dict) else enumerate(sets if isinstance(sets, list) else [], start=1)
-    for key, entry in entries:
-        if isinstance(entry, dict):
-            at = f"{place}.{key}" if isinstance(sets, dict) else f"{place}[{key}]"
-            _table(found, entry, RANKING_TABLE, f"{at}.score", ("score", "ranking"))
-            _scoring(found, f"{at}.ranking", entry.get("ranking"))
-            _page_keys(found, at, entry)
-
-
-def renamed(raw: dict, where: str, recorded: bool) -> dict:
-    """A file's tables with every old name in its new one's place. `recorded` (a record's snapshot, a Run's plot.toml, a
-    lenient load): the copy is returned and each rename joins OLD_NAMES once; else the first old name is refused, with the
-    command that rewrites it. A file with no old name is returned as it is."""
-    out = copy.deepcopy(raw)
-    found: list = []
-    if isinstance(out.get("stats"), dict):
-        _ids_in(found, "[stats]", out["stats"], "metrics")
-    _table(found, out, RANKING_TABLE, "[score]", ("[score]", "[ranking]"))
-    _scoring(found, "[ranking]", out.get("ranking"))
-    plot = out.get("plot")
-    if isinstance(plot, dict):
-        _page_keys(found, "[plot]", plot)
-        for name, figure in (plot.get("figures") or {}).items() if isinstance(plot.get("figures"), dict) else ():
-            _figure(found, f"[plot.figures.{name}]", figure)
-        _sets(found, "[plot].sets", plot.get("sets"))
-    if "report" in out:
-        _report(found, "[report]", out["report"])
-    if not found:
-        return raw
-    if not recorded:
-        place, old, new = found[0]
-        if new.startswith("titles."):
-            raise HeimdallError(f"{old} is now {new}", where=f"{where}: {place}", hint="heimdall migrate <A>/<E> rewrites it")
-        raise HeimdallError(f"renamed: {old} is {new}", where=f"{where}: {place}", hint="heimdall migrate rewrites it")
-    for _, old, new in found:
-        said = f"`{old}` → `{new}`"
-        if said not in OLD_NAMES:
-            OLD_NAMES.append(said)
-    return out
-
-
 def _loaded(text: str, path: Path) -> dict:
-    """A TOML file's tables, its old names read or refused (`renamed`)."""
-    return renamed(tomllib.loads(text), str(path), in_record() or LENIENT.get())
+    """A TOML file's tables, as written."""
+    return tomllib.loads(text)
 
 
 def _toml(path: Path) -> dict:
@@ -1138,7 +967,7 @@ def _shared_folders(errand, imported: list[Path]) -> None:
     mine = _folders(errand)
     for source in imported:
         try:
-            theirs = _folders(load(str(source), strict=False))
+            theirs = _folders(_load(str(source), sets=(), text=None, configuration=None, used=False))
         except HeimdallError:                                     # a file that cannot run on its own writes nothing
             continue
         for folder in sorted(f for f in mine if any(_clash(f, t) for t in theirs)):
@@ -1253,20 +1082,14 @@ def check_read_for(errand: Errand, configuration: Configuration) -> None:
                        hint="(Heimdall's) read it with config.for_configuration(run, name)")
 
 
-def load(name: str, *, sets: list[str] = (), strict: bool = True, text: str | None = None,
-         configuration: str | None = None) -> Errand:
-    """An errand file, checked. `strict=False` (heimdall migrate only, V79) still reads the forms it rewrites;
-    `text` (heimdall migrate's, V81) is read in place of the file's. Read for `configuration` (else the
+def load(name: str, *, sets: list[str] = (), text: str | None = None, configuration: str | None = None) -> Errand:
+    """An errand file, checked. `text` is read in place of the file's. Read for `configuration` (else the
     default one), with its own vars and data (V179)."""
-    token = LENIENT.set(True) if not strict else None
-    try:
-        return _load(name, sets=sets, strict=strict, text=text, configuration=configuration)
-    finally:
-        if token is not None:
-            LENIENT.reset(token)
+    return _load(name, sets=sets, text=text, configuration=configuration)
 
 
-def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str | None) -> Errand:
+def _load(name: str, *, sets, text: str | None, configuration: str | None, used: bool = True) -> Errand:
+    """load's body; `used=False` leaves out the check that every quantity is used (a file read for its folders alone)."""
     path = config_file(name)
     if text is None:
         given = _toml(path)
@@ -1279,7 +1102,7 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
     raw, included, imported = _with_imports(_form(given, path), path)
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
     raw = with_vars(_with_own(raw, _own_of(raw, key)), path)
-    errand = parse(raw, path, strict=strict)
+    errand = parse(raw, path)
     errand.applied = errand.configurations[key].own if key in errand.configurations else {}
     _own_folders(errand)
     _shared_folders(errand, imported)
@@ -1295,7 +1118,7 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
         del included["report.section"]
     errand.report = {k: v for k, v in report.items() if k not in NOT_IN_A_RUN}   # a template's from and output: a recipe's
     errand.sets = list(sets)
-    if strict:
+    if used:
         _check_used(errand)
     return errand
 
@@ -1371,7 +1194,7 @@ def _marks(raw: dict) -> tuple[dict, dict, dict, dict]:
     return raw, keep, silent, families
 
 
-def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
+def parse(raw: dict, path: Path) -> Errand:
     where = str(path)
     raw, keep, silent, families = _marks(raw)
     sections = schema.sections()
@@ -1392,27 +1215,20 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
     if not isinstance(errand, dict):
         raise HeimdallError("missing [errand]", where=where, hint="every errand file has [errand] name, assignment, configuration")
     if isinstance(errand.get(DEFAULTS), dict):                      # V99: [errand] gives what it gave
-        if strict:
-            raise HeimdallError(f"[errand.{DEFAULTS}] is [errand] now: its keys go in [errand] itself, which every configuration "
-                           "starts from", where=f"{where}: [errand.{DEFAULTS}]", hint="heimdall migrate moves them")
-        errand = {**{k: v for k, v in errand.items() if k != DEFAULTS}, **errand[DEFAULTS]}   # it was above [errand]
-        raw = {**raw, "errand": errand}
+        raise HeimdallError(f"[errand.{DEFAULTS}] is [errand] now: its keys go in [errand] itself, which every configuration "
+                       "starts from", where=f"{where}: [errand.{DEFAULTS}]", hint="heimdall migrate moves them")
     old = [k for k, v in errand.items() if isinstance(v, dict) and k != CFGS and k not in schema.keys("errand")]
-    if old and strict:                                                # break and migrate (V98)
+    if old:                                                           # break and migrate (V98)
         raise HeimdallError(f"[errand.{old[0]}] is a configuration, and configurations are [errand.{CFGS}.<cfg>] now (see V98)",
                        where=f"{where}: [errand.{old[0]}]",
                        hint=f"write [errand.{CFGS}.{old[0]}]; heimdall migrate rewrites the file")
-    if old:                                      # heimdall migrate reads the old form it rewrites (V79, V98)
-        errand = {**{k: v for k, v in errand.items() if k not in old}, CFGS: {**{k: errand[k] for k in old}, **errand.get(CFGS, {})}}
-        raw = {**raw, "errand": errand}
     schema.check(errand, "errand", f"{where}: [errand]")
     sweep_on = errand.get("sweep_runs") is True or (isinstance(errand.get("sweep_runs"), list) and bool(errand["sweep_runs"]))
-    if strict:                                  # V79: the forms heimdall migrate rewrites
-        for key, table in errand.get(CFGS, {}).items():
-            if isinstance(table, dict) and "swept" in table:
-                raise HeimdallError(f"[errand.{CFGS}.{key}].swept is gone: [errand].sweep_runs lists the configurations it runs (see V79)",
-                               where=f"{where}: [errand.{CFGS}.{key}].swept",
-                               hint="sweep_runs = [\"a\", \"b\"], in the order to run them; heimdall migrate rewrites this file")
+    for key, table in errand.get(CFGS, {}).items():                  # V79
+        if isinstance(table, dict) and "swept" in table:
+            raise HeimdallError(f"[errand.{CFGS}.{key}].swept is gone: [errand].sweep_runs lists the configurations it runs (see V79)",
+                           where=f"{where}: [errand.{CFGS}.{key}].swept",
+                           hint="sweep_runs = [\"a\", \"b\"], in the order to run them; heimdall migrate rewrites this file")
     for required in ("assignment",) + (() if sweep_on else ("configuration",)):
         if required not in errand:
             raise HeimdallError(f"[errand] needs '{required}'", where=f"{where}: [errand]")
@@ -1454,8 +1270,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
                                     description=table.get("description", ""), exclude=sorted(set(exclude)),
                                     silent=name in silent)
         check_shapes(quantity, at)                                          # V58: the vocabulary's shape
-        if strict:
-            no_tlatex(quantity.labels, f"{at}.labels")
+        no_tlatex(quantity.labels, f"{at}.labels")
         quantities[name] = quantity
 
     tools: dict[str, Tool] = {}
@@ -1618,7 +1433,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
     if "legend" in plot:
         raise HeimdallError("[plot].legend is now part of the style", where=f"{where}: [plot].legend",
                        hint=f'[plot.style] legend.position = "{plot["legend"]}" (or in the root_style file)')
-    check_plot(plot, f"{where}: [plot]", strict=strict)
+    check_plot(plot, f"{where}: [plot]")
     stats = raw.get("stats", {})
     check_stats(stats, f"{where}: [stats]")
     ranking = raw.get("ranking", {})
@@ -1925,7 +1740,7 @@ def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple
 RETIRED_BACKENDS = {"yoda": '"mpl"', "both": '["root", "mpl"]'}
 
 
-def check_plot(plot: dict, where: str, strict: bool = True) -> None:
+def check_plot(plot: dict, where: str) -> None:
     """[plot] and its figures against the schema, when the file is read (C11, V55): every key, type and
     bound of [plot], [plot.data], [plot.across_from] and [plot.figures.<figure>]. What needs the style (base.toml), the
     objects or a backend is plot.validate's and plot.pages'."""
@@ -1938,8 +1753,7 @@ def check_plot(plot: dict, where: str, strict: bool = True) -> None:
         if name in RETIRED_BACKENDS:                       # rivet-mkhtml's pages are mpl's now
             raise HeimdallError(f'backend = "{name}" is retired: mpl draws the pages rivet-mkhtml did', where=f"{where}.backend",
                            hint=f'backend = {RETIRED_BACKENDS[name]}; heimdall migrate rewrites it')
-    if strict:
-        _plot_texts(plot, where)
+    _plot_texts(plot, where)
     schema.check(plot, "plot", where)
     schema.check(plot.get("data", {}), "data", f"{where}.data")
     schema.check(plot.get("across_from") or {}, "across_from", f"{where}.across_from")   # V224: as [from] is

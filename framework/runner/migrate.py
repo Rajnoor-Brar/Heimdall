@@ -1121,9 +1121,9 @@ def plan(names: list[str], v3: bool = False) -> dict[Path, tuple[str, str]]:
             first = titles_text(formerly_text(defaults_text(cfgs_text(config_text(figure_text(placeholder_text(backend_text(errand_text(text)))))))))
         except HeimdallError as error:
             raise HeimdallError(error.message, where=f"{config_file(name)}: {error.where}", hint=error.hint) from None
-        given = configmod.load(name, strict=False, text=first)          # the tables its imports give, too
+        given = configmod.load(name, text=first)          # the tables its imports give, too
         first = exports_text(first, {tag: tool.tool for tag, tool in given.tools.items()})
-        errand = configmod.load(name, strict=False, text=first)
+        errand = configmod.load(name, text=first)
         new = toml_text(first, errand, errand.assignment)
         if v3:
             new = v3_text(new)

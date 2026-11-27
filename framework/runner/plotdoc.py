@@ -29,7 +29,7 @@ from pathlib import Path
 import tomli_w
 
 from . import derived, schema
-from .config import Quantity, check_read_for, preset_given, presets_named, renamed, run_name
+from .config import Quantity, check_read_for, preset_given, presets_named, run_name
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
 from .plot import DEFAULT, Member, data_source, style_file, yoda_of
@@ -678,12 +678,16 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     completeness are still read from the document's own, which nothing writes then."""
     import tomllib
     try:
-        data = renamed(tomllib.loads(path.read_text(encoding="utf-8")), str(path), True)     # a record: old names read
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
         raise HeimdallError(f"no plot document: {error.strerror}", where=str(path),
                        hint="a run writes it; heimdall migrate --plot-docs writes one for a run made before") from None
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the plot document cannot be read: {error}", where=str(path)) from None
+    from . import config as configmod
+    for table, check in (("plot", configmod.check_plot), ("stats", configmod.check_stats), ("ranking", configmod.check_ranking)):
+        if isinstance(data.get(table), dict):                # as an errand file's: a key it does not know is refused
+            check(data[table], f"{path}: [{table}]")
     if "members" not in data and "from" in data:             # the runs of an errand file together (V169)
         return load_across(path, data, folders)
     missing = [t for t in ("source", "axes", "members") if t not in data]

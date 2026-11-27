@@ -29,26 +29,19 @@ def test_c1_an_unknown_key_suggests_the_right_one(scratch):
     assert "sweeps" in error.hint
 
 
-def test_the_names_before_i112_are_refused_with_what_rewrites_them(scratch):
-    """[run] is [errand], [run].project its assignment; the old forms (a table, a key, --set run.x, an import's
-    only = ["run.…"]) are refused, each naming `heimdall migrate --names`."""
-    from runner import config
-    old = raw()
-    old["run"] = {**old.pop("errand"), "project": "Demo"}
-    error = fails(old, scratch, r"\[run\] is now \[errand\]")
-    assert error.hint == "heimdall migrate --names rewrites it" and error.where.endswith("[run]")
-    error = fails(raw(errand__project="Demo"), scratch, r"\[errand\]\.project is now \[errand\]\.assignment")
-    assert "heimdall migrate --names" in error.hint
-    with pytest.raises(HeimdallError, match=r"--set run\.threads: \[run\] is now \[errand\]") as caught:
-        config.apply_sets(raw(), ["run.threads=4"])
-    assert caught.value.hint.startswith("--set errand.threads=4")
+def test_the_names_before_i112_are_unknown(scratch):
+    """[run] and [errand].project are an unknown table and key, as --set run.x is; nothing names a rewrite."""
     path = scratch / "old.toml"
-    path.write_text('[run]\nname = "t"\nproject = "Demo"\nconfiguration = "one"\n', encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"\[run\] is now \[errand\]") as caught:
+    path.write_text('[file]\n[run]\nname = "t"\nproject = "Demo"\nconfiguration = "one"\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"unknown table \[run\]") as caught:
         config.load(str(path))
-    assert caught.value.hint == "heimdall migrate --names rewrites it"
-    with pytest.raises(HeimdallError, match=r"'run\.cfgs\.one': \[run\] is now \[errand\]"):
-        config._parts("run.cfgs.one", "an import's only")
+    assert "migrate" not in (caught.value.hint or "")
+    path.write_text('[file]\n[errand]\nname = "t"\nassignment = "Demo"\nproject = "Demo"\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match="unknown key 'project'"):
+        config.load(str(path))
+    path.write_text(file_text(raw()), encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"unknown table \[run\]"):
+        config.load(str(path), sets=["run.threads=4"])
 
 
 def test_a_configurations_own_title_is_none_of_the_titles(scratch):

@@ -28,35 +28,17 @@ name, and a v2 file is read as ever (`[file] schema = 2` says so, for one releas
 from __future__ import annotations
 
 import copy
+import functools
 import re
 
 from .errors import HeimdallError, did_you_mean
 
 #: The tables of a v3 file.
 TABLES = ("file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "cluster", "heimdall")
-#: v2 keys renamed in v3, per table: the v2 name → the v3 name.
-RUN_RENAMED = {"event_count": "events", "tools": "chain", "sweeps": "vary",
-               "seed_type": "seed", "manual_seed": "seed"}
-CFG_RENAMED = {**RUN_RENAMED, "label": "folder", "static": "fixed", "prelim": "(nothing: inferred from the chain)"}
-TOOL_RENAMED = {"tool": "(the table's name; uses = for a second instance)", "baseconfig": "card", "output_file": "output"}
-QUANTITY_RENAMED = {"tags": "points", "labels": "points", "styles": "points", "key": "to", "target": "to",
-                    "static": "fixed"}
 #: Private keys the translation leaves for the parser (stripped there).
 MARK, FAMILY, KEEP, SILENT = "_v3", "_family", "_keep", "_silent"
 
 
-#: What refuses an old name: the one command that rewrites it.
-NAMES_HINT = "heimdall migrate --names rewrites it"
-
-
-def refuse_old_names(raw: dict, where: str) -> None:
-    """A file in the names before Assignment/Errand ([run], [errand].project): refused, with the command that rewrites it."""
-    if "run" in raw:
-        raise HeimdallError("[run] is now [errand]", where=f"{where}: [run]", hint=NAMES_HINT)
-    errand = raw.get("errand")
-    if isinstance(errand, dict) and "project" in errand:
-        raise HeimdallError("[errand].project is now [errand].assignment", where=f"{where}: [errand].project",
-                            hint=NAMES_HINT)
 
 
 def has_v3_tables(raw: dict) -> bool:
@@ -65,11 +47,20 @@ def has_v3_tables(raw: dict) -> bool:
     return "file" in raw or "cfgs" in raw or (isinstance(errand, dict) and "chain" in errand)
 
 
-def _refuse_renamed(table: dict, renamed: dict, where: str) -> None:
-    for old, new in renamed.items():
-        if old in table:
-            raise HeimdallError(f"'{old}' is the v2 form: this file is v3, where it is {new}", where=f"{where}.{old}",
-                           hint="heimdall migrate --v3 rewrites a v2 file; [file] schema = 2 keeps one v2 for now")
+@functools.cache
+def _keys(table: str) -> tuple[frozenset, tuple]:
+    """v3's [<table>]: the keys of v2's table it is read as that it does not have, and its own keys."""
+    from . import schema
+    known = tuple(schema.v3_entries(table))
+    return frozenset(schema.keys(schema.spec("v3")[table]["reads"])) - set(known), known
+
+
+def _not_v3(table: dict, name: str, where: str) -> None:
+    """A key of v2's table that v3's [<name>] does not have is unknown here, as any key the schema does not know."""
+    gone, known = _keys(name)
+    for key in table:
+        if key in gone:
+            raise HeimdallError(f"unknown key '{key}'", where=where, hint=did_you_mean(key, known) or f"known keys: {', '.join(known)}")
 
 
 def _seed(table: dict, out: dict, where: str) -> None:
@@ -99,7 +90,7 @@ def _run(table: dict, where: str) -> tuple[dict, dict]:
     """[errand] → v2 [errand] and the [prelim] its commands make."""
     if not isinstance(table, dict):
         raise HeimdallError("[errand] is a table", where=where)
-    _refuse_renamed(table, RUN_RENAMED, where)
+    _not_v3(table, "errand", where)
     if "cfgs" in table:
         raise HeimdallError("configurations are [cfgs.<name>] at the top level in a v3 file", where=f"{where}.cfgs")
     out, prelim = {}, {}
@@ -126,7 +117,7 @@ def _cfg(name: str, table: dict, where: str) -> dict[str, dict]:
     """[cfgs.<name>] → one v2 configuration, or one per count of a list-valued events."""
     if not isinstance(table, dict):
         raise HeimdallError("a configuration is a table", where=where)
-    _refuse_renamed(table, CFG_RENAMED, where)
+    _not_v3(table, "cfgs", where)
     out: dict = {}
     for key, value in table.items():
         if key == "folder":
@@ -162,7 +153,7 @@ def _tool(name: str, table: dict, where: str) -> dict:
     """[tools.<name>] → v2: tool = its name, or uses."""
     if not isinstance(table, dict):
         raise HeimdallError("a tool is a table", where=where)
-    _refuse_renamed(table, TOOL_RENAMED, where)
+    _not_v3(table, "tools", where)
     out: dict = {"tool": table.get("uses", name)}
     for key, value in table.items():
         if key == "uses":
@@ -184,7 +175,7 @@ def _quantity(name: str, table: dict, where: str) -> tuple[dict[str, dict], dict
     """[quantities.<name>] → the v2 quantities it is (one, or one per field) and their [static] values."""
     if not isinstance(table, dict):
         raise HeimdallError("a quantity is a table", where=where)
-    _refuse_renamed(table, QUANTITY_RENAMED, where)
+    _not_v3(table, "quantities", where)
     if "points" in table and "values" in table:
         raise HeimdallError("points or values, not both", where=where, hint="points = [{ tag, value, label, style }]")
     rows = table.get("points")
@@ -315,7 +306,6 @@ def _compounds(out: dict, compound: dict[str, list[str]]) -> None:
 
 def translate(raw: dict, where: str) -> dict:
     """A v3 file's tables as v2's (see the module's text), marked for the parser."""
-    refuse_old_names(raw, where)
     for table in raw:
         if table not in TABLES:
             raise HeimdallError(f"unknown table [{table}]", where=where, hint=did_you_mean(table, TABLES) or ", ".join(TABLES))
@@ -402,4 +392,4 @@ def v2_path(dotted: str) -> str:
     return ".".join(parts)
 
 
-__all__ = ["NAMES_HINT", "count_name", "has_v3_tables", "refuse_old_names", "translate", "v2_path"]
+__all__ = ["count_name", "has_v3_tables", "translate", "v2_path"]

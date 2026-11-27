@@ -497,9 +497,6 @@ def apply_sets(raw: dict, sets: list[str]) -> None:
         if not sep or not key:
             raise HeimdallError(f"--set expects KEY=VALUE, got '{item}'")
         parts = key.strip().split(".")
-        if parts[0] == "run":                                       # the old names
-            raise HeimdallError(f"--set {key.strip()}: [run] is now [errand]",
-                           hint=f"--set {'.'.join(['errand', *parts[1:]])}={value.strip()}")
         table = raw
         for part in parts[:-1]:
             table = table.setdefault(part, {})
@@ -517,9 +514,7 @@ def _read(path: Path) -> dict:
 
 def _form(raw: dict, path: Path) -> dict:
     """An errand file's tables as the parser reads them (runner/v3.py). A file with an [errand] and none of v3's
-    tables is refused; one with no [errand] (a file another imports) is read as it is.
-    A file in the names before Assignment/Errand ([run]) is refused, with the command that rewrites it."""
-    v3.refuse_old_names(raw, str(path))
+    tables is refused; one with no [errand] (a file another imports) is read as it is."""
     if v3.has_v3_tables(raw):
         return v3.translate(raw, str(path))
     if "errand" in raw:
@@ -706,8 +701,6 @@ def _import_path(name, assignment: str, where: str, folder: Path | None = None) 
 def _parts(dotted, where: str) -> list[str]:
     if not isinstance(dotted, str) or not dotted or any(not p for p in dotted.split(".")):
         raise HeimdallError(f"expected a dotted key (quantities.pdf, cfgs.default, plot.figures.eta), got {dotted!r}", where=where)
-    if dotted.split(".")[0] == "run":                                       # the old names
-        raise HeimdallError(f"'{dotted}': [run] is now [errand]", where=where, hint=v3.NAMES_HINT)
     return dotted.split(".")
 
 
@@ -1201,7 +1194,6 @@ def parse(raw: dict, path: Path) -> Errand:
     if "master" in raw:                                    # break and migrate (V93)
         raise HeimdallError("[master] is [config] now: master_toml is master, include is import", where=f"{where}: [master]",
                        hint="heimdall migrate rewrites it")
-    v3.refuse_old_names(raw, where)                        # the old names
     for key in raw:
         if key not in sections:
             raise HeimdallError(f"unknown section [{key}]", where=where,
@@ -1614,21 +1606,15 @@ def _check_stats_metrics(stats: dict, where: str) -> None:
 
 REPORT_ITEMS = ("pages", "compare", "stats", "bars", "files", "tools")
 #: The statistics summary's sections (bars.summary_model): the leaderboard, a category (`category:<name>`), a metric (`<metric>`,
-#: or `<metric>:<part>`) and the head to head. Names from before the ranking was rebuilt are refused with the name that replaced them.
+#: or `<metric>:<part>`) and the head to head.
 SUMMARY = ("leaderboard", "marginals", "baseline", "head-to-head")
 PARTS = ("ranking", "crossed", "table")
-REPLACED = {"top5": "leaderboard", "scoreboard": "leaderboard", "scoreboard-cells": "leaderboard", "scoreboards": "leaderboard",
-            "head-to-head-": "head-to-head"}
 
 
 def check_stats_key(key: str, at: str) -> None:
     """One entry of a section's `stats`: `leaderboard`, `head-to-head`, `category:<name>`, or a metric with an optional part."""
     from stats import metrics
     statistic, _, part = key.partition(":")
-    for old, new in REPLACED.items():
-        if statistic == old or (old.endswith("-") and statistic.startswith(old)):
-            raise HeimdallError(f"stats: '{key}' is now '{new}'", where=f"{at}.stats",
-                                hint="the summary is ranked by category now: leaderboard, category:<name>, <metric>:ranking|table, head-to-head")
     if statistic == "area":
         raise HeimdallError("stats: 'area' is no longer a summary table", where=f"{at}.stats",
                             hint="its numbers are the area column of statistics.csv")
@@ -1654,10 +1640,6 @@ def check_stats_key(key: str, at: str) -> None:
 NOT_IN_A_RUN = ("from", "output")
 
 
-#: A report title's placeholders before the Assignment/Errand names → today's ([source]'s keys).
-OLD_PLACEHOLDERS = {"project": "assignment", "run": "errand"}
-
-
 def check_report(table, where: str, run_toml: bool = False) -> None:
     """[report], a report's recipe (V209): every key against schema/report.toml, each [[report.section]]
     titled and showing one item, its stats keys known and its plot keys checked as [plot]'s. An errand file's
@@ -1667,10 +1649,6 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
     schema.check(table, "report", where)
     if "accent" in table and not re.fullmatch(r"#[0-9A-Fa-f]{6}", table["accent"]):
         raise HeimdallError(f"accent is a colour as #rrggbb, not {table['accent']!r}", where=f"{where}.accent", hint='accent = "#2a78d6"')
-    for key in ("title", "subtitle"):                                   # the old names
-        for old, new in OLD_PLACEHOLDERS.items():
-            if isinstance(table.get(key), str) and "{" + old + "}" in table[key]:
-                raise HeimdallError(f"{{{old}}} is now {{{new}}}", where=f"{where}.{key}", hint=v3.NAMES_HINT)
     for key, most in (("size", 12), ("columns", 4)):
         if key in table and table[key] > most:
             raise HeimdallError(f"{key} is at most {most}, not {table[key]}", where=f"{where}.{key}")

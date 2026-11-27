@@ -36,7 +36,6 @@ from .plot import DEFAULT, Member, data_source, style_file, yoda_of
 from .sweep import Listed, Point
 from .record import FORMAT, check_format
 from .tools import RunFolders
-from .v3 import NAMES_HINT
 
 FILE = "plot.toml"
 #: The tables a run rewrites, and those it writes once and keeps (the user's).
@@ -153,7 +152,7 @@ def refuse_old_source(source: dict, path: Path) -> None:
     for old, new in OLD_SOURCE.items():
         if old in source:
             raise HeimdallError(f"[source].{old} is now [source].{new}", where=f"{path}: [source].{old}",
-                                hint=NAMES_HINT)
+                                hint="heimdall migrate --names rewrites it")
 
 
 # ── writing ─────────────────────────────────────────────────────────────────────────────────────

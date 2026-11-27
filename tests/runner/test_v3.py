@@ -182,13 +182,13 @@ def test_the_seed_is_one_key(scratch):
 
 
 @pytest.mark.parametrize("change, message", [
-    (('card   = "ep.cmnd"', 'tool = "pythia"\ncard   = "ep.cmnd"'), "'tool' is the v2 form"),
-    (('card   = "ep.cmnd"', 'baseconfig = "ep.cmnd"'), "'baseconfig' is the v2 form: this file is v3, where it is card"),
-    (('vary = ["pdf"]', 'sweeps = ["pdf"]'), "'sweeps' is the v2 form: this file is v3, where it is vary"),
-    (('fixed  = "MSTW08lo"\n', 'fixed  = "MSTW08lo"\ntags = ["x"]\n'), "'tags' is the v2 form"),
+    (('card   = "ep.cmnd"', 'tool = "pythia"\ncard   = "ep.cmnd"'), "unknown key 'tool'"),
+    (('card   = "ep.cmnd"', 'baseconfig = "ep.cmnd"'), "unknown key 'baseconfig'"),
+    (('vary = ["pdf"]', 'sweeps = ["pdf"]'), "unknown key 'sweeps'"),
+    (('fixed  = "MSTW08lo"\n', 'fixed  = "MSTW08lo"\ntags = ["x"]\n'), "unknown key 'tags'"),
     (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = []'), "'pdf' is declared but neither varied nor fixed"),
 ])
-def test_the_v2_forms_are_refused_with_their_v3_names(scratch, change, message):
+def test_a_v2_key_is_an_unknown_key(scratch, change, message):
     text = V3.replace(*change)
     if "neither varied" in message:
         text = text.replace('[quantities.pdf]\nfixed  = "MSTW08lo"\n', "[quantities.pdf]\n")

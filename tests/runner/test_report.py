@@ -233,9 +233,9 @@ def test_a_recipe_is_checked(trees):
     recipe(trees, "stat", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["chi2_ndf:rankin"]\n')
     with pytest.raises(HeimdallError, match="no part 'rankin' of chi2_ndf"):
         report.planned("P/stat.toml", ["P/validation/01_pdf"])
-    for old, new in (("top5", "leaderboard"), ("scoreboard-cells", "leaderboard"), ("head-to-head-2", "head-to-head")):
+    for old in ("top5", "scoreboard-cells", "head-to-head-2"):                 # names before the ranking: unknown sections
         recipe(trees, "old", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["%s"]\n' % old)
-        with pytest.raises(HeimdallError, match=f"'{old}' is now '{new}'"):
+        with pytest.raises(HeimdallError, match=f"no section '{old}'"):
             report.planned("P/old.toml", ["P/validation/01_pdf"])
     recipe(trees, "category", '[report]\n\n[[report.section]]\ntitle = "a"\nstats = ["category:shap"]\n')
     with pytest.raises(HeimdallError, match="no category 'shap'") as error:
@@ -342,8 +342,7 @@ def test_reports_are_built_where_results_has_their_sources_unless_told(trees):
 
 
 def test_a_document_or_title_in_the_names_before_i112_is_refused(trees):
-    """a plot document's [source].project and .run, and a title's {project} and {run}, are refused, each
-    naming heimdall migrate --names."""
+    """a plot document's [source].project and .run are refused, each naming heimdall migrate --names."""
     from runner import plotdoc
     document = trees / "results" / "P" / "validation" / "01_pdf" / "plot.toml"
     text = document.read_text(encoding="utf-8")
@@ -354,10 +353,6 @@ def test_a_document_or_title_in_the_names_before_i112_is_refused(trees):
             plotdoc.load(document)
         assert caught.value.hint == "heimdall migrate --names rewrites it"
     document.write_text(text, encoding="utf-8")
-    recipe(trees, "old", '[report]\ntitle = "{project}: {run}"\n\n[[report.section]]\ntitle = "a"\npages = ["*"]\n')
-    with pytest.raises(HeimdallError, match=r"\{project\} is now \{assignment\}") as caught:
-        report.planned("P/old.toml", ["P/validation/01_pdf"])
-    assert "migrate --names" in caught.value.hint
 
 
 def test_a_folder_reads_its_own_report_toml(trees):

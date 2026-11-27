@@ -14,6 +14,8 @@ affects: errand-file, failures, validation, glossary
 - `[errand] configuration = "<name>"` names the configuration `heimdall run <file>` runs (`--set errand.configuration=pdf`); `run` is an unknown key of `[errand]`.
 - No rename layer: an old key (`[score]`, `legend_statistic`, `title_left`, `normalise` in `[ranking]`, an old metric id or section in a report's `stats`) is refused as the schema refuses any key it does not know, in an errand file, a snapshot, a recipe and a plot document alike. A record's old names are not read and not said ("read old names from the record" is gone).
 - A plot document's `[plot]`, `[stats]` and `[ranking]` are checked when it is read, as an errand file's are.
+- A v2 key in a v3 table (`event_count`, `sweeps`, `tool`, `baseconfig`, `tags`, …) is an unknown key, found from the schema: v2's table has it and v3's does not. `[run]` is an unknown table and `[errand].project` an unknown key; `--set run.x` reaches `[run]` and is refused so.
+- A report section's `top5`, `scoreboard…` or `head-to-head-<n>` is `no section '<name>'`.
 - `config.load` has no `strict`: what was refused only in a strict load is refused always.
 - `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
 

@@ -40,7 +40,7 @@ def test_the_keys_and_their_defaults(scratch):
 
 @pytest.mark.parametrize("changes, message", [
     ({"errand__sweep_runs": 1}, "must be true or false or a list"),
-    ({"errand__cfgs__one__swept": False}, "swept is gone"),                  # V79: sweep_runs lists the members
+    ({"errand__cfgs__one__swept": False}, "unknown key 'swept'"),
     ({"errand__configuration": None}, "needs 'configuration'"),
     ({"errand__sweep_runs": ["one", "nope"]}, "names 'nope', which is not a"),
     ({"errand__sweep_runs": ["one", "one"]}, "names a configuration twice"),

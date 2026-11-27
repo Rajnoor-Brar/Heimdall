@@ -65,14 +65,13 @@ def test_extends_chains_and_refuses_a_circle_or_a_missing_parent(scratch):
 
 
 def test_run_cannot_set_a_configurations_own_keys_and_run_defaults_is_gone(scratch):
-    """V99: label, title and extends are each configuration's own; [errand.defaults] is refused, and `defaults`
-    may now name a configuration."""
+    """V99: label, title and extends are each configuration's own; [errand.defaults] is an unknown key, and `defaults`
+    may name a configuration."""
     with pytest.raises(HeimdallError, match="unknown key 'label'"):
         parse(configurations(errand={"label": "x"}, a={"tools": [["pythia", "rivet"]]}), scratch)
     data = raw(errand__defaults={"threads": 3})
-    with pytest.raises(HeimdallError, match=r"\[errand.defaults\] is \[errand\] now") as error:
+    with pytest.raises(HeimdallError, match="unknown key 'defaults'"):
         parse(data, scratch)
-    assert "heimdall migrate" in error.value.hint
     assert "defaults" in parse(configurations(defaults={"tools": [["pythia", "rivet"]]}), scratch).configurations
 
 
@@ -444,13 +443,6 @@ def test_an_imported_files_vars_come_with_the_part_taken(scratch):
     del data["tools"]["rivet"]
     errand = config.load(_written(scratch, data))
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.tools["rivet"].output_file == ["mine.yoda"]
-
-
-def test_master_is_config_now(scratch):
-    """V93 (break and migrate): [master] is refused with what to write."""
-    with pytest.raises(HeimdallError, match=r"\[master\] is \[config\] now") as error:
-        parse(raw(master={"master_toml": "m.toml"}), scratch)
-    assert "heimdall migrate" in error.value.hint
 
 
 def test_events_swept_as_a_quantity_set_each_points_count(scratch):

@@ -89,13 +89,6 @@ def test_explain_one_metric_or_mean_in_full():
     assert "[ranking].over_pages" in "\n".join(house.explain("ranking.over_pages"))
 
 
-def test_explain_score_is_refused_naming_explain_ranking():
-    for word in ("score", "score.tilt"):
-        with pytest.raises(HeimdallError, match="renamed: explain score is explain ranking") as caught:
-            house.explain(word)
-        assert "heimdall explain ranking" in caught.value.hint
-
-
 def test_trim_min_is_a_whole_number_its_default_five_and_its_source_kept():
     from stats import ranking
     assert ranking.settings_of({}).trim_min == 5 and ranking.settings_of({}).source("trim_min") == "default"

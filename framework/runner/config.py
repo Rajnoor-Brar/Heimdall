@@ -201,8 +201,7 @@ def _layers(errand: dict, where: str) -> dict[str, list[tuple[str, dict]]]:
             raise HeimdallError("a configuration is a table", where=f"{where}: [errand.{CFGS}.{key}]")
     out = {}
     for key, table in tables.items():
-        # swept is refused in parse (V79), with what replaced it
-        schema.check({k: v for k, v in table.items() if k != "swept"}, "configuration", f"{where}: [errand.{CFGS}.{key}]")
+        schema.check(table, "configuration", f"{where}: [errand.{CFGS}.{key}]")
         chain, seen, parent = [(f"[errand.{CFGS}.{key}]", table)], {key}, table.get("extends")
         while parent:
             if parent not in tables:

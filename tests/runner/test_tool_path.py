@@ -128,24 +128,23 @@ def test_a_run_uses_a_work_dirs_tool(roots):
     (work / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-configuration = "two"
-event_count = 1
+run = "two"
+events = 1
 threads = 1
 
-[errand.cfgs.two]
-sweeps = ["q"]
-tools  = ["make"]
+[cfgs.two]
+vary  = ["q"]
+chain = ["make"]
 
 [tools.make]
-tool        = "fit"
+uses        = "fit"
 executable  = "{script}"
 arguments   = ["{{partial:output}}"]
 consumes    = ["q"]
-output_file = "x.txt"
+output      = "x.txt"
 
 [quantities.q]
-values = [1, 2]
-tags   = ["a", "b"]
+points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}]
 """, encoding="utf-8")
     before = sorted(p for p in SHIPPED.rglob("*") if "__pycache__" not in p.parts)
     done = subprocess.run([str(HEIMDALL), "run", "P/c", "--plain"], cwd=work, capture_output=True, text=True, encoding="utf-8",

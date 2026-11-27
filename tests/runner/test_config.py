@@ -7,7 +7,7 @@ import pytest
 from runner import config
 from runner.errors import HeimdallError
 
-from helpers import parse, plan, raw
+from helpers import parse, plan, raw, file_text
 
 
 def fails(data, scratch, match):
@@ -58,12 +58,11 @@ def test_the_names_before_i112_are_refused_with_what_rewrites_them(scratch):
 def test_the_old_titles_are_refused_naming_their_slot(scratch, where, table):
     """title, title_left and title_right are the slots top_center, top_left and top_right of `titles` now: refused in
     [plot], a set or a figure, with what rewrites them."""
-    import tomli_w
     from runner import config
     old = where.rsplit(".", 1)[1]
     slot = {"title": "top_center", "title_left": "top_left", "title_right": "top_right"}[old]
     path = scratch / "old.toml"
-    path.write_text(tomli_w.dumps(raw(**table)), encoding="utf-8")
+    path.write_text(file_text(raw(**table)), encoding="utf-8")
     with pytest.raises(HeimdallError, match=rf"^heimdall: {old} is now titles\.{slot}") as caught:
         config.load(str(path))
     assert caught.value.hint == "heimdall migrate <A>/<E> rewrites it" and caught.value.where.endswith(where)
@@ -98,7 +97,7 @@ def test_c1_a_wrong_type(scratch):
 
 
 def test_c2_the_default_configuration_must_exist(scratch):
-    fails(raw(errand__configuration="nope"), scratch, "not a \\[errand.cfgs.<cfg>\\] table")
+    fails(raw(errand__configuration="nope"), scratch, "not a \\[cfgs.<name>\\] table")
 
 
 def test_configurations_are_run_cfgs_and_run_holds_only_its_own_keys(scratch):
@@ -261,6 +260,6 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
     assert parse(raw(errand__cfgs=two), scratch).name == "t"                       # named: as before
     unnamed = {**two, "two": {"tools": [["pythia", "rivet"]]}, "three": {"tools": [["pythia", "rivet"]]}}
     fails(raw(errand__name=None, errand__cfgs=unnamed), scratch,
-          r"errand\.cfgs\.two, errand\.cfgs\.three have no errand folder: set \[errand\] name, or errand\.cfgs\.two\.name "
-          r"or errand\.cfgs\.three\.name\n")
-    fails(raw(errand__name=None), scratch, r"errand\.cfgs\.one has no errand folder: set \[errand\] name, or errand\.cfgs\.one\.name\n")
+          r"cfgs\.two, cfgs\.three have no errand folder: set \[errand\] name, or cfgs\.two\.name "
+          r"or cfgs\.three\.name\n")
+    fails(raw(errand__name=None), scratch, r"cfgs\.one has no errand folder: set \[errand\] name, or cfgs\.one\.name\n")

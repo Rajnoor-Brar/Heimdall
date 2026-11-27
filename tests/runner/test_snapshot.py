@@ -147,11 +147,11 @@ def test_a_snapshot_holds_every_file_the_run_imports(scratch, monkeypatch):
     paths.reset()
     try:
         configs = work / "configs" / "P"
-        (configs / "base.toml").write_text('[file]\nschema = 3\n\n[quantities.q]\npoints = [{ tag = "a", value = 1 }, '
+        (configs / "base.toml").write_text('[file]\n\n[quantities.q]\npoints = [{ tag = "a", value = 1 }, '
                                            '{ tag = "b", value = 2 }]\n', encoding="utf-8")
-        (configs / "common.toml").write_text('[file]\nschema = 3\nimport = ["base"]\n\n[tools.x]\nuses = "exec"\n'
+        (configs / "common.toml").write_text('[file]\nimport = ["base"]\n\n[tools.x]\nuses = "exec"\n'
                                              'executable = "path:true"\nconsumes = ["q"]\n', encoding="utf-8")
-        (configs / "run.toml").write_text('[file]\nschema = 3\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
+        (configs / "run.toml").write_text('[file]\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
                                           'run = "c"\nevents = 1\nchain = ["x"]\n\n'
                                           '[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         from runner import config
@@ -179,10 +179,10 @@ def test_an_errand_file_given_by_path_takes_what_is_beside_it(scratch, monkeypat
     monkeypatch.delenv("HEIMDALL_CONFIGS", raising=False)
     paths.reset()
     try:
-        (elsewhere / "common.toml").write_text('[file]\nschema = 3\n\n[quantities.q]\npoints = [{ tag = "a", value = 1 }]\n\n'
+        (elsewhere / "common.toml").write_text('[file]\n\n[quantities.q]\npoints = [{ tag = "a", value = 1 }]\n\n'
                                                '[tools.x]\nuses = "exec"\nexecutable = "path:true"\nconsumes = ["q"]\n',
                                                encoding="utf-8")
-        (elsewhere / "run.toml").write_text('[file]\nschema = 3\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
+        (elsewhere / "run.toml").write_text('[file]\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
                                             'run = "c"\nevents = 1\nchain = ["x"]\n\n[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         p = planned(str(elsewhere / "run.toml"), "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)

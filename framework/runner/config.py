@@ -144,7 +144,6 @@ class Errand:
     imported: list = field(default_factory=list)        # the files it imports, every level (a record's snapshot copies them)
     meta: dict = field(default_factory=dict)            # [config.meta]: descriptive; versions warned about (V97)
     families: dict = field(default_factory=dict)        # v3: a configuration with several event counts → its configurations
-    form: int = 2                                       # the file's form: 2, or 3 (runner/v3.py)
     stats: dict = field(default_factory=dict)           # [stats] (V168): what the statistics measure, over the pages
     ranking: dict = field(default_factory=dict)         # [ranking]: how the statistics become each point's loss
     applied: dict = field(default_factory=dict)         # V179: the configuration's own vars and data it was read with
@@ -278,17 +277,6 @@ def _inferred(groups: list[list[str]], tools: dict, keep: dict, base: dict, quan
     return out
 
 
-def _own_prelim(chain, prelim: dict, origins: dict) -> dict:
-    """A configuration's [prelim] is the nearest layer's, whole, else the file's: the interfaces belong to
-    one chain (jets.toml's delphes writes a file where the default chain has a FIFO), so they are not merged."""
-    for origin, layer in chain:
-        if isinstance(layer.get("prelim"), dict):
-            origins["prelim"] = origin
-            return layer["prelim"]
-    origins["prelim"] = "[prelim]"
-    return prelim
-
-
 def _as_list(value) -> list:
     if value is None:
         return []
@@ -378,14 +366,11 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
 SERIAL_MODES = ("append_last", "occupy_first")
 
 
-def _serial(value, form: int, where: str) -> tuple[int | None, str]:
-    """`serial`: an integer, a fixed serial; a table `{ auto_mode = … }` or nothing, the runner numbers the Run (v3 only):
+def _serial(value, where: str) -> tuple[int | None, str]:
+    """`serial`: an integer, a fixed serial; a table `{ auto_mode = … }` or nothing, the runner numbers the Run:
     (the serial or None, the mode)."""
     if not isinstance(value, dict):
         return value, SERIAL_MODES[0]
-    if form != 3:
-        raise HeimdallError("serial = { auto_mode = … } needs a v3 file: a v2 file without a serial writes <label>",
-                            where=where, hint="give an integer, or write the file in v3 form ([cfgs], an [errand] chain)")
     unknown = sorted(set(value) - {"auto_mode"})
     if unknown:
         raise HeimdallError(f"serial has no key '{unknown[0]}': its one key is auto_mode", where=where)
@@ -861,7 +846,7 @@ def laid(tables: dict, names: list[str], assignment: str, where: str) -> tuple[d
     for name in names:
         source = _import_path(name, assignment, where)
         part = _read(source)
-        other = sorted(set(part) - set(PRESET_TABLES))
+        other = sorted(set(part) - set(PRESET_TABLES) - {v3.MARK})
         if other:
             raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         part = {t: part[t] for t in tables if isinstance(part.get(t), dict)}
@@ -923,14 +908,16 @@ def _without(table: dict, parts: list[str]) -> dict:
     return out
 
 
-def _only(part: dict, keys: list, source: Path, where: str) -> dict:
-    """An import's `only` (V95): just these sections or dotted keys of the file, each of which it has."""
+def _only(part: dict, keys: list, source: Path, where: str, said: list | None = None) -> dict:
+    """An import's `only` (V95): just these sections or dotted keys of the file, each of which it has; `said`, each
+    as the importing file wrote it, for a refusal."""
     out: dict = {}
-    for dotted in _as_list(keys):
+    keys = _as_list(keys)
+    for dotted, written in zip(keys, _as_list(said) if said is not None else keys):
         parts = _parts(dotted, where)
         if not _has(part, parts):
-            raise HeimdallError(f"only names '{dotted}', which {source.name} has not", where=where,
-                           hint=_nearest(part, parts) or f"its sections: {', '.join(part)}")
+            raise HeimdallError(f"only names '{written}', which {source.name} has not", where=where,
+                           hint=_nearest(part, parts) or f"its sections: {', '.join(k for k in part if k != v3.MARK)}")
         value, target = part, out
         for name in parts[:-1]:
             value = value[name]
@@ -1006,15 +993,15 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
     gave: dict[str, str] = {}                    # "<table>.<key>" a preset gave → the preset
     for number, entry in enumerate(names):
         at = f"{path}: [config].presets" if number < len(presets) else where
-        name, only = _entry(entry, at)
-        only = None if only is None else [named(k) for k in only]
+        name, said = _entry(entry, at)
+        only = None if said is None else [named(k) for k in said]
         source = _import_path(name, assignment, at, path.parent)
         if source.resolve() in chain:
             circle = " → ".join(p.name for p in (*chain, source.resolve()))
             raise HeimdallError(f"imports go round in a circle: {circle}", where=where)
         part = _read(source)
         if isinstance(name, str) and name.startswith(PRESET):
-            other = sorted(set(part) - set(PRESET_TABLES))
+            other = sorted(set(part) - set(PRESET_TABLES) - {v3.MARK})
             if other:
                 raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         if "master" in part:
@@ -1024,7 +1011,7 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
         part, inner, deeper = _imports(part, source, theirs, (*chain, source.resolve()))
         if only is not None:                     # V101: a file's vars come with whatever is taken of it
             given = part.get("config", {}).get("vars")
-            part = _only(part, only, source, where)
+            part = _only(part, only, source, where, said)
             if given:
                 part = {**part, "config": {**part.get("config", {}), "vars": given}}
         if theirs != assignment or source.resolve().parent != path.resolve().parent:
@@ -1132,14 +1119,10 @@ def _clash(one: str, other: str) -> bool:
 
 def _own_folders(errand) -> None:
     """A configuration the runner numbers has its folder to itself: another of this file with its label
-    would share the numbers. A run with compare figures keeps the folder `compare` for them."""
+    would share the numbers. A run with compare figures needs an errand folder for them."""
     figures = (errand.plot or {}).get("figures") or {}
     if any(isinstance(f, dict) and f.get("class") == "compare" for f in figures.values()):
         errand_folder(errand, "its compare figures")
-        for key, c in errand.configurations.items():
-            if c.serial is None and not c.serial_auto and c.label == "compare":
-                raise HeimdallError(f"configuration '{key}' would write the folder 'compare', where this errand's compare "
-                               "figures go", where=f"{errand.path}", hint="give it another folder (label), or a serial")
     mine = _folder_list(errand)
     for i, (folder, key) in enumerate(mine):
         for other, other_key in mine[i + 1:]:
@@ -1292,12 +1275,8 @@ def _load(name: str, *, sets, strict: bool, text: str | None, configuration: str
             given = _loaded(text, path)
         except tomllib.TOMLDecodeError as error:
             raise HeimdallError(f"not valid TOML, even migrated: {error}", where=str(path)) from None
-    own_names = v3.has_v3_tables(given)                 # a v3 file takes --set in its own names: run.events, cfgs.pdf.vary
-    if own_names:
-        apply_sets(given, list(sets))
+    apply_sets(given, list(sets))                 # --set in the file's own names: errand.events, cfgs.pdf.vary
     raw, included, imported = _with_imports(_form(given, path), path)
-    if not own_names:
-        apply_sets(raw, list(sets))
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
     raw = with_vars(_with_own(raw, _own_of(raw, key)), path)
     errand = parse(raw, path, strict=strict)
@@ -1326,12 +1305,8 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
     --set applied as load applies it. {} when it has none."""
     path = config_file(name)
     given = _toml(path)
-    own_names = v3.has_v3_tables(given)
-    if own_names:
-        apply_sets(given, list(sets))
+    apply_sets(given, list(sets))
     raw, _, _ = _with_imports(_form(given, path), path)
-    if not own_names:
-        apply_sets(raw, list(sets))
     table = raw.get("heimdall", {})
     if not isinstance(table, dict):
         raise HeimdallError("[heimdall] is a table: a command's option = its value", where=f"{path}: [heimdall]",
@@ -1340,9 +1315,8 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
 
 
 def plot_of(name: str) -> dict:
-    """`heimdall plot … --plot FILE` (V158): a file's [plot], in either form, checked as a run's is, for one
-    drawing in place of the run's own. The file is named as a config is (configs/<A>/<E>, ./…, /…); it
-    needs nothing but [plot] (and [file] schema = 3)."""
+    """`heimdall plot … --plot FILE` (V158): a file's [plot], checked as a run's is, for one drawing in place of the
+    run's own. The file is named as a config is (configs/<A>/<E>, ./…, /…); it needs nothing but [file] and [plot]."""
     path = config_file(name)
     raw = _form(_toml(path), path)
     if "plot" not in raw:
@@ -1366,20 +1340,16 @@ def _check_used(errand: Errand) -> None:
     for name in errand.quantities:
         if name in used or f"quantities.{name}" in errand.included:
             continue
-        if errand.form == 3:
-            raise HeimdallError(f"quantity '{name}' is declared but neither varied nor fixed: it would change nothing",
-                           where=f"{errand.path}: [quantities.{name}]",
-                           hint="give it fixed = \"<tag>\", vary it in a configuration (vary = [...]), or remove it")
-        raise HeimdallError(f"quantity '{name}' is declared but neither swept nor static: it would change nothing",
+        raise HeimdallError(f"quantity '{name}' is declared but neither varied nor fixed: it would change nothing",
                        where=f"{errand.path}: [quantities.{name}]",
-                       hint="set it in [static] (or a configuration's static), sweep it in a configuration, or remove it")
+                       hint="give it fixed = \"<tag>\", vary it in a configuration (vary = [...]), or remove it")
 
 
-def _marks(raw: dict) -> tuple[dict, int, dict, dict, dict]:
-    """runner/v3.py's private keys out of the tables (copied): the form, each tool's keep, each quantity's
-    silence, each configuration's family."""
+def _marks(raw: dict) -> tuple[dict, dict, dict, dict]:
+    """runner/v3.py's private keys out of the tables (copied): each tool's keep, each quantity's silence, each
+    configuration's family."""
     raw = dict(raw)
-    form = 3 if raw.pop(v3.MARK, False) else 2
+    raw.pop(v3.MARK, None)
     keep, silent, families = {}, {}, {}
     if isinstance(raw.get("tools"), dict):
         keep = {t: tb[v3.KEEP] for t, tb in raw["tools"].items() if isinstance(tb, dict) and v3.KEEP in tb}
@@ -1398,12 +1368,12 @@ def _marks(raw: dict) -> tuple[dict, int, dict, dict, dict]:
                 tb = {k: v for k, v in tb.items() if k != v3.FAMILY}
             cfgs[key] = tb
         raw["errand"] = {**errand, CFGS: cfgs}
-    return raw, form, keep, silent, families
+    return raw, keep, silent, families
 
 
 def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
     where = str(path)
-    raw, form, keep, silent, families = _marks(raw)
+    raw, keep, silent, families = _marks(raw)
     sections = schema.sections()
     if "master" in raw:                                    # break and migrate (V93)
         raise HeimdallError("[master] is [config] now: master_toml is master, include is import", where=f"{where}: [master]",
@@ -1601,12 +1571,12 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
             raise HeimdallError("no event_count: set it here or in [errand]", where=at)
         static_values = {k: v for k, v in _deep(static, local_static).items() if v != DEFAULT}   # top-level "default": unset
         if tag := inherited("tag", ""):                                  # "": none, over [errand]'s
-            origin = origins["tag"].replace(f"[errand.{CFGS}.", "[cfgs.") if form == 3 else origins["tag"]
+            origin = origins["tag"].replace(f"[errand.{CFGS}.", "[cfgs.")
             check_tag(tag, f"{where}: {origin}.tag")
-        serial, serial_mode = _serial(inherited("serial"), form, f"{where}: {origins.get('serial', '[errand]')}.serial")
+        serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
         configurations[key] = Configuration(
             key=key, label=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
-            serial_auto=form == 3 and serial is None,
+            serial_auto=serial is None,
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
             seed_type=inherited("seed_type"), manual_seed=inherited("manual_seed"),
@@ -1619,14 +1589,13 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),
             generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
             static=static_values,
-            prelim=(_inferred(groups, tools, keep, prelim, quantities) if form == 3     # v3: from the chain
-                    else _own_prelim(chain, prelim, origins)),                 # replaced whole: its chain's interfaces
+            prelim=_inferred(groups, tools, keep, prelim, quantities),           # from the chain
             origins=origins, cluster=merged("cluster", cluster), draw=inherited("plot", True),
             measure=inherited("stats", True), library=inherited("library", False),
-            inference={"keep": keep, "base": prelim} if form == 3 else None, own=_own_of(raw, key), tag=tag)
+            inference={"keep": keep, "base": prelim}, own=_own_of(raw, key), tag=tag)
         check_selectors(configurations[key], quantities, tools, f"{at}.tools")
 
-    a_cfg = "[cfgs.<name>]" if form == 3 else "[errand.cfgs.<cfg>]"   # in the file's own names
+    a_cfg = "[cfgs.<name>]"
     if isinstance(errand.get("sweep_runs"), list):         # V79: the members, in order
         listed = errand["sweep_runs"]
         for name in listed:
@@ -1640,7 +1609,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
         raise HeimdallError("[errand].sweep_runs is on but every configuration has swept = false", where=f"{where}: [errand].sweep_runs",
                        hint="leave one in, or turn the sweep off")
     if "configuration" in errand and errand["configuration"] not in configurations:
-        key = "run" if form == 3 else "configuration"
+        key = "run"
         raise HeimdallError(f"[errand].{key} is '{errand['configuration']}', which is not a {a_cfg} table", where=f"{where}: [errand].{key}",
                        hint=did_you_mean(errand["configuration"], configurations)
                        or f"configurations: {', '.join(configurations) or '(none)'}")
@@ -1659,7 +1628,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
 
     unnamed = [key for key, c in configurations.items() if not c.run_folder]
     if unnamed:
-        cfg = "cfgs." if form == 3 else f"errand.{CFGS}."
+        cfg = "cfgs."
         listed = ", ".join(cfg + key for key in unnamed)
         raise HeimdallError(f"{listed} {'has' if len(unnamed) == 1 else 'have'} no errand folder: set [errand] name, or "
                             + " or ".join(f"{cfg}{key}.name" for key in unnamed[:2]) + (", …" if len(unnamed) > 2 else ""),
@@ -1672,7 +1641,7 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
                   prelim=prelim, static=static, tools=tools, quantities=quantities, plot=plot,
                   master_toml=file_config.get("master"), meta=dict(file_config.get("meta", {})), raw=raw, sweep_runs=sweep_on,
                   sweep_list=list(errand["sweep_runs"]) if isinstance(errand.get("sweep_runs"), list) else [],
-                  families=families, form=form, stats=dict(stats), ranking=dict(ranking))
+                  families=families, stats=dict(stats), ranking=dict(ranking))
 
 
 TEXT_KEYS = ("labels", "legend_header", "x_label", "y_label", "legend")

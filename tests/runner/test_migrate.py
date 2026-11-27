@@ -41,23 +41,6 @@ title = "#sqrt{s} = 318 GeV"
 """
 
 
-def test_a_toml_is_rewritten_line_by_line(scratch):
-    path = scratch / "sw.toml"
-    path.write_text(OLD, encoding="utf-8")
-    errand = config.load(str(path), strict=False)
-    new = migrate.toml_text(OLD, errand, errand.assignment)
-    assert 'sweep_runs  = ["a"] # every configuration but c' in new
-    assert "swept" not in new
-    assert 'executable = "path:python3" # the interpreter' in new
-    assert 'labels = ["$E_{T}$ > 4 GeV", "$E_{T}$ > 5 GeV"] # thresholds' in new
-    assert "title = '$\\sqrt{s}$ = 318 GeV'" in new
-    new = migrate.titles_text(migrate.cfgs_text(new))               # V98: [errand.a] → [errand.cfgs.a]; the titles' slots
-    assert "[errand.cfgs.a]" in new and "[errand.cfgs.c]" in new
-    assert "titles.top_center = '$\\sqrt{s}$ = 318 GeV'" in new
-    path.write_text(new, encoding="utf-8")
-    config.load(str(path))                                          # it reads strictly now
-
-
 def test_long_arrays_wrap_under_their_bracket():
     text = migrate._wrapped("labels = ", "[" + ", ".join(f'"label number {n}"' for n in range(8)) + "]", "", width=60)
     lines = text.splitlines()
@@ -68,26 +51,6 @@ def test_a_card_loses_the_lines_the_runner_sets():
     folder = tools.folders()["pythia"]
     card = "! a comment\nMain:numberOfEvents = 100\nPDF:pSet = 13\nRandom:seed = 0   ! time\n"
     assert migrate.card_text(card, folder) == "! a comment\nPDF:pSet = 13\n"
-
-
-def test_the_command_diffs_then_applies(scratch, capsys):
-    path = scratch / "sw.toml"
-    path.write_text(OLD, encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"title is now titles\.top_center"):        # read first: its old names
-        config.load(str(path))
-    path.write_text(OLD.replace("\ntitle = ", "\ntitles.top_center = "), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"configurations are \[errand.cfgs.<cfg>\] now"):
-        config.load(str(path))
-    path.write_text(OLD, encoding="utf-8")
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=False)) == 0
-    shown = capsys.readouterr().out
-    assert "-swept  = false" in shown and "+[errand.cfgs.a]" in shown and "(a dry run" in shown
-    assert path.read_text(encoding="utf-8") == OLD
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
-    assert "migrated 1 file(s)" in capsys.readouterr().out
-    config.load(str(path))
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=False)) == 0
-    assert "nothing to migrate" in capsys.readouterr().out
 
 
 TITLES_OLD = """\
@@ -155,20 +118,6 @@ def test_a_level_with_both_a_title_and_titles_is_refused_by_migrate(scratch):
     assert error.value.where == "line 3" and "titles.top_center" in error.value.hint
 
 
-def test_migrate_writes_the_titles_slots_and_their_labels_in_latex(scratch, capsys):
-    """`heimdall migrate <config>`: the titles moved, then a TLatex label in a slot rewritten as LaTeX, as a title was;
-    the file then reads strictly."""
-    path = scratch / "sw.toml"
-    path.write_text(OLD + '\n[plot.figures.f]\nobjects = ["d01-*"]\n\n[plot.figures.f.titles]\nright_up = "E_{T} jets"\n',
-                    encoding="utf-8")
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
-    text = path.read_text(encoding="utf-8")
-    assert "titles.top_center = '$\\sqrt{s}$ = 318 GeV'" in text and 'right_up = "$E_{T}$ jets"' in text
-    errand = config.load(str(path))
-    assert errand.plot["titles"] == {"top_center": "$\\sqrt{s}$ = 318 GeV"}
-    assert errand.plot["figures"]["f"]["titles"] == {"right_up": "$E_{T}$ jets"}
-
-
 FIGURES = """\
 [errand]
 name    = "fig"
@@ -201,23 +150,6 @@ ratio.limits = [0.8, 1.1]
 """
 
 
-def test_the_old_figure_tables_become_figures(scratch, capsys):
-    """V81: overlays and object tables as [plot.figures]; a bare style key (not TOML beside ratio = true)
-    under style. The text is migrated first, so the file reads once migrated."""
-    new = migrate.figure_text(FIGURES)
-    assert '[plot.figures.d04]              # the tails\nobjects = ["d04-*"]\nnormalise = "area"\n' in new
-    assert '[plot.figures.d0_5_6]\nobjects = ["/photo_eic/d0[5-6]*"]\n[plot.figures.d0_5_6.style]\nlegend.position' in new
-    assert '[plot.figures.eta]\nclass = "overlay"\nobjects' in new
-    assert "ratio   = true\nstyle.ratio.range  = [0.8, 1.1]\nstyle.ratio.limits = [0.8, 1.1]\n" in new
-    assert "legend.position" in new and "style.legend.position" not in new           # a style table already
-    path = scratch / "fig.toml"
-    path.write_text(FIGURES, encoding="utf-8")
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
-    errand = config.load(str(path))
-    assert errand.plot["figures"]["eta"]["style"] == {"ratio": {"range": [0.8, 1.1], "limits": [0.8, 1.1]}}
-    assert errand.plot["figures"]["d04"] == {"objects": ["d04-*"], "normalise": "area"}
-
-
 @pytest.mark.parametrize(("old", "new"), [
     ('backend = "yoda"', 'backend = "mpl"'),
     ('backend     = ["root", "yoda"]   # both trees', 'backend     = ["root", "mpl"]   # both trees'),
@@ -232,23 +164,6 @@ def test_retired_plot_backends_become_mpl(old, new):
     made = migrate.backend_text(text)
     assert made == text.replace(old, new, 1)                                # the other table's key is not [plot]'s
     assert migrate.backend_text(made) == made                                   # idempotent
-
-
-def test_a_file_naming_the_yoda_backend_is_refused_with_its_way_on_and_migrated(scratch):
-    """The refusal names the form that replaces it and heimdall migrate; migrate --apply makes the file read."""
-    text = ('[errand]\nname = "r"\nassignment = "Demo"\nconfiguration = "c"\nevent_count = 1\n\n'
-            '[errand.cfgs.c]\nsweeps = ["q"]\ntools = ["x"]\n\n[tools.x]\ntool = "exec"\nexecutable = "path:true"\n'
-            'consumes = ["q"]\n\n[quantities.q]\nvalues = [1, 2]\ntags = ["a", "b"]\n\n[plot]\nbackend = ["root", "yoda"]\n')
-    path = scratch / "yoda.toml"
-    path.write_text(text, encoding="utf-8")
-    with pytest.raises(HeimdallError, match='backend = "yoda" is retired') as caught:
-        config.load(str(path))
-    assert caught.value.where.endswith("[plot].backend") and 'backend = "mpl"' in caught.value.hint and "heimdall migrate" in caught.value.hint
-    with pytest.raises(HeimdallError, match='backend = "both" is retired') as caught:
-        config.load(str(path), text=text.replace('["root", "yoda"]', '"both"'))
-    assert '["root", "mpl"]' in caught.value.hint
-    assert cli.cmd_migrate(argparse.Namespace(configs=[str(path)], apply=True)) == 0
-    assert config.load(str(path)).plot["backend"] == ["root", "mpl"]
 
 
 def test_run_defaults_move_into_run():
@@ -387,68 +302,6 @@ folder = "P/s/01_a"
 [axes]
 vary = []
 """
-
-
-def test_a_work_dir_in_the_names_before_i112_takes_errand_and_assignment(scratch, monkeypatch, capsys):
-    """`heimdall migrate --names` rewrites [run] → [errand] and [run].project → [errand].assignment in the
-    work dir's configs (headers, commented ones, keys, an import's only and drop, a title's placeholders, --set in
-    a comment), in its scripts (--set run.x), in each record's snapshot (its files, their digests, its --set
-    overrides) and each point's provenance (its overrides), and [source]'s project and run in its plot documents;
-    a module's source is left (its programs' identity). A dry run writes nothing; --apply makes it read; again,
-    nothing to migrate."""
-    import hashlib
-    import json
-    work = scratch / "old112"
-    snapshot = ('# A run\'s snapshot (V158)\n[snapshot]\nconfig = "P/study"\nconfiguration = "a"\nsets = ["run.threads=2", '
-                f'"static.q=1"]\n\n[files]\n"P/study.toml" = "{hashlib.sha256(ERRAND_OLD.encode()).hexdigest()}"\n')
-    files = {
-        "heimdall.toml": '[work]\nname = "old112"\n',
-        "go.sh": "heimdall run P/study --set run.threads=8 --set=run.event_count=5\n",
-        "configs/P/study.toml": ERRAND_OLD,
-        "configs/P/common.toml": COMMON_OLD,
-        "modules/P/m.cc": "// heimdall run P/study --set run.threads=8\n",
-        "records/P/s/01_a/config/P/study.toml": ERRAND_OLD,
-        "records/P/s/01_a/config/snapshot.toml": snapshot,
-        "records/P/s/01_a/points/q-1/provenance.json": json.dumps({"point": "q-1", "run": "s", "project": "P",
-                                                                   "sets": ["run.threads=2"]}, indent=1),
-        "results/P/s/01_a/plot.toml": DOCUMENT_OLD,
-    }
-    for name, text in files.items():
-        (work / name).parent.mkdir(parents=True, exist_ok=True)
-        (work / name).write_text(text, encoding="utf-8")
-    monkeypatch.delenv("HEIMDALL_WORK", raising=False)
-    monkeypatch.chdir(work)
-    args = argparse.Namespace(names=True, apply=False)
-    assert cli.cmd_migrate(args) == 0
-    said = capsys.readouterr().out
-    assert "7 file(s) to rewrite (a dry run" in said and "+[errand]\n" in said and "+assignment    = \"P\"\n" in said
-    assert (work / "configs/P/study.toml").read_text(encoding="utf-8") == ERRAND_OLD
-    args.apply = True
-    assert cli.cmd_migrate(args) == 0
-    capsys.readouterr()
-    new = (work / "configs/P/study.toml").read_text(encoding="utf-8")
-    assert new.startswith("# study.toml — the configuration named in [errand] (a), an [errand.cfgs.<cfg>] each; "
-                          "`--set errand.threads=2`")
-    assert 'import = [{ from = "common", only = ["quantities", "errand.cfgs.b", "errand.cfgs.c"] }]\ndrop   = ["errand.cfgs.c"]\n' in new
-    assert '[errand]\nname          = "s"\nassignment    = "P"\n' in new and "[errand.cfgs.a]               # the first" in new
-    assert "# [errand.cfgs.later]" in new and 'title = "{assignment} · {errand} · {configuration}"' in new
-    assert "[run" not in (work / "configs/P/common.toml").read_text(encoding="utf-8")
-    assert (work / "go.sh").read_text(encoding="utf-8") == "heimdall run P/study --set errand.threads=8 --set=errand.event_count=5\n"
-    assert (work / "modules/P/m.cc").read_text(encoding="utf-8") == files["modules/P/m.cc"]
-    kept = (work / "records/P/s/01_a/config/P/study.toml").read_text(encoding="utf-8")
-    assert kept == new
-    meta = tomllib.loads((work / "records/P/s/01_a/config/snapshot.toml").read_text(encoding="utf-8"))
-    assert meta["snapshot"]["sets"] == ["errand.threads=2", "static.q=1"]
-    assert meta["files"]["P/study.toml"] == hashlib.sha256(kept.encode("utf-8")).hexdigest()
-    assert (work / "records/P/s/01_a/config/snapshot.toml").read_text(encoding="utf-8").startswith("# A run's snapshot")
-    provenance = json.loads((work / "records/P/s/01_a/points/q-1/provenance.json").read_text(encoding="utf-8"))
-    assert provenance == {"point": "q-1", "run": "s", "project": "P", "sets": ["errand.threads=2"]}
-    source = tomllib.loads((work / "results/P/s/01_a/plot.toml").read_text(encoding="utf-8"))["source"]
-    assert source == {"config": "P/study", "configuration": "a", "errand": "s", "assignment": "P", "folder": "P/s/01_a"}
-    monkeypatch.setenv("HEIMDALL_CONFIGS", str(work / "configs"))
-    errand = config.load("P/study")
-    assert (errand.assignment, errand.name, sorted(errand.configurations)) == ("P", "s", ["a", "b"])
-    assert cli.cmd_migrate(args) == 0 and "nothing to migrate" in capsys.readouterr().out
 
 
 def test_the_plain_migration_reads_the_names_before_i112_first():

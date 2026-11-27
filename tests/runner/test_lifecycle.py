@@ -98,21 +98,16 @@ def test_a_lock_dies_with_its_process(trees):
 
 
 def test_a_reserved_name_is_refused(scratch):
-    """plots, pre, post and cluster live beside the points; compare beside a run's configurations."""
+    """plots, pre, post and cluster live beside the points."""
     from runner import config, sweep
-    text = ('[errand]\nname = "r"\nassignment = "Demo"\nconfiguration = "c"\nevent_count = 1\n\n'
-            '[errand.cfgs.c]\nsweeps = ["q"]\ntools = ["x"]\n\n[tools.x]\ntool = "exec"\nexecutable = "path:true"\n'
-            'consumes = ["q"]\n\n[quantities.q]\nvalues = [1, 2]\ntags = ["plots", "b"]\n')
+    text = ('[errand]\nname = "r"\nassignment = "Demo"\nrun = "c"\nevents = 1\n\n'
+            '[cfgs.c]\nvary = ["q"]\nchain = ["x"]\n\n[tools.x]\nuses = "exec"\nexecutable = "path:true"\n'
+            'consumes = ["q"]\n\n[quantities.q]\npoints = [{ tag = "plots", value = 1 }, { tag = "b", value = 2 }]\n')
     path = scratch / "reserved.toml"
     path.write_text(text, encoding="utf-8")
     errand = config.load(str(path))
     with pytest.raises(HeimdallError, match="a point is named 'plots'"):
         sweep.points(errand, errand.configuration("c"))
-    clash = (text.replace('[errand.cfgs.c]\n', '[errand.cfgs.c]\nlabel = "compare"\n').replace('tags = ["plots", "b"]', 'tags = ["a", "b"]')
-             + '\n[plot.figures.both]\nclass = "compare"\nobjects = ["/x/*"]\nconfigurations = ["c"]\n')
-    path.write_text(clash, encoding="utf-8")
-    with pytest.raises(HeimdallError, match="where this errand's compare figures go"):
-        config.load(str(path))
 
 
 def test_the_provenance_is_portable(trees, monkeypatch):

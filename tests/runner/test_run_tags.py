@@ -10,7 +10,7 @@ import tomllib
 
 import pytest
 
-from helpers import parse, raw
+from helpers import parse, raw, file_text
 from runner import cli, config, house, record, runs, tools
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
@@ -19,17 +19,16 @@ TRUE = {"true": {"tool": "exec", "executable": "/bin/true"}}
 
 
 def study(scratch, name: str = "tagged", **changes):
-    """configs/Demo/<name>.toml: one point of /bin/true, its configuration `one` (folder Demo/<name>/one), whose
+    """configs/Demo/<name>.toml: one point of /bin/true, its configuration `one` (folder Demo/<name>/01_one, the runner's number), whose
     records and results an earlier session left are gone first."""
     import shutil
-    import tomli_w
     for root in (records_root(), results_root()):
         shutil.rmtree(root / "Demo" / name, ignore_errors=True)
     folder = scratch / "configs" / "Demo"
     folder.mkdir(parents=True, exist_ok=True)
     data = raw(errand__name=name, errand__cfgs__one__tools=[["true"]], tools=TRUE, prelim={}, quantities={}, **changes)
     path = folder / f"{name}.toml"
-    path.write_text(tomli_w.dumps(data), encoding="utf-8")
+    path.write_text(file_text(data), encoding="utf-8")
     return path
 
 
@@ -46,7 +45,7 @@ def run(path, *more) -> int:
 
 def kept(name: str = "tagged") -> tuple[str | None, str | None]:
     """The folder's tag as its record holds it, and as its plot document's [source] does."""
-    rel = f"Demo/{name}/one"
+    rel = f"Demo/{name}/01_one"
     document = results_root() / rel / "plot.toml"
     source = tomllib.loads(document.read_text(encoding="utf-8"))["source"] if document.is_file() else {}
     return record.run_tag(records_root() / rel), source.get("tag")
@@ -67,7 +66,7 @@ def test_a_configuration_inherits_its_tag_and_a_bad_one_is_refused(scratch):
     assert parse(raw(), scratch).configuration("one").tag == ""
     with pytest.raises(HeimdallError) as error:
         parse(raw(errand__cfgs__one__tag="n lo"), scratch)
-    assert "[errand.cfgs.one].tag" in str(error.value.where)
+    assert "[cfgs.one].tag" in str(error.value.where)
 
 
 def test_a_tag_moves_no_identity(scratch):
@@ -87,7 +86,7 @@ def test_the_tag_comes_from_the_flag_else_the_folder_else_the_configuration(conf
     path = study(configs, errand__cfgs__one__tag="cfg")
     assert run(path, "--rerun") == 0
     assert kept() == ("cfg", "cfg")                                     # the configuration's key, the first time
-    assert cli.main(["tag", "Demo/tagged/one", "mine"]) == 0
+    assert cli.main(["tag", "Demo/tagged/01_one", "mine"]) == 0
     assert kept() == ("mine", "mine")
     assert run(path) == 0
     assert kept() == ("mine", "mine")                                   # run again: the folder keeps its own
@@ -101,7 +100,7 @@ def test_an_untagged_run_writes_no_tag(configs):
     path = study(configs, "plain")
     assert run(path, "--rerun") == 0
     assert kept("plain") == (None, None)
-    assert not (records_root() / "Demo/plain/one" / record.TAG_FILE).exists()
+    assert not (records_root() / "Demo/plain/01_one" / record.TAG_FILE).exists()
     (entry,) = runs.entries()
     assert "configuration_tags" not in entry.as_dict()
 
@@ -112,7 +111,7 @@ def test_a_plan_says_the_tag_and_writes_none(configs, capsys):
     assert "tag: nlo (--tag)" in capsys.readouterr().out
     assert run(path, "--plan") == 0
     assert "tag: lo ([errand])" in capsys.readouterr().out
-    assert record.run_tag(records_root() / "Demo/planned/one") is None
+    assert record.run_tag(records_root() / "Demo/planned/01_one") is None
 
 
 def test_a_bad_flag_is_refused_before_anything_runs(configs, capsys):
@@ -126,19 +125,19 @@ def test_heimdall_tag_shows_sets_and_clears(configs, capsys):
     path = study(configs, "shown")
     assert run(path, "--rerun") == 0
     capsys.readouterr()
-    assert cli.main(["tag", "Demo/shown/one"]) == 0
-    assert capsys.readouterr().out == "Demo/shown/one has no tag\n"
-    assert cli.main(["tag", str(results_root() / "Demo/shown/one"), "v1"]) == 0     # a path under results/ too
-    assert capsys.readouterr().out == "Demo/shown/one: tagged v1\n"
+    assert cli.main(["tag", "Demo/shown/01_one"]) == 0
+    assert capsys.readouterr().out == "Demo/shown/01_one has no tag\n"
+    assert cli.main(["tag", str(results_root() / "Demo/shown/01_one"), "v1"]) == 0     # a path under results/ too
+    assert capsys.readouterr().out == "Demo/shown/01_one: tagged v1\n"
     assert kept("shown") == ("v1", "v1")
-    assert cli.main(["tag", "Demo/shown/one", "v2"]) == 0
-    assert capsys.readouterr().out == "Demo/shown/one: tagged v2 (was v1)\n"
-    assert cli.main(["tag", "Demo/shown/one"]) == 0
-    assert capsys.readouterr().out == "Demo/shown/one: v2\n"
-    document = (results_root() / "Demo/shown/one/plot.toml").read_text(encoding="utf-8")
+    assert cli.main(["tag", "Demo/shown/01_one", "v2"]) == 0
+    assert capsys.readouterr().out == "Demo/shown/01_one: tagged v2 (was v1)\n"
+    assert cli.main(["tag", "Demo/shown/01_one"]) == 0
+    assert capsys.readouterr().out == "Demo/shown/01_one: v2\n"
+    document = (results_root() / "Demo/shown/01_one/plot.toml").read_text(encoding="utf-8")
     assert document.startswith("# A run's plot document")                 # rewritten whole, its header kept
-    assert cli.main(["tag", "Demo/shown/one", "--clear"]) == 0
-    assert capsys.readouterr().out == "Demo/shown/one: its tag v2 removed\n"
+    assert cli.main(["tag", "Demo/shown/01_one", "--clear"]) == 0
+    assert capsys.readouterr().out == "Demo/shown/01_one: its tag v2 removed\n"
     assert kept("shown") == ("", None)                                    # cleared: kept as none
     assert run(path) == 0
     assert kept("shown") == ("", None)                                    # nothing gives it one again
@@ -150,7 +149,7 @@ def test_a_cleared_tag_is_not_given_again_by_the_key(configs, capsys):
     path = study(configs, "keyed", errand__cfgs__one__tag="lo")
     assert run(path, "--rerun") == 0
     assert kept("keyed") == ("lo", "lo")
-    assert cli.main(["tag", str(results_root() / "Demo/keyed/one/plot.toml"), "--clear"]) == 0
+    assert cli.main(["tag", str(results_root() / "Demo/keyed/01_one/plot.toml"), "--clear"]) == 0
     assert run(path) == 0
     assert kept("keyed") == ("", None)
     assert run(path, "--tag", "nlo") == 0
@@ -165,9 +164,9 @@ def test_a_tag_naming_no_folder_is_refused_written_or_read(configs):
             config.check_tag(bad)
     path = study(configs, "edited")
     assert run(path, "--rerun") == 0
-    (records_root() / "Demo/edited/one" / record.TAG_FILE).write_text("..\n", encoding="utf-8")
+    (records_root() / "Demo/edited/01_one" / record.TAG_FILE).write_text("..\n", encoding="utf-8")
     with pytest.raises(HeimdallError, match="is not a tag") as refused:
-        record.run_tag(records_root() / "Demo/edited/one")
+        record.run_tag(records_root() / "Demo/edited/01_one")
     assert str(record.TAG_FILE) in str(refused.value.where)
 
 
@@ -175,23 +174,23 @@ def test_heimdall_tag_refuses(configs, capsys):
     path = study(configs, "refusals")
     assert run(path, "--rerun") == 0
     capsys.readouterr()
-    for argv, said in ((["tag", "Demo/refusals/one", "a b"], "is not a tag"),
-                       (["tag", "Demo/refusals/one", "x", "--clear"], "one or the other"),
-                       (["tag", "Demo/refusals/one/single", "x"], "names a point"),
+    for argv, said in ((["tag", "Demo/refusals/01_one", "a b"], "is not a tag"),
+                       (["tag", "Demo/refusals/01_one", "x", "--clear"], "one or the other"),
+                       (["tag", "Demo/refusals/01_one/single", "x"], "names a point"),
                        (["tag", "Demo/refusals/none", "x"], "no record Demo/refusals/none"),
                        (["tag", "Demo/refusals"], "names no record")):
         assert cli.main(argv) == 2, argv
         assert said in capsys.readouterr().err, argv
-    assert record.run_tag(records_root() / "Demo/refusals/one") is None
+    assert record.run_tag(records_root() / "Demo/refusals/01_one") is None
 
 
 def test_a_tag_without_a_plot_document_is_the_records(configs):
     path = study(configs, "nodoc")
     assert run(path, "--rerun") == 0
-    (results_root() / "Demo/nodoc/one/plot.toml").unlink()
-    assert cli.main(["tag", "Demo/nodoc/one", "kept"]) == 0
-    assert record.run_tag(records_root() / "Demo/nodoc/one") == "kept"
-    assert not (results_root() / "Demo/nodoc/one/plot.toml").exists()
+    (results_root() / "Demo/nodoc/01_one/plot.toml").unlink()
+    assert cli.main(["tag", "Demo/nodoc/01_one", "kept"]) == 0
+    assert record.run_tag(records_root() / "Demo/nodoc/01_one") == "kept"
+    assert not (results_root() / "Demo/nodoc/01_one/plot.toml").exists()
 
 
 def test_runs_and_status_show_the_tag(configs, capsys):
@@ -205,7 +204,7 @@ def test_runs_and_status_show_the_tag(configs, capsys):
     assert run(path, "--rerun") == 0
     capsys.readouterr()
     assert cli.main(["status", str(path)]) == 0
-    assert capsys.readouterr().out.splitlines()[0].startswith("status · one [lo] (Demo/status/one): 1 complete")
+    assert capsys.readouterr().out.splitlines()[0].startswith("status · one [lo] (Demo/status/01_one): 1 complete")
 
 
 def test_the_tag_file_is_toml_with_labels_and_an_old_one_line_file_still_reads(tmp_path):
@@ -233,7 +232,7 @@ def test_heimdall_tag_sets_labels_and_a_bare_word_is_the_tag(configs, capsys):
     path = study(configs, "labels")
     assert run(path, "--rerun") == 0
     capsys.readouterr()
-    rel = "Demo/labels/one"
+    rel = "Demo/labels/01_one"
     assert cli.main(["tag", rel, "shower=new", "nlo", "pdfset=v2"]) == 0
     assert capsys.readouterr().out == f"{rel}: shower = new, tagged nlo, pdfset = v2\n"
     assert record.read_labels(records_root() / rel) == {"tag": "nlo", "shower": "new", "pdfset": "v2"}
@@ -256,10 +255,10 @@ def test_heimdall_tag_sets_labels_and_a_bare_word_is_the_tag(configs, capsys):
 def test_a_tag_given_by_a_run_leaves_its_labels(configs):
     path = study(configs, "keeps")
     assert run(path, "--rerun") == 0
-    assert cli.main(["tag", "Demo/keeps/one", "shower=new"]) == 0
+    assert cli.main(["tag", "Demo/keeps/01_one", "shower=new"]) == 0
     assert run(path, "--tag", "nlo") == 0
-    assert record.read_labels(records_root() / "Demo/keeps/one") == {"tag": "nlo", "shower": "new"}
-    assert tomllib.loads((results_root() / "Demo/keeps/one/plot.toml").read_text(encoding="utf-8"))["source"]["labels"] == {"shower": "new"}
+    assert record.read_labels(records_root() / "Demo/keeps/01_one") == {"tag": "nlo", "shower": "new"}
+    assert tomllib.loads((results_root() / "Demo/keeps/01_one/plot.toml").read_text(encoding="utf-8"))["source"]["labels"] == {"shower": "new"}
 
 
 def test_a_label_is_a_lower_case_name_and_a_tag_like_value(configs, capsys):
@@ -268,6 +267,6 @@ def test_a_label_is_a_lower_case_name_and_a_tag_like_value(configs, capsys):
     for words, said in ((["Shower=new"], "is not one"), (["run=x"], "attribute of every across page"),
                         (["events=5"], "attribute of every across page"), (["shower=a b"], "is not a tag"),
                         (["shower=new", "--clear"], "one or the other")):
-        assert cli.main(["tag", "Demo/badlabels/one", *words]) == 2, words
+        assert cli.main(["tag", "Demo/badlabels/01_one", *words]) == 2, words
         assert said in capsys.readouterr().err, words
-    assert record.read_labels(records_root() / "Demo/badlabels/one") is None            # nothing written by the refused
+    assert record.read_labels(records_root() / "Demo/badlabels/01_one") is None            # nothing written by the refused

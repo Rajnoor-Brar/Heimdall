@@ -328,8 +328,7 @@ def json_schema_v3() -> dict:
         "title": "heimdall errand file, the third form (generated from framework/schema/run.toml)",
         "type": "object",
         "properties": {
-            "file": {**_object("config"), "properties": {**_object("config")["properties"],
-                                                         "schema": {"const": 3, "description": "the form: 3 (2 keeps a file v2)"}}},
+            "file": _object("config"),
             "errand": errand, "cfgs": {"type": "object", "additionalProperties": cfg},
             "tools": {"type": "object", "properties": by_name, "additionalProperties": tool},
             "quantities": {"type": "object", "additionalProperties": quantity},
@@ -375,7 +374,7 @@ def v3_entries(table: str) -> dict[str, dict]:
         out[new] = {**entry, "required": entry.get("required") and new not in ("chain", "uses")}
         if new in v3["words"]:
             out[new] = {k: v for k, v in out[new].items() if k != "notes"} | {"doc": v3["words"][new]}
-    return out | v3["own"]
+    return out | v3.get("own", {})
 
 
 def v3_tables() -> tuple[str, ...]:

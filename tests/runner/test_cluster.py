@@ -26,6 +26,7 @@ STUB = {
     "sacct": '#!/bin/bash\necho "sacct $*" >> "$STUBLOG"; cat "$STUBLOG.sacct" 2>/dev/null; exit 0\n',
     "scancel": '#!/bin/bash\necho "scancel $*" >> "$STUBLOG"\n',
 }
+RUN = "01_three"                     # serial = 1: a points-only run writes no baseline to number by
 TOOL = ('#!/usr/bin/env python3\nimport sys\nargs = [a for a in sys.argv[1:] if a]          # [config,] output\n'
         'open(args[-1], "w").write(open(args[0]).read() if len(args) > 1 else "pre\\n")\n')
 
@@ -34,33 +35,33 @@ def run_toml(tool: Path, *, cluster_lines: str = 'time = "00:10:00"', pre: bool 
     return f"""[errand]
 name = "c"
 assignment = "P"
-configuration = "three"
-event_count = 10
+run = "three"
+events = 10
 threads = 1
 
-[errand.cfgs.three]
-sweeps = ["q"]
-tools  = ["make"]
+[cfgs.three]
+serial = 1
+vary  = ["q"]
+chain = ["make"]
 {'pre = ["prep"]' if pre else ''}
 {own}
 
 [tools.make]
-tool        = "exec"
+uses        = "exec"
 executable  = "{tool}"
 arguments   = ["{{partial:output}}"]
 consumes    = ["q"]
-output_file = "x.txt"
+output      = "x.txt"
 cores       = 3
 
 [tools.prep]
-tool        = "exec"
+uses        = "exec"
 executable  = "{tool}"
 arguments   = ["{{partial:output}}"]
-output_file = "y.txt"
+output      = "y.txt"
 
 [quantities.q]
-values = [1, 2, 3]
-tags   = ["a", "b", "c"]
+points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}, {{ tag = "c", value = 3 }}]
 
 [cluster]
 {cluster_lines}
@@ -103,7 +104,7 @@ class Work:
         Path(f"{self.log}.{name}").write_text(text, encoding="utf-8")
 
     def submissions(self) -> list[Path]:
-        return sorted(p for p in (self.root / "records" / "P" / "c" / "three" / "cluster").glob("*") if p.is_dir())
+        return sorted(p for p in (self.root / "records" / "P" / "c" / RUN / "cluster").glob("*") if p.is_dir())
 
 
 @pytest.fixture
@@ -321,8 +322,8 @@ def test_array_task_ids(given, expected):
 def test_a_points_stage_runs_its_points_alone(work):
     done = work.heimdall("run", "P/c", "--points", "b", "--stages", "points", "--plain")
     assert done.returncode == 0, done.stdout + done.stderr
-    base = work.root / "records" / "P" / "c" / "three"
-    assert (work.root / "results" / "P" / "c" / "three" / "points" / "b" / "x.txt").exists()
+    base = work.root / "records" / "P" / "c" / RUN
+    assert (work.root / "results" / "P" / "c" / RUN / "points" / "b" / "x.txt").exists()
     assert not (base / "points.json").exists()                          # the finish job writes it
     done = work.heimdall("run", "P/c", "--stages", "combine,post,plot", "--plain")
     assert done.returncode == 0 and "combine, post, plot done" in done.stdout
@@ -392,19 +393,19 @@ def test_a_dry_run_configures_and_writes_no_config_and_no_entry(work):
     known = len(registry())
     done = work.heimdall("cluster", "P/c", "--dry-run")
     assert done.returncode == 0 and "configuring P/c · three: 3 point(s)" in done.stdout, done.stdout + done.stderr
-    assert not (work.root / "records" / "P" / "c" / "three" / "config").exists() and len(registry()) == known
+    assert not (work.root / "records" / "P" / "c" / RUN / "config").exists() and len(registry()) == known
 
 
 def test_a_refused_submission_writes_no_config_and_no_entry(work):
     known = len(registry())
     done = work.heimdall("cluster", "P/c", PATH=os.environ["PATH"])                   # no sbatch: refused first
     assert done.returncode == 2 and "no sbatch here" in done.stderr
-    assert not (work.root / "records" / "P" / "c" / "three" / "config").exists() and len(registry()) == known
+    assert not (work.root / "records" / "P" / "c" / RUN / "config").exists() and len(registry()) == known
 
 
 def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     assert work.heimdall("cluster", "P/c").returncode == 0
-    run = work.root / "records" / "P" / "c" / "three"
+    run = work.root / "records" / "P" / "c" / RUN
     (entry,) = [e for e in registry() if e.get("submission", "").startswith(str(run))]
     assert entry["kind"] == "cluster" and entry["records"] == [str(run)] and entry["jobs"] == ["101", "102"]
     assert (run / "config" / record.SNAPSHOT).is_file()                                 # written at acceptance
@@ -416,7 +417,7 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
                       encoding="utf-8")                                               # edited after the submission
     done = work.heimdall("run", str(run), "--as-configured", "--points", "b", "--stages", "points", "--plain")
     assert done.returncode == 0, done.stdout + done.stderr
-    made = (work.root / "results" / "P" / "c" / "three" / "points" / "b" / "x.txt").read_text(encoding="utf-8")
+    made = (work.root / "results" / "P" / "c" / RUN / "points" / "b" / "x.txt").read_text(encoding="utf-8")
     assert "222" not in made and "2" in made, made                                    # the value submitted
     with pytest.raises(HeimdallError, match="name the Run"):
         cli.opened(argparse.Namespace(config="P/c", configuration=None, set=[], as_configured=True, command="run"))

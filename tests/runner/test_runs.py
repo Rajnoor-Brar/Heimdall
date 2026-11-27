@@ -318,15 +318,14 @@ def test_a_sequential_sweep_keys_each_configuration(scratch, monkeypatch):
     """--stages runs a sweep's configurations one after another, each on its own RunBus: two configurations'
     points of the same name are two points, and their pre and post stages are none. The total is the whole
     sweep's from the start, before the first run begins."""
-    from helpers import raw
-    import tomli_w
+    from helpers import file_text, raw
     config = scratch / "configs" / "Demo"
     config.mkdir(parents=True)
     check = {"tool": "exec", "executable": "/bin/true"}
     data = raw(errand__sweep_runs=["a", "b"], errand__configuration=None, errand__cfgs__one=None, prelim=None, quantities=None,
                static=None, tools={"check": check},
                errand__cfgs__a={"tools": ["check"], "pre": ["check"], "post": ["check"]}, errand__cfgs__b={"tools": ["check"]})
-    (config / "two.toml").write_text(tomli_w.dumps(data), encoding="utf-8")
+    (config / "two.toml").write_text(file_text(data), encoding="utf-8")
     seen = []
     event = runs.Recorder.event
 
@@ -437,13 +436,12 @@ def test_clean_waits_only_for_a_run_of_its_own_work_dir(monkeypatch):
 def test_a_run_records_itself(scratch):
     """cmd_run writes its entry: begun with its config and command line, finished with its code, verdict and
     record folders."""
-    from helpers import raw
-    import tomli_w
+    from helpers import file_text, raw
     config = scratch / "configs" / "Demo"
     config.mkdir(parents=True)
     data = raw(errand__cfgs__one__tools=[["true"]], tools={"true": {"tool": "exec", "executable": "/bin/true"}},
                prelim={}, quantities={})
-    (config / "rec.toml").write_text(tomli_w.dumps(data), encoding="utf-8")
+    (config / "rec.toml").write_text(file_text(data), encoding="utf-8")
     os.environ["HEIMDALL_CONFIGS"] = str(scratch / "configs")
     try:
         code = cli.main(["run", str(config / "rec.toml"), "--plain", "--rerun"])        # its point runs, however it last ran
@@ -734,7 +732,12 @@ def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, opt
     typed = {"number": "1", "pid": f"pid:{os.getpid()}", "id": "id:" + target[-4:]}[form]
     argv = (["run", "Demo/jets", "single", "--queued-to", typed] if option == "--queued-to" else
             ["runs", "--jobs", typed, "2"] if option == "--jobs" else ["runs", option, typed])
-    cli.main(argv)
+    import signal
+    kept = signal.signal(signal.SIGUSR2, signal.SIG_IGN)                # --jobs signals this test's own process
+    try:
+        cli.main(argv)
+    finally:
+        signal.signal(signal.SIGUSR2, kept)
     capsys.readouterr()
     assert reached and reached[0] == target, (argv, reached)
 

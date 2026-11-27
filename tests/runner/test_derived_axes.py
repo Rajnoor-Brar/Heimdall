@@ -9,9 +9,8 @@ import shutil
 import tomllib
 
 import pytest
-import tomli_w
 
-from helpers import parse, raw
+from helpers import parse, raw, file_text
 from runner import cli, plotdoc
 from runner.errors import HeimdallError
 from runner.paths import results_root
@@ -102,7 +101,7 @@ def test_a_config_s_derived_axis_is_checked_at_plan_time_and_style_sync_carries_
     target = a_document({}, bare=False)                                        # a run's own: every member on its axes
     derived = {"beam1": {"from": "energies", "part": 1, "tag": "b1_{}"}}
     config = scratch / "synced.toml"
-    config.write_text(tomli_w.dumps(raw(quantities=quantities, errand__cfgs__one__sweeps=["energies", "pdf"],
+    config.write_text(file_text(raw(quantities=quantities, errand__cfgs__one__sweeps=["energies", "pdf"],
                                         plot={"derived": derived, "sets": {"by_beam1": {"pages": {"beam1": "all"}}}})),
                       encoding="utf-8")
     args = argparse.Namespace(config="Demo/derived/01_one", style_sync=str(config), set=[], plan=False, replot=False)

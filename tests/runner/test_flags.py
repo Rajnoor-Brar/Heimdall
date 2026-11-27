@@ -9,7 +9,6 @@ from runner import cli
 from runner.errors import HeimdallError
 
 FILE = """[file]
-schema = 3
 {extra}
 [errand]
 name    = "f"
@@ -51,7 +50,7 @@ def test_a_file_gives_the_command_its_preferences_and_the_command_line_wins(tmp_
 
 
 def test_an_import_gives_its_flags_the_file_its_own_over_them(tmp_path):
-    common = written(tmp_path, '[file]\nschema = 3\n\n[heimdall]\nplain = true\njournal = false\n', "common.toml")
+    common = written(tmp_path, '[file]\n\n[heimdall]\nplain = true\njournal = false\n', "common.toml")
     path = written(tmp_path, FILE.format(extra=f'import = ["{common}"]'))
     args, _ = flagged(["run", path])
     assert args.plain and args.journal                                       # the file's journal over the import's
@@ -79,13 +78,13 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.plot]\nno_stats = true\n', r"the study's own setting"),
 ])
 def test_what_heimdall_refuses(tmp_path, table, message):
-    path = written(tmp_path, f'[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n{table}')
+    path = written(tmp_path, f'[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n{table}')
     with pytest.raises(HeimdallError, match=message):
         flagged(["run", path])
 
 
 def test_the_study_s_own_settings_point_to_run(tmp_path):
-    path = written(tmp_path, '[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\nno_stats = true\n')
+    path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\nno_stats = true\n')
     with pytest.raises(HeimdallError) as caught:
         flagged(["run", path])
     assert "[errand] stats = false" in caught.value.hint
@@ -94,7 +93,7 @@ def test_the_study_s_own_settings_point_to_run(tmp_path):
 def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_path):
     """`[heimdall.run] queued_to` gives `--queued-to` its value (a run in any form); `false` is none; a typed
     `--queued-to` or `--set heimdall.run.queued_to=false` is over it; a worker never takes it from the file."""
-    base = '[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
+    base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
     path = written(tmp_path, base + '[heimdall.run]\nqueued_to = 2\n')
     args, given = flagged(["run", path])
     assert args.queued_to == "2" and given == ["--queued-to 2"] and args.from_file == {"queued_to"}
@@ -111,7 +110,7 @@ def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_p
                                                 ('[heimdall]\nno-stats = true\n', "no_stats", "the study's own setting")])
 def test_a_dashed_key_is_refused_naming_its_snake_case_form(tmp_path, table, snake, then):
     """`queued-to` is refused naming `queued_to`; written so, a key is read as any other: taken, or refused for its own reason."""
-    base = '[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
+    base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
     with pytest.raises(HeimdallError, match="a \\[heimdall\\] key is written in snake_case") as caught:
         flagged(["run", written(tmp_path, base + table)])
     assert caught.value.hint == f"did you mean '{snake}'?"
@@ -124,7 +123,7 @@ def test_a_dashed_key_is_refused_naming_its_snake_case_form(tmp_path, table, sna
 
 
 def test_priority_is_a_preference_taken_beside_queued_to(tmp_path):
-    base = '[file]\nschema = 3\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
+    base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
     args, given = flagged(["run", written(tmp_path, base + '[heimdall.run]\nqueued_to = 2\npriority = true\n')])
     assert args.queued_to == "2" and args.priority is True and args.from_file == {"queued_to", "priority"}
     assert "--priority" in given

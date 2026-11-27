@@ -26,23 +26,22 @@ while [ ! -e "{marks}/go" ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i+1)); done
 ERRAND = """[errand]
 name          = "{name}"
 assignment    = "Demo"
-configuration = "c"
-event_count   = 1
+run           = "c"
+events        = 1
 parallelism   = 2
 
-[errand.cfgs.c]
-sweeps = ["q"]
-tools  = ["x"]
+[cfgs.c]
+vary  = ["q"]
+chain = ["x"]
 
 [tools.x]
-tool       = "exec"
+uses       = "exec"
 executable = "{script}"
 arguments  = ["{{q:q}}"]
 consumes   = ["q"]
 
 [quantities.q]
-values = ["a", "b", "c", "d"]
-tags   = ["a", "b", "c", "d"]
+points = [{{ tag = "a", value = "a" }}, {{ tag = "b", value = "b" }}, {{ tag = "c", value = "c" }}, {{ tag = "d", value = "d" }}]
 """
 
 
@@ -195,8 +194,8 @@ def test_a_paused_sweep_begins_no_more_configurations(errand, stages, verdict):
     """P2: in a sweep of runs (in one process, one after another), the configurations after a paused one are not
     begun."""
     path, marks = errand
-    text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
-    path.write_text(text + '\n[errand.cfgs.e]\nsweeps = ["q"]\ntools  = ["x"]\n', encoding="utf-8")
+    text = path.read_text(encoding="utf-8").replace('run           = "c"\n', 'run           = "c"\nsweep_runs    = ["c", "e"]\n')
+    path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
     helper = signal_when_running(marks, presses=1, go=True)
     assert cli.main(["run", str(path), "--plain", *stages]) == 6
     helper.join(5)
@@ -211,8 +210,8 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
     paused, a sweep's too (it began no run)."""
     path, marks = errand
     if sweep:
-        text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
-        path.write_text(text + '\n[errand.cfgs.e]\nsweeps = ["q"]\ntools  = ["x"]\n', encoding="utf-8")
+        text = path.read_text(encoding="utf-8").replace('run           = "c"\n', 'run           = "c"\nsweep_runs    = ["c", "e"]\n')
+        path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
     planned = cli.build_plans
 
     def build_plans(args, key, ask=False):
@@ -243,8 +242,8 @@ def test_a_force_pause_in_post_says_what_it_left(errand, capsys):
     script = marks.parent / "post.sh"
     script.write_text(POST.format(marks=marks), encoding="utf-8")
     script.chmod(0o755)
-    text = path.read_text(encoding="utf-8").replace('tools  = ["x"]\n', 'tools  = ["x"]\npost   = ["y"]\n', 1)
-    path.write_text(text + f'\n[tools.y]\ntool       = "exec"\nexecutable = "{script}"\n', encoding="utf-8")
+    text = path.read_text(encoding="utf-8").replace('chain = ["x"]\n', 'chain = ["x"]\npost  = ["y"]\n', 1)
+    path.write_text(text + f'\n[tools.y]\nuses       = "exec"\nexecutable = "{script}"\n', encoding="utf-8")
     (marks / "go").touch()
 
     def act():

@@ -24,7 +24,7 @@ from support import BUILD, apps  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))
-from helpers import beside, parse, raw  # noqa: E402
+from helpers import beside, file_text, parse, raw  # noqa: E402
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
 BUILT = all((apps() / name).exists() for name in ("Paint.exe", "App_yd2rt.exe"))
 
@@ -377,14 +377,13 @@ def test_a_compare_figure_draws_configurations_together(stage):
 def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
     """V88: "<config>:<cfg>" names a configuration of another run TOML; its points are curves beside this
     run's, labelled by that run, drawn into this run's compare/; its page axes must have this run's tags."""
-    import tomli_w
     from runner import config
     errand, configuration, plans = stage
     other = raw(errand__name="plotstage_other", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                 quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
                 quantities__pdf__labels=["MSTW", "NNPDF"])
     path = beside(scratch) / "other.toml"
-    path.write_text(tomli_w.dumps(other), encoding="utf-8")
+    path.write_text(file_text(other), encoding="utf-8")
     theirs = config.load(str(path))
     their_plans = completed(theirs, theirs.configuration(None))
     errand.plot["figures"]["chains"] = {"class": "compare", "objects": ["d01-*"], "configurations": ["one", f"{path}:one"]}
@@ -397,7 +396,7 @@ def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
     assert [c["label"] for c in page["curve"]] == ["one, MSTW 2008 LO", "one, NNPDF 2.3 LO",
                                                    "plotstage_other one, MSTW", "plotstage_other one, NNPDF"]
     other["quantities"]["lepton"]["tags"] = ["e-", "e+"]
-    path.write_text(tomli_w.dumps(other), encoding="utf-8")
+    path.write_text(file_text(other), encoding="utf-8")
     with pytest.raises(plot.HeimdallError, match="has other values of lepton, a page axis"):
         plot.check_figures(errand, configuration)
     errand.plot["figures"]["chains"]["configurations"] = [f"{path}:one", f"{path}:one2"]

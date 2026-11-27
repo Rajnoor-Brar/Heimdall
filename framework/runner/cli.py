@@ -595,9 +595,9 @@ def _planned_points(errand, configuration, master, points):
 
 
 def overwrites(planned: Planned, stages=None) -> list:
-    """What running would replace that was made from other inputs, under a serial the file sets (v3,
-    doc:errand-file): the pre stage and the chosen points, as the stages run them."""
-    if planned.errand.form != 3 or planned.configuration.serial_auto:
+    """What running would replace that was made from other inputs, under a serial the file sets (doc:errand-file):
+    the pre stage and the chosen points, as the stages run them."""
+    if planned.configuration.serial_auto:
         return []
     stages = STAGES if stages is None else stages
     return record.overwritten([s for s in ([planned.pre] if "pre" in stages and planned.pre is not None else [])
@@ -875,7 +875,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"note: {configuration.serial_note} (no serial set: the runner numbers the folder)")
     for line in configuration.serial_lines:
         print(line)
-    if errand.form == 3 and not configuration.serial_auto:
+    if not configuration.serial_auto:
         changed = record.overwritten([s for s in (pre_plan, *plans) if s is not None])
         if changed:
             print(f"warning: {len(changed)} of these were made from other inputs: running refuses to overwrite them "
@@ -1083,7 +1083,7 @@ def run_tag(args, errand, configuration) -> tuple[str | None, str]:
         return kept or None, "its folder's"                    # "": cleared by heimdall tag, the key no more
     if configuration.tag:
         origin = configuration.origins.get("tag", "the configuration")
-        return configuration.tag, (origin.replace(f"[errand.{configmod.CFGS}.", "[cfgs.") if errand.form == 3 else origin)
+        return configuration.tag, origin.replace(f"[errand.{configmod.CFGS}.", "[cfgs.")
     return None, ""
 
 
@@ -1747,17 +1747,15 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
 def show_config(errand, keys: list[str]) -> list[str]:
     """--show-config (V56): every resolved value of each configuration with the layer it came from (its
     own table, one it extends, [errand], the schema's default), each fixed quantity with where it was
-    fixed, the interfaces (inferred from the chain in a v3 file), then every quantity and tool table
-    with the file it came from, and each key of [stats], [ranking], [report] and [plot] a preset gave. A v3 file is
-    shown in v3's names."""
+    fixed, the interfaces (inferred from the chain), then every quantity and tool table with the file it came from,
+    and each key of [stats], [ranking], [report] and [plot] a preset gave, in the file's own names."""
     from . import schema
-    v3 = errand.form == 3
-    names = {"event_count": "events", "tools": "chain", "sweeps": "vary", "label": "folder", "prelim": "interfaces"} if v3 else {}
+    names = {"event_count": "events", "tools": "chain", "sweeps": "vary", "label": "folder", "prelim": "interfaces"}
     order = [k for k in schema.keys("configuration") if k not in ("extends", "static", "manual_seed")]
     lines = []
 
     def place(origin: str) -> str:
-        return origin.replace("[errand.cfgs.", "[cfgs.") if v3 else origin
+        return origin.replace("[errand.cfgs.", "[cfgs.")
 
     for key in keys:
         configuration = errand.configurations[key]
@@ -1772,14 +1770,14 @@ def show_config(errand, keys: list[str]) -> list[str]:
                   "combine": configuration.combine, "tools": configuration.tools, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,
                   "prelim": configuration.prelim, "cluster": configuration.cluster}
-        width = max(len(names.get(n, "seed" if n == "seed_type" and v3 else n)) for n in order) + 2
+        width = max(len(names.get(n, "seed" if n == "seed_type" else n)) for n in order) + 2
         own = errand.raw.get("errand", {}).get("cfgs", {}).get(key, {})
         for name in order:
             value = fields.get(name)
             if value in (None, [], {}, "") and name not in configuration.origins:
                 continue
-            shown = names.get(name, "seed" if name == "seed_type" and v3 else name)
-            if name == "prelim" and v3:
+            shown = names.get(name, "seed" if name == "seed_type" else name)
+            if name == "prelim":
                 origin = "inferred from the chain"
             else:
                 origin = place(configuration.origins.get(name, f"[errand.cfgs.{key}]" if name in own else "default"))
@@ -1787,12 +1785,12 @@ def show_config(errand, keys: list[str]) -> list[str]:
         mine = own.get("static", {}) if isinstance(own.get("static"), dict) else {}
         for quantity, tag in configuration.static.items():
             if quantity in mine:
-                origin = f"[cfgs.{key}].fixed" if v3 else f"[errand.cfgs.{key}].static"
+                origin = f"[cfgs.{key}].fixed"
             elif f"quantities.{quantity}" in errand.included and quantity not in errand.raw.get("static", {}):
                 origin = f"included from {errand.included[f'quantities.{quantity}']}"
             else:
-                origin = f"[quantities.{quantity}].fixed" if v3 else "[static]"
-            label = f"fixed {quantity}" if v3 else f"static.{quantity}"
+                origin = f"[quantities.{quantity}].fixed"
+            label = f"fixed {quantity}"
             lines.append(f"  {label:{width}s} = {json.dumps(tag, default=str):40s} {origin}")
     for quantity, q in errand.quantities.items():
         source = f"included from {errand.included[f'quantities.{quantity}']}" if f"quantities.{quantity}" in errand.included else "this file"
@@ -3845,8 +3843,7 @@ def cmd_reproduce(args) -> int:
     where = cache_root() / record_["project"] / "reproduce" / record_["identity"][:12]
     sets = []
     if planned.configuration.seed_type == "random":                      # in the file's own names
-        sets = (["--set", f"cfgs.{key}.seed={record_['seed']}"] if planned.errand.form == 3 else
-                ["--set", f'errand.cfgs.{key}.seed_type="manual"', "--set", f"errand.cfgs.{key}.manual_seed={record_['seed']}"])
+        sets = ["--set", f"cfgs.{key}.seed={record_['seed']}"]
     argv = [sys.executable, str(Path(__file__).resolve().parents[1] / "bin" / "run"), "run", config_file, key,
             "--points", name, "--rerun", *[x for item in given for x in ("--set", item)], *sets,
             *(["--plain"] if args.plain else [])]

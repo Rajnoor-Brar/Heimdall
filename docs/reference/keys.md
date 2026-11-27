@@ -16,7 +16,6 @@ file.presets | true or false or list of strings | -
 file.drop | list of strings | -
 file.vars | table | -
 file.meta | table | -
-file.schema | integer | -
 errand.name | string | -
 errand.assignment | string | required
 errand.run | string | -

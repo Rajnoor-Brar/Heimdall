@@ -32,32 +32,32 @@ def work(scratch, monkeypatch):
     (root / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-configuration = "one"
-event_count = 1
+run = "one"
+events = 1
 threads = 1
 
-[errand.cfgs.one]
-tools          = ["copy"]
+[cfgs.one]
+chain          = ["copy"]
 generate_cards = ["spare"]
 
 [tools.copy]
-tool        = "exec"
+uses        = "exec"
 executable  = "{script}"
 arguments   = ["{{context}}", "{{partial:output}}"]
-output_file = "context.txt"
+output      = "context.txt"
 
 [tools.copy.config]
 level = 1
 
 [tools.spare]                 # not run: its config, for copy
-tool       = "exec"
+uses       = "exec"
 executable = "/bin/true"
 
 [tools.spare.config]
 level = 2
 
 [tools.unused]                # not run, not named: no card, not in the context
-tool       = "exec"
+uses       = "exec"
 executable = "/bin/true"
 """, encoding="utf-8")
     for var, value in (("HEIMDALL_WORK", root), ("HEIMDALL_RECORDS", root / "records"), ("HEIMDALL_CACHE", root / "cache"), ("HEIMDALL_RESULTS", root / "results")):
@@ -120,7 +120,7 @@ def test_an_unknown_product_or_table_is_named(work):
 
 def test_a_renamed_folder_says_its_new_name(work):
     text = (work / "configs" / "P" / "c.toml").read_text(encoding="utf-8")
-    (work / "configs" / "P" / "c.toml").write_text(text.replace('tool        = "exec"', 'tool        = "custom"'),
+    (work / "configs" / "P" / "c.toml").write_text(text.replace('uses        = "exec"', 'uses        = "custom"'),
                                                    encoding="utf-8")
     done = subprocess.run([str(HEIMDALL), "check", "P/c"], cwd=work, capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert 'tool = "custom" is tool = "exec" now' in done.stdout + done.stderr and "heimdall migrate" in done.stdout + done.stderr

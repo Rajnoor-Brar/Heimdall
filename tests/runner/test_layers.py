@@ -5,12 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import tomli_w
 
 from runner import cli, config
 from runner.errors import HeimdallError
 
-from helpers import parse, plan, raw
+from helpers import parse, plan, raw, file_text
 
 
 #: What the default preset gives a file that sets neither key (--show-config's "from heimdall:default").
@@ -92,14 +91,9 @@ def test_static_merges_through_the_layers_and_default_at_the_top_unsets(scratch)
     assert parse(data, scratch).configuration(None).static == {}       # at the top: not set at all
 
 
-def test_a_configurations_prelim_replaces_the_files_whole(scratch):
-    errand = parse(configurations(a={"tools": [["pythia", "rivet"]], "prelim": {"files": ["x.hepmc"]}}), scratch)
-    assert errand.configurations["a"].prelim == {"files": ["x.hepmc"]}   # no FIFO inherited: its chain's own
-
-
 def test_include_gives_tables_and_the_file_wins(scratch):
     common = scratch / "common.toml"
-    common.write_text(tomli_w.dumps({
+    common.write_text(file_text({
         "quantities": {"energies": {"values": [[275, 18]], "tags": ["18x275"]},
                        "pdf": {"values": ["LHAPDF6:MSTW2008lo68cl"], "tags": ["old"]}},
         "plot": {"ratio": True, "y_gutter": 2.0},
@@ -108,7 +102,7 @@ def test_include_gives_tables_and_the_file_wins(scratch):
     data = used(raw(config={"import": [str(common)]}, plot={"y_gutter": 0.3}))
     del data["errand"]["event_count"]
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(data), encoding="utf-8")
+    path.write_text(file_text(data), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.quantities["energies"].tags == ["18x275"]             # from the include
     assert errand.quantities["pdf"].tags == ["MSTW08lo", "NNPDF23lo"]   # the file's own, whole: nothing of "old"
@@ -120,12 +114,12 @@ def test_include_gives_tables_and_the_file_wins(scratch):
 def test_imports_nest_depth_first_and_say_where_from(scratch):
     """V94: an imported file's own imports come first; the file over it wins; origins name the path."""
     inner = scratch / "inner.toml"
-    inner.write_text(tomli_w.dumps({"quantities": {"energies": {"values": [[275, 18]], "tags": ["18x275"]}},
+    inner.write_text(file_text({"quantities": {"energies": {"values": [[275, 18]], "tags": ["18x275"]}},
                                     "plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
     middle = scratch / "middle.toml"
-    middle.write_text(tomli_w.dumps({"config": {"import": str(inner)}, "plot": {"y_gutter": 1.0}}), encoding="utf-8")
+    middle.write_text(file_text({"config": {"import": str(inner)}, "plot": {"y_gutter": 1.0}}), encoding="utf-8")
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(used(raw(config={"import": str(middle)}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": str(middle)}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.quantities["energies"].tags == ["18x275"] and errand.plot == {"ratio": True, "y_gutter": 1.0}
     assert errand.included == {"quantities.energies": "middle.toml ← inner.toml", **PRESET_GAVE}
@@ -135,18 +129,18 @@ def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is
     """heimdall:<name> is framework/presets/<name>.toml: imported as a file is, under the importer's assignment,
     its tables laid under the file's own; a name with no preset is refused, naming those there."""
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(used(raw())), encoding="utf-8")
+    path.write_text(file_text(used(raw())), encoding="utf-8")
     alone = config.load(str(path))
-    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:default"]}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": ["heimdall:default"]}))), encoding="utf-8")
     assert config.load(str(path)).plot == alone.plot                         # the checkout's preset, empty, reads
     presets = scratch / "presets"
     presets.mkdir()
-    (presets / "default.toml").write_text(tomli_w.dumps({"plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
+    (presets / "default.toml").write_text(file_text({"plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
     monkeypatch.setattr(config, "presets_root", lambda: presets)
-    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:default"]}, plot={"y_gutter": 0.3}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": ["heimdall:default"]}, plot={"y_gutter": 0.3}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.plot == {"ratio": True, "y_gutter": 0.3} and errand.assignment == "Demo"
-    path.write_text(tomli_w.dumps(used(raw(config={"import": ["heimdall:nothing"]}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": ["heimdall:nothing"]}))), encoding="utf-8")
     with pytest.raises(HeimdallError, match="no preset 'heimdall:nothing'") as refused:
         config.load(str(path))
     assert "heimdall:default" in refused.value.hint
@@ -159,7 +153,7 @@ def test_heimdall_root_gives_back_paints_look_before_round_08(scratch):
     key it holds is base.toml's, so the style merges as Paint merges it."""
     from runner import plot
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(used(raw(config={"presets": ["heimdall:default", "heimdall:root"]},
+    path.write_text(file_text(used(raw(config={"presets": ["heimdall:default", "heimdall:root"]},
                                            plot={"style": {"legend": {"position": "best"}}}))), encoding="utf-8")
     style = config.load(str(path)).plot["style"]
     assert style["curves"]["lines"] == ["solid"] and style["curves"]["x_bars"] is False
@@ -172,7 +166,7 @@ def _presets(scratch, monkeypatch, **files) -> Path:
     presets = scratch / "presets"
     presets.mkdir(exist_ok=True)
     for name, tables in files.items():
-        (presets / f"{name}.toml").write_text(tomli_w.dumps(tables), encoding="utf-8")
+        (presets / f"{name}.toml").write_text(file_text(tables), encoding="utf-8")
     monkeypatch.setattr(config, "presets_root", lambda: presets)
     return presets
 
@@ -183,16 +177,16 @@ def test_a_file_that_names_no_presets_is_read_with_the_default_one_and_its_own_k
     _presets(scratch, monkeypatch, default={"stats": {"metrics": ["chi2_sigma"], "min_entries": 3}, "ranking": {"metrics": ["chi2_sigma"]}},
              other={"stats": {"min_entries": 7}})
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(used(raw(stats={"min_entries": 5}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(stats={"min_entries": 5}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.raw["stats"] == {"metrics": ["chi2_sigma"], "min_entries": 5} and errand.raw["ranking"] == {"metrics": ["chi2_sigma"]}
     assert errand.included == {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default"}
     assert "  stats.metrics   from heimdall:default" in cli.show_config(errand, list(errand.configurations))
-    path.write_text(tomli_w.dumps(used(raw(config={"presets": False}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"presets": False}))), encoding="utf-8")
     assert "stats" not in config.load(str(path)).raw and not config.load(str(path)).included
-    path.write_text(tomli_w.dumps(used(raw(config={"presets": ["heimdall:default", "heimdall:other"]}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"presets": ["heimdall:default", "heimdall:other"]}))), encoding="utf-8")
     assert config.load(str(path)).raw["stats"] == {"metrics": ["chi2_sigma"], "min_entries": 7}
-    path.write_text(tomli_w.dumps(used(raw(config={"drop": ["stats.metrics"]}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"drop": ["stats.metrics"]}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.raw["stats"] == {"min_entries": 3} and "stats.metrics" not in errand.included
 
@@ -200,12 +194,12 @@ def test_a_file_that_names_no_presets_is_read_with_the_default_one_and_its_own_k
 def test_a_preset_holds_four_tables_alone_and_an_imported_file_s_presets_are_not_read(scratch, monkeypatch):
     _presets(scratch, monkeypatch, default={"stats": {"min_entries": 3}}, bad={"errand": {"event_count": 5}}, other={"stats": {"min_entries": 9}})
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps(used(raw(config={"presets": ["heimdall:bad"]}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"presets": ["heimdall:bad"]}))), encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"a preset holds \[stats\], \[ranking\], \[report\], \[plot\] alone, not \[errand\]"):
         config.load(str(path))
     inner = scratch / "inner.toml"
-    inner.write_text(tomli_w.dumps({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": True}}), encoding="utf-8")
-    path.write_text(tomli_w.dumps(used(raw(config={"import": [str(inner)]}))), encoding="utf-8")
+    inner.write_text(file_text({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": True}}), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": [str(inner)]}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.raw["stats"] == {"min_entries": 3} and "presets" not in errand.raw["config"]
 
@@ -214,7 +208,7 @@ def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
     """template = "heimdall:<name>": the preset's [report], laid under the recipe's own."""
     presets = scratch / "presets"
     presets.mkdir()
-    (presets / "default.toml").write_text(tomli_w.dumps({"plot": {"ratio": True},
+    (presets / "default.toml").write_text(file_text({"plot": {"ratio": True},
                                                         "report": {"title": "Theirs", "section": [{"title": "A", "pages": ["*"]}]}}),
                                           encoding="utf-8")
     monkeypatch.setattr(config, "presets_root", lambda: presets)
@@ -228,8 +222,8 @@ def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
 
 def test_an_import_circle_is_refused(scratch):
     a, b = scratch / "a.toml", scratch / "b.toml"
-    a.write_text(tomli_w.dumps(raw(errand__name="a", config={"import": str(b)})), encoding="utf-8")
-    b.write_text(tomli_w.dumps({"config": {"import": str(a)}}), encoding="utf-8")
+    a.write_text(file_text(raw(errand__name="a", config={"import": str(b)})), encoding="utf-8")
+    b.write_text(file_text({"config": {"import": str(a)}}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="imports go round in a circle: a.toml → b.toml → a.toml"):
         config.load(str(a))
 
@@ -238,16 +232,16 @@ def test_a_file_that_imports_has_its_own_location(scratch):
     """V94, V100: [errand].name and project are never imported; a run may share an imported run's name (its
     results beside the other's), but no folder: a configuration's NN_label is its own."""
     other = scratch / "other.toml"
-    other.write_text(tomli_w.dumps(raw(errand__serial=2)), encoding="utf-8")
+    other.write_text(file_text(raw(errand__serial=2)), encoding="utf-8")
     path = scratch / "run.toml"
-    path.write_text(tomli_w.dumps({"config": {"import": str(other)}, "errand": {"assignment": "Demo"}}), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"errand\.cfgs\.one has no errand folder: set \[errand\] name"):
+    path.write_text(file_text({"config": {"import": str(other)}, "errand": {"assignment": "Demo"}}), encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"cfgs\.one has no errand folder: set \[errand\] name"):
         config.load(str(path))                                                  # the import's name is not its own
     beside = {"config": {"import": str(other)}, "errand": {"assignment": "Demo", "name": "t", "serial": 3}}
-    path.write_text(tomli_w.dumps(beside), encoding="utf-8")
+    path.write_text(file_text(beside), encoding="utf-8")
     assert set(config.load(str(path)).configurations) == {"one"}                 # t/03_one beside t/02_one
     beside["errand"]["serial"] = 2
-    path.write_text(tomli_w.dumps(beside), encoding="utf-8")
+    path.write_text(file_text(beside), encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"\[errand.cfgs.one\] and other.toml's \[errand.cfgs.one\] would both write Demo/t/02_one"):
         config.load(str(path))
 
@@ -263,8 +257,8 @@ def test_another_projects_file_brings_its_cards_and_plans_the_same(scratch, monk
     (root / "Demo").mkdir()
     shutil.copy(fixtures / "Demo" / "ep.cmnd", root / "Other" / "ep.cmnd")
     monkeypatch.setenv("HEIMDALL_CONFIGS", str(root))
-    (root / "Other" / "other.toml").write_text(tomli_w.dumps(used(raw(errand__name="other", errand__assignment="Other"))), encoding="utf-8")
-    (root / "Demo" / "mine.toml").write_text(tomli_w.dumps(
+    (root / "Other" / "other.toml").write_text(file_text(used(raw(errand__name="other", errand__assignment="Other"))), encoding="utf-8")
+    (root / "Demo" / "mine.toml").write_text(file_text(
         {"config": {"import": "Other/other"}, "errand": {"name": "mine", "assignment": "Demo"}}), encoding="utf-8")
 
     def identity(name):
@@ -293,14 +287,14 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     sub.mkdir(parents=True)
     shutil.copy(fixtures / "Demo" / "ep.cmnd", sub / "ep.cmnd")
     monkeypatch.setenv("HEIMDALL_CONFIGS", str(root))
-    (sub / "common.toml").write_text(tomli_w.dumps({"plot": {"y_gutter": 1.5}}), encoding="utf-8")
-    (sub / "mine.toml").write_text(tomli_w.dumps(used(raw(errand__name="mine", errand__assignment="Demo",
+    (sub / "common.toml").write_text(file_text({"plot": {"y_gutter": 1.5}}), encoding="utf-8")
+    (sub / "mine.toml").write_text(file_text(used(raw(errand__name="mine", errand__assignment="Demo",
                                                           config={"import": "common"}))), encoding="utf-8")
     errand = config.load("Demo/sub/mine")
     assert errand.folder == sub and errand.plot["y_gutter"] == 1.5
     from runner.paths import resolve
     assert resolve(errand.tools["pythia"].baseconfig[0], "baseconfig", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
-    (root / "Demo" / "top.toml").write_text(tomli_w.dumps(
+    (root / "Demo" / "top.toml").write_text(file_text(
         {"config": {"import": "Demo/sub/mine"}, "errand": {"name": "top", "assignment": "Demo"}}), encoding="utf-8")
     top = config.load("Demo/top")
     assert top.tools["pythia"].baseconfig == [str(sub / "ep.cmnd")]          # the imported file's own card
@@ -319,7 +313,7 @@ def _other(scratch) -> Path:
                quantities__energies={"values": [[275, 18]], "tags": ["18x275"]},
                plot={"ratio": True, "figures": {"tails": {"objects": ["d04-*"]}, "keep": {"objects": ["d05-*"]}}})
     path = scratch / "other.toml"
-    path.write_text(tomli_w.dumps(data), encoding="utf-8")
+    path.write_text(file_text(data), encoding="utf-8")
     return path
 
 
@@ -328,13 +322,13 @@ def test_an_import_may_take_only_some_of_a_file(scratch):
     other = _other(scratch)
     path = scratch / "run.toml"
     mine = {"errand": {"name": "mine", "assignment": "Demo", "configuration": "two"}}
-    path.write_text(tomli_w.dumps({**mine, "config": {"import": [{"from": str(other), "only": ["errand.cfgs.two", "quantities", "tools", "prelim"]}]}}),
+    path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.two", "quantities", "tools"]}]}}),
                     encoding="utf-8")
     errand = config.load(str(path))
     assert set(errand.configurations) == {"two"} and errand.configuration(None).event_count == 99
     assert not errand.plot and set(errand.quantities) == {"pdf", "energies"}
-    path.write_text(tomli_w.dumps({**mine, "config": {"import": [{"from": str(other), "only": ["errand.cfgs.tow"]}]}}), encoding="utf-8")
-    with pytest.raises(HeimdallError, match="only names 'errand.cfgs.tow', which other.toml has not") as error:
+    path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.tow"]}]}}), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="only names 'cfgs.tow', which other.toml has not") as error:
         config.load(str(path))
     assert "two" in error.value.hint
 
@@ -344,26 +338,26 @@ def test_drop_takes_out_what_an_import_gave(scratch):
     other = _other(scratch)
     path = scratch / "run.toml"
     mine = {"errand": {"name": "mine", "assignment": "Demo"}}
-    path.write_text(tomli_w.dumps({**mine, "config": {"import": str(other), "drop": ["errand.cfgs.two", "plot.figures.tails", "quantities.energies"]}}),
+    path.write_text(file_text({**mine, "config": {"import": str(other), "drop": ["errand.cfgs.two", "plot.figures.tails", "quantities.energies"]}}),
                     encoding="utf-8")
     errand = config.load(str(path))
     assert set(errand.configurations) == {"one"} and set(errand.plot["figures"]) == {"keep"} and "energies" not in errand.quantities
     assert "quantities.energies" not in errand.included and errand.included["errand.cfgs.one"] == "other.toml"
-    path.write_text(tomli_w.dumps({**mine, "config": {"import": str(other), "drop": ["plot.figures.tials"]}}), encoding="utf-8")
+    path.write_text(file_text({**mine, "config": {"import": str(other), "drop": ["plot.figures.tials"]}}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="drop names 'plot.figures.tials', which no import gave") as error:
         config.load(str(path))
     assert "tails" in error.value.hint
-    path.write_text(tomli_w.dumps(raw(config={"drop": ["errand.cfgs.one"]})), encoding="utf-8")
+    path.write_text(file_text(raw(config={"drop": ["errand.cfgs.one"]})), encoding="utf-8")
     with pytest.raises(HeimdallError, match="drop names 'errand.cfgs.one', which no import gave"):   # the preset gave none
         config.load(str(path))
-    path.write_text(tomli_w.dumps(raw(config={"presets": False, "drop": ["errand.cfgs.one"]})), encoding="utf-8")
+    path.write_text(file_text(raw(config={"presets": False, "drop": ["errand.cfgs.one"]})), encoding="utf-8")
     with pytest.raises(HeimdallError, match="this file imports nothing"):
         config.load(str(path))
 
 
 def _written(scratch, data, name="run.toml") -> str:
     path = scratch / name
-    path.write_text(tomli_w.dumps(data), encoding="utf-8")
+    path.write_text(file_text(data), encoding="utf-8")
     return str(path)
 
 
@@ -372,16 +366,16 @@ def test_vars_are_said_once_and_keep_their_type(scratch):
     if written out (the run it parses to is the same)."""
     data = raw(config={"vars": {"events": 500, "ana": "photo_eic", "cuts": [4.0, 5.0]}},
                errand__event_count="{var:events}", tools__rivet__analyses=["{var:ana}"],
-               quantities__cut={"values": "{var:cuts}", "target": "rivet/photo_eic", "key": "ETMIN"},
+               quantities__cut={"points": [{"tag": "cuts", "value": "{var:cuts}"}], "target": "rivet/photo_eic", "key": "ETMIN"},
                plot={"titles": {"top_center": "{var:ana}: {var:events} events"}})
     errand = config.load(_written(scratch, used(data, "cut")))
     assert errand.configuration(None).event_count == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
-    assert errand.quantities["cut"].values == [4.0, 5.0] and errand.plot["titles"]["top_center"] == "photo_eic: 500 events"
-    written = raw(errand__event_count=500, quantities__cut={"values": [4.0, 5.0], "target": "rivet/photo_eic", "key": "ETMIN"},
+    assert errand.quantities["cut"].values == [[4.0, 5.0]] and errand.plot["titles"]["top_center"] == "photo_eic: 500 events"
+    written = raw(errand__event_count=500, quantities__cut={"values": [[4.0, 5.0]], "tags": ["cuts"], "target": "rivet/photo_eic", "key": "ETMIN"},
                   plot={"titles": {"top_center": "photo_eic: 500 events"}})
     plain = config.load(_written(scratch, used(written, "cut"), "plain.toml"))
     assert (plain.quantities["cut"].values, plain.plot) == (errand.quantities["cut"].values, errand.plot)
-    assert config.load(_written(scratch, data), sets=["config.vars.events=7"]).configuration(None).event_count == 7
+    assert config.load(_written(scratch, data), sets=["file.vars.events=7"]).configuration(None).event_count == 7
 
 
 def test_a_configuration_may_have_its_own_vars_and_data(scratch):
@@ -472,7 +466,7 @@ def test_events_swept_as_a_quantity_set_each_points_count(scratch):
 def test_show_config_says_where_each_value_came_from(scratch):
     errand = parse(configurations(errand={"tools": [["pythia", "rivet"]]}, a={"event_count": 5}), scratch)
     lines = cli.show_config(errand, ["a"])
-    assert any(l.split()[0] == "tools" and l.endswith("[errand]") for l in lines[1:])
-    assert any(l.split()[0] == "event_count" and l.endswith("[errand.cfgs.a]") for l in lines[1:])
+    assert any(l.split()[0] == "chain" and l.endswith("[errand]") for l in lines[1:])
+    assert any(l.split()[0] == "events" and l.endswith("[cfgs.a]") for l in lines[1:])
     assert any(l.split()[0] == "parallelism" and l.endswith("default") for l in lines[1:])
-    assert any(l.split()[0] == "label" and l.endswith("default") for l in lines[1:])
+    assert any(l.split()[0] == "folder" and l.endswith("default") for l in lines[1:])

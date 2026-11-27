@@ -324,11 +324,7 @@ def translate(raw: dict, where: str) -> dict:
     out: dict = {MARK: True}
     file = raw.get("file", {})
     if file:
-        if file.get("schema", 3) != 3:
-            raise HeimdallError("[file] schema is 3 here (or 2, for a v2 file)", where=f"{where}: [file].schema")
-        config = {k: v for k, v in file.items() if k != "schema"}
-        if config:
-            out["config"] = config
+        out["config"] = dict(file)
     prelim: dict = {}
     if "errand" in raw:
         out["errand"], prelim = _run(raw["errand"], f"{where}: [errand]")

@@ -69,12 +69,6 @@ def test_c6_a_fifo_into_a_non_streamable_tool_is_refused(scratch):
         plan(data, scratch)
 
 
-def test_c6_a_fifo_across_groups_is_refused(scratch):
-    with pytest.raises(HeimdallError, match="across groups") as caught:
-        plan(raw(errand__cfgs__one__tools=["pythia", "rivet"]), scratch)
-    assert "blocked" in caught.value.hint
-
-
 def test_c6_a_fifo_has_one_reader(scratch):
     data = raw(errand__cfgs__one__tools=[["pythia", "rivet", "second"]],
                tools__second={**CUSTOM, "input": "events.hepmc"})
@@ -83,8 +77,8 @@ def test_c6_a_fifo_has_one_reader(scratch):
     assert "fan out" in caught.value.hint
 
 
-def test_c6_a_fifo_needs_a_writer(scratch):
-    with pytest.raises(HeimdallError, match="no writer"):
+def test_c6_an_input_needs_a_writer(scratch):
+    with pytest.raises(HeimdallError, match="which nothing writes and does not exist"):
         plan(raw(errand__cfgs__one__tools=[["rivet"]]), scratch)
 
 

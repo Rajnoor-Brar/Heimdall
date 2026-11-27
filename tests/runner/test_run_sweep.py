@@ -17,7 +17,7 @@ from runner import cli, record
 from runner.errors import HeimdallError
 from runner.watch import PlainView, follow_file
 
-from helpers import parse, plan, raw
+from helpers import parse, plan, raw, file_text
 
 CUSTOM = {"tool": "exec", "executable": "/bin/true"}
 
@@ -44,7 +44,7 @@ def test_the_keys_and_their_defaults(scratch):
     ({"errand__configuration": None}, "needs 'configuration'"),
     ({"errand__sweep_runs": ["one", "nope"]}, "names 'nope', which is not a"),
     ({"errand__sweep_runs": ["one", "one"]}, "names a configuration twice"),
-    ({"errand__sweep_runs": True, "errand__configuration": "nope"}, "not a \\[errand.cfgs.<cfg>\\] table"),
+    ({"errand__sweep_runs": True, "errand__configuration": "nope"}, "not a \\[cfgs.<name>\\] table"),
 ])
 def test_what_is_refused(scratch, changes, message):
     with pytest.raises(HeimdallError, match=message):
@@ -76,41 +76,12 @@ def test_a_sweep_changes_neither_identity_nor_seeds(scratch):
 
 # ── the loop in cli.cmd_run, with each run faked ───────────────────────────────────────────────
 
-def toml(data: dict) -> str:
-    """Enough TOML for these tables (strings, numbers, booleans, flat lists, one level of tables)."""
-    def value(v):
-        if isinstance(v, bool):
-            return "true" if v else "false"
-        if isinstance(v, str):
-            return json.dumps(v)
-        if isinstance(v, list):
-            return "[" + ", ".join(value(x) for x in v) + "]"
-        return str(v)
-
-    lines = []
-
-    def table(name, body):
-        lines.append(f"[{name}]")
-        subtables = []
-        for key, v in body.items():
-            if isinstance(v, dict):
-                subtables.append((f"{name}.{key}", v))
-            else:
-                lines.append(f"{key} = {value(v)}")
-        for sub in subtables:
-            table(*sub)
-
-    for name, body in data.items():
-        table(name, body)
-    return "\n".join(lines) + "\n"
-
-
 @pytest.fixture
 def sweep_file(scratch, monkeypatch):
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     path = scratch / "sw.toml"
-    path.write_text(toml(several()), encoding="utf-8")
+    path.write_text(file_text(several()), encoding="utf-8")
     return path
 
 

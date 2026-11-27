@@ -207,6 +207,14 @@ def test_a_file_that_is_not_v3_is_refused(scratch):
     assert "v2" not in caught.value.message and "fixed" not in caught.value.hint     # a closeness guess at most
 
 
+def test_file_has_no_schema_key(scratch):
+    """One form, so nothing says which: [file] schema is an unknown key."""
+    with pytest.raises(HeimdallError, match="schema") as caught:
+        load(scratch, "[file]\nschema = 3\n\n" + V3, "said.toml")
+    assert "[file]" in caught.value.where or "[config]" in caught.value.where
+    assert not hasattr(load(scratch, V3), "form")
+
+
 def test_an_imported_tool_table_merges_key_by_key(scratch):
     """doc:errand-file: a v3 file changes one key of an imported tool, not the whole table (v2 replaced it)."""
     common = scratch / "common.toml"
@@ -215,7 +223,7 @@ def test_an_imported_tool_table_merges_key_by_key(scratch):
     mine = f'[file]\nimport = ["{common}"]\n\n[errand]\nassignment = "Demo"\nname = "mine"\nrun = "one"\n\n' \
            '[tools.rivet]\nanalyses = ["photo_eic:R=0.7"]\n\n[cfgs.one]\nvary = ["pdf"]\n'
     errand = load(scratch, mine, "mine.toml")
-    assert errand.form == 3 and errand.tools["rivet"].extra["analyses"] == ["photo_eic:R=0.7"]
+    assert errand.tools["rivet"].extra["analyses"] == ["photo_eic:R=0.7"]
     assert errand.tools["rivet"].output_file == ["jets.yoda"] and errand.tools["rivet"].input == ["events.hepmc"]
 
 

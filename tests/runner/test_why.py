@@ -5,11 +5,10 @@ from __future__ import annotations
 import argparse
 
 import pytest
-import tomli_w
 
 from runner import cli, record
 
-from helpers import plan, raw
+from helpers import plan, raw, file_text
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +57,7 @@ def test_check_plans_every_configuration_and_fails_with_2(scratch, capsys):
     ok = argparse.Namespace(configs=["Demo/jets", "Demo/validation"])
     assert cli.cmd_check(ok) == 0
     bad = scratch / "bad.toml"
-    bad.write_text(tomli_w.dumps(raw(errand__cfgs__one__sweeps=["pfd"])), encoding="utf-8")
+    bad.write_text(file_text(raw(errand__cfgs__one__sweeps=["pfd"])), encoding="utf-8")
     assert cli.cmd_check(argparse.Namespace(configs=[str(bad)])) == 2
     out = capsys.readouterr().out
     assert "ok    Demo/jets: 13 configuration(s)" in out and "FAIL  " + str(bad) in out

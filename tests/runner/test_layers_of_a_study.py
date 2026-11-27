@@ -97,23 +97,22 @@ def test_a_declared_quantity_reaches_its_tool_in_a_run(roots):
     (work / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-configuration = "one"
-event_count = 1
+run = "one"
+events = 1
 threads = 1
 
-[errand.cfgs.one]
-tools  = ["fit"]
-sweeps = ["window"]
+[cfgs.one]
+chain = ["fit"]
+vary  = ["window"]
 
 [tools.fit]
-tool        = "fit"
+uses        = "fit"
 executable  = "{script}"
 arguments   = ["{{partial:output}}"]
-output_file = "config.txt"
+output      = "config.txt"
 
 [quantities.window]
-values = [[1.0, 2.0], [3.0, 4.0]]
-tags   = ["low", "high"]
+points = [{{ tag = "low", value = [1.0, 2.0] }}, {{ tag = "high", value = [3.0, 4.0] }}]
 """, encoding="utf-8")
     done = subprocess.run([str(HEIMDALL), "run", "P/c", "--plain"], cwd=work, capture_output=True, text=True, timeout=300,
                           env={k: v for k, v in os.environ.items() if k != "HEIMDALL_CONFIGS"}, encoding="utf-8")

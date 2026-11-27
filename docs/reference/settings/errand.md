@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[file]`
 
-[`master`](#master) · [`import`](#import) · [`presets`](#presets) · [`drop`](#drop) · [`vars`](#vars) · [`meta`](#meta) · [`schema`](#schema)
+[`master`](#master) · [`import`](#import) · [`presets`](#presets) · [`drop`](#drop) · [`vars`](#vars) · [`meta`](#meta)
 
 ## `master`
 
@@ -58,14 +58,6 @@ Dotted keys (`cfgs.default4`, `plot.figures.statistics`, `quantities.radius`, `t
 | table | — | — |
 
 Descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = "8.317", rivet = "4.1.3" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.
-
-## `schema`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer | — | — |
-
-`3`, or `2` to keep a v2 file v2 for one release; a file with `[file]` is v3 without it.
 
 # `[errand]`
 

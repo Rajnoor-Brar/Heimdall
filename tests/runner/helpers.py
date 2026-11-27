@@ -35,6 +35,83 @@ def raw(**changes) -> dict:
     return data
 
 
+#: The model's keys (what config.parse reads) → an errand file's, per table (runner/v3.py reads the file into the model).
+_ERRAND = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary"}
+_CFG = {**_ERRAND, "label": "folder", "static": "fixed"}
+_TOOL = {"baseconfig": "card", "output_file": "output"}
+
+
+def _seed(table: dict) -> dict:
+    out = {k: v for k, v in table.items() if k not in ("seed_type", "manual_seed")}
+    if table.get("seed_type") == "manual":
+        out["seed"] = table["manual_seed"]
+    elif "seed_type" in table:
+        out["seed"] = table["seed_type"]
+    return out
+
+
+def as_file(data: dict) -> dict:
+    """A model dict (raw()) as the errand file that reads to it: what a test writes to disk, since only that form is
+    read. [prelim]'s interfaces are left out (the chain infers them); its commands are [errand]'s."""
+    data = copy.deepcopy(data)
+    out: dict = {}
+    if "config" in data:
+        out["file"] = data.pop("config")
+    static = data.pop("static", {})
+    prelim = data.pop("prelim", {})
+    if "errand" in data:
+        errand = data.pop("errand")
+        cfgs = errand.pop("cfgs", {})
+        out["errand"] = {_ERRAND.get(k, k): v for k, v in _seed(errand).items()}
+        if prelim.get("commands"):
+            out["errand"]["commands"] = prelim["commands"]
+        if cfgs:
+            out["cfgs"] = {name: {_CFG.get(k, k): v for k, v in _seed(cfg).items()} for name, cfg in cfgs.items()}
+    if "tools" in data:
+        out["tools"] = {}
+        for tag, table in data.pop("tools").items():
+            table = {_TOOL.get(k, k): v for k, v in table.items()}
+            if table.get("tool") == tag:
+                table.pop("tool")
+            elif "tool" in table:
+                table["uses"] = table.pop("tool")
+            out["tools"][tag] = table
+    if "quantities" in data:
+        out["quantities"] = {}
+        for name, q in data.pop("quantities").items():
+            q = dict(q)
+            if "values" in q:
+                values, tags = q.pop("values"), q.pop("tags", None)
+                labels, styles = q.pop("labels", None), q.pop("styles", None)
+                rows = []
+                for i, value in enumerate(values):
+                    row = {"tag": tags[i] if tags else str(value), "value": value}
+                    if labels:
+                        row["label"] = labels[i]
+                    if styles and styles[i]:
+                        row["style"] = styles[i]
+                    rows.append(row)
+                q["points"] = rows
+            if "key" in q:
+                q["to"] = q.pop("key")
+            if "target" in q:
+                q["to"] = {t: True for t in q.pop("target")}
+            if name in static:
+                q["fixed"] = static[name]
+            out["quantities"][name] = q
+    out.update(data)                                    # [plot], [stats], [ranking], [report], [cluster], [heimdall]
+    if any(k in out for k in ("errand", "tools", "quantities")) and not ("file" in out or "cfgs" in out
+                                                                       or "chain" in out.get("errand", {})):
+        out["file"] = {}                                # an errand file, or a file of its tables, says it is one
+    return out
+
+
+def file_text(data: dict) -> str:
+    """as_file(data) as TOML: what a test writes for an errand file (or a file one imports)."""
+    import tomli_w
+    return tomli_w.dumps(as_file(data))
+
+
 from support import beside  # noqa: E402,F401  (the fixture's cards beside an errand file)
 
 

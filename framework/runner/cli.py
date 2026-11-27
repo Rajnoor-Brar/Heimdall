@@ -4286,22 +4286,9 @@ def _main(argv: list[str]) -> int:
         return 2
     try:
         _ask_keep(args)
-        from .migrate import old_marker, old_plots
-        if args.command != "setup" and find_work() is None and not getattr(args, "names", False) and (old := old_marker()):
-            print(f"note: {old} is a work dir from before Heimdall's names moved (its marker is hep.toml): "
-                  "`heimdall migrate --names --apply` renames it and the old names in its files", file=sys.stderr)
         if args.command != "setup" and (work := find_work()) is not None:
             if warning := setupmod.expects_warning(work):          # once per command (doc:layout)
                 print(warning, file=sys.stderr)
-            if (work / "output").is_dir() and not getattr(args, "layout", False):   # made before 5.1's split
-                print("note: this work dir has output/ from before records/ and .cache/: its points rerun "
-                      "until `heimdall migrate --layout --apply` moves it", file=sys.stderr)
-            elif (work / "logs").is_dir() and any((work / "logs").iterdir()) and not getattr(args, "layout", False):
-                print("note: this work dir has logs/ from before records/<A>/<E>/<R>/logs/ and points/: its points "
-                      "rerun and its pages miss them until `heimdall migrate --layout --apply` moves them", file=sys.stderr)
-            elif not getattr(args, "layout", False) and old_plots(work):
-                print("note: this work dir has pages in results/…/plots/<backend>/ from before plots/<set>/: "
-                      "`heimdall migrate --layout --apply` moves them, and the numbers into statistics/<set>/", file=sys.stderr)
         if args.command == "setup":
             if args.refresh:
                 ask = input if sys.stdin.isatty() else None

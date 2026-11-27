@@ -22,6 +22,7 @@ affects: errand-file, failures, validation, glossary
 - `config.load` has no `strict`: what was refused only in a strict load is refused always.
 - `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
 - No refusal exists only to name a retired form's replacement. `[plot.overlay]`, `[plot.object]`, `[master]`, `[source] project`, a `[tool] formerly`, `{repo}`, an export key (`pythia_cmnd = true`), `explain score`, `backend = "yoda"` and `$HEKIT_*`/`$HEP_*` meet the ordinary error of their kind (unknown table, key, section, placeholder or value), or nothing (a variable no one reads). A plot document's `[source]` is checked: a key it does not know is refused. No hint names `heimdall migrate`; a record with no snapshot says to run its errand file again.
+- A command in a work dir probes no old layout: no note for an `output/`, a `logs/`, pages in `plots/<backend>/` or a `hep.toml` above it. `_main` keeps `_ask_keep` and the `expects` warning.
 
 ## No longer holds
 

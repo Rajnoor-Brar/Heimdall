@@ -115,3 +115,17 @@ def test_heimdall_setup_recognises_the_work_dir_it_makes(registry, tmp_path):
     said.clear()
     setupmod.setup(tmp_path / "elsewhere", out=said.append)                 # completing one: recorded too
     assert any(line.startswith("recognised as 'Top Quark' (moved from ") for line in said)
+
+
+def test_a_command_probes_no_old_layout(registry, tmp_path, monkeypatch, capsys):
+    """A work dir with an output/, a logs/ and a hep.toml beside it: a command says nothing of them."""
+    work = a_work_dir(tmp_path / "w")
+    (work / "output").mkdir()
+    (work / "logs").mkdir()
+    (work / "logs" / "x.log").write_text("", encoding="utf-8")
+    (tmp_path / "hep.toml").write_text("[work]\n", encoding="utf-8")
+    monkeypatch.setenv("HEIMDALL_WORK", str(work))
+    paths.reset()
+    cli.main(["ls"])
+    said = capsys.readouterr().err
+    assert "note:" not in said and "migrate" not in said

@@ -21,4 +21,4 @@ affects: errand-file, failures, validation, glossary
 
 ## Stable pages need
 
-- errand-file: nothing said v2 was read; its example's `run        = "pdf"` line becomes `configuration = "pdf"` (the generated CONTEXT.md takes it from there). housekeeping's `migrate --v3` line and decision V130 go with `migrate` (this round's P5).
+- errand-file: nothing said v2 was read. Its example's `configuration = "pdf"` line is written (P2.3). housekeeping's `migrate --v3` line and decision V130 go with `migrate` (this round's P5).

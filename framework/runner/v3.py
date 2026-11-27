@@ -5,8 +5,8 @@ either form is one Errand: the same points, folders and identities. What v3 writ
 in several places comes out as v2 had it:
 
   [file]                  → [config]
-  [errand] run, events,   → [errand] configuration, event_count, tools, sweeps, seed_type/manual_seed;
-        chain, vary, seed     [errand] commands → [prelim] commands
+  [errand] events, chain, → [errand] event_count, tools, sweeps, seed_type/manual_seed;
+        vary, seed            [errand] commands → [prelim] commands
   [cfgs.<name>]           → [errand.cfgs.<name>]: folder → label, events → event_count (a list: one
                             configuration per count, <name>_<count>, run in turn as <name>), chain →
                             tools, vary → sweeps, fixed → static, seed → seed_type/manual_seed
@@ -35,7 +35,7 @@ from .errors import HeimdallError, did_you_mean
 #: The tables of a v3 file.
 TABLES = ("file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "cluster", "heimdall")
 #: v2 keys renamed in v3, per table: the v2 name → the v3 name.
-RUN_RENAMED = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary",
+RUN_RENAMED = {"event_count": "events", "tools": "chain", "sweeps": "vary",
                "seed_type": "seed", "manual_seed": "seed"}
 CFG_RENAMED = {**RUN_RENAMED, "label": "folder", "static": "fixed", "prelim": "(nothing: inferred from the chain)"}
 TOOL_RENAMED = {"tool": "(the table's name; uses = for a second instance)", "baseconfig": "card", "output_file": "output"}
@@ -104,9 +104,7 @@ def _run(table: dict, where: str) -> tuple[dict, dict]:
         raise HeimdallError("configurations are [cfgs.<name>] at the top level in a v3 file", where=f"{where}.cfgs")
     out, prelim = {}, {}
     for key, value in table.items():
-        if key == "run":
-            out["configuration"] = value
-        elif key == "events":
+        if key == "events":
             if isinstance(value, list):
                 raise HeimdallError("[errand].events is one count; a configuration's may be a list (one folder per count)",
                                where=f"{where}.events")
@@ -378,7 +376,7 @@ def translate(raw: dict, where: str) -> dict:
     return out
 
 
-_V2_OF_RUN = {"run": "configuration", "events": "event_count", "chain": "tools", "vary": "sweeps"}
+_V2_OF_RUN = {"events": "event_count", "chain": "tools", "vary": "sweeps"}
 _V2_OF_CFG = {**_V2_OF_RUN, "folder": "label", "fixed": "static"}
 _V2_OF_TOOL = {"card": "baseconfig", "output": "output_file", "uses": "tool"}
 

@@ -11,7 +11,7 @@
 serial        = 6
 name          = "whizard"
 assignment    = "Demo"
-run           = "single"
+configuration = "single"
 events        = 2_000
 threads       = 1
 

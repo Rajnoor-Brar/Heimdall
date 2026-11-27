@@ -18,7 +18,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 - [commands](reference/commands.md): every heimdall command and its arguments (25 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (11 KB)
-- [legacy](reference/legacy.md): the errand file's older (v2) names and today's (2 KB)
+- [legacy](reference/legacy.md): the errand file's older (v2) names and today's (1 KB)
 
 ## reference/settings
 
@@ -144,5 +144,5 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-live-view](live/live-view.md): The live view fits its terminal; late watchers get a snapshot and grids; one run.jsonl a run, compacted when clean; Ctrl-C leaves, s stops. (10 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale, palettes. (9 KB)
-- [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (1 KB)
+- [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (2 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)

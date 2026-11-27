@@ -152,7 +152,7 @@ def test_a_snapshot_holds_every_file_the_run_imports(scratch, monkeypatch):
         (configs / "common.toml").write_text('[file]\nimport = ["base"]\n\n[tools.x]\nuses = "exec"\n'
                                              'executable = "path:true"\nconsumes = ["q"]\n', encoding="utf-8")
         (configs / "run.toml").write_text('[file]\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
-                                          'run = "c"\nevents = 1\nchain = ["x"]\n\n'
+                                          'configuration = "c"\nevents = 1\nchain = ["x"]\n\n'
                                           '[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         from runner import config
         errand = config.load("P/run")
@@ -183,7 +183,7 @@ def test_an_errand_file_given_by_path_takes_what_is_beside_it(scratch, monkeypat
                                                '[tools.x]\nuses = "exec"\nexecutable = "path:true"\nconsumes = ["q"]\n',
                                                encoding="utf-8")
         (elsewhere / "run.toml").write_text('[file]\nimport = ["common"]\n\n[errand]\nname = "r"\nassignment = "P"\n'
-                                            'run = "c"\nevents = 1\nchain = ["x"]\n\n[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
+                                            'configuration = "c"\nevents = 1\nchain = ["x"]\n\n[cfgs.c]\nvary = ["q"]\n', encoding="utf-8")
         p = planned(str(elsewhere / "run.toml"), "c")
         folder = record.write_snapshot(p.errand, p.configuration, p.every)
         assert snapshot_part(folder, "*.toml") == [".presets/default.toml", "P/common.toml", "P/run.toml", "snapshot.toml"]

@@ -9,7 +9,7 @@
 serial        = 7
 name          = "madgraph"
 assignment    = "Demo"
-run           = "single"
+configuration = "single"
 events        = 1_000
 threads       = 1                   # Pythia reads one LHE: one instance (no PythiaParallel split)
 

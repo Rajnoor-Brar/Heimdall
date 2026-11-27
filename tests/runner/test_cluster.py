@@ -35,7 +35,7 @@ def run_toml(tool: Path, *, cluster_lines: str = 'time = "00:10:00"', pre: bool 
     return f"""[errand]
 name = "c"
 assignment = "P"
-run = "three"
+configuration = "three"
 events = 10
 threads = 1
 

@@ -32,7 +32,7 @@ def work(scratch, monkeypatch):
     (root / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-run = "one"
+configuration = "one"
 events = 1
 threads = 1
 

@@ -128,7 +128,7 @@ def test_a_run_uses_a_work_dirs_tool(roots):
     (work / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-run = "two"
+configuration = "two"
 events = 1
 threads = 1
 

@@ -97,7 +97,7 @@ def test_a_declared_quantity_reaches_its_tool_in_a_run(roots):
     (work / "configs" / "P" / "c.toml").write_text(f"""[errand]
 name = "c"
 assignment = "P"
-run = "one"
+configuration = "one"
 events = 1
 threads = 1
 

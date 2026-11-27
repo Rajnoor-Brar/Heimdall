@@ -11,7 +11,7 @@
 [errand]
 assignment = "{{A}}"
 name       = "{{a}}"
-run        = "pdf"                     # the configuration `heimdall run` picks
+configuration = "pdf"                  # the configuration `heimdall run` picks
 events     = 500
 threads    = 2
 chain      = [["pythia", "rivet"], "yd2rt"]

@@ -33,7 +33,7 @@
 serial        = 1
 name          = "inproc_jets"
 assignment    = "Demo"
-run           = "pdf"
+configuration = "pdf"
 events        = 1_000_000
 threads       = 12            # Pythia's; as jets.toml, so the same seeds (10 + 14 Rivets is 7% faster)
 generate_cards = ["pythia", "rivet"]   # not run: their cards, for inproc (HEIMDALL_CONTEXT)

@@ -25,7 +25,7 @@
 serial        = 1
 name          = "inproc_validation"
 assignment    = "Demo"
-run           = "default"
+configuration = "default"
 events        = 1_000_000
 threads       = 12            # Pythia's; 12 + 12 Rivets fill the 24 hardware threads
 generate_cards = ["pythia", "rivet"]   # not run: their cards, for inproc (HEIMDALL_CONTEXT)

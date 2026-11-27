@@ -62,7 +62,7 @@
      "description": "the assignment; a config under configs/<X>/ belongs to X\n\nthe subfolder of `configs/`, `modules/`, `records/`, `results/`; must equal the folder the file is in, when it is under `configs/`",
      "type": "string"
     },
-    "run": {
+    "configuration": {
      "description": "the configuration heimdall run runs (required unless sweep_runs)\n\nmust name an `[errand.cfgs.<cfg>]` table (C2). Under `sweep_runs` it may be left out; `heimdall run <config>` then ignores it",
      "type": "string"
     },

@@ -47,7 +47,7 @@ def test_a_fixed_value_one_alternative_does_not_read_is_accepted(scratch):
 SWITCH = """[errand]
 assignment = "Demo"
 name    = "switch"
-run     = "all"
+configuration = "all"
 events  = 10
 threads = 1
 chain   = [["@gen", "rivet"]]
@@ -119,7 +119,7 @@ def test_a_set_naming_a_compound_names_all_its_fields(scratch):
 PDFS = """[errand]
 assignment = "Demo"
 name    = "pdfs"
-run     = "all"
+configuration = "all"
 events  = 10
 threads = 1
 chain   = [["@gen", "rivet"]]
@@ -189,7 +189,7 @@ def test_one_pdf_quantity_feeds_every_generator_in_its_own_spelling(scratch):
 PIECES = """[errand]
 assignment = "Demo"
 name    = "pieces"
-run     = "all"
+configuration = "all"
 events  = 10
 threads = 1
 chain   = CHAIN
@@ -362,7 +362,7 @@ def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
 COUPLED = """[errand]
 assignment = "Demo"
 name    = "coupled"
-run     = "all"
+configuration = "all"
 events  = 10
 threads = 1
 chain   = [["@gen", "@ana"]]

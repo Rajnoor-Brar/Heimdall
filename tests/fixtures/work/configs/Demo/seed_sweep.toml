@@ -22,7 +22,7 @@
 serial        = 1
 name          = "seed_sweep"
 assignment    = "Demo"
-run           = "default"
+configuration = "default"
 events        = 1_000_000                 # per seed, as the paper's per PDF
 threads       = 12                        # Pythia's; with rivet's 10 shards it fills the 24 hardware threads
 chain         = [["pythia", "rivet"]]   # every configuration's, unless it says its own

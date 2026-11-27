@@ -12,7 +12,7 @@
 serial        = 4
 name          = "sherpa"
 assignment    = "Demo"
-run           = "single"
+configuration = "single"
 events        = 5_000
 threads       = 1                   # Sherpa runs one process per point
 chain         = [["sherpa", "rivet"], "yd2rt"]   # every configuration's, unless it says its own

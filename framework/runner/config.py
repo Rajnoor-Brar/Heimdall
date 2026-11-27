@@ -1609,8 +1609,8 @@ def parse(raw: dict, path: Path, strict: bool = True) -> Errand:
         raise HeimdallError("[errand].sweep_runs is on but every configuration has swept = false", where=f"{where}: [errand].sweep_runs",
                        hint="leave one in, or turn the sweep off")
     if "configuration" in errand and errand["configuration"] not in configurations:
-        key = "run"
-        raise HeimdallError(f"[errand].{key} is '{errand['configuration']}', which is not a {a_cfg} table", where=f"{where}: [errand].{key}",
+        raise HeimdallError(f"[errand].configuration is '{errand['configuration']}', which is not a {a_cfg} table",
+                       where=f"{where}: [errand].configuration",
                        hint=did_you_mean(errand["configuration"], configurations)
                        or f"configurations: {', '.join(configurations) or '(none)'}")
 

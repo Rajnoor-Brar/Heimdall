@@ -36,7 +36,7 @@ def raw(**changes) -> dict:
 
 
 #: The model's keys (what config.parse reads) → an errand file's, per table (runner/v3.py reads the file into the model).
-_ERRAND = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary"}
+_ERRAND = {"event_count": "events", "tools": "chain", "sweeps": "vary"}
 _CFG = {**_ERRAND, "label": "folder", "static": "fixed"}
 _TOOL = {"baseconfig": "card", "output_file": "output"}
 

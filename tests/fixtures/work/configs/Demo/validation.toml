@@ -10,7 +10,7 @@
 [errand]
 name          = "validation"
 assignment    = "Demo"
-run           = "default"
+configuration = "default"
 events        = 1_000_000
 threads       = 20
 chain         = [["pythia", "rivet"], "yd2rt"]   # every configuration's, unless it says its own

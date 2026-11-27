@@ -63,7 +63,7 @@ labels = ["MSTW 2008 LO", "NNPDF 2.3 LO"]
 V3 = """[errand]
 assignment = "Demo"
 name    = "pair"
-run     = "single"
+configuration = "single"
 events  = 10
 threads = 1
 chain   = [["pythia", "rivet"], "yd2rt"]
@@ -215,12 +215,23 @@ def test_file_has_no_schema_key(scratch):
     assert not hasattr(load(scratch, V3), "form")
 
 
+def test_errand_configuration_names_the_one_run(scratch):
+    """[errand] configuration is the configuration a file runs; run is no key of [errand], and nothing names it."""
+    assert load(scratch, V3).raw["errand"]["configuration"] == "single"
+    assert config.load(written(scratch, V3), sets=["errand.configuration=pdf"]).raw["errand"]["configuration"] == "pdf"
+    with pytest.raises(HeimdallError, match="unknown key 'run'") as caught:
+        load(scratch, V3.replace('configuration = "single"', 'run = "single"'), "old.toml")
+    assert "configuration" not in (caught.value.hint or "").split("known keys")[0]
+    with pytest.raises(HeimdallError, match="run"):
+        config.load(written(scratch, V3), sets=["errand.run=pdf"])
+
+
 def test_an_imported_tool_table_merges_key_by_key(scratch):
     """doc:errand-file: a v3 file changes one key of an imported tool, not the whole table (v2 replaced it)."""
     common = scratch / "common.toml"
     common.write_text(V3.replace('[cfgs.single]\ndescription = "One run at the fixed point"\n', "")
                       .replace('[cfgs.pdf]\nvary = ["pdf"]\n', ""), encoding="utf-8")
-    mine = f'[file]\nimport = ["{common}"]\n\n[errand]\nassignment = "Demo"\nname = "mine"\nrun = "one"\n\n' \
+    mine = f'[file]\nimport = ["{common}"]\n\n[errand]\nassignment = "Demo"\nname = "mine"\nconfiguration = "one"\n\n' \
            '[tools.rivet]\nanalyses = ["photo_eic:R=0.7"]\n\n[cfgs.one]\nvary = ["pdf"]\n'
     errand = load(scratch, mine, "mine.toml")
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic:R=0.7"]
@@ -379,10 +390,10 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
     """A v3 file names what it takes and drops of an import in its own names: cfgs.<name>, file.vars."""
     common = written(scratch, V3, "shared.toml")
     mine = f'[file]\nimport = [{{ from = "{common}", only = ["cfgs.pdf", "tools", "quantities", "errand.chain"] }}]\n\n' \
-           '[errand]\nassignment = "Demo"\nname = "taker"\nrun = "pdf"\nevents = 10\n'
+           '[errand]\nassignment = "Demo"\nname = "taker"\nconfiguration = "pdf"\nevents = 10\n'
     errand = load(scratch, mine, "taker.toml")
     assert list(errand.configurations) == ["pdf"] and errand.configuration("pdf").sweeps == ["pdf"]
-    dropping = f'[file]\nimport = ["{common}"]\ndrop = ["cfgs.single"]\n\n[errand]\nassignment = "Demo"\nname = "dropper"\nrun = "pdf"\n'
+    dropping = f'[file]\nimport = ["{common}"]\ndrop = ["cfgs.single"]\n\n[errand]\nassignment = "Demo"\nname = "dropper"\nconfiguration = "pdf"\n'
     assert "single" not in load(scratch, dropping, "dropper.toml").configurations
     with pytest.raises(HeimdallError, match="drop names"):
         load(scratch, dropping.replace("cfgs.single", "cfgs.singel"), "dropper.toml")

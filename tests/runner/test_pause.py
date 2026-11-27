@@ -26,7 +26,7 @@ while [ ! -e "{marks}/go" ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i+1)); done
 ERRAND = """[errand]
 name          = "{name}"
 assignment    = "Demo"
-run           = "c"
+configuration = "c"
 events        = 1
 parallelism   = 2
 
@@ -194,7 +194,7 @@ def test_a_paused_sweep_begins_no_more_configurations(errand, stages, verdict):
     """P2: in a sweep of runs (in one process, one after another), the configurations after a paused one are not
     begun."""
     path, marks = errand
-    text = path.read_text(encoding="utf-8").replace('run           = "c"\n', 'run           = "c"\nsweep_runs    = ["c", "e"]\n')
+    text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
     path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
     helper = signal_when_running(marks, presses=1, go=True)
     assert cli.main(["run", str(path), "--plain", *stages]) == 6
@@ -210,7 +210,7 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
     paused, a sweep's too (it began no run)."""
     path, marks = errand
     if sweep:
-        text = path.read_text(encoding="utf-8").replace('run           = "c"\n', 'run           = "c"\nsweep_runs    = ["c", "e"]\n')
+        text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
         path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
     planned = cli.build_plans
 

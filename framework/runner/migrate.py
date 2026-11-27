@@ -556,7 +556,7 @@ def exports_text(text: str, imported: dict | None = None) -> str:
 
 # ── v3 (runner/v3.py) ──────────────────────────────────────────────────────
 
-RUN_V3 = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary"}
+RUN_V3 = {"event_count": "events", "tools": "chain", "sweeps": "vary"}
 CFG_V3 = {**RUN_V3, "label": "folder", "static": "fixed"}
 TOOL_V3 = {"baseconfig": "card", "output_file": "output"}
 

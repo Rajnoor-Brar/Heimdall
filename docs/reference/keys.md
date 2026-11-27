@@ -18,7 +18,7 @@ file.vars | table | -
 file.meta | table | -
 errand.name | string | -
 errand.assignment | string | required
-errand.run | string | -
+errand.configuration | string | -
 errand.serial | integer or table | -
 errand.events | integer | -
 errand.threads | integer | 1

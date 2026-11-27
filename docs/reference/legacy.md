@@ -11,7 +11,6 @@ generated: true
 
 | Table | v2 | Today |
 |---|---|---|
-| `[errand]` → `[errand]` | `configuration` | `run` |
 | `[errand]` → `[errand]` | `event_count` | `events` |
 | `[errand]` → `[errand]` | `tools` | `chain` |
 | `[errand]` → `[errand]` | `sweeps` | `vary` |

@@ -63,7 +63,7 @@ HOMES = {"errand": "[errand] (or a configuration)", "configuration": "a configur
          "data": "[plot.data]", "across_from": "[plot.across_from]", "cluster": "[cluster]", "config": "[file] (v2's [config])", "prelim": "[prelim] (v2)"}
 #: v3's own keys (runner/v3.py), where they belong.
 V3_HOMES = {"events": "[errand] (or a configuration)", "chain": "[errand] (or a configuration)", "vary": "a configuration (or [errand])",
-            "seed": "[errand] (or a configuration)", "run": "[errand]", "commands": "[errand]", "folder": "a configuration",
+            "seed": "[errand] (or a configuration)", "commands": "[errand]", "folder": "a configuration",
             "fixed": "a quantity, or a configuration's fixed = { q = tag }", "points": "[quantities.<q>]",
             "to": "[quantities.<q>]", "fields": "[quantities.<q>]", "card": "[tools.<tag>]", "output": "[tools.<tag>]",
             "uses": "[tools.<tag>]", "keep": "[tools.<tag>]"}
@@ -303,7 +303,7 @@ def json_schema_v3() -> dict:
     seed = {"description": "\"identity\", \"random\" or an integer: the points' seeds", "type": ["string", "integer"]}
     events = {"description": "events per point; a configuration's may be a list: one configuration per count",
               "type": ["integer", "number", "array"]}
-    names = {"configuration": "run", "event_count": "events", "tools": "chain", "sweeps": "vary"}
+    names = {"event_count": "events", "tools": "chain", "sweeps": "vary"}
     errand = _renamed("errand", names, drop=("cfgs", "seed_type", "manual_seed"),
                    extra={"seed": seed, "events": events,
                           "commands": {"type": "array", "description": "run in each point's folder before its tools"}})

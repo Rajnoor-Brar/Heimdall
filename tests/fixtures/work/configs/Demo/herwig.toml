@@ -10,7 +10,7 @@
 serial        = 5
 name          = "herwig"
 assignment    = "Demo"
-run           = "single"
+configuration = "single"
 events        = 2_000
 threads       = 1
 

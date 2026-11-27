@@ -11,7 +11,7 @@
 [errand]
 name          = "generators"
 assignment    = "Generators"
-run           = "compare"
+configuration = "compare"
 events        = 50_000
 threads       = 4                   # Pythia's; Herwig and Sherpa run one process each
 

@@ -22,7 +22,6 @@ gone = [
 ]
 
 [errand.renamed]
-configuration = "run"
 event_count = "events"
 tools = "chain"
 sweeps = "vary"
@@ -37,7 +36,7 @@ type = "list"
 doc = "argv arrays run in each point's output folder before its tools, in order; output to the point's `prelim.log`; a nonzero exit fails the point. Placeholders: `{work}`, `{heimdall}`, `{out}`, `{res}`, `{file:<name>}`"
 
 [errand.words]
-run = "the configuration `heimdall run <file>` runs, a `[cfgs.<name>]` (C2). Under `sweep_runs` it may be left out"
+configuration = "the configuration `heimdall run <file>` runs, a `[cfgs.<name>]` (C2). Under `sweep_runs` it may be left out"
 events = "every configuration's event count, unless it gives its own"
 chain = "every configuration's tools, unless it gives its own"
 vary = "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point"

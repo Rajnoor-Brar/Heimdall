@@ -1302,8 +1302,7 @@ def _metric_of(override: dict, settings: dict) -> str:
     chosen_one = chosen("legend_metric", "none", "none", (override, settings))
     if chosen_one in ("none", DEFAULT, None):
         return ""
-    from stats import metrics
-    return metrics.resolve(chosen_one)
+    return chosen_one
 
 
 def _shown(value: float) -> str:
@@ -1334,9 +1333,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
     their `metric` against the page's reference; `sort`: the smallest first. A Scatter2D per page, as a
     scan figure's (derive.scatter), into .cache/…/statistic/<name>/, converted for Paint; drawn into the page's
     set's statistics/<set>/figures/<backend>/<cell>/<name>/<object> (V164)."""
-    from stats import metrics
     module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
-    figure = replace(figure, metric=metrics.resolve(figure.metric))
     where.mkdir(parents=True, exist_ok=True)
     style, base = errand_style(errand), base_style()
     made = []

@@ -464,14 +464,6 @@ def test_a_figure_is_checked_when_the_file_is_read(scratch, figure, message):
         validated(scratch, figures={"f": figure})
 
 
-@pytest.mark.parametrize("old", ["overlay", "object"])
-def test_the_tables_figures_replaced_are_refused_with_the_figure_to_write(scratch, old):
-    """V81, break and migrate: heimdall migrate rewrites them."""
-    with pytest.raises(HeimdallError, match=rf"\[plot.{old}\] is a figure now") as error:
-        validated(scratch, **{old: {"d01-*": {"objects": ["d01-*"]}}})
-    assert error.value.hint == "heimdall migrate rewrites it"
-
-
 def test_the_figures_of_a_run_in_file_order(scratch):
     errand = validated(scratch, figures={"tails": {"objects": ["d04-*"], "ratio": True},
                                          "eta": {"class": "overlay", "objects": ["d02-*", "d03-*"], "name": "algorithms"}})
@@ -836,7 +828,7 @@ def test_a_tlatex_label_in_a_run_toml_is_refused_with_its_latex(scratch):
     """V79 (B5, break and migrate)."""
     with pytest.raises(HeimdallError, match="is TLatex") as error:
         parse(raw(quantities__pdf__labels=["E_{T} > 4", "b"]), scratch)
-    assert "$E_{T}$ > 4" in error.value.hint and "heimdall migrate" in error.value.hint
+    assert error.value.hint == "write '$E_{T}$ > 4'"
     with pytest.raises(HeimdallError, match="is TLatex"):
         validated(scratch, figures={"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["k_{T}"]}})
     validated(scratch, titles={"top_center": "$E_T$ jets"}, data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01"}})

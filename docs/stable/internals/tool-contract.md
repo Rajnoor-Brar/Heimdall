@@ -30,7 +30,6 @@ Every section and key is checked when folders load: an unknown one is an error. 
 | | `produces_events` | an event generator: its identity is the seed basis, and its `[outputs] sidecar` is its sidecar |
 | | `config_file`, `config_always` | its table's `config` and consumed quantities go to `config/<tag>.toml`, its first argument (exec, module); `config_always`: even when empty (module) |
 | | `template` | `true`: `heimdall tools new <name> --from <it>` copies the folder (exec, module); any other is extended |
-| | `formerly` | the folder's old names (`exec`: `["custom"]`): a table naming one is told the new name, and `heimdall migrate` rewrites it |
 | | `packages` | the recipes whose installs it runs (`sherpa`: `["sherpa"]`; `pythia`: `["pythia8", "hepmc3"]`): `heimdall tools` shows how each is installed, a missing program names them with `bifrost -b`/`-c`, provenance records them (`tools.package_states`; never identity, which the binary's sha256 is) |
 | `[card]` | `style` | `append` (the base cards and the point's settings merged into one final config, the last source winning), `render` (`render.py` writes the whole card), `none` (no card; values become flags or options) |
 | | `ext`, `comment` | the card's extension and comment marker (`cmnd`, `!`). The final config has no comments: where each value came from is in `cards/<tag>.json` and `heimdall run --plan --card <tag>` |

@@ -21,12 +21,14 @@ affects: errand-file, failures, validation, glossary
 - `stats/` is in each set's stamp, so every set is measured again at its next drawing after this round.
 - `config.load` has no `strict`: what was refused only in a strict load is refused always.
 - `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
+- No refusal exists only to name a retired form's replacement. `[plot.overlay]`, `[plot.object]`, `[master]`, `[source] project`, a `[tool] formerly`, `{repo}`, an export key (`pythia_cmnd = true`), `explain score`, `backend = "yoda"` and `$HEKIT_*`/`$HEP_*` meet the ordinary error of their kind (unknown table, key, section, placeholder or value), or nothing (a variable no one reads). A plot document's `[source]` is checked: a key it does not know is refused. No hint names `heimdall migrate`; a record with no snapshot says to run its errand file again.
 
 ## No longer holds
 
 - A file without v3's tables is read as a v2 file, and `[file] schema = 2` keeps one v2; `[file] schema = 3` names the form.
 - `[errand] run` names the configuration a file runs.
 - A Run recorded with an old name draws as it did; `heimdall migrate` rewrites a file in the old names.
+- A retired form is refused naming what replaced it, with `heimdall migrate` as the hint.
 
 ## Stable pages need
 

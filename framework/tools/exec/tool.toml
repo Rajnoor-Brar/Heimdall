@@ -8,7 +8,6 @@ config_file     = true             # its table's config and consumed quantities,
 category = "custom"
 status   = "none"
 template = true                     # heimdall tools new <name> --from exec copies it: a tool of your own
-formerly = ["custom"]               # its name before: heimdall migrate rewrites tool = "custom"
 
 [card]
 style = "none"

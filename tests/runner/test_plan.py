@@ -158,14 +158,6 @@ def test_a_product_is_asked_for_by_tag_and_name(scratch):
         plan(data, scratch)
 
 
-@pytest.mark.parametrize("key", ["pythia_cmnd", "rivet_analyses", "pythia_card"])
-def test_the_export_keys_are_retired_with_a_way_on(scratch, key):
-    data = raw(errand__cfgs__one__tools=[["pythia", "rivet"], "probe"], tools__probe={**CUSTOM, key: True})
-    with pytest.raises(HeimdallError, match=f"'{key}' is retired") as caught:
-        plan(data, scratch)
-    assert "generate_cards" in caught.value.hint and "heimdall migrate" in caught.value.hint
-
-
 def test_a_custom_tool_gets_its_config_and_consumed_quantities(scratch):
     data = raw(errand__cfgs__one__tools=[["pythia", "rivet"], "fit"], static={"pdf": "MSTW08lo"},
                tools__fit={**CUSTOM, "consumes": ["pdf"], "config": {"model": "gauss"}, "arguments": ["{res}/fit.json"]})

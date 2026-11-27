@@ -64,4 +64,3 @@ Made by `heimdall setup <dir>`. Its meaning for a user is in [outputs](../guide/
 
 - `heimdall_root()` is where the code is. A `$HEIMDALL` naming another folder is refused ("two Heimdalls"), so a shell loaded for one never runs another's code against its stack.
 - `work_root()` is `$HEIMDALL_WORK`, or the first folder up from here whose `heimdall.toml` has `[work]`. Markers under Heimdall's `tests/` are skipped. The answer is kept a process (`paths.find_work`); `paths.forget_work` forgets it once a marker is made or moved. Outside a work dir, a command that needs one fails, naming `heimdall setup`.
-- `{repo}` is refused, naming `{work}` and `{heimdall}`.

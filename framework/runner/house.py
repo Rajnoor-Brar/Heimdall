@@ -246,8 +246,6 @@ def _special(key: str) -> list[str] | None:
     if word.split(".")[0].split("]")[0] == "run":                         # the old names
         raise HeimdallError(f"[run] is now [errand]: {key}",
                        hint="heimdall explain errand" + word.removeprefix("run").replace("]", "").replace(".project", ".assignment"))
-    if word == "score" or word.startswith("score."):
-        raise HeimdallError("renamed: explain score is explain ranking", hint=f"heimdall explain {'ranking' + word[5:]}")
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
         return _ranking_lines(word.removeprefix("ranking").lstrip("."))
     table = TABLES.get(word, {"file": "config", "cfgs": "configuration"}.get(word))

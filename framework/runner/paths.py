@@ -44,28 +44,6 @@ CACHE_VAR = "HEIMDALL_CACHE"
 CONFIGS_VAR = "HEIMDALL_CONFIGS"
 REPORTS_VAR = "HEIMDALL_REPORTS"
 
-#: High-Energy's variables (K15): a shell that still sets one is refused, with its replacement named.
-#: Heimdall's environment before its names moved (V213): each is HEIMDALL_<X> now.
-OLD_NAMES = ("HEP", "HEP_MACHINE", "HEP_INSTALL", "HEP_BASE", "HEP_STACK", "HEP_STACK_REQUEST", "HEP_VENV", "HEP_APPS",
-             "HEP_FORGE", "HEP_WORK", "HEP_CONFIGS", "HEP_RESULTS", "HEP_RECORDS", "HEP_CACHE", "HEP_REPORTS", "HEP_RUNS",
-             "HEP_WORKDIRS", "HEP_ENV_LOADED", "HEP_CONTEXT", "HEP_STATUS_FD", "HEP_MAKELIBS_JOBS", "HEP_DETACH",
-             "HEP_CLUSTER_JOB", "HEP_BUILD_SH", "HEP_PLAIN")
-RETIRED = {"HEKIT_ROOT": "HEIMDALL", "HEKIT_CONFIGS": "HEIMDALL_CONFIGS", "HEKIT_OUTPUT": "HEIMDALL_RECORDS",
-           "HEKIT_RESULTS": "HEIMDALL_RESULTS", "HEKIT_REPORTS": "HEIMDALL_REPORTS",
-           "HEP_OUTPUT": "HEIMDALL_RECORDS and HEIMDALL_CACHE: output/ is split by lifecycle",
-           "HEP_LOGS": "HEIMDALL_RECORDS: a point's logs live in records/<A>/<E>/<R>/logs/",
-           **{old: "HEIMDALL" + old[3:] for old in OLD_NAMES}}
-
-
-def check_retired() -> None:
-    """Refuse a retired variable: a stale shell or script fails loudly, not silently."""
-    for old, new in RETIRED.items():
-        if os.environ.get(old):
-            raise HeimdallError(f"${old} is set, and it is retired: Heimdall reads ${new}",
-                                hint=f"unset {old}, or load Heimdall's environment again (gjallarhorn): its names moved, "
-                                     "hep → heimdall" if old in OLD_NAMES else f"unset {old} (a shell still loaded with "
-                                     "High-Energy's environment?)")
-
 
 def is_heimdall(path: Path) -> bool:
     return all((path / marker).exists() for marker in MARKERS)

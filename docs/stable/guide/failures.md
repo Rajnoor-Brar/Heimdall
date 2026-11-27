@@ -27,13 +27,11 @@ More to look at: `--plan` shows exact argv and cards; `--journal` writes every e
 | `FIFO 'x' connects A and B across groups` | put A and B in one group, or use a file |
 | `'photo_eic' does not declare the option X` | the option is not in the analysis's `.info` |
 | `the PDF set 'X' is not installed` | `lhapdf install X` |
-| `'…' is TLatex; labels are LaTeX` | write the LaTeX the hint gives, or `heimdall migrate` the file |
-| `[plot.overlay] is a figure now` | `[plot.figures.<name>] class = "overlay"`, or `heimdall migrate` |
+| `'…' is TLatex; labels are LaTeX` | write the LaTeX the hint gives |
 | `base config not found` | the card is not beside the errand file naming it; write `./path` for elsewhere |
 | `$HEIMDALL_APPS/App_Pythia.exe is not built` | `heimdall build --framework` |
 | `not inside a work dir` | `cd` into one, or `heimdall setup <dir>` |
-| `'event_count' is the v2 form: this file is v3, where it is events` | write the v3 name, or `heimdall migrate --v3`; names: [legacy](../../reference/legacy.md) |
+| `unknown key 'event_count'` (or another key, table or section) | the file names a key its table does not have: the hint guesses a near one or lists the known keys ([keys](../../reference/keys.md)) |
 | `inputs changed since configuration: heimdall run … configures it again` | a point's cards or binaries changed between acceptance and its start (cause `changed`, no tool blamed): run the command again |
-| `renamed: [score] is [ranking]` | an old name in your config or recipe: `heimdall migrate` rewrites it |
 | `'X' is set twice in one card` | one key in two lines of a card its tool reads in any order: keep one |
 | `… made from other inputs; running would overwrite them` | your configuration changed under a serial you set: bump it, or `--rerun` |

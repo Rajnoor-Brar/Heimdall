@@ -105,15 +105,10 @@ def test_c2_the_default_configuration_must_exist(scratch):
 
 
 def test_configurations_are_run_cfgs_and_run_holds_only_its_own_keys(scratch):
-    """V98: [errand.<cfg>] is refused with the form to write; a misspelt [errand] table is no configuration; a
-    configuration may be named like a [errand] key, and a [errand] key that is a table is a type error."""
-    data = raw(); data["errand"]["pdf"] = data["errand"]["cfgs"].pop("one"); data["errand"]["configuration"] = "pdf"
-    with pytest.raises(HeimdallError, match=r"\[errand.pdf\] is a configuration, and configurations are \[errand.cfgs.<cfg>\] now") as error:
-        parse(data, scratch)
-    assert "[errand.cfgs.pdf]" in error.value.hint and "heimdall migrate" in error.value.hint
-    with pytest.raises(HeimdallError, match=r"\[errand.defualts\] is a configuration") as error:
+    """A table in [errand] that is no key of it is an unknown key; a configuration may be named like a [errand] key,
+    and a [errand] key that is a table is a type error."""
+    with pytest.raises(HeimdallError, match="unknown key 'defualts'"):
         parse(raw(errand__defualts={"event_count": 5}), scratch)
-    assert "[errand.cfgs.defualts]" in error.value.hint
     with pytest.raises(HeimdallError, match="'threads' must be an integer"):
         parse(raw(errand__threads={"tools": [["pythia", "rivet"]]}), scratch)
     errand = parse(raw(errand__configuration="threads", errand__cfgs__threads={"tools": [["pythia", "rivet"]]}), scratch)
@@ -267,3 +262,46 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
           r"cfgs\.two, cfgs\.three have no errand folder: set \[errand\] name, or cfgs\.two\.name "
           r"or cfgs\.three\.name\n")
     fails(raw(errand__name=None), scratch, r"cfgs\.one has no errand folder: set \[errand\] name, or cfgs\.one\.name\n")
+
+
+def _retired(case, scratch):
+    from runner import house, paths, plotdoc, tools
+    if case == "plot.overlay":
+        config.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
+    elif case == "backend yoda":
+        config.check_plot({"backend": "yoda"}, "[plot]")
+    elif case == "source project":
+        plotdoc.check_source({"project": "Demo"}, scratch / "plot.toml")
+    elif case == "{repo}":
+        tools.expand("{repo}/modules/x.py", paths.placeholders(), "t")
+    elif case == "formerly":
+        (scratch / "tool.toml").write_text('[tool]\nformerly = ["custom"]\n', encoding="utf-8")
+        tools._spec(scratch / "tool.toml")
+    elif case == "export key":
+        plan(raw(errand__cfgs__one__tools=[["pythia", "rivet"], "probe"],
+                 tools__probe={"tool": "exec", "executable": "true", "pythia_cmnd": True}), scratch)
+    elif case == "[master]":
+        parse({**raw(), "master": {"master_toml": "m.toml"}}, scratch)
+    elif case == "explain score":
+        house.explain("score")
+
+
+@pytest.mark.parametrize("case, message", [
+    ("plot.overlay", "unknown key 'overlay'"),
+    ("backend yoda", "'yoda'"),
+    ("source project", "unknown key 'project'"),
+    ("{repo}", r"unknown placeholder \{repo\}"),
+    ("formerly", r"unknown key \[tool\].formerly"),
+    ("export key", "unknown key 'pythia_cmnd' for a exec tool"),
+    ("[master]", r"unknown section \[master\]"),
+    ("explain score", "score"),
+])
+def test_a_retired_form_is_an_ordinary_error(scratch, case, message):
+    """A form that was retired meets the error its kind gives: its message names nothing that replaced it, and its hint
+    is the kind's own (a closeness guess or the known names), never a command that rewrites it."""
+    with pytest.raises(HeimdallError, match=message) as caught:
+        _retired(case, scratch)
+    said = caught.value.render().splitlines()[0]
+    assert "migrate" not in caught.value.render()
+    for word in ("retired", "is now", " now:", "migrate", "renamed", "assignment", "{work}", "figures", "exec now", "ranking", "context file"):
+        assert word not in said, (case, word, said)

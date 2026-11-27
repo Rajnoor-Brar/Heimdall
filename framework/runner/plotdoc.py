@@ -142,19 +142,6 @@ def rekey(results: Path, keys: dict[str, str]) -> int:
     return count
 
 
-#: [source]'s keys before the Assignment/Errand names → today's.
-OLD_SOURCE = {"project": "assignment", "run": "errand"}
-
-
-def refuse_old_source(source: dict, path: Path) -> None:
-    """A document written before the Assignment/Errand names ([source].project, [source].run): refused, with the command that
-    rewrites it."""
-    for old, new in OLD_SOURCE.items():
-        if old in source:
-            raise HeimdallError(f"[source].{old} is now [source].{new}", where=f"{path}: [source].{old}",
-                                hint="heimdall migrate --names rewrites it")
-
-
 # ── writing ─────────────────────────────────────────────────────────────────────────────────────
 
 def _sweeps(configuration) -> list:
@@ -169,6 +156,19 @@ def _sweeps(configuration) -> list:
 
 #: The tables of a document that get a header of their own (V173): everything below one of these is written
 #: inline under it, as an errand file is written by hand ("*": any key). The document's order: members last.
+#: The keys of [source]: what `made` and `document` write.
+SOURCE_KEYS = ("format", "config", "configuration", "label", "title", "errand", "assignment", "folder", "serial", "tag",
+               "labels", "from", "heimdall", "presets", "written", "level")
+
+
+def check_source(source: dict, path: Path) -> None:
+    """[source]'s keys: one it does not know is refused, as an errand file's are."""
+    for key in source:
+        if key not in SOURCE_KEYS:
+            raise HeimdallError(f"unknown key '{key}'", where=f"{path}: [source]",
+                                hint=did_you_mean(key, SOURCE_KEYS) or f"known keys: {', '.join(SOURCE_KEYS)}")
+
+
 HEADERS = (("source",), ("axes",), ("quantities", "*"), ("plot",), ("plot", "data"), ("plot", "data", "map"),
            ("plot", "style"), ("plot", "derived"), ("plot", "sets", "*"), ("plot", "across", "*"), ("plot", "figures", "*"),
            ("plot", "looks", "*"), ("stats",), ("ranking",), ("from",), ("members", "*"))
@@ -680,7 +680,7 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
         raise HeimdallError(f"no plot document: {error.strerror}", where=str(path),
-                       hint="a run writes it; heimdall migrate --plot-docs writes one for a run made before") from None
+                       hint="a run writes it") from None
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the plot document cannot be read: {error}", where=str(path)) from None
     from . import config as configmod
@@ -692,10 +692,10 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     missing = [t for t in ("source", "axes", "members") if t not in data]
     if missing:
         raise HeimdallError(f"the plot document has no [{missing[0]}]", where=str(path),
-                       hint="a run writes it whole; heimdall migrate --plot-docs writes it again")
+                       hint="a run writes it whole")
     source, axes = data["source"], data["axes"]
     check_format(source, path)
-    refuse_old_source(source, path)
+    check_source(source, path)
     quantities = {name: _quantity_of(name, table) for name, table in data.get("quantities", {}).items()}
     places = {name: {tag: i for i, tag in enumerate(_tags(table))} for name, table in data.get("quantities", {}).items()}
     fixed = {q: f"#{places[q][mark] + 1}" if isinstance(mark, str) and q in places and mark in places[q] else mark
@@ -750,9 +750,7 @@ def check_indices(path: Path, quantities: dict, members: list) -> None:
             if quantity is not None and not (isinstance(index, int) and 0 <= index < len(quantity.values)):
                 raise HeimdallError(f"member {member.point.name} has {name} #{index + 1 if isinstance(index, int) else index}, "
                                     f"but [quantities.{name}] has {len(quantity.values)} point(s)", where=str(path),
-                                    hint="this document names its members' values by place: put the point back, then "
-                                         "heimdall migrate --plot-docs --apply names them by tag, and a point taken out leaves "
-                                         "its members out of the drawing")
+                                    hint="this document names its members' values by place: put the point back")
 
 
 def find(name: str) -> Path | None:
@@ -884,7 +882,7 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     import fnmatch
     from dataclasses import replace
     source, wanted = dict(data.get("source", {})), dict(data.get("from", {}))
-    refuse_old_source(source, path)
+    check_source(source, path)
     schema.check(wanted, FROM, f"{path}: [from]")             # as [plot.across_from] is (V224)
     globs, prefer = list(wanted.get("runs", FROM_DEFAULT["runs"])), wanted.get("prefer", FROM_DEFAULT["prefer"])
     ignored = list(dict.fromkeys(wanted.get("ignore", [])))
@@ -892,7 +890,7 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     runs = [d for d in sorted(folder.iterdir()) if d.is_dir() and (d / FILE).is_file() and any(fnmatch.fnmatchcase(d.name, g) for g in globs)]
     if not runs:
         raise HeimdallError(f"no Run beside {path} has a plot document", where=f"{path}: [from].runs",
-                       hint="heimdall migrate --plot-docs writes them; runs = [\"04_*\", …] names them")
+                       hint="runs = [\"04_*\", …] names them")
     loaded = [(d.name, *load(d / FILE)) for d in runs]
     usual = {}                                               # a run's event count: what its members ran with
     for run_name, doc, _, own in loaded:

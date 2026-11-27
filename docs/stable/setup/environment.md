@@ -58,5 +58,3 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 | `HEIMDALL_PLAIN`, `NO_COLOR` | you | no live progress in the stack build; no colour in `doctor` and the build |
 | `RIVET_ANALYSIS_PATH` | the rivet and merge folders | `build/Rivet`; not set in the shell on purpose |
 | `LHAPDF_DATA_PATH`, `GEANT4_DATA_DIR`, `ONNXRUNTIME_DIR`, `DELPHES_DIR` | `heimdall_env.sh` | the toolchain's data |
-
-High-Energy's `HEKIT_*` and the old `HEP_*` names are refused, naming the replacement.

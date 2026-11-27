@@ -34,7 +34,7 @@ from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, pro
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
-from .paths import cache_root, check_retired, find_work, records_root, results_root
+from .paths import cache_root, find_work, records_root, results_root
 from .quantities import load_master
 from .events import Bus, Hub, Journal, RunBus, RunLog, greeting, connect, hubs
 from .watch import PlainView, follow_events, follow_file, view
@@ -2428,7 +2428,7 @@ def style_sync(args) -> int:
         raise HeimdallError(f"'{args.config}' names no plot document", hint="a Run, <A>/<E>/<R>, or an errand's Runs, "
                                                                       "<A>/<E> (results/<A>/<E>/*/plot.toml)")
     if not targets:
-        raise HeimdallError(f"results/{name}/ holds no plot document", hint="heimdall migrate --plot-docs writes them")
+        raise HeimdallError(f"results/{name}/ holds no plot document", hint="a run writes one")
     errand = configmod.load(args.style_sync, sets=args.set)
     plot.validate(errand)
     synced, left = [], 0
@@ -2592,8 +2592,7 @@ def documents_of(args) -> list[Path]:
     if getattr(args, "record", None) is not None:          # a record from before plot documents: its own, written
         errand, configuration = _record_config(args.record)
         target, _ = write_documents(errand, configuration, plot.recorded(errand, configuration))
-        print(f"plot: wrote {target}, from its snapshot and its points.json (heimdall migrate --plot-docs writes "
-              "every record's)")
+        print(f"plot: wrote {target}, from its snapshot and its points.json")
         return [target]
     errand = configmod.load(args.config, sets=args.set)
     plot.validate(errand)
@@ -2611,8 +2610,7 @@ def documents_of(args) -> list[Path]:
                 raise HeimdallError(f"configuration '{key}' has no record yet: nothing to draw", where=str(folders.record),
                                hint=f"heimdall run {args.config} {key}")
             target, notes = write_documents(errand, configuration, plot.recorded(errand, configuration))
-            print(f"plot: wrote {target}, from the config and its points.json (heimdall migrate --plot-docs writes "
-                  "every record's)")
+            print(f"plot: wrote {target}, from the config and its points.json")
         else:
             kept, axes, members = plotdoc.load(target)
             if (plotdoc.unpreset(kept, "plot", kept.plot), plotdoc.unpreset(kept, "stats", kept.stats)) != \
@@ -4288,7 +4286,6 @@ def _main(argv: list[str]) -> int:
         return 2
     try:
         _ask_keep(args)
-        check_retired()                                            # a shell with High-Energy's names (K15)
         from .migrate import old_marker, old_plots
         if args.command != "setup" and find_work() is None and not getattr(args, "names", False) and (old := old_marker()):
             print(f"note: {old} is a work dir from before Heimdall's names moved (its marker is hep.toml): "

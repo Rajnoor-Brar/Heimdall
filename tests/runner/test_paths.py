@@ -38,13 +38,6 @@ def test_another_heimdalls_heimdall_is_refused(monkeypatch, scratch, fresh):
         paths.heimdall_root()
 
 
-@pytest.mark.parametrize("old,new", sorted(paths.RETIRED.items()))
-def test_high_energys_variables_are_refused(monkeypatch, old, new):
-    monkeypatch.setenv(old, "/anywhere")
-    with pytest.raises(HeimdallError, match=f"\\${old} is set, and it is retired: Heimdall reads \\${new}"):
-        paths.check_retired()
-
-
 def test_apps_go_with_the_loaded_stack_in_the_himinbjorg(monkeypatch, tmp_path):
     for var in ("HEIMDALL_STACK", "HEIMDALL_APPS", "HEIMDALL_FORGE"):
         monkeypatch.delenv(var, raising=False)
@@ -189,11 +182,6 @@ def test_heimdall_and_work_are_the_placeholders():
     assert paths.placeholders() == {"heimdall": str(REPO), "apps": str(paths.apps_dir()), "work": str(WORK)}
     assert tools.expand("{apps}/Paint.exe", paths.placeholders(), "t") == f"{paths.apps_dir()}/Paint.exe"
     assert tools.expand("{work}/build/Rivet", paths.placeholders(), "t") == f"{WORK}/build/Rivet"
-
-
-def test_repo_is_retired_with_its_replacements_named():
-    with pytest.raises(HeimdallError, match=r"\{repo\} is retired: \{work\} for your files, \{heimdall\} for Heimdall's"):
-        tools.expand("{repo}/modules/x.py", paths.placeholders(), "t")
 
 
 def test_machine_settings_are_read_from_the_himinbjorg(tmp_path, monkeypatch):

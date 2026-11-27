@@ -92,7 +92,7 @@ def test_a_record_is_named_by_its_folder_or_a_path(trees):
     (folder / "config" / record.SNAPSHOT).unlink()
     with pytest.raises(HeimdallError, match="has no snapshot") as refused:
         record.record_of(rel)
-    assert "heimdall migrate --snapshot" in refused.value.hint
+    assert refused.value.hint == "run its errand file again: the Run it makes keeps one"
 
 
 def test_a_record_is_drawn_as_it_was_recorded(trees):
@@ -383,7 +383,7 @@ def test_a_document_by_place_still_reads_is_refused_past_its_list_and_is_upgrade
     target.write_text(tomli_w.dumps(data), encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"has pdf #\d+, but \[quantities.pdf\] has") as caught:
         plotdoc.load(target)
-    assert "migrate --plot-docs" in caught.value.hint
+    assert caught.value.hint == "this document names its members' values by place: put the point back"
 
 
 def test_a_documents_quantities_are_points_and_an_older_one_is_upgraded(trees, capsys):

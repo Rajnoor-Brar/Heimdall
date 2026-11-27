@@ -188,9 +188,7 @@ class Errand:
 
 # ── checking ───────────────────────────────────────────────────────────────────────────────────
 
-#: [run.defaults] (V56) is gone: [errand] itself gives every configuration its keys (V99).
-DEFAULTS = "defaults"
-#: [errand.cfgs.<cfg>]: the configurations (V98; they were [errand.<cfg>], beside [errand]'s own keys).
+#: [errand.cfgs.<cfg>]: the configurations.
 CFGS = "cfgs"
 
 
@@ -826,9 +824,6 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
             other = sorted(set(part) - set(PRESET_TABLES) - {v3.MARK})
             if other:
                 raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
-        if "master" in part:
-            raise HeimdallError("[master] is [config] now: master_toml is master, include is import",
-                           where=f"{source}: [master]", hint="heimdall migrate rewrites it")
         theirs = _assignment_of(source, part, assignment)
         part, inner, deeper = _imports(part, source, theirs, (*chain, source.resolve()))
         if only is not None:                     # V101: a file's vars come with whatever is taken of it
@@ -1191,9 +1186,6 @@ def parse(raw: dict, path: Path) -> Errand:
     where = str(path)
     raw, keep, silent, families = _marks(raw)
     sections = schema.sections()
-    if "master" in raw:                                    # break and migrate (V93)
-        raise HeimdallError("[master] is [config] now: master_toml is master, include is import", where=f"{where}: [master]",
-                       hint="heimdall migrate rewrites it")
     for key in raw:
         if key not in sections:
             raise HeimdallError(f"unknown section [{key}]", where=where,
@@ -1206,21 +1198,8 @@ def parse(raw: dict, path: Path) -> Errand:
     errand = raw.get("errand")
     if not isinstance(errand, dict):
         raise HeimdallError("missing [errand]", where=where, hint="every errand file has [errand] name, assignment, configuration")
-    if isinstance(errand.get(DEFAULTS), dict):                      # V99: [errand] gives what it gave
-        raise HeimdallError(f"[errand.{DEFAULTS}] is [errand] now: its keys go in [errand] itself, which every configuration "
-                       "starts from", where=f"{where}: [errand.{DEFAULTS}]", hint="heimdall migrate moves them")
-    old = [k for k, v in errand.items() if isinstance(v, dict) and k != CFGS and k not in schema.keys("errand")]
-    if old:                                                           # break and migrate (V98)
-        raise HeimdallError(f"[errand.{old[0]}] is a configuration, and configurations are [errand.{CFGS}.<cfg>] now (see V98)",
-                       where=f"{where}: [errand.{old[0]}]",
-                       hint=f"write [errand.{CFGS}.{old[0]}]; heimdall migrate rewrites the file")
     schema.check(errand, "errand", f"{where}: [errand]")
     sweep_on = errand.get("sweep_runs") is True or (isinstance(errand.get("sweep_runs"), list) and bool(errand["sweep_runs"]))
-    for key, table in errand.get(CFGS, {}).items():                  # V79
-        if isinstance(table, dict) and "swept" in table:
-            raise HeimdallError(f"[errand.{CFGS}.{key}].swept is gone: [errand].sweep_runs lists the configurations it runs (see V79)",
-                           where=f"{where}: [errand.{CFGS}.{key}].swept",
-                           hint="sweep_runs = [\"a\", \"b\"], in the order to run them; heimdall migrate rewrites this file")
     for required in ("assignment",) + (() if sweep_on else ("configuration",)):
         if required not in errand:
             raise HeimdallError(f"[errand] needs '{required}'", where=f"{where}: [errand]")
@@ -1473,12 +1452,12 @@ def check_meta(meta: dict, where: str) -> None:
 
 def no_tlatex(value, where: str) -> None:
     """V79 (B5, break and migrate): a label is LaTeX. One written in TLatex is refused, with the LaTeX
-    for it (labels.natural, what heimdall migrate writes)."""
+    for it (labels.natural)."""
     from .labels import is_tlatex, natural
     for text in value if isinstance(value, list) else [value]:
         if isinstance(text, str) and is_tlatex(text):
             raise HeimdallError(f"'{text}' is TLatex; labels are LaTeX (see V65)", where=where,
-                           hint=f"write '{natural(text)}', or run heimdall migrate on the file")
+                           hint=f"write '{natural(text)}'")
 
 
 def _plot_texts(table: dict, where: str) -> None:
@@ -1492,10 +1471,6 @@ def _plot_texts(table: dict, where: str) -> None:
             _plot_texts(sub, f"{where}.figures.{name}")
     if isinstance(table.get("data"), dict):
         _plot_texts(table["data"], f"{where}.data")
-
-
-#: What [plot.figures] replaced (V81): the table, and what a file says instead.
-FIGURE_TABLES = {"overlay": '[plot.figures.<name>] class = "overlay"', "object": '[plot.figures.<name>] objects = ["<glob>"]'}
 
 
 def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
@@ -1714,23 +1689,10 @@ def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple
     return merged, [source.resolve(), *(p for p in read if p != source.resolve())]
 
 
-#: Plot backends that were, and what draws their pages now (as a backend value).
-RETIRED_BACKENDS = {"yoda": '"mpl"', "both": '["root", "mpl"]'}
-
-
 def check_plot(plot: dict, where: str) -> None:
     """[plot] and its figures against the schema, when the file is read (C11, V55): every key, type and
     bound of [plot], [plot.data], [plot.across_from] and [plot.figures.<figure>]. What needs the style (base.toml), the
     objects or a backend is plot.validate's and plot.pages'."""
-    for old, new in FIGURE_TABLES.items():                 # break and migrate (V81)
-        if old in plot:
-            raise HeimdallError(f"[plot.{old}] is a figure now: {new} (see V81)", where=f"{where}.{old}",
-                           hint="heimdall migrate rewrites it")
-    chosen = plot.get("backend")
-    for name in [chosen] if isinstance(chosen, str) else chosen if isinstance(chosen, list) else ():
-        if name in RETIRED_BACKENDS:                       # rivet-mkhtml's pages are mpl's now
-            raise HeimdallError(f'backend = "{name}" is retired: mpl draws the pages rivet-mkhtml did', where=f"{where}.backend",
-                           hint=f'backend = {RETIRED_BACKENDS[name]}; heimdall migrate rewrites it')
     _plot_texts(plot, where)
     schema.check(plot, "plot", where)
     schema.check(plot.get("data", {}), "data", f"{where}.data")

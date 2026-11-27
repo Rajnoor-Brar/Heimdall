@@ -980,8 +980,7 @@ def record_of(name: str, need_snapshot: bool = True) -> Path | None:
         rel = candidate.relative_to(records_root())
         raise HeimdallError(f"the record {rel} has no snapshot: it ran before Runs kept the errand file they ran with",
                        where=str(candidate / "config"),
-                       hint=f"heimdall migrate --snapshot {rel} copies a config into it (default: the one it names) and "
-                            "says which of its points that config gives the same identity")
+                       hint="run its errand file again: the Run it makes keeps one")
     return candidate
 
 

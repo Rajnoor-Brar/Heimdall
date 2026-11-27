@@ -342,16 +342,16 @@ def test_reports_are_built_where_results_has_their_sources_unless_told(trees):
 
 
 def test_a_document_or_title_in_the_names_before_i112_is_refused(trees):
-    """a plot document's [source].project and .run are refused, each naming heimdall migrate --names."""
+    """a plot document's [source].project and .run are unknown keys."""
     from runner import plotdoc
     document = trees / "results" / "P" / "validation" / "01_pdf" / "plot.toml"
     text = document.read_text(encoding="utf-8")
     assert 'errand = "validation"' in text and plotdoc.load(document)[0].name == "validation"
     for old in ('run = "validation"\nassignment = "P"', 'errand = "validation"\nproject = "P"'):
         document.write_text(text.replace('errand = "validation"\nassignment = "P"', old), encoding="utf-8")
-        with pytest.raises(HeimdallError, match=r"\[source\]\.(run|project) is now \[source\]\.(errand|assignment)") as caught:
+        with pytest.raises(HeimdallError, match=r"unknown key '(run|project)'") as caught:
             plotdoc.load(document)
-        assert caught.value.hint == "heimdall migrate --names rewrites it"
+        assert "migrate" not in caught.value.hint
     document.write_text(text, encoding="utf-8")
 
 

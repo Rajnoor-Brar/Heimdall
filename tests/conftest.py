@@ -81,11 +81,9 @@ def _shadow_machine() -> None:
 
 _sync(FIXTURE, WORK)
 os.environ["HEIMDALL"] = str(REPO)
-from runner.paths import RETIRED  # noqa: E402
 _shadow_machine()
 
-for name in ("HEIMDALL_CONFIGS", *RETIRED):                 # a shell's retired names, the old HEP_* too
-    os.environ.pop(name, None)
+os.environ.pop("HEIMDALL_CONFIGS", None)
 os.environ["HEIMDALL_WORK"] = str(WORK)
 os.environ["HEIMDALL_RESULTS"] = str(SCRATCH / "results")
 os.environ["HEIMDALL_RECORDS"] = str(SCRATCH / "records")

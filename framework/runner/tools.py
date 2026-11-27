@@ -41,7 +41,7 @@ ENV = Path(__file__).resolve().parents[1] / "tools"       # framework/tools: the
 
 FOLDER_SECTIONS = {
     "tool": {"category", "executable", "streamable", "status", "consumes_events", "produces_events", "config_file",
-             "config_always", "formerly", "template", "packages"},
+             "config_always", "template", "packages"},
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
              "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "order", "leading", "group",
              "directives"},
@@ -58,8 +58,6 @@ FOLDER_SECTIONS = {
     "diagnose": {"exits", "card", "ext", "quote", "timeout", "program"},   # run again after these exits, to say why (V203)
 }
 CARD_STYLES = ("append", "none", "render")
-#: The retired export keys (`pythia_cmnd = true`): the context file and generate_cards replace them.
-EXPORT = re.compile(r"^(?P<tool>[a-z0-9]+)_(?P<export>[a-z0-9_]+)$")
 #: The point's context file (doc:connections): every tool's card and config, for any program of the point.
 CONTEXT_FILE = "context.toml"
 #: Seeds a folder accepts unless its [card] seed_range says otherwise (V54): Pythia's, 1 … 9·10⁸, which
@@ -265,10 +263,6 @@ def new_folder(name: str, source: str, packages: list[str] | None = None, runs: 
 
 def folder_of(tool) -> Folder:
     known = folders()
-    renamed = next((name for name, f in known.items() if tool.tool in f.get("tool", "formerly", [])), None)
-    if tool.tool not in known and renamed:                          # a folder's old name ([tool] formerly)
-        raise HeimdallError(f'tool = "{tool.tool}" is tool = "{renamed}" now', where=f"[tools.{tool.tag}]",
-                       hint="heimdall migrate rewrites it")
     if tool.tool not in known:
         raise HeimdallError(f"tool = \"{tool.tool}\" is no tool folder", where=f"[tools.{tool.tag}]",
                        hint=did_you_mean(tool.tool, known) or f"tool folders (heimdall tools): {', '.join(known)}")
@@ -306,9 +300,6 @@ def _lookup(name: str, context: dict, where: str):
     table = context.get(f"{head}:")
     if isinstance(table, dict) and arg in table:
         return table[arg]
-    if name == "repo":                                               # High-Energy's, retired (doc:layout)
-        raise HeimdallError("{repo} is retired: {work} for your files, {heimdall} for Heimdall's", where=where,
-                       hint="heimdall migrate rewrites it in an errand file")
     raise HeimdallError(f"unknown placeholder {{{name}}}", where=where,
                    hint=did_you_mean(name, [k for k in context if not k.endswith(":")]))
 
@@ -723,12 +714,6 @@ def point_dirs(errand, configuration, point) -> tuple[Path, Path]:
 def _check_options(tool, folder: Folder, where: str) -> None:
     schema = folder.spec.get("options", {})
     for key, value in tool.extra.items():
-        if (key not in schema and folder.get("tool", "config_file") and EXPORT.match(key)
-                and EXPORT.match(key).group("tool") in folders()):
-            raise HeimdallError(f"'{key}' is retired: the point's context file gives every tool's card and config",
-                           where=f"{where}.{key}",
-                           hint=f"a tool that is not in the chain goes in generate_cards = [\"<tag>\"] (or \"<tag>:<product>\"); "
-                                "the program reads $HEIMDALL_CONTEXT. heimdall migrate rewrites it")
         if key not in schema:
             from .schema import home_of
             raise HeimdallError(f"unknown key '{key}' for a {folder.name} tool", where=where,

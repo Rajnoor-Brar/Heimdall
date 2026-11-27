@@ -116,11 +116,3 @@ def test_an_unknown_product_or_table_is_named(work):
                                                    encoding="utf-8")
     done = subprocess.run([str(HEIMDALL), "check", "P/c"], cwd=work, capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert done.returncode != 0 and "exec makes no product 'run'" in done.stdout + done.stderr
-
-
-def test_a_renamed_folder_says_its_new_name(work):
-    text = (work / "configs" / "P" / "c.toml").read_text(encoding="utf-8")
-    (work / "configs" / "P" / "c.toml").write_text(text.replace('uses        = "exec"', 'uses        = "custom"'),
-                                                   encoding="utf-8")
-    done = subprocess.run([str(HEIMDALL), "check", "P/c"], cwd=work, capture_output=True, text=True, timeout=120, encoding="utf-8")
-    assert 'tool = "custom" is tool = "exec" now' in done.stdout + done.stderr and "heimdall migrate" in done.stdout + done.stderr

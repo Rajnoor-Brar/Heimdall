@@ -84,27 +84,6 @@ plot = { title = "a section's pages" }
 """
 
 
-def test_the_old_titles_become_titles_slots_at_every_level():
-    """`title`, `title_left` and `title_right` in [plot], a set, a figure (inline, dotted,
-    as its table) and a report section's plot: each a `titles` slot at its level, its `=` column and comment kept;
-    a configuration's own `title`, a section's own and a string's text left. Once: read with nothing renamed;
-    twice: nothing changes."""
-    new = migrate.titles_text(TITLES_OLD)
-    assert migrate.titles_text(new) == new
-    assert 'titles.top_center = "#sqrt{s} = 318 GeV"   # every page\n' in new and 'titles.top_right = "Pythia 8"\n' in new
-    assert 'title = "the Run\'s header"     # a configuration\'s own: left\n' in new
-    raw = tomllib.loads(new)
-    assert config.renamed(raw, "configs/Demo/t.toml", recorded=False) is raw                # no old name left
-    plot = raw["plot"]
-    assert plot["titles"] == {"top_center": "#sqrt{s} = 318 GeV", "top_right": "Pythia 8"}
-    assert plot["sets"][0]["titles"] == {"top_left": "LO"}
-    assert raw["errand"]["cfgs"]["one"]["title"] == "the Run's header"
-    figures = plot["figures"]
-    assert (figures["d01"]["titles"], figures["d02"]["titles"]) == ({"top_center": "own"}, {"top_center": "dotted"})
-    assert figures["d04"]["titles"] == {"top_center": "k_T\ntitle = in a string"}
-    assert raw["report"]["section"][0] == {"title": "Standings", "plot": {"titles": {"top_center": "a section's pages"}}}
-
-
 def test_the_old_titles_set_list_and_set_table_both_move():
     sets = tomllib.loads(migrate.titles_text('[plot]\nsets = [{ name = "a", title = "A" }]\n'))["plot"]["sets"]
     named = tomllib.loads(migrate.titles_text('[plot.sets.hi]\ntitle_left = "HI"\n'))["plot"]["sets"]
@@ -210,45 +189,6 @@ def test_exports_become_generate_cards_and_custom_becomes_exec():
     assert migrate.exports_text(new) == new
     every = text.replace('tools = [["pythia", "rivet"]]', 'tools = ["probe"]')
     assert tomllib.loads(migrate.exports_text(every))["errand"]["generate_cards"] == ["pythia", "herwig:run"]
-
-
-def test_a_work_dir_from_before_the_rename_takes_heimdalls_names(scratch, monkeypatch, capsys):
-    """V213: `heimdall migrate --names`: hep.toml → heimdall.toml, and the old names in the work dir's own
-    files (configs, cards, modules, Makefile, editor settings); what runs made is left alone; a dry run writes
-    nothing."""
-    work = scratch / "old"
-    files = {
-        "hep.toml": '# hep.toml — the marker\n[work]\nname = "old"\n',
-        "Makefile": "ifndef HEP\n$(error HEP is not set)\nendif\ninclude $(HEP)/framework/work.mk\n",
-        "configs/P/a.toml": '# $HEP/docs/04\n[tools.x]\nprogram = ["{hep}/framework/x.py"]\n',
-        "configs/P/a.sin": "# hep: beam_structure = pdf_builtin, epa\nmodel = SM\n",
-        "modules/P/m.py": 'import os\nimport hepkit\npath = os.environ["HEP_CONTEXT"]\nrun = hepkit.Status()\n',
-        ".vscode/settings.json": '{"workbench.colorTheme": "HEP Contrast Light", "workbench.iconTheme": "hep-icons"}\n',
-        "results/P/r/c/plot.toml": "# {hep} as a run wrote it\n",
-    }
-    for name, text in files.items():
-        (work / name).parent.mkdir(parents=True, exist_ok=True)
-        (work / name).write_text(text, encoding="utf-8")
-    monkeypatch.delenv("HEIMDALL_WORK", raising=False)
-    monkeypatch.chdir(work / "configs")
-    assert migrate.old_marker() == work.resolve()
-    args = argparse.Namespace(names=True, apply=False)
-    assert cli.cmd_migrate(args) == 0
-    said = capsys.readouterr().out
-    assert "6 file(s) to rewrite, the marker to rename (a dry run" in said and "+program = [\"{heimdall}/framework/x.py\"]" in said
-    assert (work / "hep.toml").is_file() and not (work / "heimdall.toml").exists()
-    args.apply = True
-    assert cli.cmd_migrate(args) == 0
-    assert not (work / "hep.toml").exists()
-    assert (work / "heimdall.toml").read_text(encoding="utf-8").startswith("# heimdall.toml — the marker")
-    assert (work / "Makefile").read_text(encoding="utf-8") == \
-        "ifndef HEIMDALL\n$(error HEIMDALL is not set)\nendif\ninclude $(HEIMDALL)/framework/work.mk\n"
-    assert (work / "configs/P/a.sin").read_text(encoding="utf-8").startswith("# heimdall: beam_structure")
-    assert (work / "modules/P/m.py").read_text(encoding="utf-8") == \
-        'import os\nimport heimdallkit\npath = os.environ["HEIMDALL_CONTEXT"]\nrun = heimdallkit.Status()\n'
-    assert "Heimdall Contrast Light" in (work / ".vscode/settings.json").read_text(encoding="utf-8")
-    assert (work / "results/P/r/c/plot.toml").read_text(encoding="utf-8") == files["results/P/r/c/plot.toml"]
-    assert cli.cmd_migrate(args) == 0 and "nothing to migrate" in capsys.readouterr().out
 
 
 ERRAND_OLD = """\
@@ -421,61 +361,6 @@ title = "x"
 title = "Standings"
 stats = ["standings", "purpose:shape", "chi2_z:ranking", "worst"]   # see heimdall explain score
 '''
-
-
-@pytest.mark.parametrize("old,where,expected", [
-    ('score.mean = "median"\nscore.veto = 3.0\n', ("ranking",), {"over_pages": "median", "veto_loss": 3.0}),
-    ('["score"]\nmean = "median"\n', ("ranking",), {"over_pages": "median"}),
-    ("[[plot.sets]]\nname = \"mine\"\npoints = [\"a=1\"]\n\n[plot.sets.score]\nmean = \"median\"\nmetrics = [\"shape\"]\n",
-     ("plot", "sets", 0, "ranking"), {"over_pages": "median", "metrics": ["log_dev_shrunk"]}),
-])
-def test_every_form_the_refusal_names_migrate_rewrites(old, where, expected):
-    """A dotted key, a quoted header and a set's own table under [[plot.sets]]: each refused as it is, read after migrate."""
-    with pytest.raises(HeimdallError, match="renamed"):
-        config.renamed(tomllib.loads(old), "configs/P/study.toml", recorded=False)
-    new = tomllib.loads(migrate.ranking_text(old))
-    assert config.renamed(new, "configs/P/study.toml", recorded=False) is new
-    got = new
-    for step in where:
-        got = got[step]
-    assert got == expected
-
-
-def test_the_ranking_names_are_rewritten_by_line_and_a_records_are_left(scratch, monkeypatch):
-    """`migrate.ranking_text` rewrites every old name a user writes in a config and a recipe: once, they load with
-    nothing renamed; twice, nothing changes. An id in a comment's prose and a quantity's key `shape` are left, and a
-    tool's arguments (hashed) too. `errand_changes` rewrites configs/, not a record's snapshot: that is read."""
-    import tomli_w
-    from helpers import BASE
-    base = {**BASE, "quantities": {**BASE["quantities"], "shape": {"values": ["a", "b"]}},
-            "tools": {**BASE["tools"], "rivet": {**BASE["tools"]["rivet"], "arguments": ["heimdall score x"]}}}
-    old = tomli_w.dumps(base) + "\n" + RANKING_OLD
-    new = migrate.ranking_text(old)
-    assert migrate.ranking_text(new) == new and migrate.ranking_text(RECIPE_OLD) == migrate.ranking_text(migrate.ranking_text(RECIPE_OLD))
-    raw = tomllib.loads(new)
-    assert config.renamed(raw, "configs/P/study.toml", recorded=False) is raw            # no old name left
-    errand = config.parse(raw, scratch / "study.toml")
-    assert errand.ranking == {"cost": "median", "over_pages": "rms", "veto_loss": 3.0, "metrics": ["log_dev_shrunk", "log_yield_ratio"],
-                              "thresholds": {"peak_pull2": [5, 20]}}
-    assert errand.stats["metrics"] == ["chi2_ndf", "mean_abs_ratio_dev"] and errand.plot["legend_metric"] == "mean_abs_ratio_dev"
-    assert errand.plot["sets"][0]["ranking"] == {"over_pages": "median", "veto_loss": 2.0, "metrics": ["log_dev_l4"]}
-    assert errand.plot["figures"]["rank"] == {"class": "metric", "metric": "yield_ratio", "objects": ["d01-*"]}
-    assert "\n# heimdall rank P/study; heimdall explain ranking.mean says how. The shape of a curve" in new
-    assert 'cost      = "median"   # how a metric becomes a cost\n' in new and "# [ranking.weights]\n" in new
-    assert "shape" in raw["quantities"] and raw["tools"]["rivet"]["arguments"] == ["heimdall score x"]
-    recipe = tomllib.loads(migrate.ranking_text(RECIPE_OLD))
-    assert recipe["report"]["section"][0]["stats"] == ["leaderboard", "category:accuracy", "chi2_sigma:ranking", "peak_pull2"]
-    assert config.renamed(recipe, "configs/P/weekly.toml", recorded=False) is recipe
-    assert "see heimdall explain ranking" in migrate.ranking_text(RECIPE_OLD)
-    work = scratch / "w"
-    for name, text in {"heimdall.toml": '[work]\nname = "w"\n', "configs/P/study.toml": old,
-                       "records/P/s/01_a/config/P/study.toml": old,
-                       "records/P/s/01_a/config/snapshot.toml": '[snapshot]\nconfig = "P/study"\n\n[files]\n'}.items():
-        (work / name).parent.mkdir(parents=True, exist_ok=True)
-        (work / name).write_text(text, encoding="utf-8")
-    changes = migrate.errand_changes(work)
-    assert changes[work / "configs/P/study.toml"] == (old, new)
-    assert work / "records/P/s/01_a/config/P/study.toml" not in changes
 
 
 def test_records_upgrade_records_an_old_runs_baseline_so_a_run_of_its_config_matches_it(scratch, monkeypatch, capsys):

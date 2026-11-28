@@ -880,7 +880,6 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     """A drawing again after a title alone changed: Paint's numbers are the same, so the set's statistics/ is kept
     byte for byte, and one line says since when; a member's YODA changed measures it again, and so does --restat
     (with the stats stage alone too), whatever its stamp says."""
-    import argparse
     import hashlib
     from runner import cli, plotdoc
     errand, configuration, plans = stage
@@ -894,7 +893,8 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     def heimdall_plot(**flags) -> str:
         capsys.readouterr()
         given = {"stages": "plot,stats", "restat": False, **flags}
-        args = argparse.Namespace(command="plot", targets=[str(plans[0].folders.results)], draw_sets=None, **given)
+        args = cli.parse(["plot", str(plans[0].folders.results), "--stages", given["stages"],
+                          *(["--restat"] if given["restat"] else [])])
         assert cli.cmd_plot(args) == 0
         return capsys.readouterr().out
 
@@ -921,7 +921,6 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
 def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
     """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend_metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
-    import argparse
     import hashlib
     from runner import cli
     errand, configuration, plans = stage
@@ -938,8 +937,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     for png in pages:
         png.unlink()
     capsys.readouterr()
-    args = argparse.Namespace(command="plot", targets=[str(plans[0].folders.results)], draw_sets=None, stages=None,
-                              restat=False)
+    args = cli.parse(["plot", str(plans[0].folders.results)])
     assert cli.cmd_plot(args) == 0
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared

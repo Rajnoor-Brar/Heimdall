@@ -423,4 +423,4 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     made = (work.root / "results" / "P" / "c" / RUN / "points" / "b" / "x.txt").read_text(encoding="utf-8")
     assert "222" not in made and "2" in made, made                                    # the value submitted
     with pytest.raises(HeimdallError, match="name the Run"):
-        cli.opened(argparse.Namespace(config="P/c", configuration=None, overrides=[], as_configured=True, command="run"))
+        cli.opened(cli.parse(["run", "P/c"]), as_configured=True)

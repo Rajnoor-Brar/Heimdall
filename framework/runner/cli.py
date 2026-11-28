@@ -477,13 +477,15 @@ def parser() -> argparse.ArgumentParser:
     which = where.add_mutually_exclusive_group()
     which.add_argument("--heimdall", action="store_const", const="heimdall", dest="which", help="only Heimdall's folder")
     which.add_argument("--work", action="store_const", const="work", dest="which", help="only the work dir (exit 2 outside one)")
+    for name, each in commands.choices.items():
+        each.set_defaults(handler=HANDLERS[name])
     return top
 
 
 def narrowed_by(args) -> str | None:
     """What narrowed a drawing to less than its document: the first of --sets, --points given."""
     for dest, flag in (("draw_sets", "--sets"), ("points", "--points")):
-        if getattr(args, dest, None):
+        if getattr(args, dest, None):                 # plot's and stats' parsers: stats has no --points
             return flag
     return None
 
@@ -491,18 +493,19 @@ def narrowed_by(args) -> str | None:
 def _ask_keep(args) -> None:
     """The command's keep words (--keep, --logs, --journal), for this process (paths.keep; V149). A word its command
     does not take is refused, naming the commands that do; style is plot's alone, never a run's keep."""
-    words = sorted(kept_words(args))
-    if words and args.command in KEEPS:
+    owned = KEEPS.get(args.command, ())                # a command that keeps nothing asks for nothing
+    words = sorted(kept_words(args)) if owned else []
+    if words:
         for word in words:
             if word not in KEEPS[args.command] and word in {w for ws in KEEPS.values() for w in ws}:
                 owners = [c for c, ws in KEEPS.items() if word in ws]
                 raise HeimdallError(f"--keep {word} is {' and '.join(owners)}'s", hint=f"--keep takes, on {args.command}: "
                                     + ", ".join(KEEPS[args.command]))
-    paths.ask_keep([w for w in words if w != "style"]
-                   + ["logs"] * bool(getattr(args, "logs", False)) + ["journal"] * bool(getattr(args, "journal", False)))
+    run = args.command == "run"                        # --logs and --journal: run's shorthands
+    paths.ask_keep([w for w in words if w != "style"] + ["logs"] * bool(run and args.logs) + ["journal"] * bool(run and args.journal))
 
 
-def opened(args) -> Path | None:
+def opened(args, *, as_configured: bool = False) -> Path | None:
     """A record named where a config goes (V158): `heimdall run|plot|status <A>/<E>/<R>`, or a path into
     records/ or results/. Its snapshot is read: its config, its configuration, its -D overrides (yours after
     them), with configs/ at records/<A>/<E>/<R>/config/ for the command, so its imports and cards are the ones it
@@ -510,19 +513,19 @@ def opened(args) -> Path | None:
     Returns the record, or None for a config."""
     found = record.record_of(args.config)
     if found is None:
-        if getattr(args, "as_configured", False):
+        if as_configured:
             raise HeimdallError("--as-configured runs a Run as configuration recorded it: name the Run, <A>/<E>/<R>")
         return None
     snap = record.read_snapshot(found)
-    if getattr(args, "as_configured", False):     # a cluster job: into this Run, each point as its point.toml says
+    if as_configured:                             # a cluster job: into this Run, each point as its point.toml says
         args.into = found
     rel = found.relative_to(records_root())
-    if getattr(args, "configuration", None) and args.configuration != snap["configuration"]:
+    if args.configuration and args.configuration != snap["configuration"]:
         raise HeimdallError(f"the record {rel} is configuration '{snap['configuration']}', not '{args.configuration}'",
                        hint=f"leave the configuration out: heimdall {args.command} {rel}")
     os.environ[paths.CONFIGS_VAR] = str(found / "config")
     args.config, args.configuration = snap["config"], snap["configuration"]
-    args.overrides = [*snap.get("sets", []), *getattr(args, "overrides", [])]
+    args.overrides = [*snap.get("sets", []), *args.overrides]
     args.record = found
     print(f"record {rel}: {snap['config']} · {snap['configuration']} as it ran ({found / 'config'})", file=sys.stderr)
     return found
@@ -616,7 +619,7 @@ def cmd_cluster(args) -> int:
     whole = replace(RunRequest.of(args), stages=None)     # planned as configured: every stage
 
     def plan(given, key: str, alone: bool):
-        planned = session.build_plans(whole, key, ask=submits and not getattr(args, "plan", False))
+        planned = session.build_plans(whole, key, ask=submits and not args.plan)
         if submits:                                     # every refusal before anything is written or submitted
             session.refuse_overwrites(planned, whole)
             clustermod.refusals(planned, args)
@@ -644,7 +647,7 @@ def cmd_cluster(args) -> int:
                 print(f"note: {note}")
             for warning in tools.meta_notes(errand):
                 print(f"warning: {warning}")
-            if not getattr(args, "plan", False):       # accepted: its config/ and its entry, before its jobs run
+            if not args.plan:       # accepted: its config/ and its entry, before its jobs run
                 configuremod.commit([each], [clustermod.entry_fields(planned[key])])
             try:
                 code = max(code, clustermod.submit(planned[key], args, entry=each.id))
@@ -690,7 +693,7 @@ def cmd_report(args) -> int:
         print(f"report: wrote {target}")
         return 0
     first, rest = (args.names[0], args.names[1:]) if args.names else (None, [])
-    names = document_stages(args) if getattr(args, "stages", None) else frozenset({"report"})
+    names = document_stages(args) if args.stages else frozenset({"report"})
     if names - {"report"}:                                  # --stages: the sources' own stages first, in order
         if args.plan:
             raise HeimdallError("--plan builds nothing, and --stages runs stages", hint="leave one out")
@@ -716,18 +719,18 @@ def cmd_plot(args) -> int:
     `--points`: the members every set draws; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
     terminal, or with --detach, a job of its own."""
     keeping = "style" in kept_words(args)
-    if keeping and not getattr(args, "with_file", None):
+    if keeping and not args.with_file:
         raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall plot <A>/<E> --with <A>/<E> --keep style")
-    worker = getattr(args, "worker", None)
-    if getattr(args, "detach", False) and not worker and getattr(args, "plan", False):
+    worker = args.worker
+    if args.detach and not worker and args.plan:
         raise HeimdallError("--detach starts a drawing in the background, and --plan draws nothing", hint="leave --detach out")
     if worker:
         return plot_worker(args, worker)
     if keeping and keep_styles(args):
         return 1
-    if not getattr(args, "plan", False) and (getattr(args, "detach", False) or session.live(args)):
+    if not args.plan and (args.detach or session.live(args)):
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
-        return plot_job(args, targets, attach=not getattr(args, "detach", False))
+        return plot_job(args, targets, attach=not args.detach)
     if document_stages(args) == {"stats"}:
         return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
     return plot_here(args, print, lambda target: progress.Reporter(print))
@@ -735,7 +738,7 @@ def cmd_plot(args) -> int:
 
 def kept_words(args) -> set[str]:
     """`--keep`'s words, comma-separated or given again."""
-    return {w.strip() for given in getattr(args, "keep", None) or [] for w in given.split(",") if w.strip()}
+    return {w.strip() for given in args.keep or [] for w in given.split(",") if w.strip()}
 
 
 def keep_styles(args) -> int:
@@ -770,7 +773,7 @@ def plot_configured(args) -> list[Path]:
     checks it (its [plot], its figures, its texts) and its lock tried and let go, so a refusal comes before any worker
     starts. The documents."""
     targets = plot_targets(args)
-    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
+    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if args.draw_sets else None
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
         if document_stages(args) == {"stats"}:
@@ -796,14 +799,14 @@ NO_PLOT = "its config had none when it ran: add [plot] there and take it with --
 def _narrowed(args, doc, target: Path):
     """A document as this drawing draws it: --with's style (unless --keep style wrote it), --sets' sets (`points=SEL`,
     last, a set of those points in SEL's order, V159)."""
-    if getattr(args, "with_file", None) and "style" not in kept_words(args):
+    if getattr(args, "with_file", None) and "style" not in kept_words(args):    # plot's --with; stats has none
         new = plotdoc.restyled(target, args.with_file)
         if new.left:
             raise HeimdallError(f"--with {args.with_file}: {new.left}", where=str(target))
         doc.plot, doc.stats = dict(new.plot), dict(new.stats)
         if new.ranking is not None:
             doc.ranking = dict(new.ranking)
-    if getattr(args, "draw_sets", None) and doc.plot:            # V167: these sets of the document's
+    if args.draw_sets and doc.plot:            # V167: these sets of the document's
         named, _, selection = args.draw_sets.partition("points=")
         drawn = [s.strip() for s in named.split(",") if s.strip()]
         if _ or selection:                                       # V159: a set of these points, from the command line
@@ -819,7 +822,7 @@ def _narrowed(args, doc, target: Path):
 def picked_members(args, doc, members: list) -> list:
     """`plot --points SEL`: the members every set draws, those SEL names (sweep.chosen_points, in point order); all
     without it. A selector that names none is refused."""
-    if not getattr(args, "points", None):
+    if not getattr(args, "points", None):             # plot's --points; stats has none
         return members
     from .sweep import chosen_points
     picked: list = []
@@ -837,8 +840,8 @@ def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
     named = shown[0] if len(shown) == 1 else os.path.commonpath(shown) or ", ".join(shown)
     work = paths.find_work()
     measuring = document_stages(args) == {"stats"}
-    return {"kind": "stats" if args.command == "stats" else "plot", "stage": "measuring" if measuring else "plotting", "config": named, "run": Path(named).name, "configurations": [],
-            "argv": getattr(args, "argv", []), "work": str(work) if work else None,
+    return {"kind": args.command, "stage": "measuring" if measuring else "plotting", "config": named, "run": Path(named).name, "configurations": [],
+            "argv": args.argv, "work": str(work) if work else None,
             "checkout": str(paths.heimdall_root()), "detached": True, "log": log}
 
 
@@ -851,7 +854,7 @@ def plot_job(args, targets: list[Path], *, attach: bool) -> int:
     log = runs.log_file(run_id)
     fields = plot_fields(args, targets, log=str(log))
     runs.begin(run_id, fields)
-    proc = runs.spawn(list(getattr(args, "argv", [])), run_id, log)
+    proc = runs.spawn(list(args.argv), run_id, log)
     what = f"plot {fields['config']}"
     if not attach:
         failed = session.begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
@@ -899,7 +902,7 @@ def plot_worker(args, worker: str) -> int:
         except KeyboardInterrupt:
             code = 6
             half = sorted({f"{shown_target(t)}{'/' + s if s else ''}" for t, v in voices.items() for s in v.cleared})
-            again = f"heimdall {args.command} {fields['config']}" + (f" --stages {args.stages}" if getattr(args, "stages", None) else "")
+            again = f"heimdall {args.command} {fields['config']}" + (f" --stages {args.stages}" if args.stages else "")
             bus.say("stopped: " + (f"half drawn, their folders cleared: {', '.join(half)}; " if half else "")
                     + f"{again} draws them again")
             raise
@@ -935,13 +938,13 @@ def plot_here(args, say, voice) -> int:
             raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
         plot.validate(doc)
         plot.check_figures(doc, configuration)
-        if getattr(args, "plan", False):                    # V163: the sets' cells, nothing drawn
+        if args.plan:                    # V163: the sets' cells, nothing drawn
             say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
         names = document_stages(args)
         failed = on_document(doc, target, configuration, members, voice(target), names,
-                             narrowed=narrowed_by(args), force=getattr(args, "restat", False)) or failed
+                             narrowed=narrowed_by(args), force=args.restat) or failed
         if "plot" in names:
             drawn.append((doc, target, configuration, members))
         if "stats" not in names:
@@ -954,12 +957,12 @@ def plot_here(args, say, voice) -> int:
 def document_stages(args) -> frozenset[str]:
     """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
     stage a plot document has not, or --restat with no stats among them, is refused."""
-    given = getattr(args, "stages", None)
+    given = args.stages
     names = session.stage_list(given) if given is not None else frozenset([args.command])
     for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
         raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plot, stats and report are",
                             hint=f"heimdall run <A>/<E> --stages {stage} runs it")
-    if getattr(args, "restat", False) and "stats" not in names:
+    if getattr(args, "restat", False) and "stats" not in names:     # plot's and stats' --restat; report has none
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint=f"heimdall {args.command} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
     return names
@@ -979,13 +982,13 @@ def stats_age(run: Path, say) -> None:
 def cmd_stats(args) -> int:
     """`heimdall stats AE|AER… [--sets S] [--restat] [--plan] [--detach]` (doc:plots-statistics): the stats stage of
     each plot document named (plot_documents), drawing no page. On a terminal, or with --detach, a job of its own."""
-    worker = getattr(args, "worker", None)
-    if getattr(args, "detach", False) and not worker and args.plan:
+    worker = args.worker
+    if args.detach and not worker and args.plan:
         raise HeimdallError("--detach starts a measuring in the background, and --plan measures nothing", hint="leave --detach out")
     if worker:
         return plot_worker(args, worker)
-    if not args.plan and (getattr(args, "detach", False) or session.live(args)):
-        return plot_job(args, plot_configured(args), attach=not getattr(args, "detach", False))
+    if not args.plan and (args.detach or session.live(args)):
+        return plot_job(args, plot_configured(args), attach=not args.detach)
     return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
 
 
@@ -993,8 +996,8 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
     """The measuring itself, of each document named: `say` its lines, `voice(target)` a document's stages (a Reporter).
     `force`: every set measured, unchanged or not (--restat by default)."""
     targets = plot_targets(args)
-    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
-    force = getattr(args, "restat", False) if force is None else force
+    picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if args.draw_sets else None
+    force = args.restat if force is None else force
     failed = 0
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
@@ -1005,7 +1008,7 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
             continue
         plot.validate(doc)
         plot.check_figures(measure.measured(doc, picked), configuration)
-        if getattr(args, "plan", False):
+        if args.plan:
             say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target)))
             continue
         failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=force)
@@ -1109,7 +1112,7 @@ def cmd_check(args) -> int:
     failed = 0
     for name in names:
         try:
-            sets = list(getattr(args, "overrides", []))
+            sets = list(args.overrides)
             errand = configmod.load(name, sets=sets)
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
@@ -1151,46 +1154,47 @@ def _has_configurations(name: str) -> bool:
 def cmd_runs(args) -> int:
     """`heimdall runs [--5|--10|--20|--50|--week|--month]`: the current list (live, queued, held and paused jobs, indexed) or
     recent runs; else the one action its flag names on a JOB (`-w`, `-s`, `--cancel`, `--resume`, …, `-i`, `--jobs JOB M`)."""
-    for given, needs in (("file", "watch"), ("hold", "stop"), ("no_wait", "stop")):
-        if getattr(args, given, None) and getattr(args, needs, None) is None:
+    for given, needs, a, b in (("file", "watch", args.file, args.watch), ("hold", "stop", args.hold, args.stop),
+                               ("no_wait", "stop", args.no_wait, args.stop)):
+        if a and b is None:
             flag = "--" + given.replace("_", "-")
             raise HeimdallError(f"{flag} goes with -{needs[0]}", hint=f"heimdall runs -{needs[0]} {flag}"
                                 + (" EVENTS.JSONL" if given == "file" else " JOB"))
-    if getattr(args, "watch", None) is not None:
+    if args.watch is not None:
         return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session.live(args))
-    if getattr(args, "stop", None) is not None:
+    if args.stop is not None:
         return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
-    if getattr(args, "resume", None) is not None:
+    if args.resume is not None:
         return resume_run(args.resume)
-    if getattr(args, "forget", None) is not None:
+    if args.forget is not None:
         return session.forget_run(args.forget)
-    if getattr(args, "cancel", None) is not None:
+    if args.cancel is not None:
         return session.cancel_run(args.cancel)
-    if getattr(args, "dispatch", None) is not None:
+    if args.dispatch is not None:
         return session.dispatch_run(args.dispatch)
-    if getattr(args, "prioritise", None) is not None:
+    if args.prioritise is not None:
         return session.prioritise_run(args.prioritise)
-    if getattr(args, "again", None) is not None:
+    if args.again is not None:
         return again_run(args.again)
-    if getattr(args, "resume_queue", None) is not None:
+    if args.resume_queue is not None:
         return resume_queue(args.resume_queue)
     from . import workdirs
     try:
         titles = {entry["path"]: title for title, entry in workdirs.load().items()}
     except HeimdallError:
         titles = {}
-    if getattr(args, "jobs", None) is not None:
+    if args.jobs is not None:
         job, count = args.jobs
         if not count.strip().isdigit():
             raise HeimdallError(f"--jobs {job} {count}: M is a number of points at once", hint=f"heimdall runs --jobs {job} 4")
         return set_jobs(job, int(count))
-    if getattr(args, "index", None) is not None:
-        return act_on(args.index, titles, plain=getattr(args, "plain", False))
-    states = house.check_states(args.state) if getattr(args, "state", None) else None
-    color = house.wants_colour(sys.stdout, getattr(args, "plain", False))
+    if args.index is not None:
+        return act_on(args.index, titles, plain=args.plain)
+    states = house.check_states(args.state) if args.state else None
+    color = house.wants_colour(sys.stdout, args.plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
     for line in house.runs_listing(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
-                                   states=states, color=color, width=width, plots=getattr(args, "plots", False)):
+                                   states=states, color=color, width=width, plots=args.plots):
         print(line)
     return 0
 
@@ -1573,7 +1577,7 @@ def cmd_log(args) -> int:
         if args.full or args.attempt is not None:
             raise HeimdallError("--full and --attempt are a point's: name one", hint=f"heimdall log {args.target}/<point>")
         path = record_dir / "run.jsonl"
-        if (back := getattr(args, "run", None)) is not None:
+        if (back := getattr(args, "run", None)) is not None:       # log's --run; show has none
             from .events import kept_runs
             kept = kept_runs(path)
             if back < 1 or back > len(kept):
@@ -1604,7 +1608,7 @@ def cmd_log(args) -> int:
         finally:
             shown.end()
         return 0
-    if getattr(args, "run", None) is not None:
+    if getattr(args, "run", None) is not None:                     # log's --run; show has none
         raise HeimdallError("--run is a record's: a point's attempts are --attempt N", hint=f"heimdall log {args.target} --attempt N")
     full = args.full or args.target.endswith(".full.log")              # a whole log named by its path
     for line in house.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
@@ -1727,7 +1731,7 @@ def cmd_status(args) -> int:
     """`heimdall status [CONFIG [CONFIGURATION]]` (V74): each configuration's points and stages. The loaded stack's
     is `heimdall stack status` (V78, V123)."""
     names = [args.config] if args.config else house.config_names()
-    planned, failed = _planned_all(names, args.configuration, getattr(args, "overrides", []))
+    planned, failed = _planned_all(names, args.configuration, args.overrides)
     for line in house.status(planned, house.running_configs()):
         print(line)
     for line in failed:
@@ -1743,7 +1747,7 @@ def cmd_clean(args) -> int:
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                        hint="clean when it has ended (heimdall runs lists it, heimdall watch shows it)")
     names = [args.config] if args.config else house.config_names()
-    planned, failed = _planned_all(names, sets=getattr(args, "overrides", []))
+    planned, failed = _planned_all(names, sets=args.overrides)
     if failed and not args.config:
         for line in failed:
             print(f"not planned: {line}")
@@ -1751,7 +1755,7 @@ def cmd_clean(args) -> int:
                        hint="fix it, or clean one config: heimdall clean CONFIG")
     if failed:
         raise HeimdallError(failed[0])
-    records = getattr(args, "records", False)
+    records = args.records
     targets, kept = house.clean_targets(planned, everything=not args.config, records=records)
     for path in targets:
         print(f"remove  {path}")
@@ -1949,7 +1953,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
         top.print_help()
         raise SystemExit(0)
     if argv[0] in PASSED_ON:
-        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain)
+        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain, handler=HANDLERS[argv[0]])
     if argv[0] not in commands.choices:
         if argv[0].startswith("-"):
             return top.parse_args(argv)
@@ -1960,7 +1964,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
         argv = [argv[0], *flags(argv[1:])]
     args = commands.choices[argv[0]].parse_intermixed_args(argv[1:])
     args.command = argv[0]
-    args.plain = plain or getattr(args, "plain", False)
+    args.plain = plain                                             # taken out of argv above: no subparser sees it
     args.argv = typed
     return args
 
@@ -2086,9 +2090,11 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
 def config_flags(args) -> list[str]:
     """An errand file's [heimdall] (V188) for the command reading it: each option the command line left unset takes
     the file's value (the command line always wins). The options it set, as they would be typed."""
-    name = getattr(args, "config", None)
-    if args.command in ("plot", "stats") and getattr(args, "targets", None):     # an AE's, or a file named as one
-        first = args.targets[0].rstrip("/")
+    values = vars(args)                  # one function for each FLAGGED command: their parsers' options differ
+    name = values.get("config")
+    targets = args.command in ("plot", "stats") and values.get("targets")
+    if targets:                                                                  # an AE's, or a file named as one
+        first = targets[0].rstrip("/")
         name = first if first.endswith(".toml") else "/".join(first.split("/")[:2])
     if args.command not in FLAGGED or not isinstance(name, str) or not name:
         return []
@@ -2098,21 +2104,21 @@ def config_flags(args) -> list[str]:
         return []
     if path.suffix != ".toml" or not path.is_file():
         return []
-    table = configmod.heimdall_table(name, sets=getattr(args, "overrides", None) or [])
+    table = configmod.heimdall_table(name, sets=values.get("overrides") or [])
     if not table:
         return []
     options = {a.dest: a for a in _options()[args.command].values()}
     given = []
     for dest, (value, typed) in heimdall_flags(table, f"{path}: [heimdall]", args.command).items():
         action = options[dest]
-        if dest == "queued_to" and getattr(args, "worker", None):      # read once, by the command typed: a worker
+        if dest == "queued_to" and values.get("worker"):      # read once, by the command typed: a worker
             continue                                                    # waits for the id its argv names, or none
-        if getattr(args, dest, action.default) not in (action.default, None, []):   # the command line said
+        if values.get(dest, action.default) not in (action.default, None, []):   # the command line said
             continue
-        if getattr(args, dest, None) == value:
+        if values.get(dest) == value:
             continue
         setattr(args, dest, value)
-        args.from_file = {*getattr(args, "from_file", ()), dest}
+        args.from_file = {*values.get("from_file", ()), dest}
         given.append(typed if value is True else f"{typed} {' '.join(map(str, value))}" if isinstance(value, list)
                      else "" if value is False else f"{typed} {value}")
     return [g for g in given if g]
@@ -2292,6 +2298,83 @@ def main(argv: list[str]) -> int:
     return _main(argv)
 
 
+def cmd_setup(args) -> int:
+    """`heimdall setup DIR` makes a work dir; `--refresh` brings one up to date (setup.py)."""
+    if args.refresh:
+        setupmod.refresh(Path(args.dir), yes=args.yes, ask=input if sys.stdin.isatty() else None)
+        return 0
+    added = setupmod.setup(Path(args.dir), assignment=args.assignment, git=args.git, adopt=args.adopt, name=args.name,
+                           example=args.example)
+    for line in setupmod.next_steps(Path(args.dir).expanduser().resolve(), added, args.assignment, args.git,
+                                    example=args.example):
+        print(line)
+    return 0
+
+
+def cmd_where(args) -> int:
+    return setupmod.where(args.which)
+
+
+def cmd_bifrost(args) -> int:
+    from . import bifrost
+    return bifrost.main(args)
+
+
+def cmd_tools(args) -> int:
+    """`heimdall tools [<name>]`: the tool folders, or one; `tools new <name> --from <tool>` makes one."""
+    from . import tools as toolsmod
+    if args.what[:1] == ["new"]:
+        if len(args.what) != 2 or not args.source:
+            raise HeimdallError("heimdall tools new <name> --from <tool>", hint="--from a template folder (copied) or any tool (extended): heimdall tools lists them")
+        print(f"made {toolsmod.new_folder(args.what[1], args.source, args.package, args.runs)}/tool.toml")
+        return 0
+    if len(args.what) > 1:
+        raise HeimdallError("heimdall tools [<name>] | new <name> --from <tool>")
+    for line in (toolsmod.folder_lines(args.what[0]) if args.what else toolsmod.folder_rows()):
+        print(line)
+    return 0
+
+
+def cmd_ls(args) -> int:
+    for line in house.ls(args.assignment):
+        print(line)
+    return 0
+
+
+def cmd_explain(args) -> int:
+    for line in house.explain(args.key):
+        print(line)
+    return 0
+
+
+def cmd_context(args) -> int:
+    from . import knowledge
+    print(knowledge.context_text(), end="")
+    return 0
+
+
+def cmd_stop(args) -> int:
+    return stop_named(args.job, args.hold, not args.no_wait)
+
+
+def cmd_watch(args) -> int:
+    return watch_named(args.job, args.file, args.plain, session.live(args))
+
+
+#: Each command's handler: parser() gives it to its subparser (`args.handler`), and _main calls it.
+HANDLERS = {
+    "run": cmd_run, "plot": cmd_plot, "stats": cmd_stats, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
+    "diff": cmd_diff, "runs": cmd_runs, "cluster": cmd_cluster, "status": cmd_status, "show": cmd_show, "log": cmd_log,
+    "tag": cmd_tag, "library": cmd_library, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
+    "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
+    "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
+    "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop,
+    "refresh": cmd_shell_verb, "quit": cmd_shell_verb, "cd": cmd_shell_verb,
+}
+#: The commands whose pages --head-to-head names, for the command's drawing (statstable.flagged); rank reads its own.
+HEAD_TO_HEAD = ("plot", "stats", "report")
+
+
 def _main(argv: list[str]) -> int:
     if argv[:1] == ["__complete"]:                              # TAB in a loaded shell (complete.py): before anything else
         from .complete import answer
@@ -2306,105 +2389,14 @@ def _main(argv: list[str]) -> int:
         if args.command != "setup" and (work := find_work()) is not None:
             if warning := setupmod.expects_warning(work):          # once per command (doc:layout)
                 print(warning, file=sys.stderr)
-        if args.command == "setup":
-            if args.refresh:
-                ask = input if sys.stdin.isatty() else None
-                setupmod.refresh(Path(args.dir), yes=args.yes, ask=ask)
-                return 0
-            added = setupmod.setup(Path(args.dir), assignment=args.assignment, git=args.git, adopt=args.adopt, name=args.name,
-                                   example=args.example)
-            for line in setupmod.next_steps(Path(args.dir).expanduser().resolve(), added, args.assignment, args.git,
-                                            example=args.example):
-                print(line)
-            return 0
-        if args.command == "where":
-            return setupmod.where(args.which)
-        if args.command == "recognise":
-            return cmd_recognise(args)
-        if args.command == "image":
-            return cmd_image(args)
-        if args.command == "bifrost":
-            from . import bifrost
-            return bifrost.main(args)
-        if args.command == "help":
-            return cmd_help(args)
-        if args.command == "build":
-            return cmd_build(args)
-        if args.command == "stack":
-            return cmd_stack(args)
-        if args.command in ("refresh", "quit", "cd"):
-            return cmd_shell_verb(args)
-        if args.command == "tools":
-            from . import tools as toolsmod
-            if args.what[:1] == ["new"]:
-                if len(args.what) != 2 or not args.source:
-                    raise HeimdallError("heimdall tools new <name> --from <tool>", hint="--from a template folder (copied) or any tool (extended): heimdall tools lists them")
-                print(f"made {toolsmod.new_folder(args.what[1], args.source, args.package, args.runs)}/tool.toml")
-                return 0
-            if len(args.what) > 1:
-                raise HeimdallError("heimdall tools [<name>] | new <name> --from <tool>")
-            for line in (toolsmod.folder_lines(args.what[0]) if args.what else toolsmod.folder_rows()):
-                print(line)
-            return 0
-        if args.command in ("run", "status") and getattr(args, "config", None):
-            opened(args)                                  # a record: its snapshot (V158)
+        if args.command in ("run", "status") and args.config:
+            opened(args, as_configured=args.command == "run" and args.as_configured)   # a record: its snapshot (V158)
         if (given := config_flags(args)):                 # V188: the file's own flags, where the command line has none
             print(f"heimdall: from [heimdall]: {' '.join(given)}", file=sys.stderr)
             _ask_keep(args)
-        if args.command == "run":
-            return cmd_run(args)
-        if args.command == "plot":
-            with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
-                return cmd_plot(args)
-        if args.command == "stats":
-            with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
-                return cmd_stats(args)
-        if args.command == "rank":
-            return cmd_rank(args)
-        if args.command == "diff":
-            return cmd_diff(args)
-        if args.command == "check":
-            return cmd_check(args)
-        if args.command == "overlay":
-            return cmd_overlay(args)
-        if args.command == "report":
-            with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
-                return cmd_report(args)
-        if args.command == "ls":
-            for line in house.ls(args.assignment):
-                print(line)
-            return 0
-        if args.command == "explain":
-            for line in house.explain(args.key):
-                print(line)
-            return 0
-        if args.command == "docs":
-            return cmd_docs(args)
-        if args.command == "context":
-            from . import knowledge
-            print(knowledge.context_text(), end="")
-            return 0
-        if args.command == "status":
-            return cmd_status(args)
-        if args.command == "clean":
-            return cmd_clean(args)
-        if args.command == "reproduce":
-            return cmd_reproduce(args)
-        if args.command == "cluster":
-            return cmd_cluster(args)
-        if args.command == "runs":
-            return cmd_runs(args)
-        if args.command == "stop":
-            return stop_named(args.job, args.hold, not args.no_wait)
-        if args.command == "log":
-            return cmd_log(args)
-        if args.command == "show":
-            return cmd_show(args)
-        if args.command == "library":
-            return cmd_library(args)
-        if args.command == "tag":
-            return cmd_tag(args)
-        return watch_named(args.job, args.file, args.plain, session.live(args))
+        pages = args.command in HEAD_TO_HEAD and args.head_to_head
+        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}):
+            return args.handler(args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)
         return 2

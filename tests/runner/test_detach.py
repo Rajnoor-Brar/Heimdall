@@ -57,7 +57,7 @@ def test_ctrl_c_before_a_run_catches_it_exits_6(monkeypatch, capsys):
     """V181: a KeyboardInterrupt while a command plans (before the run's own handler) is a stop, not a traceback."""
     def interrupted(args):
         raise KeyboardInterrupt
-    monkeypatch.setattr(cli, "cmd_status", interrupted)
+    monkeypatch.setitem(cli.HANDLERS, "status", interrupted)
     assert cli.main(["status"]) == 6
     assert "stopped" in capsys.readouterr().err
 

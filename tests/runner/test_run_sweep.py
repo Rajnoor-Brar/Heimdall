@@ -87,10 +87,9 @@ def sweep_file(scratch, monkeypatch):
     return path
 
 
-def args_for(path: Path, **changes):
-    return SimpleNamespace(**{"config": str(path), "configuration": None, "set": [], "points": None, "plan": False,
-                              "rerun": False, "plain": True, "journal": True, "logs": False,
-                              **changes})
+def args_for(path: Path, configuration: str | None = None, points: str | None = None):
+    return cli.parse(["run", str(path), *([configuration] if configuration else []), "--plain", "--journal",
+                      *(["--points", points] if points else [])])
 
 
 def fake_runs(monkeypatch, codes: dict, calls: list, given: list | None = None):

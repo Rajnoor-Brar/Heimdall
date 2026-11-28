@@ -160,3 +160,18 @@ def test_a_run_request_is_read_once_and_frozen():
     assert RunRequest.of(cli.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
     clustered = RunRequest.of(cli.parse(["cluster", "X", "--points", "1"]))       # cluster's parser: no --why
     assert clustered.points == "1" and clustered.why is False and clustered.command == "cluster"
+
+
+def test_the_command_set():
+    """The audit's 30 commands and the aliases watch and stop; the shell verbs aside. Each subparser has its handler,
+    and _main calls it: no branch a command."""
+    commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
+    assert set(commands) - {"refresh", "quit", "cd"} == {
+        "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "tag",
+        "library", "clean", "check", "ls", "explain", "help", "context", "docs", "where", "setup", "tools", "build",
+        "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop"}
+    for name, sub in commands.items():
+        assert sub.get_default("handler") is cli.HANDLERS[name] and callable(cli.HANDLERS[name]), name
+    assert cli.parse(["run", "X"]).handler is cli.cmd_run and cli.parse(["stack", "doctor"]).handler is cli.cmd_stack
+    source = (REPO / "framework" / "runner" / "cli.py").read_text(encoding="utf-8")
+    assert source.count("if args.command") < 5 and source.count("getattr(args") < 10

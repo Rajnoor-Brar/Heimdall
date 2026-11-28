@@ -17,11 +17,10 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 0 | `hepfiles.py` | reading YODA text (1D and 2D objects, `/RAW` twins, counters; `.gz` too) and Rivet's data directories, once |
 | 0 | `palettes.py` | framework/plot/palettes.toml read once: the curves' palettes, the grid's, the report's colours, the terminal's styles; a colour checked by its key |
 | 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `backend.py`, `provider.py`, the figures' plugins |
-| 0 | `v3.py` | the errand file's third form read as the second's: `[file]`, `[cfgs.<name>]`, tools typed by their table's name, quantities as points rows (`fixed`, `to`, compound `fields`, beams `a`/`b`), `events` lists |
 | 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
 | 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, `heimdall image build` (heimdall.def filled, a clean copy of the checkout, `--fakeroot`) and the listing, the image a point runs in for provenance |
 | 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
-| 1 | `config.py` | load the TOML, `[config].import`, `-D`, the strict schema check and the figure rules |
+| 1 | `config.py` | load the errand file as written: `[file].import`, `-D`, vars; its readers (`[errand]`, `[cfgs]`, `[quantities]` rows, `to`, compound quantities, an events list as one configuration per count) build the model; the strict schema check and the figure rules |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
 | 1 | `quantities.py` | the master TOML, static values and selectors, who consumes what (C7), provider checks (C10) |
 | 1 | `sweep.py` | points from `sweeps` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points` |

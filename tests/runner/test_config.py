@@ -209,7 +209,7 @@ def test_a_users_quantity_may_state_its_shape(scratch):
 
 def test_serial_is_an_integer_or_a_table_of_its_auto_mode_and_a_configuration_overrides_either(scratch):
     from runner import config
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     numbered = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "occupy_first" }', 1)
     errand = config.load(written(scratch, numbered.replace('[cfgs.pdf]\n', '[cfgs.pdf]\nserial = 4\n'), "a.toml"))
     single, pdf = errand.pick("single"), errand.pick("pdf")
@@ -225,7 +225,7 @@ def test_serial_is_an_integer_or_a_table_of_its_auto_mode_and_a_configuration_ov
 
 def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
     from runner import config
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     bad = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "first" }', 1)
     with pytest.raises(HeimdallError, match="append_last, occupy_first"):
         config.load(written(scratch, bad, "a.toml"))

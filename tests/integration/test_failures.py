@@ -145,7 +145,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     from runner import session
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
     from test_plan import GRID
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")

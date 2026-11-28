@@ -10,7 +10,7 @@ from runner import config, serials
 from runner import session
 from runner.request import RunRequest
 
-from test_v3 import V3, written
+from test_errand_file import V3, written
 from test_selectors import SWITCH
 
 
@@ -59,7 +59,7 @@ def test_a_chain_chosen_by_a_quantity_lists_every_tool_it_can_choose(scratch):
 import os
 import shutil
 
-from test_v3 import _complete, _planned, _ran, trees_of_its_own  # noqa: F401  (the fixture)
+from test_errand_file import _complete, _planned, _ran, trees_of_its_own  # noqa: F401  (the fixture)
 
 THIRD = '  { tag = "NNPDF23lo", value = "LHAPDF6:NNPDF23_lo_as_0130_qed", label = "NNPDF 2.3 LO" },\n'
 

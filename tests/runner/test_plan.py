@@ -290,7 +290,7 @@ vary = ["pdf", "pt0ref"]
 def _grid(scratch, text: str):
     import argparse
     from runner import cli
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + text, "grid.toml")
     return session.build_plans(RunRequest(config=path), "grid")
 
@@ -321,7 +321,7 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     import argparse
     import tomllib
     from runner import cli, record, tools
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     planned = _grid(scratch, GRID)

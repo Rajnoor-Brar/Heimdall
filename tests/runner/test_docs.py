@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import RANKS, config, docs, house, knowledge, plot, schema, tools, v3
+from runner import RANKS, config, docs, house, knowledge, plot, schema, tools
 from runner.paths import configs_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -114,7 +114,7 @@ def test_every_toml_block_parses_and_a_whole_errand_loads(page, scratch):
     for block in re.findall(r"^```toml\n(.*?)^```", page.body, re.S | re.M):
         data = tomllib.loads(block)
         errand = data.get("errand", {})
-        if v3.has_v3_tables(data) and {"name", "assignment"} <= set(errand) and data.get("cfgs"):
+        if config.is_errand_file(data) and {"name", "assignment"} <= set(errand) and data.get("cfgs"):
             path = configs_root() / "Demo" / "_example.toml"   # beside the fixture's files it imports and the cards it names
             path.write_text(block, encoding="utf-8")
             try:

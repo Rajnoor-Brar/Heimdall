@@ -1,4 +1,4 @@
-"""The errand file's one form (runner/v3.py), read into the model the parser checks; a file of any other form is refused."""
+"""The errand file's one form, read into the model by config's readers; a file of any other form is refused."""
 
 from __future__ import annotations
 
@@ -391,3 +391,13 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
     assert "single" not in load(scratch, dropping, "dropper.toml").configurations
     with pytest.raises(HeimdallError, match="drop names"):
         load(scratch, dropping.replace("cfgs.single", "cfgs.singel"), "dropper.toml")
+
+
+def test_a_dotted_key_is_the_files_own(scratch):
+    """-D names a key as the file writes it: cfgs.<name>.vary, errand.events; v2's errand.event_count is unknown."""
+    path = written(scratch, V3)
+    errand = config.load(str(path), sets=["cfgs.pdf.vary=[]", "errand.events=5"])
+    assert len(sweep.points(errand, errand.pick("pdf"))) == 1 and errand.raw["errand"]["events"] == 5
+    with pytest.raises(HeimdallError, match="unknown key 'event_count'") as caught:
+        config.load(str(path), sets=["errand.event_count=5"])
+    assert "events" in caught.value.hint

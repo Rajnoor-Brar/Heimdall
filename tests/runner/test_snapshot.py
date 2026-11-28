@@ -479,7 +479,7 @@ def test_plan_writes_nothing_and_a_run_of_its_own_snapshot_records_in_place(tree
 
 
 def test_a_point_named_as_a_file_of_config_is_refused(scratch):
-    from test_v3 import V3, written
+    from test_errand_file import V3, written
     path = written(scratch, V3.replace('tag = "NNPDF23lo"', 'tag = "baseline"'), "clash.toml")
     with pytest.raises(HeimdallError, match="a point named baseline would clash with config/baseline: retag the quantity value baseline"):
         planned(path, "pdf")

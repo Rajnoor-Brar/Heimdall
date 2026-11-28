@@ -88,7 +88,18 @@ V3_HOMES = {"events": "[errand] (or a configuration)", "chain": "[errand] (or a 
 
 def home_of(key: str, here: str) -> str:
     """Where a key that is unknown in table `here` belongs: "threads belongs in [errand] (or a configuration)",
-    or "" when no other table has it."""
+    or "" when no other table has it. In a table as the file writes it ("v3.<table>"), only the file's own homes."""
+    if here.startswith("v3."):
+        own = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfgs": "a configuration ([cfgs.<name>])",
+               "tools": "[tools.<tag>]", "quantities": "[quantities.<q>]"}
+        tables = [t for t in own if f"v3.{t}" != here and key in keys(f"v3.{t}")]
+        if here in ("v3.errand", "v3.cfgs"):
+            tables = [t for t in tables if t not in ("errand", "cfgs")]
+        homes = [own[t] for t in tables] + [HOMES.get(t, f"[{t}]") for t in spec() if t not in (
+            "sections", "config", "errand", "configuration", "tool", "quantity", "prelim") and key in keys(t)]
+        if not homes and key in V3_HOMES and key not in keys(here):
+            homes = [V3_HOMES[key]]
+        return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
     tables = [t for t in spec() if t not in ("sections", here) and key in keys(t)]
     if here in ("errand", "configuration"):
         tables = [t for t in tables if t not in ("errand", "configuration")]

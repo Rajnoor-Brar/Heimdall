@@ -8,9 +8,9 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/sw
 
 | Type | Module | Holds |
 |---|---|---|
-| `Errand` | `config` | the parsed errand file: `path`, `assignment`, `name`, `serial`, `default_configuration`, `configurations`, `prelim`, `static`, `tools`, `quantities`, `plot`, `master_toml`, `raw`, `sweep_runs`, `sweep_list`, `sets`, `included`, `imported`, `meta`, `form` (2 or 3), `stats`, `report` |
-| `Configuration` | `config` | one configuration: `key`, `label`, `run_folder`, `serial`, `title`, `description`, `event_count`, `threads`, `parallelism`, `sweeps`, `plot_points`, `combine`, `tools`, `pre`, `post`, `static`, `generate_cards`, `cluster`, `tag`, `serial_auto`, `serial_mode`, `origins` (where each value came from) |
-| `Tool`, `Quantity` | `config` | a table each; a tool's folder-specific keys are in `Tool.extra`; a quantity's `values`, `tags`, `labels`, `styles`, `shape`, `exclude`, and `derived_from` for a derived axis (plot-time only) |
+| `Errand` | `config` | the parsed errand file, in its own names: `path`, `assignment`, `name`, `serial`, `configuration` (`[errand].configuration`), `configurations`, `prelim`, `fixed`, `tools`, `quantities`, `plot`, `master_toml`, `raw` (the file's tables after imports, vars and `-D`), `sweep_runs`, `sweep_list`, `sets`, `included`, `imported`, `meta`, `families` (an events list's configurations), `stats`, `report`; `pick(name)` finds a configuration, else the file's |
+| `Configuration` | `config` | one configuration: `key`, `folder`, `run_folder`, `serial`, `title`, `description`, `events`, `threads`, `parallelism`, `vary`, `plot_points`, `combine`, `chain`, `pre`, `post`, `fixed`, `seed` (as written; `config.seed_parts` gives a plan's two words), `generate_cards`, `cluster`, `tag`, `serial_auto`, `serial_mode`, `origins` (where each value came from, in the file's names) |
+| `Tool`, `Quantity` | `config` | a table each, with slots as the two above; a tool's `uses`, `card`, `output`, and its folder-specific keys in `Tool.extra`; a quantity's `values`, `tags`, `labels`, `styles`, `shape`, `exclude`, and `derived_from` for a derived axis (plot-time only) |
 | `Point` | `sweep` | `index` (1-based; −1 pre, 0 post), `name`, `choice` (quantity → value index), `page`, `stage` |
 | `Mapping` | `quantities` | how one quantity reaches one tool: `tag`, `form` (`key`, `keys`, `flag`, `option`, `config`, `seed`), `key`, `format`, `analysis`, `check` |
 | `Override` | `quantities` | `(key, value, origin)`: what a `render.py` receives |

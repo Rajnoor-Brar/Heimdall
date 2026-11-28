@@ -1,0 +1,33 @@
+---
+id: live-v3-model
+summary: The model speaks the errand file's words: config.parse reads the file as written, and nothing translates it to v2.
+affects: errand-file, data-model, identity, glossary
+---
+
+# The model speaks v3 (live)
+
+## Now holds
+
+- `config.parse` reads an errand file's own tables (`file`, `errand`, `cfgs`, `tools`, `quantities`, `plot`, `stats`, `ranking`, `report`, `cluster`, `heimdall`). Its readers are in `config`: `_read_errand`, `_read_cfgs` (an `events` list is one configuration per count, `<name>_<count>` in the folder `<folder>_<count>`, its family in `Errand.families`), `_read_quantity` (`points` rows, `to`, `fields`, beams), `_to`, `_beams` and `_compounds`. Nothing builds a v2 table, and `framework/runner/v3.py` is gone.
+- Imports, presets, `drop`, `only`, `-D` and `[file.vars]` work on the file's tables, in its names: `-D cfgs.pdf.vary=[]`, `drop = ["cfgs.two"]`. `-D errand.event_count=5` is an unknown key, with `events` as the nearest.
+- Each table is checked by the schema's view of it as written: `schema.keys("v3.<table>")` (`v3_entries`). An unknown key's hint names the file's tables.
+- `Errand.raw` holds the file's tables after imports, vars and `-D`. `--show-config` and each configuration's `origins` name the file's keys and places: `events`, `chain`, `vary`, `folder`, `seed`; `[cfgs.<name>]`.
+- The model's fields hold one key's value under that key's name:
+  - `Configuration`: `folder`, `events`, `vary`, `chain`, `fixed`, `seed` (`"identity"`, `"random"`, `"manual"` for a swept quantity's seeds, or an integer from 1; `config.seed_parts` gives a plan its `seed_type` and `manual_seed`);
+  - `Errand`: `configuration` (`[errand].configuration`) and `fixed`; the method that finds a configuration by name, else the file's, is `Errand.pick(name)`;
+  - `Tool`: `uses` (the table's name when not written), `card`, `output`;
+  - `plotdoc.DocConfiguration` renames with `Configuration`: `folder`, `vary`, `fixed`.
+- The four model classes have slots: a misspelt field is an `AttributeError`.
+- What is stored keeps its names: a tool's identity part is keyed `"tool"`, a baseline keeps `seed_type`, `manual_seed`, `tool` and `output_file` (`serials.STORED`), and a record's `events` and `seeds` are as before. No identity, seed or baseline moved: `tests/golden/identity_parts.json` is unchanged.
+
+## No longer holds
+
+- `v3.translate`, `v3.v2_path`, the private marks (`_v3`, `_family`, `_keep`, `_silent`) and `config._marks`.
+- `Configuration.label`, `event_count`, `sweeps`, `tools`, `static`, `seed_type` and `manual_seed`; `Errand.default_configuration` and `static`; `Tool.tool`, `baseconfig` and `output_file`. `Errand.configuration(name)` is `Errand.pick(name)`.
+- The note that a `manual_seed` is unused under another seed type: one `seed` cannot hold both.
+- "unknown section [x]": a top-level table the file does not have is "unknown table [x]".
+
+## Stable pages need
+
+- done: `docs/stable/internals/data-model.md` names the fields, `Errand.pick`, `families` (this session may edit stable pages).
+- `docs/stable/guide/errand-file.md`: it still names `framework/schema/v3.toml` as code (P4 folds it into `run.toml`).

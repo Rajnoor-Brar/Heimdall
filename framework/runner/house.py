@@ -676,7 +676,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         selected = live_entries(entries, live)
         heading = "current"
     else:
-        found = [(e, s) for e, s in _states(entries, by_pid) if plots or e.kind != "plot" or _going(e, s)]
+        found = [(e, s) for e, s in _states(entries, by_pid) if plots or not e.drawing or _going(e, s)]
         unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
 
         def last(item) -> tuple:                         # when it ended; one still going is the latest
@@ -752,7 +752,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             count = step.get("phase") or (f"{step.get('done', 0)}/{step['total']}" if step.get("total") is not None
                                           else f"{step.get('done', 0)}")
             parts.append(f"{step['name']} {count}")
-        if e.kind != "plot":                                     # a plot job has no points
+        if not e.drawing:                                        # a plot or stats job has no points
             parts.append(f"{completed if completed is not None else 'NULL'}/{total if total is not None else 'NULL'}"
                          + (" (" + paint(f"{e.points_failed} failed", COUNT_STYLE["failed"], color) + ")"
                             if not e.counts and e.points_failed else ""))

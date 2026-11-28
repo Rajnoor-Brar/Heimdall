@@ -85,3 +85,46 @@ def test_a_stage_not_named_is_not_run_and_combine_needs_its_groups(walk):
     run, called, _, _ = walk
     run({"points", "plot"})
     assert called == ["points", "plot"]
+
+
+# ── heimdall stats, and the targets plot, stats and report take ───────────────────────────────────
+
+@pytest.fixture
+def results(scratch, monkeypatch):
+    """A scratch results tree: an errand's two Runs, each with its plot document, and the errand's own document."""
+    for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
+        monkeypatch.setenv(var, str(scratch / name))
+    for folder in ("Demo/jets/01_pdf", "Demo/jets/02_energies", "Demo/jets"):
+        (scratch / "results" / folder).mkdir(parents=True, exist_ok=True)
+        (scratch / "results" / folder / "plot.toml").write_text("", encoding="utf-8")
+    (scratch / "records" / "Demo" / "jets").mkdir(parents=True)
+    return scratch / "results"
+
+
+def test_stats_is_a_command_of_targets(results):
+    from runner import cli
+    args = cli.parse(["stats", "Demo/jets/01_pdf", "Demo/jets", "--sets", "a,b", "--restat"])
+    assert (args.command, args.targets, args.draw_sets, args.restat) == ("stats", ["Demo/jets/01_pdf", "Demo/jets"], "a,b", True)
+
+
+def test_each_target_form_names_its_documents(results):
+    from runner import cli
+    run, other, own = (results / f / "plot.toml" for f in ("Demo/jets/01_pdf", "Demo/jets/02_energies", "Demo/jets"))
+    assert cli.plot_documents(["Demo/jets/01_pdf"]) == [run]
+    assert cli.plot_documents(["Demo/jets"]) == [run, other]                       # each of its Runs, in serial order
+    assert cli.plot_documents(["Demo/jets/across"]) == [own]
+    assert cli.plot_documents([str(run.parent)]) == [run.resolve()]                # a folder holding a plot.toml
+    assert cli.plot_documents(["Demo/jets/02_energies", "Demo/jets"]) == [other, run]   # each once, in order named
+
+
+def test_a_target_that_is_no_run_is_refused_with_the_way_on(results):
+    from runner import cli
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match="Demo/none has no Runs under results/") as caught:
+        cli.plot_documents(["Demo/none"])
+    assert caught.value.hint == "heimdall run Demo/none makes one"
+    with pytest.raises(HeimdallError, match="is not a Run") as caught:
+        cli.plot_documents(["points/a/jets.yoda"])
+    assert "heimdall overlay" in caught.value.hint
+    with pytest.raises(HeimdallError, match="is not a Run"):
+        cli.plot_documents(["Demo"])

@@ -63,6 +63,18 @@ draw a configuration's pages from its complete points
 | `--set KEY=VALUE` | as for heimdall run |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
 
+## `heimdall stats`
+
+measure Runs' statistics from their plot documents, drawing no page
+
+| Argument | Meaning |
+|---|---|
+| `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
+| `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
+| `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
+| `--plan` | say each set, and whether it is kept or measured; read nothing |
+| `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it) |
+
 ## `heimdall rank`
 
 a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing

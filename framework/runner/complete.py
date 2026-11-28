@@ -38,7 +38,7 @@ KINDS = {
     ("show", "target"): "deep", ("log", "target"): "deep",
     ("tag", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
     ("plot", "style_sync"): "errand_file",
-    ("rank", "target"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
+    ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir",
     ("library", "scope"): "scope",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file",
@@ -55,7 +55,8 @@ KINDS = {
 FREE = {
     ("run", "card"), ("run", "points"), ("run", "worker"), ("run", "sweep_member"), ("run", "set"), ("run", "tag"),
     ("run", "rerun_since"), ("run", "stages"), ("run", "keep"),
-    ("plot", "draw_sets"), ("plot", "page_points"), ("plot", "keep"), ("plot", "set"),
+    ("plot", "draw_sets"), ("plot", "page_points"), ("plot", "keep"), ("plot", "set"), ("stats", "draw_sets"),
+    ("stats", "worker"),
     ("rank", "set_name"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),
     ("plot", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),

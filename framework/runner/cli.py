@@ -181,6 +181,19 @@ def parser() -> argparse.ArgumentParser:
                            "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
     draw.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a plot job's own process
 
+    measuring = commands.add_parser("stats", help="measure Runs' statistics from their plot documents, drawing no page")
+    measuring.add_argument("targets", nargs="+", metavar="AE|AER",
+                           help="a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a "
+                                "folder holding a plot.toml")
+    measuring.add_argument("--sets", metavar="NAMES", dest="draw_sets",
+                           help="measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set)")
+    measuring.add_argument("--restat", action="store_true",
+                           help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
+    measuring.add_argument("--detach", action="store_true",
+                           help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
+    measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
+
     ranks = commands.add_parser("rank", help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
     ranks.add_argument("target", help="a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages "
                                       "they share); with --across, the errand's own results folder")
@@ -1926,12 +1939,15 @@ def cmd_plot(args) -> int:
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
         return plot_job(args, targets, attach=not getattr(args, "detach", False))
     if getattr(args, "stats_only", False):
-        return cmd_stats(args)
+        return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"), force=True)
     return plot_here(args, print, lambda target: progress.Reporter(print))
 
 
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws (or measures, --stats-only): --across's, else those it names."""
+    """The plot documents a `heimdall plot` draws (or measures, --stats-only), or a `heimdall stats` measures: --across's,
+    else those it names."""
+    if args.command == "stats":
+        return plot_documents(args.targets)
     if getattr(args, "stats_only", False):
         name = args.config.strip("/")
         if getattr(args, "across", False):
@@ -1952,7 +1968,7 @@ def plot_configured(args) -> list[Path]:
     picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
-        if getattr(args, "stats_only", False):
+        if getattr(args, "stats_only", False) or args.command == "stats":
             if doc.plot:
                 plot.validate(doc)
                 plot.check_figures(measure.measured(doc, picked), configuration)
@@ -1967,7 +1983,8 @@ def plot_configured(args) -> list[Path]:
         with drawing(target):                               # being drawn now: refused here, not in the worker
             pass
     if not targets:
-        raise HeimdallError(f"'{args.config}' names no plot document", hint="a Run, <A>/<E>/<R>, or <A>/<E>")
+        raise HeimdallError(f"'{' '.join(getattr(args, 'targets', None) or [args.config])}' names no plot document",
+                            hint=f"a target is {TARGETS}")
     return targets
 
 
@@ -1984,11 +2001,13 @@ def _narrowed(args, doc, styled):
 
 
 def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
-    """A plot job's entry (runs.begin): `kind = "plot"`, at `stage = "plotting"`, named by what it draws."""
+    """A plot or stats job's entry (runs.begin): `kind` its command, at `stage` "plotting" or "measuring", named by what
+    it draws."""
     shown = [shown_target(t) for t in targets]
     named = shown[0] if len(shown) == 1 else os.path.commonpath(shown) or ", ".join(shown)
     work = paths.find_work()
-    return {"kind": "plot", "stage": "plotting", "config": named, "run": Path(named).name, "configurations": [],
+    measuring = args.command == "stats" or getattr(args, "stats_only", False)
+    return {"kind": "stats" if args.command == "stats" else "plot", "stage": "measuring" if measuring else "plotting", "config": named, "run": Path(named).name, "configurations": [],
             "argv": getattr(args, "argv", []), "work": str(work) if work else None,
             "checkout": str(paths.heimdall_root()), "detached": True, "log": log}
 
@@ -2043,14 +2062,16 @@ def plot_worker(args, worker: str) -> int:
     code, crashed = 2, None
     try:
         try:
-            code = cmd_stats(args, bus.say, voice) if getattr(args, "stats_only", False) else plot_here(args, bus.say, voice)
+            code = stats_here(args, bus.say, voice) if args.command == "stats" \
+                else stats_here(args, bus.say, voice, force=True) if getattr(args, "stats_only", False) \
+                else plot_here(args, bus.say, voice)
         except HeimdallError as error:
             bus.say(error.render())
             raise
         except KeyboardInterrupt:
             code = 6
             half = sorted({f"{shown_target(t)}{'/' + s if s else ''}" for t, v in voices.items() for s in v.cleared})
-            again = f"heimdall plot {fields['config']}" + (" --stats-only" if getattr(args, "stats_only", False) else "")
+            again = f"heimdall {args.command} {fields['config']}" + (" --stats-only" if getattr(args, "stats_only", False) else "")
             bus.say("stopped: " + (f"half drawn, their folders cleared: {', '.join(half)}; " if half else "")
                     + f"{again} draws them again")
             raise
@@ -2175,13 +2196,25 @@ def style_sync(args) -> int:
     return 1 if failed or left else 0
 
 
-def cmd_stats(args, say=print, voice=None) -> int:
-    """`heimdall plot RUN | <folder> | <A>/<E> | CONFIG [CFG] --stats-only` (V168): each run's statistics alone, from its plot
-    document: the pages [plot] defines, as [stats] measures them, read by Paint (no image drawn), into
-    statistics/<set>/. `--sets`: these sets only. `say`, `voice`: as plot_here's."""
-    voice = voice or (lambda target: progress.Reporter(say))
+def cmd_stats(args) -> int:
+    """`heimdall stats AE|AER… [--sets S] [--restat] [--plan] [--detach]` (doc:plots-statistics): the stats stage of
+    each plot document named (plot_documents), drawing no page. On a terminal, or with --detach, a job of its own."""
+    worker = getattr(args, "worker", None)
+    if getattr(args, "detach", False) and not worker and args.plan:
+        raise HeimdallError("--detach starts a measuring in the background, and --plan measures nothing", hint="leave --detach out")
+    if worker:
+        return plot_worker(args, worker)
+    if not args.plan and (getattr(args, "detach", False) or live(args)):
+        return plot_job(args, plot_configured(args), attach=not getattr(args, "detach", False))
+    return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
+
+
+def stats_here(args, say, voice, force: bool | None = None) -> int:
+    """The measuring itself, of each document named: `say` its lines, `voice(target)` a document's stages (a Reporter).
+    `force`: every set measured, unchanged or not (--restat by default)."""
     targets = plot_targets(args)
     picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
+    force = getattr(args, "restat", False) if force is None else force
     failed = 0
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
@@ -2192,7 +2225,10 @@ def cmd_stats(args, say=print, voice=None) -> int:
             continue
         plot.validate(doc)
         plot.check_figures(measure.measured(doc, picked), configuration)
-        failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=True)
+        if getattr(args, "plan", False):
+            say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target)))
+            continue
+        failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=force)
     return 1 if failed else 0
 
 
@@ -2262,6 +2298,79 @@ def _draw_locked(target: Path) -> int:
     """A plot document drawn as it is, under its folder's drawing lock."""
     with drawing(target):
         return plot.draw(*plotdoc.load(target), print)
+
+
+#: What `plot`, `stats` and `report` take (G3): a Run, an errand's Runs, the errand's own document, or a folder.
+TARGETS = "<A>/<E>/<R>, <A>/<E> or <A>/<E>/across"
+
+
+def plot_documents(targets: list[str]) -> list[Path]:
+    """The plot documents the targets name, in order, each once. A target is an AER `<A>/<E>/<R>` (that Run's
+    results/<A>/<E>/<R>/plot.toml, written from its snapshot when it has none), an AE `<A>/<E>` (each of its Runs', in
+    serial order), `<A>/<E>/across` (the errand's own, results/<A>/<E>/plot.toml, written from its [plot.across] when
+    there is none), or a folder holding a plot.toml (`./…`, `/…`), a path into records/ or results/ too."""
+    out: list[Path] = []
+    for given in targets:
+        out += [d for d in _documents_named(given) if d not in out]
+    return out
+
+
+def _documents_named(given: str) -> list[Path]:
+    name = given.rstrip("/")
+    if name.endswith((".yoda", ".yoda.gz", ".root")):
+        raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
+                            hint=f"heimdall overlay {given} … draws files together")
+    if name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():
+        found = plotdoc.find(name)
+        if found is not None:
+            return [found]
+        record_ = record.record_of(name)
+        if record_ is None:
+            raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}, or a folder holding a {plotdoc.FILE}")
+        name = str(record_.relative_to(records_root()))
+    parts = name.split("/")
+    if len(parts) == 3 and parts[2] == plotdoc.ACROSS:
+        return [_across_document("/".join(parts[:2]))]
+    if len(parts) == 3 and all(parts):
+        return [_run_document(name)]
+    if len(parts) == 2 and all(parts):
+        runs_ = sorted({p.parent.name for p in (results_root() / name).glob(f"*/{plotdoc.FILE}")}
+                       | {p.parent.parent.name for p in (records_root() / name).glob(f"*/config/{record.SNAPSHOT}")})
+        if not runs_:
+            raise HeimdallError(f"{name} has no Runs under results/", hint=f"heimdall run {name} makes one")
+        return [_run_document(f"{name}/{r}") for r in runs_]
+    raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}")
+
+
+def _run_document(aer: str) -> Path:
+    """An AER's plot document, written from the Run's snapshot when it has none."""
+    target = results_root() / aer / plotdoc.FILE
+    if target.is_file():
+        return target
+    folder = records_root() / aer
+    if not folder.is_dir() and not target.parent.is_dir():
+        raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall ls {aer.rsplit('/', 1)[0]}")
+    record.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
+    errand, configuration = _record_config(folder)
+    target, _ = write_documents(errand, configuration, plot.recorded(errand, configuration))
+    print(f"plot: wrote {target}, from its snapshot and its points.json", file=sys.stderr)
+    return target
+
+
+def _across_document(ae: str) -> Path:
+    """An errand's own document, results/<A>/<E>/plot.toml (V169), written from its errand file's [plot.across] when it
+    has none."""
+    target = plotdoc.across_path(*ae.split("/"))
+    if target.is_file():
+        return target
+    errand = configmod.load(ae)
+    target, written = plotdoc.write_across(errand)
+    if target is None:
+        raise HeimdallError(f"{errand.path} has no [plot.across] sets: nothing to draw its Runs together",
+                            hint="[plot.across.<set>] pages = { … }, curves = { \"@events\" = \"all\", … }: docs/stable/guide/plots-across.md")
+    if written:
+        print(f"plot: wrote {target}, from {ae}'s [plot.across]", file=sys.stderr)
+    return target
 
 
 def documents_of(args) -> list[Path]:
@@ -2598,7 +2707,7 @@ def resume_run(ref: str | int) -> int:
     """`heimdall runs --resume RUN`: a paused job resumed (relaunch_entry); a paused job is live, so any form names it."""
     entry, state, number = run_ref(ref)
     refuse_newer(entry)
-    if entry.kind == "plot":
+    if entry.drawing:
         raise HeimdallError(NOTHING_TO_RESUME.format(entry.id), hint="its pages are drawn again from the records, whole")
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
@@ -2623,7 +2732,7 @@ def again_run(ref: str | int) -> int:
     if house._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
                             hint=f"heimdall watch {number} follows it" if number else "heimdall runs shows the current list")
-    return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=entry.kind != "plot")
+    return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=not entry.drawing)
 
 
 def resume_queue(ref: str | int) -> int:
@@ -2715,7 +2824,7 @@ def prompt_state(entry: runs.RunEntry, state: runs.RunState, number: int | None)
     if entry.cluster:
         return "none"
     if number and state.word == "live":
-        return "drawing" if entry.kind == "plot" else "running"
+        return "drawing" if entry.drawing else "running"
     if state.word in ("queued", "held"):
         return "queued"
     if number and runs.paused(entry):
@@ -2780,7 +2889,7 @@ def set_jobs(ref: str | int, count: int) -> int:
     refuse_unreachable(entry, shown)
     if count < 1 or count > execute.Stopper.CEILING:
         raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
-    if entry.kind == "plot":
+    if entry.drawing:
         raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn in batches by Paint")
     if state.word != "live":
         raise HeimdallError(f"{shown} is {state}, not running: there is nothing to change",
@@ -3026,7 +3135,7 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
         if other_namespace(hello.get("pidns")):
             shown.say(f"not {'paused' if pause else 'stopped'}: pid {hello['pid']} {OTHER_NAMESPACE}; "
                       f"{'pause' if pause else 'stop'} it from where it runs")
-        elif pause and hello.get("kind") == "plot":
+        elif pause and hello.get("kind") in runs.DRAWINGS:
             shown.say(NOTHING_TO_RESUME.format(hello.get("id") or f"pid:{hello['pid']}"))
         elif pause:                                         # once a pause, twice a force pause
             if stopping:
@@ -3715,6 +3824,8 @@ def _main(argv: list[str]) -> int:
         if args.command == "plot":
             with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
                 return cmd_plot(args)
+        if args.command == "stats":
+            return cmd_stats(args)
         if args.command == "rank":
             return cmd_rank(args)
         if args.command == "diff":

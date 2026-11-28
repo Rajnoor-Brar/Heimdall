@@ -152,6 +152,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 
 - `heimdall run`: plan and run a configuration
 - `heimdall plot`: draw a configuration's pages from its complete points
+- `heimdall stats`: measure Runs' statistics from their plot documents, drawing no page
 - `heimdall rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
 - `heimdall overlay`: overlay any YODA/ROOT files through Paint, with no errand file
 - `heimdall report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)

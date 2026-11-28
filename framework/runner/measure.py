@@ -208,3 +208,40 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
         else:
             say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
     return failed
+
+
+def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None) -> list[str]:
+    """`heimdall stats … --plan`: each set the stats stage would measure, and whether it is kept or measured. A set is
+    kept when its stamp is newer than every input this can see without Paint (the plot document, the complete points'
+    YODA files) and --restat is not given; the measuring itself compares the full stamp (statstable.stamp_of), which
+    also holds Paint's numbers and the statistics code. Nothing is read by Paint, and nothing written."""
+    from .sweep import TOTALITY, named_sets
+    if not errand.plot:
+        return ["stats: no [plot]: no pages to measure"]
+    if measures_nothing(errand):
+        return [NOTHING_MEASURED]
+    settings = measured(errand, picked).plot or {}
+    complete = plot.drawable(plans)[0]
+    names = list(named_sets(settings.get("sets"))) or [TOTALITY]
+    if isinstance(settings.get("draw"), list):
+        names = [n for n in names if n in settings["draw"]]
+    inputs = [y for y in (plot.yoda_of(m) for m in complete) if y is not None and y.is_file()]
+    if document is not None and document.is_file():
+        inputs.append(document)
+    newest = max((p.stat().st_mtime for p in inputs), default=0.0)
+    lines = [f"{plot._run_name(errand, configuration)} · {configuration.label}: {len(complete)} of {len(plans)} "
+             f"point(s) complete"]
+    for name in names:
+        stamp = complete[0].folders.statistics / name / statstable.STAMP if complete else None
+        if stamp is None:
+            lines.append(f"set {name}: nothing to measure (no complete point)")
+        elif force:
+            lines.append(f"set {name}: measured (--restat)")
+        elif not stamp.is_file():
+            lines.append(f"set {name}: measured (never measured)")
+        elif stamp.stat().st_mtime < newest:
+            lines.append(f"set {name}: measured (an input is newer than its numbers)")
+        else:
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamp.stat().st_mtime))
+            lines.append(f"set {name}: kept (measured {when}, no input newer)")
+    return lines

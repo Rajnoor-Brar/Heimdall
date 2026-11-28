@@ -65,9 +65,9 @@ def test_an_assignment_gets_the_starter(scratch, quiet):
 
 
 def test_the_retired_commands_and_project_are_argparses_unknowns(scratch, capsys):
-    """score, deck, stats and setup's --project are no part of the parser: argparse refuses each, and nothing is made."""
+    """score, deck and setup's --project are no part of the parser: argparse refuses each, and nothing is made."""
     from runner import cli
-    for argv in (["score"], ["deck"], ["stats"], ["setup", str(scratch / "w"), "--project", "p"]):
+    for argv in (["score"], ["deck"], ["setup", str(scratch / "w"), "--project", "p"]):
         with pytest.raises(SystemExit):
             cli.parser().parse_args(argv)
         assert "retired" not in capsys.readouterr().err

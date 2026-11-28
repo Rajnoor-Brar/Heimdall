@@ -856,17 +856,22 @@ def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(sta
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and sums() == before
 
 
-def test_plot_stats_only_measures_a_runs_document(stage, capsys):
-    import argparse
+def test_heimdall_stats_measures_a_runs_document(stage, capsys):
+    """`heimdall stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
     from runner import cli
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     assert not plans[0].folders.statistics.exists()
-    args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
-                              draw_sets=None, stats_only=True)
-    assert cli.cmd_plot(args) == 0
+    folder = str(plans[0].folders.results)
+    assert cli.cmd_stats(cli.parse(["stats", folder, "--plan"])) == 0
+    assert "set totality: measured (never measured)" in capsys.readouterr().out
+    assert cli.cmd_stats(cli.parse(["stats", folder])) == 0
     assert "stats: statistics of 68 curve(s), 1 set(s)" in capsys.readouterr().out
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
+    assert cli.cmd_stats(cli.parse(["stats", folder, "--plan"])) == 0
+    assert "set totality: kept (measured " in capsys.readouterr().out
+    assert cli.cmd_stats(cli.parse(["stats", folder])) == 0
+    assert "unchanged since" in capsys.readouterr().out
 
 
 @pytest.mark.report

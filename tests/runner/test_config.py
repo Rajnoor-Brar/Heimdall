@@ -305,3 +305,15 @@ def test_a_retired_form_is_an_ordinary_error(scratch, case, message):
     assert "migrate" not in caught.value.render()
     for word in ("retired", "is now", " now:", "migrate", "renamed", "assignment", "{work}", "figures", "exec now", "ranking", "context file"):
         assert word not in said, (case, word, said)
+
+
+def test_legend_metric_takes_the_registrys_metrics(tmp_path):
+    """[plot] legend_metric's choices are filled from the statistics registry when the schema loads."""
+    from runner import schema
+    choices = schema.keys("plot")["legend_metric"]["choices"]
+    assert choices[0] == "none" and {"chi2_ndf", "chi2_sigma", "log_yield_ratio"} <= set(choices) and "registry" not in choices
+    assert "none" not in schema.keys("figure")["metric"]["choices"]
+    schema.check({"legend_metric": "chi2_sigma"}, "plot", "t")
+    with pytest.raises(HeimdallError) as caught:
+        schema.check({"legend_metric": "chi2_sigmaa"}, "plot", "t")
+    assert "chi2_sigma" in (caught.value.hint or "")

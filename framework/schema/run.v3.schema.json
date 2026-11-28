@@ -2138,7 +2138,7 @@
      "minimum": 1
     },
     "legend_metric": {
-     "description": "a metric after each curve's legend entry, against the page's reference\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
+     "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
      "type": "string",
      "enum": [
       "none",
@@ -2149,7 +2149,30 @@
       "mean_bin_ratio",
       "mean_abs_ratio_dev",
       "chi2",
-      "chi2_ndf"
+      "chi2_ndf",
+      "chi2_sigma",
+      "poisson_dev",
+      "tail_excess_sigma",
+      "log_yield_ratio",
+      "log_dev_shrunk",
+      "log_dev_l4",
+      "consensus_dev",
+      "js_divergence",
+      "ad_distance",
+      "tilt",
+      "pull_autocorr",
+      "peak_pull2",
+      "peak_deviance",
+      "log_ratio_roughness",
+      "n_eff",
+      "hole_fraction",
+      "log_roughness",
+      "smoothness_chi2",
+      "tail_nonlinearity",
+      "tail_slope",
+      "negative_share",
+      "peak_bin_ratio",
+      "yield_sign"
      ],
      "default": "none"
     },
@@ -2459,7 +2482,7 @@
         ]
        },
        "legend_metric": {
-        "description": "as [plot].legend_metric, for these pages\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
+        "description": "as [plot].legend_metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
         "anyOf": [
          {
           "type": "string",
@@ -2472,7 +2495,30 @@
            "mean_bin_ratio",
            "mean_abs_ratio_dev",
            "chi2",
-           "chi2_ndf"
+           "chi2_ndf",
+           "chi2_sigma",
+           "poisson_dev",
+           "tail_excess_sigma",
+           "log_yield_ratio",
+           "log_dev_shrunk",
+           "log_dev_l4",
+           "consensus_dev",
+           "js_divergence",
+           "ad_distance",
+           "tilt",
+           "pull_autocorr",
+           "peak_pull2",
+           "peak_deviance",
+           "log_ratio_roughness",
+           "n_eff",
+           "hole_fraction",
+           "log_roughness",
+           "smoothness_chi2",
+           "tail_nonlinearity",
+           "tail_slope",
+           "negative_share",
+           "peak_bin_ratio",
+           "yield_sign"
           ]
          },
          {
@@ -2541,7 +2587,7 @@
         }
        },
        "metric": {
-        "description": "a metric figure's number: one of the plot stage's metrics, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
+        "description": "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
         "type": "string",
         "enum": [
          "area",
@@ -2551,7 +2597,30 @@
          "mean_bin_ratio",
          "mean_abs_ratio_dev",
          "chi2",
-         "chi2_ndf"
+         "chi2_ndf",
+         "chi2_sigma",
+         "poisson_dev",
+         "tail_excess_sigma",
+         "log_yield_ratio",
+         "log_dev_shrunk",
+         "log_dev_l4",
+         "consensus_dev",
+         "js_divergence",
+         "ad_distance",
+         "tilt",
+         "pull_autocorr",
+         "peak_pull2",
+         "peak_deviance",
+         "log_ratio_roughness",
+         "n_eff",
+         "hole_fraction",
+         "log_roughness",
+         "smoothness_chi2",
+         "tail_nonlinearity",
+         "tail_slope",
+         "negative_share",
+         "peak_bin_ratio",
+         "yield_sign"
         ]
        },
        "weight": {
@@ -3319,7 +3388,7 @@
           "minimum": 1
          },
          "legend_metric": {
-          "description": "a metric after each curve's legend entry, against the page's reference\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
+          "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
           "type": "string",
           "enum": [
            "none",
@@ -3330,7 +3399,30 @@
            "mean_bin_ratio",
            "mean_abs_ratio_dev",
            "chi2",
-           "chi2_ndf"
+           "chi2_ndf",
+           "chi2_sigma",
+           "poisson_dev",
+           "tail_excess_sigma",
+           "log_yield_ratio",
+           "log_dev_shrunk",
+           "log_dev_l4",
+           "consensus_dev",
+           "js_divergence",
+           "ad_distance",
+           "tilt",
+           "pull_autocorr",
+           "peak_pull2",
+           "peak_deviance",
+           "log_ratio_roughness",
+           "n_eff",
+           "hole_fraction",
+           "log_roughness",
+           "smoothness_chi2",
+           "tail_nonlinearity",
+           "tail_slope",
+           "negative_share",
+           "peak_bin_ratio",
+           "yield_sign"
           ],
           "default": "none"
          },
@@ -3640,7 +3732,7 @@
              ]
             },
             "legend_metric": {
-             "description": "as [plot].legend_metric, for these pages\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
+             "description": "as [plot].legend_metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
              "anyOf": [
               {
                "type": "string",
@@ -3653,7 +3745,30 @@
                 "mean_bin_ratio",
                 "mean_abs_ratio_dev",
                 "chi2",
-                "chi2_ndf"
+                "chi2_ndf",
+                "chi2_sigma",
+                "poisson_dev",
+                "tail_excess_sigma",
+                "log_yield_ratio",
+                "log_dev_shrunk",
+                "log_dev_l4",
+                "consensus_dev",
+                "js_divergence",
+                "ad_distance",
+                "tilt",
+                "pull_autocorr",
+                "peak_pull2",
+                "peak_deviance",
+                "log_ratio_roughness",
+                "n_eff",
+                "hole_fraction",
+                "log_roughness",
+                "smoothness_chi2",
+                "tail_nonlinearity",
+                "tail_slope",
+                "negative_share",
+                "peak_bin_ratio",
+                "yield_sign"
                ]
               },
               {
@@ -3722,7 +3837,7 @@
              }
             },
             "metric": {
-             "description": "a metric figure's number: one of the plot stage's metrics, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
+             "description": "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
              "type": "string",
              "enum": [
               "area",
@@ -3732,7 +3847,30 @@
               "mean_bin_ratio",
               "mean_abs_ratio_dev",
               "chi2",
-              "chi2_ndf"
+              "chi2_ndf",
+              "chi2_sigma",
+              "poisson_dev",
+              "tail_excess_sigma",
+              "log_yield_ratio",
+              "log_dev_shrunk",
+              "log_dev_l4",
+              "consensus_dev",
+              "js_divergence",
+              "ad_distance",
+              "tilt",
+              "pull_autocorr",
+              "peak_pull2",
+              "peak_deviance",
+              "log_ratio_roughness",
+              "n_eff",
+              "hole_fraction",
+              "log_roughness",
+              "smoothness_chi2",
+              "tail_nonlinearity",
+              "tail_slope",
+              "negative_share",
+              "peak_bin_ratio",
+              "yield_sign"
              ]
             },
             "weight": {

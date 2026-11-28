@@ -45,7 +45,7 @@ from .paths import apps_dir, cache_root, heimdall_root, log_settings, resolve, r
 from .palettes import load as load_palettes
 from .record import check_format, manifest_file, recorded_identity
 from .status import clean_text, digest
-from .statstable import statistics_of
+from .statstable import STATISTIC_COLUMNS, statistics_of
 from .tools import merge_files, run_folders, sha256_file
 from .sweep import resolve as filter_values
 from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check_set, chosen_points, group_key, group_labels,
@@ -1298,6 +1298,17 @@ METRIC_LABELS = {"area": "area", "abs_area": "$|\\Delta|$ area", "yield_weighted
                     "yield_ratio": "area/ref", "mean_bin_ratio": "mean ratio", "mean_abs_ratio_dev": "|ratio-1|", "chi2": "$\\chi^{2}$", "chi2_ndf": "$\\chi^{2}$/ndf"}
 
 
+def metric_label(name: str) -> str:
+    """What a metric is called after a legend entry or on a metric figure's axis: METRIC_LABELS', else its registry title."""
+    from stats.metrics import TITLES
+    return METRIC_LABELS.get(name) or TITLES.get(name, name)
+
+
+def _rows_with(page, metric: str) -> list[dict] | None:
+    """A page's statistics rows, holding `metric` whether it is a base column or a registry metric."""
+    return statistics_of(page, None if metric in STATISTIC_COLUMNS else [metric])
+
+
 def _metric_of(override: dict, settings: dict) -> str:
     chosen_one = chosen("legend_metric", "none", "none", (override, settings))
     if chosen_one in ("none", DEFAULT, None):
@@ -1317,13 +1328,13 @@ def _with_statistics(paint: Path, todo: list[Page]) -> None:
         return
     _paint(paint, [p.config for p in asked], ["--ranges-only"])
     for page in asked:
-        rows = statistics_of(page)
+        rows = _rows_with(page, page.metric)
         if not rows:
             continue
         page.plain = [c["label"] for c in page.document["curve"]]
         for curve, row in zip(page.document["curve"], rows):
             if not row["is_reference"]:
-                curve["label"] = f"{curve['label']} ({METRIC_LABELS[page.metric]} {_shown(row[page.metric])})"
+                curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {_shown(row[page.metric])})"
         page.config.write_text(tomli_w.dumps(for_root(page.document)), encoding="utf-8")
 
 
@@ -1342,7 +1353,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
             continue
         if not any(_matches(page.object, glob) for glob in figure.objects):
             continue
-        rows = [r for r in (statistics_of(page) or []) if not r["is_reference"]]
+        rows = [r for r in (_rows_with(page, figure.metric) or []) if not r["is_reference"]]
         if figure.sort:
             rows.sort(key=lambda r: (r[figure.metric] != r[figure.metric], r[figure.metric]))   # NaN last
         if not rows:
@@ -1360,7 +1371,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         root = convert(where / f"{stem}.yoda", where / f"{stem}.root")
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
-        table = {"y_label": f"{METRIC_LABELS[figure.metric]}{compared}", "x_label": "",
+        table = {"y_label": f"{metric_label(figure.metric)}{compared}", "x_label": "",
                  **figure.table, "ratio": False, "normalise": False, "void_empty": False, "min_entries": 0,
                  "auto_range": False, "x_gutter": DEFAULT if "x_gutter" not in figure.table else figure.table["x_gutter"]}
         folder = page.numbers / "figures" if page.numbers else page.root
@@ -1370,7 +1381,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, override.get("style", {}))
         document = {"page": settings_page, "style": layer,
-                    "curve": [{"file": str(root), "object": root_name(path), "label": METRIC_LABELS[figure.metric]}]}
+                    "curve": [{"file": str(root), "object": root_name(path), "label": metric_label(figure.metric)}]}
         config = where / f"{stem}.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
         document_root = for_root(document)

@@ -21,6 +21,9 @@ STATISTIC_COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "i
                      "ref_area", "cmp_area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio",
                      "mean_abs_ratio_dev", "chi2", "ndf",
                      "chi2_ndf")
+#: The numbers of STATISTIC_COLUMNS a curve's legend entry may carry ([plot] legend_metric), besides the registry's.
+LEGEND_COLUMNS = ("area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev",
+                  "chi2", "chi2_ndf")
 #: The columns that hold text, and the counts; every other one is a number ("" in the file: NaN).
 TEXT = ("page", "cell", "object", "curve", "point", "run", "reference")
 COUNTS = ("bins", "ndf")

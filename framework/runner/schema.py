@@ -46,10 +46,27 @@ def path(name: str = "run") -> Path:
 
 @functools.cache
 def spec(name: str = "run") -> dict:
+    """A schema file, a `"registry"` among an entry's choices replaced by the statistics' names (`registry_choices`)."""
     try:
-        return tomllib.loads(path(name).read_text(encoding="utf-8"))
+        read = tomllib.loads(path(name).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise HeimdallError(f"cannot read the schema: {error}", where=str(path(name))) from None
+    for table in read.values():
+        for entry in table.values() if isinstance(table, dict) else ():
+            if isinstance(entry, dict) and REGISTRY in (entry.get("choices") or ()):
+                entry["choices"] = [n for c in entry["choices"] for n in (registry_choices() if c == REGISTRY else [c])]
+    return read
+
+
+#: Among an entry's choices: the statistics' names, a table's base numbers then every metric of the registry.
+REGISTRY = "registry"
+
+
+def registry_choices() -> list[str]:
+    """The numbers every statistics table holds (stats.table.LEGEND_COLUMNS), then the registry's metrics
+    (stats.metrics.REGISTRY), each once."""
+    from stats import metrics, table
+    return [*table.LEGEND_COLUMNS, *(m for m in metrics.REGISTRY if m not in table.LEGEND_COLUMNS)]
 
 
 #: Configuration keys [errand] gives every configuration (V99; they were [run.defaults]'s), besides the

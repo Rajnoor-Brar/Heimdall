@@ -979,14 +979,13 @@ notes = """\
 [plot.legend_metric]
 page    = true
 type    = "str"
-choices = ["none", "area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev", "chi2",
-           "chi2_ndf"]
+choices = ["none", "registry"]
 default = "none"
 doc     = "a metric after each curve's legend entry, against the page's reference"
 notes = """\
-  one of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; \
+  one of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists \
+  them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; \
   the reference's own entry gets none"""
-
 
 [plot.root_style]
 path = "root_style"
@@ -1263,8 +1262,8 @@ notes = """\
 
 [figure.metric]
 type    = "str"
-choices = ["area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev", "chi2", "chi2_ndf"]
-doc     = "a metric figure's number: one of the plot stage's metrics, a bin per point"
+choices = ["registry"]
+doc     = "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point"
 notes = """\
   a metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page \
   whose x axis is the page's curves by their labels, a bin each, and y that number of each against the \

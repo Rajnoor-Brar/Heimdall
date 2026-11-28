@@ -24,6 +24,7 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 - A run whose stages hold `points` and `post` but no stage of its document still writes its plot document, and says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`. A cluster's finish job runs the configuration's stages after its points.
 - `heimdall runs --resume` and `--again` parse a job's recorded command line with today's parser first; one that no longer parses is refused, not translated: `job <N> was started by an older Heimdall: its command line no longer parses (<why>)`, hint `run it anew: heimdall <command> <target>`.
 - `heimdall stats` takes `--head-to-head` as `plot` does.
+- `[plot] legend_metric` and a metric figure's `metric` take any of a statistics table's numbers or the registry's metrics (`stats/metrics.py`), filled when the schema loads (`"registry"` among its `choices`); `heimdall explain plot.legend_metric` lists them. A registry metric is measured for the legend from Paint's measured bins, and named by its registry title.
 
 ## No longer holds
 

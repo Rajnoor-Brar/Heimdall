@@ -376,12 +376,12 @@ def test_the_live_view_puts_each_running_point_over_its_tools():
         view.end()
     summary, blank, *lines = [line.rstrip() for line in out.getvalue().splitlines()]
     assert summary == "running 2 · done 2/4 · failed 0 · 2,812 ev/s" and blank == ""   # two skipped as complete: done
-    assert lines[0].startswith("point 3/4: MSTW08lo · 00:0")
-    assert lines[1].startswith("   pythia   init ") and lines[2] == "      ↳ reading the PDF set"
+    assert lines[0].startswith("point 3/4: MSTW08lo ·    00:0")
+    assert lines[1].startswith("      pythia   init ") and lines[2] == "         ↳ reading the PDF set"
     assert lines[3] == "" and lines[4].startswith("point 4/4: PDF4LHC21 · 09:47:1")
-    assert lines[5].startswith("   pythia   generating ") and lines[5].endswith("1.70M/10.00M 2,812/s 49:11")
-    assert lines[6].startswith("   rivet.12 analysing  ") and lines[6].endswith("1.70M")
-    assert lines[7] == "      ↳ WARN Analysis 'x' is unvalidated"
+    assert lines[5].startswith("      pythia   generating ") and lines[5].endswith("1.70M/10.00M 2,812/s 49:11")
+    assert lines[6].startswith("      rivet.12 analysing  ") and lines[6].endswith("1.70M")
+    assert lines[7] == "         ↳ WARN Analysis 'x' is unvalidated"
     assert lines[5].index("1.70M") == lines[6].index("1.70M") and lines[1].index("init") == lines[5].index("generating")
 
 

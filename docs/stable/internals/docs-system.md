@@ -14,7 +14,7 @@ code: framework/runner/knowledge.py, framework/runner/docs.py, framework/runner/
 |---|---|---|---|
 | The map | every page's frontmatter | `docs/MAP.md` | yes, and a test fails when it is stale |
 | Settings reference | the schema, `base.toml`, `settings.toml`, `tool.toml`. Keys nest under their tables by heading level; each has a Type / Default / Acceptable table, then its special keywords as a list, then its prose | `docs/reference/settings/` | yes, likewise |
-| Commands, key index, v2 names | the CLI's parser; every setting, one line each; `v3.toml` | `docs/reference/` | yes, likewise |
+| Commands, key index | the CLI's parser; every setting, one line each | `docs/reference/` | yes, likewise |
 | The work-dir agent's context | `stable/start/model.md`, `everyday.md`'s "What to write", the first errand file of `guide/errand-file.md`, the commands; at most 16 KB | `docs/client/CONTEXT.md`, printed by `heimdall context` | yes, likewise |
 | The site | the same, as one self-contained page | the forge's `docs/index.html`, by `heimdall docs` | no: Heimdall holds nothing built |
 

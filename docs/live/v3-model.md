@@ -10,7 +10,9 @@ affects: errand-file, data-model, identity, glossary
 
 - `config.parse` reads an errand file's own tables (`file`, `errand`, `cfgs`, `tools`, `quantities`, `plot`, `stats`, `ranking`, `report`, `cluster`, `heimdall`). Its readers are in `config`: `_read_errand`, `_read_cfgs` (an `events` list is one configuration per count, `<name>_<count>` in the folder `<folder>_<count>`, its family in `Errand.families`), `_read_quantity` (`points` rows, `to`, `fields`, beams), `_to`, `_beams` and `_compounds`. Nothing builds a v2 table, and `framework/runner/v3.py` is gone.
 - Imports, presets, `drop`, `only`, `-D` and `[file.vars]` work on the file's tables, in its names: `-D cfgs.pdf.vary=[]`, `drop = ["cfgs.two"]`. `-D errand.event_count=5` is an unknown key, with `events` as the nearest.
-- Each table is checked by the schema's view of it as written: `schema.keys("v3.<table>")` (`v3_entries`). An unknown key's hint names the file's tables.
+- One schema, `framework/schema/run.toml`, holds the file's tables in its names: `file`, `errand`, `cfg` (`[cfgs.<name>]`), `quantity`, `point` (a row of `points`), `tool`, and `plot` onward as before. `config.parse` checks each table by it (`schema.check(table, "cfg", …)`); an unknown key's hint names the table that has it. A seed's words are `[errand.seed].choices`.
+- `run.schema.json` is the one editor schema, of that tree; `#:schema <Heimdall>/framework/schema/run.schema.json`.
+- `heimdall explain` takes the file's names, `cfgs.vary`, `cfgs.<name>.threads`, `tools.card`, `quantities.<q>.points.label`, and titles a key by its table as written (`[cfgs.<name>].vary`). An old key is refused with the nearest (`errand.event_count`: `errand.events`); an old table says what it is now (`[config] is now [file]`; `[errand.cfgs.<name>]`, `[static]`, `[prelim]`).
 - `Errand.raw` holds the file's tables after imports, vars and `-D`. `--show-config` and each configuration's `origins` name the file's keys and places: `events`, `chain`, `vary`, `folder`, `seed`; `[cfgs.<name>]`.
 - The model's fields hold one key's value under that key's name:
   - `Configuration`: `folder`, `events`, `vary`, `chain`, `fixed`, `seed` (`"identity"`, `"random"`, `"manual"` for a swept quantity's seeds, or an integer from 1; `config.seed_parts` gives a plan its `seed_type` and `manual_seed`);
@@ -26,8 +28,10 @@ affects: errand-file, data-model, identity, glossary
 - `Configuration.label`, `event_count`, `sweeps`, `tools`, `static`, `seed_type` and `manual_seed`; `Errand.default_configuration` and `static`; `Tool.tool`, `baseconfig` and `output_file`. `Errand.configuration(name)` is `Errand.pick(name)`.
 - The note that a `manual_seed` is unused under another seed type: one `seed` cannot hold both.
 - "unknown section [x]": a top-level table the file does not have is "unknown table [x]".
+- `framework/schema/v3.toml`, `run.v3.schema.json`, `schema.v3_entries`, `v3_tables`, `json_schema_v3`, `RUN_GIVES`, `V3_HOMES`; run.toml's tables `config`, `configuration`, `prelim` and v2's key names (`event_count`, `sweeps`, `label`, `static`, `seed_type`, `manual_seed`, `values`, `tags`, `labels`, `styles`, `key`, `target`, `tool`, `baseconfig`, `output_file`); `house.V3_NAMES`.
+- The editor schema of v2's tree.
 
 ## Stable pages need
 
 - done: `docs/stable/internals/data-model.md` names the fields, `Errand.pick`, `families` (this session may edit stable pages).
-- `docs/stable/guide/errand-file.md`: it still names `framework/schema/v3.toml` as code (P4 folds it into `run.toml`).
+- done: `docs/stable/guide/errand-file.md` names `run.toml` as code and `run.schema.json` on its `#:schema` line; `internals/layout.md` and `docs-system.md` name one schema.

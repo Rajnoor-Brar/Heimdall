@@ -1,7 +1,7 @@
 ---
 id: errand-file
 summary: an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment
-code: framework/runner/config.py, framework/schema/v3.toml
+code: framework/runner/config.py, framework/schema/run.toml
 ---
 
 # The errand file
@@ -62,7 +62,7 @@ ratio   = true
 - **A file may queue its run:** `[heimdall.run] queued-to = N` is `heimdall run --queued-to N` given by the file, the one target it may set; `false` is none, and `-D heimdall.run.queued_to=false` runs it now.
 - **`heimdall run … --plan --card <tag>`** shows the card a tool reads, each line with where it came from and what it replaced (`← [quantities.pdf] = NNPDF23lo, over ep.cmnd:14`).
 - **Labels are LaTeX** (`$p_{T}$ > 4 GeV`), with words outside `$…$` as written. Write them in single quotes: in `"…"`, TOML reads a backslash as an escape. A label in ROOT's TLatex is refused with its LaTeX as the hint.
-- **Your editor can check a file as you type:** put `#:schema <Heimdall>/framework/schema/run.v3.schema.json` on its first line (Taplo, Even Better TOML).
+- **Your editor can check a file as you type:** put `#:schema <Heimdall>/framework/schema/run.schema.json` on its first line (Taplo, Even Better TOML).
 
 ## Which value wins
 

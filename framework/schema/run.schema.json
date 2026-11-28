@@ -3,7 +3,7 @@
  "title": "heimdall errand file (generated from framework/schema/run.toml)",
  "type": "object",
  "properties": {
-  "config": {
+  "file": {
    "type": "object",
    "properties": {
     "master": {
@@ -11,7 +11,7 @@
      "type": "string"
     },
     "import": {
-     "description": "errand files whose tables this one starts from, in order; this file wins\n\nerrand files this one starts from, in order, named as `heimdall run` names a config: `name` is a file beside this one (`name.toml`), `<A>/<E>` another assignment's, `./…` from the work dir; `.toml` optional. **This file wins**: a quantity, tool table or configuration of the file replaces the imported one whole; `[plot]`, `[static]`, `[prelim]` and `[errand]`'s own keys merge key by key, tables recursively. Imports nest: an imported file's own imports come first, depth-first; a circle is refused. Another assignment's file keeps its bare paths (cards, filters, styles, executables) its own assignment's, so its tools plan as they do in it. The file that imports sets its own `[errand].name` and `assignment`; no folder of its configurations may be an imported errand's. An entry may be `{ from = \"<config>\", only = [\"quantities\", \"cfgs.default\", …] }`: only those sections or dotted keys of that file, each of which it must have. `--show-config` says where each quantity, tool and configuration came from.",
+     "description": "errand files this one starts from, in order, named as `heimdall run` names a config: `name` is this assignment's (`configs/<A>/name.toml`), `<A>/<E>` another assignment's, `./…` from the work dir; `.toml` optional. **This file wins**: a quantity or configuration of the file replaces the imported one whole; a tool table, `[plot]`, `[cluster]` and `[errand]`'s own keys merge key by key, tables recursively. Imports nest, depth-first; a circle is refused. Another assignment's file keeps its bare paths its own assignment's. The file that imports sets its own `[errand].name` and `assignment`. An entry may be `{ from = \"<config>\", only = [\"quantities\", \"cfgs.default\", …] }`: only those tables or dotted keys, each of which the file must have",
      "type": [
       "string",
       "array"
@@ -24,7 +24,7 @@
      }
     },
     "presets": {
-     "description": "Heimdall's presets laid under this file and its imports: absent the default, false none, a list those\n\nthe presets this file starts from, before its imports: left out (or `true`), `[\"heimdall:default\"]`, Heimdall's default choices (`framework/presets/default.toml`); `false`, none; a list, those in order, each named as an import is (`heimdall:<name>` one of Heimdall's, `./mine` the work dir's). A preset holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, none of them in an identity, and this file's keys win over it key by key; `drop` takes out what it gave. Only the file being run's presets are read: an imported file's are not. `--show-config` names the preset each key came from.",
+     "description": "Heimdall's presets laid under this file and its imports, before them: left out (or `true`), `[\"heimdall:default\"]`, Heimdall's default choices; `false`, none; a list, those in order, named as an import is. A preset holds `[stats]`, `[ranking]`, `[report]` and `[plot]` alone, and this file's keys win key by key; `drop` takes out what it gave. An imported file's presets are not read",
      "type": [
       "boolean",
       "array"
@@ -41,7 +41,7 @@
      }
     },
     "vars": {
-     "description": "names said once and cited anywhere in the file as {var:name}\n\n`name = value`, cited in any string of the file as `{var:name}` and replaced when the file is read, after its imports and `-D`, so an identity sees only the result. A string that is exactly one var takes its value as it is: `event_count = \"{var:events}\"` is an integer, and a list stays a list; inside a longer string a var must be a scalar (`\"rivet:{var:ana}\"`). An unknown name is refused with the nearest. An imported file's `{var:…}` takes this file's value, so a shared file can be written with parameters; its own `[config.vars]` come with whatever is taken of it (`only` included), under this file's. Imports are read before vars, so an import's name cannot cite one; `-D config.vars.<name>=…` changes one for a job.",
+     "description": "`name = value`, cited in any string of the file as `{var:name}` and replaced when the file is read, after its imports and `-D`, so an identity sees only the result. A string that is exactly one var takes its value as it is: `events = \"{var:events}\"` is an integer, and a list stays a list; inside a longer string a var must be a scalar (`\"rivet:{var:ana}\"`). An unknown name is refused with the nearest. An imported file's `{var:…}` takes this file's value; its own `[file.vars]` come with whatever is taken of it, under this file's. `-D file.vars.<name>=…` changes one for a job",
      "type": "object"
     },
     "meta": {
@@ -55,255 +55,26 @@
    "type": "object",
    "properties": {
     "name": {
-     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot <A>/<E>/across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.",
+     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[cfgs.<name>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot <A>/<E>/across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.",
      "type": "string"
     },
     "assignment": {
      "description": "the assignment; a config under configs/<X>/ belongs to X\n\nthe subfolder of `configs/`, `modules/`, `records/`, `results/`; must equal the folder the file is in, when it is under `configs/`",
      "type": "string"
     },
-    "cfgs": {
-     "type": "object",
-     "additionalProperties": {
-      "type": "object",
-      "properties": {
-       "extends": {
-        "description": "another configuration this one starts from; its own keys win\n\nanother configuration this one starts from (chains are followed; a circle is refused)",
-        "type": "string"
-       },
-       "serial": {
-        "description": "this configuration's NN_, an integer or { auto_mode } (else [errand]'s)\n\noverrides `[errand].serial` for this configuration, either form: its points go to `<A>/<E>/NN_<label>/` ",
-        "anyOf": [
-         {
-          "type": [
-           "integer",
-           "object"
-          ]
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "name": {
-        "description": "this configuration's errand folder, <E> (else [errand].name)\n\nthe errand folder above this configuration's Run: `<A>/<E>/NN_<label>/`",
-        "type": "string"
-       },
-       "label": {
-        "description": "this configuration's Run: NN_<label> (else its table key)\n\nthe Run's folder name, after the serial: `NN_<label>`; empty means the table key",
-        "type": "string"
-       },
-       "title": {
-        "description": "the run NN - <title> - header of a sweep\n\nthe header line of the Run under `[errand].sweep_runs`: `run 02 - <title> -`",
-        "type": "string"
-       },
-       "description": {
-        "description": "what the configuration is for",
-        "type": "string"
-       },
-       "tag": {
-        "description": "this configuration's Run's tag when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe tag a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--tag` gives another or the Run already has one: a Run keeps its tag when it is run again, and `heimdall tag <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
-        "type": "string"
-       },
-       "event_count": {
-        "description": "events per point (else [errand]'s)\n\nrequired here if `[errand]` has none",
-        "anyOf": [
-         {
-          "type": "integer",
-          "minimum": 1
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "threads": {
-        "description": "threads per generator (else [errand]'s); 0 = every core\n\n`0` = every core",
-        "anyOf": [
-         {
-          "type": "integer",
-          "minimum": 0
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "parallelism": {
-        "description": "points run at once (else [errand]'s); \"auto\": cores ÷ a point's cores\n\npoints at once (`\"auto\"`: cores ÷ a point's cores); `--plan` and the job's title say about how many cores that is, and warn past the machine's",
-        "anyOf": [
-         {
-          "type": [
-           "integer",
-           "string"
-          ],
-          "minimum": 1,
-          "enum": [
-           "auto"
-          ]
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "library": {
-        "description": "as [errand].library, for this configuration: true, \"only\", false",
-        "anyOf": [
-         {
-          "type": [
-           "boolean",
-           "string"
-          ],
-          "enum": [
-           true,
-           false,
-           "only"
-          ]
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "stages": {
-        "description": "as [errand].stages, for this configuration",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "enum": [
-            "pre",
-            "points",
-            "combine",
-            "post",
-            "plot",
-            "stats",
-            "report"
-           ]
-          }
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "draw": {
-        "description": "as [errand].draw, for this configuration: the sets its Run draws",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "seed_type": {
-        "description": "how seeds are chosen (else [errand]'s)\n\n`\"identity\"`: from the generator's identity; `\"manual\"`: exactly the given seed; `\"random\"`: drawn when the point runs",
-        "anyOf": [
-         {
-          "type": "string",
-          "enum": [
-           "identity",
-           "manual",
-           "random"
-          ]
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "manual_seed": {
-        "description": "seed_type = manual: every point's seed (else [errand]'s)\n\nthe seed of every point under `\"manual\"`; a quantity targeting `<tool>/seed` gives a point its own",
-        "anyOf": [
-         {
-          "type": "integer",
-          "minimum": 1
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "sweeps": {
-        "description": "swept quantities: a name is an axis, an inner list an entangled group, { points = [...] } listed combinations\n\nA string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
-        "type": "array"
-       },
-       "plot_points": {
-        "description": "swept quantities whose grid makes the pages\n\nthe swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead",
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "combine": {
-        "description": "swept quantities whose points are merged into one (seed replicas)\n\nswept quantities whose points are merged into one curve",
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "tools": {
-        "description": "the chain: [A, [B, C], D]; an inner list runs together\n\nEach entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain",
-        "type": "array"
-       },
-       "generate_cards": {
-        "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (tags) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "pre": {
-        "description": "tools run once, before every point\n\nthe form of `tools`",
-        "type": "array"
-       },
-       "post": {
-        "description": "tools run once, after every point\n\nthe form of `tools`",
-        "type": "array"
-       },
-       "static": {
-        "description": "quantity = value for this configuration, over [static]\n\nmerged over `[static]` and the layers', key by key; a `\"default\"` keeps the layer below's",
-        "type": "object"
-       },
-       "prelim": {
-        "description": "this configuration's [prelim]\n\nthe nearest layer's **replaces** `[prelim]` whole for this configuration (its chain's interfaces); `{}` means none",
-        "type": "object"
-       },
-       "vars": {
-        "description": "this configuration's [file.vars], over the file's: its own cards, analyses, outputs\n\nmerged over `[file.vars]` for this configuration alone, before any `{var:…}` is replaced: a configuration may run other cards (`pythia_card = \"../zeus/dis.cmnd\"`), another analysis, another output, in the same file as the others. Only the configuration run, planned or drawn reads them",
-        "type": "object"
-       },
-       "data": {
-        "description": "this configuration's reference data, in place of [plot.data]: file, legend, map\n\nreplaces `[plot.data]` for this configuration: its pages' data, its plot document's, its statistics' reference, when it runs another analysis than the file's others",
-        "type": "object"
-       },
-       "cluster": {
-        "description": "this configuration's [cluster] keys, over the errand file's (heimdall cluster)\n\nmerged over the errand file's `[cluster]`, key by key, for this configuration's jobs (a longer `time` for its many events, say); the same keys",
-        "type": "object"
-       }
-      },
-      "additionalProperties": false
-     }
-    },
     "configuration": {
-     "description": "the configuration heimdall run runs (required unless sweep_runs)\n\nmust name an `[errand.cfgs.<cfg>]` table (C2). Under `sweep_runs` it may be left out; `heimdall run <config>` then ignores it",
+     "description": "the configuration `heimdall run <file>` runs, a `[cfgs.<name>]` (C2). Under `sweep_runs` it may be left out",
      "type": "string"
     },
     "serial": {
-     "description": "the NN_ before each Run's folder name: an integer, or { auto_mode = \"append_last\" | \"occupy_first\" } (v3) for the runner to number it\n\nthe prefix `NN_` of each Run's folder, `<E>/NN_<label>`: **location, never identity**. A configuration's `serial` overrides it, either form. An integer is a fixed serial; changing it starts a fresh location. In a v3 file, a table `{ auto_mode = … }` or no serial lets the runner number the Run: `\"append_last\"` (the default) the next number after every folder of the label, `\"occupy_first\"` the least number no folder of the label takes",
+     "description": "the prefix `NN_` of each Run's folder, `<E>/NN_<folder>`: **location, never identity**. Left out, the runner numbers it: the newest folder made from these inputs, else a new one. Set, a changed configuration is refused there rather than overwrite what it made (`--rerun` overwrites)",
      "type": [
       "integer",
       "object"
      ]
     },
-    "event_count": {
-     "description": "events per point\n\ndefault for configurations; one of the two must set it",
+    "events": {
+     "description": "every configuration's event count, unless it gives its own",
      "type": "integer",
      "minimum": 1
     },
@@ -396,27 +167,12 @@
      ],
      "default": "none"
     },
-    "seed_type": {
-     "description": "how seeds are chosen\n\ndefault for configurations: how a point's seeds are chosen, `\"identity\"`, `\"manual\"` or `\"random\"`",
-     "type": "string",
-     "enum": [
-      "identity",
-      "manual",
-      "random"
-     ],
-     "default": "identity"
-    },
-    "manual_seed": {
-     "description": "seed_type = manual: every point's seed\n\ndefault for configurations: under `seed_type = \"manual\"`, every point's seed (from 1 to the point's generators' `[card] seed_range`: 899,999,999 for Pythia, checked when the point is planned); ignored otherwise (`--plan` says so)",
-     "type": "integer",
-     "minimum": 1
-    },
-    "tools": {
-     "description": "the chain: [A, [B, C], D]; an inner list runs together\n\nEach entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain",
+    "chain": {
+     "description": "every configuration's tools, unless it gives its own",
      "type": "array"
     },
-    "sweeps": {
-     "description": "swept quantities: a name is an axis, an inner list an entangled group, { points = [...] } listed combinations\n\nA string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
+    "vary": {
+     "description": "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
      "type": "array"
     },
     "plot_points": {
@@ -447,6 +203,23 @@
      "items": {
       "type": "string"
      }
+    },
+    "seed": {
+     "description": "`\"identity\"`: from the generator's identity; `\"random\"`: drawn when the point runs; an integer: exactly that seed for every point; `\"manual\"`: a quantity gives each point its own (a replica, `to = { \"pythia/seed\" = true }`)",
+     "type": [
+      "string",
+      "integer"
+     ],
+     "enum": [
+      "identity",
+      "random",
+      "manual"
+     ],
+     "default": "identity"
+    },
+    "commands": {
+     "description": "argv arrays run in each point's output folder before its tools, in order; output to the point's `prelim.log`; a nonzero exit fails the point. Placeholders: `{work}`, `{heimdall}`, `{out}`, `{res}`, `{file:<name>}`",
+     "type": "array"
     }
    },
    "required": [
@@ -454,67 +227,1471 @@
    ],
    "additionalProperties": false
   },
-  "prelim": {
-   "type": "object",
-   "properties": {
-    "fifo": {
-     "description": "FIFOs made in the point's folder before the tools start\n\nnamed pipes in the point's output directory. A FIFO connects tools **in one group** only, has **one reader**, and never feeds a tool that is not `streamable` (C6).",
-     "type": "array",
-     "items": {
-      "type": "string"
-     }
-    },
-    "files": {
-     "description": "files made (empty) before the tools start\n\nregular files in the point's output directory, **kept**: the way to keep events for another configuration",
-     "type": "array",
-     "items": {
-      "type": "string"
-     }
-    },
-    "commands": {
-     "description": "commands run in the point's folder before the tools\n\nrun in the point's output directory; output to the point's `prelim.log`; a nonzero exit fails the point. Placeholders: `{work}`, `{heimdall}`, `{out}`, `{res}`, `{file:<name>}`",
-     "type": "array"
-    }
-   },
-   "additionalProperties": false
-  },
-  "static": {
-   "type": "object",
-   "description": "quantity = a tag, a value or \"#N\"",
-   "additionalProperties": {
-    "type": [
-     "string",
-     "number",
-     "boolean",
-     "array"
-    ]
-   }
-  },
-  "tools": {
+  "cfgs": {
    "type": "object",
    "additionalProperties": {
     "type": "object",
     "properties": {
-     "tool": {
-      "description": "a tool folder: shipped, the machine's or the work dir's (heimdall tools)\n\na tool folder's name: Heimdall's `framework/tools/`, Himinbjorg's or the work dir's `tools/` (`heimdall tools` lists them); `\"exec\"` runs any executable, `\"module\"` a `Module.hh` program",
+     "extends": {
+      "description": "another configuration this one starts from; its own keys win\n\nanother configuration this one starts from (chains are followed; a circle is refused)",
       "type": "string"
      },
-     "baseconfig": {
-      "description": "base card(s), beside the file naming them\n\nnative base card(s), read in order (a bare name beside the file naming it). Tools with a card only.",
+     "serial": {
+      "description": "this configuration's `NN_`, over `[errand]`'s; left out in both, the runner numbers it",
+      "anyOf": [
+       {
+        "type": [
+         "integer",
+         "object"
+        ]
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "name": {
+      "description": "this configuration's errand folder, <E> (else [errand].name)\n\nthe errand folder above this configuration's Run: `<A>/<E>/NN_<folder>/`",
+      "type": "string"
+     },
+     "folder": {
+      "description": "the Run's folder name, after the serial: `NN_<folder>`; empty means the table key",
+      "type": "string"
+     },
+     "title": {
+      "description": "the run NN - <title> - header of a sweep\n\nthe header line of the Run under `[errand].sweep_runs`: `run 02 - <title> -`",
+      "type": "string"
+     },
+     "description": {
+      "description": "what the configuration is for",
+      "type": "string"
+     },
+     "tag": {
+      "description": "this configuration's Run's tag when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe tag a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--tag` gives another or the Run already has one: a Run keeps its tag when it is run again, and `heimdall tag <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
+      "type": "string"
+     },
+     "events": {
+      "description": "required here if `[errand]` has none. A list is one configuration per count, `<name>_<count>` (`pdf_10k`), run in turn as `<name>`",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "threads": {
+      "description": "threads per generator (else [errand]'s); 0 = every core\n\n`0` = every core",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "parallelism": {
+      "description": "points run at once (else [errand]'s); \"auto\": cores ÷ a point's cores\n\npoints at once (`\"auto\"`: cores ÷ a point's cores); `--plan` and the job's title say about how many cores that is, and warn past the machine's",
+      "anyOf": [
+       {
+        "type": [
+         "integer",
+         "string"
+        ],
+        "minimum": 1,
+        "enum": [
+         "auto"
+        ]
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "library": {
+      "description": "as [errand].library, for this configuration: true, \"only\", false",
+      "anyOf": [
+       {
+        "type": [
+         "boolean",
+         "string"
+        ],
+        "enum": [
+         true,
+         false,
+         "only"
+        ]
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "stages": {
+      "description": "as [errand].stages, for this configuration",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "enum": [
+          "pre",
+          "points",
+          "combine",
+          "post",
+          "plot",
+          "stats",
+          "report"
+         ]
+        }
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "draw": {
+      "description": "as [errand].draw, for this configuration: the sets its Run draws",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "vary": {
+      "description": "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
+      "type": "array"
+     },
+     "plot_points": {
+      "description": "swept quantities whose grid makes the pages\n\nthe swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "combine": {
+      "description": "swept quantities whose points are merged into one (seed replicas)\n\nswept quantities whose points are merged into one curve",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "chain": {
+      "description": "Each entry is a tool table's name, or an array of names that run together as one group (one level only). Groups run in order: one starts when the previous succeeded and its products passed their checks. What a tool writes for a reader in its own group is a FIFO; for a later group, a file. `\"@<quantity>\"` is replaced, per point, by that quantity's value: a tool table's name or a piece of chain. `[errand]`'s when left out",
+      "type": "array"
+     },
+     "generate_cards": {
+      "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (tags) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "pre": {
+      "description": "tools run once, before every point\n\nthe form of `tools`",
+      "type": "array"
+     },
+     "post": {
+      "description": "tools run once, after every point\n\nthe form of `tools`",
+      "type": "array"
+     },
+     "fixed": {
+      "description": "`{ quantity = \"tag\" }`: this configuration's fixed points, over each quantity's own `fixed`",
+      "type": "object"
+     },
+     "vars": {
+      "description": "this configuration's [file.vars], over the file's: its own cards, analyses, outputs\n\nmerged over `[file.vars]` for this configuration alone, before any `{var:…}` is replaced: a configuration may run other cards (`pythia_card = \"../zeus/dis.cmnd\"`), another analysis, another output, in the same file as the others. Only the configuration run, planned or drawn reads them",
+      "type": "object"
+     },
+     "data": {
+      "description": "this configuration's reference data, in place of [plot.data]: file, legend, map\n\nreplaces `[plot.data]` for this configuration: its pages' data, its plot document's, its statistics' reference, when it runs another analysis than the file's others",
+      "type": "object"
+     },
+     "cluster": {
+      "description": "this configuration's [cluster] keys, over the errand file's (heimdall cluster)\n\nmerged over the errand file's `[cluster]`, key by key, for this configuration's jobs (a longer `time` for its many events, say); the same keys",
+      "type": "object"
+     },
+     "seed": {
+      "description": "`\"identity\"`: from the generator's identity; `\"random\"`: drawn when the point runs; an integer: exactly that seed for every point; `\"manual\"`: a quantity gives each point its own (a replica, `to = { \"pythia/seed\" = true }`)",
+      "type": [
+       "string",
+       "integer"
+      ],
+      "enum": [
+       "identity",
+       "random",
+       "manual"
+      ],
+      "default": "identity"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "tools": {
+   "type": "object",
+   "properties": {
+    "delphes": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "exec": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "herwig": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "madgraph": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "merge": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      },
+      "equivalent": {
+       "description": "the inputs are replicas of one process (-e): averaged σ",
+       "type": "boolean"
+      }
+     },
+     "additionalProperties": false
+    },
+    "module": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "plotmerge": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "pythia": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "rivet": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      },
+      "analyses": {
+       "description": "the analyses to run, with options: \"photo_eic:R=0.4\"",
+       "type": "array"
+      },
+      "options": {
+       "description": "analysis options applied to every analysis: { R = 0.4 }",
+       "type": "object"
+      }
+     },
+     "additionalProperties": false
+    },
+    "sherpa": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "whizard": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      }
+     },
+     "additionalProperties": false
+    },
+    "yd2rt": {
+     "type": "object",
+     "properties": {
+      "uses": {
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "type": "string"
+      },
+      "card": {
+       "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "input": {
+       "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "output": {
+       "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
+       "type": [
+        "string",
+        "array"
+       ]
+      },
+      "timeout": {
+       "description": "seconds before it is stopped (0: never)\n\nthe tool fails when it runs longer",
+       "type": "number",
+       "minimum": 0
+      },
+      "stall_after": {
+       "description": "seconds of silence before it counts as stalled (default 300)\n\nthe tool fails when silent this long: no log line, status message or heartbeat (a prepare step waits at least 3600)",
+       "type": "number",
+       "minimum": 0
+      },
+      "status": {
+       "description": "how its progress is read: the status protocol, its log's filter rules, or not at all\n\n`\"standard\"` (`$HEIMDALL_STATUS_FD`), `\"filters\"` (the folder's `filters.toml`), `\"none\"`",
+       "type": "string",
+       "enum": [
+        "standard",
+        "filters",
+        "none"
+       ]
+      },
+      "filters": {
+       "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
+       "type": "string"
+      },
+      "executable": {
+       "description": "custom/module: build/<A>/<E>, or path:<command>\n\nexec and module: bare → `build/<A>/<E>` (must be built); `path:<command>` → `PATH`",
+       "type": "string"
+      },
+      "arguments": {
+       "description": "custom: its arguments\n\nexec and module: argv after the config; placeholders. Not paths: the tool runs in the point's folder, so a script of yours is `{work}/modules/…`",
+       "type": "array"
+      },
+      "consumes": {
+       "description": "custom/module: quantities it reads from its config\n\nexec and module: quantities written into the config",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "config": {
+       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "type": "object"
+      },
+      "streamable": {
+       "description": "it can read a FIFO\n\nmay it read a FIFO?",
+       "type": "boolean"
+      },
+      "consumes_events": {
+       "description": "its event count is checked against the producer's\n\nis its event count checked against the producer's sidecar?",
+       "type": "boolean"
+      },
+      "settings": {
+       "description": "native card settings, as written: \"HeavyIon:mode\" = 1 (over the base card, under quantities)\n\nnative card settings as written, `\"HeavyIon:mode\" = 1`, with no base card needed: over the base card, refused when a quantity sets the same key (one source per key, C8); a tool with no card refuses them",
+       "type": "object"
+      },
+      "cores": {
+       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "type": "integer",
+       "minimum": 1
+      },
+      "shards": {
+       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
+       "type": "integer",
+       "minimum": 1,
+       "default": 1
+      },
+      "keep": {
+       "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+       "type": "boolean",
+       "default": true
+      },
+      "select": {
+       "description": "YODA path globs to convert (default: everything but /RAW, /TMP)",
+       "type": "array"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "uses": {
+      "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+      "type": "string"
+     },
+     "card": {
+      "description": "native base card(s), read in order (root `configs/<A>/`). Tools with a card only.",
       "type": [
        "string",
        "array"
       ]
      },
      "input": {
-      "description": "what it reads: an interface or a file\n\nwhat it reads: `[prelim]` names, another tool's `output_file`, a pre product, (post) a product of every point, or a path. The first input is `{input}`.",
+      "description": "what it reads: a producer's table name (`input = \"pythia\"`: what that tool writes), another tool's output by name, a pre product, (post) a product of every point, or a path. The first input is `{input}`",
       "type": [
        "string",
        "array"
       ]
      },
-     "output_file": {
-      "description": "what it writes: an interface or a product\n\nwhat it writes. An array is fan-out: App_Pythia writes the same events to each. Exactly one writer per output (C6).",
+     "output": {
+      "description": "what it writes. Read in its own group, a FIFO; in a later group, a file: a product in `results/`, or with `keep = false` a scratch file in the point's working folder. An array is fan-out; one writer per output (C6)",
       "type": [
        "string",
        "array"
@@ -540,7 +1717,7 @@
       ]
      },
      "filters": {
-      "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"` ",
+      "description": "a filters.toml of your own (beside the file naming it), in place of its folder's\n\nyour own rules in place of the folder's, a bare name beside the file naming it; implies `status = \"filters\"`",
       "type": "string"
      },
      "executable": {
@@ -580,26 +1757,28 @@
       "minimum": 1
      },
      "shards": {
-      "description": "K processes on a share of the events each\n\nK > 1: K processes of this tool, each on a share of the events, merged into its `output_file` by the folder's merge tool (rivet). The chain is unchanged.",
+      "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
       "type": "integer",
       "minimum": 1,
       "default": 1
+     },
+     "keep": {
+      "description": "`false`: what it writes for a later group is a scratch file of the point (`records/…/logs/<point>/`), not a product (`results/`)",
+      "type": "boolean",
+      "default": true
      }
     },
-    "required": [
-     "tool"
-    ],
     "additionalProperties": true,
     "allOf": [
      {
       "if": {
        "properties": {
-        "tool": {
+        "uses": {
          "const": "merge"
         }
        },
        "required": [
-        "tool"
+        "uses"
        ]
       },
       "then": {
@@ -614,12 +1793,12 @@
      {
       "if": {
        "properties": {
-        "tool": {
+        "uses": {
          "const": "rivet"
         }
        },
        "required": [
-        "tool"
+        "uses"
        ]
       },
       "then": {
@@ -638,12 +1817,12 @@
      {
       "if": {
        "properties": {
-        "tool": {
+        "uses": {
          "const": "yd2rt"
         }
        },
        "required": [
-        "tool"
+        "uses"
        ]
       },
       "then": {
@@ -663,18 +1842,6 @@
    "additionalProperties": {
     "type": "object",
     "properties": {
-     "values": {
-      "description": "the values\n\nscalars or arrays (an energy pair)",
-      "type": "array"
-     },
-     "tags": {
-      "description": "one per value: folder and point names\n\none per value. The default is the value with anything but `A–Za–z0–9.+-` replaced by `-`. Tags name point directories: keep them short and unique.",
-      "type": "array"
-     },
-     "labels": {
-      "description": "one per value: legend text\n\nlegend text, in **LaTeX** (`$e^-$`, `$\\sqrt{s}$`), the one label language of every text an errand file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character (`\"PDF4LHC21_40\"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is refused, with its LaTeX as the hint. `\\_`, `\\^` and `\\#` also give the character, even before a brace; in TOML write them in single quotes, `'PDF4LHC21\\_40'`, since in `\"…\"` a backslash starts a TOML escape",
-      "type": "array"
-     },
      "shape": {
       "description": "a user quantity's value shape, as the vocabulary's: \"pdg\", \"float|int\", [\"float\", \"float\"]\n\nthe values' shape, in the vocabulary's grammar: `\"pdg\"`, `\"float|int\"`, `[\"float\", \"float\"]`; checked when the TOML is read. For a quantity of your own (one the vocabulary, `framework/schema/quantities.toml`, does not name); a vocabulary quantity has its own shape",
       "type": [
@@ -682,25 +1849,11 @@
        "array"
       ]
      },
-     "styles": {
-      "description": "one per value: its curves' look, { colour, alpha, line, width, fill, fill_alpha, fill_colour }\n\none per value: its curves' look, `{ colour, alpha, line, width, fill, fill_alpha, fill_colour }`. `colour` is `\"#rrggbb\"`, or `\"#rrggbbaa\"` with an alpha, as every drawn colour is, in both backends; `alpha` (0 to 1) is its line's, bars' and markers' opacity; `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's colour when left out). An alpha is its own key; else the style's (`curves.alpha`, `curves.fill_alpha`, `curves.band_alpha`) where a layer above base.toml sets it; else the colour's `aa`; else base.toml's. A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win",
-      "type": "array",
-      "items": {
-       "type": "object"
-      }
-     },
-     "key": {
-      "description": "the native key, or { <tool or tag> = key }\n\nthe native key. A string needs a `target`. A table entry for a tool tag wins over one for its type.",
+     "to": {
+      "description": "where the value goes: `{ pythia = \"PDF:pSet\" }` a native key per tool table or tool; `{ \"rivet/photo_eic\" = \"R\" }` an analysis option; `{ \"pythia/seed\" = true }` a replica. An entry with a `/` or `true` makes the entries the only consumers",
       "type": [
        "string",
        "object"
-      ]
-     },
-     "target": {
-      "description": "<tag>, <tag>/<analysis> or <tag>/seed\n\nrestricts the consumers",
-      "type": [
-       "string",
-       "array"
       ]
      },
      "format": {
@@ -712,13 +1865,62 @@
       "type": "string"
      },
      "exclude": {
-      "description": "1-based value places a sweep leaves out\n\nvalues a sweep leaves out, by their **1-based** place (as `static = \"#2\"` and `--points 2` count): `exclude = [2]` sweeps the others. The remaining points keep their names and identities and are numbered 1… over what is swept. In an entangled group, a value any member excludes leaves the group. `static` may still pick an excluded value. Refused: a place outside 1…len(values), or none left",
+      "description": "points a vary leaves out, by their **1-based** place (as `fixed = \"#2\"` and `--points 2` count): `exclude = [2]` varies the others. The remaining points keep their names and identities and are numbered 1… over what is varied. In an entangled group, a point any member excludes leaves the group. `fixed` may still pick an excluded point. Refused: a place outside the points, or none left",
       "type": "array"
+     },
+     "points": {
+      "description": "the points, one row each: `{ tag, value, label, style }`; `value` is required, `tag` names the point's folder",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tag": {
+         "description": "the point's name: its folder, and `fixed`'s and `--points`' word for it\n\na tag names the point's directory, `<quantity>_<tag>` in its name: keep it short and unique.",
+         "type": [
+          "string",
+          "integer",
+          "number"
+         ]
+        },
+        "value": {
+         "description": "the value the point gives its targets; in a quantity with fields, a value per field instead\n\nscalars or arrays (an energy pair)",
+         "type": [
+          "string",
+          "integer",
+          "number",
+          "boolean",
+          "array",
+          "object"
+         ]
+        },
+        "label": {
+         "description": "legend text; the tag when left out\n\nlegend text, in **LaTeX** (`$e^-$`, `$\\sqrt{s}$`), the one label language of every text an errand file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character (`\"PDF4LHC21_40\"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is refused, with its LaTeX as the hint. `\\_`, `\\^` and `\\#` also give the character, even before a brace; in TOML write them in single quotes, `'PDF4LHC21\\_40'`, since in `\"…\"` a backslash starts a TOML escape",
+         "type": "string"
+        },
+        "style": {
+         "description": "its curves' look, { colour, alpha, line, width, fill, fill_alpha, fill_colour }\n\nits curves' look, `{ colour, alpha, line, width, fill, fill_alpha, fill_colour }`. `colour` is `\"#rrggbb\"`, or `\"#rrggbbaa\"` with an alpha, as every drawn colour is, in both backends; `alpha` (0 to 1) is its line's, bars' and markers' opacity; `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's colour when left out). An alpha is its own key; else the style's (`curves.alpha`, `curves.fill_alpha`, `curves.band_alpha`) where a layer above base.toml sets it; else the colour's `aa`; else base.toml's. A key left out, or `\"default\"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win",
+         "type": "object"
+        }
+       },
+       "required": [
+        "tag"
+       ],
+       "additionalProperties": true
+      }
+     },
+     "fixed": {
+      "description": "the point a configuration that does not vary the quantity takes: a tag, a value or `\"#N\"`",
+      "type": [
+       "string",
+       "integer",
+       "number"
+      ]
+     },
+     "fields": {
+      "description": "a compound quantity: `{ <field> = <its binding> }`, each field a quantity of its own, its rows' values set together",
+      "type": "object"
      }
     },
-    "required": [
-     "values"
-    ],
     "additionalProperties": false
    }
   },
@@ -1456,7 +2658,7 @@
         ]
        },
        "class": {
-        "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `label`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
+        "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
         "type": "string",
         "enum": [
          "defined",
@@ -1576,14 +2778,14 @@
         }
        },
        "configurations": {
-        "description": "a compare figure's configurations (default: the sweep_runs ones), each a curve per point\n\na compare figure's, two or more, in curve order; one at least of this file. `\"<A>/<E>:<cfg>\"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its label>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`",
+        "description": "a compare figure's configurations (default: the sweep_runs ones), each a curve per point\n\na compare figure's, two or more, in curve order; one at least of this file. `\"<A>/<E>:<cfg>\"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its folder>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`",
         "type": "array",
         "items": {
          "type": "string"
         }
        },
        "labels": {
-        "description": "an overlay's legend label per object; a compare figure's per configuration\n\nan overlay's: one legend label per object; a compare figure's: one per configuration (default: each configuration's `label`)",
+        "description": "an overlay's legend label per object; a compare figure's per configuration\n\nan overlay's: one legend label per object; a compare figure's: one per configuration (default: each configuration's `folder`)",
         "type": "array",
         "items": {
          "type": "string"
@@ -2706,7 +3908,7 @@
              ]
             },
             "class": {
-             "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `label`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
+             "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
              "type": "string",
              "enum": [
               "defined",
@@ -2826,14 +4028,14 @@
              }
             },
             "configurations": {
-             "description": "a compare figure's configurations (default: the sweep_runs ones), each a curve per point\n\na compare figure's, two or more, in curve order; one at least of this file. `\"<A>/<E>:<cfg>\"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its label>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`",
+             "description": "a compare figure's configurations (default: the sweep_runs ones), each a curve per point\n\na compare figure's, two or more, in curve order; one at least of this file. `\"<A>/<E>:<cfg>\"` names a configuration of another errand file: its points (as its last job left them) are curves beside this file's, labelled `<its errand> <its folder>` by default and by its own quantities; its page axes must have this file's tags. The pages are this errand's (`<E>/compare/<name>/`), drawn by this errand's plot stage or `heimdall plot`",
              "type": "array",
              "items": {
               "type": "string"
              }
             },
             "labels": {
-             "description": "an overlay's legend label per object; a compare figure's per configuration\n\nan overlay's: one legend label per object; a compare figure's: one per configuration (default: each configuration's `label`)",
+             "description": "an overlay's legend label per object; a compare figure's per configuration\n\nan overlay's: one legend label per object; a compare figure's: one per configuration (default: each configuration's `folder`)",
              "type": "array",
              "items": {
               "type": "string"
@@ -3030,6 +4232,10 @@
     }
    },
    "additionalProperties": false
+  },
+  "heimdall": {
+   "type": "object",
+   "description": "the commands' own flags, by their option names"
   }
  },
  "required": [

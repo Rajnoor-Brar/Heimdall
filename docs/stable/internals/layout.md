@@ -20,7 +20,7 @@ Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, n
 | `framework/tools/<tool>/` | the tool folders: [tool-contract](tool-contract.md) |
 | `framework/plot/` | the backend besides Paint (`mpl/`) and the figures' plugins (`figures/`) |
 | `framework/stats/` | the metrics, means and ranking, from Paint's measured bins: [plots-statistics](../guide/plots-statistics.md). Imports numpy, the standard library and `runner.errors` only; runner modules import it inside functions, held by `tests/runner/test_imports.py` |
-| `framework/schema/` | `run.toml`, `v3.toml`, `report.toml`, `quantities.toml` (the vocabulary), `latex.toml`; the editor's JSON schemas, generated |
+| `framework/schema/` | `run.toml` (every key, by the errand file's tables), `report.toml`, `quantities.toml` (the vocabulary), `latex.toml`; the editor's JSON schema, `run.schema.json`, generated |
 | `framework/templates/work/` | what `heimdall setup` lays down |
 | `framework/rules.mk`, `work.mk`, `heimdallkit.py` | the build's rules; a work dir's build; the kit for a Python exec tool |
 | `src/` | the C++: `Status.hh`, `Kit.hh`, `Module.hh`, `PythiaRun.hh`, `App_*.cc`, `Apps/Paint/` with `base.toml` |

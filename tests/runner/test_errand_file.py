@@ -253,7 +253,7 @@ def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
 @pytest.mark.parametrize("change, message", [
     (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nthreads  = 4'), "'threads' belongs in \\[errand\\] \\(or a configuration\\)"),
     (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\nformats = ["png"]'), "'formats' belongs in \\[plot\\]"),
-    (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nvary = ["pdf"]'), "'vary' belongs in a configuration"),
+    (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nvary = ["pdf"]'), "'vary' belongs in \\[errand\\] \\(or a configuration\\)"),
 ])
 def test_a_key_in_the_wrong_table_names_its_table(scratch, change, message):
     """doc:plots, 06_Plan's row: `threads = 4` in a tool table says where threads goes."""
@@ -269,21 +269,25 @@ def test_heimdall_check_names_tool_tables_nothing_uses(scratch):
     assert house.unused_tools(load(scratch, V3)) == []
 
 
-def test_the_editor_schemas_take_the_fixture_and_catch_a_typo():
-    """run.schema.json (v2) and run.v3.schema.json take every fixture config; a shipped tool's table
-    is closed in v3, so a misspelt key is flagged in the editor."""
+def test_the_editor_schema_takes_the_fixture_and_catches_a_typo():
+    """run.schema.json takes every fixture config; a shipped tool's table is closed, so a misspelt key is flagged
+    in the editor, as is an unknown key of [errand]."""
     jsonschema = pytest.importorskip("jsonschema")
     import json
     import tomllib
     from support import REPO
     from runner import schema
-    v2, v3 = schema.json_schema(), schema.json_schema_v3()
+    tree = schema.json_schema()
+    check = jsonschema.Draft7Validator(tree)
     for path in (REPO / "tests" / "fixtures" / "work" / "configs").rglob("*.toml"):
-        assert not list(jsonschema.Draft7Validator(v3).iter_errors(tomllib.loads(path.read_text(encoding="utf-8")))), path.name
+        assert not list(check.iter_errors(tomllib.loads(path.read_text(encoding="utf-8")))), path.name
     wrong = tomllib.loads(V3.replace('analyses = ["photo_eic"]', 'analysis = ["photo_eic"]'))
-    assert any("analysis" in e.message for e in jsonschema.Draft7Validator(v3).iter_errors(wrong))
-    for name in ("run.schema.json", "run.v3.schema.json"):                     # make schema keeps them current
-        assert json.loads((REPO / "framework" / "schema" / name).read_text(encoding="utf-8")) == (v2 if "v3" not in name else v3), name
+    assert any("analysis" in e.message for e in check.iter_errors(wrong))
+    unknown = tomllib.loads(V3)
+    unknown["errand"]["zz_unknown"] = 1
+    assert any("zz_unknown" in e.message for e in check.iter_errors(unknown))
+    assert json.loads((REPO / "framework" / "schema" / "run.schema.json").read_text(encoding="utf-8")) == tree   # make schema
+    assert not (REPO / "framework" / "schema" / "run.v3.schema.json").exists()
 
 
 # ── serials and "default" (6.3) ────────────────────────────────────────────────────────────────────────

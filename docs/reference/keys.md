@@ -72,6 +72,10 @@ quantities.<q>.exclude | list | -
 quantities.<q>.points | list | -
 quantities.<q>.fixed | string or integer or number | -
 quantities.<q>.fields | table | -
+quantities.<q>].points rows.tag | string or integer or number | required
+quantities.<q>].points rows.value | string or integer or number or true or false or list or table | -
+quantities.<q>].points rows.label | string | -
+quantities.<q>].points rows.style | table | -
 tools.<name>.uses | string | -
 tools.<name>.card | string or list | -
 tools.<name>.input | string or list | -

@@ -27,9 +27,16 @@ from .paths import cache_root, configs_root, disk_size, find_work, human_size, r
 from .record import (cause_text, constants, constants_lines, held_by, holder, provenance_file, read_labels, record_dir,
                      run_tag, state_of, write_run_tag)
 
-TABLES = {"errand": "errand", "config": "config", "prelim": "prelim", "plot": "plot", "data": "data",
-          "across_from": "across_from", "configuration": "configuration", "quantity": "quantity", "quantities": "quantity", "tool": "tool",
-          "tools": "tool", "figure": "figure", "figures": "figure"}
+#: A table as `heimdall explain` takes it (the file's name) → its schema table.
+TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quantity", "tools": "tool", "plot": "plot",
+          "data": "data", "across_from": "across_from", "figures": "figure", "stats": "stats", "cluster": "cluster"}
+#: A schema table as the file writes it, in a key's title.
+TITLES = {"cfg": "[cfgs.<name>]", "quantity": "[quantities.<q>]", "point": "[quantities.<q>].points[]", "tool": "[tools.<tag>]",
+          "figure": "[plot.figures.<f>]", "data": "[plot.data]", "across_from": "[plot.across_from]"}
+#: A table's name before the errand file took its names: what it is now.
+OLD_TABLES = {"config": ("[config] is now [file]", "file"), "configuration": ("a configuration is [cfgs.<name>]", "cfgs"),
+              "static": ("[static] is each quantity's fixed, or a configuration's fixed = { quantity = \"tag\" }", "quantities.fixed"),
+              "prelim": ("[prelim] is gone: [errand].commands, and the FIFOs and files are inferred", "errand.commands")}
 
 
 # ── heimdall ls ─────────────────────────────────────────────────────────────────────────────────────
@@ -187,32 +194,17 @@ def _quantity_lines(key: str) -> list[str]:
     return lines
 
 
-#: v3's names (runner/v3.py): the v2 key each stands for, and what v3 adds.
-V3_NAMES = {
-    "events": ("errand", "event_count", "a configuration's may be a list: one configuration per count, <name>_<count>"),
-    "chain": ("errand", "tools", "[errand]'s is every configuration's, unless one gives its own"),
-    "vary": ("configuration", "sweeps", "a compound quantity's name sweeps its fields together"),
-    "fixed": ("configuration", "static", "a quantity's own fixed = \"<tag>\" ([static] in v2), or a configuration's "
-                                          "fixed = { quantity = \"<tag>\" }"),
-    "points": ("quantity", "values", "rows { tag, value, label, style }: v2's values, tags, labels and styles"),
-    "to": ("quantity", "key", "{ <target> = \"<key>\" or true }: v2's key and target in one table"),
-    "card": ("tool", "baseconfig", ""), "output": ("tool", "output_file", ""),
-    "uses": ("tool", "tool", "the tool folder of a second table of one tool; else the table's name is the tool"),
-    "folder": ("configuration", "label", ""),
-    "seed": ("errand", "seed_type", "\"identity\", \"random\" or an integer (v2's seed_type and manual_seed)"),
-    "commands": ("prelim", "commands", "[errand] commands: run in each point's folder before its tools"),
-}
 #: What a table is, for `heimdall explain <table>`.
 TABLE_TEXT = {
-    "config": "[file] (v2's [config]): how the file is read: imports, a master, vars, meta",
+    "file": "[file]: how the file is read: imports, presets, a master, vars, meta",
     "errand": "[errand]: the errand's name, assignment and defaults, which every configuration starts from",
-    "configuration": "[cfgs.<name>] (v2's [errand.cfgs.<name>]): one configuration: what it varies, fixes and runs",
+    "cfg": "[cfgs.<name>]: one configuration: what it varies, fixes and runs",
     "quantity": "[quantities.<q>]: a quantity: its points, fixed point and bindings",
     "tool": "[tools.<tag>]: a tool table; its folder's own keys are `heimdall tools <folder>`",
     "plot": "[plot]: the pages", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
     "across_from": "[plot.across_from]: the runs drawn together and how (the drawing's [from])",
     "cluster": "[cluster]: heimdall cluster's Slurm keys (machine.toml, heimdall.toml, the errand file, a configuration)",
-    "prelim": "[prelim] (v2 only; v3 infers it): FIFOs, files and commands of each point",
+    "stats": "[stats]: what the statistics compute",
 }
 
 
@@ -245,7 +237,7 @@ def _ranking_lines(name: str) -> list[str]:
 
 
 def _special(key: str) -> list[str] | None:
-    """What explain answers beyond a key of the schema: a table, a v3 name, a tool folder's option, a
+    """What explain answers beyond a key of the schema: a table, an old table's name, a tool folder's option, a
     style key, a report's recipe, machine.toml, [static]."""
     from . import tools as toolsmod
     word = key.strip("[]")
@@ -263,25 +255,19 @@ def _special(key: str) -> list[str] | None:
         if rows:
             return [f"style{'.' + at if at else ''}: a page's style (src/Apps/Paint/base.toml), set in [plot.style], a figure's style or a style file",
                     *(f"  {d:30} {knowledge.plain(c)[:80]}" for d, c in rows), "  (heimdall explain style.<key> for one in full)"]
-    if word.split(".")[0].split("]")[0] == "run":                         # the old names
+    first = word.split(".")[0].split("]")[0]
+    if first == "run":                                                   # the old names
         raise HeimdallError(f"[run] is now [errand]: {key}",
                        hint="heimdall explain errand" + word.removeprefix("run").replace("]", "").replace(".project", ".assignment"))
+    if first in OLD_TABLES or word.startswith("errand.cfgs"):
+        said, now = OLD_TABLES.get(first, ("a configuration is [cfgs.<name>], not [errand.cfgs.<name>]", "cfgs"))
+        raise HeimdallError(f"{said}: {key}", hint=f"heimdall explain {now}")
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
         return _ranking_lines(word.removeprefix("ranking").lstrip("."))
-    table = TABLES.get(word, {"file": "config", "cfgs": "configuration"}.get(word))
+    table = TABLES.get(word)
     if table and "." not in word:
-        v3 = {"file": "file", "cfgs": "cfgs", "errand": "errand", "tools": "tools", "quantities": "quantities"}.get(word)
-        entries = schema.v3_entries(v3) if v3 else schema.keys(table)
-        return [TABLE_TEXT.get(table, f"[{table}]"), *(f"  {k:16} {e.get('doc', '')}" for k, e in entries.items()),
+        return [TABLE_TEXT.get(table, f"[{table}]"), *(f"  {k:16} {e.get('doc', '')}" for k, e in schema.keys(table).items()),
                 "  (heimdall explain <table>.<key> for one in full)"]
-    last = word.rsplit(".", 1)[-1]                                       # events, errand.events, tools.<tag>.card
-    if last in V3_NAMES and (word == last or word.split(".")[0] in ("errand", "cfgs", "quantities", "tools")):
-        word = last
-        table, old, note = V3_NAMES[word]
-        entry = schema.keys(table).get(old, {})
-        return [word, *(_entry_lines(entry) if entry else []), *([f"  {note}"] if note else [])]
-    if word in ("static",):
-        return ["[static] (v2; v3: each quantity's fixed): quantity = tag, the point of a quantity no configuration varies"]
     if word in ("machine.toml", "machine"):
         return ["machine.toml (Himinbjorg's; recipes/machine.template.toml): this machine's layer",
                 "  [settings] [env] [packages.<name>]  the stack's build: over the recipes and toolkits",
@@ -319,20 +305,14 @@ def _special(key: str) -> list[str] | None:
 
 
 def _other_table(parts: list[str]) -> tuple[str, dict] | None:
-    """A key the schema holds under another name, or in a table of another: v3's tables, a figure's, a report's section."""
+    """A key in a table of another: a figure's own, a report's section, a point's row."""
     last, entries = parts[-1], None
-    if parts[:2] == ["errand", "cfgs"]:
-        entries = schema.v3_entries("cfgs")
-    elif parts[0] == "config":
-        entries = schema.v3_entries("file")
-    elif parts[0] in schema.v3_tables():
-        entries = schema.v3_entries(parts[0])
-    elif parts[:2] == ["plot", "figures"]:
+    if parts[:2] == ["plot", "figures"]:
         entries = schema.spec().get("figure", {})
     elif parts[:2] == ["report", "section"]:
         entries = schema.keys("section")
-    elif parts[:1] == ["stats"]:
-        entries = schema.keys("stats")
+    elif parts[0] == "quantities" and "points" in parts[1:-1]:
+        entries = schema.keys("point")
     return (f"{'.'.join(parts)}", entries[last]) if entries and last in entries else None
 
 
@@ -340,12 +320,6 @@ def _stack_lines(name: str, value_comment: tuple[str, str]) -> list[str]:
     value, comment = value_comment
     return [f"stack.{name} (recipes/settings.toml; heimdall stack build {name}=…, or machine.toml's [settings])",
             f"  default  {value}", *([f"  {knowledge.plain(comment)}"] if comment else [])]
-
-
-def _entry_lines(entry: dict) -> list[str]:
-    """A key's facts, for a name the schema holds under another: its type, default and meaning."""
-    return [f"  type     {knowledge.kind_of(entry)}", *([f"  default  {entry['default']!r}"] if "default" in entry else []),
-            *([f"  {knowledge.plain(entry['doc'])}"] if entry.get("doc") else [])]
 
 
 def _key_lines(title: str, entry: dict) -> list[str]:
@@ -376,8 +350,8 @@ def _key_lines(title: str, entry: dict) -> list[str]:
 
 def explain(key: str) -> list[str]:
     """A key's type, default, choices, bounds, inheritance and doc, from framework/schema/run.toml.
-    `plot.y_gutter`, `[plot].y_gutter`, `errand.event_count`, `quantities.<q>.styles`, `tools.<tag>.shards`,
-    `plot.figures.<figure>.y_label`, `errand.cfgs.<cfg>.threads` (a configuration's, V98); a bare key is looked
+    `plot.y_gutter`, `[plot].y_gutter`, `errand.events`, `quantities.<q>.to`, `tools.<tag>.shards`,
+    `plot.figures.<figure>.y_label`, `cfgs.<name>.threads` or `cfgs.threads` (a configuration's); a bare key is looked
     up in every table."""
     if re.search(r"\.exe\b", key):                                      # a module program's own settings
         return module_settings(key)
@@ -391,16 +365,10 @@ def explain(key: str) -> list[str]:
     parts = [p for p in key.replace("[", "").replace("]", ".").split(".") if p]
     if not parts:
         raise HeimdallError("explain which key?", hint="e.g. heimdall explain plot.y_gutter")
-    if parts[0] == "cfgs" and len(parts) >= 3:                          # v3's names: cfgs.pdf.threads, file.vars
-        parts = ["errand", *parts]
-    elif parts[0] == "file":
-        parts[0] = "config"
-    found = []
-    if len(parts) >= 2 and parts[0] in TABLES:
+    found, table = [], None
+    if len(parts) >= 2 and parts[0] in TABLES:                          # cfgs.vary, cfgs.<name>.threads, tools.<tag>.card
         table = TABLES[parts[0]]
-        if parts[0] == "errand" and len(parts) >= 3 and parts[1] == "cfgs":   # a configuration's (V98)
-            table = "configuration"
-        elif parts[0] == "plot" and len(parts) >= 3 and parts[1] in ("data", "across_from"):   # a table of [plot]'s
+        if parts[0] == "plot" and len(parts) >= 3 and parts[1] in ("data", "across_from"):   # a table of [plot]'s
             table = TABLES[parts[1]]
         name = parts[-1]
         if name in schema.keys(table):
@@ -413,13 +381,14 @@ def explain(key: str) -> list[str]:
         return _stack_lines(parts[0], next((v, c) for k, v, c in schema.stack_entries() if k == parts[0]))
     if not found:
         every = sorted({k for t in schema.spec() if t != "sections" for k in schema.keys(t)})
-        raise HeimdallError(f"no key '{key}' in the schema", hint=did_you_mean(parts[-1], every) or
+        near = did_you_mean(f"{parts[0]}.{parts[-1]}", [f"{parts[0]}.{k}" for k in schema.keys(table)]) if table else None
+        raise HeimdallError(f"no key '{key}' in the schema", hint=near or did_you_mean(parts[-1], every) or
                        "keys are written as plot.y_gutter, errand.events, cfgs.<name>.threads, quantities.<q>.points")
     lines = []
     if len(parts) == 1 and parts[0] in (stack := {k: (v, c) for k, v, c in schema.stack_entries()}):   # a stack setting too
         lines += [*_stack_lines(parts[0], stack[parts[0]]), ""]
     for table, name in found:
-        lines += _key_lines(f"[{table}].{name}", schema.keys(table)[name])
+        lines += _key_lines(f"{TITLES.get(table, f'[{table}]')}.{name}", schema.keys(table)[name])
     return lines + ([""] + vocab if vocab else [])
 
 

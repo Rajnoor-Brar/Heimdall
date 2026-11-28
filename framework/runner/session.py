@@ -1049,7 +1049,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
     fixed, the interfaces (inferred from the chain), then every quantity and tool table with the file it came from,
     and each key of [stats], [ranking], [report] and [plot] a preset gave, in the file's own names."""
     from . import schema
-    order = [k for k in schema.keys("v3.cfgs") if k not in ("extends", "fixed")] + ["interfaces"]
+    order = [k for k in schema.keys("cfg") if k not in ("extends", "fixed")] + ["interfaces"]
     width = max(map(len, order)) + 2
     lines = []
     for key in keys:

@@ -113,11 +113,13 @@ def _tool_options() -> list[Section]:
 SETTINGS = {
     "errand": ("settings-errand", "every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect",
                "Plot, tool and cluster keys have their own pages.",
-               lambda: [_table(f"`{title}`", schema.v3_entries(t)) for title, t in
-                        (("[file]", "file"), ("[errand]", "errand"), ("[cfgs.<name>]", "cfgs"), ("[quantities.<q>]", "quantities"))]),
+               lambda: [_table("`[file]`", schema.keys("file")), _table("`[errand]`", schema.keys("errand")),
+                        _table("`[cfgs.<name>]`", schema.keys("cfg")),
+                        _table("`[quantities.<q>]`", schema.keys("quantity"),
+                               subs=[_table("A row of `points`", schema.keys("point"))])]),
     "tools": ("settings-tools", "every key of a [tools.<name>] table, and each standard tool's own options",
               "A tool's own settings beyond these go in its card; `heimdall tools <folder>` shows a folder.",
-              lambda: [_table("`[tools.<name>]`", schema.v3_entries("tools"), subs=[Section("Each tool's own options", subs=_tool_options())])]),
+              lambda: [_table("`[tools.<name>]`", schema.keys("tool"), subs=[Section("Each tool's own options", subs=_tool_options())])]),
     "plot": ("settings-plot", "every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect",
              "The style's keys have their own page.",
              lambda: [_table("`[plot]`", schema.keys("plot"), subs=[
@@ -138,7 +140,7 @@ SETTINGS = {
               lambda: _nested(schema.stack_entries(), "`[settings]`")),
 }
 #: Where each settings page's facts live, for the drift report.
-SOURCES = {"errand": "framework/schema/run.toml, framework/schema/v3.toml", "tools": "framework/schema/v3.toml, framework/tools",
+SOURCES = {"errand": "framework/schema/run.toml", "tools": "framework/schema/run.toml, framework/tools",
            "plot": "framework/schema/run.toml", "style": "src/Apps/Paint/base.toml", "report": "framework/schema/report.toml",
            "cluster": "framework/schema/run.toml", "stack": "recipes/settings.toml"}
 

@@ -1,7 +1,7 @@
 ---
 id: settings-errand
 summary: every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect
-code: framework/schema/run.toml, framework/schema/v3.toml
+code: framework/schema/run.toml
 generated: true
 ---
 
@@ -69,7 +69,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 |---|---|---|
 | string | — | — |
 
-The errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot <A>/<E>/across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.
+The errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[cfgs.<name>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot <A>/<E>/across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.
 
 ## `assignment`
 
@@ -235,9 +235,9 @@ Tool tables (tags) whose cards and configs are made for the point although they 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or integer | `"identity"` | — |
+| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"` |
 
-`"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point (a replica, `to = { "pythia/seed" = true }`, gives a point its own)
+`"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point; `"manual"`: a quantity gives each point its own (a replica, `to = { "pythia/seed" = true }`)
 
 ## `commands`
 
@@ -275,7 +275,7 @@ This configuration's `NN_`, over `[errand]`'s; left out in both, the runner numb
 |---|---|---|
 | string | — | — |
 
-The errand folder above this configuration's Run: `<A>/<E>/NN_<label>/`
+The errand folder above this configuration's Run: `<A>/<E>/NN_<folder>/`
 
 ## `folder`
 
@@ -461,9 +461,9 @@ Merged over the errand file's `[cluster]`, key by key, for this configuration's 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or integer | `"identity"` | — |
+| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"` |
 
-`"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point (a replica, `to = { "pythia/seed" = true }`, gives a point its own)
+`"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point; `"manual"`: a quantity gives each point its own (a replica, `to = { "pythia/seed" = true }`)
 
 # `[quantities.<q>]`
 
@@ -532,3 +532,39 @@ The point a configuration that does not vary the quantity takes: a tag, a value 
 | table | — | — |
 
 A compound quantity: `{ <field> = <its binding> }`, each field a quantity of its own, its rows' values set together.
+
+## A row of `points`
+
+[`tag`](#tag-2) · [`value`](#value) · [`label`](#label) · [`style`](#style)
+
+### `tag`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string or integer or number | **required** | — |
+
+A tag names the point's directory, `<quantity>_<tag>` in its name: keep it short and unique.
+
+### `value`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string or integer or number or true or false or list or table | — | — |
+
+Scalars or arrays (an energy pair)
+
+### `label`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | — | — |
+
+Legend text, in **LaTeX** (`$e^-$`, `$\sqrt{s}$`), the one label language of every text an errand file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character (`"PDF4LHC21_40"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is refused, with its LaTeX as the hint. `\_`, `\^` and `\#` also give the character, even before a brace; in TOML write them in single quotes, `'PDF4LHC21\_40'`, since in `"…"` a backslash starts a TOML escape.
+
+### `style`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+Its curves' look, `{ colour, alpha, line, width, fill, fill_alpha, fill_colour }`. `colour` is `"#rrggbb"`, or `"#rrggbbaa"` with an alpha, as every drawn colour is, in both backends; `alpha` (0 to 1) is its line's, bars' and markers' opacity; `line` is `solid`, `dashed`, `dotted` or `dashdot`; `width` is in points. `fill` is `none`, `zero` (down to y = 0, refused on a log y axis) or `axis` (down to the frame's bottom), at `fill_alpha` (0 to 1) in `fill_colour` (the curve's colour when left out). An alpha is its own key; else the style's (`curves.alpha`, `curves.fill_alpha`, `curves.band_alpha`) where a layer above base.toml sets it; else the colour's `aa`; else base.toml's. A key left out, or `"default"`, is the style's; curves with no colour take the palette in turn, as mkhtml's take its cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the later one's keys win.

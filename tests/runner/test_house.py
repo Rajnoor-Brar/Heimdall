@@ -36,23 +36,37 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
 
 @pytest.mark.parametrize("key, shown", [
     ("plot.y_gutter", "default  0.5"), ("[plot].normalise", "choices  area, false"),
-    ("quantities.pdf.styles", "(a table each)"), ("errand.cfgs.one.event_count", "[configuration].event_count"),
-    ("event_count", "[errand].event_count"), ("tools.rivet.shards", "min      1"),
+    ("quantities.pdf.points.style", "colour"), ("cfgs.one.events", "[cfgs.<name>].events"),
+    ("events", "[errand].events"), ("tools.rivet.shards", "min      1"),
     ("plot.band", "(<q> envelope)"),                                          # V90: a key's notes
-    ("errand.events", "events per point"), ("tools.pythia.card", "type "), ("cfgs", "[cfgs.<name>]"),
+    ("errand.events", "every configuration's event count"), ("tools.pythia.card", "type "), ("cfgs", "[cfgs.<name>]"),
     ("tools.rivet.analyses", "kind     list, required"), ("style.page.dpi", "default  300"),
-    ("machine.toml", "[cluster]"), ("report", "report.section.pages"), ("static", "fixed")])  # every table and name
+    ("machine.toml", "[cluster]"), ("report", "report.section.pages"), ("fixed", "[quantities.<q>].fixed")])  # every table and name
 def test_explain_reads_the_schema(key, shown):
     assert any(shown in line for line in house.explain(key))
 
 
 def test_explain_takes_errand_and_refuses_run():
     """`heimdall explain errand.events`; `run.events` and `[run]` say what they are now."""
-    assert any("events per point" in line for line in house.explain("errand.events"))
+    assert any("every configuration's event count" in line for line in house.explain("errand.events"))
     for key, hint in (("run.threads", "heimdall explain errand.threads"), ("[run]", "heimdall explain errand")):
         with pytest.raises(HeimdallError, match=r"\[run\] is now \[errand\]") as caught:
             house.explain(key)
         assert caught.value.hint == hint
+
+
+def test_explain_speaks_the_files_names(capsys):
+    """`heimdall explain` takes a key by the errand file's tables and names; an old name is refused with the nearest,
+    and an old table says what it is now."""
+    from runner import cli
+    for key, title in (("cfgs.vary", "[cfgs.<name>].vary"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<tag>].card")):
+        assert cli.main(["explain", key]) == 0
+        assert capsys.readouterr().out.splitlines()[0] == title
+    with pytest.raises(HeimdallError, match="no key 'errand.event_count'") as caught:
+        cli.cmd_explain(cli.parse(["explain", "errand.event_count"]))
+    assert caught.value.hint.startswith("did you mean 'errand.events'")
+    with pytest.raises(HeimdallError, match=r"\[config\] is now \[file\]"):
+        house.explain("config.import")
 
 
 def test_explain_suggests_a_near_key():

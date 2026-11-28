@@ -193,9 +193,9 @@ def drift(found: list[Page] | None = None) -> list[tuple[str, list[str]]]:
 
 def _tables() -> list[tuple[str, dict[str, dict]]]:
     """Every table of keys, by the name a reader writes it."""
-    v3 = [(f"[{title}]", schema.v3_entries(t)) for title, t in
-          (("file", "file"), ("errand", "errand"), ("cfgs.<name>", "cfgs"), ("quantities.<q>", "quantities"), ("tools.<name>", "tools"))]
-    return v3 + [("[plot]", schema.keys("plot")), ("[plot.figures.<name>]", schema.spec().get("figure", {})),
+    return [("[file]", schema.keys("file")), ("[errand]", schema.keys("errand")), ("[cfgs.<name>]", schema.keys("cfg")),
+            ("[quantities.<q>]", schema.keys("quantity")), ("[quantities.<q>].points rows", schema.keys("point")),
+            ("[tools.<name>]", schema.keys("tool")), ("[plot]", schema.keys("plot")), ("[plot.figures.<name>]", schema.spec().get("figure", {})),
                  ("[plot.data]", schema.keys("data")), ("[plot.across_from]", schema.keys("across_from")), ("[stats]", schema.keys("stats")), ("[ranking]", schema.keys("ranking")),
                  ("[report]", schema.keys("report")), ("[[report.section]]", schema.keys("section")), ("[cluster]", schema.keys("cluster"))]
 

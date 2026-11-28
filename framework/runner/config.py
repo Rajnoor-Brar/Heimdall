@@ -22,16 +22,16 @@ from .paths import config_file, configs_root, heimdall_root, in_record, resolve
 from .quantities import check_shapes, select
 from .sweep import Listed, check_curve_style, set_entries
 
-#: How a point's seeds are chosen (V39, doc:identity); the schema's [errand.seed_type].choices.
-SEED_TYPES = tuple(schema.keys("errand")["seed_type"]["choices"])
+#: How a point's seeds are chosen (V39, doc:identity), besides an integer; the schema's [errand.seed].choices.
+SEED_TYPES = tuple(schema.keys("errand")["seed"]["choices"])
 
 
 # ── an errand file's tables ────────────────────────────────────────────────────────────────────────
 
-#: A tool table's keys of v2 that v3 renamed or dropped: never a tool's own option.
-V2_TOOL_KEYS = frozenset(schema.keys("tool")) - frozenset(schema.keys("v3.tools"))
+#: A tool table's keys before the errand file took its names (now uses, card, output): never a tool's own option.
+V2_TOOL_KEYS = frozenset({"tool", "baseconfig", "output_file"})
 #: An errand file's tables (doc:errand-file).
-TABLES = ("file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "cluster", "heimdall")
+TABLES = schema.sections()
 
 
 def is_errand_file(raw: dict) -> bool:
@@ -68,11 +68,11 @@ def _read_errand(table, where: str) -> dict:
         raise HeimdallError("[errand] is a table", where=where)
     if "cfgs" in table:
         raise HeimdallError("configurations are [cfgs.<name>] at the top level in a v3 file", where=f"{where}.cfgs")
-    schema.check(table, "v3.errand", where)
+    _check_seed(table, where)
+    schema.check(table, "errand", where)
     if isinstance(table.get("events"), list):
         raise HeimdallError("[errand].events is one count; a configuration's may be a list (one folder per count)",
                             where=f"{where}.events")
-    _check_seed(table, where)
     return table
 
 
@@ -87,12 +87,12 @@ def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]
         at = f"{where}: [cfgs.{name}]"
         if not isinstance(table, dict):
             raise HeimdallError("a configuration is a table", where=at)
+        _check_seed(table, at)
         counts = table.get("events")
         for count in counts if isinstance(counts, list) else [counts]:    # a list: each count as one configuration's
-            schema.check({**table, "events": count} if isinstance(counts, list) else table, "v3.cfgs", at)
+            schema.check({**table, "events": count} if isinstance(counts, list) else table, "cfg", at)
         if "fixed" in table and not isinstance(table["fixed"], dict):
             raise HeimdallError("a configuration's fixed is a table: { quantity = tag }", where=f"{at}.fixed")
-        _check_seed(table, at)
         counts = table.get("events")
         if not isinstance(counts, list):
             out[name] = table
@@ -146,7 +146,7 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
     compound."""
     if not isinstance(table, dict):
         raise HeimdallError("a quantity is a table", where=where)
-    schema.check(table, "v3.quantities", where)
+    schema.check(table, "quantity", where)
     if "points" in table and "values" in table:
         raise HeimdallError("points or values, not both", where=where, hint="points = [{ tag, value, label, style }]")
     rows = table.get("points")
@@ -162,9 +162,11 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
         return {name: common}, ({name: table["fixed"]} if "fixed" in table else {}), False
     if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
         raise HeimdallError("points is a list of rows: [{ tag = \"a\", value = 1, label = \"…\" }]", where=f"{where}.points")
+    point = schema.keys("point")
     for i, row in enumerate(rows, start=1):
         if "tag" not in row:
             raise HeimdallError(f"point {i} has no tag", where=f"{where}.points")
+        schema.check({k: v for k, v in row.items() if k in point and k != "value"}, "point", f"{where}.points[{i}]")
     tags = [row["tag"] for row in rows]
     labels = [row.get("label", row["tag"]) for row in rows]
     styles = [row.get("style", {}) for row in rows]
@@ -985,11 +987,11 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
         return {k: e["path"] for k, e in schema.keys(table).items() if "path" in e}
 
     out = {**raw}
-    tool = marked("v3.tools")
+    tool = marked("tool")
     if isinstance(raw.get("tools"), dict):
         out["tools"] = {tag: {k: fixed(v, tool[k]) if k in tool else v for k, v in table.items()}
                         if isinstance(table, dict) else table for tag, table in raw["tools"].items()}
-    for section, table in (("plot", "plot"), ("file", "v3.file")):
+    for section, table in (("plot", "plot"), ("file", "file")):
         if isinstance(raw.get(section), dict):
             out[section] = {k: fixed(v, marked(table)[k]) if k in marked(table) else v for k, v in raw[section].items()}
     return out
@@ -1371,7 +1373,7 @@ def parse(raw: dict, path: Path) -> Errand:
             raise HeimdallError(f"unknown table [{key}]", where=where, hint=did_you_mean(key, TABLES) or ", ".join(TABLES))
 
     file_config = raw.get("file", {})
-    schema.check(file_config, "v3.file", f"{where}: [file]")
+    schema.check(file_config, "file", f"{where}: [file]")
     check_meta(file_config.get("meta", {}), f"{where}: [file.meta]")
 
     if not isinstance(raw.get("errand"), dict):
@@ -1390,7 +1392,6 @@ def parse(raw: dict, path: Path) -> Errand:
                        where=f"{where}: [errand].assignment", hint="they must match")
 
     prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
-    schema.check(prelim, "prelim", f"{where}: [errand].commands")
 
     read: dict[str, dict] = {}
     fixed: dict = {}
@@ -1413,7 +1414,6 @@ def parse(raw: dict, path: Path) -> Errand:
         at = f"{where}: [quantities.{name}]"
         table = dict(table)
         silent = table.pop("silent", False)
-        schema.check(table, "quantity", at)
         if "values" not in table or not table["values"]:
             raise HeimdallError("a quantity needs values", where=at)
         values = table["values"]
@@ -1447,9 +1447,9 @@ def parse(raw: dict, path: Path) -> Errand:
             raise HeimdallError("a tool is a table", where=at)
         for key in table:                                # a key the table had in v2, not a tool's own option
             if key in V2_TOOL_KEYS:
-                raise HeimdallError(f"unknown key '{key}'", where=at, hint=did_you_mean(key, schema.keys("v3.tools"))
-                                    or f"known keys: {', '.join(schema.keys('v3.tools'))}")
-        extras = schema.check(table, "v3.tools", at, extra=True)
+                raise HeimdallError(f"unknown key '{key}'", where=at, hint=did_you_mean(key, schema.keys("tool"))
+                                    or f"known keys: {', '.join(schema.keys('tool'))}")
+        extras = schema.check(table, "tool", at, extra=True)
         tools[tag] = Tool(tag=tag, uses=table.get("uses", tag), card=_as_list(table.get("card")),
                           input=_as_list(table.get("input")), output=_as_list(table.get("output")),
                           timeout=float(table.get("timeout", 0)), stall_after=float(table.get("stall_after", 0)),
@@ -1491,14 +1491,14 @@ def parse(raw: dict, path: Path) -> Errand:
             """The most specific layer's value (V56): own, extended, then [errand] (V99); a
             "default" in a layer is the next one's (V55); else the schema's default."""
             layers = chain
-            if name in schema.keys("v3.errand"):
+            if name in schema.keys("errand"):
                 layers = [*layers, ("[errand]", errand)]
             for origin, layer in layers:
                 if name in layer and layer[name] != DEFAULT:
                     origins[name] = origin
                     return layer[name]
             origins[name] = "default"
-            value = schema.default("v3.cfgs", name, schema.default("v3.errand", name))
+            value = schema.default("cfg", name, schema.default("errand", name))
             return fallback if value is None else value
 
         def merged(name: str, base: dict) -> dict:

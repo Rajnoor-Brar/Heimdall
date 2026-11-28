@@ -7,9 +7,9 @@ whether it takes "default" is written once, in run.toml (V55); config.py and plo
 here, and the editor schema (`make schema`) and the reference's key lists come from the same file.
 
 "default" means "keep it as it is": the layer below's value, as if the key were absent. Only a key whose
-entry says `default_ok` takes it. In a v2 file, [plot]'s own "default" sets nothing, and the drawing tool
-decides; v3 gives that its own word, "native" (doc:errand-file: "default" has one meaning), which a page key
-(`native_ok`: marked `page` and `default_ok`) takes at any level.
+entry says `default_ok` takes it. What the drawing tool does by itself has its own word, "native"
+(doc:errand-file: "default" has one meaning), which a page key (`native_ok`: marked `page` and `default_ok`)
+takes at any level.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ TYPES = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": li
 NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "true or false", "list": "a list",
          "table": "a table"}
 #: The tables of run.toml that describe keys (the rest, [sections], describe the file).
-TABLES = ("config", "errand", "configuration", "prelim", "quantity", "tool", "plot", "figure", "data", "across_from", "stats",
-          "ranking", "cluster")
+TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "figure", "data", "across_from", "stats", "ranking",
+          "cluster")
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
@@ -69,54 +69,28 @@ def registry_choices() -> list[str]:
     return [*table.LEGEND_COLUMNS, *(m for m in metrics.REGISTRY if m not in table.LEGEND_COLUMNS)]
 
 
-#: Configuration keys [errand] gives every configuration (V99; they were [run.defaults]'s), besides the
-#: ones the schema marks `inherit` in [errand] itself.
-RUN_GIVES = ("tools", "sweeps", "plot_points", "combine", "pre", "post", "generate_cards")
-
-
 #: How a table is named in an error that sends a key to it.
-HOMES = {"errand": "[errand] (or a configuration)", "configuration": "a configuration ([cfgs.<name>], v2's [errand.cfgs.<name>])",
-         "quantity": "[quantities.<q>]", "tool": "[tools.<tag>]", "plot": "[plot]", "figure": "a figure ([plot.figures.<f>])",
-         "data": "[plot.data]", "across_from": "[plot.across_from]", "cluster": "[cluster]", "config": "[file] (v2's [config])", "prelim": "[prelim] (v2)"}
-#: v3's own keys (runner/v3.py), where they belong.
-V3_HOMES = {"events": "[errand] (or a configuration)", "chain": "[errand] (or a configuration)", "vary": "a configuration (or [errand])",
-            "seed": "[errand] (or a configuration)", "commands": "[errand]", "folder": "a configuration",
-            "fixed": "a quantity, or a configuration's fixed = { q = tag }", "points": "[quantities.<q>]",
-            "to": "[quantities.<q>]", "fields": "[quantities.<q>]", "card": "[tools.<tag>]", "output": "[tools.<tag>]",
-            "uses": "[tools.<tag>]", "keep": "[tools.<tag>]"}
+HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a configuration ([cfgs.<name>])",
+         "quantity": "[quantities.<q>]", "point": "a row of [quantities.<q>].points", "tool": "[tools.<tag>]",
+         "plot": "[plot]", "figure": "a figure ([plot.figures.<f>])", "data": "[plot.data]",
+         "across_from": "[plot.across_from]", "cluster": "[cluster]"}
 
 
 def home_of(key: str, here: str) -> str:
-    """Where a key that is unknown in table `here` belongs: "threads belongs in [errand] (or a configuration)",
-    or "" when no other table has it. In a table as the file writes it ("v3.<table>"), only the file's own homes."""
-    if here.startswith("v3."):
-        own = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfgs": "a configuration ([cfgs.<name>])",
-               "tools": "[tools.<tag>]", "quantities": "[quantities.<q>]"}
-        tables = [t for t in own if f"v3.{t}" != here and key in keys(f"v3.{t}")]
-        if here in ("v3.errand", "v3.cfgs"):
-            tables = [t for t in tables if t not in ("errand", "cfgs")]
-        homes = [own[t] for t in tables] + [HOMES.get(t, f"[{t}]") for t in spec() if t not in (
-            "sections", "config", "errand", "configuration", "tool", "quantity", "prelim") and key in keys(t)]
-        if not homes and key in V3_HOMES and key not in keys(here):
-            homes = [V3_HOMES[key]]
-        return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
-    tables = [t for t in spec() if t not in ("sections", here) and key in keys(t)]
-    if here in ("errand", "configuration"):
-        tables = [t for t in tables if t not in ("errand", "configuration")]
-    if "errand" in tables and "configuration" in tables:
-        tables.remove("configuration")
+    """Where a key that is unknown in table `here` belongs: "'threads' belongs in [errand] (or a configuration)",
+    or "" when no other table has it."""
+    tables = [t for t in TABLES if t != here and key in keys(t)]
+    if here in ("errand", "cfg"):
+        tables = [t for t in tables if t not in ("errand", "cfg")]
+    if "errand" in tables and "cfg" in tables:
+        tables.remove("cfg")
     homes = [HOMES.get(t, f"[{t}]") for t in tables]
-    if not homes and key in V3_HOMES:
-        homes = [V3_HOMES[key]]
     return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
 
 
 def keys(table: str) -> dict[str, dict]:
     """The keys of one schema table: name → its entry. A figure's are every [plot] key marked `page`, as
-    a child has them ("default" is [plot]'s value; no default of its own), then its own. "v3.<table>" is an
-    errand file's table as it is written (`v3_entries`)."""
-    if table.startswith("v3."):
-        return v3_entries(table[3:])
+    a child has them ("default" is [plot]'s value; no default of its own), then its own."""
     if table == "figure":
         inherited = {k: {f: v for f, v in e.items() if f not in ("default", "page")} | {"default_ok": True,
                          "native_ok": bool(e.get("default_ok")), "doc": f"as [plot].{k}, for these pages"}
@@ -125,9 +99,6 @@ def keys(table: str) -> dict[str, dict]:
     if table == "plot":
         return {k: e | {"native_ok": True} if e.get("page") and e.get("default_ok") else e
                 for k, e in spec().get("plot", {}).items()}
-    if table == "errand":
-        given = {k: {**spec()["configuration"][k], "inherit": True} for k in RUN_GIVES}
-        return spec().get("errand", {}) | given
     if table in REPORT_TABLES:
         return spec("report").get(table, {})
     return spec().get(table, {})
@@ -255,8 +226,7 @@ def _json_key(entry: dict) -> dict:
 
 def _object(table: str, open_: bool = False) -> dict:
     properties = {k: _json_key(v) for k, v in keys(table).items()}
-    required = [k for k, v in keys(table).items() if v.get("required")
-                and not (table in ("errand", "configuration") and k in RUN_GIVES)]   # given by [errand] or a configuration
+    required = [k for k, v in keys(table).items() if v.get("required")]
     return {"type": "object", "properties": properties, **({"required": required} if required else {}),
             "additionalProperties": open_}
 
@@ -274,19 +244,21 @@ def _folder_options() -> dict[str, dict]:
     return out
 
 
-def _tools_v2() -> dict:
-    """[tools.<tag>]: the common keys, and each folder's options when `tool` names it."""
+def _tools() -> dict:
+    """[tools.<tag>]: the common keys; a table named as a shipped folder (or whose `uses` names one) takes that
+    folder's options too, and a table of another name is open."""
     base = _object("tool", open_=True)
-    base["allOf"] = [{"if": {"properties": {"tool": {"const": name}}, "required": ["tool"]},
+    by_name = {name: {**base, "properties": {**base["properties"], **options}, "additionalProperties": False}
+               for name, options in _folder_options().items()}           # a shipped tool's keys are known: closed
+    base["allOf"] = [{"if": {"properties": {"uses": {"const": name}}, "required": ["uses"]},
                       "then": {"properties": options}} for name, options in _folder_options().items() if options]
-    return {"type": "object", "additionalProperties": base}
+    return {"type": "object", "properties": by_name, "additionalProperties": base}
 
 
 def json_schema() -> dict:
     """run.schema.json: the errand file for an editor (Even Better TOML / Taplo, `#:schema` or settings)."""
-    configuration = _object("configuration")
-    errand = _object("errand")
-    errand["properties"]["cfgs"] = {"type": "object", "additionalProperties": configuration}   # [errand.cfgs.<cfg>] (V98)
+    quantity = _object("quantity")
+    quantity["properties"]["points"]["items"] = {**_object("point", open_=True)}   # a compound row has a value per field
     figure = _object("figure")
     plot = _object("plot")
     plot["properties"]["figures"] = {"type": "object", "additionalProperties": figure}
@@ -303,69 +275,19 @@ def json_schema() -> dict:
         "title": "heimdall errand file (generated from framework/schema/run.toml)",
         "type": "object",
         "properties": {
-            "config": _object("config"), "errand": errand, "prelim": _object("prelim"),
-            "static": {"type": "object", "description": "quantity = a tag, a value or \"#N\"",
-                       "additionalProperties": {"type": ["string", "number", "boolean", "array"]}},
-            "tools": _tools_v2(),
-            "quantities": {"type": "object", "additionalProperties": _object("quantity")},
+            "file": _object("file"),
+            "errand": _object("errand"),
+            "cfgs": {"type": "object", "additionalProperties": _object("cfg")},
+            "tools": _tools(),
+            "quantities": {"type": "object", "additionalProperties": quantity},
             "plot": plot,
             "stats": _object("stats"),
             "ranking": _object("ranking"),
             "report": report,
             "cluster": _object("cluster"),
+            "heimdall": {"type": "object", "description": "the commands' own flags, by their option names"},
         },
         "required": ["errand"],
-        "additionalProperties": False,
-    }
-
-
-def _renamed(table: str, names: dict[str, str], drop=(), extra: dict | None = None) -> dict:
-    """A table's JSON object under v3's names (runner/v3.py): `names` v2 → v3, `drop` gone, `extra` added."""
-    out = _object(table)
-    props = {names.get(k, k): v for k, v in out["properties"].items() if k not in drop}
-    props.update(extra or {})
-    out["properties"] = props
-    out.pop("required", None)
-    return out
-
-
-def json_schema_v3() -> dict:
-    """run.v3.schema.json: the errand file's third form for an editor (doc:errand-file, runner/v3.py)."""
-    seed = {"description": "\"identity\", \"random\" or an integer: the points' seeds", "type": ["string", "integer"]}
-    events = {"description": "events per point; a configuration's may be a list: one configuration per count",
-              "type": ["integer", "number", "array"]}
-    names = {"event_count": "events", "tools": "chain", "sweeps": "vary"}
-    errand = _renamed("errand", names, drop=("cfgs", "seed_type", "manual_seed"),
-                   extra={"seed": seed, "events": events,
-                          "commands": {"type": "array", "description": "run in each point's folder before its tools"}})
-    cfg = _renamed("configuration", {**names, "label": "folder", "static": "fixed"}, drop=("seed_type", "manual_seed", "prelim"),
-                   extra={"seed": seed, "events": events})
-    row = {"type": "object", "properties": {"tag": {"type": "string"}, "label": {"type": "string"}, "style": {"type": "object"}},
-           "required": ["tag"]}
-    quantity = _renamed("quantity", {}, drop=("tags", "labels", "styles", "key", "target"), extra={
-        "points": {"type": "array", "items": row, "description": "one row a point: tag, value (or a value per field), label, style"},
-        "fixed": {"type": ["string", "number", "boolean", "array"], "description": "the point no configuration varies: a tag"},
-        "to": {"type": "object", "additionalProperties": {"type": ["string", "boolean"]},
-               "description": "{ <target> = \"<key>\" or true }: where the value goes"},
-        "fields": {"type": "object", "description": "a compound quantity: { field = \"<word>\" or { tool = \"key\" } }"}})
-    tool = _renamed("tool", {"tool": "uses", "baseconfig": "card", "output_file": "output"},
-                    extra={"keep": {"type": "boolean", "description": "false: what it writes for a later group is a scratch file"}})
-    tool["additionalProperties"] = True
-    by_name = {name: {**tool, "properties": {**tool["properties"], **options}, "additionalProperties": False}
-               for name, options in _folder_options().items()}           # a shipped tool's keys are known: closed
-    v2 = json_schema()
-    return {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "heimdall errand file, the third form (generated from framework/schema/run.toml)",
-        "type": "object",
-        "properties": {
-            "file": _object("config"),
-            "errand": errand, "cfgs": {"type": "object", "additionalProperties": cfg},
-            "tools": {"type": "object", "properties": by_name, "additionalProperties": tool},
-            "quantities": {"type": "object", "additionalProperties": quantity},
-            "plot": v2["properties"]["plot"], "stats": v2["properties"]["stats"], "ranking": v2["properties"]["ranking"], "report": v2["properties"]["report"],
-            "cluster": v2["properties"]["cluster"],
-        },
         "additionalProperties": False,
     }
 
@@ -373,8 +295,6 @@ def json_schema_v3() -> dict:
 def write_json_schema(target: Path | None = None) -> Path:
     target = target or path().with_name("run.schema.json")
     target.write_text(json.dumps(json_schema(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    target.with_name("run.v3.schema.json").write_text(json.dumps(json_schema_v3(), indent=1, ensure_ascii=False) + "\n",
-                                                      encoding="utf-8")
     return target
 
 
@@ -391,25 +311,6 @@ def toml_value(value) -> str:
     if isinstance(value, list):
         return "[" + ", ".join(toml_value(v) for v in value) + "]"
     return str(value)
-
-
-def v3_entries(table: str) -> dict[str, dict]:
-    """A v3 table's keys as the reference shows them (v3.toml): the v2 table it is read as, its keys renamed, the keys
-    it has of its own, without v2's keys it does not have. A renamed key keeps its type and default, under v3's words."""
-    v3 = spec("v3")[table]
-    out: dict[str, dict] = {}
-    for name, entry in keys(v3["reads"]).items():
-        if name in v3["gone"]:
-            continue
-        new = v3["renamed"].get(name, name)
-        out[new] = {**entry, "required": entry.get("required") and new not in ("chain", "uses")}
-        if new in v3["words"]:
-            out[new] = {k: v for k, v in out[new].items() if k != "notes"} | {"doc": v3["words"][new]}
-    return out | v3.get("own", {})
-
-
-def v3_tables() -> tuple[str, ...]:
-    return tuple(spec("v3"))
 
 
 def stack_entries() -> list[tuple[str, str, str]]:

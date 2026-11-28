@@ -13,6 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
+
+from runner import session
 from runner import cli, record
 from runner.errors import HeimdallError
 from runner.watch import PlainView, follow_file
@@ -103,7 +105,7 @@ def fake_runs(monkeypatch, codes: dict, calls: list, given: list | None = None):
             stopper.requested = True
         return outcome
 
-    monkeypatch.setattr(cli, "run_one", run_one)
+    monkeypatch.setattr(session, "run_one", run_one)
 
 
 def test_the_runs_go_in_turn_and_a_failed_one_leaves_the_next(sweep_file, monkeypatch):
@@ -123,14 +125,14 @@ def test_a_stop_starts_no_more_runs(sweep_file, monkeypatch):
 def test_every_run_is_checked_before_the_first_starts(sweep_file, monkeypatch):
     calls = []
     fake_runs(monkeypatch, {}, calls)
-    real = cli.build_plans
+    real = session.build_plans
 
     def build_plans(args, key, ask=False):
         if key == "d":
             raise HeimdallError("base config not found")
         return real(args, key, ask)
 
-    monkeypatch.setattr(cli, "build_plans", build_plans)
+    monkeypatch.setattr(session, "build_plans", build_plans)
     with pytest.raises(HeimdallError, match="configuration 'd': base config not found"):
         cli.cmd_run(args_for(sweep_file))
     assert calls == []
@@ -161,7 +163,7 @@ def test_points_belong_to_one_configuration(sweep_file, monkeypatch):
 
 
 def test_the_header_line():
-    assert cli.header(2, SimpleNamespace(title="Beam energies")) == "run 02 - Beam energies -"
+    assert session.header(2, SimpleNamespace(title="Beam energies")) == "run 02 - Beam energies -"
 
 
 # ── heimdall watch follows on ───────────────────────────────────────────────────────────────────────
@@ -199,7 +201,7 @@ def test_an_unchanged_toml_is_planned_once(sweep_file, monkeypatch):
     calls, given = [], []
     fake_runs(monkeypatch, {}, calls, given)
     assert cli.cmd_run(args_for(sweep_file)) == 0
-    assert given and all(isinstance(p, cli.Planned) for p in given)
+    assert given and all(isinstance(p, session.Planned) for p in given)
 
 
 
@@ -209,7 +211,7 @@ def test_notify_desktop_sends_one_note_and_never_fails(scratch, monkeypatch):
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/notify-send")
     monkeypatch.setattr(cli.subprocess, "Popen", lambda argv, **kw: sent.append(argv))
     errand = parse(raw(errand__notify="desktop"), scratch)
-    assert cli.notify(errand, 1) and sent[-1][-1].endswith(": a point failed")
-    assert not cli.notify(parse(raw(), scratch), 0) and len(sent) == 1
+    assert session.notify(errand, 1) and sent[-1][-1].endswith(": a point failed")
+    assert not session.notify(parse(raw(), scratch), 0) and len(sent) == 1
     with pytest.raises(HeimdallError, match="one of none, desktop"):
         parse(raw(errand__notify="email"), scratch)

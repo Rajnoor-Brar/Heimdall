@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+
+from runner import session
 from runner import cli, config
 from runner.errors import HeimdallError
 
@@ -179,7 +181,7 @@ def test_a_file_that_names_no_presets_is_read_with_the_default_one_and_its_own_k
     errand = config.load(str(path))
     assert errand.raw["stats"] == {"metrics": ["chi2_sigma"], "min_entries": 5} and errand.raw["ranking"] == {"metrics": ["chi2_sigma"]}
     assert errand.included == {"stats.metrics": "heimdall:default", "ranking.metrics": "heimdall:default"}
-    assert "  stats.metrics   from heimdall:default" in cli.show_config(errand, list(errand.configurations))
+    assert "  stats.metrics   from heimdall:default" in session.show_config(errand, list(errand.configurations))
     path.write_text(file_text(used(raw(config={"presets": False}))), encoding="utf-8")
     assert "stats" not in config.load(str(path)).raw and not config.load(str(path)).included
     path.write_text(file_text(used(raw(config={"presets": ["heimdall:default", "heimdall:other"]}))), encoding="utf-8")
@@ -456,7 +458,7 @@ def test_events_swept_as_a_quantity_set_each_points_count(scratch):
 
 def test_show_config_says_where_each_value_came_from(scratch):
     errand = parse(configurations(errand={"tools": [["pythia", "rivet"]]}, a={"event_count": 5}), scratch)
-    lines = cli.show_config(errand, ["a"])
+    lines = session.show_config(errand, ["a"])
     assert any(l.split()[0] == "chain" and l.endswith("[errand]") for l in lines[1:])
     assert any(l.split()[0] == "events" and l.endswith("[cfgs.a]") for l in lines[1:])
     assert any(l.split()[0] == "parallelism" and l.endswith("default") for l in lines[1:])

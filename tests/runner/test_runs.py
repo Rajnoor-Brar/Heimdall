@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+
+from runner import session
 from runner import cli, house, runs
 from runner.events import Hub
 
@@ -683,30 +685,30 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     listed = [e.id for e, _ in house.live_entries(runs.entries(), house.live_runs())]
     assert len(listed) == 4 and listed[0] == first
     for typed in ("1", " 1 ", "id:5322", "lab-5322", first, "id:" + first):
-        assert cli.run_ref(typed)[0].id == first, typed
-    assert cli.run_ref("2")[0].id == paused and cli.run_ref("2")[2] == 2
-    assert cli.run_ref("e17e")[0].id == paused and cli.run_ref("e17e")[2] == 2
-    entry, state, number = cli.run_ref(f"pid:{2 ** 22 + 12}")
+        assert session.run_ref(typed)[0].id == first, typed
+    assert session.run_ref("2")[0].id == paused and session.run_ref("2")[2] == 2
+    assert session.run_ref("e17e")[0].id == paused and session.run_ref("e17e")[2] == 2
+    entry, state, number = session.run_ref(f"pid:{2 ** 22 + 12}")
     assert entry.pid == 2 ** 22 + 12 and number == 4 and state.word == "live"
-    assert cli.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
+    assert session.run_ref(f"p:{2 ** 22 + 11}")[2] == 3
     with pytest.raises(cli.HeimdallError) as refused:
-        cli.run_ref("5322")                                     # past the current list: refused, the id hinted
+        session.run_ref("5322")                                     # past the current list: refused, the id hinted
     assert refused.value.message.startswith("no run [5322] in the current list") and refused.value.hint.startswith(f"id:5322 is the run {first}; the current list: [1] {first}")
     with pytest.raises(cli.HeimdallError) as refused:
-        cli.run_ref("1114")                                     # only a date holds it: no id ends in it
+        session.run_ref("1114")                                     # only a date holds it: no id ends in it
     assert refused.value.message.startswith("no run [1114] in the current list") and "id:" not in refused.value.hint
     with pytest.raises(cli.HeimdallError, match="no run '0930'"):
-        cli.run_ref("id:0930")                                  # a substring, not a tail
+        session.run_ref("id:0930")                                  # a substring, not a tail
     with pytest.raises(cli.HeimdallError) as refused:
-        cli.run_ref("e17")                                      # two ids end in it: listed
+        session.run_ref("e17")                                      # two ids end in it: listed
     assert "2 runs match 'e17'" in refused.value.message and refused.value.hint == "name more of it"
     with pytest.raises(cli.HeimdallError, match="a paused run has no worker"):
-        cli.run_ref(f"pid:{2 ** 22 + 13}")
+        session.run_ref(f"pid:{2 ** 22 + 13}")
     with pytest.raises(cli.HeimdallError, match="no run of pid 7 in the current list"):
-        cli.run_ref("pid:7")
+        session.run_ref("pid:7")
     for typed in ("p12", "pid12", "pid:", "p:", "id:", "", "pid:x1"):
         with pytest.raises(cli.HeimdallError, match="a job is N, pid:N or id:<tail>"):
-            cli.run_ref(typed)
+            session.run_ref(typed)
 
 
 @pytest.mark.parametrize("option", ["--resume", "--forget", "--dispatch", "--again", "--resume-queue", "-i", "-w", "-s",
@@ -719,14 +721,14 @@ def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, opt
     target = runs.new_id()
     runs.begin(target, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w"})
     reached = []
-    real = cli.run_ref
+    real = session.run_ref
 
     def recorded(ref, live=None):
         got = real(ref, live)
         reached.append(got[0].id)
         return got
 
-    monkeypatch.setattr(cli, "run_ref", recorded)
+    monkeypatch.setattr(session, "run_ref", recorded)
     monkeypatch.setattr(cli, "relaunch_entry", lambda entry, ref, resuming, *a, **k: 0)
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: subprocess.Popen(["true"]))
     typed = {"number": "1", "pid": f"pid:{os.getpid()}", "id": "id:" + target[-4:]}[form]
@@ -777,21 +779,22 @@ REFUSED = [("running", "cancel", "heimdall stop pid:"), ("running", "forget", "h
 
 def _command(verb: str):
     """The command a verb is, called as `heimdall runs` calls it (`-s` and `-w` resolve their job by job_at)."""
-    return {"cancel": cli.cancel_run, "forget": cli.forget_run, "dispatch": cli.dispatch_run,
-            "prioritise": cli.prioritise_run, "again": cli.again_run,
+    return {"cancel": session.cancel_run, "forget": session.forget_run, "dispatch": session.dispatch_run,
+            "prioritise": session.prioritise_run, "again": cli.again_run,
             "stop": lambda ref: cli.job_at(ref, "stopped"), "watch": lambda ref: cli.job_at(ref, "watched")}[verb]
 
 
 @pytest.mark.parametrize("state", list(OFFERED))
 def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_its_command(state, monkeypatch):
     run_id = _in_state(state)
-    entry, shown, number = cli.run_ref(run_id)
+    entry, shown, number = session.run_ref(run_id)
     keys = cli.offered(entry, shown, number)
     assert keys == [*OFFERED[state], "q"]
     called = []
     for name in ("watch_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
                  "forget_run", "again_run"):
-        monkeypatch.setattr(cli, name, lambda *a, name=name, **k: called.append(name) or 0)
+        monkeypatch.setattr(session if hasattr(session, name) else cli, name,
+                            lambda *a, name=name, **k: called.append(name) or 0)
     monkeypatch.setattr(cli, "_found", lambda *a: (entry, ("heimdall-watch-x", {})))     # the job and its socket
     want = {"w": "watch_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
             "p": "prioritise_run", "r": "resume_run", "f": "forget_run", "a": "again_run"}
@@ -804,7 +807,7 @@ def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_i
 @pytest.mark.parametrize("state, verb, hint", REFUSED)
 def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
     run_id = _in_state(state)
-    entry, shown, number = cli.run_ref(run_id)
+    entry, shown, number = session.run_ref(run_id)
     assert VERB_KEYS[verb] not in cli.offered(entry, shown, number)
     with pytest.raises(cli.HeimdallError) as refused:
         _command(verb)(run_id)

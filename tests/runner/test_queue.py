@@ -63,6 +63,8 @@ from pathlib import Path
 
 import pytest
 
+
+from runner import session
 from runner import cli
 
 
@@ -344,7 +346,7 @@ def test_a_sweep_queued_to_a_run_heads_on_it(monkeypatch, capsys):
 
 def test_an_attached_sweep_follows_each_run_in_turn_and_stops_at_a_held_one(monkeypatch, capsys):
     sweep_of(monkeypatch, ["single", "pdf", "energies"])
-    monkeypatch.setattr(cli, "live", lambda args: True)
+    monkeypatch.setattr(session, "live", lambda args: True)
     followed = []
 
     def follow_worker(proc, run_id, log, what, plain):
@@ -353,7 +355,7 @@ def test_an_attached_sweep_follows_each_run_in_turn_and_stops_at_a_held_one(monk
         runs.finish(run_id, 0)
         return "ended", 0
 
-    monkeypatch.setattr(cli, "follow_worker", follow_worker)
+    monkeypatch.setattr(session, "follow_worker", follow_worker)
     chained_spawn(monkeypatch)                                     # a queued one's worker ends: its turn is over
     assert cli.main(["run", "Demo/jets"]) == 0
     assert [w.rsplit(" · ", 1)[1] for w in followed] == ["single", "pdf", "energies"]
@@ -472,7 +474,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
     assert queued_to(spawned[-1]) == ids[0]         # last in [1]'s queue: behind the run queued to it first (Q3.1)
     ran = []
-    monkeypatch.setattr(cli, "_cmd_run", lambda request: ran.append(request.queued_to) or 0)
+    monkeypatch.setattr(session, "run_command", lambda request: ran.append(request.queued_to) or 0)
     assert cli.main(["run", name, "single", "-D", "heimdall.run.queued_to=false"]) == 0 and ran == [False]
 
 
@@ -493,8 +495,8 @@ def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkey
 
 def test_a_switch_is_removed_alone_and_a_relaunch_keeps_its_queue():
     """`--detach --queued-to X` (a relaunch's command) loses --detach and keeps its place in the queue."""
-    assert cli._with_option(["run", "P/z", "--detach", "--queued-to", "x"], "--detach", None) == ["run", "P/z", "--queued-to", "x"]
-    assert cli._with_option(["run", "P/z", "--queued-to", "x", "c"], "--queued-to", None) == ["run", "P/z", "c"]
+    assert session._with_option(["run", "P/z", "--detach", "--queued-to", "x"], "--detach", None) == ["run", "P/z", "--queued-to", "x"]
+    assert session._with_option(["run", "P/z", "--queued-to", "x", "c"], "--queued-to", None) == ["run", "P/z", "c"]
 
 
 def test_queued_to_a_job_puts_the_new_one_last_in_its_queue():

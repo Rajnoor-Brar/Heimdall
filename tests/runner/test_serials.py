@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from runner import config, serials
+from runner import session
 from runner.request import RunRequest
 
 from test_v3 import V3, written
@@ -136,7 +137,7 @@ class Terminal(io.StringIO):
 
 def asked(path: str, key: str = "pdf", **flags):
     given = {"overwrite": False, "new_serial": False, **flags}
-    return cli.build_plans(RunRequest(config=path, **given), key,
+    return session.build_plans(RunRequest(config=path, **given), key,
                            ask=True)
 
 
@@ -203,16 +204,16 @@ def test_a_worker_carries_the_answer_and_refuses_a_run_changed_since(wider_ran, 
     monkeypatch.setattr(sys, "stdin", Terminal("o\n"))
     planned = asked(wider_ran)
     each = configure.Configured("pdf", planned, planned.plans[0].folders.record, answer="o")
-    argv = cli._answered(["run", wider_ran, "pdf", "--configured", "x"], each)
+    argv = session._answered(["run", wider_ran, "pdf", "--configured", "x"], each)
     assert "--overwrite" in argv and argv[argv.index("--serial-seen") + 1] == serials.seen(p.point.name for p in planned.every)
-    assert cli._answered(["run"], configure.Configured("pdf", planned, each.run)) == ["run"]   # no question: as it was
+    assert session._answered(["run"], configure.Configured("pdf", planned, each.run)) == ["run"]   # no question: as it was
     configure.commit([each], [{"config": wider_ran, "records": [str(each.run)]}])
     asked_for = RunRequest(config=wider_ran, configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1])
-    executed = cli.from_configured(asked_for)
+    executed = session.from_configured(asked_for)
     assert executed.into == each.run and executed.configured_config == wider_ran and asked_for.into is None   # replaced, never changed
     record.write_atomic(each.run / "config" / "extra" / "point.toml", "identity = \"x\"\n")   # another command's point
     with pytest.raises(HeimdallError, match="serial: 01_pdf changed since it was configured: heimdall run .* asks again"):
-        cli.from_configured(asked_for)
+        session.from_configured(asked_for)
 
 
 # ── which Run a reader takes (serials.resolve), and --why's nearest (serials.nearest) ─────────────────────

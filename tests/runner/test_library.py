@@ -10,6 +10,8 @@ import os
 
 import pytest
 
+
+from runner import session
 from runner import cli, house, library, record, results
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
@@ -219,7 +221,7 @@ def test_a_run_links_its_pooled_points_notes_the_library_and_names_who_a_rerun_r
     library.note(a, first.errand, "created")
     second = planned("Demo/lib_b", "pdf")
     said = Said()
-    cli.pool_points(second.every, second.errand, False, said)
+    session.pool_points(second.every, second.errand, False, said)
     hit = second.every[0]
     assert (hit.folders.points / hit.point.name).is_symlink() and hit.res.is_symlink()
     assert said.lines == [f"   note: 1 point(s) come from the library, not run again (first made by "
@@ -228,7 +230,7 @@ def test_a_run_links_its_pooled_points_notes_the_library_and_names_who_a_rerun_r
     entry = library.entries("Demo")[hit.library]
     assert entry["runs"] == [str(a.folders.record.relative_to(records_root())), str(hit.folders.record.relative_to(records_root()))]
     said = Said()
-    cli.pool_points(second.every, second.errand, True, said)
+    session.pool_points(second.every, second.errand, True, said)
     assert said.lines == [f"   note: --rerun replaces the library point {hit.point.name} for every Run that links it: "
                           f"{a.folders.record.relative_to(records_root())}"]
 
@@ -464,7 +466,7 @@ def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new
     assert cli.main(["run", "Demo/plain_a", "pdf", "--plan"]) == 0
     assert capsys.readouterr().out.count(line) == 1
     said = Said()
-    cli.pool_points(again.every, again.errand, False, said)
+    session.pool_points(again.every, again.errand, False, said)
     assert tree() == before                                              # nothing of the Run's own changed
     assert (new.folders.points / new.point.name).is_symlink()           # the new point is pooled
     assert not any((q.folders.points / q.point.name).is_symlink() for q in again.every[:-1])

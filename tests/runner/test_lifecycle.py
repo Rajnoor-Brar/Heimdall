@@ -8,6 +8,8 @@ import shutil
 
 import pytest
 
+
+from runner import session
 from runner import cli, execute, house, record
 from runner.request import RunRequest
 from runner.errors import HeimdallError
@@ -22,7 +24,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return cli.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+    return session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
 
 
 OWN = ["errand.library=false"]                   # the points in the Run's own folders, not pooled

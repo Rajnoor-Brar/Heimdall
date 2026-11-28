@@ -15,6 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 
+
+from runner import session
 from runner import cli, cluster, paths, record, sweep
 from runner.request import RunRequest
 from runner.errors import HeimdallError
@@ -125,7 +127,7 @@ def inside(work, monkeypatch):
 
 
 def plans(name: str = "P/c", sets=()):
-    return cli.build_plans(RunRequest(config=name, overrides=tuple(sets)), None)
+    return session.build_plans(RunRequest(config=name, overrides=tuple(sets)), None)
 
 
 # ── [cluster] ───────────────────────────────────────────────────────────────────────────────────

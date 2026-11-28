@@ -11,6 +11,8 @@ import tomllib
 
 import pytest
 
+
+from runner import session
 from runner import cli, library, measure, paths, plot, record, stages
 from runner.request import RunRequest
 from runner.errors import HeimdallError
@@ -26,7 +28,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return cli.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+    return session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
 
 
 def finished(plan) -> None:
@@ -428,7 +430,7 @@ def test_a_run_records_what_it_was_given_before_any_point_runs_or_links(trees, m
         seen["linked"] = any((p.folders.points / p.point.name).is_symlink() for p in plans)
         raise Stop
 
-    monkeypatch.setattr(cli, "pool_points", pool_points)
+    monkeypatch.setattr(session, "pool_points", pool_points)
     with pytest.raises(Stop):
         cli.main(["run", "Demo/jets", "pdf", "--plain"])
     p = planned("Demo/jets", "pdf")

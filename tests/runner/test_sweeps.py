@@ -67,7 +67,7 @@ def test_pages_are_the_plot_points_grid():
 
 
 def test_the_consumer_table_of_energy_pdf(capsys):
-    from runner.cli import print_plan
+    from runner.session import print_plan
     errand, conf, _, plans = plans_of("Demo/jets", "energy_pdf")
     for p in plans:
         tools.finalise(p, p.seed)

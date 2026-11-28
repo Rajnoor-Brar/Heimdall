@@ -16,6 +16,7 @@ import pytest
 
 from runner.request import RunRequest
 from runner import cli, execute, record, runs
+from runner import session
 
 POINT = """#!/bin/sh
 # $1: the exec tool's config file; $2: the point's value of q
@@ -100,7 +101,7 @@ def run(path: Path) -> int:
 
 
 def plans_of(path: Path):
-    return cli.build_plans(RunRequest.of(cli.parse(["run", str(path)])), "c").plans
+    return session.build_plans(RunRequest.of(cli.parse(["run", str(path)])), "c").plans
 
 
 def test_a_pause_lets_the_running_points_end_and_starts_no_more(errand, capsys):
@@ -167,8 +168,8 @@ def test_a_pause_one_point_at_a_time(errand):
 def test_a_stop_after_a_pause_is_a_stop(handlers):
     """P1: a q (SIGINT) after a p is a stop, recorded so; after a force pause it does not kill the run at once."""
     stopper = execute.Stopper()
-    cli.catch_signals(stopper)
-    cli.catch_pause(stopper)
+    session.catch_signals(stopper)
+    session.catch_pause(stopper)
 
     def signalled(signum):
         os.kill(os.getpid(), signum)
@@ -180,8 +181,8 @@ def test_a_stop_after_a_pause_is_a_stop(handlers):
     signalled(signal.SIGUSR1)                                    # a stop stays a stop
     assert not stopper.paused and not stopper.hard
     forced = execute.Stopper()
-    cli.catch_signals(forced)
-    cli.catch_pause(forced)
+    session.catch_signals(forced)
+    session.catch_pause(forced)
     signalled(signal.SIGUSR1)
     signalled(signal.SIGUSR1)
     assert forced.requested and forced.hard and forced.paused
@@ -213,7 +214,7 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
     if sweep:
         text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
         path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
-    planned = cli.build_plans
+    planned = session.build_plans
 
     def build_plans(args, key, ask=False):
         out = planned(args, key, ask)
@@ -221,7 +222,7 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
         time.sleep(0.05)
         return out
 
-    monkeypatch.setattr(cli, "build_plans", build_plans)
+    monkeypatch.setattr(session, "build_plans", build_plans)
     assert run(path) == 6
     assert started(marks) == []
     (entry,) = runs.entries()

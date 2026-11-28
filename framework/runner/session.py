@@ -204,7 +204,7 @@ def run_title(errand, configuration, plans, tag: str | None = None) -> str:
     own = configmod.run_name(errand, configuration)
     head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
     head += f" [{tag}]" if tag else ""
-    return (f"{head}\n   - {len(plans)} point(s), {configuration.event_count} events, {configuration.threads} threads"
+    return (f"{head}\n   - {len(plans)} point(s), {configuration.events} events, {configuration.threads} threads"
             + parallel_note(configuration, plans))
 
 
@@ -243,7 +243,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
 
 def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), tag=(None, ""), rerun=False) -> None:
     print(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
-          f"{configuration.event_count} events, {configuration.threads} threads" + parallel_note(configuration, plans))
+          f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
     if tag[0]:
         print(f"tag: {tag[0]} ({tag[1]})")
     if crowded(configuration, plans):
@@ -1064,7 +1064,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
         seed = configuration.manual_seed if configuration.seed_type == "manual" else configuration.seed_type
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.label,
                   "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
-                  "event_count": configuration.event_count, "threads": configuration.threads,
+                  "event_count": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                   "swept": configuration.swept, "seed_type": seed,
                   "sweeps": configuration.sweeps, "plot_points": configuration.plot_points,

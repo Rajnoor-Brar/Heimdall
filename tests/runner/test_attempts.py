@@ -139,14 +139,14 @@ def test_points_json_holds_each_points_state_and_the_runs_constants(trees):
     entry = next(e for e in data["points"] if e["name"] == plan.point.name)
     assert entry["state"] == "failed" and entry["cause"] == f"{tag} failed (exit code 1)"
     constants = data["constants"]
-    assert constants["events"] == p.configuration.event_count and constants["threads"] == p.configuration.threads
+    assert constants["events"] == p.configuration.events and constants["threads"] == p.configuration.threads
     assert constants["seeds"] == "identity" and constants["chain"] == p.configuration.tools
     rivet = next(t for tag, t in constants["tools"].items() if t["tool"] == "rivet")          # sharded: rivet.<n>
     assert "pythia" in constants["tools"] and rivet["analyses"] == ["photo_eic"]
     assert constants["points"] == {"failed": 1} and "heimdall" in constants["git"] and constants["host"]
     assert all(len(sha) == 64 for sha in constants["base_cards"].values())
     shown = house.status([p], {})
-    assert shown[1].startswith(f"   {p.configuration.event_count:,} events · ") and shown[2].startswith("   tools: pythia")
+    assert shown[1].startswith(f"   {p.configuration.events:,} events · ") and shown[2].startswith("   tools: pythia")
 
 
 def test_a_block_lists_its_warnings_and_the_verdict_counts_them():

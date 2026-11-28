@@ -85,7 +85,7 @@ class Configuration:
     label: str                                      # its folder: [errand.cfgs.<cfg>].label, else the table key (V45)
     serial: int | None
     description: str
-    event_count: int
+    events: int                                     # [cfgs.<cfg>].events, one count (a list made a family)
     threads: int
     sweeps: list                                    # entries: str | list[str]
     plot_points: list[str]
@@ -1365,7 +1365,7 @@ def parse(raw: dict, path: Path) -> Errand:
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
             seed_type=inherited("seed_type"), manual_seed=inherited("manual_seed"),
-            description=inherited("description", ""), event_count=int(event_count),
+            description=inherited("description", ""), events=int(event_count),
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",
             sweeps=sweeps, plot_points=list(plot_points), combine=list(combine),

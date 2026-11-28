@@ -161,7 +161,7 @@ points = [{ tag = "18x275", value = [275, 18], label = "18x275 GeV" }]
 def test_events_as_a_list_make_one_configuration_per_count(scratch):
     errand = load(scratch, V3.replace('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary   = ["pdf"]\nevents = [100, 2500]'))
     assert errand.runs("pdf") == ["pdf_100", "pdf_2.5k"]
-    assert [errand.configurations[k].event_count for k in errand.runs("pdf")] == [100, 2500]
+    assert [errand.configurations[k].events for k in errand.runs("pdf")] == [100, 2500]
     assert errand.configurations["pdf_2.5k"].label == "pdf_2.5k"
     with pytest.raises(HeimdallError, match="several configurations, one per event count"):
         errand.configuration("pdf")
@@ -333,7 +333,7 @@ def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own)
     assert again.configuration.serial == 1                                      # this baseline
     assert again.configuration.serial_lines == ["serial: 01_pdf has this baseline: its complete points are skipped"]
     changed = _planned(path, "pdf", sets=["errand.events=20"])                     # --set in v3's own names
-    assert changed.configuration.event_count == 20 and changed.configuration.serial == 2
+    assert changed.configuration.events == 20 and changed.configuration.serial == 2
     assert "new, by append_last" in changed.configuration.serial_note
     _ran(changed)
     assert _planned(path, "pdf").configuration.serial == 1                     # the change undone: its folder

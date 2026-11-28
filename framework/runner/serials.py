@@ -74,7 +74,7 @@ def baseline_parts(errand, configuration) -> dict:
     fixed = {name: errand.quantities[name].values[index]
              for name, index in qmod.static_values(errand, configuration).items() if name not in swept}
     return {"tools": {tag: _tool_part(errand, tag) for tag in _tags(errand, configuration)},
-            "fixed": fixed, "events": configuration.event_count, "threads": configuration.threads,
+            "fixed": fixed, "events": configuration.events, "threads": configuration.threads,
             "seed_type": configuration.seed_type, "manual_seed": configuration.manual_seed,
             "chain": configuration.tools, "prelim": configuration.prelim, "pre": configuration.pre,
             "post": configuration.post, "swept": swept}

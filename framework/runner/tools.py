@@ -943,7 +943,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     plan = PointPlan(point=point, values=values, out=out, res=res, prelim=configuration.prelim,
                      groups=[], rendered={}, interfaces={}, consumers=consumers,
                      threads=builtin.get("threads", configuration.threads),
-                     events=builtin.get("events", configuration.event_count), deal=deal,
+                     events=builtin.get("events", configuration.events), deal=deal,
                      folders=run_folders(errand, configuration))
     if post is None:                                   # a point, not a pre, post or combined stage
         plan.seed_type, plan.manual_seed = configuration.seed_type, configuration.manual_seed

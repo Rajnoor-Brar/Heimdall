@@ -41,7 +41,7 @@ def test_run_gives_every_configuration_its_keys_and_their_own_win(scratch):
     errand = parse(configurations(errand={"tools": [["pythia", "rivet"]], "event_count": 50},
                                   a={}, b={"event_count": 7}), scratch)
     a, b = errand.configurations["a"], errand.configurations["b"]
-    assert a.tools == b.tools == [["pythia", "rivet"]] and (a.event_count, b.event_count) == (50, 7)
+    assert a.tools == b.tools == [["pythia", "rivet"]] and (a.events, b.events) == (50, 7)
     assert a.origins["event_count"] == "[errand]" and b.origins["event_count"] == "[errand.cfgs.b]"
     assert a.origins["tools"] == "[errand]"
 
@@ -50,7 +50,7 @@ def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
     errand = parse(configurations(base={"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "label": "PDFs", "event_count": 9},
                                   big={"extends": "base", "event_count": 900}), scratch)
     big = errand.configurations["big"]
-    assert big.sweeps == ["pdf"] and big.event_count == 900 and big.tools == [["pythia", "rivet"]]
+    assert big.sweeps == ["pdf"] and big.events == 900 and big.tools == [["pythia", "rivet"]]
     assert big.label == "big" and big.title == "big"                  # its own label and title
     assert big.origins["sweeps"] == "[errand.cfgs.base]"
 
@@ -107,7 +107,7 @@ def test_include_gives_tables_and_the_file_wins(scratch):
     assert errand.quantities["energies"].tags == ["18x275"]             # from the include
     assert errand.quantities["pdf"].tags == ["MSTW08lo", "NNPDF23lo"]   # the file's own, whole: nothing of "old"
     assert errand.plot["ratio"] is True and errand.plot["y_gutter"] == 0.3   # tables deep, the file's keys win
-    assert errand.configuration(None).event_count == 33
+    assert errand.configuration(None).events == 33
     assert errand.included == {"quantities.energies": "common.toml", **PRESET_GAVE}
 
 
@@ -325,7 +325,7 @@ def test_an_import_may_take_only_some_of_a_file(scratch):
     path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.two", "quantities", "tools"]}]}}),
                     encoding="utf-8")
     errand = config.load(str(path))
-    assert set(errand.configurations) == {"two"} and errand.configuration(None).event_count == 99
+    assert set(errand.configurations) == {"two"} and errand.configuration(None).events == 99
     assert not errand.plot and set(errand.quantities) == {"pdf", "energies"}
     path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.tow"]}]}}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="only names 'cfgs.tow', which other.toml has not") as error:
@@ -369,13 +369,13 @@ def test_vars_are_said_once_and_keep_their_type(scratch):
                quantities__cut={"points": [{"tag": "cuts", "value": "{var:cuts}"}], "target": "rivet/photo_eic", "key": "ETMIN"},
                plot={"titles": {"top_center": "{var:ana}: {var:events} events"}})
     errand = config.load(_written(scratch, used(data, "cut")))
-    assert errand.configuration(None).event_count == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
+    assert errand.configuration(None).events == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
     assert errand.quantities["cut"].values == [[4.0, 5.0]] and errand.plot["titles"]["top_center"] == "photo_eic: 500 events"
     written = raw(errand__event_count=500, quantities__cut={"values": [[4.0, 5.0]], "tags": ["cuts"], "target": "rivet/photo_eic", "key": "ETMIN"},
                   plot={"titles": {"top_center": "photo_eic: 500 events"}})
     plain = config.load(_written(scratch, used(written, "cut"), "plain.toml"))
     assert (plain.quantities["cut"].values, plain.plot) == (errand.quantities["cut"].values, errand.plot)
-    assert config.load(_written(scratch, data), sets=["file.vars.events=7"]).configuration(None).event_count == 7
+    assert config.load(_written(scratch, data), sets=["file.vars.events=7"]).configuration(None).events == 7
 
 
 def test_a_configuration_may_have_its_own_vars_and_data(scratch):

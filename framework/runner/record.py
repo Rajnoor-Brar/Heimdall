@@ -635,7 +635,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
     image, and the points by state. In points.json, and in the run's `run started` event."""
     from collections import Counter
     from .sweep import label_of, tag_of
-    out: dict = {"events": configuration.event_count, "threads": configuration.threads,
+    out: dict = {"events": configuration.events, "threads": configuration.threads,
                  "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                  "seeds": configuration.seed_type if configuration.seed_type != "manual"
                  else ["manual", configuration.manual_seed],

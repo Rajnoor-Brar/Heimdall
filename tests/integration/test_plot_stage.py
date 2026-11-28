@@ -988,7 +988,7 @@ def test_the_runs_of_a_run_toml_draw_together(stage):
     @configuration; a set by event count draws each run's points on one page."""
     from runner import cli, plotdoc
     errand, configuration, plans = stage
-    two = replace(configuration, key="two", label="Second", event_count=20)
+    two = replace(configuration, key="two", label="Second", events=20)
     errand.configurations["two"] = two
     others = completed(errand, two)
     plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)
@@ -1015,7 +1015,7 @@ def test_the_runs_together_by_their_tags(stage):
     import hashlib
     from runner import cli, plotdoc
     errand, configuration, plans = stage
-    two = replace(configuration, key="two", label="Second", event_count=20)
+    two = replace(configuration, key="two", label="Second", events=20)
     errand.configurations["two"] = two
     others = completed(errand, two)
     plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)

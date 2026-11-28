@@ -16,7 +16,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V116** Downloads are verified: mirrors, resuming, retries, checksums.
 - **V117** A clean build environment, a preflight, explicit optional dependencies.
 - **V118** Platform fixes as recipe lines; stamps that know their recipe.
-- **V119** `heimdall doctor`: what a machine can do, checked by each recipe's `verify`.
+- **V119** `heimdall doctor`: what a machine can do, checked by each recipe's `verify`. (Now `heimdall stack doctor`: V416.)
 - **V120** A support matrix: each machine's row from `doctor --record`.
 - **V121** After an OS upgrade: what broke, and its rebuild, from recorded links.
 - **V123** Toolkits as files, one package registry in `standard.toml`.

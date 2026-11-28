@@ -49,7 +49,7 @@ Names are `env/stack.toml`'s (`pythia8`, `hepmc3`, `yoda`, `root`, `fastjet`, `l
 
 ## The flag cache
 
-The stack is one file, `env/stack.toml`: each library's flags command (or install directory) and version command. A new library is one entry. `env/stack.py` reads it for `flags.sh`, for tool folders (`[identity] version = "stack:<name>"`) and for `heimdall status --stack`. `heimdall_env.sh` keeps its own list, as it runs at login and stays bash-only.
+The stack is one file, `env/stack.toml`: each library's flags command (or install directory) and version command. A new library is one entry. `env/stack.py` reads it for `flags.sh`, for tool folders (`[identity] version = "stack:<name>"`) and for `heimdall stack status`. `heimdall_env.sh` keeps its own list, as it runs at login and stays bash-only.
 
 `flags.mk` (`build/flags.mk`, Heimdall's `forge/make/flags.mk`) holds every library's flags, `FOUND` and `KNOWN`. `flags.sh` writes it, running each `*-config` once, and records a key: every `*-config`'s resolved path, install directories (`HEIMDALL_INSTALL`, `ONNXRUNTIME_DIR`, `DELPHES_DIR`), `PKG_CONFIG_PATH`, the stack file's checksum. Make recomputes the key every call and rewrites on a difference; `heimdall build --configure` forces it. `flags.log` records each probe.
 

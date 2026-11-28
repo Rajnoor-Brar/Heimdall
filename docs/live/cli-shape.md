@@ -23,6 +23,8 @@ affects: everyday, tools-overview, glossary
 - `_main` calls `args.handler(args)`: `cli.HANDLERS` gives each subparser its handler. A test patches a handler in `cli.HANDLERS`, and a moved name in `session`.
 - `--json` on `status`, `runs`, `ls`, `library list`, `tools` and `stack status`: a list of objects, one per row, keyed by the columns (`house.render`; a non-finite number is null). The keys: `status` (a row a stage) `config`, `configuration`, `run`, `tag`, `running`, `point`, `state`, `when`, `size`, `why`; `runs` `number`, `id`, `kind`, `host`, `work`, `config`, `configurations`, `records`, `state`, `started`, `ended`, `points_completed`, `points_total`, `points_failed`, `queue`, `queued_to`, `pid`, `log`; `ls` (a row a configuration) `config`, `run`, `sweep_runs`, `configuration`, `runs`, `about`, `error`; `library list` `assignment`, `entry`, `coordinates`, `events`, `seed`, `complete`, `made_by`, `linked_by`; `tools` `tool`, `from`, `category`, `status`, `packages`, `folder`; `stack status` `package`, `version`, `how`, `folder`. `show`, `diff` and `rank` keep their own.
 
+- The command set, each in one form: `run`, `plot`, `stats`, `report`, `rank`, `overlay`, `diff`, `runs`, `cluster`, `status`, `show`, `log`, `tag`, `library`, `clean`, `check`, `ls`, `explain`, `help`, `context`, `docs`, `where`, `setup`, `tools`, `build`, `stack`, `image`, `bifrost`, `recognise`, `reproduce`, and the aliases `watch` and `stop`; the shell's verbs `refresh`, `quit` and `cd` aside (`test_the_command_set`).
+
 ## No longer holds
 
 - `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
@@ -41,4 +43,4 @@ affects: everyday, tools-overview, glossary
 
 ## Stable pages need
 
-- Done with the step: the guide, setup, start and internals pages name `-D`, `rank --sets`, `stack doctor`, `stack status` and `build --framework docs`.
+- Done with round 05's last step: no stable page names a removed spelling (`--set`, `--dry-run` but the stack builder's own, `heimdall doctor`, `heimdall make`, `status --stack`, `rank --set`, `--across`, `report --list`), and V119 names V416. What is left to crystallise is this page's Now holds and Decisions.

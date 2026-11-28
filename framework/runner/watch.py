@@ -103,8 +103,9 @@ class _Point:
     """One running point: its heading (prefix and name, so a view can embolden the name), when it
     started, the lines its block will carry, and its tools."""
 
-    def __init__(self, prefix: str, name: str, started: float):
+    def __init__(self, prefix: str, name: str, started: float, width: int = 0):
         self.prefix, self.name, self.started = prefix, name, started
+        self.width = max(width, len(name))           # the name's column: the run's longest point name, so rows line up
         self.notes: list[str] = []
         self.failed: list[str] = []
         self.states: list[ToolState] = []
@@ -174,6 +175,7 @@ class State:
 
     def __init__(self):
         self.total: dict[str, int] = {}
+        self.width: dict[str, int] = {}                  # a run's longest point name (its `run started`)
         self.number: dict[str, int] = {}
         self.points: dict[tuple[str, str], _Point] = {}
         self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
@@ -190,7 +192,8 @@ class State:
         if index < 0:
             return f"── pre (before every point){of}", ""
         self.number[run] = self.number.get(run, 0) + 1
-        return f"── point {self.number[run]}/{self.total.get(run) or '?'}{of}: ", name
+        total = str(self.total.get(run) or "?")
+        return f"── point {self.number[run]:>{len(total)}}/{total}{of}: ", name
 
     def _state(self, key: tuple[str, str], tag: str) -> ToolState | None:
         part = self.points.get(key)
@@ -218,6 +221,7 @@ class State:
             if event.get("state") == "started":
                 self.gathered[run] = []
                 self.total[run], self.number[run] = event.get("points", 0), 0
+                self.width[run] = event.get("name_width", 0)
                 if event.get("record"):
                     self.record[run] = "/".join(Path(event["record"]).parts[-3:])
                 if not run:                              # a run of its own: a new start
@@ -242,7 +246,7 @@ class State:
             state = event.get("state")
             if state == "started":
                 prefix, name = self._heading(event)
-                self.points[key] = _Point(prefix, name, event.get("t", time.time()))
+                self.points[key] = _Point(prefix, name, event.get("t", time.time()), self.width.get(run, 0))
                 return []
             if state == "skipped":
                 word = verdict_of(event)
@@ -533,11 +537,12 @@ class LiveView(PlainView):
            done → results/Demo/validation/default/MSTW08lo
 
         point 4/4: PDF4LHC21 · 01:03:17
-           pythia   generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M 2,812/s 49:11
-           rivet.12 analysing  ⠸                        1.70M
-              ↳ WARN unvalidated analysis
+              pythia   generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M 2,812/s 49:11
+              rivet.12 analysing  ⠸                        1.70M
+                 ↳ WARN unvalidated analysis
 
-    The columns line up across points; a blank line parts two running points."""
+    A heading is one width for every point of a run (its longest point name, the time right-aligned) and the tools'
+    columns line up across points; a blank line parts two running points."""
 
     SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
     BAR = 24
@@ -618,8 +623,17 @@ class LiveView(PlainView):
     #: Below this many rows for points, the frame shows only the summary and the keys.
     FEWEST = 4
 
+    #: A running point's time: right-aligned in this many cells, so the hours' digits take no column of their own.
+    CLOCK = 8
+    #: A tool's row sits this far in, under its point's number.
+    INDENT = 6
+
     def _heading(self, part: _Point, now: float) -> str:
-        return f"{part.prefix.replace('── ', '')}{f'[bold]{part.name}[/bold]' if part.name else ''} · {clock(now - part.started)}"
+        """`point  34/2520: <name> ·    38:05`: the number padded to the total's digits, the name to the run's longest
+        point name, the time right-aligned, so every point's heading is one width and its columns line up."""
+        from rich.markup import escape
+        name = f"[bold]{escape(part.name)}[/bold]{' ' * (part.width - len(part.name))}" if part.name else ""
+        return f"{part.prefix.replace('── ', '')}{name} · {clock(now - part.started):>{self.CLOCK}}"
 
     def _slowest(self, part: _Point):
         """The running tool furthest from its end (the least done of its total; one with no total after those with),
@@ -631,8 +645,9 @@ class LiveView(PlainView):
 
     def render(self):
         """The frame, fitted to the console's height (read each time: a resize redraws at the next refresh): the summary
-        line; the running points in full while they fit; when they do not, each point on one line, the longest-running
-        first, and `… and N more` past the last that fits; the keys last. Under FEWEST rows for points, none is shown."""
+        line; the running points in full while they fit; when they do not, the longest-running first, each its heading
+        and its tools' rows with no note and no blank line, and `… and N more` past the last that fits; one line a point
+        when not even one fits so; the keys last. Under FEWEST rows for points, none is shown."""
         from rich.console import Group
         from rich.text import Text
         now = time.time()
@@ -643,14 +658,28 @@ class LiveView(PlainView):
         room = height - len(head) - len(tail) - (1 if parts else 0)      # a blank line under the summary
         if not parts or room < self.FEWEST:
             return Group(*head, *tail)
-        full = self._full(parts, now)
+        full = [row for number, block in enumerate(self._blocks(parts, now, notes=True))
+                for row in ([Text("")] if number else []) + block]
         if len(full) <= room:
             return Group(*head, Text(""), *full, *tail)
-        return Group(*head, Text(""), *self._short(parts, now, room), *tail)
+        oldest = sorted(parts, key=lambda part: part.started)
+        shown, fitted, blocks = [], 0, self._blocks(oldest, now, notes=False)
+        for number, block in enumerate(blocks):
+            more = 1 if number + 1 < len(blocks) else 0               # the `… and N more` row, unless this is the last
+            if len(shown) + len(block) + more > room:
+                break
+            shown += block
+            fitted += 1
+        if not shown:
+            return Group(*head, Text(""), *self._short(oldest, now, room), *tail)
+        left = len(oldest) - fitted
+        if left:
+            shown.append(Text(f"… and {left} more", style="dim"))
+        return Group(*head, Text(""), *shown, *tail)
 
-    def _full(self, parts: list[_Point], now: float) -> list:
-        """Each running point in full, in the order they started: its heading, a row per running tool, a note under a
-        row; a blank line between two points. One renderable a row."""
+    def _blocks(self, parts: list[_Point], now: float, notes: bool) -> list[list]:
+        """Each point's rows: its heading, then a row per running tool (and, with `notes`, a tool's note under its row).
+        The columns line up across every point. One renderable a row."""
         from rich.table import Table
         from rich.text import Text
         sections = [(self._heading(part, now), self._rows(part.states)) for part in parts]
@@ -661,29 +690,29 @@ class LiveView(PlainView):
                     if i == len(widths):
                         widths.append(0)
                     widths[i] = max(widths[i], self._width(cell))
-        shown = []
-        for number, (heading, rows) in enumerate(sections):
-            if number:                           # a finished block ends in a blank line; two points are parted by one
-                shown.append(Text(""))
-            shown.append(Text.from_markup(heading))
+        out = []
+        for heading, rows in sections:
+            title = Text.from_markup(heading)
+            title.no_wrap, title.overflow = True, "ellipsis"
+            block = [title]
             for row, note in rows:               # a grid per row, padded alike, so a note under it moves no column
                 table = Table.grid(padding=(0, 1))
                 cells = [cell + " " * (width - self._width(cell)) if isinstance(cell, str) else cell
                          for cell, width in zip(row, widths)] + row[len(widths):]
-                cells[0] = "   " + cells[0]      # the tools sit under their point, like a block's lines
+                cells[0] = " " * self.INDENT + cells[0]      # the tools sit under their point
                 table.add_row(*cells)
-                shown.append(table)
-                if note is not None:
-                    shown.append(Text(f"      ↳ {note[0]}", style=note[1], no_wrap=True, overflow="ellipsis"))
-        return shown
+                block.append(table)
+                if notes and note is not None:
+                    block.append(Text(f"{' ' * (self.INDENT + 3)}↳ {note[0]}", style=note[1], no_wrap=True, overflow="ellipsis"))
+            out.append(block)
+        return out
 
     def _short(self, parts: list[_Point], now: float, room: int) -> list:
         """Each running point on one line, the longest-running first: its heading and time, its slowest tool's bar and
-        count; past `room` rows, the last row is `… and N more`."""
+        count; past `room` rows, the last row is `… and N more`. For a frame too low for one point's rows."""
         from rich.table import Table
         from rich.text import Text
-        oldest = sorted(parts, key=lambda part: part.started)
-        fits = oldest if len(oldest) <= room else oldest[:room - 1]
+        fits = parts if len(parts) <= room else parts[:room - 1]
         table = Table.grid(padding=(0, 1))
         for part in fits:
             slowest = self._slowest(part)
@@ -692,8 +721,8 @@ class LiveView(PlainView):
             heading.no_wrap, heading.overflow = True, "ellipsis"
             table.add_row(heading, *cells[:4])
         shown = [table]
-        if len(fits) < len(oldest):
-            shown.append(Text(f"… and {len(oldest) - len(fits)} more", style="dim"))
+        if len(fits) < len(parts):
+            shown.append(Text(f"… and {len(parts) - len(fits)} more", style="dim"))
         return shown
 
 

@@ -11,7 +11,8 @@ affects: watching, live-runs, events, outputs
 - The live view (`runner/watch.py`, `LiveView.render`) fits its frame to the console's height, read at each refresh, so a resize redraws at the next one (round 02 P1.2). Top to bottom:
   - the summary line, `running R · done D/T · failed F · E ev/s` (`State.summary`): a point skipped as complete counts as done; a stopped one is neither done nor failed; the rate is the running tools' rates added;
   - a blank line, then the running points in full (a heading, a row per running tool, its notes), as before, while they all fit;
-  - when they do not, each point on one line, the longest-running first: its heading and time, then its slowest tool's row (the least done of its total). Past the last line that fits, `… and N more`;
+  - when they do not, stacked, the longest-running first: each point's heading, then its running tools' rows, with no note and no blank line between points. Past the last point that fits whole, `… and N more`. Only when not even one point fits so, each point on one line: its heading and its slowest tool's row (the least done of its total);
+  - every heading of a run is one width: `point   34/2520: <name> ·    38:05`, the number padded to the total's digits, the name to the run's longest point name (`name_width` in the `run started` event, from `stages.started`), the time right-aligned in 8 cells (`HH:MM:SS`). A tool's row sits 6 cells in, and the tools' columns line up across points;
   - with fewer than 4 rows left for points (`LiveView.FEWEST`), no point: only the summary and the keys;
   - a blank line and the keys hint, always on the last row.
 - `rich.live.Live` crops what overflows (`vertical_overflow="crop"`), as a guard only: the frame never overflows.
@@ -37,7 +38,7 @@ affects: watching, live-runs, events, outputs
 
 ## Decisions
 
-- **V393** The live view fits its terminal: the summary line first, the keys last, the points in full while they fit, else one line each, the longest-running first, then `… and N more`; under 4 rows for points, none.
+- **V393** The live view fits its terminal: the summary line first, the keys last, the points in full while they fit, else stacked without notes or blank lines, the longest-running first, then `… and N more`; under 4 rows for points, none. A run's headings are one width.
 - **V394** A late watcher learns what ended from one snapshot the run's process keeps in memory, a record a point; what the hub keeps grows with points, not events. No file (runtime state stays off disk, 2026-10-03).
 - **V395** Points that ended before the view began are grids, a group a verdict in the order complete, held, done, failed, stopped, each with its count and hint; points ending while the view is on keep their blocks.
 - **V396** A grid's names a row is `machine.toml`'s `[watch] columns` (1 to 12, 5 by default): the terminal's, never a study's file.
@@ -59,4 +60,4 @@ affects: watching, live-runs, events, outputs
 - events, watching: the `snapshot` kind and what a late watcher is sent first.
 - events: the pre and post stages' section and its `tools` step; `library adopt`, `library verify` and `clean`'s steps.
 - outputs: the `stats` step's count moves through the bar graphs, then shows the phase `summary`.
-- watching, live-runs: the live view's summary line, its fitting to the terminal's height (points in full, else one line each, `… and N more`, the summary alone under 4 rows), the keys always on the last row.
+- watching, live-runs: the live view's summary line, its fitting to the terminal's height (points in full, else stacked, `… and N more`, the summary alone under 4 rows), the keys always on the last row.

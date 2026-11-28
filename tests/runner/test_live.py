@@ -945,9 +945,9 @@ def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(sc
 KEYS_HINT = "d or Ctrl-C: detach · p: pause the run · s: stop the run"
 
 
-def rendered(points: int, height: int = 24, width: int = 100) -> list[str]:
-    """LiveView.render's rows for `points` running points of two tools each, a point n minutes old the nth, drawn
-    into a console of `width` × `height`."""
+def rendered(points: int, height: int = 24, width: int = 100, names=None, name_width: int = 0) -> list[str]:
+    """LiveView.render's rows for `points` running points of two tools each, a point n minutes old the nth (named
+    `names[n]`, else `pdf_<n>`), drawn into a console of `width` × `height`; the run's longest name is `name_width`."""
     import io
     from rich.console import Console
     from runner.watch import LiveView, State
@@ -955,9 +955,9 @@ def rendered(points: int, height: int = 24, width: int = 100) -> list[str]:
     view.console = Console(width=width, height=height, file=io.StringIO())
     view.state, view.hint, view.frame = State(), KEYS_HINT, 0
     now = time.time()
-    view.state.apply({"k": "run", "state": "started", "points": points})
+    view.state.apply({"k": "run", "state": "started", "points": points, "name_width": name_width})
     for n in range(points):
-        point = f"pdf_{n:02d}"
+        point = names[n] if names else f"pdf_{n:02d}"
         view.state.apply({"k": "point", "point": point, "state": "started", "index": n + 1, "t": now - 60 * (n + 1)})
         for tool, phase in (("pythia", "generating"), ("rivet", "analysing")):
             view.state.apply({"k": "tool", "point": point, "tool": tool})
@@ -977,10 +977,11 @@ def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and
     assert rendered(4, height=7) == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", KEYS_HINT]
 
 
-def test_points_that_do_not_fit_in_full_are_one_line_each_the_longest_running_first():
-    rows = rendered(4, height=10)
-    assert [row.split(" · ")[0] for row in rows[2:6]] == [f"point {n}/4: pdf_0{n - 1}" for n in (4, 3, 2, 1)]
-    assert rows[-1] == KEYS_HINT and len(rows) == 8
+def test_points_that_do_not_fit_in_full_are_stacked_the_longest_running_first_without_blank_lines():
+    rows = rendered(4, height=13)
+    assert [row.split(" · ")[0] for row in rows[2:8:3]] == ["point 4/4: pdf_03", "point 3/4: pdf_02"]
+    assert rows[3].startswith("      pythia generating") and rows[4].startswith("      rivet  analysing")
+    assert rows[8] == "… and 2 more" and rows[-1] == KEYS_HINT and len(rows) == 11
 
 
 def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
@@ -988,10 +989,18 @@ def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
     blocks = []
     for n in range(1, 5):
         bar = "╸" if n > 2 else " "
-        blocks += [f"point {n}/4: pdf_0{n - 1} · 0{n}:00",
-                   f"   pythia generating {bar}                        {n}000/100.0k  ",
-                   f"   rivet  analysing  {bar}                        {n}000/100.0k  ", ""]
+        blocks += [f"point {n}/4: pdf_0{n - 1} ·    0{n}:00",
+                   f"      pythia generating {bar}                        {n}000/100.0k  ",
+                   f"      rivet  analysing  {bar}                        {n}000/100.0k  ", ""]
     assert rows == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", *blocks, KEYS_HINT]
+
+
+def test_every_heading_is_one_width_the_name_padded_to_the_runs_longest_and_the_time_right_aligned():
+    rows = rendered(2, height=60, names=["a_pt05", "PDF4LHC21_resolved_pt30"], name_width=30)
+    headings = [row for row in rows if row.startswith("point ")]
+    assert headings == [f"point 1/2: {'a_pt05':<30} ·    01:00", f"point 2/2: {'PDF4LHC21_resolved_pt30':<30} ·    02:00"]
+    from runner.watch import clock
+    assert f"{clock(3 * 3600 + 5):>8}" == "03:00:05" and len(f"{clock(65):>8}") == 8
 
 
 def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed():

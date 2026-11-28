@@ -120,16 +120,18 @@ SETTINGS = {
     "tools": ("settings-tools", "every key of a [tools.<name>] table, and each standard tool's own options",
               "A tool's own settings beyond these go in its card; `heimdall tools <folder>` shows a folder.",
               lambda: [_table("`[tools.<name>]`", schema.keys("tool"), subs=[Section("Each tool's own options", subs=_tool_options())])]),
-    "plot": ("settings-plot", "every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect",
-             "The style's keys have their own page.",
+    "plot": ("settings-plot", "every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect",
+             "The look keys of the same tables (base.toml's) have their own page.",
              lambda: [_table("`[plot]`", schema.keys("plot"), subs=[
+                 *(_table(f"`{schema.HOMES[t]}`", schema.keys(t)) for t in knowledge.PLOT_TREE),
                  _table("`[plot.figures.<name>]`", schema.spec().get("figure", {})),
-                 _table("`[plot.data]`", schema.keys("data")),
                  _table("`[plot.across_from]`", schema.keys("across_from"))]),
                  _table("`[stats]`", schema.keys("stats")),
                  _table("`[ranking]`", schema.keys("ranking"))]),
-    "style": ("settings-style", "every style key a page may set in [plot.style] or a style file, nested as the file nests them",
-              "From `src/Apps/Paint/base.toml`, which every page starts from. A layer names only what it changes.",
+    "style": ("settings-style", "every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them",
+              "From `src/Apps/Paint/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a "
+              "style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are "
+              "the plot settings'.",
               lambda: _nested(schema.style_entries())),
     "report": ("settings-report", "every key of a report's recipe: [report] and [[report.section]]",
                "", lambda: [_table("`[report]`", schema.keys("report"), subs=[_table("`[[report.section]]`", schema.keys("section"))])]),

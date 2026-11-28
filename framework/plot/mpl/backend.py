@@ -4,7 +4,7 @@ doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib
 document (its labels, titles, log axes, ratio, legend header, and Paint's --dump-ranges) and its style, base.toml
 with the page's layers over it (plot.style_of: Page.style). Every style key means what it means to Paint:
 
-* the page: page.size and page.dpi, page.font, page.margins around the frames, the text sizes (text.*);
+* the page: output.size and output.dpi, output.font, output.margins around the frames, the text sizes (text.*);
 * the curves: the points' objects with the page's voids, normalisation and band envelopes (transforms.py,
   applied in memory), made scatters by YODA's mkPlotFriendlyScatter; each a curve's own colour, line and width,
   else the next of curves.palette, at curves.width, its errors as curves.errors says (bars, a band, none);
@@ -39,7 +39,7 @@ _TRANSFORMS = Path(__file__).with_name("transforms.py")
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
 _FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans"),
           "palatino": ("serif", "custom")}
-#: page.font = "palatino" (mkhtml's Palatino, without LaTeX): the first of these a machine has, for text and math.
+#: output.font = "palatino" (mkhtml's Palatino, without LaTeX): the first of these a machine has, for text and math.
 _PALATINO = ["TeX Gyre Pagella", "P052", "Palatino", "DejaVu Serif"]
 _HEAT_SCALE = 0.14                         # a heat map's right margin past a 1D page's: its colour scale (Paint's)
 _JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
@@ -133,7 +133,7 @@ def colour(name) -> str:
 
 def _given(layer: dict, prefix: str = "") -> frozenset[str]:
     """The dotted style keys a page's layers above base.toml set: its document's `style` (the house's style.toml,
-    [plot].root_style's file, [plot.style], the figure's), as Paint's page [style] is."""
+    [plot].style_file's file, [plot]'s look keys, a set's, the figure's), as Paint's page [style] is."""
     out: set[str] = set()
     for key, value in layer.items():
         if value != "default":
@@ -171,11 +171,11 @@ def _page(page, settings: dict) -> None:
         matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
         plt.rcParams.update(_rc(page.style))
         fig = _heatmap(plt, page) if heat else _figure(plt, curves, reference, page, yb, window)
-        formats = settings.get("formats", ["pdf"])
+        formats = page.document["page"].get("formats", ["pdf"])                          # [plot.output]'s, as the page has them
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
         outside = isinstance(page.style["legend"]["position"], str) and page.style["legend"]["position"].startswith("out-")
-        ground = page.style["page"]["background"]                                          # "none": transparent
+        ground = page.style["output"]["background"]                                          # "none": transparent
         under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
             fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **under,
@@ -185,11 +185,11 @@ def _page(page, settings: dict) -> None:
 
 def _rc(style: dict) -> dict:
     """matplotlib's settings for a page's style: its font, text sizes, ticks and line width (Paint's Look)."""
-    family, math_font = _FONTS[style["page"]["font"]]
+    family, math_font = _FONTS[style["output"]["font"]]
     text, axes = style["text"], style["axes"]
     out = {"font.family": family, "mathtext.fontset": math_font, "savefig.dpi": "figure",
            **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
-               "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["page"]["font"] == "palatino" else {}),
+               "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["output"]["font"] == "palatino" else {}),
            "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],
            "lines.linewidth": style["curves"]["width"], "legend.frameon": False, "axes.linewidth": axes["frame_width"]}
     for axis in ("x", "y"):
@@ -321,10 +321,10 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dic
 
 
 def _size(style: dict, ratio: bool) -> tuple[float, float]:
-    """The page's inches, as Paint's Style::fitHeight finds them: page.size, or with page.aspect (size's height
+    """The page's inches, as Paint's Style::fitHeight finds them: output.size, or with output.aspect (size's height
     "auto") as tall as a main frame aspect times its width needs, with the margins and, on a page with a ratio pad,
     the pad (ratio.heights, ratio.gap points apart)."""
-    page = style["page"]
+    page = style["output"]
     width, height = page["size"]
     if page["aspect"] == "auto":
         return float(width), float(height)
@@ -341,16 +341,16 @@ def _rgba(name: str) -> tuple[float, float, float, float]:
 
 
 def _figure(plt, curves: list, reference: dict | None, page, yb, window):
-    """The page: its frames within page.margins (the main one over a ratio pad by ratio.heights, ratio.gap
+    """The page: its frames within output.margins (the main one over a ratio pad by ratio.heights, ratio.gap
     apart), the curves and the reference, the axes, the legend, the titles and the overflow marks."""
     import matplotlib as mpl
     import numpy as np
 
     style, doc = page.style, page.document["page"]
     width, height = _size(style, bool(doc["ratio"]))
-    margins = style["page"]["margins"]
+    margins = style["output"]["margins"]
     frame = dict(left=margins["left"], right=1 - margins["right"], top=1 - margins["top"], bottom=margins["bottom"])
-    fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
+    fig = plt.figure(figsize=(width, height), dpi=float(style["output"]["dpi"]))
     ratio = bool(doc["ratio"]) and window is not None
     if ratio:
         gap = float(style["ratio"]["gap"]) / 72.0                                   # inches between the frames
@@ -451,9 +451,9 @@ def _heatmap(plt, page):
         norm = mpl.colors.Normalize(lo, hi)
 
     width, height = _size(style, bool(doc.get("ratio")))
-    margins = style["page"]["margins"]
+    margins = style["output"]["margins"]
     right = 1 - margins["right"] - _HEAT_SCALE
-    fig = plt.figure(figsize=(width, height), dpi=float(style["page"]["dpi"]))
+    fig = plt.figure(figsize=(width, height), dpi=float(style["output"]["dpi"]))
     ax = fig.add_subplot(fig.add_gridspec(1, 1, left=margins["left"], right=right, top=1 - margins["top"],
                                           bottom=margins["bottom"])[0])
     ax.set_xscale(_scale(doc, style, "x"))
@@ -527,8 +527,8 @@ def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
 
 
 def _scale(doc: dict, style: dict, axis: str) -> str:
-    """The axis's scale: axes.scale's, or with "auto" the page's own (its .plot's LogX, LogY, LogZ), as Paint's Page."""
-    chosen = style["axes"]["scale"][axis]
+    """The axis's scale: axes.<axis>.scale's, or with "auto" the page's own (its .plot's LogX, LogY, LogZ), as Paint's Page."""
+    chosen = style["axes"][axis]["scale"]
     return chosen if chosen != "auto" else "log" if doc.get(f"log{axis}") else "linear"
 
 
@@ -551,7 +551,7 @@ _GRID_WIDTH = 0.5                          # Draw.hh's gridWidth; the colours ar
 
 
 def _axes(ax, rax, doc: dict, style: dict) -> None:
-    """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.ticks'
+    """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.<axis>.ticks'
     steps (ROOT's: the smallest 1, 2 or 5 × 10^k giving at most N, 5 minor between; a log axis keeps its decades; the
     ratio pad's y is ratio.divisions'), and axes.grid under all else."""
     import matplotlib as mpl
@@ -563,8 +563,8 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
         ax.tick_params(axis="x", which="both", labelbottom=False)
     for a in (ax, rax) if rax is not None else (ax,):
         a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
-    for n, axis, scale in ((style["axes"]["ticks"]["x"], ax.xaxis, ax.get_xscale()),
-                           (style["axes"]["ticks"]["y"], ax.yaxis, ax.get_yscale())):
+    for n, axis, scale in ((style["axes"]["x"]["ticks"], ax.xaxis, ax.get_xscale()),
+                           (style["axes"]["y"]["ticks"], ax.yaxis, ax.get_yscale())):
         if n != "auto" and scale == "linear":
             lo, hi = sorted(axis.get_view_interval())
             axis.set_major_locator(mpl.ticker.MultipleLocator(step((hi - lo) / int(n))))

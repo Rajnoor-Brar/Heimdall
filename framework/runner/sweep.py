@@ -309,8 +309,9 @@ class SetSpec:
 
 
 def set_page_keys() -> tuple[str, ...]:
-    """What a set table may set for its pages (V163): [plot]'s page keys but sets, and objects and style."""
-    return tuple(k for k, e in schema.keys("plot").items() if e.get("page") and k != "sets") + ("objects", "style")
+    """What a set table may set for its pages (V163): [plot]'s page keys but sets (its tables, `axes`, `curves`, …,
+    with theirs), and objects."""
+    return tuple(k for k, e in schema.keys("plot").items() if e.get("page") and k != "sets") + ("objects",)
 
 
 def set_entries(sets, where: str) -> list[SetSpec]:
@@ -366,7 +367,7 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             # a set is an entry of [plot].sets, a value and not a table of the tree: its ranking and page keys are checked here
             schema.check(spec.ranking, "ranking", f"{at}.ranking")
             spec.keys = {key: value for key, value in entry.items() if key not in SET_KEYS}
-            schema.check(spec.keys, "figure", at, only=page_keys)
+            schema.walk_page(spec.keys, at, page_keys)
             if not selectors and not spec.axes:
                 raise HeimdallError("a set names its points: points = […], pages = { … } or curves = { … }", where=at,
                                hint='{ name = "lo", pages = { generator = "all" }, curves = { pdf = ["a", "b"] } }')
@@ -485,6 +486,15 @@ def _pages_shape(pages, where: str) -> dict:
     return _filter_shape(pages, where)
 
 
+def _tree_hint(name: str, where: str) -> str | None:
+    """A set's `curves` is its curve filter, of quantities: a key of [plot.curves] written there (band, between, the
+    look) is told where it goes."""
+    if ".curves" not in where or name not in {*schema.keys("curves"), *schema.look_keys("curves")}:
+        return None
+    return (f"a set's curves is its curve filter: [plot.curves] {name} is [plot]'s, or a figure's for the set's pages "
+            '(sets = ["<set>"] in the figure)')
+
+
 def _filter_shape(table, where: str, styled: bool = False) -> dict:
     """A filter as written: {quantity: "all" | a tag or glob | "!tag" | a number | a list of those}. In a
     curves filter (`styled`) a value may be a table, { tag = "pdf1", colour = "#d62728", line, width } (or
@@ -500,7 +510,7 @@ def _filter_shape(table, where: str, styled: bool = False) -> dict:
             if isinstance(item, dict):
                 if not styled:
                     raise HeimdallError(f"{name}: a value with its own look is a curves filter's", where=f"{where}.{name}",
-                                   hint='curves = { pdf = [{ tag = "pdf1", colour = "#d62728" }, "pdf2"] }')
+                                   hint=_tree_hint(name, where) or 'curves = { pdf = [{ tag = "pdf1", colour = "#d62728" }, "pdf2"] }')
                 item = {SPELLINGS.get(k, k): v for k, v in item.items()}
                 if item.get("all") is True and "tags" not in item:
                     item = {"tags": "all", **{k: v for k, v in item.items() if k != "all"}}
@@ -508,7 +518,7 @@ def _filter_shape(table, where: str, styled: bool = False) -> dict:
                     if set(item) - {"tags", *LIST_KEYS} or len(item) < 2 or \
                             not all(isinstance(item[k], list) and item[k] for k in LIST_KEYS if k in item):
                         raise HeimdallError(f"{name}: values with their looks are {{ tags = \"all\" | […], colours = […], "
-                                       "lines = […], widths = […] }", where=f"{where}.{name}", hint=f"got {item!r}")
+                                       "lines = […], widths = […] }", where=f"{where}.{name}", hint=_tree_hint(name, where) or f"got {item!r}")
                     for key, one in LIST_KEYS.items():
                         for k, look in enumerate(item.get(key, []), start=1):
                             check_curve_style({one: look}, f"{where}.{name}.{key}[{k}]")
@@ -521,7 +531,7 @@ def _filter_shape(table, where: str, styled: bool = False) -> dict:
                 tagged = [k for k in ("tag", "value") if k in item]
                 if len(tagged) != 1 or set(item) - {*tagged, *STYLE_KEYS} or len(item) < 2:
                     raise HeimdallError(f"{name}: a value with its own look is {{ tag = \"<tag>\", {', '.join(STYLE_KEYS)} }}",
-                                   where=f"{where}.{name}", hint=f"got {item!r}")
+                                   where=f"{where}.{name}", hint=_tree_hint(name, where) or f"got {item!r}")
                 check_curve_style({k: v for k, v in item.items() if k in STYLE_KEYS}, f"{where}.{name}")
                 items.append(item)
                 item = item[tagged[0]]
@@ -596,7 +606,8 @@ def resolve(errand, name: str, what, where: str) -> list[int]:
     (a list of only those: every other value). A tag or glob naming no value is refused, with the tags."""
     if name not in errand.quantities:
         raise HeimdallError(f"a set names '{name}', which is not a quantity", where=where,
-                       hint=did_you_mean(name, list(errand.quantities)) or f"quantities: {', '.join(errand.quantities)}")
+                       hint=_tree_hint(name, where) or did_you_mean(name, list(errand.quantities))
+                       or f"quantities: {', '.join(errand.quantities)}")
     quantity = errand.quantities[name]
     tags = [tag_of(quantity, i) for i in range(len(quantity.values))]
     items = [bare for i in (what if isinstance(what, list) else [what]) for bare in _bare(i)]

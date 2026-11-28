@@ -89,7 +89,7 @@ def a_document() -> dict:
                        "assignment": "Demo", "folder": "Demo/walk/01_one"},
             "axes": {"vary": [], "plot_points": [], "combine": [], "fixed": {}},
             "quantities": {}, "members": {},
-            "plot": {"normalise": "area", "data": {"file": "ref.yoda", "map": {"d01": "/REF/d01"}},
+            "plot": {"curves": {"normalise": "area"}, "data": {"file": "ref.yoda", "map": {"d01": "/REF/d01"}},
                      "figures": {"f": {"objects": ["d01*"], "labels": ["a"]}}},
             "stats": {"summary": {"density": "compact"}}}
 
@@ -104,7 +104,7 @@ def test_an_unknown_key_in_any_table_of_a_plot_document_is_refused_where_it_was_
     assert refused.value.where == f"{target}: {where}"
 
 
-def test_a_style_key_under_a_documents_plot_is_refused_and_sent_to_the_style(scratch):
+def test_a_look_key_under_a_documents_plot_is_refused_and_sent_to_its_table(scratch):
     target = results_root() / "Demo" / "walk" / "01_one" / plotdoc.FILE
     target.parent.mkdir(parents=True, exist_ok=True)
     document = a_document()
@@ -112,4 +112,4 @@ def test_a_style_key_under_a_documents_plot_is_refused_and_sent_to_the_style(scr
     target.write_text(plotdoc.dumps(document), encoding="utf-8")
     with pytest.raises(HeimdallError, match="unknown key 'errors'") as refused:
         plotdoc.load(target)
-    assert "[plot.style] curves.errors" in (refused.value.hint or "")
+    assert "belongs in [plot.curves]" in (refused.value.hint or "")

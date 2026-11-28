@@ -112,8 +112,9 @@ def _summary_work(pages_: list) -> Path:
     outputs only)."""
     return Path(os.path.commonpath([str(p.config.parent) for p in pages_])) / "summary"
 
-#: The page keys [stats] may set for its numbers (V168).
-STATS_PAGE_KEYS = ("normalise", "void_empty", "min_entries", "auto_range", "range_pad")
+#: The page keys [stats] may set for its numbers (V168), each with its place in [plot]'s tree.
+STATS_PAGE_KEYS = {"normalise": "curves.normalise", "void_empty": "curves.void_empty", "min_entries": "curves.min_entries",
+                   "auto_range": "axes.auto_range", "range_pad": "axes.range_pad"}
 
 
 def measured(errand, picked=None):
@@ -122,8 +123,11 @@ def measured(errand, picked=None):
     its reference "curves" (or a filter, given to every set of axes) drawing no data."""
     from .sweep import named_sets
     recipe = dict(getattr(errand, "stats", None) or {})
-    settings = dict(errand.plot or {})
-    settings.update({k: recipe[k] for k in STATS_PAGE_KEYS if k in recipe})
+    over: dict = {}
+    for key, at in STATS_PAGE_KEYS.items():
+        if key in recipe:
+            plot.set_path(over, at, recipe[key])
+    settings = plot.layered(dict(errand.plot or {}), over)
     if "objects" in recipe:                             # a short name (d01-*) as a figure's objects take it
         settings["objects"] = [g if "/" in g else f"*/{g}" for g in recipe["objects"]]
     chosen_sets = picked or recipe.get("sets")
@@ -131,7 +135,7 @@ def measured(errand, picked=None):
         settings["draw"] = list(chosen_sets)
     reference = recipe.get("reference", "data")
     if reference != "data":
-        settings["use_data"] = False
+        settings = plot.layered(settings, {"data": {"use": False}})
     if isinstance(reference, dict):
         settings["sets"] = {name: {**table, "reference": reference}
                             if isinstance(table, dict) and ("pages" in table or "curves" in table) and "reference" not in table

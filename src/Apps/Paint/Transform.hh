@@ -389,7 +389,7 @@ namespace Paint {
         return out;
     }
 
-    // ── axes.scale's symlog and logit (round 08 P3.3) ───────────────────────────────────────────
+    // ── axes.<axis>.scale's symlog and logit (round 08 P3.3) ───────────────────────────────────────────
     //
     // Paint draws a symlog or logit axis in its transformed coordinates, as matplotlib's own transforms put them: base
     // 10; symlog linear within ±t (axes.symlog_linear) at linscale 1, logarithmic beyond; logit log10(v / (1 − v)).

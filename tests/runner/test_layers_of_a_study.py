@@ -31,11 +31,11 @@ def roots(scratch, monkeypatch):
 
 def test_the_style_layers_lie_between_base_toml_and_the_run(roots):
     work, machine = roots
-    (machine / "style.toml").write_text('[page]\ndpi = 150\nfont = "sans"\n', encoding="utf-8")
-    (work / "style.toml").write_text('[page]\ndpi = 200\n', encoding="utf-8")
-    assert plot.house_style() == {"page": {"dpi": 200, "font": "sans"}}            # the work dir's over the machine's
-    (work / "style.toml").write_text('[page]\ndip = 200\n', encoding="utf-8")
-    with pytest.raises(HeimdallError, match="no key 'page.dip'") as caught:
+    (machine / "style.toml").write_text('[output]\ndpi = 150\nfont = "sans"\n', encoding="utf-8")
+    (work / "style.toml").write_text('[output]\ndpi = 200\n', encoding="utf-8")
+    assert plot.house_style() == {"output": {"dpi": 200, "font": "sans"}}            # the work dir's over the machine's
+    (work / "style.toml").write_text('[output]\ndip = 200\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match="no key 'output.dip'") as caught:
         plot.house_style()
     assert str(work / "style.toml") in str(caught.value.where)
 

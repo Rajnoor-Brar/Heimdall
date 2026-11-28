@@ -12,7 +12,8 @@
 #   only      { keys, text, hint }: the only keys it takes; {key} is the first other
 #   own       [{ keys, text, where, hint, truthy }]: keys only it takes, refused in every other class; {a_cls} is that
 #             class with its article ("an overlay"). `where`: the key the place names ("" the figure); `truthy`: an empty value is not given
-#   refuses   [{ keys, text, hint }]: keys it refuses; {key} is the first it has
+#   refuses   [{ keys, text, hint }]: keys it refuses, by their path in the figure ("curves.band"; "ratio" its
+#             whole table); {key} is the first it has
 #   needs     [{ keys, any, text, where, hint }]: keys it must give (each, or with `any` one of them)
 #   values    [{ key, pattern, with, text, where, hint }]: the key's value matches the pattern, and `with` is given too
 #   objects   { needed, max, count, by, prefix, prefix_count, optional_when, text }: how many objects; `by`'s value
@@ -80,4 +81,4 @@ pages_by = "sets"
 labels   = "none"
 own      = [{ keys = ["metric", "sort"], text = "metric and sort are a metric figure's, not {a_cls} figure's", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
 needs    = [{ keys = ["metric"], text = "a metric figure needs metric = \"chi2_ndf\" | …", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
-refuses  = [{ keys = ["labels", "over", "op", "x", "y", "configurations", "band", "ratio", "normalise"], text = "a metric figure takes no {key}: its page is a number per point" }]
+refuses  = [{ keys = ["labels", "over", "op", "x", "y", "configurations", "curves.band", "ratio", "curves.normalise"], text = "a metric figure takes no {key}: its page is a number per point" }]

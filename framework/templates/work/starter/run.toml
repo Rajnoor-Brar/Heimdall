@@ -48,5 +48,7 @@ description = "Two proton PDFs: a curve each on every page"
 vary        = ["pdf"]
 
 [plot]
-formats = ["png"]
 objects = ["/MC_JETS/[!_]*"]           # not the _ ones: Rivet's intermediates, as rivet-mkhtml skips them
+
+[plot.output]
+formats = ["png"]

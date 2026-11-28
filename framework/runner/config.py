@@ -411,6 +411,15 @@ def _deep(base: dict, over: dict) -> dict:
     return out
 
 
+def _unset(table: dict, plot: bool = False) -> dict:
+    """A table with each "default" left out: as if absent. In [plot], its tree's tables too (`[plot.axes.y] gutter =
+    "default"`); a figure's and a set's "default" is their parent's, which the layers read."""
+    def strip(inner: dict) -> dict:
+        return {k: strip(v) if isinstance(v, dict) else v for k, v in inner.items() if v != DEFAULT}
+    tree = {at[0] for at in schema.tree("look")} if plot else set()
+    return {k: strip(v) if k in tree and isinstance(v, dict) else v for k, v in table.items() if v != DEFAULT}
+
+
 def _generate_cards(entries, where: str, tools: dict) -> list[str]:
     """generate_cards: tool tables (and "<tag>:<product>") the context file gets beyond the chain (doc:connections);
     whether a product exists is the tool folder's, checked when the point is planned."""
@@ -1339,9 +1348,9 @@ def parse(raw: dict, path: Path) -> Errand:
     for key in raw:
         if key not in TABLES:
             raise unknown_table(key, where)
-    # every table at its place; the readers keep the rules across keys. A top-level "default" in [plot], [stats] or
-    # [ranking] is a key left unset (as the readers take them), so the walk sees them without it
-    unset = {t: {k: v for k, v in raw[t].items() if v != DEFAULT} for t in ("plot", "stats", "ranking") if isinstance(raw.get(t), dict)}
+    # every table at its place; the readers keep the rules across keys. A "default" in [plot] (and its tree's tables),
+    # [stats] or [ranking] is a key left unset (as the readers take them), so the walk sees them without it
+    unset = {t: _unset(raw[t], t == "plot") for t in ("plot", "stats", "ranking") if isinstance(raw.get(t), dict)}
     extras = schema.walk({**raw, **unset}, "errand", where)
 
     file_config = raw.get("file", {})
@@ -1559,7 +1568,7 @@ def parse(raw: dict, path: Path) -> Errand:
                        hint=did_you_mean(errand["configuration"], configurations)
                        or f"configurations: {', '.join(configurations) or '(none)'}")
 
-    plot, stats, ranking = ({k: v for k, v in raw.get(t, {}).items() if v != DEFAULT} for t in ("plot", "stats", "ranking"))
+    plot, stats, ranking = (_unset(raw.get(t, {}), t == "plot") for t in ("plot", "stats", "ranking"))
     plot_rules(plot, f"{where}: [plot]")
     stats_rules(stats, f"{where}: [stats]")
     ranking_rules(ranking, f"{where}: [ranking]")
@@ -1584,7 +1593,8 @@ def parse(raw: dict, path: Path) -> Errand:
                   families=families, stats=dict(stats), ranking=dict(ranking))
 
 
-TEXT_KEYS = ("labels", "legend_header", "x_label", "y_label", "legend")
+#: The page texts of [plot]'s tree (a figure's too), by path: LaTeX, never TLatex (V79).
+TEXT_KEYS = ("labels", "legend.header", "axes.x.label", "axes.y.label", "data.legend")
 
 
 def check_meta(meta: dict, where: str) -> None:
@@ -1616,15 +1626,13 @@ def no_tlatex(value, where: str) -> None:
 
 def _plot_texts(table: dict, where: str) -> None:
     for key in TEXT_KEYS:
-        if key in table:
-            no_tlatex(table[key], f"{where}.{key}")
+        if schema.has_path(table, key):
+            no_tlatex(schema.at_path(table, key), f"{where}.{key}")
     for slot, text in table.get("titles", {}).items() if isinstance(table.get("titles"), dict) else ():
         no_tlatex(text, f"{where}.titles.{slot}")
     for name, sub in table.get("figures", {}).items() if isinstance(table.get("figures"), dict) else ():
         if isinstance(sub, dict):
             _plot_texts(sub, f"{where}.figures.{name}")
-    if isinstance(table.get("data"), dict):
-        _plot_texts(table["data"], f"{where}.data")
 
 
 def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
@@ -1900,7 +1908,7 @@ def check_figure(table: dict, at: str) -> None:
             if given := [k for k in rule["keys"] if (table.get(k) if rule.get("truthy") else k in table)]:
                 raise refuse(rule, given[0])
     for rule in cls.refuses:
-        if given := sorted(set(rule["keys"]) & set(table)):
+        if given := [k for k in rule["keys"] if schema.has_path(table, k)]:
             raise refuse(rule, given[0])
     if cls.pages_by == "plot_points" and (given := sorted(set(POINT_PAGED) & set(table))):
         raise HeimdallError(f"{cls.article} figure pages by plot_points: {given[0]} is a defined or overlay figure's "

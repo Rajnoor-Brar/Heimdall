@@ -18,7 +18,7 @@ CASES = {
  "metric needs metric": {"class": "metric", "objects": O},
  "metric is a metric figure's": {"class": "overlay", "objects": O, "labels": ["a"], "metric": "chi2_ndf"},
  "sort is a metric figure's": {"objects": O, "sort": "ascending"},
- "metric takes no ratio": {"class": "metric", "objects": O, "metric": "chi2_ndf", "ratio": True},
+ "metric takes no ratio": {"class": "metric", "objects": O, "metric": "chi2_ndf", "ratio": {"show": True}},
  "metric takes no labels": {"class": "metric", "objects": O, "metric": "chi2_ndf", "labels": ["a"]},
  "merged pages by plot_points": {"class": "merged", "objects": O, "over": ["q"], "split": ["q"]},
  "compare pages by plot_points": {"class": "compare", "objects": O, "sets": {"a": {}}},

@@ -118,11 +118,19 @@ points = [
 
 [plot]
 backend     = ["root", "mpl"]
-void_empty  = false
+
+[plot.axes]
+auto_range = false
+
+[plot.axes.y]
+gutter = "native"
+
+[plot.curves]
+void_empty = false
 min_entries = 0
-auto_range  = false
-y_gutter    = "native"
-ratio       = true
+
+[plot.ratio]
+show = true
 
 [plot.data]
 file   = "rivet:ZEUS_2012_I1116258"     # Rivet's own ZEUS 2012 tables

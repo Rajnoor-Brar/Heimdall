@@ -248,7 +248,7 @@ def test_a_recipe_is_checked(trees):
     recipe(trees, "look", '[report]\n\n[[report.section]]\ntitle = "a"\npages = ["*"]\nplot = { normalize = "area" }\n')
     with pytest.raises(HeimdallError, match="normalize"):
         report.planned("P/look.toml", ["P/validation/01_pdf"])
-    recipe(trees, "toolish", '[report]\n\n[[report.section]]\ntitle = "a"\ntools = ["*"]\nplot = { normalise = "area" }\n')
+    recipe(trees, "toolish", '[report]\n\n[[report.section]]\ntitle = "a"\ntools = ["*"]\nplot = { curves = { normalise = "area" } }\n')
     with pytest.raises(HeimdallError, match="plot is a pages, stats or bars section's"):
         report.planned("P/toolish.toml", ["P/validation/01_pdf"])
     recipe(trees, "old", '[report]\n\n[[section]]\ntitle = "a"\npages = ["*"]\n')            # P2's form
@@ -281,8 +281,8 @@ def test_what_a_source_has_not_drawn_is_drawn_for_the_report(trees):
     folder(trees / "results", "03_few", "few", 1_000_000, sets=("few",))
     recipe(trees, "drawn", '[report]\n\n[[report.section]]\ntitle = "a"\nset = "few"\npages = ["*"]\n\n'
                            '[[report.section]]\ntitle = "b"\nset = "few"\nstats = ["leaderboard"]\n\n'
-                           '[[report.section]]\ntitle = "c"\npages = ["d01-*"]\nplot = { normalise = "area" }\n\n'
-                           '[[report.section]]\ntitle = "d"\nbars = ["*"]\nplot = { normalise = "area" }\n\n'
+                           '[[report.section]]\ntitle = "c"\npages = ["d01-*"]\nplot = { curves = { normalise = "area" } }\n\n'
+                           '[[report.section]]\ntitle = "d"\nbars = ["*"]\nplot = { curves = { normalise = "area" } }\n\n'
                            '[[report.section]]\ntitle = "e"\npages = ["d01-*"]\n\n'
                            '[[report.section]]\ntitle = "f"\nset = "none"\npages = ["*"]\noptional = true\n')
     plan = report.planned("P/drawn.toml", ["P/validation/03_few"])
@@ -290,14 +290,14 @@ def test_what_a_source_has_not_drawn_is_drawn_for_the_report(trees):
     assert plan.left == ["f: no source has none drawn, or a page of it to draw"]
     own, area = plan.drawings
     assert (own.look, own.sets, own.measured) == ({}, {"few": "not drawn there"}, {"few": "not measured there"})
-    assert area.look == {"normalise": "area"} and area.sets == area.measured == {"totality": "its section's plot keys"}
+    assert area.look == {"curves": {"normalise": "area"}} and area.sets == area.measured == {"totality": "its section's plot keys"}
     a, b, c, d, e = plan.sections
     assert [(f.page, f.file, f.why) for g in a.grids for f in g.figures] == [("*", None, "not drawn there")]
     assert [p.csv for p in b.parts] == [None] and [(x.csv, x.look) for x in d.bars] == [(None, True)]
     assert c.waiting() and not e.waiting() and len(plan.drawn()) == 4                 # e: copied, as drawn there
     said = report.listing(plan)
     assert "  drawn for the report: P/validation/03_few: pages of few (not drawn there); numbers of few (not measured there)" in said
-    assert ('  drawn for the report: P/validation/03_few with normalise = "area" over its [plot]: pages of totality '
+    assert ('  drawn for the report: P/validation/03_few with curves.normalise = "area" over its [plot]: pages of totality '
             "(its section's plot keys); numbers of totality (its section's plot keys)") in said
     assert "  1 a: 0 figure(s) in 0 grid(s), the pages of P/validation/03_few drawn for the report" in said
     assert report.drawings_root(plan) == Path(os.environ["HEIMDALL_CACHE"]) / "P" / "reports" / "validation" / "03_few" / ".drawn"

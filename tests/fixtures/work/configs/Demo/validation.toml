@@ -60,11 +60,15 @@ points = [
   { tag = "PDF4LHC21", value = "LHAPDF6:PDF4LHC21_40", label = "PDF4LHC21" },
 ]
 
-[plot]
-void_empty  = true
+[plot.axes]
+auto_range = true
+
+[plot.curves]
+void_empty = true
 min_entries = 10
-auto_range  = true
-ratio       = true
+
+[plot.ratio]
+show = true
 
 # v1 drew Rivet's own reference data (rivet_refs = true): `rivet:` names that file, which every
 # Rivet installation ships (datasets/ is not in git). The map is the identity.

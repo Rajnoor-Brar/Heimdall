@@ -95,21 +95,7 @@ tools.<name>.cores | integer | -
 tools.<name>.shards | integer | 1
 tools.<name>.keep | true or false | true
 plot.backend | string or list of strings | "root"
-plot.formats | list of strings | ["pdf"]
-plot.band | list of strings | -
-plot.fill_between | list of tables | -
 plot.objects | list of strings | -
-plot.ratio | true or false | false
-plot.y_gutter | number | 0.5
-plot.x_gutter | number | -
-plot.x_range | list of numbers or strings | -
-plot.y_range | list of numbers or strings | -
-plot.auto_range | true or false | true
-plot.normalise | string or true or false | false
-plot.void_empty | true or false | false
-plot.use_data | true or false | true
-plot.min_entries | integer | 0
-plot.range_pad | integer | 0
 plot.sets | list of integers or strings or lists or tables or table | -
 plot.looks | table | -
 plot.derived | table | -
@@ -117,13 +103,38 @@ plot.across | table | -
 plot.across_from | table | -
 plot.draw | list of strings | -
 plot.split | integer | -
-plot.legend_metric | string | "none"
-plot.root_style | string | -
+plot.style_file | string | -
 plot.titles | table | -
-plot.legend_header | string | -
 plot.data | table | -
-plot.style | table | -
+plot.output | table | -
+plot.text | table | -
+plot.axes | table | -
+plot.curves | table | -
+plot.ratio | table | -
+plot.legend | table | -
+plot.heat | table | -
 plot.figures | table | -
+plot.output.formats | list of strings | ["pdf"]
+plot.axes.auto_range | true or false | true
+plot.axes.range_pad | integer | 0
+plot.axes.x.range | list of numbers or strings | -
+plot.axes.x.gutter | number | -
+plot.axes.x.label | string | -
+plot.axes.y.range | list of numbers or strings | -
+plot.axes.y.gutter | number | 0.5
+plot.axes.y.label | string | -
+plot.curves.band | list of strings | -
+plot.curves.between | list of tables | -
+plot.curves.normalise | string or true or false | false
+plot.curves.void_empty | true or false | false
+plot.curves.min_entries | integer | 0
+plot.data.use | true or false | true
+plot.data.file | string | -
+plot.data.legend | string | "Data"
+plot.data.map | table | -
+plot.ratio.show | true or false | false
+plot.legend.header | string | -
+plot.legend.metric | string | "none"
 plot.figures.<name>.class | string | "defined"
 plot.figures.<name>.type | string | -
 plot.figures.<name>.name | string | -
@@ -139,12 +150,6 @@ plot.figures.<name>.columns | integer | -
 plot.figures.<name>.over | list of strings | -
 plot.figures.<name>.configurations | list of strings | -
 plot.figures.<name>.labels | list of strings | -
-plot.figures.<name>.x_label | string | -
-plot.figures.<name>.y_label | string | -
-plot.figures.<name>.style | table | -
-plot.data.file | string | -
-plot.data.legend | string | "Data"
-plot.data.map | table | -
 plot.across_from.runs | list of strings | ["*"]
 plot.across_from.prefer | string | "last"
 plot.across_from.ignore | list of strings | -
@@ -228,61 +233,61 @@ tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -
 tools.yd2rt.select | list | -
-style.page.size | list | [4.67, 4.21]
-style.page.aspect | string | "auto"
-style.page.background | string | "#ffffff"
-style.page.dpi | integer | 300
-style.page.font | string | "palatino"
-style.page.margins.left | number | 0.125
-style.page.margins.right | number | 0.032
-style.page.margins.top | number | 0.066
-style.page.margins.bottom | number | 0.092
-style.text.title | number | 10.0
-style.text.labels | number | 8.0
-style.text.legend | number | 10.0
-style.text.header | number | 10.0
-style.text.page_title | number | 12.0
-style.text.corner | number | 9.0
-style.text.side | number | 9.0
-style.curves.palette | string | "distinct"
-style.curves.width | number | 0.8
-style.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
-style.curves.x_bars | true or false | true
-style.curves.errors | string | "bars"
-style.curves.fill | string | "none"
-style.curves.alpha | number | 1.0
-style.curves.band_alpha | number | 0.25
-style.curves.fill_alpha | number | 0.25
-style.data.colour | string | "#000000"
-style.data.marker | string | "circle"
-style.data.marker_size | number | 2.5
-style.data.alpha | number | 1.0
-style.data.x_bars | true or false | true
-style.axes.tick_length | number | 9.0
-style.axes.ticks_all_sides | true or false | true
-style.axes.grid | string | "none"
-style.axes.titles_at_ends | true or false | true
-style.axes.title_offset | list | [1.0, 0.0]
-style.axes.label_offset | number | 3.5
-style.axes.frame_width | number | 0.6
-style.axes.symlog_linear | number | 1.0
-style.axes.scale.x | string | "auto"
-style.axes.scale.y | string | "auto"
-style.axes.scale.z | string | "auto"
-style.axes.ticks.x | string | "auto"
-style.axes.ticks.y | string | "auto"
-style.legend.position | string | "auto"
-style.legend.inset | list | [12.0, 12.0]
-style.legend.spacing | number | 1.2
-style.legend.symbol | number | 16.0
-style.legend.gap | number | 5.0
-style.ratio.heights | list | [2.0, 1.0]
-style.ratio.range | list | [0.5, 1.5]
-style.ratio.limits | list | [0.0, 3.0]
-style.ratio.divisions | integer | 512
-style.ratio.decimals | true or false | true
-style.ratio.gap | number | 0.0
-style.heat.map | string | "viridis"
+plot.output.size | list | [4.67, 4.21]
+plot.output.aspect | string | "auto"
+plot.output.background | string | "#ffffff"
+plot.output.dpi | integer | 300
+plot.output.font | string | "palatino"
+plot.output.margins.left | number | 0.125
+plot.output.margins.right | number | 0.032
+plot.output.margins.top | number | 0.066
+plot.output.margins.bottom | number | 0.092
+plot.text.title | number | 10.0
+plot.text.labels | number | 8.0
+plot.text.legend | number | 10.0
+plot.text.header | number | 10.0
+plot.text.page_title | number | 12.0
+plot.text.corner | number | 9.0
+plot.text.side | number | 9.0
+plot.curves.palette | string | "distinct"
+plot.curves.width | number | 0.8
+plot.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
+plot.curves.x_bars | true or false | true
+plot.curves.errors | string | "bars"
+plot.curves.fill | string | "none"
+plot.curves.alpha | number | 1.0
+plot.curves.band_alpha | number | 0.25
+plot.curves.fill_alpha | number | 0.25
+plot.data.colour | string | "#000000"
+plot.data.marker | string | "circle"
+plot.data.marker_size | number | 2.5
+plot.data.alpha | number | 1.0
+plot.data.x_bars | true or false | true
+plot.axes.tick_length | number | 9.0
+plot.axes.ticks_all_sides | true or false | true
+plot.axes.grid | string | "none"
+plot.axes.titles_at_ends | true or false | true
+plot.axes.title_offset | list | [1.0, 0.0]
+plot.axes.label_offset | number | 3.5
+plot.axes.frame_width | number | 0.6
+plot.axes.symlog_linear | number | 1.0
+plot.axes.x.scale | string | "auto"
+plot.axes.x.ticks | string | "auto"
+plot.axes.y.scale | string | "auto"
+plot.axes.y.ticks | string | "auto"
+plot.axes.z.scale | string | "auto"
+plot.legend.position | string | "auto"
+plot.legend.inset | list | [12.0, 12.0]
+plot.legend.spacing | number | 1.2
+plot.legend.symbol | number | 16.0
+plot.legend.gap | number | 5.0
+plot.ratio.heights | list | [2.0, 1.0]
+plot.ratio.range | list | [0.5, 1.5]
+plot.ratio.limits | list | [0.0, 3.0]
+plot.ratio.divisions | integer | 512
+plot.ratio.decimals | true or false | true
+plot.ratio.gap | number | 0.0
+plot.heat.map | string | "viridis"
 stack.machine | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"

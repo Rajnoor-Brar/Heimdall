@@ -1957,43 +1957,6 @@
      ],
      "default": "root"
     },
-    "formats": {
-     "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
-     "anyOf": [
-      {
-       "type": "array",
-       "items": {
-        "type": "string",
-        "enum": [
-         "pdf",
-         "png",
-         "svg",
-         "eps"
-        ]
-       }
-      },
-      {
-       "const": "default"
-      }
-     ],
-     "default": [
-      "pdf"
-     ]
-    },
-    "band": {
-     "description": "curve-axis quantities drawn as one curve, their first value, with the min–max envelope of all their values\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
-     "type": "array",
-     "items": {
-      "type": "string"
-     }
-    },
-    "fill_between": {
-     "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
-     "type": "array",
-     "items": {
-      "type": "object"
-     }
-    },
     "objects": {
      "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
      "anyOf": [
@@ -2008,179 +1971,8 @@
       }
      ]
     },
-    "ratio": {
-     "description": "a ratio pad\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": false
-    },
-    "y_gutter": {
-     "description": "the top of the y axis at (1 + g) × the largest value\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
-     "anyOf": [
-      {
-       "type": "number",
-       "minimum": 0
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": 0.5
-    },
-    "x_gutter": {
-     "description": "x widened by g of its span\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
-     "anyOf": [
-      {
-       "type": "number",
-       "minimum": 0
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
-    "x_range": {
-     "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
-     "type": "array",
-     "items": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "enum": [
-         "default"
-        ]
-       }
-      ]
-     },
-     "minItems": 2,
-     "maxItems": 2
-    },
-    "y_range": {
-     "description": "the y axis limits\n\nthe y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
-     "type": "array",
-     "items": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "enum": [
-         "default"
-        ]
-       }
-      ]
-     },
-     "minItems": 2,
-     "maxItems": 2
-    },
-    "auto_range": {
-     "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": true
-    },
-    "normalise": {
-     "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `y_label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
-     "anyOf": [
-      {
-       "type": [
-        "string",
-        "boolean"
-       ],
-       "enum": [
-        "area",
-        false
-       ]
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": false
-    },
-    "void_empty": {
-     "description": "blank the bins empty in every curve\n\nblank a bin that is zero in **every** curve",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": false
-    },
-    "use_data": {
-     "description": "false: [plot.data] stays but is not drawn\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a `ratio` divides each curve by the page's first curve, the first value of its curve axis",
-     "type": "boolean",
-     "default": true
-    },
-    "min_entries": {
-     "description": "blank the bins with fewer raw entries\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
-     "anyOf": [
-      {
-       "type": "integer",
-       "minimum": 0
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": 0
-    },
-    "range_pad": {
-     "description": "whole bins added around auto_range\n\nwhole bins kept either side of the filled ones",
-     "anyOf": [
-      {
-       "type": "integer",
-       "minimum": 0
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ],
-     "default": 0
-    },
     "sets": {
-     "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]`, `objects` and `style` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+     "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
      "type": [
       "array",
       "object"
@@ -2251,47 +2043,8 @@
      "type": "integer",
      "minimum": 1
     },
-    "legend_metric": {
-     "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
-     "type": "string",
-     "enum": [
-      "none",
-      "area",
-      "abs_area",
-      "yield_weighted_abs_dev",
-      "yield_ratio",
-      "mean_bin_ratio",
-      "mean_abs_ratio_dev",
-      "chi2",
-      "chi2_ndf",
-      "chi2_sigma",
-      "poisson_dev",
-      "tail_excess_sigma",
-      "log_yield_ratio",
-      "log_dev_shrunk",
-      "log_dev_l4",
-      "consensus_dev",
-      "js_divergence",
-      "ad_distance",
-      "tilt",
-      "pull_autocorr",
-      "peak_pull2",
-      "peak_deviance",
-      "log_ratio_roughness",
-      "n_eff",
-      "hole_fraction",
-      "log_roughness",
-      "smoothness_chi2",
-      "tail_nonlinearity",
-      "tail_slope",
-      "negative_share",
-      "peak_bin_ratio",
-      "yield_sign"
-     ],
-     "default": "none"
-    },
-    "root_style": {
-     "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",
+    "style_file": {
+     "description": "a style file over base.toml (beside the errand file): base.toml's tables, the look keys it sets\n\na style file over base.toml, in base.toml's tables (`[curves] errors = \"band\"`), under `[plot]`'s own look keys",
      "anyOf": [
       {
        "type": "string"
@@ -2305,23 +2058,15 @@
      "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
      "type": "object"
     },
-    "legend_header": {
-     "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "const": "default"
-      },
-      {
-       "const": "native"
-      }
-     ]
-    },
     "data": {
      "type": "object",
+     "additionalProperties": false,
      "properties": {
+      "use": {
+       "description": "false: [plot.data] stays but is not drawn\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a ratio pad (`ratio.show`) divides each curve by the page's first curve, the first value of its curve axis",
+       "type": "boolean",
+       "default": true
+      },
       "file": {
        "description": "a YODA under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)",
        "type": "string"
@@ -2336,233 +2081,649 @@
        "additionalProperties": {
         "type": "string"
        }
+      },
+      "colour": {
+       "description": "the reference data",
+       "type": "string",
+       "default": "\"#000000\""
+      },
+      "marker": {
+       "description": "a name from markers.toml (beside this file): circle, square, triangle-up, open-circle, …",
+       "type": "string",
+       "default": "\"circle\""
+      },
+      "marker_size": {
+       "description": "points (lines.markersize)",
+       "type": "string",
+       "default": "2.5"
+      },
+      "alpha": {
+       "description": "0 to 1: the points and bars; over data.colour's own alpha only when set above this file",
+       "type": "string",
+       "default": "1.0"
+      },
+      "x_bars": {
+       "description": "the bin width as a horizontal bar",
+       "type": "string",
+       "default": "true"
       }
      },
-     "additionalProperties": false
+     "description": "[plot.data]: the reference data (file, legend, map), whether it is drawn (use), and its look\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
     },
-    "style": {
-     "description": "the style over base.toml\n\nstyle keys for these pages, over `base.toml` and any style file: `heimdall explain style`",
-     "type": "object"
+    "output": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "formats": {
+       "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "pdf",
+           "png",
+           "svg",
+           "eps"
+          ]
+         }
+        },
+        {
+         "const": "default"
+        }
+       ],
+       "default": [
+        "pdf"
+       ]
+      },
+      "size": {
+       "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+       "type": "string",
+       "default": "[4.67, 4.21]"
+      },
+      "aspect": {
+       "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+       "type": "string",
+       "default": "\"auto\""
+      },
+      "background": {
+       "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
+       "type": "string",
+       "default": "\"#ffffff\""
+      },
+      "dpi": {
+       "description": "PNG resolution: 300 → 1400 × 1264 pixels",
+       "type": "string",
+       "default": "300"
+      },
+      "font": {
+       "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+       "type": "string",
+       "default": "\"palatino\""
+      },
+      "margins": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "left": {
+         "description": "default.mplstyle figure.subplot.left",
+         "type": "string",
+         "default": "0.125"
+        },
+        "right": {
+         "description": "1 − figure.subplot.right (0.968)",
+         "type": "string",
+         "default": "0.032"
+        },
+        "top": {
+         "description": "1 − figure.subplot.top (0.934)",
+         "type": "string",
+         "default": "0.066"
+        },
+        "bottom": {
+         "description": "figure.subplot.bottom",
+         "type": "string",
+         "default": "0.092"
+        }
+       }
+      }
+     },
+     "description": "[plot.output]: the page as a file: formats, and the look's size, dpi, font, background, margins\n\nthe files a page is: `formats`, and base.toml's `[output]` (size, aspect, background, dpi, font, `margins`)"
+    },
+    "text": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "title": {
+       "description": "axis titles (default.mplstyle axes.labelsize)",
+       "type": "string",
+       "default": "10.0"
+      },
+      "labels": {
+       "description": "tick labels (xtick.labelsize, ytick.labelsize)",
+       "type": "string",
+       "default": "8.0"
+      },
+      "legend": {
+       "description": "legend entries (legend.fontsize)",
+       "type": "string",
+       "default": "10.0"
+      },
+      "header": {
+       "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
+       "type": "string",
+       "default": "10.0"
+      },
+      "page_title": {
+       "description": "the top_center title, centred above the frame",
+       "type": "string",
+       "default": "12.0"
+      },
+      "corner": {
+       "description": "the top_left and top_right titles, just above the frame's corners",
+       "type": "string",
+       "default": "9.0"
+      },
+      "side": {
+       "description": "the right_up, right_middle, right_bottom and right_ratio titles, beside the frame",
+       "type": "string",
+       "default": "9.0"
+      }
+     },
+     "description": "[plot.text]: the text sizes (base.toml's [text])\n\nthe text sizes, in points: base.toml's `[text]`"
+    },
+    "axes": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "auto_range": {
+       "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": true
+      },
+      "range_pad": {
+       "description": "whole bins added around auto_range\n\nwhole bins kept either side of the filled ones",
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": 0
+      },
+      "tick_length": {
+       "description": "points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)",
+       "type": "string",
+       "default": "9.0"
+      },
+      "ticks_all_sides": {
+       "description": "ticks on the top and right edges too",
+       "type": "string",
+       "default": "true"
+      },
+      "grid": {
+       "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+       "type": "string",
+       "default": "\"none\""
+      },
+      "titles_at_ends": {
+       "description": "the x title at the right end, the y title at the top; false centres them",
+       "type": "string",
+       "default": "true"
+      },
+      "title_offset": {
+       "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+       "type": "string",
+       "default": "[1.0, 0.0]"
+      },
+      "label_offset": {
+       "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
+       "type": "string",
+       "default": "3.5"
+      },
+      "frame_width": {
+       "description": "points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)",
+       "type": "string",
+       "default": "0.6"
+      },
+      "symlog_linear": {
+       "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
+       "type": "string",
+       "default": "1.0"
+      },
+      "x": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "range": {
+         "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+         "type": "array",
+         "items": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "enum": [
+             "default"
+            ]
+           }
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "gutter": {
+         "description": "x widened by g of its span\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "const": "default"
+          },
+          {
+           "const": "native"
+          }
+         ]
+        },
+        "label": {
+         "description": "the x axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "const": "default"
+          },
+          {
+           "const": "native"
+          }
+         ]
+        },
+        "scale": {
+         "description": "auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "ticks": {
+         "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+         "type": "string",
+         "default": "\"auto\""
+        }
+       }
+      },
+      "y": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "range": {
+         "description": "the y axis limits\n\nthe y axis limits, `[minimum, maximum]`, each end as in `axes.x.range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
+         "type": "array",
+         "items": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "enum": [
+             "default"
+            ]
+           }
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "gutter": {
+         "description": "the top of the y axis at (1 + g) × the largest value\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "const": "default"
+          },
+          {
+           "const": "native"
+          }
+         ],
+         "default": 0.5
+        },
+        "label": {
+         "description": "the y axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "const": "default"
+          },
+          {
+           "const": "native"
+          }
+         ]
+        },
+        "scale": {
+         "description": "as axes.x.scale, by the .plot's LogY",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "ticks": {
+         "description": "as axes.x.ticks",
+         "type": "string",
+         "default": "\"auto\""
+        }
+       }
+      },
+      "z": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "scale": {
+         "description": "auto (the .plot's LogZ) | linear | log",
+         "type": "string",
+         "default": "\"auto\""
+        }
+       }
+      }
+     },
+     "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+    },
+    "curves": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "band": {
+       "description": "curve-axis quantities drawn as one curve, their first value, with the min–max envelope of all their values\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "between": {
+       "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+       "type": "array",
+       "items": {
+        "type": "object"
+       }
+      },
+      "normalise": {
+       "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+       "anyOf": [
+        {
+         "type": [
+          "string",
+          "boolean"
+         ],
+         "enum": [
+          "area",
+          false
+         ]
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": false
+      },
+      "void_empty": {
+       "description": "blank the bins empty in every curve\n\nblank a bin that is zero in **every** curve",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": false
+      },
+      "min_entries": {
+       "description": "blank the bins with fewer raw entries\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": 0
+      },
+      "palette": {
+       "description": "a name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page",
+       "type": "string",
+       "default": "\"distinct\""
+      },
+      "width": {
+       "description": "points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels",
+       "type": "string",
+       "default": "0.8"
+      },
+      "lines": {
+       "description": "a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)",
+       "type": "string",
+       "default": "[\"solid\", \"dashed\", \"dashdot\", \"dotted\"]"
+      },
+      "x_bars": {
+       "description": "a curve's error bars span its bin, as mkhtml's",
+       "type": "string",
+       "default": "true"
+      },
+      "errors": {
+       "description": "bars (at the bin centres) | band | none",
+       "type": "string",
+       "default": "\"bars\""
+      },
+      "fill": {
+       "description": "none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom",
+       "type": "string",
+       "default": "\"none\""
+      },
+      "alpha": {
+       "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+       "type": "string",
+       "default": "1.0"
+      },
+      "band_alpha": {
+       "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
+       "type": "string",
+       "default": "0.25"
+      },
+      "fill_alpha": {
+       "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
+       "type": "string",
+       "default": "0.25"
+      }
+     },
+     "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
+    },
+    "ratio": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "show": {
+       "description": "a ratio pad\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ],
+       "default": false
+      },
+      "heights": {
+       "description": "the main pad to the ratio pad (mkhtml's 6:3)",
+       "type": "string",
+       "default": "[2.0, 1.0]"
+      },
+      "range": {
+       "description": "always shown; widened to the ratios drawn …",
+       "type": "string",
+       "default": "[0.5, 1.5]"
+      },
+      "limits": {
+       "description": "… but never past these",
+       "type": "string",
+       "default": "[0.0, 3.0]"
+      },
+      "divisions": {
+       "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+       "type": "string",
+       "default": "512"
+      },
+      "decimals": {
+       "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
+       "type": "string",
+       "default": "true"
+      },
+      "gap": {
+       "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
+       "type": "string",
+       "default": "0.0"
+      }
+     },
+     "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+    },
+    "legend": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "header": {
+       "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "const": "default"
+        },
+        {
+         "const": "native"
+        }
+       ]
+      },
+      "metric": {
+       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+       "type": "string",
+       "enum": [
+        "none",
+        "area",
+        "abs_area",
+        "yield_weighted_abs_dev",
+        "yield_ratio",
+        "mean_bin_ratio",
+        "mean_abs_ratio_dev",
+        "chi2",
+        "chi2_ndf",
+        "chi2_sigma",
+        "poisson_dev",
+        "tail_excess_sigma",
+        "log_yield_ratio",
+        "log_dev_shrunk",
+        "log_dev_l4",
+        "consensus_dev",
+        "js_divergence",
+        "ad_distance",
+        "tilt",
+        "pull_autocorr",
+        "peak_pull2",
+        "peak_deviance",
+        "log_ratio_roughness",
+        "n_eff",
+        "hole_fraction",
+        "log_roughness",
+        "smoothness_chi2",
+        "tail_nonlinearity",
+        "tail_slope",
+        "negative_share",
+        "peak_bin_ratio",
+        "yield_sign"
+       ],
+       "default": "none"
+      },
+      "position": {
+       "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
+       "type": "string",
+       "default": "\"auto\""
+      },
+      "inset": {
+       "description": "points from the frame's corner (x, y), for a named position (clear of the 9 pt ticks); from the frame and the page's edge, outside",
+       "type": "string",
+       "default": "[12.0, 12.0]"
+      },
+      "spacing": {
+       "description": "line pitch, × the legend's text size",
+       "type": "string",
+       "default": "1.2"
+      },
+      "symbol": {
+       "description": "points: the width of the \"+\" beside each entry",
+       "type": "string",
+       "default": "16.0"
+      },
+      "gap": {
+       "description": "points between the \"+\" and its text",
+       "type": "string",
+       "default": "5.0"
+      }
+     },
+     "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
+    },
+    "heat": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "map": {
+       "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+       "type": "string",
+       "default": "\"viridis\""
+      }
+     },
+     "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
     },
     "figures": {
      "type": "object",
      "additionalProperties": {
       "type": "object",
       "properties": {
-       "band": {
-        "description": "as [plot].band, for these pages\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "fill_between": {
-        "description": "as [plot].fill_between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "type": "object"
-          }
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "ratio": {
-        "description": "as [plot].ratio, for these pages\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "y_gutter": {
-        "description": "as [plot].y_gutter, for these pages\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
-        "anyOf": [
-         {
-          "type": "number",
-          "minimum": 0
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "x_gutter": {
-        "description": "as [plot].x_gutter, for these pages\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
-        "anyOf": [
-         {
-          "type": "number",
-          "minimum": 0
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "x_range": {
-        "description": "as [plot].x_range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "anyOf": [
-            {
-             "type": "number"
-            },
-            {
-             "enum": [
-              "default"
-             ]
-            }
-           ]
-          },
-          "minItems": 2,
-          "maxItems": 2
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "y_range": {
-        "description": "as [plot].y_range, for these pages\n\nthe y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
-        "anyOf": [
-         {
-          "type": "array",
-          "items": {
-           "anyOf": [
-            {
-             "type": "number"
-            },
-            {
-             "enum": [
-              "default"
-             ]
-            }
-           ]
-          },
-          "minItems": 2,
-          "maxItems": 2
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "auto_range": {
-        "description": "as [plot].auto_range, for these pages\n\ntrim x to the bins with content, in curves and data",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "normalise": {
-        "description": "as [plot].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `y_label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
-        "anyOf": [
-         {
-          "type": [
-           "string",
-           "boolean"
-          ],
-          "enum": [
-           "area",
-           false
-          ]
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "void_empty": {
-        "description": "as [plot].void_empty, for these pages\n\nblank a bin that is zero in **every** curve",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "use_data": {
-        "description": "as [plot].use_data, for these pages\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a `ratio` divides each curve by the page's first curve, the first value of its curve axis",
-        "anyOf": [
-         {
-          "type": "boolean"
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "min_entries": {
-        "description": "as [plot].min_entries, for these pages\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
-        "anyOf": [
-         {
-          "type": "integer",
-          "minimum": 0
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
-       "range_pad": {
-        "description": "as [plot].range_pad, for these pages\n\nwhole bins kept either side of the filled ones",
-        "anyOf": [
-         {
-          "type": "integer",
-          "minimum": 0
-         },
-         {
-          "const": "default"
-         },
-         {
-          "const": "native"
-         }
-        ]
-       },
        "sets": {
-        "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]`, `objects` and `style` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+        "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
         "anyOf": [
          {
           "type": [
@@ -2595,51 +2756,6 @@
          }
         ]
        },
-       "legend_metric": {
-        "description": "as [plot].legend_metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
-        "anyOf": [
-         {
-          "type": "string",
-          "enum": [
-           "none",
-           "area",
-           "abs_area",
-           "yield_weighted_abs_dev",
-           "yield_ratio",
-           "mean_bin_ratio",
-           "mean_abs_ratio_dev",
-           "chi2",
-           "chi2_ndf",
-           "chi2_sigma",
-           "poisson_dev",
-           "tail_excess_sigma",
-           "log_yield_ratio",
-           "log_dev_shrunk",
-           "log_dev_l4",
-           "consensus_dev",
-           "js_divergence",
-           "ad_distance",
-           "tilt",
-           "pull_autocorr",
-           "peak_pull2",
-           "peak_deviance",
-           "log_ratio_roughness",
-           "n_eff",
-           "hole_fraction",
-           "log_roughness",
-           "smoothness_chi2",
-           "tail_nonlinearity",
-           "tail_slope",
-           "negative_share",
-           "peak_bin_ratio",
-           "yield_sign"
-          ]
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
        "titles": {
         "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
         "anyOf": [
@@ -2651,22 +2767,662 @@
          }
         ]
        },
-       "legend_header": {
-        "description": "as [plot].legend_header, for these pages\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
-        "anyOf": [
-         {
-          "type": "string"
+       "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "use": {
+          "description": "as [plot.data].use, for these pages\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a ratio pad (`ratio.show`) divides each curve by the page's first curve, the first value of its curve axis",
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "const": "default"
+           }
+          ]
          },
-         {
-          "const": "default"
+         "colour": {
+          "description": "the reference data",
+          "type": "string",
+          "default": "\"#000000\""
          },
-         {
-          "const": "native"
+         "marker": {
+          "description": "a name from markers.toml (beside this file): circle, square, triangle-up, open-circle, …",
+          "type": "string",
+          "default": "\"circle\""
+         },
+         "marker_size": {
+          "description": "points (lines.markersize)",
+          "type": "string",
+          "default": "2.5"
+         },
+         "alpha": {
+          "description": "0 to 1: the points and bars; over data.colour's own alpha only when set above this file",
+          "type": "string",
+          "default": "1.0"
+         },
+         "x_bars": {
+          "description": "the bin width as a horizontal bar",
+          "type": "string",
+          "default": "true"
          }
-        ]
+        },
+        "description": "as [plot].data, for these pages\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
+       },
+       "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "size": {
+          "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+          "type": "string",
+          "default": "[4.67, 4.21]"
+         },
+         "aspect": {
+          "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+          "type": "string",
+          "default": "\"auto\""
+         },
+         "background": {
+          "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
+          "type": "string",
+          "default": "\"#ffffff\""
+         },
+         "dpi": {
+          "description": "PNG resolution: 300 → 1400 × 1264 pixels",
+          "type": "string",
+          "default": "300"
+         },
+         "font": {
+          "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+          "type": "string",
+          "default": "\"palatino\""
+         },
+         "margins": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "left": {
+            "description": "default.mplstyle figure.subplot.left",
+            "type": "string",
+            "default": "0.125"
+           },
+           "right": {
+            "description": "1 − figure.subplot.right (0.968)",
+            "type": "string",
+            "default": "0.032"
+           },
+           "top": {
+            "description": "1 − figure.subplot.top (0.934)",
+            "type": "string",
+            "default": "0.066"
+           },
+           "bottom": {
+            "description": "figure.subplot.bottom",
+            "type": "string",
+            "default": "0.092"
+           }
+          }
+         }
+        },
+        "description": "as [plot].output, for these pages\n\nthe files a page is: `formats`, and base.toml's `[output]` (size, aspect, background, dpi, font, `margins`)"
+       },
+       "text": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "title": {
+          "description": "axis titles (default.mplstyle axes.labelsize)",
+          "type": "string",
+          "default": "10.0"
+         },
+         "labels": {
+          "description": "tick labels (xtick.labelsize, ytick.labelsize)",
+          "type": "string",
+          "default": "8.0"
+         },
+         "legend": {
+          "description": "legend entries (legend.fontsize)",
+          "type": "string",
+          "default": "10.0"
+         },
+         "header": {
+          "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
+          "type": "string",
+          "default": "10.0"
+         },
+         "page_title": {
+          "description": "the top_center title, centred above the frame",
+          "type": "string",
+          "default": "12.0"
+         },
+         "corner": {
+          "description": "the top_left and top_right titles, just above the frame's corners",
+          "type": "string",
+          "default": "9.0"
+         },
+         "side": {
+          "description": "the right_up, right_middle, right_bottom and right_ratio titles, beside the frame",
+          "type": "string",
+          "default": "9.0"
+         }
+        },
+        "description": "as [plot].text, for these pages\n\nthe text sizes, in points: base.toml's `[text]`"
+       },
+       "axes": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "auto_range": {
+          "description": "as [plot.axes].auto_range, for these pages\n\ntrim x to the bins with content, in curves and data",
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "range_pad": {
+          "description": "as [plot.axes].range_pad, for these pages\n\nwhole bins kept either side of the filled ones",
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "tick_length": {
+          "description": "points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)",
+          "type": "string",
+          "default": "9.0"
+         },
+         "ticks_all_sides": {
+          "description": "ticks on the top and right edges too",
+          "type": "string",
+          "default": "true"
+         },
+         "grid": {
+          "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+          "type": "string",
+          "default": "\"none\""
+         },
+         "titles_at_ends": {
+          "description": "the x title at the right end, the y title at the top; false centres them",
+          "type": "string",
+          "default": "true"
+         },
+         "title_offset": {
+          "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+          "type": "string",
+          "default": "[1.0, 0.0]"
+         },
+         "label_offset": {
+          "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
+          "type": "string",
+          "default": "3.5"
+         },
+         "frame_width": {
+          "description": "points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)",
+          "type": "string",
+          "default": "0.6"
+         },
+         "symlog_linear": {
+          "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
+          "type": "string",
+          "default": "1.0"
+         },
+         "x": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "range": {
+            "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "enum": [
+                  "default"
+                 ]
+                }
+               ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+             },
+             {
+              "const": "default"
+             }
+            ]
+           },
+           "gutter": {
+            "description": "as [plot.axes.x].gutter, for these pages\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "label": {
+            "description": "as [plot.axes.x].label, for these pages\n\nthe axis titles (LaTeX)",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "scale": {
+            "description": "auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "ticks": {
+            "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+            "type": "string",
+            "default": "\"auto\""
+           }
+          }
+         },
+         "y": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "range": {
+            "description": "as [plot.axes.y].range, for these pages\n\nthe y axis limits, `[minimum, maximum]`, each end as in `axes.x.range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "enum": [
+                  "default"
+                 ]
+                }
+               ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+             },
+             {
+              "const": "default"
+             }
+            ]
+           },
+           "gutter": {
+            "description": "as [plot.axes.y].gutter, for these pages\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "label": {
+            "description": "as [plot.axes.y].label, for these pages\n\nthe axis titles (LaTeX)",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "scale": {
+            "description": "as axes.x.scale, by the .plot's LogY",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "ticks": {
+            "description": "as axes.x.ticks",
+            "type": "string",
+            "default": "\"auto\""
+           }
+          }
+         },
+         "z": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "scale": {
+            "description": "auto (the .plot's LogZ) | linear | log",
+            "type": "string",
+            "default": "\"auto\""
+           }
+          }
+         }
+        },
+        "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+       },
+       "curves": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "band": {
+          "description": "as [plot.curves].band, for these pages\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
+          "anyOf": [
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           {
+            "const": "default"
+           }
+          ]
+         },
+         "between": {
+          "description": "as [plot.curves].between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+          "anyOf": [
+           {
+            "type": "array",
+            "items": {
+             "type": "object"
+            }
+           },
+           {
+            "const": "default"
+           }
+          ]
+         },
+         "normalise": {
+          "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+          "anyOf": [
+           {
+            "type": [
+             "string",
+             "boolean"
+            ],
+            "enum": [
+             "area",
+             false
+            ]
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "void_empty": {
+          "description": "as [plot.curves].void_empty, for these pages\n\nblank a bin that is zero in **every** curve",
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "min_entries": {
+          "description": "as [plot.curves].min_entries, for these pages\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "palette": {
+          "description": "a name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page",
+          "type": "string",
+          "default": "\"distinct\""
+         },
+         "width": {
+          "description": "points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels",
+          "type": "string",
+          "default": "0.8"
+         },
+         "lines": {
+          "description": "a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)",
+          "type": "string",
+          "default": "[\"solid\", \"dashed\", \"dashdot\", \"dotted\"]"
+         },
+         "x_bars": {
+          "description": "a curve's error bars span its bin, as mkhtml's",
+          "type": "string",
+          "default": "true"
+         },
+         "errors": {
+          "description": "bars (at the bin centres) | band | none",
+          "type": "string",
+          "default": "\"bars\""
+         },
+         "fill": {
+          "description": "none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom",
+          "type": "string",
+          "default": "\"none\""
+         },
+         "alpha": {
+          "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+          "type": "string",
+          "default": "1.0"
+         },
+         "band_alpha": {
+          "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
+          "type": "string",
+          "default": "0.25"
+         },
+         "fill_alpha": {
+          "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
+          "type": "string",
+          "default": "0.25"
+         }
+        },
+        "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
+       },
+       "ratio": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "show": {
+          "description": "as [plot.ratio].show, for these pages\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "heights": {
+          "description": "the main pad to the ratio pad (mkhtml's 6:3)",
+          "type": "string",
+          "default": "[2.0, 1.0]"
+         },
+         "range": {
+          "description": "always shown; widened to the ratios drawn …",
+          "type": "string",
+          "default": "[0.5, 1.5]"
+         },
+         "limits": {
+          "description": "… but never past these",
+          "type": "string",
+          "default": "[0.0, 3.0]"
+         },
+         "divisions": {
+          "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+          "type": "string",
+          "default": "512"
+         },
+         "decimals": {
+          "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
+          "type": "string",
+          "default": "true"
+         },
+         "gap": {
+          "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
+          "type": "string",
+          "default": "0.0"
+         }
+        },
+        "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+       },
+       "legend": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "header": {
+          "description": "as [plot.legend].header, for these pages\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "const": "default"
+           },
+           {
+            "const": "native"
+           }
+          ]
+         },
+         "metric": {
+          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "none",
+             "area",
+             "abs_area",
+             "yield_weighted_abs_dev",
+             "yield_ratio",
+             "mean_bin_ratio",
+             "mean_abs_ratio_dev",
+             "chi2",
+             "chi2_ndf",
+             "chi2_sigma",
+             "poisson_dev",
+             "tail_excess_sigma",
+             "log_yield_ratio",
+             "log_dev_shrunk",
+             "log_dev_l4",
+             "consensus_dev",
+             "js_divergence",
+             "ad_distance",
+             "tilt",
+             "pull_autocorr",
+             "peak_pull2",
+             "peak_deviance",
+             "log_ratio_roughness",
+             "n_eff",
+             "hole_fraction",
+             "log_roughness",
+             "smoothness_chi2",
+             "tail_nonlinearity",
+             "tail_slope",
+             "negative_share",
+             "peak_bin_ratio",
+             "yield_sign"
+            ]
+           },
+           {
+            "const": "default"
+           }
+          ]
+         },
+         "position": {
+          "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
+          "type": "string",
+          "default": "\"auto\""
+         },
+         "inset": {
+          "description": "points from the frame's corner (x, y), for a named position (clear of the 9 pt ticks); from the frame and the page's edge, outside",
+          "type": "string",
+          "default": "[12.0, 12.0]"
+         },
+         "spacing": {
+          "description": "line pitch, × the legend's text size",
+          "type": "string",
+          "default": "1.2"
+         },
+         "symbol": {
+          "description": "points: the width of the \"+\" beside each entry",
+          "type": "string",
+          "default": "16.0"
+         },
+         "gap": {
+          "description": "points between the \"+\" and its text",
+          "type": "string",
+          "default": "5.0"
+         }
+        },
+        "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
+       },
+       "heat": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "map": {
+          "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+          "type": "string",
+          "default": "\"viridis\""
+         }
+        },
+        "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"
        },
        "class": {
-        "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
+        "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
         "type": "string",
         "enum": [
          "defined",
@@ -2681,7 +3437,7 @@
         "default": "defined"
        },
        "type": {
-        "description": "what is drawn: Hist1D (steps), Scatter2D (a marker per bin, as data), HeatMap (a 2D object coloured, a page per point); default: from the objects (2D: HeatMap), a scan's Scatter2D\n\nwhat is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size` of the style), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in the style's `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay",
+        "description": "what is drawn: Hist1D (steps), Scatter2D (a marker per bin, as data), HeatMap (a 2D object coloured, a page per point); default: from the objects (2D: HeatMap), a scan's Scatter2D\n\nwhat is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size`), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay",
         "type": "string",
         "enum": [
          "Hist1D",
@@ -2798,32 +3554,6 @@
         "items": {
          "type": "string"
         }
-       },
-       "x_label": {
-        "description": "the x axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "y_label": {
-        "description": "the y axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "const": "default"
-         }
-        ]
-       },
-       "style": {
-        "description": "a style layer for these pages\n\na style layer for these pages",
-        "type": "object"
        }
       },
       "additionalProperties": false
@@ -3207,43 +3937,6 @@
           ],
           "default": "root"
          },
-         "formats": {
-          "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
-          "anyOf": [
-           {
-            "type": "array",
-            "items": {
-             "type": "string",
-             "enum": [
-              "pdf",
-              "png",
-              "svg",
-              "eps"
-             ]
-            }
-           },
-           {
-            "const": "default"
-           }
-          ],
-          "default": [
-           "pdf"
-          ]
-         },
-         "band": {
-          "description": "curve-axis quantities drawn as one curve, their first value, with the min–max envelope of all their values\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "fill_between": {
-          "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
-          "type": "array",
-          "items": {
-           "type": "object"
-          }
-         },
          "objects": {
           "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
           "anyOf": [
@@ -3258,179 +3951,8 @@
            }
           ]
          },
-         "ratio": {
-          "description": "a ratio pad\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": false
-         },
-         "y_gutter": {
-          "description": "the top of the y axis at (1 + g) × the largest value\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
-          "anyOf": [
-           {
-            "type": "number",
-            "minimum": 0
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": 0.5
-         },
-         "x_gutter": {
-          "description": "x widened by g of its span\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
-          "anyOf": [
-           {
-            "type": "number",
-            "minimum": 0
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
-         "x_range": {
-          "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
-          "type": "array",
-          "items": {
-           "anyOf": [
-            {
-             "type": "number"
-            },
-            {
-             "enum": [
-              "default"
-             ]
-            }
-           ]
-          },
-          "minItems": 2,
-          "maxItems": 2
-         },
-         "y_range": {
-          "description": "the y axis limits\n\nthe y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
-          "type": "array",
-          "items": {
-           "anyOf": [
-            {
-             "type": "number"
-            },
-            {
-             "enum": [
-              "default"
-             ]
-            }
-           ]
-          },
-          "minItems": 2,
-          "maxItems": 2
-         },
-         "auto_range": {
-          "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": true
-         },
-         "normalise": {
-          "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `y_label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
-          "anyOf": [
-           {
-            "type": [
-             "string",
-             "boolean"
-            ],
-            "enum": [
-             "area",
-             false
-            ]
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": false
-         },
-         "void_empty": {
-          "description": "blank the bins empty in every curve\n\nblank a bin that is zero in **every** curve",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": false
-         },
-         "use_data": {
-          "description": "false: [plot.data] stays but is not drawn\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a `ratio` divides each curve by the page's first curve, the first value of its curve axis",
-          "type": "boolean",
-          "default": true
-         },
-         "min_entries": {
-          "description": "blank the bins with fewer raw entries\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
-          "anyOf": [
-           {
-            "type": "integer",
-            "minimum": 0
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": 0
-         },
-         "range_pad": {
-          "description": "whole bins added around auto_range\n\nwhole bins kept either side of the filled ones",
-          "anyOf": [
-           {
-            "type": "integer",
-            "minimum": 0
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ],
-          "default": 0
-         },
          "sets": {
-          "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]`, `objects` and `style` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+          "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
           "type": [
            "array",
            "object"
@@ -3501,47 +4023,8 @@
           "type": "integer",
           "minimum": 1
          },
-         "legend_metric": {
-          "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
-          "type": "string",
-          "enum": [
-           "none",
-           "area",
-           "abs_area",
-           "yield_weighted_abs_dev",
-           "yield_ratio",
-           "mean_bin_ratio",
-           "mean_abs_ratio_dev",
-           "chi2",
-           "chi2_ndf",
-           "chi2_sigma",
-           "poisson_dev",
-           "tail_excess_sigma",
-           "log_yield_ratio",
-           "log_dev_shrunk",
-           "log_dev_l4",
-           "consensus_dev",
-           "js_divergence",
-           "ad_distance",
-           "tilt",
-           "pull_autocorr",
-           "peak_pull2",
-           "peak_deviance",
-           "log_ratio_roughness",
-           "n_eff",
-           "hole_fraction",
-           "log_roughness",
-           "smoothness_chi2",
-           "tail_nonlinearity",
-           "tail_slope",
-           "negative_share",
-           "peak_bin_ratio",
-           "yield_sign"
-          ],
-          "default": "none"
-         },
-         "root_style": {
-          "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",
+         "style_file": {
+          "description": "a style file over base.toml (beside the errand file): base.toml's tables, the look keys it sets\n\na style file over base.toml, in base.toml's tables (`[curves] errors = \"band\"`), under `[plot]`'s own look keys",
           "anyOf": [
            {
             "type": "string"
@@ -3555,23 +4038,15 @@
           "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
           "type": "object"
          },
-         "legend_header": {
-          "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
-          "anyOf": [
-           {
-            "type": "string"
-           },
-           {
-            "const": "default"
-           },
-           {
-            "const": "native"
-           }
-          ]
-         },
          "data": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
+           "use": {
+            "description": "false: [plot.data] stays but is not drawn\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a ratio pad (`ratio.show`) divides each curve by the page's first curve, the first value of its curve axis",
+            "type": "boolean",
+            "default": true
+           },
            "file": {
             "description": "a YODA under datasets/, or rivet:<Analysis>\n\n`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)",
             "type": "string"
@@ -3586,233 +4061,649 @@
             "additionalProperties": {
              "type": "string"
             }
+           },
+           "colour": {
+            "description": "the reference data",
+            "type": "string",
+            "default": "\"#000000\""
+           },
+           "marker": {
+            "description": "a name from markers.toml (beside this file): circle, square, triangle-up, open-circle, …",
+            "type": "string",
+            "default": "\"circle\""
+           },
+           "marker_size": {
+            "description": "points (lines.markersize)",
+            "type": "string",
+            "default": "2.5"
+           },
+           "alpha": {
+            "description": "0 to 1: the points and bars; over data.colour's own alpha only when set above this file",
+            "type": "string",
+            "default": "1.0"
+           },
+           "x_bars": {
+            "description": "the bin width as a horizontal bar",
+            "type": "string",
+            "default": "true"
            }
           },
-          "additionalProperties": false
+          "description": "[plot.data]: the reference data (file, legend, map), whether it is drawn (use), and its look\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
          },
-         "style": {
-          "description": "the style over base.toml\n\nstyle keys for these pages, over `base.toml` and any style file: `heimdall explain style`",
-          "type": "object"
+         "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "formats": {
+            "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "enum": [
+                "pdf",
+                "png",
+                "svg",
+                "eps"
+               ]
+              }
+             },
+             {
+              "const": "default"
+             }
+            ],
+            "default": [
+             "pdf"
+            ]
+           },
+           "size": {
+            "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+            "type": "string",
+            "default": "[4.67, 4.21]"
+           },
+           "aspect": {
+            "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "background": {
+            "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
+            "type": "string",
+            "default": "\"#ffffff\""
+           },
+           "dpi": {
+            "description": "PNG resolution: 300 → 1400 × 1264 pixels",
+            "type": "string",
+            "default": "300"
+           },
+           "font": {
+            "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+            "type": "string",
+            "default": "\"palatino\""
+           },
+           "margins": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "left": {
+              "description": "default.mplstyle figure.subplot.left",
+              "type": "string",
+              "default": "0.125"
+             },
+             "right": {
+              "description": "1 − figure.subplot.right (0.968)",
+              "type": "string",
+              "default": "0.032"
+             },
+             "top": {
+              "description": "1 − figure.subplot.top (0.934)",
+              "type": "string",
+              "default": "0.066"
+             },
+             "bottom": {
+              "description": "figure.subplot.bottom",
+              "type": "string",
+              "default": "0.092"
+             }
+            }
+           }
+          },
+          "description": "[plot.output]: the page as a file: formats, and the look's size, dpi, font, background, margins\n\nthe files a page is: `formats`, and base.toml's `[output]` (size, aspect, background, dpi, font, `margins`)"
+         },
+         "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "title": {
+            "description": "axis titles (default.mplstyle axes.labelsize)",
+            "type": "string",
+            "default": "10.0"
+           },
+           "labels": {
+            "description": "tick labels (xtick.labelsize, ytick.labelsize)",
+            "type": "string",
+            "default": "8.0"
+           },
+           "legend": {
+            "description": "legend entries (legend.fontsize)",
+            "type": "string",
+            "default": "10.0"
+           },
+           "header": {
+            "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
+            "type": "string",
+            "default": "10.0"
+           },
+           "page_title": {
+            "description": "the top_center title, centred above the frame",
+            "type": "string",
+            "default": "12.0"
+           },
+           "corner": {
+            "description": "the top_left and top_right titles, just above the frame's corners",
+            "type": "string",
+            "default": "9.0"
+           },
+           "side": {
+            "description": "the right_up, right_middle, right_bottom and right_ratio titles, beside the frame",
+            "type": "string",
+            "default": "9.0"
+           }
+          },
+          "description": "[plot.text]: the text sizes (base.toml's [text])\n\nthe text sizes, in points: base.toml's `[text]`"
+         },
+         "axes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "auto_range": {
+            "description": "x clipped to the bins with content\n\ntrim x to the bins with content, in curves and data",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": true
+           },
+           "range_pad": {
+            "description": "whole bins added around auto_range\n\nwhole bins kept either side of the filled ones",
+            "anyOf": [
+             {
+              "type": "integer",
+              "minimum": 0
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": 0
+           },
+           "tick_length": {
+            "description": "points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)",
+            "type": "string",
+            "default": "9.0"
+           },
+           "ticks_all_sides": {
+            "description": "ticks on the top and right edges too",
+            "type": "string",
+            "default": "true"
+           },
+           "grid": {
+            "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+            "type": "string",
+            "default": "\"none\""
+           },
+           "titles_at_ends": {
+            "description": "the x title at the right end, the y title at the top; false centres them",
+            "type": "string",
+            "default": "true"
+           },
+           "title_offset": {
+            "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+            "type": "string",
+            "default": "[1.0, 0.0]"
+           },
+           "label_offset": {
+            "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
+            "type": "string",
+            "default": "3.5"
+           },
+           "frame_width": {
+            "description": "points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)",
+            "type": "string",
+            "default": "0.6"
+           },
+           "symlog_linear": {
+            "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
+            "type": "string",
+            "default": "1.0"
+           },
+           "x": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "range": {
+              "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+              "type": "array",
+              "items": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "enum": [
+                  "default"
+                 ]
+                }
+               ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+             },
+             "gutter": {
+              "description": "x widened by g of its span\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
+              "anyOf": [
+               {
+                "type": "number",
+                "minimum": 0
+               },
+               {
+                "const": "default"
+               },
+               {
+                "const": "native"
+               }
+              ]
+             },
+             "label": {
+              "description": "the x axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "const": "default"
+               },
+               {
+                "const": "native"
+               }
+              ]
+             },
+             "scale": {
+              "description": "auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "ticks": {
+              "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+              "type": "string",
+              "default": "\"auto\""
+             }
+            }
+           },
+           "y": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "range": {
+              "description": "the y axis limits\n\nthe y axis limits, `[minimum, maximum]`, each end as in `axes.x.range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
+              "type": "array",
+              "items": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "enum": [
+                  "default"
+                 ]
+                }
+               ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+             },
+             "gutter": {
+              "description": "the top of the y axis at (1 + g) × the largest value\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
+              "anyOf": [
+               {
+                "type": "number",
+                "minimum": 0
+               },
+               {
+                "const": "default"
+               },
+               {
+                "const": "native"
+               }
+              ],
+              "default": 0.5
+             },
+             "label": {
+              "description": "the y axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "const": "default"
+               },
+               {
+                "const": "native"
+               }
+              ]
+             },
+             "scale": {
+              "description": "as axes.x.scale, by the .plot's LogY",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "ticks": {
+              "description": "as axes.x.ticks",
+              "type": "string",
+              "default": "\"auto\""
+             }
+            }
+           },
+           "z": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "scale": {
+              "description": "auto (the .plot's LogZ) | linear | log",
+              "type": "string",
+              "default": "\"auto\""
+             }
+            }
+           }
+          },
+          "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+         },
+         "curves": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "band": {
+            "description": "curve-axis quantities drawn as one curve, their first value, with the min–max envelope of all their values\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "between": {
+            "description": "shading between two curves of each page: [{ from = { scale = \"up\" }, to = { scale = \"down\" }, colour, alpha, label }]\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+            "type": "array",
+            "items": {
+             "type": "object"
+            }
+           },
+           "normalise": {
+            "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+            "anyOf": [
+             {
+              "type": [
+               "string",
+               "boolean"
+              ],
+              "enum": [
+               "area",
+               false
+              ]
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": false
+           },
+           "void_empty": {
+            "description": "blank the bins empty in every curve\n\nblank a bin that is zero in **every** curve",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": false
+           },
+           "min_entries": {
+            "description": "blank the bins with fewer raw entries\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
+            "anyOf": [
+             {
+              "type": "integer",
+              "minimum": 0
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": 0
+           },
+           "palette": {
+            "description": "a name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page",
+            "type": "string",
+            "default": "\"distinct\""
+           },
+           "width": {
+            "description": "points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels",
+            "type": "string",
+            "default": "0.8"
+           },
+           "lines": {
+            "description": "a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)",
+            "type": "string",
+            "default": "[\"solid\", \"dashed\", \"dashdot\", \"dotted\"]"
+           },
+           "x_bars": {
+            "description": "a curve's error bars span its bin, as mkhtml's",
+            "type": "string",
+            "default": "true"
+           },
+           "errors": {
+            "description": "bars (at the bin centres) | band | none",
+            "type": "string",
+            "default": "\"bars\""
+           },
+           "fill": {
+            "description": "none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom",
+            "type": "string",
+            "default": "\"none\""
+           },
+           "alpha": {
+            "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+            "type": "string",
+            "default": "1.0"
+           },
+           "band_alpha": {
+            "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
+            "type": "string",
+            "default": "0.25"
+           },
+           "fill_alpha": {
+            "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
+            "type": "string",
+            "default": "0.25"
+           }
+          },
+          "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
+         },
+         "ratio": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "show": {
+            "description": "a ratio pad\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ],
+            "default": false
+           },
+           "heights": {
+            "description": "the main pad to the ratio pad (mkhtml's 6:3)",
+            "type": "string",
+            "default": "[2.0, 1.0]"
+           },
+           "range": {
+            "description": "always shown; widened to the ratios drawn …",
+            "type": "string",
+            "default": "[0.5, 1.5]"
+           },
+           "limits": {
+            "description": "… but never past these",
+            "type": "string",
+            "default": "[0.0, 3.0]"
+           },
+           "divisions": {
+            "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+            "type": "string",
+            "default": "512"
+           },
+           "decimals": {
+            "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
+            "type": "string",
+            "default": "true"
+           },
+           "gap": {
+            "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
+            "type": "string",
+            "default": "0.0"
+           }
+          },
+          "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+         },
+         "legend": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "header": {
+            "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "metric": {
+            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+            "type": "string",
+            "enum": [
+             "none",
+             "area",
+             "abs_area",
+             "yield_weighted_abs_dev",
+             "yield_ratio",
+             "mean_bin_ratio",
+             "mean_abs_ratio_dev",
+             "chi2",
+             "chi2_ndf",
+             "chi2_sigma",
+             "poisson_dev",
+             "tail_excess_sigma",
+             "log_yield_ratio",
+             "log_dev_shrunk",
+             "log_dev_l4",
+             "consensus_dev",
+             "js_divergence",
+             "ad_distance",
+             "tilt",
+             "pull_autocorr",
+             "peak_pull2",
+             "peak_deviance",
+             "log_ratio_roughness",
+             "n_eff",
+             "hole_fraction",
+             "log_roughness",
+             "smoothness_chi2",
+             "tail_nonlinearity",
+             "tail_slope",
+             "negative_share",
+             "peak_bin_ratio",
+             "yield_sign"
+            ],
+            "default": "none"
+           },
+           "position": {
+            "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "inset": {
+            "description": "points from the frame's corner (x, y), for a named position (clear of the 9 pt ticks); from the frame and the page's edge, outside",
+            "type": "string",
+            "default": "[12.0, 12.0]"
+           },
+           "spacing": {
+            "description": "line pitch, × the legend's text size",
+            "type": "string",
+            "default": "1.2"
+           },
+           "symbol": {
+            "description": "points: the width of the \"+\" beside each entry",
+            "type": "string",
+            "default": "16.0"
+           },
+           "gap": {
+            "description": "points between the \"+\" and its text",
+            "type": "string",
+            "default": "5.0"
+           }
+          },
+          "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
+         },
+         "heat": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "map": {
+            "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+            "type": "string",
+            "default": "\"viridis\""
+           }
+          },
+          "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
          },
          "figures": {
           "type": "object",
           "additionalProperties": {
            "type": "object",
            "properties": {
-            "band": {
-             "description": "as [plot].band, for these pages\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
-             "anyOf": [
-              {
-               "type": "array",
-               "items": {
-                "type": "string"
-               }
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "fill_between": {
-             "description": "as [plot].fill_between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
-             "anyOf": [
-              {
-               "type": "array",
-               "items": {
-                "type": "object"
-               }
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "ratio": {
-             "description": "as [plot].ratio, for these pages\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "y_gutter": {
-             "description": "as [plot].y_gutter, for these pages\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
-             "anyOf": [
-              {
-               "type": "number",
-               "minimum": 0
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "x_gutter": {
-             "description": "as [plot].x_gutter, for these pages\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
-             "anyOf": [
-              {
-               "type": "number",
-               "minimum": 0
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "x_range": {
-             "description": "as [plot].x_range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
-             "anyOf": [
-              {
-               "type": "array",
-               "items": {
-                "anyOf": [
-                 {
-                  "type": "number"
-                 },
-                 {
-                  "enum": [
-                   "default"
-                  ]
-                 }
-                ]
-               },
-               "minItems": 2,
-               "maxItems": 2
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "y_range": {
-             "description": "as [plot].y_range, for these pages\n\nthe y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
-             "anyOf": [
-              {
-               "type": "array",
-               "items": {
-                "anyOf": [
-                 {
-                  "type": "number"
-                 },
-                 {
-                  "enum": [
-                   "default"
-                  ]
-                 }
-                ]
-               },
-               "minItems": 2,
-               "maxItems": 2
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "auto_range": {
-             "description": "as [plot].auto_range, for these pages\n\ntrim x to the bins with content, in curves and data",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "normalise": {
-             "description": "as [plot].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `y_label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
-             "anyOf": [
-              {
-               "type": [
-                "string",
-                "boolean"
-               ],
-               "enum": [
-                "area",
-                false
-               ]
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "void_empty": {
-             "description": "as [plot].void_empty, for these pages\n\nblank a bin that is zero in **every** curve",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "use_data": {
-             "description": "as [plot].use_data, for these pages\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a `ratio` divides each curve by the page's first curve, the first value of its curve axis",
-             "anyOf": [
-              {
-               "type": "boolean"
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "min_entries": {
-             "description": "as [plot].min_entries, for these pages\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
-             "anyOf": [
-              {
-               "type": "integer",
-               "minimum": 0
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
-            "range_pad": {
-             "description": "as [plot].range_pad, for these pages\n\nwhole bins kept either side of the filled ones",
-             "anyOf": [
-              {
-               "type": "integer",
-               "minimum": 0
-              },
-              {
-               "const": "default"
-              },
-              {
-               "const": "native"
-              }
-             ]
-            },
             "sets": {
-             "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]`, `objects` and `style` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+             "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
              "anyOf": [
               {
                "type": [
@@ -3845,51 +4736,6 @@
               }
              ]
             },
-            "legend_metric": {
-             "description": "as [plot].legend_metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
-             "anyOf": [
-              {
-               "type": "string",
-               "enum": [
-                "none",
-                "area",
-                "abs_area",
-                "yield_weighted_abs_dev",
-                "yield_ratio",
-                "mean_bin_ratio",
-                "mean_abs_ratio_dev",
-                "chi2",
-                "chi2_ndf",
-                "chi2_sigma",
-                "poisson_dev",
-                "tail_excess_sigma",
-                "log_yield_ratio",
-                "log_dev_shrunk",
-                "log_dev_l4",
-                "consensus_dev",
-                "js_divergence",
-                "ad_distance",
-                "tilt",
-                "pull_autocorr",
-                "peak_pull2",
-                "peak_deviance",
-                "log_ratio_roughness",
-                "n_eff",
-                "hole_fraction",
-                "log_roughness",
-                "smoothness_chi2",
-                "tail_nonlinearity",
-                "tail_slope",
-                "negative_share",
-                "peak_bin_ratio",
-                "yield_sign"
-               ]
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
             "titles": {
              "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
              "anyOf": [
@@ -3901,22 +4747,662 @@
               }
              ]
             },
-            "legend_header": {
-             "description": "as [plot].legend_header, for these pages\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
-             "anyOf": [
-              {
-               "type": "string"
+            "data": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "use": {
+               "description": "as [plot.data].use, for these pages\n\n`false`: the `[plot.data]` table stays in the file but is not drawn, and a ratio pad (`ratio.show`) divides each curve by the page's first curve, the first value of its curve axis",
+               "anyOf": [
+                {
+                 "type": "boolean"
+                },
+                {
+                 "const": "default"
+                }
+               ]
               },
-              {
-               "const": "default"
+              "colour": {
+               "description": "the reference data",
+               "type": "string",
+               "default": "\"#000000\""
               },
-              {
-               "const": "native"
+              "marker": {
+               "description": "a name from markers.toml (beside this file): circle, square, triangle-up, open-circle, …",
+               "type": "string",
+               "default": "\"circle\""
+              },
+              "marker_size": {
+               "description": "points (lines.markersize)",
+               "type": "string",
+               "default": "2.5"
+              },
+              "alpha": {
+               "description": "0 to 1: the points and bars; over data.colour's own alpha only when set above this file",
+               "type": "string",
+               "default": "1.0"
+              },
+              "x_bars": {
+               "description": "the bin width as a horizontal bar",
+               "type": "string",
+               "default": "true"
               }
-             ]
+             },
+             "description": "as [plot].data, for these pages\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
+            },
+            "output": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "size": {
+               "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+               "type": "string",
+               "default": "[4.67, 4.21]"
+              },
+              "aspect": {
+               "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+               "type": "string",
+               "default": "\"auto\""
+              },
+              "background": {
+               "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
+               "type": "string",
+               "default": "\"#ffffff\""
+              },
+              "dpi": {
+               "description": "PNG resolution: 300 → 1400 × 1264 pixels",
+               "type": "string",
+               "default": "300"
+              },
+              "font": {
+               "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+               "type": "string",
+               "default": "\"palatino\""
+              },
+              "margins": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "left": {
+                 "description": "default.mplstyle figure.subplot.left",
+                 "type": "string",
+                 "default": "0.125"
+                },
+                "right": {
+                 "description": "1 − figure.subplot.right (0.968)",
+                 "type": "string",
+                 "default": "0.032"
+                },
+                "top": {
+                 "description": "1 − figure.subplot.top (0.934)",
+                 "type": "string",
+                 "default": "0.066"
+                },
+                "bottom": {
+                 "description": "figure.subplot.bottom",
+                 "type": "string",
+                 "default": "0.092"
+                }
+               }
+              }
+             },
+             "description": "as [plot].output, for these pages\n\nthe files a page is: `formats`, and base.toml's `[output]` (size, aspect, background, dpi, font, `margins`)"
+            },
+            "text": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "title": {
+               "description": "axis titles (default.mplstyle axes.labelsize)",
+               "type": "string",
+               "default": "10.0"
+              },
+              "labels": {
+               "description": "tick labels (xtick.labelsize, ytick.labelsize)",
+               "type": "string",
+               "default": "8.0"
+              },
+              "legend": {
+               "description": "legend entries (legend.fontsize)",
+               "type": "string",
+               "default": "10.0"
+              },
+              "header": {
+               "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
+               "type": "string",
+               "default": "10.0"
+              },
+              "page_title": {
+               "description": "the top_center title, centred above the frame",
+               "type": "string",
+               "default": "12.0"
+              },
+              "corner": {
+               "description": "the top_left and top_right titles, just above the frame's corners",
+               "type": "string",
+               "default": "9.0"
+              },
+              "side": {
+               "description": "the right_up, right_middle, right_bottom and right_ratio titles, beside the frame",
+               "type": "string",
+               "default": "9.0"
+              }
+             },
+             "description": "as [plot].text, for these pages\n\nthe text sizes, in points: base.toml's `[text]`"
+            },
+            "axes": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "auto_range": {
+               "description": "as [plot.axes].auto_range, for these pages\n\ntrim x to the bins with content, in curves and data",
+               "anyOf": [
+                {
+                 "type": "boolean"
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "range_pad": {
+               "description": "as [plot.axes].range_pad, for these pages\n\nwhole bins kept either side of the filled ones",
+               "anyOf": [
+                {
+                 "type": "integer",
+                 "minimum": 0
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "tick_length": {
+               "description": "points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)",
+               "type": "string",
+               "default": "9.0"
+              },
+              "ticks_all_sides": {
+               "description": "ticks on the top and right edges too",
+               "type": "string",
+               "default": "true"
+              },
+              "grid": {
+               "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+               "type": "string",
+               "default": "\"none\""
+              },
+              "titles_at_ends": {
+               "description": "the x title at the right end, the y title at the top; false centres them",
+               "type": "string",
+               "default": "true"
+              },
+              "title_offset": {
+               "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+               "type": "string",
+               "default": "[1.0, 0.0]"
+              },
+              "label_offset": {
+               "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
+               "type": "string",
+               "default": "3.5"
+              },
+              "frame_width": {
+               "description": "points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)",
+               "type": "string",
+               "default": "0.6"
+              },
+              "symlog_linear": {
+               "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
+               "type": "string",
+               "default": "1.0"
+              },
+              "x": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "range": {
+                 "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+                 "anyOf": [
+                  {
+                   "type": "array",
+                   "items": {
+                    "anyOf": [
+                     {
+                      "type": "number"
+                     },
+                     {
+                      "enum": [
+                       "default"
+                      ]
+                     }
+                    ]
+                   },
+                   "minItems": 2,
+                   "maxItems": 2
+                  },
+                  {
+                   "const": "default"
+                  }
+                 ]
+                },
+                "gutter": {
+                 "description": "as [plot.axes.x].gutter, for these pages\n\nwidens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range the bins give",
+                 "anyOf": [
+                  {
+                   "type": "number",
+                   "minimum": 0
+                  },
+                  {
+                   "const": "default"
+                  },
+                  {
+                   "const": "native"
+                  }
+                 ]
+                },
+                "label": {
+                 "description": "as [plot.axes.x].label, for these pages\n\nthe axis titles (LaTeX)",
+                 "anyOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "const": "default"
+                  },
+                  {
+                   "const": "native"
+                  }
+                 ]
+                },
+                "scale": {
+                 "description": "auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "ticks": {
+                 "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+                 "type": "string",
+                 "default": "\"auto\""
+                }
+               }
+              },
+              "y": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "range": {
+                 "description": "as [plot.axes.y].range, for these pages\n\nthe y axis limits, `[minimum, maximum]`, each end as in `axes.x.range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis",
+                 "anyOf": [
+                  {
+                   "type": "array",
+                   "items": {
+                    "anyOf": [
+                     {
+                      "type": "number"
+                     },
+                     {
+                      "enum": [
+                       "default"
+                      ]
+                     }
+                    ]
+                   },
+                   "minItems": 2,
+                   "maxItems": 2
+                  },
+                  {
+                   "const": "default"
+                  }
+                 ]
+                },
+                "gutter": {
+                 "description": "as [plot.axes.y].gutter, for these pages\n\nthe top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `\"native\"`: no gutter, the tool's own range (a v2 file's [plot] says `\"default\"`)",
+                 "anyOf": [
+                  {
+                   "type": "number",
+                   "minimum": 0
+                  },
+                  {
+                   "const": "default"
+                  },
+                  {
+                   "const": "native"
+                  }
+                 ]
+                },
+                "label": {
+                 "description": "as [plot.axes.y].label, for these pages\n\nthe axis titles (LaTeX)",
+                 "anyOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "const": "default"
+                  },
+                  {
+                   "const": "native"
+                  }
+                 ]
+                },
+                "scale": {
+                 "description": "as axes.x.scale, by the .plot's LogY",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "ticks": {
+                 "description": "as axes.x.ticks",
+                 "type": "string",
+                 "default": "\"auto\""
+                }
+               }
+              },
+              "z": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "scale": {
+                 "description": "auto (the .plot's LogZ) | linear | log",
+                 "type": "string",
+                 "default": "\"auto\""
+                }
+               }
+              }
+             },
+             "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+            },
+            "curves": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "band": {
+               "description": "as [plot.curves].band, for these pages\n\ncurve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band",
+               "anyOf": [
+                {
+                 "type": "array",
+                 "items": {
+                  "type": "string"
+                 }
+                },
+                {
+                 "const": "default"
+                }
+               ]
+              },
+              "between": {
+               "description": "as [plot.curves].between, for these pages\n\neach entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s",
+               "anyOf": [
+                {
+                 "type": "array",
+                 "items": {
+                  "type": "object"
+                 }
+                },
+                {
+                 "const": "default"
+                }
+               ]
+              },
+              "normalise": {
+               "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+               "anyOf": [
+                {
+                 "type": [
+                  "string",
+                  "boolean"
+                 ],
+                 "enum": [
+                  "area",
+                  false
+                 ]
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "void_empty": {
+               "description": "as [plot.curves].void_empty, for these pages\n\nblank a bin that is zero in **every** curve",
+               "anyOf": [
+                {
+                 "type": "boolean"
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "min_entries": {
+               "description": "as [plot.curves].min_entries, for these pages\n\nblank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way)",
+               "anyOf": [
+                {
+                 "type": "integer",
+                 "minimum": 0
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "palette": {
+               "description": "a name in framework/plot/palettes.toml (distinct, rainbow, similar, mkhtml, paint), or a list of #rrggbb / #rrggbbaa; served again from the start past its end, said once a page",
+               "type": "string",
+               "default": "\"distinct\""
+              },
+              "width": {
+               "description": "points: the steps and their error bars (lines.linewidth); a PNG's widths are whole pixels",
+               "type": "string",
+               "default": "0.8"
+              },
+              "lines": {
+               "description": "a curve without its own line: the next, each time the palette wraps (mkhtml's LineProperties)",
+               "type": "string",
+               "default": "[\"solid\", \"dashed\", \"dashdot\", \"dotted\"]"
+              },
+              "x_bars": {
+               "description": "a curve's error bars span its bin, as mkhtml's",
+               "type": "string",
+               "default": "true"
+              },
+              "errors": {
+               "description": "bars (at the bin centres) | band | none",
+               "type": "string",
+               "default": "\"bars\""
+              },
+              "fill": {
+               "description": "none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom",
+               "type": "string",
+               "default": "\"none\""
+              },
+              "alpha": {
+               "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+               "type": "string",
+               "default": "1.0"
+              },
+              "band_alpha": {
+               "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
+               "type": "string",
+               "default": "0.25"
+              },
+              "fill_alpha": {
+               "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
+               "type": "string",
+               "default": "0.25"
+              }
+             },
+             "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
+            },
+            "ratio": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "show": {
+               "description": "as [plot.ratio].show, for these pages\n\na ratio pad: each curve over the data, or over the first curve when there are no data",
+               "anyOf": [
+                {
+                 "type": "boolean"
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "heights": {
+               "description": "the main pad to the ratio pad (mkhtml's 6:3)",
+               "type": "string",
+               "default": "[2.0, 1.0]"
+              },
+              "range": {
+               "description": "always shown; widened to the ratios drawn …",
+               "type": "string",
+               "default": "[0.5, 1.5]"
+              },
+              "limits": {
+               "description": "… but never past these",
+               "type": "string",
+               "default": "[0.0, 3.0]"
+              },
+              "divisions": {
+               "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+               "type": "string",
+               "default": "512"
+              },
+              "decimals": {
+               "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
+               "type": "string",
+               "default": "true"
+              },
+              "gap": {
+               "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
+               "type": "string",
+               "default": "0.0"
+              }
+             },
+             "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+            },
+            "legend": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "header": {
+               "description": "as [plot.legend].header, for these pages\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "const": "default"
+                },
+                {
+                 "const": "native"
+                }
+               ]
+              },
+              "metric": {
+               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+               "anyOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "none",
+                  "area",
+                  "abs_area",
+                  "yield_weighted_abs_dev",
+                  "yield_ratio",
+                  "mean_bin_ratio",
+                  "mean_abs_ratio_dev",
+                  "chi2",
+                  "chi2_ndf",
+                  "chi2_sigma",
+                  "poisson_dev",
+                  "tail_excess_sigma",
+                  "log_yield_ratio",
+                  "log_dev_shrunk",
+                  "log_dev_l4",
+                  "consensus_dev",
+                  "js_divergence",
+                  "ad_distance",
+                  "tilt",
+                  "pull_autocorr",
+                  "peak_pull2",
+                  "peak_deviance",
+                  "log_ratio_roughness",
+                  "n_eff",
+                  "hole_fraction",
+                  "log_roughness",
+                  "smoothness_chi2",
+                  "tail_nonlinearity",
+                  "tail_slope",
+                  "negative_share",
+                  "peak_bin_ratio",
+                  "yield_sign"
+                 ]
+                },
+                {
+                 "const": "default"
+                }
+               ]
+              },
+              "position": {
+               "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
+               "type": "string",
+               "default": "\"auto\""
+              },
+              "inset": {
+               "description": "points from the frame's corner (x, y), for a named position (clear of the 9 pt ticks); from the frame and the page's edge, outside",
+               "type": "string",
+               "default": "[12.0, 12.0]"
+              },
+              "spacing": {
+               "description": "line pitch, × the legend's text size",
+               "type": "string",
+               "default": "1.2"
+              },
+              "symbol": {
+               "description": "points: the width of the \"+\" beside each entry",
+               "type": "string",
+               "default": "16.0"
+              },
+              "gap": {
+               "description": "points between the \"+\" and its text",
+               "type": "string",
+               "default": "5.0"
+              }
+             },
+             "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
+            },
+            "heat": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "map": {
+               "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+               "type": "string",
+               "default": "\"viridis\""
+              }
+             },
+             "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"
             },
             "class": {
-             "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
+             "description": "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)\n\nhow the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = \"ratio\"`, `\"difference\"` or `\"sum\"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `\"projection-x\"`/`\"projection-y\"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a merged or compare figure may name it (`\"r15\"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = \"Scatter2D\"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet",
              "type": "string",
              "enum": [
               "defined",
@@ -3931,7 +5417,7 @@
              "default": "defined"
             },
             "type": {
-             "description": "what is drawn: Hist1D (steps), Scatter2D (a marker per bin, as data), HeatMap (a 2D object coloured, a page per point); default: from the objects (2D: HeatMap), a scan's Scatter2D\n\nwhat is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size` of the style), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in the style's `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay",
+             "description": "what is drawn: Hist1D (steps), Scatter2D (a marker per bin, as data), HeatMap (a 2D object coloured, a page per point); default: from the objects (2D: HeatMap), a scan's Scatter2D\n\nwhat is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size`), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay",
              "type": "string",
              "enum": [
               "Hist1D",
@@ -4048,32 +5534,6 @@
              "items": {
               "type": "string"
              }
-            },
-            "x_label": {
-             "description": "the x axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
-             "anyOf": [
-              {
-               "type": "string"
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "y_label": {
-             "description": "the y axis title (default: the .plot's)\n\nthe axis titles (LaTeX)",
-             "anyOf": [
-              {
-               "type": "string"
-              },
-              {
-               "const": "default"
-              }
-             ]
-            },
-            "style": {
-             "description": "a style layer for these pages\n\na style layer for these pages",
-             "type": "object"
             }
            },
            "additionalProperties": false

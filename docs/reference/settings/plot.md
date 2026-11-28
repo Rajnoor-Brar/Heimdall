@@ -1,15 +1,15 @@
 ---
 id: settings-plot
-summary: every key of [plot], its figures, data and runs together, and [stats] and [ranking]: type, default, values, effect
+summary: every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect
 code: framework/schema/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. The style's keys have their own page.
+Generated from the code; change it there. `heimdall explain <key>` says the same. The look keys of the same tables (base.toml's) have their own page.
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`legend_metric`](#legend_metric) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `backend`
 
@@ -21,32 +21,6 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 `"root"` (Paint), `"mpl"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `"yoda"` (rivet-mkhtml) and `"both"` are retired.
 
-## `formats`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of strings | `["pdf"]` | `"pdf"`, `"png"`, `"svg"`, `"eps"` |
-
-- `"default"`: the layer below's value, as if left out
-
-`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
-
-## `band`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of strings | — | — |
-
-Curve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band. A figure may override it.
-
-## `fill_between`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of tables | — | — |
-
-Each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s. A figure may override it.
-
 ## `objects`
 
 | Type | Default | Acceptable |
@@ -57,125 +31,13 @@ Each entry shades between two curves of a page, bin by bin: `from` and `to` are 
 
 Matched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.
 
-## `ratio`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `false` | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-A ratio pad: each curve over the data, or over the first curve when there are no data. A figure may override it.
-
-## `y_gutter`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| number | `0.5` | at least 0 |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-The top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `"native"`: no gutter, the tool's own range (a v2 file's [plot] says `"default"`) A figure may override it.
-
-## `x_gutter`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| number | — | at least 0 |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Widens x by g of its span, symmetrically (in decades on a log axis). `"default"`: the range the bins give. A figure may override it.
-
-## `x_range`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of numbers or strings | — | — |
-
-The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the layer below's end (a figure's `["default", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused. A figure may override it.
-
-## `y_range`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list of numbers or strings | — | — |
-
-The y axis limits, `[minimum, maximum]`, each end as in `x_range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis. A figure may override it.
-
-## `auto_range`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Trim x to the bins with content, in curves and data. A figure may override it.
-
-## `normalise`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string or true or false | `false` | `"area"`, `false` |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-`"area"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `y_label` (e.g. `"$1/\sigma\,\mathrm{d}\sigma/\mathrm{d}E_T$"`) on the pages it applies to. A figure may set it for its own. A figure may override it.
-
-## `void_empty`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `false` | — |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Blank a bin that is zero in **every** curve. A figure may override it.
-
-## `use_data`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-`false`: the `[plot.data]` table stays in the file but is not drawn, and a `ratio` divides each curve by the page's first curve, the first value of its curve axis. A figure may override it.
-
-## `min_entries`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer | `0` | at least 0 |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Blank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way) A figure may override it.
-
-## `range_pad`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| integer | `0` | at least 0 |
-
-- `"default"`: the layer below's value, as if left out
-- `"native"`: what the drawing tool does by itself, at any level
-
-Whole bins kept either side of the filled ones. A figure may override it.
-
 ## `sets`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | list of integers or strings or lists or tables or table | — | — |
 
-The pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = "<q>", line = "<q>" }`, or `"palette"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]`, `objects` and `style` for its pages. A filter is `{ quantity = "all" | tag | glob | "!tag" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = "…", colour, line, width }`, or several values' in order, `{ tags = "all" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only. A figure may override it.
+The pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`"sh3_NNPDF40*"`), a tag of a quantity's (`"py8"`: every point with it), `"quantity=tag"`, or `"all"`; a string entry names its folder (`"pdf=X"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = ["a", "b"], how = "linear", label = "…", tag = "…", band = false | "minmax" | "std", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = "<q>", line = "<q>" }`, or `"palette"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = "all" | tag | glob | "!tag" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = "…", colour, line, width }`, or several values' in order, `{ tags = "all" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only. A figure may override it.
 
 ## `looks`
 
@@ -225,15 +87,7 @@ The names of the sets `heimdall plot` draws when it is given none (`--sets`), ev
 
 At most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page. A figure may override it.
 
-## `legend_metric`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"none"` | `"none"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
-
-One of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend_metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. A figure may override it.
-
-## `root_style`
+## `style_file`
 
 | Type | Default | Acceptable |
 |---|---|---|
@@ -241,7 +95,7 @@ One of a statistics table's numbers, or a metric of the registry (`heimdall expl
 
 - `"default"`: the layer below's value, as if left out
 
-A style file over base.toml. Refused by the mpl backend alone.
+A style file over base.toml, in base.toml's tables (`[curves] errors = "band"`), under `[plot]`'s own look keys.
 
 ## `titles`
 
@@ -251,7 +105,291 @@ A style file over base.toml. Refused by the mpl backend alone.
 
 Seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. A figure may override it.
 
-## `legend_header`
+## `data`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+Reference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys. A figure may override it.
+
+## `output`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The files a page is: `formats`, and base.toml's `[output]` (size, aspect, background, dpi, font, `margins`) A figure may override it.
+
+## `text`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The text sizes, in points: base.toml's `[text]` A figure may override it.
+
+## `axes`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`) A figure may override it.
+
+## `curves`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+What the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas) A figure may override it.
+
+## `ratio`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The ratio pad: `show`, and base.toml's `[ratio]` A figure may override it.
+
+## `legend`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]` A figure may override it.
+
+## `heat`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+A heat map's colour map: base.toml's `[heat]` A figure may override it.
+
+## `figures`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+`[plot.figures.<figure>]`: a recipe for pages, with every page key of `[plot]` for its own.
+
+## `[plot.output]`
+
+### `formats`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | `["pdf"]` | `"pdf"`, `"png"`, `"svg"`, `"eps"` |
+
+- `"default"`: the layer below's value, as if left out
+
+`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
+
+## `[plot.axes]`
+
+[`auto_range`](#auto_range) · [`range_pad`](#range_pad)
+
+### `auto_range`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Trim x to the bins with content, in curves and data. A figure may override it.
+
+### `range_pad`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `0` | at least 0 |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Whole bins kept either side of the filled ones. A figure may override it.
+
+## `[plot.axes.x]`
+
+[`range`](#range) · [`gutter`](#gutter) · [`label`](#label)
+
+### `range`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of numbers or strings | — | — |
+
+The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the layer below's end (a figure's `["default", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused. A figure may override it.
+
+### `gutter`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | — | at least 0 |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Widens x by g of its span, symmetrically (in decades on a log axis). `"default"`: the range the bins give. A figure may override it.
+
+### `label`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | — | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+The axis titles (LaTeX) A figure may override it.
+
+## `[plot.axes.y]`
+
+[`range`](#range-1) · [`gutter`](#gutter-1) · [`label`](#label-1)
+
+### `range`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of numbers or strings | — | — |
+
+The y axis limits, `[minimum, maximum]`, each end as in `axes.x.range`. It only cuts what is drawn: the statistics and the ratios are the curves' own values, and the ratio pad cuts at its own range. A numeric end holds when a curve passes it: Paint and mpl clip the curve, and a point's bar or a band reaching in, at the frame, and mark each bin past it with a thin line in the curve's colour, 2 px outside the frame (inside where a joined ratio pad leaves no room); curves past it in one bin share its width. The data are never marked, nor a value <= 0 on a log axis. A figure may override it.
+
+### `gutter`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.5` | at least 0 |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+The top of the y axis at (1 + g) × the largest drawn value (on a log axis, g of the decades shown); `0`: no headroom. `"native"`: no gutter, the tool's own range (a v2 file's [plot] says `"default"`) A figure may override it.
+
+### `label`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | — | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+The axis titles (LaTeX) A figure may override it.
+
+## `[plot.curves]`
+
+[`band`](#band) · [`between`](#between) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`min_entries`](#min_entries)
+
+### `band`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+Curve axes drawn as an envelope: per value of the other curve axes, one curve, the band quantity's first value, with the min–max of all its values shaded around it in the curve's colour (the usual PDF or scale band). Its legend entry ends `(<q> envelope)`; its own statistical errors are not drawn. A name that is not a curve axis of the configuration (swept, not `plot_points`, not combined) is refused at plan time. The mpl backend draws the same envelope as mkhtml's error band. A figure may override it.
+
+### `between`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of tables | — | — |
+
+Each entry shades between two curves of a page, bin by bin: `from` and `to` are curve filters, as a set's `reference` is (`{ quantity = tag }`), and on each page each must match exactly one curve, or the page is refused naming how many it matched; the two curves must have the same bins, or the page is refused naming the first edge that differs. `colour` is the shading's (`from`'s curve's when left out; a colour as `[quantity].styles` takes it), `alpha` its opacity, 0 to 1 (when left out, as a curve's fill's is found: `curves.fill_alpha` where set above base.toml, else the colour's `aa`, else base.toml's), `label` its legend entry, a box (none when left out). Drawn after the curves' fills and before their bands and lines, in the main frame and, divided by the reference, in the ratio pad. A set or a figure may set its own list, which replaces [plot]'s. A figure may override it.
+
+### `normalise`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string or true or false | `false` | `"area"`, `false` |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+`"area"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. Both backends scale the same way. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `"$1/\sigma\,\mathrm{d}\sigma/\mathrm{d}E_T$"`) on the pages it applies to. A figure may set it for its own. A figure may override it.
+
+### `void_empty`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Blank a bin that is zero in **every** curve. A figure may override it.
+
+### `min_entries`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `0` | at least 0 |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Blank a bin that fewer raw entries went into, in **any** curve (read from the `/RAW` twin; objects without one are not voided this way) A figure may override it.
+
+## `[plot.data]`
+
+[`use`](#use) · [`file`](#file) · [`legend`](#legend-1) · [`map`](#map)
+
+### `use`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+`false`: the `[plot.data]` table stays in the file but is not drawn, and a ratio pad (`ratio.show`) divides each curve by the page's first curve, the first value of its curve axis. A figure may override it.
+
+### `file`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | — | — |
+
+`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)
+
+### `legend`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"Data"` | — |
+
+The data's legend entry.
+
+### `map`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A file without a map, or a map without a file, is an error.
+
+## `[plot.ratio]`
+
+### `show`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+A ratio pad: each curve over the data, or over the first curve when there are no data. A figure may override it.
+
+## `[plot.legend]`
+
+[`header`](#header) · [`metric`](#metric)
+
+### `header`
 
 | Type | Default | Acceptable |
 |---|---|---|
@@ -262,33 +400,17 @@ Seven slots of page text around the frame, each a string: `top_center` above it 
 
 The legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels. A figure may override it.
 
-## `data`
+### `metric`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| table | — | — |
+| string | `"none"` | `"none"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-Reference data and which object each maps to: `[plot.data]`'s keys.
-
-## `style`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| table | — | — |
-
-Style keys for these pages, over `base.toml` and any style file: `heimdall explain style`
-
-## `figures`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| table | — | — |
-
-`[plot.figures.<figure>]`: a recipe for pages, with every page key of `[plot]` for its own.
+One of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. A figure may override it.
 
 ## `[plot.figures.<name>]`
 
-[`class`](#class) · [`type`](#type) · [`name`](#name) · [`objects`](#objects-1) · [`metric`](#metric) · [`weight`](#weight) · [`sort`](#sort) · [`op`](#op) · [`x`](#x) · [`y`](#y) · [`pages`](#pages) · [`columns`](#columns) · [`over`](#over) · [`configurations`](#configurations) · [`labels`](#labels) · [`x_label`](#x_label) · [`y_label`](#y_label) · [`style`](#style-1)
+[`class`](#class) · [`type`](#type) · [`name`](#name) · [`objects`](#objects-1) · [`metric`](#metric-1) · [`weight`](#weight) · [`sort`](#sort) · [`op`](#op) · [`x`](#x) · [`y`](#y) · [`pages`](#pages) · [`columns`](#columns) · [`over`](#over) · [`configurations`](#configurations) · [`labels`](#labels)
 
 ### `class`
 
@@ -296,7 +418,7 @@ Style keys for these pages, over `base.toml` and any style file: `heimdall expla
 |---|---|---|
 | string | `"defined"` | `"defined"`, `"overlay"`, `"merged"`, `"compare"`, `"derived"`, `"scan"`, `"sheet"`, `"metric"` |
 
-How the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `y_label`), an overlay or a merged or compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
+How the pages are built. `defined`: an analysis object's own pages, `<cell>/<object>`, its curves the cell's points (and option variants). `overlay`: several objects of each point on one page, `<cell>/<name>`; a curve per object and point, labelled by `labels` (plus the point's, when the page has several); a ratio divides by the first curve. `merged`: the objects' pages, `<cell>/<name>/<object>`, with the points merged over the `over` axes: per value of the other axes, their YODAs merged by the combine folder's command (`rivet-merge -e`: statistics add, σ averaged), once per change of a member's YODA, into `.cache/…/merged/<name>/`. The run keeps its points apart; the figure alone merges them (`combine` merges them for the whole configuration). `sheet`: drawn pages laid out in a grid (`pages`, `columns`; below). `compare`: the objects' pages across configurations, `<E>/compare/<name>/<cell>/<object>` beside the configurations' own folders (in `records/` and `results/`, a folder per backend). A curve per configuration and point (or combined group), labelled by the configuration (`labels`, else its `folder`) and then the point's curve axes. The configurations must have the same page and curve axes (checked at plan time); the figure is drawn by the plot stage of each of them once all have complete points, and says what it waits for otherwise (`heimdall plot` draws it too). `derived`: a new object per point, `/FIGURES/<name>` (`/FIGURES:R=0.4/<name>` per analysis-option variant): `op = "ratio"`, `"difference"` or `"sum"` of its two objects (histograms made estimates first; the same binning, else an error naming both), or `"projection-x"`/`"projection-y"` of its one 2D object (summed over the other axis: a histogram's weights, an estimate's values × widths, as a Scatter2D whose x ranges are the bins). It is appended to a copy of each point's YODA (`.cache/…/derived/`, remade when the product or the figures change, by `framework/plot/figures/derive.py`: YODA's Python, so `gjallarhorn`), and is then an object like any: its pages `<cell>/<name>` (labels from its first object's `.plot`; set `axes.y.label`), an overlay or a merged or compare figure may name it (`"r15"`). `scan`: one number per point against a swept quantity: `x` a curve axis whose values are numbers, `y` = `sigma` (the point's `/_XSEC`), `entries` (its events, or its object's raw entries), or `integral`, `mean`, `bin:N` of its one object. A page per cell, `<cell>/<name>`, a curve per value of the other curve axes: a Scatter2D, a point per x value with an x range halfway to its neighbours centred on it (so every backend can draw it as a bin; it is drawn as markers, `type = "Scatter2D"`). Axis titles: the quantity's name and the y read, until set. A quantity of names (PDF sets) cannot be an x yet.
 
 ### `type`
 
@@ -304,7 +426,7 @@ How the pages are built. `defined`: an analysis object's own pages, `<cell>/<obj
 |---|---|---|
 | string | — | `"Hist1D"`, `"Scatter2D"`, `"HeatMap"` |
 
-What is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size` of the style), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in the style's `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay.
+What is drawn: `Hist1D`, steps per curve; `Scatter2D`, a marker per bin at its centre with its y error, in the curve's colour (`data.marker`, `data.marker_size`), as Paint draws data; the legend shows the marker. The page TOML says `markers = true`; mkhtml and mpl draw the curves as they draw points (`ConnectBins=0`, with their x bars). `HeatMap`: a 2D object (a YODA `Histo2D` or `Estimate2D`), the default for one: a page per point of the cell, `<cell>/<object>/<point>`, coloured by value with its scale on the right (labels from the `.plot`, `ZLabel` and `LogZ` too; no ratio, data or voiding), in `heat.map`. Both backends draw them. A 1D object cannot be a HeatMap, a 2D object neither a Hist1D nor a Scatter2D, nor in an overlay.
 
 ### `name`
 
@@ -409,62 +531,6 @@ A compare figure's, two or more, in curve order; one at least of this file. `"<A
 | list of strings | — | — |
 
 An overlay's: one legend label per object; a compare figure's: one per configuration (default: each configuration's `folder`)
-
-### `x_label`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | — | — |
-
-- `"default"`: the layer below's value, as if left out
-
-The axis titles (LaTeX)
-
-### `y_label`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | — | — |
-
-- `"default"`: the layer below's value, as if left out
-
-The axis titles (LaTeX)
-
-### `style`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| table | — | — |
-
-A style layer for these pages.
-
-## `[plot.data]`
-
-[`file`](#file) · [`legend`](#legend) · [`map`](#map)
-
-### `file`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | — | — |
-
-`rivet:<Analysis>`: Rivet's own reference file (`build/Rivet/`, then `rivet-config --datadir`, `.yoda` or `.yoda.gz`); otherwise a path under `datasets/` (not in git)
-
-### `legend`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"Data"` | — |
-
-The data's legend entry.
-
-### `map`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| table | — | — |
-
-MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A file without a map, or a map without a file, is an error.
 
 ## `[plot.across_from]`
 

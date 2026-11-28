@@ -51,12 +51,12 @@ def stage(scratch, request):
     data = raw(errand__name=f"plotstage_{backend}", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
                quantities__pdf__labels=["MSTW 2008 LO", "NNPDF 2.3 LO"],
-               plot={"backend": backend, "formats": ["png"], "ratio": True, "min_entries": 10, "range_pad": 1,
+               plot={"backend": backend, "output": {"formats": ["png"], "dpi": 100}, "ratio": {"show": True},
+                     "curves": {"min_entries": 10}, "axes": {"range_pad": 1},
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
-                     "style": {"page": {"dpi": 100}},
-                     "figures": {"d04": {"objects": ["d04-*"], "y_gutter": 3.0, "titles": {"top_center": "override"},
-                                         "style": {"legend": {"position": "top-left"}, "axes": {"scale": {"y": "log"}}}}}})
+                     "figures": {"d04": {"objects": ["d04-*"], "titles": {"top_center": "override"},
+                                         "axes": {"y": {"gutter": 3.0, "scale": "log"}}, "legend": {"position": "top-left"}}}})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     return errand, configuration, completed(errand, configuration)
@@ -144,10 +144,10 @@ def test_a_page_carries_only_the_style_it_changes(stage):
     errand, configuration, plans = stage
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     assert tomllib.loads(by["em/d04-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {
-        "page": {"dpi": 100}, "legend": {"position": "top-left"}, "axes": {"scale": {"y": "log"}}}
-    assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"page": {"dpi": 100}}
+        "output": {"dpi": 100}, "legend": {"position": "top-left"}, "axes": {"y": {"scale": "log"}}}
+    assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"output": {"dpi": 100}}
     assert by["em/d02-x01-y01"].style["legend"]["position"] == plot.base_style()["legend"]["position"]   # base.toml's
-    assert by["em/d02-x01-y01"].style["page"]["size"] == [4.67, 4.21]
+    assert by["em/d02-x01-y01"].style["output"]["size"] == [4.67, 4.21]
 
 
 
@@ -198,16 +198,17 @@ def test_figures_are_recipes_for_pages(stage):
     """V80: a defined figure takes over its objects' pages (also those [plot].objects leaves out) with its
     own page keys, and leaves the other pages as they were; one recipe per page."""
     errand, configuration, plans = stage
-    cuts = {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["$E_T > 5$", "$E_T > 10$"], "ratio": False}
+    cuts = {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["$E_T > 5$", "$E_T > 10$"], "ratio": {"show": False}}
     errand.plot.update({"objects": ["/photo_eic/d01*"]})
     errand.plot["figures"] = {"cuts": cuts}
     before = {p.rel: p.config.read_text(encoding="utf-8") for p in plot.pages(errand, configuration, plans)}
-    errand.plot["figures"]["tails"] = {"objects": ["d05-*"], "min_entries": 0, "auto_range": False, "style": {"page": {"dpi": 50}}}
+    errand.plot["figures"]["tails"] = {"objects": ["d05-*"], "curves": {"min_entries": 0}, "axes": {"auto_range": False},
+                                       "output": {"dpi": 50}}
     after = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     assert set(after) == set(before) | {"em/d05-x01-y01", "ep/d05-x01-y01"} and "em/d04-x01-y01" not in after
     assert all(after[name].config.read_text(encoding="utf-8") == text for name, text in before.items())   # the same page TOMLs
     d05 = tomllib.loads(after["em/d05-x01-y01"].config.read_text(encoding="utf-8"))
-    assert (d05["page"]["min_entries"], d05["page"]["auto_range"], d05["style"]["page"]["dpi"]) == (0, False, 50)
+    assert (d05["page"]["min_entries"], d05["page"]["auto_range"], d05["style"]["output"]["dpi"]) == (0, False, 50)
     errand.plot["figures"]["more"] = {"objects": ["d0[5-6]-*"]}
     with pytest.raises(plot.HeimdallError, match="'tails' and 'more' both make the pages of /photo_eic/d05-x01-y01"):
         plot.pages(errand, configuration, plans)
@@ -219,7 +220,7 @@ def test_figures_are_recipes_for_pages(stage):
 def test_an_overlay_figure_folds_a_band(stage):
     """V80: a figure's band, here an overlay's: one curve per object, the band axis's other values its members."""
     errand, configuration, plans = stage
-    errand.plot["figures"] = {"cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "band": ["pdf"]}}
+    errand.plot["figures"] = {"cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "curves": {"band": ["pdf"]}}}
     page = next(p for p in plot.pages(errand, configuration, plans) if p.rel == "em/cuts")
     curves = tomllib.loads(page.config.read_text(encoding="utf-8"))["curve"]
     assert [c["label"] for c in curves] == ["d02-x01-y01 (pdf envelope)", "d03-x01-y01 (pdf envelope)"]
@@ -233,7 +234,7 @@ def test_a_derived_figure_is_an_object_of_every_point(stage):
     another figure may overlay it."""
     errand, configuration, plans = stage
     errand.plot["figures"].update({"r15": {"class": "derived", "op": "ratio", "objects": ["d01-x01-y01", "d05-x01-y01"],
-                                           "y_label": "d01 / d05", "ratio": False},
+                                           "axes": {"y": {"label": "d01 / d05"}}, "ratio": {"show": False}},
                                    "both": {"class": "overlay", "objects": ["r15", "d01-x01-y01"]}})
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     page = tomllib.loads(by["em/r15"].config.read_text(encoding="utf-8"))
@@ -257,9 +258,9 @@ def test_a_scan_figure_draws_one_number_per_point(scratch):
     of names, or a page axis."""
     data = raw(errand__name="plotscan", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["pdf"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11, 22], "tags": ["em", "ep", "g"]},
-               plot={"formats": ["png"], "figures": {"xs": {"class": "scan", "x": "lepton", "y": "sigma", "style": {"axes": {"scale": {"y": "linear"}}}},
+               plot={"output": {"formats": ["png"]}, "figures": {"xs": {"class": "scan", "x": "lepton", "y": "sigma", "axes": {"y": {"scale": "linear"}}},
                                                      "b2": {"class": "scan", "x": "lepton", "y": "bin:2",
-                                                            "objects": ["d01-x01-y01"], "y_label": "second bin"}}})
+                                                            "objects": ["d01-x01-y01"], "axes": {"y": {"label": "second bin"}}}}})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)
@@ -302,8 +303,8 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
     for plan in plans:                                           # each point's YODA gains the 2D object
         product = plot.yoda_of(plan)
         product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
-    errand.plot["figures"]["px"] = {"class": "derived", "op": "projection-x", "objects": ["d90-x01-y01"], "ratio": False}
-    errand.plot["y_range"] = ["default", 1e9]                    # the 1D pages', not a heat map's
+    errand.plot["figures"]["px"] = {"class": "derived", "op": "projection-x", "objects": ["d90-x01-y01"], "ratio": {"show": False}}
+    errand.plot["axes"] = {**errand.plot["axes"], "y": {"range": ["default", 1e9]}}   # the 1D pages', not a heat map's
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     maps = sorted(n for n in by if "/d90-x01-y01/" in n)
     assert len(maps) == len(plans) and all(by[n].document["page"]["heatmap"] for n in maps)
@@ -349,7 +350,7 @@ def test_a_sheet_tiles_drawn_pages(stage):
     rendered from that PDF, at the pages' own PNG size."""
     from PIL import Image
     errand, configuration, plans = stage
-    errand.plot["formats"] = ["pdf", "png"]
+    errand.plot["output"] = {**errand.plot["output"], "formats": ["pdf", "png"]}
     errand.plot["figures"]["grid"] = {"class": "sheet", "pages": ["*/d01-x01-y01", "em/d04-x01-y01"], "columns": 2}
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
@@ -462,9 +463,9 @@ def test_both_backends_draw_both_trees(stage):
 
 @pytest.mark.parametrize("stage", ["mpl"], indirect=True)
 def test_mpl_draws_the_page_its_style_gives(stage):
-    """Round 08 P1.2: mpl's page is page.size × page.dpi, as Paint's PNG is."""
+    """Round 08 P1.2: mpl's page is output.size × output.dpi, as Paint's PNG is."""
     errand, configuration, plans = stage
-    errand.plot["style"] = {"page": {"size": [3.0, 2.0], "dpi": 100}}
+    errand.plot["output"] = {**errand.plot["output"], "size": [3.0, 2.0], "dpi": 100}
     errand.plot["figures"] = {}
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
@@ -477,7 +478,7 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     per point, each read from its own path (found by the Lambda masswindow run)."""
     data = raw(errand__name="plotvariants", errand__cfgs__one__sweeps=["radius"],
                quantities__radius={"target": "rivet/photo_eic", "key": "R", "values": [0.4, 0.7], "tags": ["r04", "r07"]},
-               plot={"formats": ["png"], "min_entries": 10})
+               plot={"output": {"formats": ["png"]}, "curves": {"min_entries": 10}})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
@@ -506,11 +507,11 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     assert painted(errand, configuration, plans, said.append) == 0, said
 
 
-def test_use_data_false_draws_no_data_and_divides_by_the_first_curve(stage):
+def test_data_use_false_draws_no_data_and_divides_by_the_first_curve(stage):
     """V44: the [plot.data] table stays but is not drawn; the ratio's reference is each page's first
     curve (the first value of its curve axis)."""
     errand, configuration, plans = stage
-    errand.plot["use_data"] = False
+    errand.plot["data"] = {**errand.plot["data"], "use": False}
     pages = plot.pages(errand, configuration, plans)
     documents = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8")) for p in pages}
     assert not any("data" in d for d in documents.values())
@@ -523,7 +524,7 @@ def test_use_data_false_draws_no_data_and_divides_by_the_first_curve(stage):
 def test_a_best_legend_is_drawn(stage):
     """V49: Paint takes the corner with the fewest drawn points under the legend."""
     errand, configuration, plans = stage
-    errand.plot["style"] = {**errand.plot.get("style", {}), "legend": {"position": "best"}}
+    errand.plot["legend"] = {"position": "best"}
     assert painted(errand, configuration, plans, lambda line: None) == 0
 
 
@@ -532,10 +533,10 @@ def test_titles_and_overlays(stage):
     """V51: [plot] titles for every page, a child's override; an overlay is several objects of each
     point on one page, labelled by the overlay (and the point, when a page has several)."""
     errand, configuration, plans = stage
-    errand.plot.update({"titles": {"top_center": "All pages", "top_right": "Pythia 8"}, "legend_header": "header for all",
+    errand.plot.update({"titles": {"top_center": "All pages", "top_right": "Pythia 8"}, "legend": {"header": "header for all"},
                         "figures": {**errand.plot["figures"], "cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["E_{T} > 5", "E_{T} > 10"],
                                           "titles": {"top_center": "#eta by cut", "top_left": "k_{T}"}}}})
-    errand.plot["figures"]["d04"]["legend_header"] = "d04's own"
+    errand.plot["figures"]["d04"]["legend"]["header"] = "d04's own"
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
     assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8"}, "header for all")
@@ -597,7 +598,7 @@ def test_a_merged_figure_takes_no_sets(scratch):
 # ── V163: sets of page axes and curve groups ───────────────────────────────────────────────────
 
 BY_PDF = {"name": "by_pdf", "pages": {"pdf": "all"}, "curves": {"lepton": ["ep", "em"]}, "objects": ["d01-*", "d04-*"],
-          "ratio": False, "titles": {"top_center": "set's"}, "look": {"line": "lepton"}}
+          "ratio": {"show": False}, "titles": {"top_center": "set's"}, "look": {"line": "lepton"}}
 
 
 def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
@@ -661,11 +662,11 @@ def test_a_set_table_naming_what_no_point_has_is_refused_at_plan_time(stage):
 @pytest.mark.report
 def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     """Paint's numbers as it draws each page: statistics.csv, a row per curve; the d01 pages against the
-    mapped data, the others against their first curve; legend_metric in each entry but the reference's."""
+    mapped data, the others against their first curve; legend.metric in each entry but the reference's."""
     import csv
     errand, configuration, plans = stage
     said = []
-    shown = replace(errand, plot={**errand.plot, "legend_metric": "chi2_ndf"})
+    shown = replace(errand, plot={**errand.plot, "legend": {"metric": "chi2_ndf"}})
     assert painted(shown, configuration, plans, said.append) == 0
     table = plans[0].folders.statistics / "totality" / "statistics.csv"       # V164: a set's own
     assert any(line.startswith("stats: statistics of") and str(table.parent) in line for line in said)
@@ -706,7 +707,7 @@ def test_a_metric_figure_ranks_the_points(stage):
     import csv
     errand, configuration, plans = stage
     figure = {"class": "metric", "metric": "chi2_ndf", "objects": ["d01-*"], "sort": True}
-    ranked = replace(errand, plot={**errand.plot, "y_range": ["default", 1e9],          # [plot]'s: the 1D pages'
+    ranked = replace(errand, plot={**errand.plot, "axes": {**errand.plot["axes"], "y": {"range": ["default", 1e9]}},   # the 1D pages'
                                    "figures": {**errand.plot["figures"], "rank": figure}})
     said = []
     assert painted(ranked, configuration, plans, said.append) == 0
@@ -920,11 +921,11 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
 
 def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
     """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
-    legend_metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
+    legend.metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
     import hashlib
     from runner import cli
     errand, configuration, plans = stage
-    shown = replace(errand, plot={**errand.plot, "legend_metric": "chi2_ndf"})
+    shown = replace(errand, plot={**errand.plot, "legend": {"metric": "chi2_ndf"}})
     assert staged(shown, configuration, plans, lambda line: None) == 0
     numbers = plans[0].folders.statistics
 
@@ -1074,7 +1075,7 @@ def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage
     real = bars.typeset.summary
     monkeypatch.setattr(bars.typeset, "summary",
                         lambda *a, **k: real(*a, **k).replace("\\end{document}", "\\nosuchmacro\n\\end{document}"))
-    shown = replace(errand, ranking={"metrics": ["chi2_ndf"]}, plot={**errand.plot, "formats": ["png"]})
+    shown = replace(errand, ranking={"metrics": ["chi2_ndf"]}, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["png"]}})
     assert painted(shown, configuration, plans, lines.append) == 1
     numbers = plans[0].folders.statistics / "totality"
     said = [line for line in lines if "summary.pdf failed" in line]
@@ -1114,7 +1115,7 @@ def test_the_summary_is_scored_by_category(stage):
     names = ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", "yield_weighted_abs_dev", "yield_ratio",
              "mean_bin_ratio", "mean_abs_ratio_dev"]
     scored = {"metrics": names, "veto_loss": 5.0, "head_to_head": "em/d01-x01-y01", "detail": True}
-    shown = replace(errand, ranking=scored, plot={**errand.plot, "formats": ["pdf", "png"]})
+    shown = replace(errand, ranking=scored, plot={**errand.plot, "output": {**errand.plot["output"], "formats": ["pdf", "png"]}})
     assert painted(shown, configuration, plans, lambda line: None) == 0
     numbers = plans[0].folders.statistics / "totality"
     info = subprocess.run(["pdfinfo", "-f", "1", "-l", "999", str(numbers / "summary.pdf")], capture_output=True,
@@ -1201,14 +1202,14 @@ def test_a_legend_outside_the_frame_and_a_gap_above_the_ratio(stage, where):    
     from runner.errors import HeimdallError
     errand, configuration, plans = stage
     styled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"],
-                                   "style": {"page": {"dpi": 100}, "legend": {"position": where}, "ratio": {"gap": 6.0}}})
+                                   "legend": {"position": where}, "ratio": {**errand.plot["ratio"], "gap": 6.0}})
     plot.validate(styled)
     assert painted(styled, configuration, plans, lambda line: None) == 0
     pages = plans[0].folders.plots / "totality"
     for backend in ("root", "mpl"):
         assert (pages / backend / "em" / "d01-x01-y01.png").is_file()
     with pytest.raises(HeimdallError, match="must be one of"):
-        plot.check_style({"legend": {"position": "out-middle"}}, "[plot.style]")
+        plot.check_style({"legend": {"position": "out-middle"}}, "[plot]")
 
 
 # ── a curve's fill ─────────────────────────────────────────────────────────────────────────────
@@ -1228,8 +1229,8 @@ def test_a_fill_is_drawn_by_both_backends_and_changes_no_statistic(stage):
     assert painted(errand, configuration, plans, lambda line: None) == 0
     plain = measured()
     assert any(k.endswith(".stats.json") for k in plain) and any(k.endswith("statistics.csv") for k in plain)
-    filled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"], "style": {**errand.plot["style"],
-                                                                                         "curves": {"fill": "axis"}}})
+    filled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"],
+                                   "curves": {**errand.plot["curves"], "fill": "axis"}})
     filled.quantities["pdf"].styles = [{"fill": "axis", "fill_colour": "#99c2e0", "fill_alpha": 0.4}, {}]
     plot.validate(filled)
     assert painted(filled, configuration, plans, lambda line: None, force=True) == 0
@@ -1253,8 +1254,8 @@ def shaded_grey(png, level: float) -> tuple[int, int]:
 
 
 @pytest.mark.filterwarnings("ignore:This process .* is multi-threaded:DeprecationWarning")   # mpl forks per page
-def test_fill_between_shades_between_two_curves_in_both_pads_of_both_backends(stage):
-    """fill_between from one PDF's curve to the other's, grey at 0.4 (207 over white): each page's document names
+def test_curves_between_shades_between_two_curves_in_both_pads_of_both_backends(stage):
+    """curves.between from one PDF's curve to the other's, grey at 0.4 (207 over white): each page's document names
     the two curves; both backends shade the main frame and the ratio pad, where nothing was that grey before."""
     errand, configuration, plans = stage
     both = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"]})
@@ -1262,7 +1263,7 @@ def test_fill_between_shades_between_two_curves_in_both_pads_of_both_backends(st
     pages = plans[0].folders.plots / "totality"
     before = {b: shaded_grey(pages / b / "em" / "d02-x01-y01.png", 207) for b in ("root", "mpl")}
     entry = {"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "#888888", "alpha": 0.4, "label": "PDFs"}
-    shaded = replace(both, plot={**both.plot, "fill_between": [entry]})
+    shaded = replace(both, plot={**both.plot, "curves": {**both.plot["curves"], "between": [entry]}})
     plot.validate(shaded)
     assert painted(shaded, configuration, plans, lambda line: None) == 0
     document = tomllib.loads(next(plans[0].folders.pages.rglob("em/d02-x01-y01.toml")).read_text(encoding="utf-8"))
@@ -1270,8 +1271,8 @@ def test_fill_between_shades_between_two_curves_in_both_pads_of_both_backends(st
     for backend in ("root", "mpl"):
         main, ratio = shaded_grey(pages / backend / "em" / "d02-x01-y01.png", 207)
         assert main > before[backend][0] + 200 and ratio > before[backend][1] + 100, (backend, before[backend], main, ratio)
-    refused = replace(both, plot={**both.plot, "fill_between": [{**entry, "from": {"pdf": "all"}}]})
-    with pytest.raises(plot.HeimdallError, match=r"em/d01-x01-y01: fill_between\[1\].from matches 2 curve\(s\) of the page"):
+    refused = replace(both, plot={**both.plot, "curves": {**both.plot["curves"], "between": [{**entry, "from": {"pdf": "all"}}]}})
+    with pytest.raises(plot.HeimdallError, match=r"em/d01-x01-y01: curves.between\[1\].from matches 2 curve\(s\) of the page"):
         plot.pages(refused, configuration, plans)
 
 
@@ -1358,8 +1359,8 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
     data = raw(errand__name="plotstage_derived", errand__cfgs__one__sweeps=["energies"], errand__cfgs__one__plot_points=[],
                quantities__energies={"values": [b["value"] for b in BEAMS], "tags": [b["tag"] for b in BEAMS],
                                      "labels": [b["label"] for b in BEAMS]},
-               plot={"backend": "root", "formats": ["png"], "objects": ["/photo_eic/d0[12]-*"],
-                     "style": {"page": {"dpi": 60}}, "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
+               plot={"backend": "root", "output": {"formats": ["png"], "dpi": 60}, "objects": ["/photo_eic/d0[12]-*"],
+                     "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)

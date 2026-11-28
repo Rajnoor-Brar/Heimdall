@@ -23,16 +23,16 @@
 namespace Paint {
 
     struct Style {
-        double width = 0, height = 0;                    // [page], inches; height 0 until fitHeight, for size's "auto"
+        double width = 0, height = 0;                    // [output], inches; height 0 until fitHeight, for size's "auto"
         int dpi = 0;
         std::string font;
         std::string background;                          // "#rrggbb", "#rrggbbaa" or "none"
         double aspect = 0;                               // the main frame's height over its width; 0: "auto"
-        int ticksX = 0, ticksY = 0;                      // [axes].ticks: at most N labelled ticks; 0: "auto"
+        int ticksX = 0, ticksY = 0;                      // [axes.x], [axes.y] ticks: at most N labelled ticks; 0: "auto"
         std::string grid;                                // none | major | both
-        std::string scaleX, scaleY, scaleZ;              // [axes.scale]: auto (the .plot's) | linear | log | symlog | logit
+        std::string scaleX, scaleY, scaleZ;              // [axes.x], [axes.y], [axes.z] scale: auto (the .plot's) | linear | log | symlog | logit
         double symlogLinear = 1;                         // axes.symlog_linear: symlog's linear region, ± this
-        double left = 0, right = 0, top = 0, bottom = 0;  // [page.margins], fractions of the page
+        double left = 0, right = 0, top = 0, bottom = 0;  // [output.margins], fractions of the page
         double title = 0, labels = 0, legend = 0, header = 0, pageTitle = 0, cornerTitle = 0, side = 0;   // [text], points
         std::vector<std::string> palette;                // [curves], its name resolved (palettes.toml)
         std::string paletteName;                         // the name it was given, or "" for a list
@@ -66,7 +66,7 @@ namespace Paint {
         int pixelsWide() const { return static_cast<int>(std::lround(width * dpi)); }
         int pixelsHigh() const { return static_cast<int>(std::lround(height * dpi)); }
 
-        // page.aspect, with page.size's height "auto": the page as tall as a main frame `aspect` times its width needs,
+        // output.aspect, with output.size's height "auto": the page as tall as a main frame `aspect` times its width needs,
         // with the margins, and with a ratio pad (ratio.heights, ratio.gap points apart) when the page has one.
         void fitHeight(bool ratio) {
             if (aspect <= 0) return;
@@ -94,8 +94,8 @@ namespace Paint {
                                   (mine->type() == value.type() || (numeric(*mine) && numeric(value)) ||
                                    (name == "legend.position" && (value.is_string() || value.is_array())) ||
                                    (name == "curves.palette" && (value.is_string() || value.is_array())) ||
-                                   (name == "page.aspect" && (value.is_string() || numeric(value))) ||
-                                   ((name == "axes.ticks.x" || name == "axes.ticks.y") && (value.is_string() || value.is_integer())));
+                                   (name == "output.aspect" && (value.is_string() || numeric(value))) ||
+                                   ((name == "axes.x.ticks" || name == "axes.y.ticks") && (value.is_string() || value.is_integer())));
                 if (!same) throw std::runtime_error("[style]." + name + " is not of the type base.toml gives it");
                 value.visit([&](auto&& v) { base.insert_or_assign(key, v); });
             }
@@ -215,30 +215,30 @@ namespace Paint {
         Style s;
         s.merged = t;
         if (over) s.given = *over;
-        const auto* size = at(t, "page.size").as_array();
+        const auto* size = at(t, "output.size").as_array();
         const bool fitted = size && size->size() == 2 && (*size)[0].value<double>() &&
                             (*size)[1].value<std::string>() == std::string("auto");
         if (fitted) s.width = *(*size)[0].value<double>();
-        else std::tie(s.width, s.height) = pair(at(t, "page.size"), "page.size");
-        if (const auto a = at(t, "page.aspect").value<double>()) {
+        else std::tie(s.width, s.height) = pair(at(t, "output.size"), "output.size");
+        if (const auto a = at(t, "output.aspect").value<double>()) {
             s.aspect = *a;
-            if (s.aspect <= 0) throw std::runtime_error("[style].page.aspect must be positive, or \"auto\"");
-        } else if (at(t, "page.aspect").value<std::string>() != std::string("auto")) {
-            throw std::runtime_error("[style].page.aspect must be a number or \"auto\"");
+            if (s.aspect <= 0) throw std::runtime_error("[style].output.aspect must be positive, or \"auto\"");
+        } else if (at(t, "output.aspect").value<std::string>() != std::string("auto")) {
+            throw std::runtime_error("[style].output.aspect must be a number or \"auto\"");
         }
         if ((s.aspect > 0) != fitted)
-            throw std::runtime_error(fitted ? "[style].page.size's \"auto\" height needs a number page.aspect"
-                                            : "[style].page.aspect needs page.size = [width, \"auto\"]");
-        s.background = text(t, "page.background");
+            throw std::runtime_error(fitted ? "[style].output.size's \"auto\" height needs a number output.aspect"
+                                            : "[style].output.aspect needs output.size = [width, \"auto\"]");
+        s.background = text(t, "output.background");
         const bool hex = (s.background.size() == 7 || s.background.size() == 9) && s.background[0] == '#' &&
                          s.background.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos;
         if (!hex && s.background != "none")
-            throw std::runtime_error("[style].page.background must be \"#rrggbb\", \"#rrggbbaa\" or \"none\", not '" + s.background + "'");
-        s.dpi = static_cast<int>(number(t, "page.dpi"));
-        s.font = text(t, "page.font");
-        oneOf(s.font, {"palatino", "serif", "sans", "mono"}, "page.font");
-        s.left = number(t, "page.margins.left"), s.right = number(t, "page.margins.right");
-        s.top = number(t, "page.margins.top"), s.bottom = number(t, "page.margins.bottom");
+            throw std::runtime_error("[style].output.background must be \"#rrggbb\", \"#rrggbbaa\" or \"none\", not '" + s.background + "'");
+        s.dpi = static_cast<int>(number(t, "output.dpi"));
+        s.font = text(t, "output.font");
+        oneOf(s.font, {"palatino", "serif", "sans", "mono"}, "output.font");
+        s.left = number(t, "output.margins.left"), s.right = number(t, "output.margins.right");
+        s.top = number(t, "output.margins.top"), s.bottom = number(t, "output.margins.bottom");
         s.title = number(t, "text.title"), s.labels = number(t, "text.labels");
         s.legend = number(t, "text.legend"), s.header = number(t, "text.header");
         s.pageTitle = number(t, "text.page_title"), s.cornerTitle = number(t, "text.corner"), s.side = number(t, "text.side");
@@ -296,16 +296,16 @@ namespace Paint {
         s.divisions = static_cast<int>(number(t, "ratio.divisions"));
         s.decimals = flag(t, "ratio.decimals");
         s.ratioGap = number(t, "ratio.gap");
-        for (auto [key, n] : {std::pair<const char*, int*>{"axes.ticks.x", &s.ticksX}, {"axes.ticks.y", &s.ticksY}}) {
+        for (auto [key, n] : {std::pair<const char*, int*>{"axes.x.ticks", &s.ticksX}, {"axes.y.ticks", &s.ticksY}}) {
             const toml::node& v = at(t, key);
             if (const auto i = v.value<int64_t>(); i && v.is_integer() && *i >= 1 && *i <= 99) *n = static_cast<int>(*i);
             else if (v.value<std::string>() != std::string("auto"))
                 throw std::runtime_error(std::string("[style].") + key + " must be \"auto\" or a whole number from 1 to 99");
         }
-        s.scaleX = text(t, "axes.scale.x"), s.scaleY = text(t, "axes.scale.y"), s.scaleZ = text(t, "axes.scale.z");
-        oneOf(s.scaleX, {"auto", "linear", "log", "symlog", "logit"}, "axes.scale.x");
-        oneOf(s.scaleY, {"auto", "linear", "log", "symlog", "logit"}, "axes.scale.y");
-        oneOf(s.scaleZ, {"auto", "linear", "log"}, "axes.scale.z");
+        s.scaleX = text(t, "axes.x.scale"), s.scaleY = text(t, "axes.y.scale"), s.scaleZ = text(t, "axes.z.scale");
+        oneOf(s.scaleX, {"auto", "linear", "log", "symlog", "logit"}, "axes.x.scale");
+        oneOf(s.scaleY, {"auto", "linear", "log", "symlog", "logit"}, "axes.y.scale");
+        oneOf(s.scaleZ, {"auto", "linear", "log"}, "axes.z.scale");
         s.symlogLinear = number(t, "axes.symlog_linear");
         if (!(s.symlogLinear > 0)) throw std::runtime_error("[style].axes.symlog_linear must be positive");
         s.grid = text(t, "axes.grid");

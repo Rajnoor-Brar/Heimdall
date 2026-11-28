@@ -1,5 +1,5 @@
 #pragma once
-// src/Apps/Paint/Font.hh — page.font = "palatino" (rivet-mkhtml's Palatino), drawn by ROOT.
+// src/Apps/Paint/Font.hh — output.font = "palatino" (rivet-mkhtml's Palatino), drawn by ROOT.
 //
 // ROOT reads its font table from gEnv (Root.TTFont.<n>), so a page in palatino refills the serif slots (13 regular,
 // 1 italic, 2 bold, 3 bold italic: font 133 and #it, #bf) with TeX Gyre Pagella before it draws, and a page in another
@@ -92,7 +92,7 @@ namespace Paint {
         static bool said = false;
         const auto dir = s.font == "palatino" ? font::pagella() : std::nullopt;
         if (s.font == "palatino" && !dir)
-            font::warnOnce(said, "page.font = \"palatino\": TeX Gyre Pagella is not installed; drawn in serif (Times)");
+            font::warnOnce(said, "output.font = \"palatino\": TeX Gyre Pagella is not installed; drawn in serif (Times)");
         for (const auto& [slot, own, pagella] : font::slots)
             gEnv->SetValue((std::string("Root.TTFont.") + slot).c_str(), dir ? (*dir / pagella).c_str() : own);
         return dir.has_value();
@@ -125,7 +125,7 @@ namespace Paint {
             return;
         }
         std::filesystem::remove(embedded, ec);
-        font::warnOnce(said, "page.font = \"palatino\": Ghostscript (gs) did not embed Palatino; the " + format + " keeps Times");
+        font::warnOnce(said, "output.font = \"palatino\": Ghostscript (gs) did not embed Palatino; the " + format + " keeps Times");
     }
 
 }  // namespace Paint

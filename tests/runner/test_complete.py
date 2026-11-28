@@ -158,8 +158,8 @@ def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tr
 
 def test_names_of_the_schema_the_tools_and_the_commands():
     assert ask("explain", "pl")[0] == ["plot."] and ask("explain", "pl")[1] == "nospace"
-    keys = ask("explain", "plot.y_")[0]
-    assert "plot.y_gutter" in keys and all(k.startswith("plot.y_") for k in keys)
+    keys = ask("explain", "plot.axes.y.")[0]
+    assert {"plot.axes.y.gutter", "plot.axes.y.scale"} <= set(keys) and all(k.startswith("plot.axes.y.") for k in keys)
     assert ask("explain", "nonesuch.")[0] == []
     assert "new" in ask("tools", "")[0] and "pythia" in ask("tools", "p")[0]
     assert ask("help", "ru")[0] == ["run", "runs"]

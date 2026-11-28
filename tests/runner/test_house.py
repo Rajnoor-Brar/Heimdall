@@ -35,12 +35,12 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
 
 
 @pytest.mark.parametrize("key, shown", [
-    ("plot.y_gutter", "default  0.5"), ("[plot].normalise", "choices  area, false"),
+    ("plot.axes.y.gutter", "default  0.5"), ("[plot.curves].normalise", "choices  area, false"),
     ("quantities.pdf.points.style", "colour"), ("cfgs.one.events", "[cfgs.<name>].events"),
     ("events", "[errand].events"), ("tools.rivet.shards", "min      1"),
-    ("plot.band", "(<q> envelope)"),                                          # V90: a key's notes
+    ("plot.curves.band", "(<q> envelope)"),                                          # V90: a key's notes
     ("errand.events", "every configuration's event count"), ("tools.pythia.card", "type "), ("cfgs", "[cfgs.<name>]"),
-    ("tools.rivet.analyses", "kind     list, required"), ("style.page.dpi", "default  300"),
+    ("tools.rivet.analyses", "kind     list, required"), ("plot.output.dpi", "default  300"),
     ("machine.toml", "[cluster]"), ("report", "report.section.pages"), ("fixed", "[quantities.<q>].fixed")])  # every table and name
 def test_explain_reads_the_schema(key, shown):
     assert any(shown in line for line in house.explain(key))
@@ -69,8 +69,8 @@ def test_explain_speaks_the_files_names(capsys):
 
 def test_explain_suggests_a_near_key():
     with pytest.raises(HeimdallError) as error:
-        house.explain("plot.yguter")
-    assert "y_gutter" in error.value.hint
+        house.explain("plot.axes.y.guter")
+    assert "plot.axes.y.gutter" in error.value.hint
 
 
 def test_status_says_what_each_point_is(trees):

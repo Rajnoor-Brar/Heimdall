@@ -44,10 +44,11 @@ def folder(scratch):
     data = raw(errand__name="reportdraw", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
                quantities__pdf__labels=["MSTW 2008 LO", "NNPDF 2.3 LO"],
-               plot={"backend": "root", "formats": ["png"], "ratio": True, "min_entries": 10, "range_pad": 1,
+               plot={"backend": "root", "output": {"formats": ["png"], "dpi": 100}, "ratio": {"show": True},
+                     "curves": {"min_entries": 10}, "axes": {"range_pad": 1},
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
-                     "sets": [BY_PDF], "style": {"page": {"dpi": 100}}})
+                     "sets": [BY_PDF]})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)
@@ -106,7 +107,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
 
 def test_a_sections_plot_keys_and_a_set_of_its_own_are_drawn_for_the_report(folder, scratch):
     """Drawn as PNG alone, the folder's pages are drawn again for the report (as PDFs); a section's plot = {…}
-    draws its pages and measures its numbers so (normalise = "area": every area one), its bar graphs from those
+    draws its pages and measures its numbers so (curves.normalise = "area": every area one), its bar graphs from those
     numbers; a set the run never had is drawn from the section's own sets."""
     errand, configuration, plans, address = folder
     here = plans[0].folders
@@ -123,17 +124,17 @@ pages = ["d01-*"]
 [[report.section]]
 title = "Shapes"
 pages = ["d01-*"]
-plot = { normalise = "area" }
+plot = { curves = { normalise = "area" } }
 
 [[report.section]]
 title = "Shape numbers"
 stats = ["chi2_ndf:table"]
-plot = { normalise = "area" }
+plot = { curves = { normalise = "area" } }
 
 [[report.section]]
 title = "Shape bars"
 bars = ["*d01-x01-y01"]
-plot = { normalise = "area" }
+plot = { curves = { normalise = "area" } }
 
 [[report.section]]
 title = "Mine"
@@ -144,7 +145,7 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     plan = report.planned(str(recipe), [address])
     own, area, mine = plan.drawings
     assert own.sets == {"totality": "drawn there as PNG alone"} and not own.measured
-    assert area.look == {"normalise": "area"} and set(area.sets) == set(area.measured) == {"totality"}
+    assert area.look == {"curves": {"normalise": "area"}} and set(area.sets) == set(area.measured) == {"totality"}
     assert set(mine.sets) == {"mine"}
     said: list[str] = []
     report.build(plan, said.append)
@@ -163,7 +164,7 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     assert list((out / "stats" / "03_Shape_numbers").glob("*.csv")) and list((out / "stats" / "04_Shape_bars").glob("*/*.csv"))
     assert not (here.plots / "mine").exists()
     words = text_of(out / "report.pdf")
-    assert "as this report measures it" in words and 'normalise = "area"' in words
+    assert "as this report measures it" in words and 'curves.normalise = "area"' in words
 
 
 def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):

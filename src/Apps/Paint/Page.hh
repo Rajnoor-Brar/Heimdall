@@ -58,7 +58,7 @@ namespace Paint {
         bool normalise = false;                                 // "area": unit area over the bins drawn (V68)
         bool markers = false;                                   // the curves as markers, as data (type Scatter2D, V86)
         bool heatmap = false, logz = false;                     // one 2D object, coloured (type HeatMap, V87)
-        Scale scaleX, scaleY;                                   // each axis's, from axes.scale over the .plot's log flags
+        Scale scaleX, scaleY;                                   // each axis's, from axes.<axis>.scale over the .plot's log flags
         std::string zLabel;
         std::vector<std::string> xLabels;                       // V160: a label under each bin centre 1, 2, … (a statistic figure)
         std::optional<double> yGutter, xGutter;                 // none: ROOT's own range ("default")
@@ -160,8 +160,8 @@ namespace Paint {
         page.minEntries = p["min_entries"].value_or(0);
         page.rangePad = p["range_pad"].value_or(0);
         page.style = readStyle(doc["style"].as_table());
-        page.style.fitHeight(page.ratio);                // page.aspect: the height from the frame's width
-        // axes.scale: the style's, else the .plot's LogX, LogY, LogZ (logx, logy, logz); the log flags the effective log
+        page.style.fitHeight(page.ratio);                // output.aspect: the height from the frame's width
+        // axes.<axis>.scale: the style's, else the .plot's LogX, LogY, LogZ (logx, logy, logz); the log flags the effective log
         auto scaleOf = [&](const std::string& style, bool log) {
             return Scale{style == "auto" ? (log ? "log" : "linear") : style, page.style.symlogLinear};
         };

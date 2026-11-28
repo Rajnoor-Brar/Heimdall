@@ -179,12 +179,12 @@ def test_a_key_nests_under_its_table():
     page = docs.settings_page("plot")
     assert "\n# `[plot]`\n" in page and "\n## `[plot.figures.<name>]`\n" in page and "\n### `class`\n" in page
     style = docs.settings_page("style")
-    assert "\n# `page`\n" in style and "\n## `margins`\n" in style and "\n### `left`\n" in style
+    assert "\n# `output`\n" in style and "\n## `margins`\n" in style and "\n### `left`\n" in style
 
 
 def test_keys_lists_every_setting_and_stack_entries_read_the_file():
     body = docs.keys_page()
-    for needle in ("plot.y_gutter |", "errand.events |", "style.page.font |", "stack.cores |", "stack.env.CXXFLAGS |"):
+    for needle in ("plot.axes.y.gutter |", "errand.events |", "plot.output.font |", "stack.cores |", "stack.env.CXXFLAGS |"):
         assert needle in body, needle
     stack = {k: c for k, _, c in schema.stack_entries()}
     assert "UFO" in stack["ufo_models"], "the comment above a key is its comment"

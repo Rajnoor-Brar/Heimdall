@@ -57,6 +57,8 @@ points = [{ tag = "13tev", value = 13000.0, label = "13 TeV" }]
 fixed  = "pp"
 points = [{ tag = "pp", value = [2212, 2212] }]
 
-[plot]
+[plot.output]
 formats = ["pdf", "png"]
-ratio   = true
+
+[plot.ratio]
+show = true

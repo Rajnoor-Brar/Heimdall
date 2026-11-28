@@ -1,13 +1,13 @@
 ---
 id: settings-style
-summary: every style key a page may set in [plot.style] or a style file, nested as the file nests them
+summary: every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them
 code: src/Apps/Paint/base.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. From `src/Apps/Paint/base.toml`, which every page starts from. A layer names only what it changes.
+Generated from the code; change it there. `heimdall explain <key>` says the same. From `src/Apps/Paint/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.
 
-# `page`
+# `output`
 
 [`size`](#size) · [`aspect`](#aspect) · [`background`](#background) · [`dpi`](#dpi) · [`font`](#font)
 
@@ -121,7 +121,7 @@ Legend entries (legend.fontsize)
 |---|---|---|
 | number | `10.0` | — |
 
-The legend's first line: legend_header (legend.fontsize, as mkhtml's title)
+The legend's first line: legend.header (legend.fontsize, as mkhtml's title)
 
 ## `page_title`
 
@@ -221,7 +221,7 @@ Bars (at the bin centres) | band | none.
 |---|---|---|
 | number | `0.25` | — |
 
-0 to 1: a fill's and a fill_between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg.
+0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg.
 
 # `data`
 
@@ -335,53 +335,55 @@ Points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml
 
 Symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond.
 
-## `scale`
+## `x`
 
-[`x`](#x) · [`y`](#y) · [`z`](#z)
+[`scale`](#scale) · [`ticks`](#ticks)
 
-### `x`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"auto"` | — |
-
-Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
-
-### `y`
+### `scale`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | `"auto"` | — |
 
-Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
+Auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log.
 
-### `z`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string | `"auto"` | — |
-
-Auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z.
-
-## `ticks`
-
-[`x`](#x-1) · [`y`](#y-1)
-
-### `x`
+### `ticks`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | `"auto"` | — |
 
-At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each.
+At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each tool's own. A log axis keeps its decades.
 
-### `y`
+## `y`
+
+[`scale`](#scale-1) · [`ticks`](#ticks-1)
+
+### `scale`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | `"auto"` | — |
 
-At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each.
+As axes.x.scale, by the .plot's LogY.
+
+### `ticks`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+As axes.x.ticks.
+
+## `z`
+
+### `scale`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+Auto (the .plot's LogZ) | linear | log.
 
 # `legend`
 

@@ -236,7 +236,7 @@ def _special(key: str) -> list[str] | None:
     """What explain answers beyond a key of the schema: a table, a tool folder's option, a
     style key, a report's recipe, machine.toml, [static]."""
     from . import tools as toolsmod
-    word = key.strip("[]")
+    word = re.sub(r"\.+", ".", key.replace("[", "").replace("]", ".")).strip(".")      # [plot.axes.y].gutter as written
     if word == "stack" or word.startswith("stack."):                     # recipes/settings.toml
         stack = {k: (v, c) for k, v, c in schema.stack_entries()}
         name = word.removeprefix("stack").lstrip(".")
@@ -245,12 +245,6 @@ def _special(key: str) -> list[str] | None:
         return ["the stack's build settings (recipes/settings.toml; heimdall stack build key=value, or machine.toml's [settings])",
                 *(f"  {k:24} {knowledge.plain(c)[:90]}" for k, (_, c) in stack.items() if k.startswith(name)),
                 "  (heimdall explain stack.<key> for one in full)"]
-    if word == "style" or (word.startswith("style.") and not any(d == word[6:] for d, _, _ in schema.style_entries())):
-        at = word.removeprefix("style").lstrip(".")
-        rows = [(d, c) for d, _, c in schema.style_entries() if d.startswith(at)]
-        if rows:
-            return [f"style{'.' + at if at else ''}: a page's style (src/Apps/Paint/base.toml), set in [plot.style], a figure's style or a style file",
-                    *(f"  {d:30} {knowledge.plain(c)[:80]}" for d, c in rows), "  (heimdall explain style.<key> for one in full)"]
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
         return _ranking_lines(word.removeprefix("ranking").lstrip("."))
     table = TABLES.get(word)
@@ -275,11 +269,8 @@ def _special(key: str) -> list[str] | None:
         if entry is not None:
             return [f"{word} (a report's recipe)", f"  type     {entry.get('type', '')}",
                     *([f"  default  {entry['default']}"] if "default" in entry else []), f"  {entry.get('doc', '')}"]
-    style = word.removeprefix("style.")
-    for dotted, default, comment in schema.style_entries():
-        if dotted == style:
-            return [f"style {dotted} (src/Apps/Paint/base.toml; a style layer's key)",
-                    f"  default  {default}", *([f"  {comment}"] if comment else [])]
+    if (plotted := _plot_lines(word.split("."))) is not None:
+        return plotted
     parts = word.split(".")
     if parts[0] == "tools":
         parts = parts[1:]
@@ -291,6 +282,40 @@ def _special(key: str) -> list[str] | None:
                     *([f"  default  {option['default']}"] if "default" in option else []),
                     *([f"  {option['doc']}"] if option.get("doc") else [])]
     return None
+
+
+def _plot_lines(parts: list[str]) -> list[str] | None:
+    """A key of [plot]'s tree by its path (`plot.axes.y.range`, `plot.curves.errors`, `plot.figures.<f>.axes.x.label`):
+    the runner's key its table's schema entry gives, or a look key, base.toml's at the same path; a table of the tree
+    (`plot.axes.x`) its keys. None for what is not [plot]'s tree."""
+    if parts[0] != "plot" or len(parts) < 2:
+        return None
+    paths = schema.tree("plot")
+    at = tuple(p if not (n == 1 and parts[1] == "figures") else "*" for n, p in enumerate(parts[1:]))
+    table = schema._entry(paths, at)
+    if table is not None and at:                                 # a table of the tree: its keys
+        known = schema.known_keys(table)
+        about = knowledge.plain(schema.keys("plot").get(parts[-1], {}).get("doc", "")) if len(at) == 1 else ""
+        return [about or f"[{'.'.join(parts)}]: a table of [plot]'s tree",
+                *(f"  {k:16} {knowledge.plain(e.get('doc', ''))[:90]}" for k, e in known.items()),
+                "  (heimdall explain plot.<table>.<key> for one in full)"]
+    entry = schema._entry(paths, at[:-1])
+    if entry is None or "checked_by" in entry:
+        return None
+    found = schema.known_keys(entry).get(parts[-1])
+    if found is None:
+        return None
+    title = f"[{'.'.join(parts[:-1])}].{parts[-1]}"
+    if found.get("look"):
+        return [f"{title} (a look key: src/Apps/Paint/base.toml's {found['look']}; a style file's too)",
+                f"  default  {found['default']}", *([f"  {found['doc']}"] if found.get("doc") else [])]
+    return _key_lines(title, found)
+
+
+def plot_paths() -> list[str]:
+    """Every key of [plot]'s tree by its path (`plot.axes.y.range`), look keys too; a figure's are [plot]'s."""
+    return [f"plot.{'.'.join(at + (k,))}" for at, entry in schema.tree("plot").items() if "*" not in at
+            and "checked_by" not in entry for k in schema.known_keys(entry)]
 
 
 def _other_table(parts: list[str]) -> tuple[str, dict] | None:
@@ -339,9 +364,9 @@ def _key_lines(title: str, entry: dict) -> list[str]:
 
 def explain(key: str) -> list[str]:
     """A key's type, default, choices, bounds, inheritance and doc, from framework/schema/run.toml.
-    `plot.y_gutter`, `[plot].y_gutter`, `errand.events`, `quantities.<q>.to`, `tools.<tag>.shards`,
-    `plot.figures.<figure>.y_label`, `cfgs.<name>.threads` or `cfgs.threads` (a configuration's); a bare key is looked
-    up in every table."""
+    `plot.axes.y.gutter`, `[plot.axes.y].gutter`, `plot.curves.errors` (a look key), `errand.events`,
+    `quantities.<q>.to`, `tools.<tag>.shards`, `plot.figures.<figure>.axes.y.label`, `cfgs.<name>.threads` or
+    `cfgs.threads` (a configuration's); a bare key is looked up in every table."""
     if re.search(r"\.exe\b", key):                                      # a module program's own settings
         return module_settings(key)
     special = _special(key)
@@ -353,12 +378,13 @@ def explain(key: str) -> list[str]:
 
     parts = [p for p in key.replace("[", "").replace("]", ".").split(".") if p]
     if not parts:
-        raise HeimdallError("explain which key?", hint="e.g. heimdall explain plot.y_gutter")
+        raise HeimdallError("explain which key?", hint="e.g. heimdall explain plot.axes.y.gutter")
+    if parts[0] == "plot" and len(parts) >= 2:                          # [plot]'s tree answers by the whole path alone
+        raise HeimdallError(f"no key '{key}' in the schema", hint=did_you_mean(".".join(parts), plot_paths())
+                            or "[plot]'s keys are written by their table: plot.axes.y.range, plot.curves.errors")
     found, table = [], None
     if len(parts) >= 2 and parts[0] in TABLES:                          # cfgs.vary, cfgs.<name>.threads, tools.<tag>.card
         table = TABLES[parts[0]]
-        if parts[0] == "plot" and len(parts) >= 3 and parts[1] in ("data", "across_from"):   # a table of [plot]'s
-            table = TABLES[parts[1]]
         name = parts[-1]
         if name in schema.keys(table):
             found.append((table, name))
@@ -372,7 +398,7 @@ def explain(key: str) -> list[str]:
         every = sorted({k for t in schema.tables() for k in schema.keys(t)})
         near = did_you_mean(f"{parts[0]}.{parts[-1]}", [f"{parts[0]}.{k}" for k in schema.keys(table)]) if table else None
         raise HeimdallError(f"no key '{key}' in the schema", hint=near or did_you_mean(parts[-1], every) or
-                       "keys are written as plot.y_gutter, errand.events, cfgs.<name>.threads, quantities.<q>.points")
+                       "keys are written as plot.axes.y.gutter, errand.events, cfgs.<name>.threads, quantities.<q>.points")
     lines = []
     if len(parts) == 1 and parts[0] in (stack := {k: (v, c) for k, v, c in schema.stack_entries()}):   # a stack setting too
         lines += [*_stack_lines(parts[0], stack[parts[0]]), ""]

@@ -1,15 +1,17 @@
 # src/Apps/Paint/base.toml — Heimdall's base style: rivet-mkhtml's look (YODA's default.mplstyle, mkhtml's rules),
 # drawn alike by Paint (root) and matplotlib (mpl). Today's earlier Paint look is the preset heimdall:root.
 #
+# Its tables are [plot]'s, by the object each describes (doc:plots-style): a look key here is [plot]'s at the same
+# path ([plot.curves] errors, [plot.axes.y] scale), and [plot]'s other keys there are the runner's (what is drawn).
 # Every ROOT page starts from this file; edit it to change them all. Over it, key by key, go:
-#   1. [plot].root_style = "file.toml"   a style file of the errand (beside its errand file, ./… from the work dir)
-#   2. [plot.style]                       inline in the errand file
-#   3. [plot.figures.<figure>.style]      for a figure's pages
+#   1. [plot].style_file = "file.toml"   a style file of the errand (beside its errand file, ./… from the work dir)
+#   2. [plot]'s look keys                 inline in the errand file
+#   3. [plot.figures.<figure>]'s          for a figure's pages
 # Each layer names only the keys it changes, in the same tables as here. A key that is not in this
 # file is an error. `Paint.exe PAGE.toml --dump-style` prints a page's style after the merge.
 # Sizes are points (1/72 in) of the page unless said otherwise.
 
-[page]
+[output]                     # the page as a file
 size = [4.67, 4.21]          # inches: the PDF's page; the PNG is size × dpi pixels. [width, "auto"]: the height
                              # follows from aspect
 aspect = "auto"              # "auto" (size gives the height) | a number: the main frame's height over its width, with
@@ -19,7 +21,7 @@ dpi  = 300                   # PNG resolution: 300 → 1400 × 1264 pixels
 font = "palatino"            # palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif |
                              # sans | mono (ROOT's Times, Helvetica, Courier)
 
-[page.margins]               # fractions of the page, around the axes
+[output.margins]             # fractions of the page, around the axes
 left   = 0.125              # default.mplstyle figure.subplot.left
 right  = 0.032              # 1 − figure.subplot.right (0.968)
 top    = 0.066              # 1 − figure.subplot.top (0.934)
@@ -29,7 +31,7 @@ bottom = 0.092              # figure.subplot.bottom
 title  = 10.0                # axis titles (default.mplstyle axes.labelsize)
 labels = 8.0                 # tick labels (xtick.labelsize, ytick.labelsize)
 legend = 10.0                # legend entries (legend.fontsize)
-header = 10.0                # the legend's first line: legend_header (legend.fontsize, as mkhtml's title)
+header = 10.0                # the legend's first line: legend.header (legend.fontsize, as mkhtml's title)
 page_title = 12.0            # the top_center title, centred above the frame
 corner = 9.0                 # the top_left and top_right titles, just above the frame's corners
 side   = 9.0                 # the right_up, right_middle, right_bottom and right_ratio titles, beside the frame
@@ -44,7 +46,7 @@ fill    = "none"             # none | zero | axis: a curve's fill, down to y = 0
 alpha      = 1.0             # 0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own
                              # (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both
 band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha
-fill_alpha = 0.25            # 0 to 1: a fill's and a fill_between's opacity, when its colour has no alpha. EPS has no
+fill_alpha = 0.25            # 0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no
                              # transparency: what is not opaque is drawn opaque there; use pdf, png or svg
 
 [data]                       # the reference data
@@ -65,16 +67,17 @@ label_offset    = 3.5        # points between an axis and its tick labels (matpl
 frame_width     = 0.6        # points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
 symlog_linear   = 1.0        # symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond
 
-[axes.scale]                 # auto (the analysis's .plot: LogX, LogY, LogZ) | linear | log | symlog | logit; z
-                             # (a heat map's colours) linear or log. A heat map's x and y are linear or log
-x = "auto"
-y = "auto"
-z = "auto"
+[axes.x]                     # the x axis
+scale = "auto"               # auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log
+ticks = "auto"               # at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each
+                             # tool's own. A log axis keeps its decades
 
-[axes.ticks]                 # at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each
-                             # tool's own. A log axis keeps its decades; the ratio pad's y is ratio.divisions'
-x = "auto"
-y = "auto"
+[axes.y]                     # the y axis; the ratio pad's ticks are ratio.divisions'
+scale = "auto"               # as axes.x.scale, by the .plot's LogY
+ticks = "auto"               # as axes.x.ticks
+
+[axes.z]                     # a heat map's colours
+scale = "auto"               # auto (the .plot's LogZ) | linear | log
 
 [legend]
 position = "auto"            # auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an

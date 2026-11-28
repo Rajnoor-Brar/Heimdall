@@ -129,6 +129,10 @@ points = [
 
 # Pages come from the YODA product (decayriv.yoda); the module's decay.root is for ROOT users.
 [plot]
-formats    = ["png"]
 objects    = ["/DecayRiv*"]
+
+[plot.axes]
 auto_range = true
+
+[plot.output]
+formats = ["png"]

@@ -274,7 +274,7 @@ namespace Paint {
         ax->SetLabelOffset(look.s.labelOffset * look.px / f.h), ay->SetLabelOffset(look.s.labelOffset * look.px / f.w);
         ax->SetTitleOffset(look.s.titleOffsetX), ay->SetTitleOffset(look.s.titleOffsetY);
         if (!xText) ax->SetLabelSize(0), ax->SetTitleSize(0);
-        if (look.s.ticksX) ax->SetNdivisions(look.s.ticksX + 100 * 5);    // axes.ticks: at most N, 5 minor between
+        if (look.s.ticksX) ax->SetNdivisions(look.s.ticksX + 100 * 5);    // axes.x.ticks: at most N, 5 minor between
         if (look.s.ticksY) ay->SetNdivisions(look.s.ticksY + 100 * 5);
         for (TAxis* a : {ax, ay}) a->SetAxisColor(kBlack, 0.0);   // drawn by axesOver, at axes.frame_width
     }
@@ -340,7 +340,7 @@ namespace Paint {
         }
     }
 
-    // A symlog or logit axis (axes.scale): the frame's own axis is linear in the transformed coordinates, so its labels
+    // A symlog or logit axis (axes.<axis>.scale): the frame's own axis is linear in the transformed coordinates, so its labels
     // are hidden (unseen, they hold the title's place) and its ticks left out (axesOver's `bare`), and they are drawn
     // here at the transformed places of round values (ticksOf): inward, on the far side too with
     // axes.ticks_all_sides, labelled where `labelled` (a main pad over a ratio pad leaves x to the ratio pad).
@@ -822,7 +822,7 @@ namespace Paint {
         return {std::max(lo, s.limitLo), std::min(hi, s.limitHi)};
     }
 
-    // page.background: the canvas's fill, its alpha the colour's aa; "none" fills nothing. Pads and the frame are never
+    // output.background: the canvas's fill, its alpha the colour's aa; "none" fills nothing. Pads and the frame are never
     // filled, so it shows through them.
     inline double backgroundAlpha(const Style& st) {
         return st.background == "none" ? 0.0 : rgba(st.background).alpha.value_or(1.0);
@@ -1118,7 +1118,7 @@ namespace Paint {
         }
     }
 
-    // A page drawn once per kind of format. On a symlog or logit axis (axes.scale) the series and ranges are drawn in
+    // A page drawn once per kind of format. On a symlog or logit axis (axes.<axis>.scale) the series and ranges are drawn in
     // its transformed coordinates; the ratio pad divides the curves' own values, on a transformed x.
     inline void draw(const Page& page, std::vector<Series>& curves, Series* data, Range x, YRange y,
                      const std::string& legendAt = "") {

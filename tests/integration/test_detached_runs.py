@@ -331,10 +331,10 @@ def drawable(where):
     data = raw(errand__name="plotjob", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
                quantities__pdf__labels=["MSTW 2008 LO", "NNPDF 2.3 LO"],
-               plot={"backend": "root", "formats": ["png"], "ratio": True, "min_entries": 10, "range_pad": 1,
+               plot={"backend": "root", "output": {"formats": ["png"], "dpi": 100}, "ratio": {"show": True},
+                     "curves": {"min_entries": 10}, "axes": {"range_pad": 1},
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
-                              "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
-                     "style": {"page": {"dpi": 100}}})
+                              "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}}})
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)

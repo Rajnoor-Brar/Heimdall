@@ -55,8 +55,10 @@ tags   = ["s1", "s2"]
 
 [plot]
 backend = "root"
-formats = ["png"]
 objects = ["*d01-x01-y01"]
+
+[plot.output]
+formats = ["png"]
 """
 
 

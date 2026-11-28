@@ -362,12 +362,14 @@ def directory(current: str, typed: list[str], command: str) -> tuple[list[str], 
 
 
 def schema_key(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    """A schema table, then `<table>.<key>`."""
+    """A schema table, then `<table>.<key>`; [plot]'s by their path in its tree (`plot.axes.y.range`)."""
     from . import schema
-    from .house import TABLES
+    from .house import TABLES, plot_paths
     if "." not in current:
         return _with([t + "." for t in TABLES], current), "nospace"
     table, _, _ = current.partition(".")
+    if table == "plot":
+        return _with(plot_paths(), current), "plain"
     if table not in TABLES:
         return [], "plain"
     return _with([f"{table}.{key}" for key in schema.keys(TABLES[table])], current), "plain"

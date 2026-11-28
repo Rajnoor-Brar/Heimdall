@@ -356,7 +356,7 @@ def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
     with pytest.raises(HeimdallError, match="plot_points names 'pt0ref', which listed point 3 leaves out"):
         parse(listed(rows, errand__cfgs__one__plot_points=["pt0ref"]), scratch)
     with pytest.raises(HeimdallError, match="names pt0ref, a quantity of listed points"):
-        plot.check_figures(parse(listed(rows, plot={"band": ["pt0ref"]}), scratch), conf)
+        plot.check_figures(parse(listed(rows, plot={"curves": {"band": ["pt0ref"]}}), scratch), conf)
 
 
 COUPLED = """[errand]

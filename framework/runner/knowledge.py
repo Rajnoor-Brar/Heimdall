@@ -191,12 +191,19 @@ def drift(found: list[Page] | None = None) -> list[tuple[str, list[str]]]:
 
 # ── The site ──────────────────────────────────────────────────────────────────────────────────────
 
+#: [plot]'s tables with keys of the runner's, in the tree's order (their look keys are base.toml's: LOOK).
+PLOT_TREE = ("output", "axes", "axes_x", "axes_y", "curves", "data", "ratio", "legend")
+#: The look keys' row: base.toml's, each at its path under [plot].
+LOOK = "[plot]: the look (src/Apps/Paint/base.toml)"
+
+
 def _tables() -> list[tuple[str, dict[str, dict]]]:
     """Every table of keys, by the name a reader writes it."""
     return [("[file]", schema.keys("file")), ("[errand]", schema.keys("errand")), ("[cfgs.<name>]", schema.keys("cfg")),
             ("[quantities.<q>]", schema.keys("quantity")), ("[quantities.<q>].points rows", schema.keys("point")),
-            ("[tools.<name>]", schema.keys("tool")), ("[plot]", schema.keys("plot")), ("[plot.figures.<name>]", schema.spec().get("figure", {})),
-                 ("[plot.data]", schema.keys("data")), ("[plot.across_from]", schema.keys("across_from")), ("[stats]", schema.keys("stats")), ("[ranking]", schema.keys("ranking")),
+            ("[tools.<name>]", schema.keys("tool")), ("[plot]", schema.keys("plot")),
+            *((schema.HOMES[t], schema.keys(t)) for t in PLOT_TREE), ("[plot.figures.<name>]", schema.spec().get("figure", {})),
+                 ("[plot.across_from]", schema.keys("across_from")), ("[stats]", schema.keys("stats")), ("[ranking]", schema.keys("ranking")),
                  ("[report]", schema.keys("report")), ("[[report.section]]", schema.keys("section")), ("[cluster]", schema.keys("cluster"))]
 
 
@@ -227,7 +234,7 @@ def settings() -> list[dict]:
         out.append({"table": f"[tools.{name}]: its own options", "keys": [
             {"key": k, "type": o.get("kind", "any"), "default": "required" if o.get("required") else schema.toml_value(o["default"]) if "default" in o else "",
              "accepts": [], "min": None, "keywords": [], "meaning": plain(o.get("doc", ""))} for k, o in options.items()]})
-    for title, entries in (("style", schema.style_entries()), ("stack", schema.stack_entries())):
+    for title, entries in ((LOOK, schema.style_entries()), ("stack", schema.stack_entries())):
         out.append({"table": title, "keys": [
             {"key": k, "type": literal_kind(v), "default": v if len(v) <= 60 else "(a long list)", "accepts": [], "min": None,
              "keywords": [], "meaning": plain(c)} for k, v, c in entries]})

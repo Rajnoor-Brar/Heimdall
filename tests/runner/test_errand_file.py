@@ -252,7 +252,7 @@ def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
 
 @pytest.mark.parametrize("change, message", [
     (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nthreads  = 4'), "'threads' belongs in \\[errand\\] \\(or a configuration\\)"),
-    (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\nformats = ["png"]'), "'formats' belongs in \\[plot\\]"),
+    (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\nformats = ["png"]'), "'formats' belongs in \\[plot\\.output\\]"),
     (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nvary = ["pdf"]'), "'vary' belongs in \\[errand\\] \\(or a configuration\\)"),
 ])
 def test_a_key_in_the_wrong_table_names_its_table(scratch, change, message):
@@ -372,14 +372,15 @@ def test_a_numbered_folder_is_one_configurations(scratch):
 
 
 def test_default_is_the_layer_below_and_native_the_tools_own(scratch):
-    """doc:errand-file: in v3, [plot] y_gutter = "default" is as if absent (the schema's 0.5); "native" is the drawing
-    tool's own, at any level."""
+    """doc:errand-file: in v3, [plot.axes.y] gutter = "default" is as if absent (the schema's 0.5); "native" is the
+    drawing tool's own, at any level."""
     from runner import plot
-    assert "y_gutter" not in load(scratch, V3 + '\n[plot]\ny_gutter = "default"\n').plot
-    assert load(scratch, V3 + '\n[plot]\ny_gutter = "native"\n').plot["y_gutter"] == "native"
-    assert plot.chosen("y_gutter", 0.5, "tool's", ({}, {"y_gutter": "native"})) == "tool's"
-    assert plot.chosen("y_gutter", 0.5, "tool's", ({"y_gutter": "native"}, {"y_gutter": 0.3})) == "tool's"
-    assert plot.chosen("y_gutter", 0.5, "tool's", ({"y_gutter": "default"}, {"y_gutter": 0.3})) == 0.3
+    assert "gutter" not in load(scratch, V3 + '\n[plot.axes.y]\ngutter = "default"\n').plot.get("axes", {}).get("y", {})
+    assert load(scratch, V3 + '\n[plot.axes.y]\ngutter = "native"\n').plot["axes"]["y"]["gutter"] == "native"
+    gutter = lambda value: {"axes": {"y": {"gutter": value}}}
+    assert plot.chosen("axes.y.gutter", 0.5, "tool's", ({}, gutter("native"))) == "tool's"
+    assert plot.chosen("axes.y.gutter", 0.5, "tool's", (gutter("native"), gutter(0.3))) == "tool's"
+    assert plot.chosen("axes.y.gutter", 0.5, "tool's", (gutter("default"), gutter(0.3))) == 0.3
     with pytest.raises(HeimdallError, match="'threads' must be"):
         load(scratch, V3.replace("threads = 1", 'threads = "native"'))
 

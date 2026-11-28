@@ -33,8 +33,8 @@ TYPES = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": li
 NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "true or false", "list": "a list",
          "table": "a table"}
 #: The tables of run.toml that describe keys (the rest, [sections] and [tree], describe the file).
-TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "figure", "data", "across_from", "stats", "ranking",
-          "cluster")
+TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "output", "axes", "axes_x", "axes_y", "curves",
+          "data", "ratio", "legend", "figure", "across_from", "stats", "ranking", "cluster")
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
 REPORT_TABLES = ("report", "section")
 #: A figure's own keys: the rest are what it sets for its pages.
@@ -129,28 +129,46 @@ def registry_choices() -> list[str]:
 #: How a table is named in an error that sends a key to it.
 HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a configuration ([cfgs.<name>])",
          "quantity": "[quantities.<q>]", "point": "a row of [quantities.<q>].points", "tool": "[tools.<tag>]",
-         "plot": "[plot]", "figure": "a figure ([plot.figures.<f>])", "data": "[plot.data]",
-         "across_from": "[plot.across_from]", "cluster": "[cluster]"}
+         "plot": "[plot]", "output": "[plot.output]", "axes": "[plot.axes]", "axes_x": "[plot.axes.x]",
+         "axes_y": "[plot.axes.y]", "curves": "[plot.curves]", "data": "[plot.data]", "ratio": "[plot.ratio]",
+         "legend": "[plot.legend]", "figure": "a figure ([plot.figures.<f>])", "across_from": "[plot.across_from]",
+         "cluster": "[cluster]"}
+#: The tables of [plot]'s tree: a key there is a figure's (and a set's) at the same path.
+PLOT_TABLES = ("plot", "output", "axes", "axes_x", "axes_y", "curves", "data", "ratio", "legend", "figure")
 
 
 def home_of(key: str, here: str) -> str:
     """Where a key that is unknown in table `here` belongs: "'threads' belongs in [errand] (or a configuration)",
-    "'errors' belongs in [plot.style] curves.errors" (a style key: Paint's base.toml), or "" when nothing has it."""
+    "'errors' belongs in [plot.curves]" (a look key: Paint's base.toml's, at [plot]'s same path), or "" when nothing
+    has it. In [plot]'s tree a figure's place is [plot]'s: a figure's tables are the same."""
     tables = [t for t in TABLES if t != here and key in keys(t)]
     if here in ("errand", "cfg"):
         tables = [t for t in tables if t not in ("errand", "cfg")]
     if "errand" in tables and "cfg" in tables:
         tables.remove("cfg")
+    if here in PLOT_TABLES:                                   # a figure's place is [plot]'s; a point row's is no plot key's
+        tables = [t for t in tables if (t != "figure" or key not in keys("plot")) and t != "point"]
     homes = [HOMES.get(t, f"[{t}]") for t in tables]
-    if not homes and here in ("plot", "figure"):
-        homes = [f"[plot.style] {name}" for name in style_keys() if name.rsplit(".", 1)[-1] == key]
+    if here in PLOT_TABLES:
+        homes += [f"[plot.{name.rsplit('.', 1)[0]}]" for name in style_keys()
+                  if name.rsplit(".", 1)[-1] == key and f"[plot.{name.rsplit('.', 1)[0]}]" not in homes]
     return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
 
 
 @functools.cache
 def style_keys() -> tuple[str, ...]:
-    """Every style key of Paint's base.toml, dotted (`curves.errors`): what [plot.style] may set."""
+    """Every look key of Paint's base.toml, dotted (`curves.errors`): what [plot]'s tables (and a style file) may set
+    at the same path."""
     return tuple(name for name, _, _ in style_entries())
+
+
+@functools.cache
+def look_keys(table: str) -> dict[str, dict]:
+    """base.toml's look keys directly in its table `table` ("axes.x": scale, ticks), each an entry the walk knows:
+    its value is plot.check_style's to check, with base.toml's comment for its doc."""
+    prefix = f"{table}."
+    return {name[len(prefix):]: {"type": "look", "look": name, "doc": about, "default": value}
+            for name, value, about in style_entries() if name.startswith(prefix) and "." not in name[len(prefix):]}
 
 
 def key_path(table: str, name: str | None = None, key: str | None = None) -> str:
@@ -159,20 +177,41 @@ def key_path(table: str, name: str | None = None, key: str | None = None) -> str
     return f"{head}.{key}" if key else head
 
 
-def keys(table: str) -> dict[str, dict]:
+def keys(table: str, page: bool = False) -> dict[str, dict]:
     """The keys of one schema table: name → its entry. A figure's are every [plot] key marked `page`, as
-    a child has them ("default" is [plot]'s value; no default of its own), then its own."""
+    a child has them ("default" is [plot]'s value; no default of its own), then its own; `page`: a table of [plot]'s
+    tree as a figure has it, its page keys alone, so."""
     if table == "figure":
-        inherited = {k: {f: v for f, v in e.items() if f not in ("default", "page")} | {"default_ok": True,
-                         "native_ok": bool(e.get("default_ok")), "doc": f"as [plot].{k}, for these pages"}
-                     for k, e in spec().get("plot", {}).items() if e.get("page")}
-        return inherited | spec().get(table, {})
-    if table == "plot":
+        return keys("plot", page=True) | spec().get(table, {})
+    if page:
+        place = HOMES.get(table, f"[{table}]")[:-1].removeprefix("[plot").lstrip(".")
+        return {k: {f: v for f, v in e.items() if f not in ("default", "page")} | {"default_ok": True,
+                    "native_ok": bool(e.get("default_ok")), "doc": f"as [plot{'.' + place if place else ''}].{k}, for these pages"}
+                for k, e in spec().get(table, {}).items() if e.get("page")}
+    if table in PLOT_TABLES:
         return {k: e | {"native_ok": True} if e.get("page") and e.get("default_ok") else e
-                for k, e in spec().get("plot", {}).items()}
+                for k, e in spec().get(table, {}).items()}
     if table in REPORT_TABLES:
         return spec("report").get(table, {})
     return spec().get(table, {})
+
+
+_MISSING = object()
+
+
+def at_path(table: dict, dotted: str, missing: Any = None) -> Any:
+    """A key of [plot]'s tree by its path ("axes.y.range"): its value in `table`, or `missing` when a table on the
+    way, or the key, is not there."""
+    value: Any = table
+    for part in dotted.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return missing
+        value = value[part]
+    return value
+
+
+def has_path(table: dict, dotted: str) -> bool:
+    return at_path(table, dotted, _MISSING) is not _MISSING
 
 
 def sections() -> tuple[str, ...]:
@@ -197,9 +236,21 @@ def tree(name: str) -> dict[tuple[str, ...], dict]:
         at = tuple(dotted.split(".")) if dotted else ()
         if "tree" in entry:
             out.update({at + inner: dict(sub) for inner, sub in tree(entry["tree"]).items()})
-        else:
-            out[at] = dict(entry)
+            continue
+        out[at] = {k: v for k, v in entry.items() if k not in ("with", "page")}
+        if "with" in entry:                                  # a tree beside it, at the same path: a figure's as a page's
+            out.update({at + inner: dict(sub) | ({"page": True} if entry.get("page") else {})
+                        for inner, sub in tree(entry["with"]).items()})
     return out
+
+
+def known_keys(entry: dict) -> dict[str, dict]:
+    """The keys a tree entry's table takes: its schema table's (a figure's page keys alone with `page`, those of
+    `only`), then base.toml's look keys at its `look`."""
+    out = keys(entry["table"], page=bool(entry.get("page"))) if "table" in entry else {}
+    if entry.get("only"):
+        out = {k: v for k, v in out.items() if k in entry["only"]}
+    return out | (look_keys(entry["look"]) if "look" in entry else {})
 
 
 def _matches(path: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
@@ -245,14 +296,16 @@ def _children(paths: dict, path: tuple[str, ...]) -> list[str]:
     return sorted({p[len(path)] for p in paths if len(p) > len(path) and _matches(path, p[:len(path)])} - {"*"})
 
 
-def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, here: str, extras: dict) -> None:
+def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, here: str, extras: dict,
+          dotted: bool = False) -> None:
     if not isinstance(table, dict):
         raise HeimdallError(f"{_at('', base + path) if base + path else 'the file'} is a table", where=here)
     entry = _entry(paths, path)
     if entry is not None and "checked_by" in entry:
         return
-    known = {k: v for k, v in keys(entry["table"]).items() if not entry.get("only") or k in entry["only"]} if entry else {}
-    arrayed = any(part.endswith("[]") for part in path)        # under an array of tables: places follow its entry's
+    known = known_keys(entry) if entry else {}
+    arrayed = dotted or any(part.endswith("[]") for part in path)   # under an array of tables (or a set): places follow
+    # its entry's
 
     def place(key: str) -> str:
         return f"{here}.{key}" if arrayed else _at(file, base + path + (key,))
@@ -267,20 +320,36 @@ def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, her
         elif key in known or entry is not None and entry.get("extra"):
             own[key] = value
         elif isinstance(value, dict) or entry is None:
-            hint = (home_of(key, entry["table"]) if entry else "") or did_you_mean(key, [*known, *_children(paths, path)])
+            hint = (home_of(key, entry.get("table", "plot")) if entry else "") or did_you_mean(key, [*known, *_children(paths, path)])
             raise HeimdallError(f"unknown table {_at('', base + child)}", where=here, hint=hint or None)
         else:
             own[key] = value                                  # an unknown key: check names it, and its home
     if entry is not None:
-        found = check(own, entry["table"], here, extra=bool(entry.get("extra")), only=tuple(entry.get("only", ())))
+        found = check(own, entry.get("table", "plot"), here, extra=bool(entry.get("extra")), known=known)
         if entry.get("extra"):
             extras[".".join(base + path)] = found
     for value, child, at in inner:
-        _walk(value, child, paths, file, base, at, extras)
+        _walk(value, child, paths, file, base, at, extras, dotted)
+
+
+def walk_page(data: dict, where: str, only: tuple[str, ...]) -> None:
+    """A set's page keys ([plot].sets: an entry of a list, not a table the tree places) walked as a figure's are, its
+    tables as a figure's, `only` the figure keys a set takes."""
+    paths = {(): {"table": "figure", "only": list(only)}} | {inner: dict(sub) | {"page": True}
+                                                           for inner, sub in tree("look").items()}
+    _walk(data, (), paths, where, (), where, {}, dotted=True)
 
 
 def default(table: str, key: str, fallback: Any = None) -> Any:
     return keys(table).get(key, {}).get("default", fallback)
+
+
+def plot_default(dotted: str, fallback: Any = None) -> Any:
+    """The runner's default of a key of [plot]'s tree by its path ("axes.y.gutter"): its schema table's, as
+    [tree.plot] places it."""
+    *at, key = dotted.split(".")
+    entry = _entry(tree("plot"), tuple(at)) or {}
+    return default(entry["table"], key, fallback) if "table" in entry else fallback
 
 
 def type_name(kinds: str) -> str:
@@ -297,11 +366,12 @@ def _is(value, kinds: str) -> bool:
 
 
 def check(values: dict, table: str, where: str, *, subtables: bool = False, extra: bool = False,
-          only: tuple[str, ...] = ()) -> dict:
+          only: tuple[str, ...] = (), known: dict | None = None) -> dict:
     """Unknown keys are errors (C1) and known keys have their type, choices and bounds. Returns the keys
     the schema does not know when `extra` (a tool's folder options); `subtables` lets a table-valued key
-    the schema does not know through (a configuration inside [errand]); `only` restricts the known keys."""
-    known = {k: v for k, v in keys(table).items() if not only or k in only}
+    the schema does not know through (a configuration inside [errand]); `only` restricts the known keys; `known`
+    gives them (a tree entry's, `known_keys`), `table` then naming where an unknown key belongs."""
+    known = known if known is not None else {k: v for k, v in keys(table).items() if not only or k in only}
     extras = {}
     for key, value in values.items():
         entry = known.get(key)
@@ -320,6 +390,8 @@ def check(values: dict, table: str, where: str, *, subtables: bool = False, extr
 
 
 def check_value(key: str, value, entry: dict, where: str) -> None:
+    if entry.get("look"):
+        return                                             # a look key: plot.check_style checks it against base.toml
     kinds = entry["type"]
     if value == DEFAULT and entry.get("default_ok") or value == NATIVE and entry.get("native_ok"):
         return
@@ -403,6 +475,28 @@ def _object(table: str, open_: bool = False) -> dict:
             "additionalProperties": open_}
 
 
+def _look_json(entry: dict) -> dict:
+    value = entry["default"]
+    kind = ("boolean" if isinstance(value, bool) else "number" if isinstance(value, (int, float)) else
+            "array" if isinstance(value, list) else "string")
+    return {"description": entry["doc"], "type": kind, "default": value}
+
+
+def _with_look(table: dict, page: bool = False) -> dict:
+    """[plot]'s JSON object (a figure's with `page`) with [tree.look]'s tables in it, each its schema table's keys
+    and base.toml's look keys there."""
+    for at, entry in sorted(tree("look").items(), key=lambda kv: len(kv[0])):
+        holder = table
+        for part in at[:-1]:
+            holder = holder["properties"][part]
+        made = {"type": "object", "additionalProperties": False, "properties": {
+            **({k: _json_key(v) for k, v in keys(entry["table"], page=page).items()} if "table" in entry else {}),
+            **{k: _look_json(v) for k, v in look_keys(entry["look"]).items()}}}
+        about = holder["properties"].get(at[-1], {}).get("description")
+        holder["properties"][at[-1]] = {**made, **({"description": about} if about else {})}
+    return table
+
+
 def _folder_options() -> dict[str, dict]:
     """Each shipped tool folder's [options] as JSON-schema properties (read as data: the folders are
     tools.py's, a higher rank), for the tool tables' typed keys."""
@@ -431,10 +525,9 @@ def json_schema() -> dict:
     """run.schema.json: the errand file for an editor (Even Better TOML / Taplo, `#:schema` or settings)."""
     quantity = _object("quantity")
     quantity["properties"]["points"]["items"] = {**_object("point", open_=True)}   # a compound row has a value per field
-    figure = _object("figure")
-    plot = _object("plot")
+    figure = _with_look(_object("figure"), page=True)
+    plot = _with_look(_object("plot"))
     plot["properties"]["figures"] = {"type": "object", "additionalProperties": figure}
-    plot["properties"]["data"] = _object("data")
     plot["properties"]["data"]["properties"]["map"] = {"type": "object", "additionalProperties": {"type": "string"}}
     plot["properties"]["across_from"] = {**_object("across_from"),
                                          "description": plot["properties"]["across_from"]["description"]}   # V224
@@ -469,9 +562,6 @@ def write_json_schema(target: Path | None = None) -> Path:
     target.write_text(json.dumps(json_schema(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
 
-
-if __name__ == "__main__":                                  # make schema
-    print(write_json_schema())
 
 
 def toml_value(value) -> str:
@@ -550,3 +640,7 @@ def style_entries() -> list[tuple[str, str, str]]:
         else:
             column = None
     return [tuple(e) for e in out]
+
+
+if __name__ == "__main__":                                  # make schema
+    print(write_json_schema())

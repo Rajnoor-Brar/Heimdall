@@ -59,6 +59,8 @@ points = [
   { tag = "MSTW08lo", value = "MSTW2008lo68cl", label = "MSTW 2008 LO" },
 ]
 
-[plot]
+[plot.output]
 formats = ["png"]
-ratio   = true
+
+[plot.ratio]
+show = true

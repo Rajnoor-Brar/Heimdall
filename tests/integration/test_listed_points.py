@@ -50,7 +50,7 @@ points = [{ tag = "p30", value = 3.0, label = "pT0 3.0" }, { tag = "p34", value 
 vary        = [{ points = [{ pdf = "MSTW08lo", pt0ref = "p30" }, { pdf = "MSTW08lo", pt0ref = "p34" }, { pdf = "NNPDF23lo" }] }]
 plot_points = ["pdf"]
 
-[plot]
+[plot.output]
 formats = ["png"]
 """
 

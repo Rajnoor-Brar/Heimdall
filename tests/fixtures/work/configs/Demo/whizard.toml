@@ -40,5 +40,5 @@ points = [{ tag = "18x275", value = [275, 18] }]
 fixed  = "ep"
 points = [{ tag = "ep", value = [2212, -11] }]
 
-[plot]
+[plot.output]
 formats = ["png"]

@@ -96,17 +96,17 @@ def test_include_gives_tables_and_the_file_wins(scratch):
     common.write_text(file_text({
         "quantities": {"energies": {"values": [[275, 18]], "tags": ["18x275"]},
                        "pdf": {"values": ["LHAPDF6:MSTW2008lo68cl"], "tags": ["old"]}},
-        "plot": {"ratio": True, "y_gutter": 2.0},
+        "plot": {"ratio": {"show": True}, "axes": {"y": {"gutter": 2.0}}},
         "errand": {"event_count": 33},
     }), encoding="utf-8")
-    data = used(raw(config={"import": [str(common)]}, plot={"y_gutter": 0.3}))
+    data = used(raw(config={"import": [str(common)]}, plot={"axes": {"y": {"gutter": 0.3}}}))
     del data["errand"]["event_count"]
     path = scratch / "run.toml"
     path.write_text(file_text(data), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.quantities["energies"].tags == ["18x275"]             # from the include
     assert errand.quantities["pdf"].tags == ["MSTW08lo", "NNPDF23lo"]   # the file's own, whole: nothing of "old"
-    assert errand.plot["ratio"] is True and errand.plot["y_gutter"] == 0.3   # tables deep, the file's keys win
+    assert errand.plot["ratio"]["show"] is True and errand.plot["axes"]["y"]["gutter"] == 0.3   # tables deep, the file's keys win
     assert errand.pick(None).events == 33
     assert errand.included == {"quantities.energies": "common.toml", **PRESET_GAVE}
 
@@ -115,13 +115,13 @@ def test_imports_nest_depth_first_and_say_where_from(scratch):
     """V94: an imported file's own imports come first; the file over it wins; origins name the path."""
     inner = scratch / "inner.toml"
     inner.write_text(file_text({"quantities": {"energies": {"values": [[275, 18]], "tags": ["18x275"]}},
-                                    "plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
+                                    "plot": {"ratio": {"show": True}, "axes": {"y": {"gutter": 2.0}}}}), encoding="utf-8")
     middle = scratch / "middle.toml"
-    middle.write_text(file_text({"config": {"import": str(inner)}, "plot": {"y_gutter": 1.0}}), encoding="utf-8")
+    middle.write_text(file_text({"config": {"import": str(inner)}, "plot": {"axes": {"y": {"gutter": 1.0}}}}), encoding="utf-8")
     path = scratch / "run.toml"
     path.write_text(file_text(used(raw(config={"import": str(middle)}))), encoding="utf-8")
     errand = config.load(str(path))
-    assert errand.quantities["energies"].tags == ["18x275"] and errand.plot == {"ratio": True, "y_gutter": 1.0}
+    assert errand.quantities["energies"].tags == ["18x275"] and errand.plot == {"ratio": {"show": True}, "axes": {"y": {"gutter": 1.0}}}
     assert errand.included == {"quantities.energies": "middle.toml ← inner.toml", **PRESET_GAVE}
 
 
@@ -135,11 +135,11 @@ def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is
     assert config.load(str(path)).plot == alone.plot                         # the checkout's preset, empty, reads
     presets = scratch / "presets"
     presets.mkdir()
-    (presets / "default.toml").write_text(file_text({"plot": {"ratio": True, "y_gutter": 2.0}}), encoding="utf-8")
+    (presets / "default.toml").write_text(file_text({"plot": {"ratio": {"show": True}, "axes": {"y": {"gutter": 2.0}}}}), encoding="utf-8")
     monkeypatch.setattr(config, "presets_root", lambda: presets)
-    path.write_text(file_text(used(raw(config={"import": ["heimdall:default"]}, plot={"y_gutter": 0.3}))), encoding="utf-8")
+    path.write_text(file_text(used(raw(config={"import": ["heimdall:default"]}, plot={"axes": {"y": {"gutter": 0.3}}}))), encoding="utf-8")
     errand = config.load(str(path))
-    assert errand.plot == {"ratio": True, "y_gutter": 0.3} and errand.assignment == "Demo"
+    assert errand.plot == {"ratio": {"show": True}, "axes": {"y": {"gutter": 0.3}}} and errand.assignment == "Demo"
     path.write_text(file_text(used(raw(config={"import": ["heimdall:nothing"]}))), encoding="utf-8")
     with pytest.raises(HeimdallError, match="no preset 'heimdall:nothing'") as refused:
         config.load(str(path))
@@ -148,18 +148,18 @@ def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is
 
 
 def test_heimdall_root_gives_back_paints_look_before_round_08(scratch):
-    """Round 08 P1.5: heimdall:root, named after heimdall:default, lays the old Paint look's [plot.style] under the
+    """Round 08 P1.5: heimdall:root, named after heimdall:default, lays the old Paint look's keys under the
     file's own: every curve solid, bars at the centres, the legend top-right, serif; a key the file sets wins. Every
     key it holds is base.toml's, so the style merges as Paint merges it."""
     from runner import plot
     path = scratch / "run.toml"
     path.write_text(file_text(used(raw(config={"presets": ["heimdall:default", "heimdall:root"]},
-                                           plot={"style": {"legend": {"position": "best"}}}))), encoding="utf-8")
-    style = config.load(str(path)).plot["style"]
+                                           plot={"legend": {"position": "best"}}))), encoding="utf-8")
+    style = plot.look_of(config.load(str(path)).plot)
     assert style["curves"]["lines"] == ["solid"] and style["curves"]["x_bars"] is False
-    assert style["page"]["font"] == "serif" and style["legend"]["position"] == "best"
+    assert style["output"]["font"] == "serif" and style["legend"]["position"] == "best"
     merged = plot.style_of(style)
-    assert merged["page"]["margins"]["left"] == 0.16 and merged["page"]["margins"]["right"] == plot.base_style()["page"]["margins"]["right"]
+    assert merged["output"]["margins"]["left"] == 0.16 and merged["output"]["margins"]["right"] == plot.base_style()["output"]["margins"]["right"]
 
 def _presets(scratch, monkeypatch, **files) -> Path:
     """A scratch presets folder in place of framework/presets/: each name a preset of those tables."""
@@ -198,7 +198,7 @@ def test_a_preset_holds_four_tables_alone_and_an_imported_file_s_presets_are_not
     with pytest.raises(HeimdallError, match=r"a preset holds \[stats\], \[ranking\], \[report\], \[plot\] alone, not \[errand\]"):
         config.load(str(path))
     inner = scratch / "inner.toml"
-    inner.write_text(file_text({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": True}}), encoding="utf-8")
+    inner.write_text(file_text({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": {"show": True}}}), encoding="utf-8")
     path.write_text(file_text(used(raw(config={"import": [str(inner)]}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.raw["stats"] == {"min_entries": 3} and "presets" not in errand.raw["file"]
@@ -208,7 +208,7 @@ def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
     """template = "heimdall:<name>": the preset's [report], laid under the recipe's own."""
     presets = scratch / "presets"
     presets.mkdir()
-    (presets / "default.toml").write_text(file_text({"plot": {"ratio": True},
+    (presets / "default.toml").write_text(file_text({"plot": {"ratio": {"show": True}},
                                                         "report": {"title": "Theirs", "section": [{"title": "A", "pages": ["*"]}]}}),
                                           encoding="utf-8")
     monkeypatch.setattr(config, "presets_root", lambda: presets)
@@ -287,11 +287,11 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     sub.mkdir(parents=True)
     shutil.copy(fixtures / "Demo" / "ep.cmnd", sub / "ep.cmnd")
     monkeypatch.setenv("HEIMDALL_CONFIGS", str(root))
-    (sub / "common.toml").write_text(file_text({"plot": {"y_gutter": 1.5}}), encoding="utf-8")
+    (sub / "common.toml").write_text(file_text({"plot": {"axes": {"y": {"gutter": 1.5}}}}), encoding="utf-8")
     (sub / "mine.toml").write_text(file_text(used(raw(errand__name="mine", errand__assignment="Demo",
                                                           config={"import": "common"}))), encoding="utf-8")
     errand = config.load("Demo/sub/mine")
-    assert errand.folder == sub and errand.plot["y_gutter"] == 1.5
+    assert errand.folder == sub and errand.plot["axes"]["y"]["gutter"] == 1.5
     from runner.paths import resolve
     assert resolve(errand.tools["pythia"].card[0], "card", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
     (root / "Demo" / "top.toml").write_text(file_text(
@@ -311,7 +311,7 @@ def _other(scratch) -> Path:
     """A run with two configurations, a figure and an extra quantity, to import parts of."""
     data = raw(errand__name="other", errand__cfgs__two={"tools": [["pythia", "rivet"]], "event_count": 99},
                quantities__energies={"values": [[275, 18]], "tags": ["18x275"]},
-               plot={"ratio": True, "figures": {"tails": {"objects": ["d04-*"]}, "keep": {"objects": ["d05-*"]}}})
+               plot={"ratio": {"show": True}, "figures": {"tails": {"objects": ["d04-*"]}, "keep": {"objects": ["d05-*"]}}})
     path = scratch / "other.toml"
     path.write_text(file_text(data), encoding="utf-8")
     return path

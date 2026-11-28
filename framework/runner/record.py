@@ -705,7 +705,7 @@ SNAPSHOT = _SNAPSHOT
 
 def snapshot_files(errand, plans: list) -> list[Path]:
     """The files a run read from its configs: its errand file, every file it imports, its [report]'s templates, the
-    base cards and configs its points read, its tools' own filters, its [plot].root_style file and its master."""
+    base cards and configs its points read, its tools' own filters, its [plot].style_file and its master."""
     from .paths import resolve
     from .config import _import_path
     wanted = [Path(errand.path), *map(Path, errand.imported), *map(Path, getattr(errand, "templates", []))]   # V209: its reports' too
@@ -715,9 +715,9 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     for tool in errand.tools.values():
         if tool.filters:
             wanted.append(resolve(tool.filters, "filters", assignment=errand.assignment, folder=errand.folder))
-    style = (errand.plot or {}).get("root_style")
+    style = (errand.plot or {}).get("style_file")
     if isinstance(style, str) and style not in ("default", "native"):
-        wanted.append(resolve(style if style.endswith(".toml") else f"{style}.toml", "root_style", assignment=errand.assignment, folder=errand.folder))
+        wanted.append(resolve(style if style.endswith(".toml") else f"{style}.toml", "style_file", assignment=errand.assignment, folder=errand.folder))
     if errand.master_toml:
         wanted.append(resolve(errand.master_toml, "master", assignment=errand.assignment, folder=errand.folder))
     return list(dict.fromkeys(p.resolve() for p in wanted if p.is_file()))

@@ -4,34 +4,34 @@
 #     [config]
 #     presets = ["heimdall:default", "heimdall:root"]
 #
-# A config's own [plot.style] keys win, key by key.
+# A config's own [plot] look keys win, key by key.
 
-[plot.style.page]
+[plot.output]
 font = "serif"                # ROOT's Times
 
-[plot.style.page.margins]
+[plot.output.margins]
 left   = 0.16
 bottom = 0.11
 
-[plot.style.text]
+[plot.text]
 legend = 9.0
 header = 9.0
 
-[plot.style.curves]
+[plot.curves]
 palette = "paint"             # its five colours, mkhtml's
 width  = 1.0
 lines  = ["solid"]            # every curve solid, whatever the palette's length
 x_bars = false                # a curve's error bars at the bin centres only
 
-[plot.style.data]
+[plot.data]
 marker_size = 2.0
 
-[plot.style.axes]
+[plot.axes]
 tick_length  = 6.0
 title_offset = [1.0, 1.55]    # fixed, both pads
 frame_width  = 0.24          # one pixel at 300 dpi, as ROOT's frame was
 label_offset = 2.5
 
-[plot.style.legend]
+[plot.legend]
 position = "top-right"
 inset    = [5.0, 5.0]

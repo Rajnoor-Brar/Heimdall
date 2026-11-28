@@ -156,7 +156,7 @@ class Source:
         reference = (self.doc.stats or {}).get("reference", "data")
         if isinstance(reference, dict):
             against = "the curve " + ", ".join(f"{q} = {t}" for q, t in reference.items())
-        elif reference == "curves" or not (self.doc.plot or {}).get("data"):
+        elif reference == "curves" or not ((self.doc.plot or {}).get("data") or {}).get("file"):
             against = "each page's first curve"
         else:
             against = "data"
@@ -389,6 +389,12 @@ def presets_of(found: list[Source]):
     named = [source.doc.source.get("presets", configmod.DEFAULT_PRESETS) for source in found] or [configmod.DEFAULT_PRESETS]
     kept = [n for n in named if n is not False]
     return list(dict.fromkeys(p for n in kept for p in n)) if kept else None
+
+
+def _dotted(table: dict, at: str = "") -> list[tuple[str, object]]:
+    """A table's leaves by their path: (`curves.normalise`, "area")."""
+    return [pair for k, v in table.items()
+            for pair in (_dotted(v, f"{at}{k}.") if isinstance(v, dict) and v else [(f"{at}{k}", v)])]
 
 
 def _value(value) -> str:
@@ -751,7 +757,7 @@ class Drawing:
         """What it draws and why, for --list and the front page."""
         said = [f"{kind} of " + ", ".join(f"{s} ({why})" for s, why in table.items())
                 for kind, table in (("pages", self.sets), ("numbers", self.measured)) if table]
-        look = ", ".join(f"{k} = {_value(v)}" for k, v in self.look.items())
+        look = ", ".join(f"{k} = {_value(v)}" for k, v in _dotted(self.look))
         return self.source.address + (f" with {look} over its [plot]" if look else "") + ": " + "; ".join(said)
 
 
@@ -767,16 +773,15 @@ def _drawing(drawings: list[Drawing], source: Source, look: dict) -> Drawing:
 
 def looked(plot: dict, look: dict) -> dict:
     """A document's [plot] with a section's plot keys over it (N8): its sets and figures added to the document's, its
-    style laid over the document's, any other key replacing the document's."""
+    tables laid over the document's key by key (`axes.y`, `curves`, `titles`: plot.layered, as a set's are), any other
+    key replacing the document's."""
     if not look:
         return dict(plot)
-    out = {**plot, **{k: v for k, v in look.items() if k not in ("sets", "figures", "style")}}
+    out = plotting.layered(plot, {k: v for k, v in look.items() if k not in ("sets", "figures")})
     if "sets" in look:
         out["sets"] = {**named_sets(plot.get("sets")), **named_sets(look["sets"])}
     if "figures" in look:
         out["figures"] = {**plot.get("figures", {}), **look["figures"]}
-    if "style" in look:
-        out["style"] = plotting.merge_style(plot.get("style") or {}, look["style"])
     return out
 
 
@@ -1690,7 +1695,7 @@ def _figure_data(build: _Build, figure: Figure, document: Path, target: Path, yo
         if found is not None and found.yoda is not None and found.yoda.is_file():
             wanted.append((member, str(curve.get("label", member)), found.yoda, "/" + name))
     data = page.get("data")
-    if isinstance(data, dict) and data.get("object") and (source.doc.plot or {}).get("data"):
+    if isinstance(data, dict) and data.get("object") and ((source.doc.plot or {}).get("data") or {}).get("file"):
         try:
             file = plotting.data_source(str(source.doc.plot["data"].get("file", "")), source.doc)
             wanted.append(("data", str(data.get("label", "data")), file, "/" + str(data["object"]).lstrip("/")))
@@ -2312,8 +2317,8 @@ def _draw_for(plan: Plan, say) -> None:
             settings["sets"] = {TOTALITY: totality(configuration, members), **named_sets(settings["sets"])}
         figures = {k: t for k, t in (settings.get("figures") or {}).items()
                    if not isinstance(t, dict) or t.get("class") not in ("compare", "sheet", "metric")}
-        settings = {**{k: v for k, v in settings.items() if k not in ("figures", "draw")}, **({"figures": figures} if figures else {}),
-                    "formats": ["pdf", "png"]}
+        settings = {**{k: v for k, v in settings.items() if k not in ("figures", "draw")}, **({"figures": figures} if figures else {})}
+        settings["output"] = {**(settings.get("output") or {}), "formats": ["pdf", "png"]}
         if drawing.backends:
             settings["backend"] = list(dict.fromkeys([*plotting.backends(settings), *drawing.backends]))
         doc.plot = settings

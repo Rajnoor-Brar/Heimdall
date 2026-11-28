@@ -9,7 +9,7 @@ doc:plots. It holds two kinds of table:
   or combined group the pages draw: its value indices, its YODA under the folder, the identity it ran with,
   whether it was complete, the texts its tools give);
 * **what the user chooses**, [plot] and [stats]: written once, from the errand file's (resolved: its imports,
-  --set, root_style laid into [plot.style], the data file's path made absolute), and then kept. It changes
+  --set, its style_file laid under [plot]'s look keys, the data file's path made absolute), and then kept. It changes
   only by `heimdall plot … --with <config> --keep style` or by hand; a run that finds the config's otherwise says so.
 
 So a drawing needs this file and the folder's points/ alone: no errand file, snapshot, tool folder or stack.
@@ -170,8 +170,9 @@ def check_source(source: dict, path: Path) -> None:
 
 
 HEADERS = (("source",), ("axes",), ("quantities", "*"), ("plot",), ("plot", "data"), ("plot", "data", "map"),
-           ("plot", "style"), ("plot", "derived"), ("plot", "sets", "*"), ("plot", "across", "*"), ("plot", "figures", "*"),
-           ("plot", "looks", "*"), ("stats",), ("ranking",), ("from",), ("members", "*"))
+           *(("plot", *at) for at in schema.tree("look") if at != ("data",)), ("plot", "derived"), ("plot", "sets", "*"),
+           ("plot", "across", "*"), ("plot", "figures", "*"), ("plot", "looks", "*"), ("stats",), ("ranking",), ("from",),
+           ("members", "*"))
 ORDER = ("source", "from", "axes", "quantities", "plot", "stats", "ranking", "members")
 #: A short figure stays on one line under [plot.figures], `<name> = { … }`, when that line is this wide at most; a
 #: longer one gets a header of its own.
@@ -380,7 +381,7 @@ def ranking_chosen(errand) -> dict:
 
 
 def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, dict]:
-    """The errand file's [plot] and [stats] as a document keeps them: root_style laid into [plot.style], the data
+    """The errand file's [plot] and [stats] as a document keeps them: its style_file laid under [plot]'s look keys, the data
     file's path absolute (Rivet's own data named as it is); its sets named (V167), the totality set first
     (sweep.totality, from these members and `configuration`'s axes: the run's own, unless the config defines
     one), and [errand].draw's list (of `picks`, the config's configuration; else `configuration`) as `draw`."""
@@ -393,10 +394,10 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
         picked = getattr(picks, "draw", None)
         if isinstance(picked, list) and "draw" not in plot:
             plot["draw"] = list(picked)
-    named = plot.pop("root_style", DEFAULT)
+    named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
-        from .plot import merge_style
-        plot["style"] = merge_style(style_file(named, errand.assignment, f"{errand.path}: [plot].root_style", errand.folder), plot.get("style", {}))
+        from .plot import lay_under
+        plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
         plot["data"] = {**data, "file": str(data_source(data["file"], errand))}
@@ -703,10 +704,10 @@ def across_chosen(errand) -> tuple[dict, dict]:
     [plot.across] sets as the sets, and its [stats]."""
     from .sweep import named_sets
     plot = unpreset(errand, "plot", errand.plot)
-    named = plot.pop("root_style", DEFAULT)
+    named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
-        from .plot import merge_style
-        plot["style"] = merge_style(style_file(named, errand.assignment, f"{errand.path}: [plot].root_style", errand.folder), plot.get("style", {}))
+        from .plot import lay_under
+        plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
         plot["data"] = {**data, "file": str(data_source(data["file"], errand))}

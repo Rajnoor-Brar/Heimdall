@@ -16,7 +16,7 @@ doc:plots, doc:paint. After the points, from the complete ones:
   backend = ["root", "mpl"] writes both from the same pages;
 * the style is src/Apps/Paint/base.toml, which Paint reads itself; a page's [style] holds only
   what is changed over it: Himinbjorg's style.toml, the work dir's style.toml, the
-  [plot].root_style file, then [plot.style], then its figure's style, each checked against base.toml's
+  [plot].style_file, then [plot]'s look keys, then its figure's, each checked against base.toml's
   keys and types.
 """
 
@@ -54,7 +54,7 @@ from .sweep import (Group, Listed, _filter_shape, axes, check_curve_style, check
                     CURVE_FILLS)
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
-FORMATS = tuple(schema.keys("plot")["formats"]["choices"])
+FORMATS = tuple(schema.keys("output")["formats"]["choices"])
 LEGENDS = ("auto", "top-right", "top-left", "bottom-right", "bottom-left", "best", "out-right", "out-left", "out-top", "out-bottom")
 #: The legend's first line (V51), page text as the titles are. [plot] sets it for every page, a figure
 #: ([plot.figures.<figure>]) for its own: it inherits [plot]'s value and may override it.
@@ -72,10 +72,10 @@ PLACEHOLDER = re.compile(r"\{(cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaT
 
 def formats_of(settings: dict) -> list[str]:
     """[plot].formats; "default" is Paint's own, pdf (mkhtml writes pdf and png whatever it is given)."""
-    value = settings.get("formats", schema.default("plot", "formats"))
+    value = schema.at_path(settings, "output.formats", schema.plot_default("output.formats"))
     return ["pdf"] if value == DEFAULT else list(value)
-STYLE_CHOICES = {"page.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
-                 **{f"axes.scale.{a}": AXIS_SCALES for a in "xy"}, "axes.scale.z": ("auto", "linear", "log"),
+STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
+                 **{f"axes.{a}.scale": AXIS_SCALES for a in "xy"}, "axes.z.scale": ("auto", "linear", "log"),
                  "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 #: curves.lines' styles (a curve's own `line`, Paint's names).
@@ -103,7 +103,7 @@ class Page:
     style: dict = field(default_factory=dict)       # base.toml with the page's [style] over it
     overlay: str = ""                                # an overlay figure's name: curves are several objects (V51)
     bands: list = field(default_factory=list)        # per curve: its band members' (YODA, object), V69
-    metric: str = ""                                 # legend_metric: the number after each curve's entry (V160) …
+    metric: str = ""                                 # legend.metric: the number after each curve's entry (V160) …
     plain: list = field(default_factory=list)        # … and the curves' labels without it
     set: str = ""                                    # its set (V164): totality, a [plot].sets entry; "" none (compare)
     rel: str = ""                                    # its name within its set: "<cell>/<object>"
@@ -220,20 +220,22 @@ def validate(errand) -> None:
     derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
         derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
-    check_fill_between(errand, settings.get("fill_between", DEFAULT), where)
+    check_fill_between(errand, schema.at_path(settings, "curves.between", DEFAULT), where)
     check_titles(settings.get("titles", DEFAULT), where)
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
-        check_fill_between(errand, spec.keys.get("fill_between", DEFAULT), spec.where or f"{where}.sets.{spec.name}")
-        check_titles(spec.keys.get("titles", DEFAULT), spec.where or f"{where}.sets.{spec.name}")
+        at = spec.where or f"{where}.sets.{spec.name}"
+        check_style(look_of(spec.keys), at)
+        check_fill_between(errand, schema.at_path(spec.keys, "curves.between", DEFAULT), at)
+        check_titles(spec.keys.get("titles", DEFAULT), at)
     for figure in figures(errand):
-        check_style(figure.table.get("style", {}), f"{figure.where}.style")
-        check_fill_between(errand, figure.table.get("fill_between", DEFAULT), figure.where)
+        check_style(look_of(figure.table), figure.where)
+        check_fill_between(errand, schema.at_path(figure.table, "curves.between", DEFAULT), figure.where)
         check_titles(figure.table.get("titles", DEFAULT), figure.where)
     data = settings.get("data", {})
-    if data and not data.get("map"):
+    if "file" in data and not data.get("map"):
         raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
                        hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
-    if data and "file" not in data:
+    if data.get("map") and "file" not in data:
         raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data")
 
 
@@ -298,15 +300,15 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             continue
         if name == "legend.position" and isinstance(value, list):
             ok = len(value) == 2 and all(_number(v) for v in value)
-        elif name == "page.size":                   # [width, height], or [width, "auto"] with page.aspect
+        elif name == "output.size":                 # [width, height], or [width, "auto"] with output.aspect
             ok = isinstance(value, list) and len(value) == 2 and _number(value[0]) and (_number(value[1]) or value[1] == "auto")
-        elif name == "page.aspect":
+        elif name == "output.aspect":
             ok = value == "auto" or (_number(value) and value > 0)
         elif name == "axes.symlog_linear":
             ok = _number(value) and value > 0
         elif name == "curves.palette":              # a palette's name, or the colours themselves
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
-        elif name in ("axes.ticks.x", "axes.ticks.y"):
+        elif name in ("axes.x.ticks", "axes.y.ticks"):
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99)
         elif _number(mine):
             ok = _number(value)
@@ -323,8 +325,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
         if name == "data.marker" and value not in markers():
             raise HeimdallError(f"style 'data.marker' = {value!r} is not a marker", where=where,
                                 hint=f"one of {', '.join(markers())}")
-        if name == "page.background" and value != "none" and not is_colour(value):
-            raise HeimdallError(f"style 'page.background' = {value!r} is not a colour", where=where,
+        if name == "output.background" and value != "none" and not is_colour(value):
+            raise HeimdallError(f"style 'output.background' = {value!r} is not a colour", where=where,
                                 hint=COLOUR_HINT + ', or "none" for no background')
         if name == "curves.palette" and isinstance(value, str):
             if value not in palettes():
@@ -339,7 +341,7 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
                                 where=where)
 
 
-#: A fill_between entry's keys: its two curve filters, then how it is drawn.
+#: A curves.between entry's keys: its two curve filters, then how it is drawn.
 def check_titles(titles, where: str) -> None:
     """A titles table ([plot]'s, a set's, a figure's) at plan time: its keys TITLE_SLOTS, each a string."""
     if titles == DEFAULT:
@@ -367,42 +369,42 @@ FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
 
 
 def check_fill_between(errand, entries, where: str) -> None:
-    """A fill_between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
+    """A curves.between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
     `to` curve filters naming the errand's quantities and tags; `colour` a colour (sweep.COLOUR); `alpha` from 0 to
     1; `label` text. Which curves they match is each page's (fill_between_of)."""
     if entries == DEFAULT:
         return
     if not isinstance(entries, list):
-        raise HeimdallError("fill_between is a list of { from, to, colour, alpha, label }", where=f"{where}.fill_between")
+        raise HeimdallError("curves.between is a list of { from, to, colour, alpha, label }", where=f"{where}.curves.between")
     for k, entry in enumerate(entries, 1):
-        at = f"{where}.fill_between[{k}]"
+        at = f"{where}.curves.between[{k}]"
         if not isinstance(entry, dict):
-            raise HeimdallError("a fill_between entry is a table, { from, to, colour, alpha, label }", where=at)
+            raise HeimdallError("a curves.between entry is a table, { from, to, colour, alpha, label }", where=at)
         for key in entry:
             if key not in FILL_BETWEEN_KEYS:
-                raise HeimdallError(f"a fill_between entry has no key '{key}'", where=at,
+                raise HeimdallError(f"a curves.between entry has no key '{key}'", where=at,
                                     hint=did_you_mean(key, list(FILL_BETWEEN_KEYS)) or f"its keys: {', '.join(FILL_BETWEEN_KEYS)}")
         for end in ("from", "to"):
             if end not in entry:
-                raise HeimdallError(f"a fill_between entry needs {end}, a curve filter", where=at,
+                raise HeimdallError(f"a curves.between entry needs {end}, a curve filter", where=at,
                                     hint='from = { scale = "up" }, to = { scale = "down" }')
             for q, what in _filter_shape(entry[end], f"{at}.{end}").items():
                 filter_values(errand, q, what, f"{at}.{end}")
         if "colour" in entry:
             check_curve_style({"colour": entry["colour"]}, at)
         if "alpha" in entry and not (_number(entry["alpha"]) and 0 <= entry["alpha"] <= 1):
-            raise HeimdallError(f"fill_between alpha = {entry['alpha']!r} must be from 0 to 1", where=at)
+            raise HeimdallError(f"curves.between alpha = {entry['alpha']!r} must be from 0 to 1", where=at)
         if "label" in entry and not isinstance(entry["label"], str):
-            raise HeimdallError("a fill_between label is text", where=at)
+            raise HeimdallError("a curves.between label is text", where=at)
 
 
 def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=lambda text: text) -> list[dict]:
-    """A page's fill_between, resolved: each entry's `from` and `to` as the index of the one curve of `folded` (the
+    """A page's curves.between, resolved (the page document's fill_between): each entry's `from` and `to` as the index of the one curve of `folded` (the
     page's (plan, object, band members)) each matches, with its colour, alpha and label (`fill`ed, as page text).
     Refused, naming the page, when a filter matches no curve or several, or the two are binned differently."""
     out = []
     for k, entry in enumerate([] if entries == DEFAULT else entries or [], 1):
-        at = f"{name}: fill_between[{k}]"
+        at = f"{name}: curves.between[{k}]"
         ends = []
         for end in ("from", "to"):
             wanted = {q: set(filter_values(errand, q, what, f"{at}.{end}")) for q, what in _filter_shape(entry[end], at).items()}
@@ -425,9 +427,10 @@ def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=
 
 
 def scale_of(document: dict, axis: str, style: dict | None = None) -> str:
-    """A page's scale on `axis` ("x", "y", "z"), as Paint's Page and mpl resolve it: the style's axes.scale (`style`
-    the page's whole, else the document's own layer over base.toml's "auto"), with "auto" the page's own log flag."""
-    chosen = (style if style is not None else document.get("style", {})).get("axes", {}).get("scale", {}).get(axis, "auto")
+    """A page's scale on `axis` ("x", "y", "z"), as Paint's Page and mpl resolve it: the style's axes.<axis>.scale
+    (`style` the page's whole, else the document's own layer over base.toml's "auto"), with "auto" the page's own log
+    flag."""
+    chosen = (style if style is not None else document.get("style", {})).get("axes", {}).get(axis, {}).get("scale", "auto")
     return chosen if chosen not in ("auto", DEFAULT) else "log" if document.get("page", {}).get(f"log{axis}") else "linear"
 
 
@@ -440,7 +443,7 @@ def _check_fills(name: str, document: dict, style: dict) -> None:
         fill = curve.get("style", {}).get("fill", DEFAULT)
         if (style["curves"]["fill"] if fill == DEFAULT else fill) == "zero":
             raise HeimdallError(f'{name}: fill = "zero" needs a linear or symlog y axis: "axis" fills to the frame\'s bottom',
-                                where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or axes.scale.y = "linear"')
+                                where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or axes.y.scale = "linear"')
 
 
 def merge_style(*layers: dict) -> dict:
@@ -456,20 +459,20 @@ def merge_style(*layers: dict) -> dict:
 
 def style_of(*layers: dict, base: dict | None = None) -> dict:
     """A page's whole style: base.toml with each layer over it, key by key, in Paint's order (the house's style.toml,
-    [plot].root_style's file, [plot.style], the figure's style). What `Paint.exe PAGE --dump-style` prints for a page
+    [plot].style_file, [plot]'s look keys, the figure's). What `Paint.exe PAGE --dump-style` prints for a page
     whose [style] is the layers merged, and what the mpl backend draws from (Page.style). `base`: base.toml as read."""
     style = merge_style(base_style() if base is None else base, *layers)
-    page = style["page"]
-    if (page["aspect"] != "auto") != (page["size"][1] == "auto"):
-        raise HeimdallError(f"the style's page.size = {page['size']!r} and page.aspect = {page['aspect']!r} do not agree",
-                            where="the style", hint='a number page.aspect takes page.size = [width, "auto"], and only it')
+    output = style["output"]
+    if (output["aspect"] != "auto") != (output["size"][1] == "auto"):
+        raise HeimdallError(f"the style's output.size = {output['size']!r} and output.aspect = {output['aspect']!r} do not agree",
+                            where="the style", hint='a number output.aspect takes output.size = [width, "auto"], and only it')
     return style
 
 
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:
-    """A style layer from a file: [plot].root_style (beside the errand file, `folder`; configs/<A>/… without one),
+    """A style layer from a file: [plot].style_file (beside the errand file, `folder`; configs/<A>/… without one),
     or `heimdall plot --style`."""
-    path = (resolve(value, "root_style", assignment=assignment, folder=folder, where=where) if assignment or folder
+    path = (resolve(value, "style_file", assignment=assignment, folder=folder, where=where) if assignment or folder
             else Path(value).resolve())
     if path.suffix != ".toml":
         path = path.with_name(path.name + ".toml")
@@ -500,14 +503,57 @@ def house_style() -> dict:
 
 
 def errand_style(errand) -> dict:
-    """What a run changes of the base style: the machine's and the work dir's style.toml, its root_style
-    file, then [plot.style]."""
+    """What a run changes of the base style: the machine's and the work dir's style.toml, its style_file, then
+    [plot]'s own look keys."""
     settings = errand.plot
     where = f"{errand.path}: [plot]"
-    named = settings.get("root_style", DEFAULT)
-    layer = style_file(named, errand.assignment, f"{where}.root_style", getattr(errand, "folder", None)) if named != DEFAULT else {}
-    check_style(settings.get("style", {}), f"{where}.style")
-    return merge_style(house_style(), layer, settings.get("style", {}))
+    named = settings.get("style_file", DEFAULT)
+    layer = style_file(named, errand.assignment, f"{where}.style_file", getattr(errand, "folder", None)) if named != DEFAULT else {}
+    check_style(look_of(settings), where)
+    return merge_style(house_style(), layer, look_of(settings))
+
+
+def look_of(table: dict, base: dict | None = None) -> dict:
+    """The look keys of a table of [plot]'s tree ([plot], a set's keys, a figure's): its keys that are base.toml's at
+    the same path, nested as base.toml nests them; a style layer. Its other keys are the runner's (what is drawn)."""
+    base = base_style() if base is None else base
+    out = {}
+    for key, value in table.items() if isinstance(table, dict) else ():
+        if key not in base:
+            continue
+        if isinstance(base[key], dict):
+            if isinstance(value, dict) and (inner := look_of(value, base[key])):
+                out[key] = inner
+        else:
+            out[key] = value
+    return out
+
+
+def without_look(table: dict, base: dict | None = None) -> dict:
+    """A table of [plot]'s tree with its look keys taken out (look_of's): what is drawn, a table emptied by it gone."""
+    base = base_style() if base is None else base
+    out = {}
+    for key, value in table.items():
+        if key in base and not isinstance(base[key], dict):
+            continue
+        if key in base and isinstance(value, dict):
+            if inner := without_look(value, base[key]):
+                out[key] = inner
+            continue
+        out[key] = value
+    return out
+
+
+def lay_under(layer: dict, table: dict) -> dict:
+    """`table` (a [plot]) with a style layer's look keys under its own: a key it leaves out, or sets to "default", is the
+    layer's (a style_file laid into a document's [plot])."""
+    out = dict(table)
+    for key, value in layer.items():
+        if isinstance(value, dict):
+            out[key] = lay_under(value, out[key] if isinstance(out.get(key), dict) else {})
+        elif out.get(key, DEFAULT) == DEFAULT:
+            out[key] = value
+    return out
 
 
 # ── the page document as Paint reads it ──────────────────────────────────────────────────────
@@ -765,32 +811,41 @@ def yoda_of(plan) -> Path | None:
 # ── pages ────────────────────────────────────────────────────────────────────────────────────
 
 def page_keys(keys: dict) -> dict:
-    """A set's keys that lay over [plot]'s for its pages (V163): its objects choose its pages, its style is
-    the page style's layer."""
-    return {k: v for k, v in keys.items() if k not in ("objects", "style")}
+    """A set's keys that lay over [plot]'s for its pages (V163): its objects choose its pages; its look keys are in
+    its tables, the page style's layer (look_of)."""
+    return {k: v for k, v in keys.items() if k != "objects"}
 
 
-RANGES = ("x_range", "y_range")
+RANGES = ("axes.x.range", "axes.y.range")
 
 
 def layered(below: dict, above: dict) -> dict:
-    """`above`'s page keys over `below`'s (a set's over [plot]'s, V163), a range's ends each over its own:
-    `"default"` at one end is the layer below's end (V131)."""
-    out = {**below, **above}
+    """`above`'s page keys over `below`'s (a set's over [plot]'s, V163), table by table (`axes.y` and `titles` slot by
+    slot); a range's ends each over its own: `"default"` at one end is the layer below's end (V131)."""
+    out = dict(below)
+    for key, value in above.items():
+        out[key] = layered(below[key], value) if isinstance(value, dict) and isinstance(below.get(key), dict) else value
     for name in RANGES:
-        if name in above:
-            out[name] = endpoints(name, (above, below))
-    if isinstance(above.get("titles"), dict) and isinstance(below.get("titles"), dict):
-        out["titles"] = {**below["titles"], **above["titles"]}       # slot by slot
+        if schema.has_path(above, name):
+            set_path(out, name, endpoints(name, (above, below)))
     return out
 
 
+def set_path(table: dict, dotted: str, value) -> None:
+    """`table`'s key at a path of [plot]'s tree set, its tables made as needed (copies: a layer is never changed)."""
+    *heads, last = dotted.split(".")
+    for head in heads:
+        table[head] = dict(table[head]) if isinstance(table.get(head), dict) else {}
+        table = table[head]
+    table[last] = value
+
+
 def endpoints(name: str, tables: tuple) -> list:
-    """x_range or y_range for a page, `[minimum, maximum]`: each end from the most specific table that sets
-    it, `"default"` there being the layer below's (V131); at the bottom, `"default"`: the range Paint
+    """axes.x.range or axes.y.range for a page, `[minimum, maximum]`: each end from the most specific table that
+    sets it, `"default"` there being the layer below's (V131); at the bottom, `"default"`: the range Paint
     calculates."""
-    return [next((t[name][i] for t in tables if isinstance(t.get(name), list) and t[name][i] != DEFAULT), DEFAULT)
-            for i in (0, 1)]
+    ranges = [schema.at_path(t, name) for t in tables]
+    return [next((r[i] for r in ranges if isinstance(r, list) and r[i] != DEFAULT), DEFAULT) for i in (0, 1)]
 
 
 def pages(errand, configuration, plans, notes: list | None = None, documents: str = "") -> list[Page]:
@@ -825,7 +880,8 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
         root = merge(yodas, out_dir / "scan" / f"{figure.name}.root", out_dir / "scan" / f"{figure.name}.sha256")
-        table = {"x_label": figure.x, "y_label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " ")), **figure.table}
+        table = layered({"axes": {"x": {"label": figure.x}, "y": {"label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " "))}}},
+                        figure.table)
         made += _pages(errand, members, yodas, root, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
                                                               table=table, type=figure.type or "Scatter2D")],
                        page_groups, kept, out_dir / documents if documents else out_dir, here.plots, here.statistics,
@@ -1105,13 +1161,13 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             claimed[o] = figure
     objects = [o for o in every if o in objects or o in claimed]
 
-    # use_data = false (V44): the [plot.data] table stays but is not drawn; a ratio then divides by
+    # data.use = false (V44): the [plot.data] table stays but is not drawn; a ratio then divides by
     # each page's first curve, the first value of its curve axis. A figure may set it, and band, for its own
     data = settings.get("data", {})
     data_file = source = None
 
     def band_of(override, keys=None) -> list:
-        return list(chosen("band", [], [], (override, keys or {}, settings)) or [])
+        return list(chosen("curves.band", [], [], (override, keys or {}, settings)) or [])
 
     by_page: dict[str, list] = {}
     for plan in complete:                                  # a member of another run reads its own quantities (V88)
@@ -1147,7 +1203,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
                     continue
                 if spec.axes:                         # V163: a cell per combination of its page axes
                     found, said = set_cells(errand, complete, spec, palette_of(merge_style({"curves": {"palette": palette}},
-                                                                                spec.keys.get("style", {}))["curves"]["palette"]),
+                                                                                look_of(spec.keys))["curves"]["palette"]),
                                             looked=set(settings.get("looks") or {}))
                     if notes is not None:
                         notes.extend(said)
@@ -1259,7 +1315,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
                               merged, (style, base), key, curve_fill(plan), set_)
                      for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
             continue
-        drawn = data if chosen("use_data", True, True, (override, here)) is not False else {}
+        drawn = data if chosen("data.use", True, True, (override, here)) is not False else {}
         reference = drawn.get("map", {}).get(short) if drawn else None
         if reference and data_file is None:                # converted once, when a page draws it
             source = data_source(data["file"], errand)
@@ -1278,7 +1334,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
         if figure is not None and figure.type == "Scatter2D":
             page["markers"] = True                                       # V86
         several = {plan.point.name for plan, _ in curves if len(variants[plan.point.name][path]) > 1}
-        layer = merge_style(style, keys.get("style", {}), override.get("style", {}))
+        layer = merge_style(style, look_of(keys), look_of(override))
         made.append(written(
             name, config, output, key, path, page, layer, folded,
             lambda plan, full, folded_members: _curve_label(errand, plan, line_groups, curve_fill(plan))
@@ -1289,7 +1345,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             data_entry={"file": str(data_file), "object": root_name(reference),
                         "label": canonical(fill(data.get("legend", "Data")))} if reference else None,
             data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
-            between=fill_between_of(errand, chosen("fill_between", [], [], (override, here)), folded, yodas, name, fill)))
+            between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, yodas, name, fill)))
 
     for figure in group(declared)["overlay"]:                      # V51: several objects of a point on one page
         name, table = figure.name, figure.table
@@ -1322,7 +1378,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
                                            fill=page_fill([plan for plan, _ in curves] or members, cell_text))
             if figure.type == "Scatter2D":
                 page["markers"] = True                                       # V86
-            layer = merge_style(style, keys.get("style", {}), override.get("style", {}))
+            layer = merge_style(style, look_of(keys), look_of(override))
             lines = {plan.point.name for plan, _, _ in folded}
             made.append(written(
                 full_name, config, output, key, f"/overlay/{name}", page, layer, folded,
@@ -1352,7 +1408,7 @@ def _rows_with(page, metric: str) -> list[dict] | None:
 
 
 def _metric_of(override: dict, settings: dict) -> str:
-    chosen_one = chosen("legend_metric", "none", "none", (override, settings))
+    chosen_one = chosen("legend.metric", "none", "none", (override, settings))
     if chosen_one in ("none", DEFAULT, None):
         return ""
     return chosen_one
@@ -1363,7 +1419,7 @@ def _shown(value: float) -> str:
 
 
 def _with_statistics(paint: Path, todo: list[Page]) -> None:
-    """legend_metric (V160): Paint reads those pages first (--ranges-only writes their statistics), and each
+    """legend.metric (V160): Paint reads those pages first (--ranges-only writes their statistics), and each
     curve's legend entry gains its number, in the page document every backend draws from."""
     asked = [p for p in todo if p.metric and not p.document["page"].get("heatmap")]
     if not asked:
@@ -1413,15 +1469,16 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         root = convert(where / f"{stem}.yoda", where / f"{stem}.root")
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
-        table = {"y_label": f"{metric_label(figure.metric)}{compared}", "x_label": "",
-                 **figure.table, "ratio": False, "normalise": False, "void_empty": False, "min_entries": 0,
-                 "auto_range": False, "x_gutter": DEFAULT if "x_gutter" not in figure.table else figure.table["x_gutter"]}
+        table = layered(layered({"axes": {"y": {"label": f"{metric_label(figure.metric)}{compared}"}, "x": {"label": ""}}},
+                                figure.table),
+                        {"ratio": {"show": False}, "curves": {"normalise": False, "void_empty": False, "min_entries": 0},
+                         "axes": {"auto_range": False}})
         folder = page.numbers / "figures" if page.numbers else page.root
         name = f"{page.set}/figures/{rel}" if page.set else f"figures/{rel}"
         settings_page, override = page_settings(errand.plot, page.object, name, folder / "root" / rel, False, child=table,
                                                 own_ranges=True)    # [plot]'s ranges are for its own pages
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
-        layer = merge_style(style, override.get("style", {}))
+        layer = merge_style(style, look_of(override))
         document = {"page": settings_page, "style": layer,
                     "curve": [{"file": str(root), "object": root_name(path), "label": metric_label(figure.metric)}]}
         config = where / f"{stem}.toml"
@@ -1438,8 +1495,8 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
 def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path, numbers: Path, settings: dict,
              override: dict, merged: Path, styles: tuple[dict, dict], cell: str, fill, set_name: str) -> Page:
     """A heat map page (V87): one member's 2D object, its .plot labels (ZLabel, LogZ too), its figure's
-    and [plot]'s titles, coloured by Paint; no ratio, data, voiding or calculated range: x_range and
-    y_range only from its own figure (a 1D page's y is not a heat map's). `styles`: the run's style layers
+    and [plot]'s titles, coloured by Paint; no ratio, data, voiding or calculated range: axes.x.range
+    and axes.y.range only from its own figure (a 1D page's y is not a heat map's). `styles`: the run's style layers
     and base.toml."""
     style, base = styles
     labels = labels_of(full)
@@ -1450,11 +1507,11 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
                             hint=f"set titles.{right[0]} = \"\" for this figure, or keep the text in a top slot")
     page.update({"heatmap": True, "ratio": False, "z_label": canonical(fill(labels.get("ZLabel", ""))),
                  "logz": labels.get("LogZ") == "1"})
-    layer = merge_style(style, override.get("style", {}))
+    layer = merge_style(style, look_of(override))
     for axis in "xy":
-        if (scale := style_of(layer, base=base)["axes"]["scale"][axis]) in ("symlog", "logit"):
+        if (scale := style_of(layer, base=base)["axes"][axis]["scale"]) in ("symlog", "logit"):
             raise HeimdallError(f'{name}: a heat map\'s {axis} axis is linear or log, not "{scale}"',
-                                hint=f'set style.axes.scale.{axis} = "auto" for this figure')
+                                hint=f'set axes.{axis}.scale = "auto" for this figure')
     document = {"page": page, "style": layer, "curve": [{"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
                                                          "label": plan.point.name}]}
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -1497,8 +1554,8 @@ def check_figures(errand, configuration) -> None:
     hint = f"curve axes: {', '.join(g[0] for g in curve_groups) or 'none'} (swept, not plot_points or combined)"
     tables = [("[plot]", settings, ())] + [(f.where.split(": ", 1)[1], f.table, f.over) for f in figures(errand)]
     for at, table, over in tables:
-        band = table.get("band", [])
-        for key, names in (("band", band if isinstance(band, list) else []), ("over", over)):
+        band = schema.at_path(table, "curves.band", [])
+        for key, names in (("curves.band", band if isinstance(band, list) else []), ("over", over)):
             for name in names:
                 if not any(name in g for g in curve_groups):
                     raise HeimdallError(f"{at}.{key} names {name}, which is not a curve axis of {configuration.key}",
@@ -1508,7 +1565,7 @@ def check_figures(errand, configuration) -> None:
                                    where=f"{errand.path}: {at}.{key}",
                                    hint="listed points are not a grid to band or merge across: sweep it as an axis of its own")
         if set(band if isinstance(band, list) else []) & set(over):
-            raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.band",
+            raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.curves.band",
                            hint="a merged axis is one curve already: band another, or merge less")
     from .quantities import static_values
     from .sweep import TOTALITY, named_sets
@@ -1560,8 +1617,8 @@ def check_figures(errand, configuration) -> None:
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in errand.quantities[figure.x].values):
             raise HeimdallError(f"a scan figure's x, {figure.x}, has values that are not numbers", where=at,
                            hint="its values are the x axis: a quantity of numbers (a scan of named values is not drawn yet)")
-        if figure.x in (figure.table.get("band") or []):
-            raise HeimdallError(f"a scan figure's x, {figure.x}, is its axis: it cannot be banded", where=f"{at.removesuffix('.x')}.band")
+        if figure.x in (schema.at_path(figure.table, "curves.band") or []):
+            raise HeimdallError(f"a scan figure's x, {figure.x}, is its axis: it cannot be banded", where=f"{at.removesuffix('.x')}.curves.band")
 
 
 @dataclass(frozen=True)
@@ -1729,7 +1786,7 @@ def filler(known: list[dict[str, str]], where: str):
 def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: bool,
                   child: dict | None = None, fill=lambda text: text, own_ranges: bool = False) -> tuple[dict, dict]:
     """A page's [page] table: labels from the analysis's .plot, its figure's own values (`child`), and the
-    [plot] values, their placeholders filled (`fill`, V66). `own_ranges`: x_range and y_range from the
+    [plot] values, their placeholders filled (`fill`, V66). `own_ranges`: axes.x.range and axes.y.range from the
     figure alone (a heat map's, a metric figure's). Returns it and the figure's values."""
     labels = labels_of(path)
     override = override_of(child)
@@ -1738,37 +1795,38 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         return chosen(name, ours, native, tables)
 
     def ours(name):
-        return schema.default("plot", name)
+        return schema.plot_default(name)
 
     title, header = labels.get("Title", ""), labels.get("LegendTitle", "")     # as mkhtml (V51); LaTeX, as all text (V65)
     x_label, y_label = labels.get("XLabel", ""), labels.get("YLabel", "")
     log_x, log_y = labels.get("LogX") == "1", labels.get("LogY") == "1"
     ratio = labels["RatioPlot"] == "1" if labels.get("RatioPlot") in ("0", "1") else with_data   # mkhtml's rule
     titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
-    page = {
+    ranges = (override,) if own_ranges else (override, settings)
+    page = {                                            # Paint's page document (Page.hh), written from the tree
         "name": rel, "output": str(output), "formats": formats_of(settings),
         "titles": {slot: text for slot, text in titles.items() if text},     # the slots drawn
-        "legend_header": canonical(fill(pick("legend_header", header, header))),
-        "x_label": canonical(fill(pick("x_label", x_label, x_label, tables=(override,)))),
-        "y_label": canonical(fill(pick("y_label", y_label, y_label, tables=(override,)))),
-        "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.scale may override them
-        "y_gutter": _gutter(pick("y_gutter", ours("y_gutter"), DEFAULT)),
-        "x_gutter": _gutter(pick("x_gutter", DEFAULT, DEFAULT)),
-        **{name: endpoints(name, (override,) if own_ranges else (override, settings)) for name in RANGES},
-        "ratio": bool(pick("ratio", ours("ratio"), ratio)),
+        "legend_header": canonical(fill(pick("legend.header", header, header))),
+        "x_label": canonical(fill(pick("axes.x.label", x_label, x_label))),
+        "y_label": canonical(fill(pick("axes.y.label", y_label, y_label))),
+        "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.<a>.scale may override them
+        "y_gutter": _gutter(pick("axes.y.gutter", ours("axes.y.gutter"), DEFAULT)),
+        "x_gutter": _gutter(pick("axes.x.gutter", DEFAULT, DEFAULT)),
+        "x_range": endpoints("axes.x.range", ranges), "y_range": endpoints("axes.y.range", ranges),
+        "ratio": bool(pick("ratio.show", ours("ratio.show"), ratio)),
         "ratio_label": "MC/Data" if with_data else "Ratio",
-        "normalise": pick("normalise", ours("normalise"), False),                 # V68: "area" or false
-        "void_empty": bool(pick("void_empty", ours("void_empty"), False)),     # neither tool voids by itself
-        "min_entries": int(pick("min_entries", ours("min_entries"), 0)),
-        "auto_range": bool(pick("auto_range", ours("auto_range"), False)),    # the tool's own range
-        "range_pad": int(pick("range_pad", ours("range_pad"), 0)),
+        "normalise": pick("curves.normalise", ours("curves.normalise"), False),             # V68: "area" or false
+        "void_empty": bool(pick("curves.void_empty", ours("curves.void_empty"), False)),   # neither tool voids by itself
+        "min_entries": int(pick("curves.min_entries", ours("curves.min_entries"), 0)),
+        "auto_range": bool(pick("axes.auto_range", ours("axes.auto_range"), False)),       # the tool's own range
+        "range_pad": int(pick("axes.range_pad", ours("axes.range_pad"), 0)),
     }
     return page, override
 
 
 def override_of(child: dict | None) -> dict:
-    """What a figure's own table sets for its pages: any [plot] key marked `page` in the schema, and
-    x_label, y_label, style. The implicit figure sets nothing of its own."""
+    """What a figure's own table sets for its pages: any key of [plot]'s tree marked `page` in the schema (its
+    tables' too: axes.x.label, a look key). The implicit figure sets nothing of its own."""
     return {k: v for k, v in (child or {}).items() if k not in schema.FIGURE_OWN}
 
 
@@ -1777,11 +1835,13 @@ def chosen(name: str, ours, native, tables: tuple):
     (an object's or an overlay's table) it is the parent's value, as if the key were absent; in the
     last table (the top level) of a v2 file it is `native`, set nothing: what the drawing tool does by
     itself (a v3 file drops it: there, "default" is only the layer below). "native" (doc:errand-file) is `native`
-    at any level. Nothing set anywhere is `ours`, the runner's default (the schema's)."""
+    at any level. Nothing set anywhere is `ours`, the runner's default (the schema's). `name` is a path of [plot]'s
+    tree ("axes.y.gutter")."""
     for table in tables:
-        if name in table and table[name] != DEFAULT:
-            return native if table[name] == schema.NATIVE else table[name]
-    return native if tables[-1].get(name) == DEFAULT else ours
+        value = schema.at_path(table, name, DEFAULT)
+        if value != DEFAULT:
+            return native if value == schema.NATIVE else value
+    return native if schema.at_path(tables[-1], name) == DEFAULT else ours
 
 
 def _gutter(value):
@@ -2116,7 +2176,7 @@ def plan_lines(errand, configuration, plans) -> list[str]:
                 lines.append(f"set {spec.name} ({at}): {len(picked)} curve(s){extra}: "
                              + "; ".join(m.point.name for m in picked))
                 continue
-            palette = style_of(errand_style(errand), spec.keys.get("style", {})).get("curves", {}).get("palette", [])
+            palette = style_of(errand_style(errand), look_of(spec.keys)).get("curves", {}).get("palette", [])
             cells, notes = set_cells(errand, complete, spec, palette_of(palette))
             roles = cells[0].roles if cells else {}
             look = ", ".join(f"{role} by {q}" for role, q in roles.items())
@@ -2354,7 +2414,7 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
           formats: list[str] = ("pdf", "png"), ratio: bool = False, style: str | None = None, say=print) -> int:
     """Overlay YODA and ROOT files through Paint: one page per object any of them holds, one curve
     per file (per point, for a merged sweep). YODA files are merged into one ROOT file first.
-    `style` is a style file over base.toml, as [plot].root_style is for a run."""
+    `style` is a style file over base.toml, as [plot].style_file is for a run."""
     paths = [Path(t).resolve() for t in targets]
     missing = [str(p) for p in paths if not p.is_file()]
     if missing:
@@ -2389,7 +2449,7 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
         pages_of = [o for o in pages_of if any(fnmatch.fnmatch(o, g) for g in objects)]
     if not pages_of:
         raise HeimdallError("no 1D object to draw" + (f" matches {list(objects)}" if objects else ""))
-    settings = {"formats": list(formats), "ratio": ratio, "auto_range": True}
+    settings = {"output": {"formats": list(formats)}, "ratio": {"show": ratio}, "axes": {"auto_range": True}}
     layer = merge_style(house_style(), style_file(style) if style else {})   # the machine's and work dir's, then --style
     failed, written = 0, {}
     for path in pages_of:

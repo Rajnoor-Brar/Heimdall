@@ -317,3 +317,14 @@ def test_legend_metric_takes_the_registrys_metrics(tmp_path):
     with pytest.raises(HeimdallError) as caught:
         schema.check({"legend_metric": "chi2_sigmaa"}, "plot", "t")
     assert "chi2_sigma" in (caught.value.hint or "")
+
+
+def test_the_model_takes_only_its_fields(scratch):
+    """The four model classes have slots: a misspelt field is an AttributeError, never a silent new attribute."""
+    errand = parse(raw(), scratch)
+    configuration = errand.configuration(None)
+    with pytest.raises(AttributeError):
+        configuration.event_count_typo = 1
+    for model in (errand, next(iter(errand.tools.values())), next(iter(errand.quantities.values()))):
+        with pytest.raises(AttributeError):
+            model.typo = 1

@@ -39,7 +39,7 @@ def check_tag(tag, where: str | None = None) -> str:
     return tag
 
 
-@dataclass
+@dataclass(slots=True)
 class Tool:
     tag: str
     tool: str
@@ -62,7 +62,7 @@ class Tool:
     extra: dict = field(default_factory=dict)       # tool-specific keys and export requests
 
 
-@dataclass
+@dataclass(slots=True)
 class Quantity:
     name: str
     values: list
@@ -79,7 +79,7 @@ class Quantity:
     derived_from: str | None = None                    # a derived axis's source (doc:plots-sets): plot-time only
 
 
-@dataclass
+@dataclass(slots=True)
 class Configuration:
     key: str
     label: str                                      # its folder: [errand.cfgs.<cfg>].label, else the table key (V45)
@@ -120,7 +120,7 @@ class Configuration:
     tag: str = ""                                       # its folder's tag when a run gives none and it has none (V223)
 
 
-@dataclass
+@dataclass(slots=True)
 class Errand:
     path: Path
     assignment: str

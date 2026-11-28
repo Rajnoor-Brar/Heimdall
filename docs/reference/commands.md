@@ -32,11 +32,10 @@ plan and run a configuration
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
-| `--plain` | plain lines instead of the live view |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every status event to records/…/status.jsonl (for heimdall watch --file and replay) |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tag>.full.log (its digest, <tag>.log, is always kept) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder), cache (card checks); also heimdall.toml's and machine.toml's [run] keep |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall plot`
 
@@ -52,7 +51,7 @@ draw Runs' pages from their plot documents
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
-| `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); style: write --with's style into each document, then draw (comma-separated) |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall stats`
@@ -68,6 +67,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it) |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall rank`
 
@@ -161,7 +161,6 @@ run a finished point again, from its provenance, beside it
 |---|---|
 | `provenance` | records/…/<point>/provenance.json |
 | `--anyway` | run it even though the setup changed since |
-| `--plain` | plain lines instead of the live view |
 
 ## `heimdall clean`
 
@@ -191,7 +190,6 @@ heimdall runs -w [JOB]: attach the live view to a running job
 | Argument | Meaning |
 |---|---|
 | `[JOB]` | the running job to watch (a job: N, pid:N or id:<tail>, as heimdall runs lists them; default: the latest job) |
-| `--plain` | plain lines instead of the live view |
 | `--file EVENTS.JSONL` | follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 
 ## `heimdall runs`
@@ -222,7 +220,6 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
 | `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
-| `--plain` | no colour or links |
 
 ## `heimdall tag`
 
@@ -302,7 +299,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, submits only it |
 | `--points SEL` | submit a subset: tags, indices or quantity=tag |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--keep WHAT` | what each job also keeps (as heimdall run --keep) |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--rerun` | submit complete points too, and rerun them |
 | `--dry-run` | write the job scripts and print the sbatch lines; submit nothing |
 | `--status` | the latest submission: each point's state (sacct, squeue) |

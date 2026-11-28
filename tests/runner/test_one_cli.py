@@ -87,3 +87,18 @@ def test_d_is_the_one_override_on_every_command_that_reads_an_errand_file():
         assert cli.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
         with pytest.raises(SystemExit):
             cli.parse([*argv, "--set", "a=b"])
+
+
+def test_keep_is_one_flag_whose_words_are_each_commands_own_and_plain_is_global():
+    """--keep WHAT, declared once (cli.add_keep): a word another command takes is refused naming it; --plain parses
+    anywhere, though only the top parser declares it."""
+    import pytest
+    from runner.errors import HeimdallError
+    assert cli.kept_words(cli.parse(["run", "X", "--keep", "logs,work"])) == {"logs", "work"}
+    assert cli.parse(["run", "X", "--plain"]).plain and cli.parse(["runs", "--plain"]).plain
+    with pytest.raises(HeimdallError, match="--keep style is plot's"):
+        cli._ask_keep(cli.parse(["run", "X", "--keep", "style"]))
+    with pytest.raises(HeimdallError, match="--keep work is run and cluster's"):
+        cli._ask_keep(cli.parse(["plot", "A/E/R", "--keep", "work"]))
+    cli._ask_keep(cli.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep
+    assert "style" not in cli.paths.keep()

@@ -83,6 +83,19 @@ DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in p
 
 
 
+#: The words each command's --keep takes (paths.KEEP_WORDS are a run's; style is plot's own).
+KEEPS = {"run": ("logs", "journal", "work", "cache"), "cluster": ("logs", "journal", "work", "cache"),
+         "plot": ("cache", "style"), "stats": ("cache",)}
+KEEP_HELP = ("also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and "
+             "cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style "
+             "(--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep")
+
+
+def add_keep(parser) -> None:
+    """--keep WHAT, the one keep, on run, plot, stats and cluster (KEEPS says the words each takes)."""
+    parser.add_argument("--keep", action="append", default=[], metavar="WHAT", help=KEEP_HELP)
+
+
 OVERRIDES_HELP = "override one value for this command (repeatable), in the file's own names: -D errand.events=100"
 
 
@@ -94,7 +107,7 @@ def add_overrides(parser) -> None:
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
                                                        "`heimdall help <command>` for one command.")
-    top.add_argument("--plain", action="store_true", help="plain lines instead of the live view (any command, anywhere)")
+    top.add_argument("--plain", action="store_true", help="plain lines: no live view, no colour, no links (any command, anywhere)")
     commands = top.add_subparsers(dest="command", required=True, metavar="<command>")
 
     run = commands.add_parser("run", help="plan and run a configuration")
@@ -142,17 +155,13 @@ def parser() -> argparse.ArgumentParser:
                           "(comma-separated; skip-unchanged, --rerun to run one again)")
     run.add_argument("--restat", action="store_true",
                      help="the stats stage measures every set again, even one whose inputs are unchanged")
-    run.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
     run.add_argument("--wait", action="store_true",
                      help="a point another session is running: wait for it (default: skip it, naming who runs it)")
     run.add_argument("--journal", action="store_true",
                      help="also write every status event to records/…/status.jsonl (for heimdall watch --file and replay)")
     run.add_argument("--logs", action="store_true",
                      help="keep every tool's whole output in records/…/logs/<point>/<tag>.full.log (its digest, <tag>.log, is always kept)")
-    run.add_argument("--keep", action="append", default=[], metavar="WHAT",
-                     help="also keep (comma-separated): logs, journal, work (a finished point's whole working folder), "
-                          "cache (card checks); also heimdall.toml's and "
-                          "machine.toml's [run] keep")
+    add_keep(run)
 
     draw = commands.add_parser("plot", help="draw Runs' pages from their plot documents")
     draw.add_argument("targets", nargs="+", metavar="AE|AER",
@@ -174,9 +183,7 @@ def parser() -> argparse.ArgumentParser:
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
-    draw.add_argument("--keep", action="append", default=[], metavar="WHAT",
-                      help="cache: keep the card checks (as heimdall run --keep); style: write --with's style into each "
-                           "document, then draw (comma-separated)")
+    add_keep(draw)
     draw.add_argument("--detach", action="store_true",
                       help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
                            "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
@@ -196,6 +203,7 @@ def parser() -> argparse.ArgumentParser:
                            help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
                            help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
+    add_keep(measuring)
     measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
 
     ranks = commands.add_parser("rank", allow_abbrev=False,   # --set is no --sets
@@ -264,7 +272,6 @@ def parser() -> argparse.ArgumentParser:
     again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
     again.add_argument("provenance", help="records/…/<point>/provenance.json")
     again.add_argument("--anyway", action="store_true", help="run it even though the setup changed since")
-    again.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
 
     clean = commands.add_parser("clean", help="remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)")
     clean.add_argument("config", nargs="?", help="one config (default: every config, and the unused caches)")
@@ -282,7 +289,6 @@ def parser() -> argparse.ArgumentParser:
     watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")
     watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
                        help=f"the running job to watch ({JOB_HELP}; default: the latest job)")
-    watch.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
     watch.add_argument("--file", metavar="EVENTS.JSONL", help=WATCH_FILE_HELP)
 
     listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
@@ -335,7 +341,6 @@ def parser() -> argparse.ArgumentParser:
                         + ", ".join(runs.STAGES + runs.STATES))
     listed.add_argument("--plots", action="store_true",
                         help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
-    listed.add_argument("--plain", action="store_true", help="no colour or links")
 
     tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
     tagged.add_argument("target", metavar="RECORD", help="a Run, <A>/<E>/<R>, or a path under records/ or results/")
@@ -385,8 +390,7 @@ def parser() -> argparse.ArgumentParser:
     batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
     batch.add_argument("--points", metavar="SEL", help="submit a subset: tags, indices or quantity=tag")
     add_overrides(batch)
-    batch.add_argument("--keep", action="append", default=[], metavar="WHAT",
-                       help="what each job also keeps (as heimdall run --keep)")
+    add_keep(batch)
     batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
     what = batch.add_mutually_exclusive_group()
     what.add_argument("--dry-run", action="store_true", help="write the job scripts and print the sbatch lines; submit nothing")
@@ -894,8 +898,16 @@ def _stage_list(given: str) -> frozenset[str]:
 
 
 def _ask_keep(args) -> None:
-    """The command's keep words (--keep, --logs, --journal), for this process (paths.keep; V149)."""
-    paths.ask_keep([w for item in getattr(args, "keep", None) or [] for w in item.split(",")]
+    """The command's keep words (--keep, --logs, --journal), for this process (paths.keep; V149). A word its command
+    does not take is refused, naming the commands that do; style is plot's alone, never a run's keep."""
+    words = sorted(kept_words(args))
+    if words and args.command in KEEPS:
+        for word in words:
+            if word not in KEEPS[args.command] and word in {w for ws in KEEPS.values() for w in ws}:
+                owners = [c for c, ws in KEEPS.items() if word in ws]
+                raise HeimdallError(f"--keep {word} is {' and '.join(owners)}'s", hint=f"--keep takes, on {args.command}: "
+                                    + ", ".join(KEEPS[args.command]))
+    paths.ask_keep([w for w in words if w != "style"]
                    + ["logs"] * bool(getattr(args, "logs", False)) + ["journal"] * bool(getattr(args, "journal", False)))
 
 

@@ -20,7 +20,7 @@ def fails(data, scratch, match):
 
 def test_the_base_config_parses(scratch):
     errand = parse(raw(), scratch)
-    assert errand.configuration(None).tools == [["pythia", "rivet"]]
+    assert errand.configuration(None).chain == [["pythia", "rivet"]]
     assert errand.configuration(None).threads == 1
 
 

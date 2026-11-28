@@ -60,7 +60,7 @@ def unused_tools(errand) -> list[str]:
     or names in generate_cards: likely left over (an import's spare tables are its own business)."""
     used: set[str] = set()
     for configuration in errand.configurations.values():
-        for groups in (configuration.tools, configuration.pre, configuration.post):
+        for groups in (configuration.chain, configuration.pre, configuration.post):
             for group in groups:
                 for entry in group:
                     if entry.startswith("@") and entry[1:] in errand.quantities:

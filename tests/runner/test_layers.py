@@ -41,7 +41,7 @@ def test_run_gives_every_configuration_its_keys_and_their_own_win(scratch):
     errand = parse(configurations(errand={"tools": [["pythia", "rivet"]], "event_count": 50},
                                   a={}, b={"event_count": 7}), scratch)
     a, b = errand.configurations["a"], errand.configurations["b"]
-    assert a.tools == b.tools == [["pythia", "rivet"]] and (a.events, b.events) == (50, 7)
+    assert a.chain == b.chain == [["pythia", "rivet"]] and (a.events, b.events) == (50, 7)
     assert a.origins["event_count"] == "[errand]" and b.origins["event_count"] == "[errand.cfgs.b]"
     assert a.origins["tools"] == "[errand]"
 
@@ -50,7 +50,7 @@ def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
     errand = parse(configurations(base={"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "label": "PDFs", "event_count": 9},
                                   big={"extends": "base", "event_count": 900}), scratch)
     big = errand.configurations["big"]
-    assert big.vary == ["pdf"] and big.events == 900 and big.tools == [["pythia", "rivet"]]
+    assert big.vary == ["pdf"] and big.events == 900 and big.chain == [["pythia", "rivet"]]
     assert big.folder == "big" and big.title == "big"                  # its own label and title
     assert big.origins["sweeps"] == "[errand.cfgs.base]"
 

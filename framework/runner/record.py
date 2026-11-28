@@ -639,7 +639,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
                  "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                  "seeds": configuration.seed_type if configuration.seed_type != "manual"
                  else ["manual", configuration.manual_seed],
-                 "chain": configuration.tools,
+                 "chain": configuration.chain,
                  "stages": {k: v for k, v in (("pre", configuration.pre), ("post", configuration.post),
                                               ("combine", configuration.combine)) if v}}
     swept = {name for plan in plans for name in plan.point.choice}          # what the points vary

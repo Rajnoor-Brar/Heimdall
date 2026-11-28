@@ -800,7 +800,7 @@ def _resolve_chain(errand, configuration, point) -> list[list[str]]:
             index = qmod.select(quantity, configuration.fixed[name], f"static.{name}")
         tag = quantity.tags[index] if index < len(quantity.tags) else str(quantity.values[index])
         return quantity.values[index], f"[quantities.{name}] {tag}"
-    return resolve_chain(configuration.tools, choose, errand.tools)
+    return resolve_chain(configuration.chain, choose, errand.tools)
 
 
 def _builtin_value(errand, name: str, index: int) -> int:
@@ -913,7 +913,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     check_read_for(errand, configuration)                                       # V179: never another's cards
     out, res = point_dirs(errand, configuration, point)
     groups_tags = _resolve_chain(errand, configuration, point)
-    if groups_tags != configuration.tools:                           # chosen by a quantity: its own interfaces (V153)
+    if groups_tags != configuration.chain:                           # chosen by a quantity: its own interfaces (V153)
         configuration = replace(configuration, prelim=chain_prelim(configuration, groups_tags, errand.tools, errand.quantities))
     errand, configuration, groups_tags, deal, shard_products = _shard(errand, configuration, groups_tags, out)
     chain = [tag for group in groups_tags for tag in group]
@@ -928,7 +928,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     values = dict(point.choice)
     for name, index in ({} if post else qmod.static_values(errand, configuration)).items():
         values.setdefault(name, index)
-    selectors = [m[1:] for group in configuration.tools for m in group if m.startswith("@")]
+    selectors = [m[1:] for group in configuration.chain for m in group if m.startswith("@")]
     alternatives = [t for name in selectors if name in errand.quantities for v in errand.quantities[name].values
                     for t in fragment_tags(v) if t in errand.tools]
     builtin = {name: _builtin_value(errand, name, values[name]) for name in qmod.BUILTIN if name in values}   # V56

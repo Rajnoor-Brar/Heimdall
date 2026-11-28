@@ -1068,7 +1068,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                   "swept": configuration.swept, "seed_type": seed,
                   "sweeps": configuration.vary, "plot_points": configuration.plot_points,
-                  "combine": configuration.combine, "tools": configuration.tools, "pre": configuration.pre,
+                  "combine": configuration.combine, "tools": configuration.chain, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,
                   "prelim": configuration.prelim, "cluster": configuration.cluster}
         width = max(len(names.get(n, "seed" if n == "seed_type" else n)) for n in order) + 2

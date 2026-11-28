@@ -140,7 +140,7 @@ def test_points_json_holds_each_points_state_and_the_runs_constants(trees):
     assert entry["state"] == "failed" and entry["cause"] == f"{tag} failed (exit code 1)"
     constants = data["constants"]
     assert constants["events"] == p.configuration.events and constants["threads"] == p.configuration.threads
-    assert constants["seeds"] == "identity" and constants["chain"] == p.configuration.tools
+    assert constants["seeds"] == "identity" and constants["chain"] == p.configuration.chain
     rivet = next(t for tag, t in constants["tools"].items() if t["tool"] == "rivet")          # sharded: rivet.<n>
     assert "pythia" in constants["tools"] and rivet["analyses"] == ["photo_eic"]
     assert constants["points"] == {"failed": 1} and "heimdall" in constants["git"] and constants["host"]

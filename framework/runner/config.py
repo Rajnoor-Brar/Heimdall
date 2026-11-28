@@ -89,7 +89,7 @@ class Configuration:
     threads: int
     vary: list                                      # [cfgs.<cfg>].vary: entries str | list[str]
     plot_points: list[str]
-    tools: list[list[str]]                          # groups
+    chain: list[list[str]]                          # [cfgs.<cfg>].chain: its groups of tool tags
     post: list[list[str]]
     fixed: dict                                     # [cfgs.<cfg>].fixed: quantity → its tag
     prelim: dict
@@ -397,7 +397,7 @@ def chain_prelim(configuration: "Configuration", groups: list[list[str]], tools:
 def check_selectors(configuration: "Configuration", quantities: dict, tools: dict, where: str) -> None:
     """Every value of every quantity that chooses a tool here splices into a valid chain (V153), the values no
     point runs included: checked with the file, the others' selectors as nothing."""
-    names = {m[1:] for group in configuration.tools for m in group if m.startswith("@")}
+    names = {m[1:] for group in configuration.chain for m in group if m.startswith("@")}
     for name in sorted(names):
         if name not in quantities:
             raise HeimdallError(f"@{name} names no [quantities.{name}]", where=where, hint=did_you_mean(name, quantities))
@@ -406,7 +406,7 @@ def check_selectors(configuration: "Configuration", quantities: dict, tools: dic
             def choose(asked: str, value=value, tag=tag):
                 return (value, f"[quantities.{name}] {tag}") if asked == name else ([], "")
             try:
-                resolve_chain(configuration.tools, choose, tools)
+                resolve_chain(configuration.chain, choose, tools)
             except HeimdallError as error:
                 if "empty once" in error.message:                  # another selector, left out here, fills it
                     continue
@@ -1145,7 +1145,7 @@ def _check_used(errand: Errand) -> None:
     for configuration in errand.configurations.values():
         used |= {n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry])}
         used |= set(configuration.fixed)
-        used |= {m[1:] for groups in (configuration.tools, configuration.pre, configuration.post)
+        used |= {m[1:] for groups in (configuration.chain, configuration.pre, configuration.post)
                  for group in groups for m in group if m.startswith("@")}
     for name in errand.quantities:
         if name in used or f"quantities.{name}" in errand.included:
@@ -1369,7 +1369,7 @@ def parse(raw: dict, path: Path) -> Errand:
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",
             vary=sweeps, plot_points=list(plot_points), combine=list(combine),
-            tools=(groups := _groups(tools_entries, f"{at}.tools", tools)),
+            chain=(groups := _groups(tools_entries, f"{at}.tools", tools)),
             post=_groups(inherited("post", []), f"{at}.post", tools),
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),
             generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),

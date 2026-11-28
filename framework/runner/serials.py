@@ -39,7 +39,7 @@ def _tags(errand, configuration) -> list[str]:
     """Every tool the configuration can run, in order: its chain (a `@quantity` entry by every tool any of its values
     can choose), its pre and post stages, and the tables it generates cards for."""
     tags: list[str] = []
-    for group in (*configuration.tools, *configuration.pre, *configuration.post):
+    for group in (*configuration.chain, *configuration.pre, *configuration.post):
         for entry in group:
             if entry.startswith("@") and entry[1:] in errand.quantities:
                 tags += [t for v in errand.quantities[entry[1:]].values for t in fragment_tags(v) if t in errand.tools]
@@ -76,7 +76,7 @@ def baseline_parts(errand, configuration) -> dict:
     return {"tools": {tag: _tool_part(errand, tag) for tag in _tags(errand, configuration)},
             "fixed": fixed, "events": configuration.events, "threads": configuration.threads,
             "seed_type": configuration.seed_type, "manual_seed": configuration.manual_seed,
-            "chain": configuration.tools, "prelim": configuration.prelim, "pre": configuration.pre,
+            "chain": configuration.chain, "prelim": configuration.prelim, "pre": configuration.pre,
             "post": configuration.post, "swept": swept}
 
 

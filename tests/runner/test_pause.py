@@ -115,12 +115,12 @@ def test_a_pause_lets_the_running_points_end_and_starts_no_more(errand, capsys):
     assert [record.is_complete(p) for p in plans] == [True, True, False, False]
     (entry,) = runs.entries()
     assert (entry.code, entry.state, entry.verdict) == (6, "paused", "paused") and runs.state(entry) == "paused"
-    assert entry.verdicts[""] == "paused: 2 done, 2 left; not run: plot"
+    assert entry.verdicts[""] == "paused: 2 done, 2 left; not run: plot, stats"
     assert entry.counts["done"] == 2 and entry.counts["stopped"] == 0
     out = capsys.readouterr().out
-    assert "paused: 2 done, 2 left; not run: plot" in out
+    assert "paused: 2 done, 2 left; not run: plot, stats" in out
     told = [json.loads(line) for line in (Path(entry.records[0]) / "run.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert told[-1]["state"] == "finished" and told[-1]["verdict"] == "paused: 2 done, 2 left; not run: plot"
+    assert told[-1]["state"] == "finished" and told[-1]["verdict"] == "paused: 2 done, 2 left; not run: plot, stats"
     assert cli.main(["log", entry.records[0]]) == 0
     assert "paused: 2 done, 2 left" in capsys.readouterr().out
     assert cli.main(["runs", "--5"]) == 0 and "paused" in capsys.readouterr().out
@@ -145,7 +145,7 @@ def test_a_second_pause_discards_the_running_points(errand, capsys):
     assert [record.attempts(p) for p in plans[2:]] == [[], []]
     (entry,) = runs.entries()
     assert runs.state(entry) == "paused" and entry.counts["stopped"] == 2
-    assert entry.verdicts[""] == "paused: 0 done, 2 discarded, 2 left; not run: plot"
+    assert entry.verdicts[""] == "paused: 0 done, 2 discarded, 2 left; not run: plot, stats"
     (marks / "go").touch()
     assert run(path) == 0
     assert started(marks) == ["a", "b", "c", "d"] and all(record.is_complete(p) for p in plans_of(path))
@@ -160,7 +160,7 @@ def test_a_pause_one_point_at_a_time(errand):
     helper.join(5)
     assert started(marks) == ["a"] and [record.is_complete(p) for p in plans_of(path)] == [True, False, False, False]
     (entry,) = runs.entries()
-    assert runs.state(entry) == "paused" and entry.verdicts[""] == "paused: 1 done, 3 left; not run: plot"
+    assert runs.state(entry) == "paused" and entry.verdicts[""] == "paused: 1 done, 3 left; not run: plot, stats"
 
 
 def test_a_stop_after_a_pause_is_a_stop(handlers):
@@ -188,7 +188,7 @@ def test_a_stop_after_a_pause_is_a_stop(handlers):
     assert forced.requested and not forced.paused
 
 
-@pytest.mark.parametrize("stages, verdict", [([], "paused: 2 done, 2 left; not run: plot"),       # every stage
+@pytest.mark.parametrize("stages, verdict", [([], "paused: 2 done, 2 left; not run: plot, stats"),       # every stage
                                             (["--stages", "points"], "paused: 2 done, 2 left")])  # points only
 def test_a_paused_sweep_begins_no_more_configurations(errand, stages, verdict):
     """P2: in a sweep of runs (in one process, one after another), the configurations after a paused one are not
@@ -262,7 +262,7 @@ def test_a_force_pause_in_post_says_what_it_left(errand, capsys):
     helper.join(5)
     (entry,) = runs.entries()
     assert runs.state(entry) == "paused"
-    assert entry.verdicts[""].startswith("paused: 4 done") and entry.verdicts[""].endswith("not run: post, plot")
+    assert entry.verdicts[""].startswith("paused: 4 done") and entry.verdicts[""].endswith("not run: post, plot, stats")
 
 
 def test_rerun_since_runs_again_only_what_completed_before(errand):

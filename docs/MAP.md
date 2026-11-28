@@ -31,9 +31,9 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## stable/start
 
-- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (2 KB)
+- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (2 KB) ⟵ live: live-stages
 - [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (3 KB) ⟵ live: live-job-queue
-- [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (4 KB)
+- [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (4 KB) ⟵ live: live-stages
 
 ## stable/guide
 
@@ -49,13 +49,13 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB) ⟵ live: live-plot-style-keys
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (9 KB) ⟵ live: live-plot-style-keys
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB)
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB) ⟵ live: live-stages
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (3 KB) ⟵ live: live-mpl-backend, live-plot-style-keys
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
-- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB) ⟵ live: live-mpl-backend
+- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (8 KB) ⟵ live: live-mpl-backend, live-stages
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB)
-- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB)
+- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-stages
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
 - [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB)
@@ -108,9 +108,9 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-job-queue, live-live-view
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (4 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages, what they honour and refuse (2 KB) ⟵ live: live-mpl-backend
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-stages
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, tag, identity.json (4 KB)
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-job-queue
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-job-queue, live-stages
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits for it; a sweep of runs is such a queue; dispatch, forget and a queue lost to a reboot (7 KB) ⟵ live: live-job-queue
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (10 KB)
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (8 KB) ⟵ live: live-job-queue
@@ -132,7 +132,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## stable/design
 
-- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (3 KB) ⟵ live: live-job-queue, live-scorched-earth
+- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (3 KB) ⟵ live: live-job-queue, live-scorched-earth, live-stages
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
@@ -144,4 +144,5 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, page.background and aspect, axes.ticks, grid, scale, palettes. (9 KB)
 - [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (7 KB)
+- [live-stages](live/stages.md): A job is seven stages walked in order, each a unit with one outcome; the plot stage draws, and the stats stage measures. (3 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import labels, plot
+from runner import labels, plot, stages
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 
@@ -899,7 +899,7 @@ def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
 
 
 def test_every_drawing_site_of_the_cli_takes_the_lock():
-    """Each `plot.draw` and `plot.measure` call of cli.py and stages.py is inside `drawing(...)` (the lines before it, in
+    """Each `plot.draw` and `measure.measure` call of cli.py and stages.py is inside `drawing(...)` (the lines before it, in
     its function)."""
     import inspect
     import re
@@ -907,12 +907,12 @@ def test_every_drawing_site_of_the_cli_takes_the_lock():
     found = 0
     for module in (cli, stages):
         lines = inspect.getsource(module).splitlines()
-        sites = [i for i, line in enumerate(lines) if re.search(r"\bplot\.(draw|measure)\(", line)]
+        sites = [i for i, line in enumerate(lines) if re.search(r"\b(plot\.draw|measure\.measure)\(", line)]
         found += len(sites)
         for i in sites:
             start = max(j for j in range(i + 1) if lines[j].startswith("def "))
             assert any("with drawing(" in line for line in lines[start:i]), lines[i]
-    assert found >= 3
+    assert found >= 2
 
 
 # ── [plot] make_report ────────────────────────────────────────────────────────────────────────────────
@@ -947,16 +947,16 @@ def test_make_report_builds_after_a_whole_drawing_and_skips_when_failed_or_narro
     from runner import cli, report
     target = tmp_path / "results" / "A" / "E" / "01_r" / "plot.toml"
     said = []
-    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 0
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 0
     assert reports == [("planned", str(target.parent), []), ("build",)]
     assert said[-1] == f"report: 01_r → {tmp_path / 'reports' / 'A' / 'E' / '01_r' / 'report.pdf'}"
     reports.clear()
-    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=2) == 0
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=2) == 0
     assert said[-1] == "make_report: skipped, a page failed" and reports == []
-    assert cli.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
+    assert stages.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
     assert said[-1] == "make_report: skipped, the drawing was narrowed (--sets)" and reports == []
     said.clear()
-    assert cli.report_after(made_doc(target, make_report=False), target, said.append, narrowed=None, failed=0) == 0
+    assert stages.report_after(made_doc(target, make_report=False), target, said.append, narrowed=None, failed=0) == 0
     assert said == [] and reports == []
     import argparse
     assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None, page_points=None)) == "--sets"
@@ -972,7 +972,7 @@ def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):
     monkeypatch.setattr(report, "build", build)
     target = tmp_path / "plot.toml"
     said = []
-    assert cli.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 1
+    assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 1
     assert said == ["report: failed: pdflatex is not there"]
 
 

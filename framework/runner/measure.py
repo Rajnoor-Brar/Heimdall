@@ -1,0 +1,210 @@
+"""The stats stage: a Run's statistics, measured from the pages its plot document defines (doc:plots-statistics).
+
+Paint reads the pages (`--ranges-only`: numbers, no images) into each set's statistics/<set>/: its table, bar graphs and
+summary, stamped so that a set whose inputs are unchanged is kept; then the metric figures, drawn from those numbers. The
+plot stage draws the pages and measures nothing: this module imports `plot`, and `plot` never imports it (rank 4).
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from dataclasses import replace
+from pathlib import Path
+
+from . import plot, progress, statstable
+from .errors import HeimdallError
+from .paths import apps_dir
+
+
+def own_stats(errand) -> dict:
+    """A config's or a document's [stats] as it wrote it, without what a preset gave."""
+    given = plot._preset_given(errand, "stats")
+    return {k: v for k, v in (getattr(errand, "stats", None) or {}).items() if k not in given}
+
+
+def measures_nothing(errand) -> bool:
+    """`presets = false` and no [stats]: nothing to measure, so nothing is (and statistics/ is left as it is)."""
+    from .config import presets_read
+    return not presets_read(errand) and not getattr(errand, "stats", None)
+
+
+#: What a drawing says when it measures nothing for that reason.
+NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
+
+
+def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> int:
+    """Each set's statistics (V160, V164): statistics/<set>/statistics.csv, cleared first, its bar graphs and
+    summary, then its stamp (statstable.stamp_of); a set whose stamp is what its inputs give now is kept as it is,
+    and says so, unless `force` (--restat). A set whose summary pdflatex fails is said, unstamped, and
+    failed, what it wrote kept. (the rows written or kept, the sets failed)."""
+    say = progress.of(say)
+    bars = statstable.bars()                                    # V162
+    counted, images, tables, failed = 0, 0, [], 0
+    measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
+    total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
+    if measured_:
+        say.step("stats", total, "page")
+    done, kept = 0, []
+    for set_, pages_ in measured_:
+        numbers = pages_[0].numbers
+        read = [p for p in pages_ if outcomes[str(p.config)][0]]
+        stamp = statstable.stamp_of(pages_, errand, set_, plot.formats_of(errand.plot),
+                                    measured=lambda page: outcomes[str(page.config)][0])
+        stamped = numbers / statstable.STAMP
+        if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
+                and stamped.read_text(encoding="utf-8").strip() == stamp):
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
+            say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept")
+            kept.append(len(statstable.read(numbers / "statistics.csv")))
+            done += len(read)
+            say.count("stats", done)
+            continue
+        plot._clear(numbers)
+        own = statstable.own_ranking(errand, set_)
+
+        latest = [done]                                          # the count the summary's phase is shown at
+
+        def counting(n: int, before: int = done) -> None:
+            latest[0] = before + n
+            say.count("stats", latest[0])
+
+        def phasing(word: str) -> None:
+            say.count("stats", latest[0], phase=word)
+
+        try:
+            count, drawn = statstable.write_set(read, numbers, plot.formats_of(errand.plot), bars,
+                                                statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
+                                                ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
+                                                work=_summary_work(pages_), say=say,
+                                                density=((errand.stats or {}).get("summary") or {}).get("density", "normal"),
+                                                preset=plot._preset_given(errand, "ranking"))
+        except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
+            say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
+            failed += 1
+            done += len(read)
+            say.count("stats", done)
+            continue
+        if count:                                               # last: a measurement stopped half way has none
+            (numbers / statstable.STAMP).write_text(stamp + "\n", encoding="utf-8")
+        done += len(read)
+        if count:
+            counted += count
+            tables.append(numbers)
+            images += drawn
+            say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {images} bar graph(s)")
+        else:                                                   # a set with no rows: its pages read, none drawn
+            say.count("stats", done)
+    also = f", {len(kept)} set(s) kept" if kept else ""
+    if counted:
+        shown = tables[0] if len(tables) == 1 else tables[0].parent
+        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s){also} → {shown}")
+    elif kept:
+        say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
+    elif measured_:
+        say.end("stats")
+    return counted + sum(kept), failed
+
+
+
+def _summary_work(pages_: list) -> Path:
+    """Where a set's summary is typeset: summary/ in the folder its page configs share under .cache/ (results/ holds
+    outputs only)."""
+    return Path(os.path.commonpath([str(p.config.parent) for p in pages_])) / "summary"
+
+#: The page keys [stats] may set for its numbers (V168).
+STATS_PAGE_KEYS = ("normalise", "void_empty", "min_entries", "auto_range", "range_pad")
+
+
+def measured(errand, picked=None):
+    """The run as its statistics read it (V168): [stats]'s page keys over [plot]'s, its objects the implicit
+    figure's, the sets it measures (`picked`, else [stats].sets, else [plot].draw, else every set) as `draw`;
+    its reference "curves" (or a filter, given to every set of axes) drawing no data."""
+    from .sweep import named_sets
+    recipe = dict(getattr(errand, "stats", None) or {})
+    settings = dict(errand.plot or {})
+    settings.update({k: recipe[k] for k in STATS_PAGE_KEYS if k in recipe})
+    if "objects" in recipe:                             # a short name (d01-*) as a figure's objects take it
+        settings["objects"] = [g if "/" in g else f"*/{g}" for g in recipe["objects"]]
+    chosen_sets = picked or recipe.get("sets")
+    if chosen_sets:
+        settings["draw"] = list(chosen_sets)
+    reference = recipe.get("reference", "data")
+    if reference != "data":
+        settings["use_data"] = False
+    if isinstance(reference, dict):
+        settings["sets"] = {name: {**table, "reference": reference}
+                            if isinstance(table, dict) and ("pages" in table or "curves" in table) and "reference" not in table
+                            else table for name, table in named_sets(settings.get("sets")).items()}
+    return replace(errand, plot=settings)
+
+
+def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
+    """The stats stage, `heimdall stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
+    say = progress.of(say)
+    plot.say_left(errand, say)
+    token = plot._LOGS.set(plot.logs_of(plans) or plot._LOGS.get())
+    try:
+        return _measure(errand, configuration, plans, say, picked, force)
+    finally:
+        plot._LOGS.reset(token)
+
+
+def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
+    """The statistics alone (V168): the pages [plot] defines (as `measured` reads them), their documents in the
+    working folder's stats/, read by Paint --ranges-only (numbers, no images); each set's statistics/<set>/,
+    its bar graphs, and the metric figures' pages. The pages Paint could not read."""
+    if not errand.plot:
+        return 0
+    if measures_nothing(errand):
+        say(NOTHING_MEASURED)
+        return 0
+    paint = apps_dir() / "Paint.exe"
+    if not paint.exists():
+        raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
+    numbers = measured(errand, picked)
+    notes: list[str] = []
+    todo = plot.pages(numbers, configuration, plans, notes, documents="stats")
+    wanted = (getattr(errand, "stats", None) or {}).get("objects")
+    if wanted:                                          # a figure's own pages too: [stats].objects alone
+        todo = [p for p in todo if p.overlay == "" and any(plot._matches(p.object, g) for g in wanted)]
+    for note in dict.fromkeys(notes):
+        say(f"stats: {note}")
+    if not todo:
+        say("stats: no complete point has a YODA product to measure")
+        return 0
+    outcomes = plot._paint(paint, [p.config for p in todo], ["--ranges-only"])
+    failed = 0
+    for page in todo:
+        ok, why = outcomes[str(page.config)]
+        if not ok:
+            failed += 1
+            say(f"stats: {page.name} could not be read: {why}")
+    groups: dict[tuple, list[plot.Page]] = {}
+    for page in todo:
+        groups.setdefault((page.root, page.set), []).append(page)
+    rows, broken = _tables(numbers, groups, outcomes, say, force)
+    failed += broken
+    if not rows and not broken:
+        say("stats: no page has numbers (heat maps and unread pages have none)")
+    read = [p for p in todo if outcomes[str(p.config)][0]]
+    failed += _metric_figures(numbers, configuration, read, plans, paint, say)
+    title = f"{plot._run_name(errand, configuration)} · {configuration.label}"
+    for plots in {root.parent for root, set_ in groups if set_ and root is not None}:
+        if (plots / "index.html").is_file():           # drawn before it was measured: its sets now link their numbers
+            plot.write_sets_index(plots, title)
+    return failed
+
+
+def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path, say) -> int:
+    """The metric figures' pages (V160): from the numbers of these pages, drawn into statistics/<set>/figures/. The cache
+    folder keeps the name `statistic`, as Paint's object `/statistic/<name>` does: no path on disk changes."""
+    failed = 0
+    for figure in (f for f in plot.figures(errand) if f.kind == "metric") if todo else ():
+        drawn = plot.metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
+        if drawn:
+            say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
+            failed += plot._draw(errand, paint, drawn, f"{plot._errand_shown(errand)} · {figure.name}", say)
+        else:
+            say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
+    return failed

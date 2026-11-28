@@ -27,6 +27,14 @@ time.sleep(config.get("sleep", 0))
 sys.exit(config.get("quantities", {}).get("fail", 0))
 """
 
+def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
+    """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
+    measures), as a run's plot and stats stages do."""
+    from runner import stages
+    found = stages.run_document(errand, configuration, members, say)
+    return stages.on_document(*found, say, set(names), narrowed=narrowed) if found else 0
+
+
 
 def config_of(scratch: Path, sleep: float, fails=(0, 1, 0, 0)) -> Path:
     script = scratch / "sleepy.py"
@@ -38,16 +46,16 @@ def config_of(scratch: Path, sleep: float, fails=(0, 1, 0, 0)) -> Path:
 name          = "det"
 assignment    = "Demo"
 configuration = "one"
-event_count   = 1
+events        = 1
 parallelism   = 2
 library       = false                # its points differ in name only: each runs
 
-[errand.cfgs.one]
-sweeps = ["fail"]
-tools  = ["sleepy"]
+[cfgs.one]
+vary  = ["fail"]
+chain = ["sleepy"]
 
 [tools.sleepy]
-tool       = "exec"
+uses       = "exec"
 executable = "{script}"
 consumes   = ["fail"]
 
@@ -55,8 +63,7 @@ consumes   = ["fail"]
 sleep = {sleep}
 
 [quantities.fail]
-values = {list(fails)}
-tags   = {[f"p{i}" for i in range(len(fails))]}
+points = [{", ".join(f'{{ tag = "p{i}", value = {v} }}' for i, v in enumerate(fails))}]
 """, encoding="utf-8")
     return config
 
@@ -159,7 +166,7 @@ def test_jobs_changes_a_detached_runs_points_at_once_while_it_runs(where):
 def test_a_detached_run_that_does_not_plan_says_why(where):
     scratch, environment = where
     config = config_of(scratch, 0)
-    config.write_text(config.read_text(encoding="utf-8").replace('tools  = ["sleepy"]', 'tools  = ["sleepless"]'),
+    config.write_text(config.read_text(encoding="utf-8").replace('chain = ["sleepy"]', 'chain = ["sleepless"]'),
                       encoding="utf-8")
     done = heimdall(environment, "run", config, "--detach")
     assert done.returncode == 2 and "sleepless" in done.stderr, done.stdout + done.stderr
@@ -331,7 +338,7 @@ def drawable(where):
     errand = parse(data, scratch)
     configuration = errand.configuration(None)
     plans = completed(errand, configuration)
-    assert cli.draw_run(errand, configuration, plans, lambda line: None, draw=False, stats=False) == 0
+    assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     roots = {k: os.environ[k] for k in ("HEIMDALL_RESULTS", "HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_REPORTS")
              if k in os.environ}
     return scratch, {**environment, **roots}, tools.run_dir(errand, configuration).as_posix()

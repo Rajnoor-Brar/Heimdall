@@ -53,6 +53,7 @@ code_keyword = "#7b3fb5"
 [terminal.state]
 running   = "bright-cyan"
 plotting  = "cyan"
+measuring = "cyan"
 reporting = "cyan"
 queued    = "blue"
 held      = "bright-yellow"

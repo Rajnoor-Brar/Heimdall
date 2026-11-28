@@ -31,7 +31,7 @@ from . import config as configmod
 from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
-from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, progress, record, runs, serials, statstable, sweep, tools
+from . import execute, house, jobqueue, library, measure, paths, plot, plotdoc, post, progress, record, runs, serials, statstable, sweep, tools
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
@@ -39,7 +39,7 @@ from .paths import cache_root, find_work, records_root, results_root
 from .quantities import load_master
 from .events import Bus, Hub, Journal, RunBus, RunLog, greeting, connect, hubs
 from .watch import PlainView, follow_events, follow_file, view
-from .stages import draw_document, draw_run, drawing, report_after, shown_target, write_documents
+from .stages import draw_run, drawing, on_document, shown_target, write_documents
 
 
 def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) -> None:
@@ -844,10 +844,10 @@ def _quiet() -> None:
 
 
 def stages_of(args) -> frozenset[str]:
-    """The stages this `heimdall run` runs: `--only`'s one, `--stages`'s list, or all of them."""
+    """The stages this `heimdall run` runs: `--only`'s one, `--stages`'s list, or all but the report."""
     given = getattr(args, "stages", None)
     if given is None:
-        return frozenset([args.only]) if getattr(args, "only", None) else frozenset(stagesmod.STAGES)
+        return frozenset([args.only]) if getattr(args, "only", None) else stagesmod.DEFAULT
     if getattr(args, "only", None):
         raise HeimdallError("--only and --stages do not go together",
                        hint="--only reruns one stage; --stages runs several, skipping what is unchanged")
@@ -1701,6 +1701,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     planned = planned or build_plans(args, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
     names = stages_of(args) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
+    if "plot" in names and (errand.plot or {}).get("make_report"):       # [plot] make_report: the report stage too
+        names |= {"report"}
     title_line = header(number, configuration) if number else ""
     if getattr(args, "why", False) or args.plan or names == {"plot"}:
         return _shown_or_drawn(args, planned, names, title_line, number)
@@ -1953,7 +1955,7 @@ def plot_configured(args) -> list[Path]:
         if getattr(args, "stats_only", False):
             if doc.plot:
                 plot.validate(doc)
-                plot.check_figures(plot.measured(doc, picked), configuration)
+                plot.check_figures(measure.measured(doc, picked), configuration)
         else:
             doc = _narrowed(args, doc, styled)
             if not doc.plot:
@@ -2087,12 +2089,16 @@ def plot_here(args, say, voice) -> int:
             say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
-        failed = draw_document(doc, target, configuration, members, voice(target),
-                               stats=not getattr(args, "no_stats", False), narrowed=narrowed_by(args),
-                               force=getattr(args, "restat", False)) or failed
+        failed = on_document(doc, target, configuration, members, voice(target), plot_stages(args),
+                             narrowed=narrowed_by(args), force=getattr(args, "restat", False)) or failed
         if getattr(args, "no_stats", False):
             stats_age(target.parent, say)
     return 1 if failed else 0
+
+
+def plot_stages(args) -> set[str]:
+    """The stages of its document a `heimdall plot` runs: plot, stats (but --no-stats), and report (its make_report)."""
+    return {"plot", *(() if getattr(args, "no_stats", False) else ("stats",)), "report"}
 
 
 def stats_age(run: Path, say) -> None:
@@ -2162,10 +2168,8 @@ def style_sync(args) -> int:
     for target in synced if args.replot else ():
         doc, configuration, members = plotdoc.load(target)
         if doc.plot:
-            with drawing(target):
-                bad = plot.draw(doc, configuration, members, print, stats=not getattr(args, "no_stats", False),
-                                force=getattr(args, "restat", False))
-                failed = report_after(doc, target, print, narrowed=None, failed=bad) or bad or failed
+            failed = on_document(doc, target, configuration, members, print, plot_stages(args),
+                                 force=getattr(args, "restat", False)) or failed
             if getattr(args, "no_stats", False):
                 stats_age(target.parent, print)
     return 1 if failed or left else 0
@@ -2187,9 +2191,8 @@ def cmd_stats(args, say=print, voice=None) -> int:
             say(f"stats: {target} has no [plot]: no pages to measure")
             continue
         plot.validate(doc)
-        plot.check_figures(plot.measured(doc, picked), configuration)
-        failed += draw_document(doc, target, configuration, members, voice(target), draw=False, stats=picked or True,
-                                force=True)
+        plot.check_figures(measure.measured(doc, picked), configuration)
+        failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=True)
     return 1 if failed else 0
 
 

@@ -28,6 +28,14 @@ from test_plot_stage import BUILT, BY_PDF, LEGACY, completed  # noqa: E402
 pytestmark = [pytest.mark.slow, pytest.mark.skipif(not BUILT, reason="heimdall build --framework"),
               pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex makes report.pdf")]
 
+def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
+    """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
+    measures), as a run's plot and stats stages do."""
+    from runner import stages
+    found = stages.run_document(errand, configuration, members, say)
+    return stages.on_document(*found, say, set(names), narrowed=narrowed) if found else 0
+
+
 
 @pytest.fixture
 def folder(scratch):
@@ -43,7 +51,7 @@ def folder(scratch):
     errand = parse(data, scratch)
     configuration = errand.configuration(None)
     plans = completed(errand, configuration)
-    assert cli.draw_run(errand, configuration, plans, lambda line: None, draw=False, stats=False) == 0
+    assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     here = plans[0].folders
     assert (here.results / "report.toml").is_file() and not here.plots.exists() and not here.statistics.exists()
     return errand, configuration, plans, tools.run_dir(errand, configuration).as_posix()
@@ -102,7 +110,7 @@ def test_a_sections_plot_keys_and_a_set_of_its_own_are_drawn_for_the_report(fold
     numbers; a set the run never had is drawn from the section's own sets."""
     errand, configuration, plans, address = folder
     here = plans[0].folders
-    assert cli.draw_run(errand, configuration, plans, lambda line: None) == 0       # pages as PNG, and their numbers
+    assert staged(errand, configuration, plans, lambda line: None) == 0       # pages as PNG, and their numbers
     before = tree(here.results, here.record)
     recipe = scratch / "shapes.toml"
     recipe.write_text("""[report]
@@ -170,15 +178,15 @@ def test_make_report_ends_a_drawing_in_the_runs_report(folder):
     plotdoc.write_chosen(target, {**doc.plot, "make_report": True}, doc.stats, ranking=doc.ranking)
     asked = errand
     said: list[str] = []
-    assert cli.draw_run(asked, configuration, plans, said.append, narrowed="--points") == 0
+    assert staged(asked, configuration, plans, said.append, narrowed="--points") == 0
     assert "make_report: skipped, the drawing was narrowed (--points)" in said and not (out / "report.pdf").exists()
     said.clear()
-    assert cli.draw_run(asked, configuration, plans, said.append) == 0
+    assert staged(asked, configuration, plans, said.append) == 0
     assert (out / "report.pdf").is_file()
     assert said[-1] == f"report: {Path(address).name} → {out / 'report.pdf'}", said[-3:]
 
 
-def test_a_drawing_with_its_report_is_two_stages_counted_on_the_bus(folder):
+def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     """A run's plot stage on its bus: `plotting`, its pages counted as Paint draws them, and `reporting`, its figures
     counted as they are placed, then pass 1 of 2 and pass 2 of 2 around pdflatex; one block a stage."""
     from runner import events, plotdoc, progress
@@ -189,7 +197,7 @@ def test_a_drawing_with_its_report_is_two_stages_counted_on_the_bus(folder):
     plotdoc.write_chosen(target, {**doc.plot, "make_report": True}, doc.stats, ranking=doc.ranking)
     bus, heard = events.Bus(), []
     bus.subscribe(heard.append)
-    assert cli.draw_run(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
+    assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
     steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
     assert ("plotting", "plot (root)", "started", None) in steps and ("plotting", "", "ended", None) in steps
     root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "plot (root)"
@@ -205,8 +213,8 @@ def test_a_drawing_with_its_report_is_two_stages_counted_on_the_bus(folder):
     state, blocks = State(), []
     for event in heard:
         blocks += [item for item in state.apply(event) if item[0] == "block"]
-    assert [(b[1].prefix, b[2]) for b in blocks] == [("── plotting · ", "ok"), ("── reporting · ", "ok")]
-    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[1][4])
+    assert [(b[1].prefix, b[2]) for b in blocks] == [("── plotting · ", "ok"), ("── measuring · ", "ok"), ("── reporting · ", "ok")]
+    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[2][4])
 
 
 def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is_named_and_left_out(folder, monkeypatch):

@@ -55,7 +55,7 @@ STATES = ("live", "queued", "held", "paused", "failed", "stopped", "done", "lost
           "ended", "cancelled", "forgotten", "exit", "unknown")
 #: What a live run is doing, shown and typed in its state's place: its points (and their pre and post stages), its
 #: drawing and measuring, its report (`[plot] make_report`). An entry's `stage` is written only for the last two.
-STAGES = ("running", "plotting", "reporting")
+STAGES = ("running", "plotting", "measuring", "reporting")
 #: A queued run's turn comes when its predecessor is in one of these (or any finished state but a pause).
 GIVES_TURN = frozenset({"done", "failed", "stopped", "not run", "lost", "forgotten", "exit", "cancelled", "ended"})
 #: An entry's id, as new_id makes it: <YYYYmmdd-HHMMSS>-<host>-<4 hex>. Nothing else is read as one.
@@ -726,7 +726,7 @@ class Recorder:
         self.planned: set[str] = set()                      # the runs whose total was given up front (plan)
         self.ended: set[tuple[str, str]] = set()            # (run, point) of the points ended
         self.active: set[tuple[str, str]] = set()           # … and of those running
-        self.stage: str | None = None                       # plotting or reporting, while a stage goes
+        self.stage: str | None = None                       # plotting, measuring or reporting, while a stage goes
         self.step: dict | None = None                       # … its latest step's count
         self._staged = False                                # a stage was heard: the entry says its stage (None after)
         self._kept: dict | None = None                      # the entry as last written

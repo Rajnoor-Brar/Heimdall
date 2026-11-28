@@ -41,6 +41,7 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
 | 4 | `plot.py` | the plot stage: figures, the merged sweep, page configs, the style layers, Paint and the other backends; `heimdall overlay` on files |
+| 4 | `measure.py` | the stats stage: the pages a plot document defines read by Paint for their numbers (`--ranges-only`), each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (what it knows rewritten, the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | the statistics table: a page's numbers as rows, a set's `statistics.csv` written and read back (`read`), its bar graphs and summary (`write_set`, through `figures/bars.py`) |
 | 4 | `rankcmd.py` | `heimdall rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |

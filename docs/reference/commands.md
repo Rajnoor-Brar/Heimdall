@@ -213,7 +213,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--file EVENTS.JSONL` | with -w: follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 | `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
-| `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
+| `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
 | `--plain` | no colour or links |
 

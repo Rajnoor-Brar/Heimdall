@@ -14,7 +14,7 @@ for colleagues or a supervisor, made only when asked (rank 4).
 * `resolve` turns a recipe and its sources into a `Plan`: its sections' grids of figures, each copied from its
   source or drawn for the report, and its statistics parts. Nothing is written until the build.
 * **Drawn for itself** (V211): what a source has not drawn or measured (or drew as PNG alone), and every section
-  with `plot = {…}`, is drawn by plot.draw and plot.measure from the source's plot document into the report's
+  with `plot = {…}`, is drawn by plot.draw and measure.measure from the source's plot document into the report's
   cache, .cache/<A>/reports/<its place>/.drawn/; the source's results/ and records/ are only read.
 """
 
@@ -42,7 +42,7 @@ from pathlib import Path
 from . import config as configmod
 from . import plot as plotting
 from .palettes import load as load_palettes
-from . import plotdoc, plugins, progress, record, statstable, viewer
+from . import measure, plotdoc, plugins, progress, record, statstable, viewer
 from .errors import HeimdallError, did_you_mean
 from .paths import apps_dir, cache_root, config_file, configs_root, heimdall_root, reports_root, results_root, work_root
 from .sweep import TOTALITY, label_of, named_sets, tag_of, totality
@@ -2296,7 +2296,7 @@ def _draw_for(plan: Plan, say) -> None:
     """Each drawing the report asks for (P6): the source's plot document loaded with its outputs sent to the
     drawing's folders, its [plot] with the look over it, drawing only the sets wanted, in pdf and png, its compare,
     sheet and statistic figures left out (the report shows a run's compare pages as drawn); its pages drawn
-    (plot.draw, no numbers), then the sets' numbers measured (plot.measure). Drawn again only when its document,
+    (plot.draw, no numbers), then the sets' numbers measured (measure.measure). Drawn again only when its document,
     its points' YODAs, the look, the sets or the drawing's code changed (its stamp, drawn.key); a drawing no section
     asks for any more is removed. The source's results/ and records/ are only read."""
     root = drawings_root(plan)
@@ -2334,11 +2334,11 @@ def _draw_for(plan: Plan, say) -> None:
             doc.plot = {**settings, "draw": list(drawing.sets)}
             plotting.check_figures(doc, configuration)
             plotting.check_texts(doc, members)
-            failed += plotting.draw(doc, configuration, members, say, stats=False, fallback=drawing.fallen)
+            failed += plotting.draw(doc, configuration, members, say, fallback=drawing.fallen)
         if drawing.measured:
             doc.plot = settings
-            plotting.check_figures(plotting.measured(doc, list(drawing.measured)), configuration)
-            failed += plotting.measure(doc, configuration, members, say, picked=list(drawing.measured))
+            plotting.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
+            failed += measure.measure(doc, configuration, members, say, picked=list(drawing.measured))
         drawing.failed = failed
         (folder / FALLEN).write_text(json.dumps(drawing.fallen), encoding="utf-8")
         if failed:

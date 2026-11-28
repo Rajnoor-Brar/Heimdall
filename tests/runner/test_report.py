@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, report
+from runner import cli, report, stages
 from runner.errors import HeimdallError
 
 DOCUMENT = """[source]
@@ -441,7 +441,7 @@ def test_presets_false_and_no_sections_refuses_a_report_and_make_report_skips(st
         report.planned("P/validation/01_pdf", [])
     said = []
     from test_plot import made_doc
-    assert cli.report_after(made_doc(document), document, said.append, narrowed=None, failed=0) == 0
+    assert stages.report_after(made_doc(document), document, said.append, narrowed=None, failed=0) == 0
     assert said == ["make_report: no report recipe; [report] or a preset gives one"]
 
 

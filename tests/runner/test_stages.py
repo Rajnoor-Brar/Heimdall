@@ -50,7 +50,7 @@ def walk(monkeypatch):
 def test_the_stages_are_walked_in_order(walk):
     run, called, _, _ = walk
     ctx, outcomes = run()
-    assert called == ["pre", "points", "combine", "post", "plot"] and [o.stage for o in outcomes] == called
+    assert called == ["pre", "points", "combine", "post", "plot", "stats"] and [o.stage for o in outcomes] == called
     assert ctx.finished and stages.code_of(ctx, outcomes) == 0
 
 
@@ -78,7 +78,7 @@ def test_a_failed_post_does_not_stop_the_plot(walk):
     run, called, results, _ = walk
     results["post"] = 1
     ctx, outcomes = run()
-    assert called == ["pre", "points", "combine", "post", "plot"] and ctx.finished
+    assert called == ["pre", "points", "combine", "post", "plot", "stats"] and ctx.finished
 
 
 def test_a_stage_not_named_is_not_run_and_combine_needs_its_groups(walk):

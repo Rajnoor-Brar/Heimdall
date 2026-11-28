@@ -335,7 +335,7 @@ def test_state_keeps_the_runs_in_those_states_and_an_unknown_one_is_refused(caps
     assert cli.main(["runs", "--state", "failed"]) == 0
     assert capsys.readouterr().out == "no failed runs here\n"
     assert cli.main(["runs", "--state", "sleeping"]) == 2
-    assert "the stages: running, plotting, reporting; the states: live, queued, held, paused, failed" in capsys.readouterr().err
+    assert "the stages: running, plotting, measuring, reporting; the states: live, queued, held, paused, failed" in capsys.readouterr().err
 
 
 def test_a_live_run_shows_its_stage_and_its_steps_count_and_is_typed_by_it(capsys, mixed):

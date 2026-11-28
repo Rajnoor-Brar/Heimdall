@@ -2,8 +2,8 @@
 `Outcome`, walked by `run_stages`. `cli.run_one` builds the `Context`, listens, walks and says the verdict; nothing
 here imports `cli`.
 
-The plot stage's drawing is here too: a Run's plot document written (`write_documents`), its pages drawn under its
-folder's drawing lock (`drawing`, `draw_document`), and its report after them (`report_after`).
+A plot document's own stages are here too: the Run's document written (`write_documents`), then its plot, stats and
+report stages under its folder's drawing lock (`drawing`, `on_document`).
 """
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ from __future__ import annotations
 import contextlib
 import json
 import os
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,10 +56,17 @@ class Context:
     failed: int = 0                           # every unit failed, the later stages' too
     verdict: str = "stopped"
     finished: bool = False                    # the walk reached its end: the verdict is said
+    document: tuple | None = None             # the Run's plot document, once written (run_document)
 
     @property
     def run(self) -> str:
         return getattr(self.bus, "run", "") or ""
+
+    @property
+    def voice(self) -> progress.Reporter:
+        """The plot document's stages' voice: a Reporter on the job's bus, its sections named by the Run."""
+        p = self.planned
+        return progress.Reporter(bus=self.bus, of=str(tools.run_dir(p.errand, p.configuration)))
 
     @property
     def library_only(self) -> bool:
@@ -140,17 +146,23 @@ def run_post(ctx: Context) -> Outcome:
     return Outcome("post", 0, "post done")
 
 
+def _document(ctx: Context) -> tuple | None:
+    """The Run's plot document, written by the first stage that reads it."""
+    if ctx.document is None:
+        p = ctx.planned
+        ctx.document = run_document(p.errand, p.configuration, p.combined or p.every, ctx.voice) or ()
+    return ctx.document or None
+
+
 def run_plot(ctx: Context) -> Outcome:
     p = ctx.planned
     errand, configuration = p.errand, p.configuration
-    drawn = not (ctx.no_plot or configuration.draw is False)            # V167, V168: the gates
-    measuring = False if ctx.no_stats else configuration.measure
-    if not drawn:
+    if ctx.no_plot or configuration.draw is False:                      # V167, V168: the gates
         ctx.bus.say(f"plot: not drawn ({'--no-plot' if ctx.no_plot else '[errand].plot = false'}): "
                     f"heimdall plot {tools.run_dir(errand, configuration)} draws it")
-    reporter = progress.Reporter(bus=ctx.bus, of=str(tools.run_dir(errand, configuration)))   # its steps, events
-    pages = draw_run(errand, configuration, p.combined or p.every, reporter, draw=drawn, stats=measuring,
-                     narrowed=ctx.narrowed)
+        return Outcome("plot", 0, "plot: not drawn")
+    found = _document(ctx)
+    pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
     ctx.failed += pages > 0
     across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
     if across is not None:
@@ -159,8 +171,26 @@ def run_plot(ctx: Context) -> Outcome:
     return Outcome("plot", 1 if pages else 0, f"plot: {pages} page(s) failed" if pages else "plot done", failed=pages)
 
 
-#: Each stage's adapter. A stage without one is not yet a unit of its own (stats is measured by the plot stage).
-ADAPTERS = {stage: f"run_{stage}" for stage in ("pre", "points", "combine", "post", "plot")}
+def run_stats(ctx: Context) -> Outcome:
+    measuring = False if ctx.no_stats else ctx.planned.configuration.measure
+    if measuring is False:
+        return Outcome("stats", 0, "stats: not measured")
+    found = _document(ctx)
+    bad = on_document(*found, ctx.voice, {"stats"}, picked=measuring if isinstance(measuring, list) else None,
+                      force=ctx.force) if found else 0
+    ctx.failed += bad > 0
+    return Outcome("stats", 1 if bad else 0, f"stats: {bad} failed" if bad else "stats done", failed=bad)
+
+
+def run_report(ctx: Context) -> Outcome:
+    found = _document(ctx)
+    bad = on_document(*found, ctx.voice, {"report"}, narrowed=ctx.narrowed, already=ctx.failed) if found else 0
+    ctx.failed += bad
+    return Outcome("report", 1 if bad else 0, "report: failed" if bad else "report done", failed=bad)
+
+
+#: Each stage's adapter, found by name when the walk reaches it.
+ADAPTERS = {stage: f"run_{stage}" for stage in STAGES}
 
 
 def _applies(ctx: Context, stage: str) -> bool:
@@ -376,44 +406,55 @@ def shown_target(target: Path) -> str:
     return str(folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else folder)
 
 
-def draw_run(errand, configuration, members: list, say, draw: bool = True, stats=True, narrowed: str | None = None) -> int:
-    """A run's plot stage (V165): its plot document written, results/<A>/<E>/<R>/plot.toml (what the run knows
-    rewritten, the user's [plot] and [stats] kept), then its pages drawn from that document alone, as
-    `heimdall plot` draws them, and their statistics (V168: `stats` true, false or the sets measured); with
-    `draw` false, the statistics alone. The pages that failed."""
-    say = progress.of(say)
+#: The stages a plot document has of its own, in order, and the section each is in a drawing's progress.
+DOCUMENT_STAGES = ("plot", "stats", "report")
+SECTIONS = {"plot": "plotting", "stats": "measuring", "report": "reporting"}
+
+
+def run_document(errand, configuration, members: list, say) -> tuple | None:
+    """A Run's plot document written (V165), results/<A>/<E>/<R>/plot.toml: what the run knows rewritten, the user's
+    [plot] and [stats] kept; then loaded. (doc, target, configuration, members), or None when it has no [plot]."""
     target, notes = write_documents(errand, configuration, members, say)
     for note in notes:
         say(f"plot: note: {note}")
     if target is None:
-        return 0
+        return None
     doc, kept, drawn = plotdoc.load(target)
-    if not doc.plot:
-        return 0
-    return draw_document(doc, target, kept, drawn, say, draw=draw, stats=stats, narrowed=narrowed)
+    return (doc, target, kept, drawn) if doc.plot else None
 
 
-def draw_document(doc, target: Path, configuration, members: list, say, *, draw: bool = True, stats=True,
-                  narrowed: str | None = None, force: bool = False) -> int:
-    """One plot document drawn, under its lock (`drawing`): its pages and statistics, a `plotting` stage, then its
-    report (`[plot] make_report`), a `reporting` stage; with `draw` false its statistics alone (`stats`: true or the
-    sets measured); `force`: every set measured, unchanged or not (--restat, --stats-only). The pages that failed, and
-    the report's 1 when it failed."""
+def draw_run(errand, configuration, members: list, say, narrowed: str | None = None) -> int:
+    """A run's plot stage: its plot document written, then its pages drawn from that document alone, as `heimdall plot`
+    draws them. The pages that failed."""
+    say = progress.of(say)
+    found = run_document(errand, configuration, members, say)
+    return on_document(*found, say, {"plot"}, narrowed=narrowed) if found else 0
+
+
+def on_document(doc, target: Path, configuration, members: list, say, names, *, picked: list | None = None,
+                narrowed: str | None = None, force: bool = False, already: int = 0) -> int:
+    """A plot document's own stages of `names`, in DOCUMENT_STAGES' order, under its drawing lock (`drawing`): `plot`
+    draws its pages, `stats` measures them (measure.py; `picked`: these sets; `force`: every set, unchanged or not,
+    --restat), `report` builds its report (`report_after`; `already`: what failed in this job's stages before these). Each is a section of the drawing's progress (SECTIONS). The
+    pages and sets that failed, and the report's 1 when it failed."""
+    from . import measure
     say = progress.of(say)
     say.of = say.of or shown_target(target)
-    failed, reporting = 0, say.stage_of("reporting")
-    try:
-        with drawing(target):
-            if not draw:
-                failed = plot.measure(doc, configuration, members, say, picked=stats if isinstance(stats, list) else None,
-                                      force=force) if stats else 0
-                return failed
-            failed = plot.draw(doc, configuration, members, say, stats=stats, force=force)
-            say.close("FAILED" if failed else "ok")              # the plotting section, a block, before the report's
-            made = report_after(doc, target, reporting, narrowed=narrowed, failed=failed)
-            reporting.close("FAILED" if made else "ok")
-            return failed + made
-    finally:                                                     # a drawing that raised: its open section ends
-        raised = sys.exc_info()[0]
-        say.close("stopped" if raised is KeyboardInterrupt else "FAILED" if raised or failed else "ok")
-        reporting.close("stopped" if raised is KeyboardInterrupt else "FAILED")
+    failed = 0
+    with drawing(target):
+        for stage in (s for s in DOCUMENT_STAGES if s in names):
+            voice = say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage])
+            bad = 0
+            try:
+                if stage == "plot":
+                    bad = plot.draw(doc, configuration, members, voice)
+                elif stage == "stats":
+                    bad = measure.measure(doc, configuration, members, voice, picked=picked, force=force)
+                else:
+                    bad = report_after(doc, target, voice, narrowed=narrowed, failed=failed + already)
+            except BaseException as raised:          # a drawing that raised: its open section ends
+                voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")
+                raise
+            voice.close("FAILED" if bad else "ok")
+            failed += bad
+    return failed

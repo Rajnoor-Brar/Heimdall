@@ -15,10 +15,11 @@ affects: everyday, tools-overview, glossary
 - `--plan` is the one look: on `run`, `plot`, `stats`, `report` (its sources, sections and figures), `clean`, `library` (prune and adopt's default made explicit; with `--yes` refused), `cluster` (the job scripts and sbatch lines, nothing submitted) and `build` (`make -n`), each with what it would do and nothing done. `--yes` is the one confirm, on `clean`, `library`, `setup` and `bifrost`; `--list` lists, on `recognise` alone.
 - A target is named by G3's words: `AER` one Run (`rank`, `diff`, `tag`, `show` and `log` as `AER[/POINT[/TOOL]]`), `AE|AER` either (`plot`, `stats`, `report`, `rank`), `CONFIG` an errand file (`run`, `check`, `cluster`, `clean`; `status` takes `CONFIG|AER`), `JOB` a job. No metavar is `RUN` or `RECORD`; the help sentences are `cli.AER_HELP`, `AE_HELP` and `TARGETS_HELP`. The glossary has AE and AER.
 - `heimdall rank <A>/<E>/across` ranks the errand's own statistics, as `plot` and `stats` name that document.
+- `--points SEL` filters, with one help (`cli.POINTS_HELP`): on `run` and `cluster` the points run, on `plot` the members every set draws (`heimdall plot <AER> --points 1,2`). The page set it once made is `plot --sets points=SEL` (last in the list): one set of those points, in SEL's order.
 
 ## No longer holds
 
-- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
+- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
 

@@ -480,3 +480,17 @@ def test_a_point_named_as_a_file_of_config_is_refused(scratch):
     path = written(scratch, V3.replace('tag = "NNPDF23lo"', 'tag = "baseline"'), "clash.toml")
     with pytest.raises(HeimdallError, match="a point named baseline would clash with config/baseline: retag the quantity value baseline"):
         planned(path, "pdf")
+
+
+def test_points_filters_every_set_and_sets_points_is_a_set_in_its_order(trees, capsys):
+    """`plot --points SEL` keeps those members in every set; `--sets points=SEL` draws one set of them, SEL's order."""
+    p = recorded_run("Demo/jets", "pdf")
+    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
+    documented(p)
+    capsys.readouterr()
+    assert cli.plot_here(cli.parse(["plot", rel, "--sets", "points=3,1", "--plan"]), print, None) == 0
+    shown = capsys.readouterr().out
+    assert "set points ([plot]): 2 curve(s): NNPDF23nlo; MSTW08lo" in shown and "set totality ([plot]): not drawn" in shown
+    assert cli.plot_here(cli.parse(["plot", rel, "--points", "1,2", "--plan"]), print, None) == 0
+    shown = capsys.readouterr().out
+    assert "2 of 2 point(s) complete" in shown and "totality: 2 curve(s): MSTW 2008 LO; NNPDF 2.3 QCD+QED LO" in shown

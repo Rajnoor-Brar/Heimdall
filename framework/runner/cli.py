@@ -60,6 +60,7 @@ RUN_FORMS = f"a job is {JOB_FORMS}"
 AER_HELP = "a Run, <A>/<E>/<R> (its folder NN_<label>)"
 AE_HELP = "<A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own"
 TARGETS_HELP = f"{AER_HELP}; or {AE_HELP}"
+POINTS_HELP = "only these points: tags, indices, names, globs or quantity=tag, comma-separated"
 WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
 STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start"
 STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
@@ -125,7 +126,7 @@ def parser() -> argparse.ArgumentParser:
                      help="print each configuration's resolved values and where each came from; run nothing")
     run.add_argument("--card", metavar="TAG", help="with --plan: that tool's card for the first point, each line with "
                                                    "where its value comes from")
-    run.add_argument("--points", metavar="SEL", help="run a subset: tags, indices or quantity=tag")
+    run.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     run.add_argument("--detach", action="store_true",
                      help="start the job in the background and return: heimdall watch follows it, heimdall stop stops it "
                           "(on a terminal, a job started without it leaves on d too)")
@@ -175,10 +176,9 @@ def parser() -> argparse.ArgumentParser:
                       help="this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of "
                            "the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…)")
     draw.add_argument("--sets", metavar="NAMES", dest="draw_sets",
-                      help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set)")
-    draw.add_argument("--points", metavar="SEL", dest="page_points",
-                      help="pages of these points only, in this order, in the folder points/: indices, names, globs, "
-                           "tags or quantity=tag, comma-separated ([plot].sets for one set)")
+                      help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set); "
+                           "points=SEL, last, is a set of those points, in SEL's order, in the folder points/")
+    draw.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     draw.add_argument("--plan", action="store_true",
                       help="say each set's page cells and their curves, from the complete points; draw nothing; "
                            "with --keep style: what would change, written nowhere")
@@ -391,7 +391,7 @@ def parser() -> argparse.ArgumentParser:
     batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
     batch.add_argument("config", help="the errand file, as heimdall run names it")
     batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
-    batch.add_argument("--points", metavar="SEL", help="submit a subset: tags, indices or quantity=tag")
+    batch.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     add_overrides(batch)
     add_keep(batch)
     batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
@@ -634,8 +634,8 @@ def refuse_overwrites(planned: Planned, args, stages=None) -> None:
 
 
 def narrowed_by(args) -> str | None:
-    """What narrowed a drawing to less than its document: the first of --sets, --points, --page-points given."""
-    for dest, flag in (("draw_sets", "--sets"), ("points", "--points"), ("page_points", "--page-points")):
+    """What narrowed a drawing to less than its document: the first of --sets, --points given."""
+    for dest, flag in (("draw_sets", "--sets"), ("points", "--points")):
         if getattr(args, dest, None):
             return flag
     return None
@@ -2049,8 +2049,8 @@ NO_PLOT = "its config had none when it ran: add [plot] there and take it with --
 
 
 def _narrowed(args, doc, target: Path):
-    """A document as this drawing draws it: --with's style (unless --keep style wrote it), --points' one set, --sets'
-    sets."""
+    """A document as this drawing draws it: --with's style (unless --keep style wrote it), --sets' sets (`points=SEL`,
+    last, a set of those points in SEL's order, V159)."""
     if getattr(args, "with_file", None) and "style" not in kept_words(args):
         new = plotdoc.restyled(target, args.with_file)
         if new.left:
@@ -2058,12 +2058,31 @@ def _narrowed(args, doc, target: Path):
         doc.plot, doc.stats = dict(new.plot), dict(new.stats)
         if new.ranking is not None:
             doc.ranking = dict(new.ranking)
-    if getattr(args, "page_points", None) and doc.plot:          # V159: one set, from the command line
-        picked = [int(x) if x.strip().isdigit() else x.strip() for x in args.page_points.split(",") if x.strip()]
-        doc.plot = {**{k: v for k, v in doc.plot.items() if k != "draw"}, "sets": {"points": {"points": picked}}}
     if getattr(args, "draw_sets", None) and doc.plot:            # V167: these sets of the document's
-        doc.plot = {**doc.plot, "draw": [s.strip() for s in args.draw_sets.split(",") if s.strip()]}
+        named, _, selection = args.draw_sets.partition("points=")
+        drawn = [s.strip() for s in named.split(",") if s.strip()]
+        if _ or selection:                                       # V159: a set of these points, from the command line
+            picked = [int(x) if x.strip().isdigit() else x.strip() for x in selection.split(",") if x.strip()]
+            if not picked:
+                raise HeimdallError("--sets points=SEL names no point", hint="--sets points=3,1")
+            doc.plot = {**doc.plot, "sets": {**(doc.plot.get("sets") or {}), "points": {"points": picked}}}
+            drawn.append("points")
+        doc.plot = {**doc.plot, "draw": drawn}
     return doc
+
+
+def picked_members(args, doc, members: list) -> list:
+    """`plot --points SEL`: the members every set draws, those SEL names (sweep.chosen_points, in point order); all
+    without it. A selector that names none is refused."""
+    if not getattr(args, "points", None):
+        return members
+    from .sweep import chosen_points
+    picked: list = []
+    for selector in (x.strip() for x in args.points.split(",") if x.strip()):
+        for m in chosen_points(doc, members, int(selector) if selector.isdigit() else selector, "--points"):
+            if m not in picked:
+                picked.append(m)
+    return [m for m in members if m in picked]
 
 
 def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
@@ -2166,6 +2185,7 @@ def plot_here(args, say, voice) -> int:
         if len(targets) > 1:
             say(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.label} -")
         doc = _narrowed(args, doc, target)
+        members = picked_members(args, doc, members)
         if not doc.plot:
             raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
         plot.validate(doc)
@@ -3368,7 +3388,7 @@ NOT_PREFERENCES = {
                      "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
-    **dict.fromkeys(("points", "page_points", "draw_sets", "stages"),
+    **dict.fromkeys(("points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "tag": ("the study's own setting", "a configuration's tag key, or [errand] tag = \"...\""),

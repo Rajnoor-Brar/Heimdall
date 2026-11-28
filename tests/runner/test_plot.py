@@ -956,8 +956,8 @@ def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_
     assert stages.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
     assert said[-1] == "report: skipped, the drawing was narrowed (--sets)" and reports == []
     import argparse
-    assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None, page_points=None)) == "--sets"
-    assert cli.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2", page_points=None)) == "--points"
+    assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None)) == "--sets"
+    assert cli.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2")) == "--points"
     assert cli.narrowed_by(argparse.Namespace()) is None
 
 

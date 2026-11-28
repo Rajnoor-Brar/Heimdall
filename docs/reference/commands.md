@@ -21,7 +21,7 @@ plan and run a configuration
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
 | `--show-config` | print each configuration's resolved values and where each came from; run nothing |
 | `--card TAG` | with --plan: that tool's card for the first point, each line with where its value comes from |
-| `--points SEL` | run a subset: tags, indices or quantity=tag |
+| `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
 | `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until heimdall runs --dispatch) |
 | `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |
@@ -45,8 +45,8 @@ draw Runs' pages from their plot documents
 |---|---|
 | `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
 | `--with FILE` | this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…) |
-| `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set) |
-| `--points SEL` | pages of these points only, in this order, in the folder points/: indices, names, globs, tags or quantity=tag, comma-separated ([plot].sets for one set) |
+| `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set); points=SEL, last, is a set of those points, in SEL's order, in the folder points/ |
+| `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
@@ -296,7 +296,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 |---|---|
 | `config` | the errand file, as heimdall run names it |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, submits only it |
-| `--points SEL` | submit a subset: tags, indices or quantity=tag |
+| `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--rerun` | submit complete points too, and rerun them |

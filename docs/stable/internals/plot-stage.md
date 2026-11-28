@@ -14,7 +14,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 
 **The steps.** `say` is a `progress.Reporter` ([events](events.md)): the drawing is the `plotting` stage, its steps `plot (root)`, `plot (mpl)` and `stats`, their lines labelled so (`plot (root): N of M page(s) drawn; configs in …`, `stats: statistics of …`). A run's plot stage (`draw_run`) gives the run's bus, so `heimdall watch` and the run log see it; `heimdall plot` in its own process prints every line.
 
-**Ending in a report.** The `report` stage of a job (`[errand] stages` holding it, or `--stages …,report`) ends a whole drawing in the Run's report (`cli.report_after`), as the `reporting` section after `plotting` and `measuring` close, outside the lock. A drawing that failed a page or was narrowed (`--sets`, `--points`, `--page-points`) makes none, said `report: skipped, …`; so does `--plan`. A failed report exits 1; the pages stay (V315).
+**Ending in a report.** The `report` stage of a job (`[errand] stages` holding it, or `--stages …,report`) ends a whole drawing in the Run's report (`cli.report_after`), as the `reporting` section after `plotting` and `measuring` close, outside the lock. A drawing that failed a page or was narrowed (`--sets`, `--points`) makes none, said `report: skipped, …`; so does `--plan`. A failed report exits 1; the pages stay (V315).
 
 ## Measuring, or not
 

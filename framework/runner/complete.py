@@ -54,7 +54,7 @@ KINDS = {
 FREE = {
     ("run", "card"), ("run", "points"), ("run", "worker"), ("run", "sweep_member"), ("run", "overrides"), ("run", "tag"),
     ("run", "rerun_since"), ("run", "stages"), ("run", "keep"),
-    ("plot", "draw_sets"), ("plot", "page_points"), ("plot", "keep"), ("plot", "stages"),
+    ("plot", "draw_sets"), ("plot", "points"), ("plot", "keep"), ("plot", "stages"),
     ("stats", "draw_sets"), ("stats", "stages"), ("report", "stages"),
     ("stats", "worker"), ("stats", "keep"),
     ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),

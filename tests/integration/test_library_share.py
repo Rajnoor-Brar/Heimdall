@@ -26,8 +26,7 @@ configuration = "one"
 events  = 200
 threads = 1
 library = {library}
-plot    = false
-stats   = false
+stages  = ["pre", "points", "combine", "post"]
 chain   = [["pythia", "rivet"]]
 
 [tools.pythia]

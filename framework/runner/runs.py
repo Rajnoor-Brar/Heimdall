@@ -54,7 +54,7 @@ VERDICTS = {0: "done", 1: "failed", 2: "not run", 6: "stopped"}
 STATES = ("live", "queued", "held", "paused", "failed", "stopped", "done", "lost", "not run", "submitted", "on Slurm",
           "ended", "cancelled", "forgotten", "exit", "unknown")
 #: What a live run is doing, shown and typed in its state's place: its points (and their pre and post stages), its
-#: drawing and measuring, its report (`[plot] make_report`). An entry's `stage` is written only for the last two.
+#: drawing and measuring, its report (the report stage). An entry's `stage` is written only for the last two.
 STAGES = ("running", "plotting", "measuring", "reporting")
 #: The kinds of job that draw or measure a plot document, and run no point.
 DRAWINGS = ("plot", "stats")

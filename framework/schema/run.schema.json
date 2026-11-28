@@ -166,16 +166,21 @@
          }
         ]
        },
-       "plot": {
-        "description": "as [errand].plot, for this configuration: true, false, or the sets it draws\n\nthe plot follow-up for this configuration: `true`, `false`, or the sets it draws, so that sets defined once for the file are each drawn by the configurations they fit",
+       "stages": {
+        "description": "as [errand].stages, for this configuration",
         "anyOf": [
          {
-          "type": [
-           "boolean",
-           "array"
-          ],
+          "type": "array",
           "items": {
-           "type": "string"
+           "enum": [
+            "pre",
+            "points",
+            "combine",
+            "post",
+            "plot",
+            "stats",
+            "report"
+           ]
           }
          },
          {
@@ -183,14 +188,11 @@
          }
         ]
        },
-       "stats": {
-        "description": "as [errand].stats, for this configuration: true, false, or the sets it measures",
+       "draw": {
+        "description": "as [errand].draw, for this configuration: the sets its Run draws",
         "anyOf": [
          {
-          "type": [
-           "boolean",
-           "array"
-          ],
+          "type": "array",
           "items": {
            "type": "string"
           }
@@ -336,27 +338,35 @@
      ],
      "default": true
     },
-    "plot": {
-     "description": "after the points: draw the Run's pages (true: every set), none (false: its plot.toml is still written), or these sets\n\nthe plot follow-up: `true` draws every set of the Run's plot document (its `totality` and the `[plot].sets`), `false` none (the document is written all the same, for `heimdall plot` later), a list draws those sets (`[\"totality\", \"pdf_by_generator\"]`) and is the document's `[plot].draw`. A configuration may set its own; `heimdall run … --no-plot` turns it off for one job",
-     "type": [
-      "boolean",
-      "array"
-     ],
+    "stages": {
+     "description": "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, plot, stats, report\n\nthe stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers and bar graphs, into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not read it: each runs its own stage",
+     "type": "array",
      "items": {
-      "type": "string"
+      "enum": [
+       "pre",
+       "points",
+       "combine",
+       "post",
+       "plot",
+       "stats",
+       "report"
+      ]
      },
-     "default": true
+     "default": [
+      "pre",
+      "points",
+      "combine",
+      "post",
+      "plot",
+      "stats"
+     ]
     },
-    "stats": {
-     "description": "after the pages: their statistics (true: every set drawn), none (false), or these sets'; with plot = false, measured alone\n\nthe statistics follow-up: `true` measures the sets the Run draws (or, with `plot = false`, every set, undrawn), `false` none, a list those sets (the document's `[stats].sets`). A configuration may set its own; `heimdall run … --no-stats` turns it off for one job",
-     "type": [
-      "boolean",
-      "array"
-     ],
+    "draw": {
+     "description": "the sets the plot stage draws (the document's [plot].draw); left out, every set\n\nthe sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` (`[\"totality\", \"pdf_by_generator\"]`), so that sets defined once for the file are each drawn by the configurations they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` narrows one drawing",
+     "type": "array",
      "items": {
       "type": "string"
-     },
-     "default": true
+     }
     },
     "description": {
      "description": "what the errand is for",
@@ -1020,7 +1030,7 @@
      "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot … --across --style-sync`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
     },
     "draw": {
-     "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].plot`'s list here. A name no set has is refused",
+     "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
      "type": "array",
      "items": {
       "type": "string"
@@ -1030,18 +1040,6 @@
      "description": "at most this many points a page: each cell (or set) cut in order, <cell>-1, <cell>-2, …\n\nat most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page",
      "type": "integer",
      "minimum": 1
-    },
-    "statistics": {
-     "description": "write results/…/statistics/<set>/statistics.csv and its bar graphs: each page's curves' area, area against the reference, χ²\n\neach page's statistics, as Paint draws it (after voiding, alignment and normalisation, over the x span auto-range and the gutters give: `x_range` and `y_range` only show), into each set's `results/…/statistics/<set>/statistics.csv`: per curve `area` (Σ y·Δx) and its error; against the reference (the data, else the page's first curve), on the reference's bins the curve covers, `ref_area` and the curve's `cmp_area` there, `abs_area` (Σ |y − y_ref|·Δx), `yield_weighted_abs_dev` (abs_area / ref_area), `yield_ratio` (cmp_area / ref_area: MC over data), `mean_bin_ratio` (the ratio pad's mean, Σ y/y_ref·Δx / Σ Δx, Δx in log x on a log-x page), `mean_abs_ratio_dev` (its area about one over the width compared, Σ |y/y_ref − 1|·Δx / Σ Δx), `chi2`, `ndf`, `chi2_ndf`. false: no table",
-     "anyOf": [
-      {
-       "type": "boolean"
-      },
-      {
-       "const": "default"
-      }
-     ],
-     "default": true
     },
     "legend_metric": {
      "description": "a metric after each curve's legend entry, against the page's reference\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
@@ -1058,11 +1056,6 @@
       "chi2_ndf"
      ],
      "default": "none"
-    },
-    "make_report": {
-     "description": "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed\n\n`heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. A report that fails exits 1, the pages kept. In no identity",
-     "type": "boolean",
-     "default": false
     },
     "root_style": {
      "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",
@@ -2218,7 +2211,7 @@
           "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot … --across --style-sync`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
          },
          "draw": {
-          "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].plot`'s list here. A name no set has is refused",
+          "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
           "type": "array",
           "items": {
            "type": "string"
@@ -2228,18 +2221,6 @@
           "description": "at most this many points a page: each cell (or set) cut in order, <cell>-1, <cell>-2, …\n\nat most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page",
           "type": "integer",
           "minimum": 1
-         },
-         "statistics": {
-          "description": "write results/…/statistics/<set>/statistics.csv and its bar graphs: each page's curves' area, area against the reference, χ²\n\neach page's statistics, as Paint draws it (after voiding, alignment and normalisation, over the x span auto-range and the gutters give: `x_range` and `y_range` only show), into each set's `results/…/statistics/<set>/statistics.csv`: per curve `area` (Σ y·Δx) and its error; against the reference (the data, else the page's first curve), on the reference's bins the curve covers, `ref_area` and the curve's `cmp_area` there, `abs_area` (Σ |y − y_ref|·Δx), `yield_weighted_abs_dev` (abs_area / ref_area), `yield_ratio` (cmp_area / ref_area: MC over data), `mean_bin_ratio` (the ratio pad's mean, Σ y/y_ref·Δx / Σ Δx, Δx in log x on a log-x page), `mean_abs_ratio_dev` (its area about one over the width compared, Σ |y/y_ref − 1|·Δx / Σ Δx), `chi2`, `ndf`, `chi2_ndf`. false: no table",
-          "anyOf": [
-           {
-            "type": "boolean"
-           },
-           {
-            "const": "default"
-           }
-          ],
-          "default": true
          },
          "legend_metric": {
           "description": "a metric after each curve's legend entry, against the page's reference\n\none of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none",
@@ -2256,11 +2237,6 @@
            "chi2_ndf"
           ],
           "default": "none"
-         },
-         "make_report": {
-          "description": "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed\n\n`heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. A report that fails exits 1, the pages kept. In no identity",
-          "type": "boolean",
-          "default": false
          },
          "root_style": {
           "description": "a style file over base.toml (beside the errand file)\n\na style file over base.toml. Refused by the mpl backend alone.",

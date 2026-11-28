@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`statistics`](#statistics) · [`legend_metric`](#legend_metric) · [`make_report`](#make_report) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
+[`backend`](#backend) · [`formats`](#formats) · [`band`](#band) · [`fill_between`](#fill_between) · [`objects`](#objects) · [`ratio`](#ratio) · [`y_gutter`](#y_gutter) · [`x_gutter`](#x_gutter) · [`x_range`](#x_range) · [`y_range`](#y_range) · [`auto_range`](#auto_range) · [`normalise`](#normalise) · [`void_empty`](#void_empty) · [`use_data`](#use_data) · [`min_entries`](#min_entries) · [`range_pad`](#range_pad) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`legend_metric`](#legend_metric) · [`root_style`](#root_style) · [`titles`](#titles) · [`legend_header`](#legend_header) · [`data`](#data) · [`style`](#style) · [`figures`](#figures)
 
 ## `backend`
 
@@ -215,7 +215,7 @@ The Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its 
 |---|---|---|
 | list of strings | — | — |
 
-The names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].plot`'s list here. A name no set has is refused.
+The names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused.
 
 ## `split`
 
@@ -225,16 +225,6 @@ The names of the sets `heimdall plot` draws when it is given none (`--sets`), ev
 
 At most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page. A figure may override it.
 
-## `statistics`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `true` | — |
-
-- `"default"`: the layer below's value, as if left out
-
-Each page's statistics, as Paint draws it (after voiding, alignment and normalisation, over the x span auto-range and the gutters give: `x_range` and `y_range` only show), into each set's `results/…/statistics/<set>/statistics.csv`: per curve `area` (Σ y·Δx) and its error; against the reference (the data, else the page's first curve), on the reference's bins the curve covers, `ref_area` and the curve's `cmp_area` there, `abs_area` (Σ |y − y_ref|·Δx), `yield_weighted_abs_dev` (abs_area / ref_area), `yield_ratio` (cmp_area / ref_area: MC over data), `mean_bin_ratio` (the ratio pad's mean, Σ y/y_ref·Δx / Σ Δx, Δx in log x on a log-x page), `mean_abs_ratio_dev` (its area about one over the width compared, Σ |y/y_ref − 1|·Δx / Σ Δx), `chi2`, `ndf`, `chi2_ndf`. false: no table.
-
 ## `legend_metric`
 
 | Type | Default | Acceptable |
@@ -242,14 +232,6 @@ Each page's statistics, as Paint draws it (after voiding, alignment and normalis
 | string | `"none"` | `"none"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"` |
 
 One of the statistics (see `statistics`) after each curve's legend entry: `chi2_ndf` → `(χ²/ndf 1.31)`; the reference's own entry gets none. A figure may override it.
-
-## `make_report`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| true or false | `false` | — |
-
-`heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. A report that fails exits 1, the pages kept. In no identity.
 
 ## `root_style`
 

@@ -27,7 +27,7 @@ time.sleep(config.get("sleep", 0))
 sys.exit(config.get("quantities", {}).get("fail", 0))
 """
 
-def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
+def staged(errand, configuration, members, say, names=("plot", "stats"), narrowed=None) -> int:
     """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
     measures), as a run's plot and stats stages do."""
     from runner import stages

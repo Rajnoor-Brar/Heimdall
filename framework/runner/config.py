@@ -106,8 +106,8 @@ class Configuration:
     origins: dict = field(default_factory=dict)         # key → where its value came from (--show-config, V56)
     cluster: dict = field(default_factory=dict)         # [cluster], this configuration's over the run's (V114); never in an identity
     serial_auto: bool = False                           # v3 without a serial: the runner numbers its folder (doc:errand-file)
-    draw: object = True                                 # [errand].plot (V167): true, false, or the sets the run draws
-    measure: object = True                              # [errand].stats (V168): true, false, or the sets it measures
+    stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
+    draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set
     library: object = False                             # [errand].library: pool the generation points (false, true, "only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)
     serial_mode: str = "append_last"                    # SERIAL_MODES: how the runner numbers a new Run (serial = { auto_mode })
@@ -1375,8 +1375,8 @@ def parse(raw: dict, path: Path) -> Errand:
             generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
             static=static_values,
             prelim=_inferred(groups, tools, keep, prelim, quantities),           # from the chain
-            origins=origins, cluster=merged("cluster", cluster), draw=inherited("plot", True),
-            measure=inherited("stats", True), library=inherited("library", False),
+            origins=origins, cluster=merged("cluster", cluster), stages=frozenset(inherited("stages")),
+            draw=inherited("draw"), library=inherited("library", False),
             inference={"keep": keep, "base": prelim}, own=_own_of(raw, key), tag=tag)
         check_selectors(configurations[key], quantities, tools, f"{at}.tools")
 

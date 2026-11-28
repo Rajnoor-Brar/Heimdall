@@ -1460,23 +1460,20 @@ def check_figures(errand, configuration) -> None:
     from .quantities import static_values
     from .sweep import TOTALITY, named_sets
     from .sweep import points as sweep_points
-    for key, given in (("plot", getattr(configuration, "draw", True)), ("stats", getattr(configuration, "measure", True))):
-        known = {TOTALITY, *named_sets(settings.get("sets"))}                    # V167, V168: what [errand] picks
-        for name in given if isinstance(given, list) else ():
-            if name not in known:
-                raise HeimdallError(f"{key} = [...] names '{name}', which is no set", where=f"{errand.path}: {key}",
-                               hint=did_you_mean(name, sorted(known)) or f"sets: {', '.join(sorted(known))}")
+    known = {TOTALITY, *named_sets(settings.get("sets"))}                        # V167: what [errand].draw picks
+    for name in getattr(configuration, "draw", None) or ():
+        if name not in known:
+            raise HeimdallError(f"draw = [...] names '{name}', which is no set", where=f"{errand.path}: draw",
+                           hint=did_you_mean(name, sorted(known)) or f"sets: {', '.join(sorted(known))}")
     def mine(at: str, table: dict):
         """The sets of [plot] this configuration draws or measures (V179), None for every one: a file's sets are
         there to be picked, and one naming a value this configuration has not is another configuration's."""
         if at != "[plot]":
             return None
-        draw, measure = getattr(configuration, "draw", True), getattr(configuration, "measure", True)
-        if draw is True and isinstance(table.get("draw"), list):                  # a plot document's own picks
+        draw = getattr(configuration, "draw", None)
+        if draw is None and isinstance(table.get("draw"), list):                  # a plot document's own picks
             draw = table["draw"]
-        if draw is True or (draw is False and measure is True):
-            return None
-        return {TOTALITY, *(draw if isinstance(draw, list) else ()), *(measure if isinstance(measure, list) else ())}
+        return None if draw is None else {TOTALITY, *draw}
 
     made = None
     built = derived.axes(settings, errand.quantities, f"{errand.path}: [plot]")    # a set names them as quantities
@@ -2010,8 +2007,8 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
         objects = f", objects {', '.join(figure.objects)}" if figure.objects else ""
         lines.append(f"figure {figure.key} ({figure.kind}{objects}): {what}")
     recipe = getattr(errand, "stats", None) or {}
-    if chosen("statistics", True, True, (settings,)) is False:
-        lines.append("statistics: none ([plot].statistics = false)")
+    if "stats" not in getattr(configuration, "stages", ("stats",)):
+        lines.append("statistics: none (the stats stage is not in [errand].stages)")
     else:
         where = complete[0].folders.statistics if complete else "statistics"
         how = ("; measured by [stats]: " + ", ".join(f"{k} = {v}" for k, v in recipe.items())) if recipe else ", from the pages"

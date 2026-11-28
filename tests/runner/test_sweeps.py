@@ -424,19 +424,26 @@ def test_sets_may_be_named_tables(scratch):
         set_entries({"lo": {"name": "hi", "points": [1]}}, "w")
 
 
-def test_run_plot_is_a_gate_and_a_pick(scratch):
-    """[errand].plot (V167): true, false or the sets drawn; a configuration's own over [errand]'s."""
-    errand = config.parse(raw(errand__plot=False, errand__cfgs__two={"tools": [["pythia", "rivet"]], "plot": ["totality"]}),
-                          scratch / "t.toml")
-    assert errand.configuration("one").draw is False and errand.configuration("two").draw == ["totality"]
-    assert config.parse(raw(), scratch / "u.toml").configuration(None).draw is True
+def test_stages_choose_the_stages_and_draw_the_sets(scratch):
+    """[errand].stages and .draw (V167): a configuration's own over [errand]'s; left out, all stages but the
+    report, and every set."""
+    errand = config.parse(raw(errand__stages=["points", "plot"],
+                              errand__cfgs__two={"tools": [["pythia", "rivet"]], "draw": ["totality"]}), scratch / "t.toml")
+    assert errand.configuration("one").stages == {"points", "plot"} and errand.configuration("two").draw == ["totality"]
+    default = config.parse(raw(), scratch / "u.toml").configuration(None)
+    assert default.stages == {"pre", "points", "combine", "post", "plot", "stats"} and default.draw is None
+    for bad in ({"errand__plot": False}, {"errand__stats": ["totality"]}, {"plot": {"statistics": False}},
+                {"plot": {"make_report": True}}):
+        with pytest.raises(HeimdallError, match="unknown key"):
+            config.parse(raw(**bad), scratch / "v.toml")
+    with pytest.raises(HeimdallError, match="must be one of|is not one of"):
+        config.parse(raw(errand__stages=["plots"]), scratch / "w.toml")
 
 
 def test_stats_is_a_section_and_a_gate(scratch):
-    """[stats] (V168) is checked when the file is read; [errand].stats gates the statistics as [errand].plot the pages."""
-    errand = config.parse(raw(stats={"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}, errand__stats=["totality"]),
-                          scratch / "t.toml")
-    assert errand.stats == {"normalise": "area", "reference": {"pdf": "NNPDF23lo"}} and errand.configuration(None).measure == ["totality"]
+    """[stats] (V168) is checked when the file is read."""
+    errand = config.parse(raw(stats={"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}), scratch / "t.toml")
+    assert errand.stats == {"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}
     for bad, message in (({"normalize": "area"}, "unknown key 'normalize'"), ({"reference": "first"}, "must be one of"),
                          ({"reference": {}}, "a filter is a table")):
         with pytest.raises(HeimdallError, match=message):

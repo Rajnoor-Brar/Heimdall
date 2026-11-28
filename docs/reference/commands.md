@@ -31,8 +31,8 @@ plan and run a configuration
 | `--tag NAME` | tag each Run this job makes or resumes (over the one it has and its configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--only pre\|post\|plot` | rerun only the pre tools, the post tools or the plots |
-| `--no-plot` | draw nothing after the points (its plot.toml is written all the same), whatever [errand].plot says |
-| `--no-stats` | measure nothing after the points, whatever [errand].stats says |
+| `--no-plot` | draw nothing after the points (its plot.toml is written all the same), whatever [errand].stages says |
+| `--no-stats` | measure nothing after the points, whatever [errand].stages says |
 | `--stages LIST` | run only these stages, skip-unchanged: pre, points, combine, post, plot (comma-separated; heimdall cluster's jobs) |
 | `--plain` | plain lines instead of the live view |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |

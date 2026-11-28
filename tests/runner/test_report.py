@@ -428,7 +428,7 @@ def test_any_recipe_may_take_each_set_drawn_and_its_statistics_on_the_first_set_
     assert [(s.title, s.spec.get("set")) for s in plan.sections] == [("Pages of totality", "totality"), ("Head", "totality")]
 
 
-def test_presets_false_and_no_sections_refuses_a_report_and_make_report_skips(study, trees, monkeypatch):
+def test_presets_false_and_no_sections_refuses_a_report_and_the_report_stage_skips(study, trees, monkeypatch):
     """R7: an errand file with presets = false and no [[report.section]], or a folder whose config said so, has no report."""
     text = (study / "validation.toml").read_text(encoding="utf-8")
     (study / "bare.toml").write_text("[file]\npresets = false\n\n" + text, encoding="utf-8")
@@ -442,7 +442,7 @@ def test_presets_false_and_no_sections_refuses_a_report_and_make_report_skips(st
     said = []
     from test_plot import made_doc
     assert stages.report_after(made_doc(document), document, said.append, narrowed=None, failed=0) == 0
-    assert said == ["make_report: no report recipe; [report] or a preset gives one"]
+    assert said == ["report: no report recipe; [report] or a preset gives one"]
 
 
 @pytest.mark.parametrize("table, message", [

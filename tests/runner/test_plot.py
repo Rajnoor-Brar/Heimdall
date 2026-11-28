@@ -651,14 +651,14 @@ def test_a_band_folds_its_axis_into_one_curve_per_other_value():
 
 
 def test_a_configuration_checks_the_sets_it_draws(scratch):
-    """V179: a set's filters are checked against the points of a configuration that draws or measures it, not of
+    """V179: a set's filters are checked against the points of a configuration that draws it, not of
     every configuration: the file's sets are there to be picked. Drawing every set (the default) checks them all."""
     sets = {"nn": {"curves": {"pdf": "NNPDF23lo"}}}                            # one sets no pdf
-    two = {"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "plot": ["totality", "nn"]}
-    errand = parse(raw(plot={"sets": sets}, errand__plot=["totality"], errand__cfgs__two=two), scratch)
+    two = {"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "draw": ["totality", "nn"]}
+    errand = parse(raw(plot={"sets": sets}, errand__draw=["totality"], errand__cfgs__two=two), scratch)
     plot.check_figures(errand, errand.configuration("one"))                     # it draws totality alone
     plot.check_figures(errand, errand.configuration("two"))
-    for picked in ({"errand__cfgs__one__plot": ["nn"]}, {"errand__stats": ["nn"], "errand__plot": False}, {}):
+    for picked in ({"errand__cfgs__one__draw": ["nn"]}, {}):
         errand = parse(raw(plot={"sets": sets}, **picked), scratch)
         with pytest.raises(HeimdallError, match="which no point of the configuration sets"):
             plot.check_figures(errand, errand.configuration("one"))
@@ -915,12 +915,12 @@ def test_every_drawing_site_of_the_cli_takes_the_lock():
     assert found >= 2
 
 
-# ── [plot] make_report ────────────────────────────────────────────────────────────────────────────────
+# ── the report stage ────────────────────────────────────────────────────────────────────────────────
 
-def made_doc(path: Path, make_report=True):
+def made_doc(path: Path):
     from runner import plotdoc
     configuration = plotdoc.DocConfiguration(key="one", label="one", sweeps=[], plot_points=[], combine=[], static={})
-    return plotdoc.Doc(path=path, assignment="A", name="E", plot={"make_report": make_report}, stats={}, quantities={},
+    return plotdoc.Doc(path=path, assignment="A", name="E", plot={}, stats={}, quantities={},
                        configuration=configuration)
 
 
@@ -943,7 +943,7 @@ def reports(monkeypatch, tmp_path):
     return asked
 
 
-def test_make_report_builds_after_a_whole_drawing_and_skips_when_failed_or_narrowed(tmp_path, reports, monkeypatch):
+def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_narrowed(tmp_path, reports, monkeypatch):
     from runner import cli, report
     target = tmp_path / "results" / "A" / "E" / "01_r" / "plot.toml"
     said = []
@@ -952,12 +952,9 @@ def test_make_report_builds_after_a_whole_drawing_and_skips_when_failed_or_narro
     assert said[-1] == f"report: 01_r → {tmp_path / 'reports' / 'A' / 'E' / '01_r' / 'report.pdf'}"
     reports.clear()
     assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=2) == 0
-    assert said[-1] == "make_report: skipped, a page failed" and reports == []
+    assert said[-1] == "report: skipped, a page failed" and reports == []
     assert stages.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
-    assert said[-1] == "make_report: skipped, the drawing was narrowed (--sets)" and reports == []
-    said.clear()
-    assert stages.report_after(made_doc(target, make_report=False), target, said.append, narrowed=None, failed=0) == 0
-    assert said == [] and reports == []
+    assert said[-1] == "report: skipped, the drawing was narrowed (--sets)" and reports == []
     import argparse
     assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None, page_points=None)) == "--sets"
     assert cli.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2", page_points=None)) == "--points"

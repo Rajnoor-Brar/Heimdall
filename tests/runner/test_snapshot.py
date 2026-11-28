@@ -418,21 +418,6 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     assert drawn == [True]
 
 
-def test_make_report_reaches_the_plot_document_and_style_sync_carries_it(trees, capsys):
-    from runner import plotdoc
-    p = recorded_run("Demo/jets", "pdf", ["plot.make_report=true"])
-    documented(p)
-    target = p.every[0].folders.results / plotdoc.FILE
-    assert plotdoc.load(target)[0].plot["make_report"] is True
-    plotdoc.write_chosen(target, {k: v for k, v in plotdoc.load(target)[0].plot.items() if k != "make_report"}, {})
-    assert "make_report" not in plotdoc.load(target)[0].plot
-    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=["plot.make_report=true"],
-                              style_sync="Demo/jets", plan=False, replot=False, plot_file=None, page_points=None)
-    assert cli.cmd_plot(args) == 0
-    assert "[plot].make_report" in capsys.readouterr().out and plotdoc.load(target)[0].plot["make_report"] is True
-
-
 # ── what a Run was given: config/'s own files (auto-serial) ────────────────────────────────────────
 
 def test_a_run_records_what_it_was_given_before_any_point_runs_or_links(trees, monkeypatch):

@@ -166,20 +166,16 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     assert "as this report measures it" in words and 'normalise = "area"' in words
 
 
-def test_make_report_ends_a_drawing_in_the_runs_report(folder):
-    """`[plot] make_report = true`: a run's plot stage draws every page, then builds the Run's report in the same
-    drawing, naming its PDF; narrowed by --points, it says so and builds none."""
-    from runner import plotdoc
+def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
+    """The report stage after the plot stage: every page drawn, then the Run's report built in the same drawing,
+    naming its PDF; narrowed by --points, it says so and builds none."""
     errand, configuration, plans, address = folder
     out = paths.reports_root() / address
     shutil.rmtree(out, ignore_errors=True)
-    target = plans[0].folders.results / plotdoc.FILE                # the document's [plot] is what a drawing reads
-    doc = plotdoc.load(target)[0]
-    plotdoc.write_chosen(target, {**doc.plot, "make_report": True}, doc.stats, ranking=doc.ranking)
     asked = errand
     said: list[str] = []
     assert staged(asked, configuration, plans, said.append, narrowed="--points") == 0
-    assert "make_report: skipped, the drawing was narrowed (--points)" in said and not (out / "report.pdf").exists()
+    assert "report: skipped, the drawing was narrowed (--points)" in said and not (out / "report.pdf").exists()
     said.clear()
     assert staged(asked, configuration, plans, said.append) == 0
     assert (out / "report.pdf").is_file()
@@ -192,9 +188,6 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     from runner import events, plotdoc, progress
     from runner.watch import State
     errand, configuration, plans, address = folder
-    target = plans[0].folders.results / plotdoc.FILE
-    doc = plotdoc.load(target)[0]
-    plotdoc.write_chosen(target, {**doc.plot, "make_report": True}, doc.stats, ranking=doc.ranking)
     bus, heard = events.Bus(), []
     bus.subscribe(heard.append)
     assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0

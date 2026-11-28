@@ -157,9 +157,8 @@ def _document(ctx: Context) -> tuple | None:
 def run_plot(ctx: Context) -> Outcome:
     p = ctx.planned
     errand, configuration = p.errand, p.configuration
-    if ctx.no_plot or configuration.draw is False:                      # V167, V168: the gates
-        ctx.bus.say(f"plot: not drawn ({'--no-plot' if ctx.no_plot else '[errand].plot = false'}): "
-                    f"heimdall plot {tools.run_dir(errand, configuration)} draws it")
+    if ctx.no_plot:
+        ctx.bus.say(f"plot: not drawn (--no-plot): heimdall plot {tools.run_dir(errand, configuration)} draws it")
         return Outcome("plot", 0, "plot: not drawn")
     found = _document(ctx)
     pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
@@ -172,12 +171,10 @@ def run_plot(ctx: Context) -> Outcome:
 
 
 def run_stats(ctx: Context) -> Outcome:
-    measuring = False if ctx.no_stats else ctx.planned.configuration.measure
-    if measuring is False:
+    if ctx.no_stats:
         return Outcome("stats", 0, "stats: not measured")
     found = _document(ctx)
-    bad = on_document(*found, ctx.voice, {"stats"}, picked=measuring if isinstance(measuring, list) else None,
-                      force=ctx.force) if found else 0
+    bad = on_document(*found, ctx.voice, {"stats"}, force=ctx.force) if found else 0
     ctx.failed += bad > 0
     return Outcome("stats", 1 if bad else 0, f"stats: {bad} failed" if bad else "stats done", failed=bad)
 
@@ -371,22 +368,20 @@ def drawing(target: Path):
 
 
 def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
-    """`[plot] make_report` (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
+    """The report stage (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
     after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed
     the drawing, or it has no sections (presets = false and none of its own). A report that fails is said, and is 1."""
-    if not (doc.plot or {}).get("make_report"):
-        return 0
     if failed:
-        say("make_report: skipped, a page failed")
+        say("report: skipped, a page failed")
         return 0
     if narrowed:
-        say(f"make_report: skipped, the drawing was narrowed ({narrowed})")
+        say(f"report: skipped, the drawing was narrowed ({narrowed})")
         return 0
     from . import report as reportmod
     try:
         plan = reportmod.planned(str(target.parent), [])
     except reportmod.NoSections:
-        say("make_report: no report recipe; [report] or a preset gives one")
+        say("report: no report recipe; [report] or a preset gives one")
         return 0
     except Exception as error:
         say(f"report: failed: {getattr(error, 'message', None) or error}")

@@ -87,7 +87,7 @@ def test_the_study_s_own_settings_point_to_run(tmp_path):
     path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\nno_stats = true\n')
     with pytest.raises(HeimdallError) as caught:
         flagged(["run", path])
-    assert "[errand] stats = false" in caught.value.hint
+    assert "[errand] stages without stats" in caught.value.hint
 
 
 def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_path):

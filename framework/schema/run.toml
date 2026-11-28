@@ -194,28 +194,30 @@ notes = """\
   existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. \
   `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed"""
 
-[errand.plot]
-type    = "bool|list"
-items   = "str"
-default = true
-inherit = true
-doc     = "after the points: draw the Run's pages (true: every set), none (false: its plot.toml is still written), or these sets"
+[errand.stages]
+type         = "list"
+items        = "str"
+item_choices = ["pre", "points", "combine", "post", "plot", "stats", "report"]
+default      = ["pre", "points", "combine", "post", "plot", "stats"]
+inherit      = true
+doc          = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, plot, stats, report"
 notes = """\
-  the plot follow-up: `true` draws every set of the Run's plot document (its `totality` and the \
-  `[plot].sets`), `false` none (the document is written all the same, for `heimdall plot` later), a list \
-  draws those sets (`["totality", "pdf_by_generator"]`) and is the document's `[plot].draw`. A \
-  configuration may set its own; `heimdall run … --no-plot` turns it off for one job"""
+  the stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's tool \
+  chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), `plot` (the Run's \
+  pages, into plots/; its plot.toml is written whatever this says), `stats` (each set's numbers and bar graphs, \
+  into statistics/), `report` (the Run's report.pdf, from its recipe). Left out: all but `report`. A configuration \
+  may set its own; `heimdall run --stages` replaces it for one job. `heimdall plot`, `stats` and `report` do not \
+  read it: each runs its own stage"""
 
-[errand.stats]
-type    = "bool|list"
+[errand.draw]
+type    = "list"
 items   = "str"
-default = true
 inherit = true
-doc     = "after the pages: their statistics (true: every set drawn), none (false), or these sets'; with plot = false, measured alone"
+doc     = "the sets the plot stage draws (the document's [plot].draw); left out, every set"
 notes = """\
-  the statistics follow-up: `true` measures the sets the Run draws (or, with `plot = false`, every \
-  set, undrawn), `false` none, a list those sets (the document's `[stats].sets`). A configuration may set its \
-  own; `heimdall run … --no-stats` turns it off for one job"""
+  the sets the plot and stats stages draw and measure, written as the Run's document's `[plot].draw` \
+  (`["totality", "pdf_by_generator"]`), so that sets defined once for the file are each drawn by the configurations \
+  they fit. Left out: every set. A configuration may set its own; `heimdall plot --sets` narrows one drawing"""
 
 [errand.description]
 type = "str"
@@ -351,20 +353,18 @@ choices    = [true, false, "only"]
 default_ok = true
 doc        = "as [errand].library, for this configuration: true, \"only\", false"
 
-[configuration.plot]
-type       = "bool|list"
-items      = "str"
-default_ok = true
-doc        = "as [errand].plot, for this configuration: true, false, or the sets it draws"
-notes = """\
-  the plot follow-up for this configuration: `true`, `false`, or the sets it draws, so that sets \
-  defined once for the file are each drawn by the configurations they fit"""
+[configuration.stages]
+type         = "list"
+items        = "str"
+item_choices = ["pre", "points", "combine", "post", "plot", "stats", "report"]
+default_ok   = true
+doc          = "as [errand].stages, for this configuration"
 
-[configuration.stats]
-type       = "bool|list"
+[configuration.draw]
+type       = "list"
 items      = "str"
 default_ok = true
-doc        = "as [errand].stats, for this configuration: true, false, or the sets it measures"
+doc        = "as [errand].draw, for this configuration: the sets its Run draws"
 
 [configuration.seed_type]
 type       = "str"
@@ -964,7 +964,7 @@ items = "str"
 doc   = "the sets a drawing draws (default: every one): their names, totality included"
 notes = """\
   the names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job \
-  writes `[errand].plot`'s list here. A name no set has is refused"""
+  writes `[errand].draw` here. A name no set has is refused"""
 
 [plot.split]
 page = true
@@ -975,20 +975,6 @@ notes = """\
   at most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in \
   point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is \
   labelled by the quantities that differ on its page"""
-
-[plot.statistics]
-type       = "bool"
-default    = true
-default_ok = true
-doc        = "write results/…/statistics/<set>/statistics.csv and its bar graphs: each page's curves' area, area against the reference, χ²"
-notes = """\
-  each page's statistics, as Paint draws it (after voiding, alignment and normalisation, over the x span \
-  auto-range and the gutters give: `x_range` and `y_range` only show), into each set's `results/…/statistics/<set>/statistics.csv`: per curve `area` (Σ y·Δx) and its error; \
-  against the reference (the data, else the page's first curve), on the reference's bins the curve covers, \
-  `ref_area` and the curve's `cmp_area` there, `abs_area` (Σ |y − y_ref|·Δx), `yield_weighted_abs_dev` (abs_area / \
-  ref_area), `yield_ratio` (cmp_area / ref_area: MC over data), `mean_bin_ratio` (the ratio pad's mean, \
-  Σ y/y_ref·Δx / Σ Δx, Δx in log x on a log-x page), `mean_abs_ratio_dev` (its area about one over the width \
-  compared, Σ |y/y_ref − 1|·Δx / Σ Δx), `chi2`, `ndf`, `chi2_ndf`. false: no table"""
 
 [plot.legend_metric]
 page    = true
@@ -1002,16 +988,6 @@ notes = """\
   the reference's own entry gets none"""
 
 
-[plot.make_report]
-type    = "bool"
-default = false
-doc     = "a drawing of this errand's Runs ends in its report (heimdall report <A>/<E>/<R>), unless a page failed or the drawing was narrowed"
-notes = """\
-  `heimdall plot <A>/<E>/<R>`, and a run's plot stage, build the Run's report after every page is drawn, \
-  inside the same drawing: `report: … → <folder>/report.pdf`. No report when a page failed, when `--sets` or \
-  `--points` narrowed the drawing (one line says so), with `--plan`, `--stats-only` or `--style-sync` without \
-  `--replot`, nor with `--no-plot` or `[errand] plot = false`, which draw nothing. `--across` builds the errand's. \
-  A report that fails exits 1, the pages kept. In no identity"""
 [plot.root_style]
 path = "root_style"
 type       = "str"

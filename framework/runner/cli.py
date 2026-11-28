@@ -127,9 +127,9 @@ def parser() -> argparse.ArgumentParser:
                      help=argparse.SUPPRESS)     # a resumed --rerun job: what completed before TIME runs again
     run.add_argument("--only", choices=["pre", "post", "plot"], help="rerun only the pre tools, the post tools or the plots")
     run.add_argument("--no-plot", action="store_true", dest="no_plot",
-                     help="draw nothing after the points (its plot.toml is written all the same), whatever [errand].plot says")
+                     help="draw nothing after the points (its plot.toml is written all the same), whatever [errand].stages says")
     run.add_argument("--no-stats", action="store_true", dest="no_stats",
-                     help="measure nothing after the points, whatever [errand].stats says")
+                     help="measure nothing after the points, whatever [errand].stages says")
     run.add_argument("--stages", metavar="LIST",
                      help="run only these stages, skip-unchanged: pre, points, combine, post, plot (comma-separated; heimdall cluster's jobs)")
     run.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
@@ -576,7 +576,7 @@ def refusals(args, planned: Planned, *, alone: bool = True) -> None:
     in a sweep of runs it is skipped instead), a pre stage its points need, a set serial's promise (refuse_overwrites).
     Configuration says them, before anything detaches or queues."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
-    stages = stages_of(args)
+    stages = stages_of(args, configuration)
     if configuration.library == "only":
         stages = stages & {"pre", "points"}
     if alone and args.only == "post" and post_plan is None:
@@ -687,7 +687,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
         count = len(sweep.pages(configuration, points))
     drawn = configuration.draw
     others = ([s for s in drawn if s != sweep.TOTALITY] if isinstance(drawn, list)
-              else [s for s in (errand.plot or {}).get("sets", {}) if s != sweep.TOTALITY] if drawn else [])
+              else [s for s in (errand.plot or {}).get("sets", {}) if s != sweep.TOTALITY] if "plot" in configuration.stages else [])
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
@@ -856,11 +856,14 @@ def _quiet() -> None:
         pass
 
 
-def stages_of(args) -> frozenset[str]:
-    """The stages this `heimdall run` runs: `--only`'s one, `--stages`'s list, or all but the report."""
+def stages_of(args, configuration=None) -> frozenset[str]:
+    """The stages this `heimdall run` runs: `--only`'s one, `--stages`'s list, else the configuration's `stages`
+    (all but the report when none is given)."""
     given = getattr(args, "stages", None)
     if given is None:
-        return frozenset([args.only]) if getattr(args, "only", None) else stagesmod.DEFAULT
+        if getattr(args, "only", None):
+            return frozenset([args.only])
+        return frozenset(configuration.stages) if configuration is not None else stagesmod.DEFAULT
     if getattr(args, "only", None):
         raise HeimdallError("--only and --stages do not go together",
                        hint="--only reruns one stage; --stages runs several, skipping what is unchanged")
@@ -1713,9 +1716,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     `run finished` event so that heimdall watch --file follows on."""
     planned = planned or build_plans(args, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
-    names = stages_of(args) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
-    if "plot" in names and (errand.plot or {}).get("make_report"):       # [plot] make_report: the report stage too
-        names |= {"report"}
+    names = stages_of(args, configuration) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
     title_line = header(number, configuration) if number else ""
     if getattr(args, "why", False) or args.plan or names == {"plot"}:
         return _shown_or_drawn(args, planned, names, title_line, number)
@@ -2118,8 +2119,8 @@ def plot_here(args, say, voice) -> int:
 
 
 def plot_stages(args) -> set[str]:
-    """The stages of its document a `heimdall plot` runs: plot, stats (but --no-stats), and report (its make_report)."""
-    return {"plot", *(() if getattr(args, "no_stats", False) else ("stats",)), "report"}
+    """The stages of its document a `heimdall plot` runs: plot, and stats but with --no-stats."""
+    return {"plot", *(() if getattr(args, "no_stats", False) else ("stats",))}
 
 
 def stats_age(run: Path, say) -> None:
@@ -3432,10 +3433,10 @@ NOT_PREFERENCES = {
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),
                     ("a selection: a part of the run, chosen when it is run",
-                     "type it on the command line; a run's sets are [errand] plot = [...] or a configuration's plot")),
+                     "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "tag": ("the study's own setting", "a configuration's tag key, or [errand] tag = \"...\""),
-    "no_plot": ("the study's own setting", "[errand] plot = false"),
-    "no_stats": ("the study's own setting", "[errand] stats = false"),
+    "no_plot": ("the study's own setting", "[errand] stages without plot"),
+    "no_stats": ("the study's own setting", "[errand] stages without stats"),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",

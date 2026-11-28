@@ -24,8 +24,8 @@ errand.events | integer | -
 errand.threads | integer | 1
 errand.parallelism | integer or string | 1
 errand.library | true or false or string | true
-errand.plot | true or false or list of strings | true
-errand.stats | true or false or list of strings | true
+errand.stages | list of strings | ["pre", "points", "combine", "post", "plot", "stats"]
+errand.draw | list of strings | -
 errand.description | string | -
 errand.tag | string | -
 errand.sweep_runs | true or false or list of strings | false
@@ -50,8 +50,8 @@ cfgs.<name>.events | integer | -
 cfgs.<name>.threads | integer | -
 cfgs.<name>.parallelism | integer or string | -
 cfgs.<name>.library | true or false or string | -
-cfgs.<name>.plot | true or false or list of strings | -
-cfgs.<name>.stats | true or false or list of strings | -
+cfgs.<name>.stages | list of strings | -
+cfgs.<name>.draw | list of strings | -
 cfgs.<name>.vary | list | -
 cfgs.<name>.plot_points | list of strings | -
 cfgs.<name>.combine | list of strings | -
@@ -113,9 +113,7 @@ plot.across | table | -
 plot.across_from | table | -
 plot.draw | list of strings | -
 plot.split | integer | -
-plot.statistics | true or false | true
 plot.legend_metric | string | "none"
-plot.make_report | true or false | false
 plot.root_style | string | -
 plot.titles | table | -
 plot.legend_header | string | -

@@ -35,7 +35,7 @@ def painted(errand, configuration, plans, say, stats=True, others=None, force=Fa
     return plot.draw(errand, configuration, plans, say, others) + (measure.measure(errand, configuration, plans, say, force=force) if stats else 0)
 
 
-def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:
+def staged(errand, configuration, members, say, names=("plot", "stats"), narrowed=None) -> int:
     """A Run's plot document written, then its stages of `names` run on it (the plot stage draws, the stats stage
     measures), as a run's plot and stats stages do."""
     from runner import stages
@@ -781,7 +781,7 @@ def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
 
 def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
     """V167: a run's document holds the totality set (here plot_points' pages, the pdf curves) before the config's
-    sets; [plot].draw (from [errand].plot's list) or --sets picks which are drawn."""
+    sets; [plot].draw (from [errand].draw) or --sets picks which are drawn."""
     from runner import cli, plotdoc
     errand, configuration, plans = stage
     shown = replace(errand, plot={**errand.plot, "sets": [BY_PDF]})
@@ -1360,13 +1360,13 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
     data = raw(errand__name="plotstage_derived", errand__cfgs__one__sweeps=["energies"], errand__cfgs__one__plot_points=[],
                quantities__energies={"values": [b["value"] for b in BEAMS], "tags": [b["tag"] for b in BEAMS],
                                      "labels": [b["label"] for b in BEAMS]},
-               plot={"backend": "root", "formats": ["png"], "objects": ["/photo_eic/d0[12]-*"], "statistics": False,
+               plot={"backend": "root", "formats": ["png"], "objects": ["/photo_eic/d0[12]-*"],
                      "style": {"page": {"dpi": 60}}, "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
     errand = parse(data, scratch)
     configuration = errand.configuration(None)
     plans = completed(errand, configuration)
     from runner import cli
-    assert staged(errand, configuration, plans, lambda line: None) == 0
+    assert staged(errand, configuration, plans, lambda line: None, names=("plot",)) == 0
     pages, plots = plans[0].folders.pages, plans[0].folders.plots
 
     def document(path, folders: tuple) -> str:

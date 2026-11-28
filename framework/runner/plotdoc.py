@@ -383,15 +383,14 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     """The errand file's [plot] and [stats] as a document keeps them: root_style laid into [plot.style], the data
     file's path absolute (Rivet's own data named as it is); its sets named (V167), the totality set first
     (sweep.totality, from these members and `configuration`'s axes: the run's own, unless the config defines
-    one), and [errand].plot's and [errand].stats' lists (of `picks`, the config's configuration; else
-    `configuration`) as `draw` and `[stats].sets`."""
+    one), and [errand].draw's list (of `picks`, the config's configuration; else `configuration`) as `draw`."""
     picks = picks if picks is not None else configuration
     from .sweep import TOTALITY, named_sets, totality
     plot = {k: v for k, v in unpreset(errand, "plot", errand.plot).items() if k not in (ACROSS, FROM)}   # the Name level's (V169, V224)
     if plot:
         sets = named_sets(plot.get("sets"))
         plot["sets"] = {TOTALITY: totality(configuration, members), **sets} if TOTALITY not in sets else sets
-        picked = getattr(picks, "draw", True)
+        picked = getattr(picks, "draw", None)
         if isinstance(picked, list) and "draw" not in plot:
             plot["draw"] = list(picked)
     named = plot.pop("root_style", DEFAULT)
@@ -401,11 +400,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
         plot["data"] = {**data, "file": str(data_source(data["file"], errand))}
-    stats = unpreset(errand, "stats", getattr(errand, "stats", None))
-    measured = getattr(picks, "measure", True)
-    if isinstance(measured, list) and "sets" not in stats:
-        stats["sets"] = list(measured)
-    return plot, stats
+    return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
 
 
 def known(errand, configuration, members: list) -> dict:

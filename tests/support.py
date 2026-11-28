@@ -70,7 +70,7 @@ def folder(config: str, configuration: str | None = None, where: Path | None = N
         for root in ((where / "records", where / "results") if where is not None else ()):
             parent = root / errand.assignment / (c.run_folder or errand.name)
             taken |= {int(p.name.split("_", 1)[0]) for p in (parent.iterdir() if parent.is_dir() else ())
-                      if p.name.split("_", 1)[0].isdigit() and p.name.split("_", 1)[-1] == c.label}
+                      if p.name.split("_", 1)[0].isdigit() and p.name.split("_", 1)[-1] == c.folder}
         c.serial = max(taken, default=1)
     return tools.run_dir(errand, c)
 

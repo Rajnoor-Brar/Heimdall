@@ -683,14 +683,14 @@ def run_dir(errand, configuration) -> Path:
     """<A>/<E>/<NN_><label> (V45, V46): `name` is [errand]'s, or the configuration's own; the
     configuration's folder is its `label` (its table key when empty or unset), after one serial, the
     configuration's if it has one, else [errand]'s."""
-    return Path(errand.assignment) / (configuration.run_folder or errand.name) / location(configuration.serial, configuration.label)
+    return Path(errand.assignment) / (configuration.run_folder or errand.name) / location(configuration.serial, configuration.folder)
 
 
 def serials_taken(errand, configuration) -> set[int]:
     """The numbers of a configuration's folders on disk, <A>/<E>/NN_<label>, in records/ and
     results/: where a v3 configuration without a serial may already have run (doc:errand-file)."""
     parent = Path(errand.assignment) / (configuration.run_folder or errand.name)
-    numbered = re.compile(r"(\d{2,})_" + re.escape(configuration.label))
+    numbered = re.compile(r"(\d{2,})_" + re.escape(configuration.folder))
     found = set()
     for root in (records_root(), results_root()):
         if (root / parent).is_dir():

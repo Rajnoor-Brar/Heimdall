@@ -936,7 +936,7 @@ def plot_here(args, say, voice) -> int:
             say(f"plot: {len(doc.source['shadowed'])} point(s) two Runs have are drawn from the later "
                 f"({shadowed} as {by}, …): [from].prefer = \"all\" keeps both")
         if len(targets) > 1:
-            say(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.label} -")
+            say(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.folder} -")
         doc = _narrowed(args, doc, target)
         members = picked_members(args, doc, members)
         if not doc.plot:

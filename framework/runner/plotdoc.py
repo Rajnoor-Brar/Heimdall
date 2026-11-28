@@ -49,7 +49,7 @@ HEADER = ("# A run's plot document: what every drawing of this folder reads. [so
 class DocConfiguration:
     """A configuration as a drawing reads it: its key, label, axes and fixed values."""
     key: str
-    label: str
+    folder: str
     vary: list
     plot_points: list
     combine: list
@@ -418,7 +418,7 @@ def known(errand, configuration, members: list) -> dict:
     labels = run_labels(members[0].folders.record) if members else {}
     return {
         "source": {"format": FORMAT, "config": config_name(errand) if hasattr(errand, "imported") else errand.source.get("config", ""),
-                   "configuration": configuration.key, "label": configuration.label,
+                   "configuration": configuration.key, "label": configuration.folder,
                    "title": getattr(configuration, "title", "") or "",
                    "errand": run_name(errand, configuration), "assignment": errand.assignment,
                    "folder": str(results.relative_to(results_root())) if results and results.is_relative_to(results_root()) else "",
@@ -806,7 +806,7 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     counts = sorted({n for run_name, doc, _, own in loaded for n in
                      [_member_events(doc, m) or usual[run_name] for m in own] if n})
     configurations = list(dict.fromkeys(conf.key for _, _, conf, _ in loaded))
-    labels = {conf.key: conf.label for _, _, conf, _ in loaded}
+    labels = {conf.key: conf.folder for _, _, conf, _ in loaded}
     records = records_root() / folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else None
     run_tags = {run_name: _tag_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
     tagged = list(dict.fromkeys(run_tags.values())) if any(run_tags.values()) else []

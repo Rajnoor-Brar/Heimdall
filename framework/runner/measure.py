@@ -189,7 +189,7 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
         say("stats: no page has numbers (heat maps and unread pages have none)")
     read = [p for p in todo if outcomes[str(p.config)][0]]
     failed += _metric_figures(numbers, configuration, read, plans, paint, say)
-    title = f"{plot._run_name(errand, configuration)} · {configuration.label}"
+    title = f"{plot._run_name(errand, configuration)} · {configuration.folder}"
     for plots in {root.parent for root, set_ in groups if set_ and root is not None}:
         if (plots / "index.html").is_file():           # drawn before it was measured: its sets now link their numbers
             plot.write_sets_index(plots, title)
@@ -229,7 +229,7 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     if document is not None and document.is_file():
         inputs.append(document)
     newest = max((p.stat().st_mtime for p in inputs), default=0.0)
-    lines = [f"{plot._run_name(errand, configuration)} · {configuration.label}: {len(complete)} of {len(plans)} "
+    lines = [f"{plot._run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} "
              f"point(s) complete"]
     for name in names:
         stamp = complete[0].folders.statistics / name / statstable.STAMP if complete else None

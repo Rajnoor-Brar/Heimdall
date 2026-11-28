@@ -765,7 +765,7 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     page_groups, curve_groups = axes_of(configuration)
     sources = point_yodas(errand, complete)
     standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
-    root = merge(sources, out_dir / f"{configuration.label}.root", out_dir / "merged.sha256",
+    root = merge(sources, out_dir / f"{configuration.folder}.root", out_dir / "merged.sha256",
                  manifest_file(complete))
     drawn = [f for f in declared if f.kind in ("defined", "overlay")] + derived_figures(declared)
     made = _pages(errand, complete, sources, root, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
@@ -848,8 +848,8 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     records/<A>/<E>/compare/<name>/ and results/<A>/<E>/compare/<name>/<backend>/."""
     members, yodas = [], {}
     for number, (c, plans) in enumerate(sets):
-        label = figure.labels[number] if figure.labels else c.configuration.label if c.own \
-            else f"{_errand_shown(c.errand)} {c.configuration.label}"
+        label = figure.labels[number] if figure.labels else c.configuration.folder if c.own \
+            else f"{_errand_shown(c.errand)} {c.configuration.folder}"
         sources = point_yodas(c.errand, plans)
         for plan in plans:
             name = f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', c.ref)}_{plan.point.name}"
@@ -1963,7 +1963,7 @@ def _draw_stage(errand, configuration, plans, say, fallback=None) -> int:
     todo = pages(errand, configuration, plans, notes)
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
-    failed = _draw(errand, paint, todo, f"{_run_name(errand, configuration)} · {configuration.label}", say,
+    failed = _draw(errand, paint, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say,
                    fallback=fallback) if todo else 0
     if not todo:
         say("plot: no complete point has a YODA product to draw")
@@ -2054,7 +2054,7 @@ def plan_lines(errand, configuration, plans) -> list[str]:
     """`heimdall plot … --plan` (V163): each set's page cells and their curves, from the points whose record is
     complete, drawing nothing; with no sets, the plot_points cells. For writing sets against the real points."""
     complete = drawable(plans)[0]
-    lines = [f"{_run_name(errand, configuration)} · {configuration.label}: {len(complete)} of {len(plans)} point(s) complete"]
+    lines = [f"{_run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} point(s) complete"]
     settings = errand.plot or {}
     tables = [("[plot]", settings)] + [(f.where.split(": ", 1)[1], f.table) for f in figures(errand)
                                        if f.kind in ("defined", "overlay")]

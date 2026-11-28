@@ -1228,7 +1228,7 @@ def older_serials(planned: list) -> list[Path]:
         if not p.configuration.serial_auto:
             continue
         here = tools.run_folders(p.errand, p.configuration).record
-        numbered = re.compile(r"\d{2,}_" + re.escape(p.configuration.label))
+        numbered = re.compile(r"\d{2,}_" + re.escape(p.configuration.folder))
         found += [f for f in sorted(here.parent.iterdir()) if f != here and f.is_dir() and numbered.fullmatch(f.name)] \
             if here.parent.is_dir() else []
     return list(dict.fromkeys(found))

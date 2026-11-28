@@ -545,7 +545,7 @@ def run_command(request: RunRequest) -> int:
         recorder = runs.Recorder(
             entry,
             configuration_serials,
-            {key: errand.configurations[key].label for key in keys},
+            {key: errand.configurations[key].folder for key in keys},
         )
         bus.subscribe(hub)
         bus.subscribe(recorder)
@@ -1062,7 +1062,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
         configuration = errand.configurations[key]
         lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
         seed = configuration.manual_seed if configuration.seed_type == "manual" else configuration.seed_type
-        fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.label,
+        fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.folder,
                   "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
                   "event_count": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,

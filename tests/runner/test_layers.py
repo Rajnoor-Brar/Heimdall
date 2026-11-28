@@ -51,7 +51,7 @@ def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
                                   big={"extends": "base", "event_count": 900}), scratch)
     big = errand.configurations["big"]
     assert big.vary == ["pdf"] and big.events == 900 and big.tools == [["pythia", "rivet"]]
-    assert big.label == "big" and big.title == "big"                  # its own label and title
+    assert big.folder == "big" and big.title == "big"                  # its own label and title
     assert big.origins["sweeps"] == "[errand.cfgs.base]"
 
 

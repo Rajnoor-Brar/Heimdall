@@ -82,7 +82,7 @@ class Quantity:
 @dataclass(slots=True)
 class Configuration:
     key: str
-    label: str                                      # its folder: [errand.cfgs.<cfg>].label, else the table key (V45)
+    folder: str                                     # [cfgs.<cfg>].folder, else the table key (V45)
     serial: int | None
     description: str
     events: int                                     # [cfgs.<cfg>].events, one count (a list made a family)
@@ -912,7 +912,7 @@ def _folder_list(errand) -> list[tuple[str, str]]:
     when the runner numbers it), with its key."""
     out = []
     for key, c in errand.configurations.items():
-        folder = f"{c.serial:02d}_{c.label}" if c.serial is not None else f"NN_{c.label}" if c.serial_auto else c.label
+        folder = f"{c.serial:02d}_{c.folder}" if c.serial is not None else f"NN_{c.folder}" if c.serial_auto else c.folder
         out.append((f"{errand.assignment}/{c.run_folder or errand.name}/{folder}", key))
     return out
 
@@ -1360,7 +1360,7 @@ def parse(raw: dict, path: Path) -> Errand:
             check_tag(tag, f"{where}: {origin}.tag")
         serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
         configurations[key] = Configuration(
-            key=key, label=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
+            key=key, folder=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
             serial_auto=serial is None,
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),

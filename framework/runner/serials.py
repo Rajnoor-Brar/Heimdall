@@ -127,7 +127,7 @@ def choose(errand, configuration) -> None:
     start say)."""
     sha = baseline(errand, configuration)
     names = {p.name for p in sweep.points(errand, configuration)}
-    label = configuration.label
+    label = configuration.folder
     taken = sorted(serials_taken(errand, configuration))
     matching, bare, lines = [], [], []
     for number in taken:
@@ -212,8 +212,8 @@ def resolve(errand, configuration, reader: str = "plot") -> tuple[int | None, st
     if not mine:
         return None, ""
     number = max(mine)[1]
-    return number, (f"{reader}: no Run of {configuration.label} has this baseline; drawing {number:02d}_"
-                    f"{configuration.label}, where this file last ran")
+    return number, (f"{reader}: no Run of {configuration.folder} has this baseline; drawing {number:02d}_"
+                    f"{configuration.folder}, where this file last ran")
 
 
 
@@ -267,7 +267,7 @@ def nearest(errand, configuration) -> str:
     if not near:
         return ""
     _, _, number, diff = min(near)
-    return (f"serial: no Run of {configuration.label} has this baseline; nearest {number:02d}_{configuration.label}: "
+    return (f"serial: no Run of {configuration.folder} has this baseline; nearest {number:02d}_{configuration.folder}: "
             f"{', '.join(diff) or 'parts the TOML cannot tell apart'}")
 
 

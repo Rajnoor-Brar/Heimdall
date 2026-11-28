@@ -919,7 +919,7 @@ def test_every_drawing_site_of_the_cli_takes_the_lock():
 
 def made_doc(path: Path):
     from runner import plotdoc
-    configuration = plotdoc.DocConfiguration(key="one", label="one", vary=[], plot_points=[], combine=[], fixed={})
+    configuration = plotdoc.DocConfiguration(key="one", folder="one", vary=[], plot_points=[], combine=[], fixed={})
     return plotdoc.Doc(path=path, assignment="A", name="E", plot={}, stats={}, quantities={},
                        configuration=configuration)
 

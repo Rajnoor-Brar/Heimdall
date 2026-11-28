@@ -183,7 +183,7 @@ def test_draw_writes_every_page(stage):
 def test_the_sweep_is_merged_once_into_the_file_the_pages_read(stage):
     errand, configuration, plans = stage
     pages = plot.pages(errand, configuration, plans)
-    merged = plans[0].folders.pages / f"{configuration.label}.root"                # .cache/ (V164)
+    merged = plans[0].folders.pages / f"{configuration.folder}.root"                # .cache/ (V164)
     assert {c["file"] for p in pages for c in tomllib.loads(p.config.read_text(encoding="utf-8"))["curve"]} == {str(merged)}
     before = merged.stat().st_mtime_ns
     plot.pages(errand, configuration, plans)
@@ -368,7 +368,7 @@ def test_a_compare_figure_draws_configurations_together(stage):
     """V83: the objects' pages across configurations, curves labelled by the configuration first, drawn
     once a job, by whichever configuration completes it, into <run>/compare/<name>/."""
     errand, configuration, plans = stage
-    two = replace(configuration, key="two", label="Second")
+    two = replace(configuration, key="two", folder="Second")
     errand.configurations["two"] = two
     errand.plot["figures"]["stats"] = {"class": "compare", "objects": ["d01-*"], "configurations": ["one", "two"],
                                        "labels": ["1M", "10M"]}
@@ -988,7 +988,7 @@ def test_the_runs_of_a_run_toml_draw_together(stage):
     @configuration; a set by event count draws each run's points on one page."""
     from runner import cli, plotdoc
     errand, configuration, plans = stage
-    two = replace(configuration, key="two", label="Second", events=20)
+    two = replace(configuration, key="two", folder="Second", events=20)
     errand.configurations["two"] = two
     others = completed(errand, two)
     plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)
@@ -1015,7 +1015,7 @@ def test_the_runs_together_by_their_tags(stage):
     import hashlib
     from runner import cli, plotdoc
     errand, configuration, plans = stage
-    two = replace(configuration, key="two", label="Second", events=20)
+    two = replace(configuration, key="two", folder="Second", events=20)
     errand.configurations["two"] = two
     others = completed(errand, two)
     plotdoc.across_path(errand.assignment, errand.name).unlink(missing_ok=True)

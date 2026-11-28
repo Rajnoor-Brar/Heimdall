@@ -226,7 +226,7 @@ def notes(planned) -> list[str]:
     if planned.configuration.parallelism > 1:
         out.append(f"parallelism {planned.configuration.parallelism} is not used: each job runs one point; "
                    "[cluster] max_running limits how many run at once")
-    if planned.configuration.seed_type == "random":
+    if planned.configuration.seed == "random":
         out.append('seed_type = "random": each point draws its seed in its job (its provenance records it)')
     return out
 

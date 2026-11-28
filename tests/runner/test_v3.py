@@ -180,7 +180,7 @@ points = [{ tag = "ep275", label = "18x275 GeV e-p", a = { id = 2212, energy = 2
 
 def test_the_seed_is_one_key(scratch):
     errand = load(scratch, V3.replace("threads = 1\n", "threads = 1\nseed    = 7\n", 1))
-    assert (errand.configuration("single").seed_type, errand.configuration("single").manual_seed) == ("manual", 7)
+    assert errand.configuration("single").seed == 7
 
 
 @pytest.mark.parametrize("change, message", [

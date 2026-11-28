@@ -1887,7 +1887,7 @@ def cmd_reproduce(args) -> int:
             raise HeimdallError("not reproduced: this would be a different point", hint="--anyway runs today's setup with its seed")
     where = cache_root() / record_["project"] / "reproduce" / record_["identity"][:12]
     sets = []
-    if planned.configuration.seed_type == "random":                      # in the file's own names
+    if planned.configuration.seed == "random":                      # in the file's own names
         sets = ["-D", f"cfgs.{key}.seed={record_['seed']}"]
     argv = [sys.executable, str(Path(__file__).resolve().parents[1] / "bin" / "run"), "run", config_file, key,
             "--points", name, "--rerun", *[x for item in given for x in ("-D", item)], *sets,

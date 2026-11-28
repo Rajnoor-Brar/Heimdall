@@ -43,6 +43,7 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .config import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT as _SNAPSHOT, config_name, find_work, heimdall_root, portable, work_meta
 from .image import inside
@@ -635,10 +636,10 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
     image, and the points by state. In points.json, and in the run's `run started` event."""
     from collections import Counter
     from .sweep import label_of, tag_of
+    seed_type, manual_seed = seed_parts(configuration.seed)
     out: dict = {"events": configuration.events, "threads": configuration.threads,
                  "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
-                 "seeds": configuration.seed_type if configuration.seed_type != "manual"
-                 else ["manual", configuration.manual_seed],
+                 "seeds": seed_type if seed_type != "manual" else ["manual", manual_seed],
                  "chain": configuration.chain,
                  "stages": {k: v for k, v in (("pre", configuration.pre), ("post", configuration.post),
                                               ("combine", configuration.combine)) if v}}

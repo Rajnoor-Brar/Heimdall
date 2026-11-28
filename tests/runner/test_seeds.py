@@ -38,10 +38,10 @@ def card(plan) -> str:
 
 def test_the_keys_and_where_they_win(scratch):
     conf = parse(raw(), scratch).configuration(None)
-    assert (conf.seed_type, conf.manual_seed) == ("identity", None)
+    assert conf.seed == "identity"
     conf = parse(raw(errand__seed_type="manual", errand__manual_seed=5, errand__cfgs__one__manual_seed=7), scratch).configuration(None)
-    assert (conf.seed_type, conf.manual_seed) == ("manual", 7)
-    assert parse(raw(errand__manual_seed=5), scratch).configuration(None).manual_seed == 5     # unused: allowed
+    assert conf.seed == 7
+    assert parse(raw(errand__manual_seed=5), scratch).configuration(None).seed == "identity"   # a seed with no manual: none
 
 
 @pytest.mark.parametrize("changes, message", [

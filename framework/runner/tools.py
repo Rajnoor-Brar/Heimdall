@@ -31,7 +31,7 @@ import tomli_w
 
 from . import cards, plugins
 from . import quantities as qmod
-from .config import Tool, chain_prelim, check_read_for, fragment_tags, resolve_chain
+from .config import Tool, chain_prelim, check_read_for, fragment_tags, resolve_chain, seed_parts
 from .errors import HeimdallError, did_you_mean
 from .paths import (cache_root, keeping, heimdall_root, identity_texts, placeholders, portable, portable_texts, records_root,
                     resolve, results_root, tool_chains)
@@ -946,7 +946,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
                      events=builtin.get("events", configuration.events), deal=deal,
                      folders=run_folders(errand, configuration))
     if post is None:                                   # a point, not a pre, post or combined stage
-        plan.seed_type, plan.manual_seed = configuration.seed_type, configuration.manual_seed
+        plan.seed_type, plan.manual_seed = seed_parts(configuration.seed)
 
     # interfaces declared in [prelim] live in the point's output directory
     for kind in ("fifo", "files"):

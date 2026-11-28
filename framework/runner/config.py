@@ -24,6 +24,11 @@ from .sweep import Listed, check_curve_style, set_entries
 
 #: How a point's seeds are chosen (V39, doc:identity); the schema's [errand.seed_type].choices.
 SEED_TYPES = tuple(schema.keys("errand")["seed_type"]["choices"])
+
+
+def seed_parts(seed: str | int) -> tuple[str, int | None]:
+    """A configuration's seed as a plan's two words: its seed type, and the seed an integer gives every point."""
+    return ("manual", seed) if isinstance(seed, int) else (seed, None)
 DEFAULT = schema.DEFAULT
 #: A run's tag (V223): a short name that tells its configuration folder apart, never part of an identity.
 TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,39}")              # it names folders: never . or ..
@@ -101,8 +106,8 @@ class Configuration:
     swept: bool = True                                  # run by [errand].sweep_runs (V38)
     title: str = ""                                     # the `run NN - <title> -` header of a sweep
     run_folder: str = ""                                # <A>/<run_folder>/…: [errand.cfgs.<cfg>].name, else [errand].name (V46)
-    seed_type: str = "identity"                         # SEED_TYPES (V39)
-    manual_seed: int | None = None                      # seed_type = "manual": every point's seed
+    seed: str | int = "identity"                        # [cfgs.<cfg>].seed (V39): "identity", "random", "manual" (a
+                                                        # swept quantity's seeds), or every point's seed
     origins: dict = field(default_factory=dict)         # key → where its value came from (--show-config, V56)
     cluster: dict = field(default_factory=dict)         # [cluster], this configuration's over the run's (V114); never in an identity
     serial_auto: bool = False                           # v3 without a serial: the runner numbers its folder (doc:errand-file)
@@ -1364,7 +1369,8 @@ def parse(raw: dict, path: Path) -> Errand:
             serial_auto=serial is None,
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
-            seed_type=inherited("seed_type"), manual_seed=inherited("manual_seed"),
+            seed=seed if (seed := inherited("seed_type")) != "manual" or inherited("manual_seed") is None
+            else inherited("manual_seed"),
             description=inherited("description", ""), events=int(event_count),
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",

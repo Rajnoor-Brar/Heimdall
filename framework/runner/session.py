@@ -265,10 +265,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         if changed:
             print(f"warning: {len(changed)} of these were made from other inputs: running refuses to overwrite them "
                   f"(serial = {configuration.serial + 1}, or --rerun)")
-    if configuration.seed_type != "identity":
-        print(f"seeds: {configuration.seed_type}")
-    if configuration.manual_seed is not None and configuration.seed_type != "manual":
-        print(f"note: manual_seed = {configuration.manual_seed} is unused: seed_type is '{configuration.seed_type}'")
+    if configuration.seed != "identity":
+        print(f"seeds: {configmod.seed_parts(configuration.seed)[0]}")
     if pre_plan is not None:
         _print_stage("pre (before every point)", pre_plan, errand)
     for plan in plans:
@@ -1061,12 +1059,11 @@ def show_config(errand, keys: list[str]) -> list[str]:
     for key in keys:
         configuration = errand.configurations[key]
         lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
-        seed = configuration.manual_seed if configuration.seed_type == "manual" else configuration.seed_type
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.folder,
                   "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
                   "event_count": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
-                  "swept": configuration.swept, "seed_type": seed,
+                  "swept": configuration.swept, "seed_type": configuration.seed,
                   "sweeps": configuration.vary, "plot_points": configuration.plot_points,
                   "combine": configuration.combine, "tools": configuration.chain, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,

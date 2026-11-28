@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import quantities as qmod
 from . import sweep
-from .config import fragment_tags
+from .config import fragment_tags, seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
 from .tools import executable_of, folder_of, resolve as resolve_path, run_folders, serials_taken, sha256_file
@@ -75,7 +75,7 @@ def baseline_parts(errand, configuration) -> dict:
              for name, index in qmod.static_values(errand, configuration).items() if name not in swept}
     return {"tools": {tag: _tool_part(errand, tag) for tag in _tags(errand, configuration)},
             "fixed": fixed, "events": configuration.events, "threads": configuration.threads,
-            "seed_type": configuration.seed_type, "manual_seed": configuration.manual_seed,
+            **dict(zip(("seed_type", "manual_seed"), seed_parts(configuration.seed))),
             "chain": configuration.chain, "prelim": configuration.prelim, "pre": configuration.pre,
             "post": configuration.post, "swept": swept}
 

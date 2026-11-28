@@ -31,8 +31,9 @@ BUILT = all((apps() / name).exists() for name in ("Paint.exe", "App_yd2rt.exe"))
 pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
 
 def painted(errand, configuration, plans, say, stats=True, others=None, force=False) -> int:
-    """The pages drawn (the plot stage), then measured (the stats stage) unless `stats` is false."""
-    return plot.draw(errand, configuration, plans, say, others) + (measure.measure(errand, configuration, plans, say, force=force) if stats else 0)
+    """The pages drawn (the plot stage) with the compare figures, then measured (the stats stage) unless `stats` is false."""
+    return plot.draw(errand, configuration, plans, say) + plot.draw_compares(errand, configuration, plans, say, set(), others) \
+        + (measure.measure(errand, configuration, plans, say, force=force) if stats else 0)
 
 
 def staged(errand, configuration, members, say, names=("plot", "stats"), narrowed=None) -> int:
@@ -365,7 +366,7 @@ def test_a_sheet_tiles_drawn_pages(stage):
 
 def test_a_compare_figure_draws_configurations_together(stage):
     """V83: the objects' pages across configurations, curves labelled by the configuration first, drawn
-    by the plot stage of whichever configuration completes it, into <run>/compare/<name>/."""
+    once a job, by whichever configuration completes it, into <run>/compare/<name>/."""
     errand, configuration, plans = stage
     two = replace(configuration, key="two", label="Second")
     errand.configurations["two"] = two

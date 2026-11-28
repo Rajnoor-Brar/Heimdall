@@ -1573,7 +1573,7 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
         try:                                 # planned again only if the TOML was edited meanwhile (V38, V54)
             unchanged = errand.path.stat().st_mtime_ns == stamp
             code = run_one(args, key, stopper, number=number, following=following,
-                           planned=ahead[key] if unchanged else None, bus=voice)
+                           planned=ahead[key] if unchanged else None, bus=voice, compares=False)
         except HeimdallError as error:            # the TOML was edited since the check: this run fails alone
             print(("\n" if number > 1 else "") + header(number, errand.configurations[key]))
             print(error.render(), file=sys.stderr)
@@ -1585,7 +1585,22 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
         if code == 6:
             return 6
         failed = failed or code != 0
+    drawn = [found for key in keys if key not in skipped and (found := _drawn_document(args, ahead[key]))]
+    if drawn and stagesmod.draw_compares(drawn, progress.of(bus.say if bus is not None else print)):
+        failed = True
     return 1 if failed else 0
+
+
+def _drawn_document(args, planned: Planned) -> tuple | None:
+    """A sweep member's plot document as its plot stage left it, when that stage was one of its stages: (doc, target,
+    configuration, members), else None."""
+    if "plot" not in stages_of(args, planned.configuration) or planned.configuration.library == "only":
+        return None
+    target = plotdoc.path_of(tools.run_folders(planned.errand, planned.configuration).results)
+    if not target.is_file():
+        return None
+    doc, configuration, members = plotdoc.load(target)
+    return (doc, target, configuration, members) if doc.plot else None
 
 
 def show_config(errand, keys: list[str]) -> list[str]:
@@ -1719,7 +1734,7 @@ def rerun_lines(plans: list) -> list[str]:
 
 
 def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, following: Path | None = None,
-            planned: Planned | None = None, bus: Bus | None = None) -> int:
+            planned: Planned | None = None, bus: Bus | None = None, compares: bool = True) -> int:
     """One run: its stages walked (stages.run_stages), said on `bus` (V72). In a sweep of runs, `number` is its place
     (a `run NN - <title> -` line first), and `following` is the next run's journal (--journal), named in this one's
     `run finished` event so that heimdall watch --file follows on."""
@@ -1742,7 +1757,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
     ctx = stagesmod.Context(planned, stopper, bus, runs.Tally(), logs=paths.keeping("logs"), rerun=args.rerun,
-                         wait_held=getattr(args, "wait", False), force=getattr(args, "restat", False),
+                         wait_held=getattr(args, "wait", False), force=getattr(args, "restat", False), compares=compares,
                          narrowed="--points" if getattr(args, "points", None) else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     outcomes: list = []
@@ -2114,8 +2129,10 @@ def plot_worker(args, worker: str) -> int:
 
 
 def plot_here(args, say, voice) -> int:
-    """The drawing itself, of each document named: `say` its lines, `voice(target)` a document's stages (a Reporter)."""
+    """The drawing itself, of each document named, then the compare figures of them all, each once: `say` its lines,
+    `voice(target)` a document's stages (a Reporter)."""
     failed = False
+    drawn: list = []
     targets = plot_targets(args)
     for number, target in enumerate(targets, 1):
         doc, configuration, members = plotdoc.load(target)
@@ -2136,8 +2153,12 @@ def plot_here(args, say, voice) -> int:
         names = document_stages(args)
         failed = on_document(doc, target, configuration, members, voice(target), names,
                              narrowed=narrowed_by(args), force=getattr(args, "restat", False)) or failed
+        if "plot" in names:
+            drawn.append((doc, target, configuration, members))
         if "stats" not in names:
             stats_age(target.parent, say)
+    if drawn and stagesmod.draw_compares(drawn, voice(drawn[-1][1])):
+        failed = True
     return 1 if failed else 0
 
 

@@ -1204,3 +1204,29 @@ def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
     assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.5 * style["text"]["title"])
     style["axes"]["title_offset"] = [1.0, 1.55]
     assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.55 * style["text"]["title"] + 2.0)
+
+
+def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path, monkeypatch):
+    """A sweep of three configurations, each naming one compare figure: stages.draw_compares draws it once, from the
+    last document, whatever order the documents come in."""
+    from types import SimpleNamespace
+    from runner import stages
+    keys = ("one", "two", "three")
+    errand = SimpleNamespace(plot={"figures": {}}, assignment="A", name="E")
+    figure = SimpleNamespace(kind="compare", name="cmp")
+    monkeypatch.setattr(plot, "figures", lambda e: [figure])
+    monkeypatch.setattr(plot, "compared", lambda e, f: [plot.Compared(k, errand, None, members=["m"]) for k in keys])
+    monkeypatch.setattr(plot, "drawable", lambda members: (list(members), []))
+    monkeypatch.setattr(plot, "compare_pages", lambda e, f, sets: ["page"])
+    monkeypatch.setattr(plot, "apps_dir", lambda: tmp_path)
+    (tmp_path / "Paint.exe").write_text("", encoding="utf-8")
+    monkeypatch.setattr(plot, "logs_of", lambda plans: None)
+    drawn = []
+    monkeypatch.setattr(plot, "_draw", lambda e, paint, made, title, say: drawn.append(title) or 0)
+    found = []
+    for key in keys:
+        target = tmp_path / key / "plot.toml"
+        target.parent.mkdir()
+        found.append((errand, target, SimpleNamespace(key=key), ["m"]))
+    assert stages.draw_compares(found, lambda line: None) == 0
+    assert len(drawn) == 1

@@ -1932,11 +1932,10 @@ def _preset_given(errand, name: str) -> set[str]:
     return preset_given(errand, name)
 
 
-def draw(errand, configuration, plans, say, others=None, fallback: list | None = None) -> int:
+def draw(errand, configuration, plans, say, fallback: list | None = None) -> int:
     """The plot stage: Paint on every page, then any other backend on the same pages; it measures nothing (the stats
-    stage does: measure.py). Returns the number of pages that failed, summed over the backends. Then each compare
-    figure that names this configuration (V83), once all of its configurations have complete points: `others(key)`
-    gives another configuration's plans. A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
+    stage does: measure.py). Returns the number of pages that failed, summed over the backends. Compare figures are
+    the job's, drawn once it has drawn its configurations (draw_compares). A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
     `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line. `fallback`: a list, for a
     report's drawing (G6): each page Paint failed on is drawn by FALLBACK when Paint read it (its ranges written), and
     listed (set, page, why) either way."""
@@ -1944,12 +1943,12 @@ def draw(errand, configuration, plans, say, others=None, fallback: list | None =
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
-        return _draw_stage(errand, configuration, plans, say, others, fallback)
+        return _draw_stage(errand, configuration, plans, say, fallback)
     finally:
         _LOGS.reset(token)
 
 
-def _draw_stage(errand, configuration, plans, say, others=None, fallback=None) -> int:
+def _draw_stage(errand, configuration, plans, say, fallback=None) -> int:
     if not errand.plot:
         return 0
     paint = apps_dir() / "Paint.exe"
@@ -1970,25 +1969,46 @@ def _draw_stage(errand, configuration, plans, say, others=None, fallback=None) -
         say("plot: no complete point has a YODA product to draw")
     for figure in (f for f in figures(errand) if f.kind == "sheet") if todo else ():
         failed += sheet(errand, figure, todo, say)
-    for figure in (f for f in figures(errand) if f.kind == "compare"):
-        named = compared(errand, figure)
-        if configuration.key not in {c.ref for c in named if c.own or c.errand is errand}:
-            continue
-        sets, waiting = [], []
-        for c in named:
-            mine = (plans if c.ref == configuration.key and c.errand is errand else c.members if c.members is not None
-                    else recorded(c.errand, c.configuration) if c.record else others(c.ref) if others else [])
-            complete = drawable(mine)[0]
-            if complete:
-                sets.append((c, complete))
-            else:
-                waiting.append(c.ref)
-        if waiting:
-            say(f"plot: compare {figure.name} waits for {', '.join(waiting)}: no complete point yet")
-            continue
-        made = compare_pages(errand, figure, sets)
-        say(f"plot: compare {figure.name}, {len(named)} configurations")
-        failed += _draw(errand, paint, made, f"{_errand_shown(errand)} · {figure.name}", say)
+    return failed
+
+
+def draw_compares(errand, configuration, plans, say, done: set, others=None) -> int:
+    """The compare figures (V83) that name this configuration and are not in `done` (the names a job has drawn,
+    added to as each is): each drawn once all of its configurations have complete points, else said to wait.
+    `others(key)`: another configuration's plans, for an errand file (a plot document has its own). The pages that
+    failed."""
+    if not errand.plot or not any(f.kind == "compare" for f in figures(errand)):
+        return 0
+    say = progress.of(say)
+    paint = apps_dir() / "Paint.exe"
+    if not paint.exists():
+        raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
+    token = _LOGS.set(logs_of(plans))
+    failed = 0
+    try:
+        for figure in (f for f in figures(errand) if f.kind == "compare"):
+            key = f"{errand.assignment}/{getattr(errand, 'name', '')}/{figure.name}"   # an errand's compare/<name>
+            named = compared(errand, figure)
+            if key in done or configuration.key not in {c.ref for c in named if c.own or c.errand is errand}:
+                continue
+            done.add(key)
+            sets, waiting = [], []
+            for c in named:
+                mine = (plans if c.ref == configuration.key and c.errand is errand else c.members if c.members is not None
+                        else recorded(c.errand, c.configuration) if c.record else others(c.ref) if others else [])
+                complete = drawable(mine)[0]
+                if complete:
+                    sets.append((c, complete))
+                else:
+                    waiting.append(c.ref)
+            if waiting:
+                say(f"plot: compare {figure.name} waits for {', '.join(waiting)}: no complete point yet")
+                continue
+            made = compare_pages(errand, figure, sets)
+            say(f"plot: compare {figure.name}, {len(named)} configurations")
+            failed += _draw(errand, paint, made, f"{_errand_shown(errand)} · {figure.name}", say)
+    finally:
+        _LOGS.reset(token)
     return failed
 
 

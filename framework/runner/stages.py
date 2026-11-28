@@ -48,6 +48,7 @@ class Context:
     force: bool = False
     narrowed: str | None = None
     wait_held: bool = False
+    compares: bool = True                     # the plot stage draws the compare figures (False: the sweep's, once)
     names: frozenset = frozenset(STAGES)     # the stages this job runs (run_stages sets them)
     known: dict = field(default_factory=dict)  # what every point shares (record.constants)
     done: int = 0
@@ -158,6 +159,8 @@ def run_plot(ctx: Context) -> Outcome:
     errand, configuration = p.errand, p.configuration
     found = _document(ctx)
     pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
+    if found and ctx.compares:
+        pages += draw_compares([found], ctx.voice)
     ctx.failed += pages > 0
     across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
     if across is not None:
@@ -428,10 +431,21 @@ def run_document(errand, configuration, members: list, say) -> tuple | None:
 
 def draw_run(errand, configuration, members: list, say, narrowed: str | None = None) -> int:
     """A run's plot stage: its plot document written, then its pages drawn from that document alone, as `heimdall plot`
-    draws them. The pages that failed."""
+    draws them, then its compare figures. The pages that failed."""
     say = progress.of(say)
     found = run_document(errand, configuration, members, say)
-    return on_document(*found, say, {"plot"}, narrowed=narrowed) if found else 0
+    return on_document(*found, say, {"plot"}, narrowed=narrowed) + draw_compares([found], say) if found else 0
+
+
+def draw_compares(found: list[tuple], say) -> int:
+    """A job's compare figures (V83), each drawn once: from the last of its documents (doc, target, configuration,
+    members) whose configuration the figure names, under that document's drawing lock. The pages that failed."""
+    done: set = set()
+    failed = 0
+    for doc, target, configuration, members in reversed(found):
+        with drawing(target):
+            failed += plot.draw_compares(doc, configuration, members, say, done)
+    return failed
 
 
 def on_document(doc, target: Path, configuration, members: list, say, names, *, picked: list | None = None,

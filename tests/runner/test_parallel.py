@@ -23,9 +23,9 @@ from helpers import parse, plan, raw
 
 
 def test_parallelism_is_read_from_run_and_the_configuration(scratch):
-    assert parse(raw(), scratch).configuration(None).parallelism == 1
-    assert parse(raw(errand__parallelism=4), scratch).configuration(None).parallelism == 4
-    assert parse(raw(errand__parallelism=4, errand__cfgs__one__parallelism=2), scratch).configuration(None).parallelism == 2
+    assert parse(raw(), scratch).pick(None).parallelism == 1
+    assert parse(raw(errand__parallelism=4), scratch).pick(None).parallelism == 4
+    assert parse(raw(errand__parallelism=4, errand__cfgs__one__parallelism=2), scratch).pick(None).parallelism == 2
     with pytest.raises(HeimdallError, match="at least 1"):
         parse(raw(errand__parallelism=0), scratch)
 

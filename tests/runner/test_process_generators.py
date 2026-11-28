@@ -101,7 +101,7 @@ def test_an_at_chain_still_refuses_a_value_no_alternative_consumes(scratch):
                quantities__gen={"values": ["pythia"], "tags": ["py"]},
                quantities__nothing={"values": [1], "key": {"herwig": "X"}}, static={"nothing": 1})
     errand = parse(data, scratch)
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     with pytest.raises(HeimdallError, match="no tool in this chain consumes"):
         tools.plan_point(errand, conf, sweep.points(errand, conf)[0], quantities.load_master(errand.assignment, errand.master_toml))
 

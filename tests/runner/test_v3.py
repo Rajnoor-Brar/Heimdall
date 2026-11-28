@@ -130,9 +130,9 @@ def test_interfaces_are_inferred_from_the_chain(scratch):
     text = text.replace('output = "events.hepmc"            # a FIFO: rivet reads it in the same group',
                         'output = "events.hepmc"\nkeep   = false')
     errand = load(scratch, text)
-    assert errand.configuration("single").prelim == {"files": ["events.hepmc"]}      # scratch, in the point's folder
+    assert errand.pick("single").prelim == {"files": ["events.hepmc"]}      # scratch, in the point's folder
     errand = load(scratch, text.replace("keep   = false", ""))
-    assert errand.configuration("single").prelim == {}                              # a product: results/
+    assert errand.pick("single").prelim == {}                              # a product: results/
 
 
 def test_a_compound_quantity_sweeps_its_fields_together(scratch):
@@ -164,7 +164,7 @@ def test_events_as_a_list_make_one_configuration_per_count(scratch):
     assert [errand.configurations[k].events for k in errand.runs("pdf")] == [100, 2500]
     assert errand.configurations["pdf_2.5k"].folder == "pdf_2.5k"
     with pytest.raises(HeimdallError, match="several configurations, one per event count"):
-        errand.configuration("pdf")
+        errand.pick("pdf")
 
 
 def test_beams_are_one_quantity(scratch):
@@ -175,12 +175,12 @@ fixed  = "ep275"
 points = [{ tag = "ep275", label = "18x275 GeV e-p", a = { id = 2212, energy = 275 }, b = { id = 11, energy = 18 } }]''')
     errand = load(scratch, text)
     assert errand.quantities["beams"].values == [[2212, 11]] and errand.quantities["energies"].values == [[275, 18]]
-    assert errand.configuration("single").fixed == {"beams": "ep275", "energies": "ep275", "pdf": "MSTW08lo"}
+    assert errand.pick("single").fixed == {"beams": "ep275", "energies": "ep275", "pdf": "MSTW08lo"}
 
 
 def test_the_seed_is_one_key(scratch):
     errand = load(scratch, V3.replace("threads = 1\n", "threads = 1\nseed    = 7\n", 1))
-    assert errand.configuration("single").seed == 7
+    assert errand.pick("single").seed == 7
 
 
 @pytest.mark.parametrize("change, message", [
@@ -386,7 +386,7 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
     mine = f'[file]\nimport = [{{ from = "{common}", only = ["cfgs.pdf", "tools", "quantities", "errand.chain"] }}]\n\n' \
            '[errand]\nassignment = "Demo"\nname = "taker"\nconfiguration = "pdf"\nevents = 10\n'
     errand = load(scratch, mine, "taker.toml")
-    assert list(errand.configurations) == ["pdf"] and errand.configuration("pdf").vary == ["pdf"]
+    assert list(errand.configurations) == ["pdf"] and errand.pick("pdf").vary == ["pdf"]
     dropping = f'[file]\nimport = ["{common}"]\ndrop = ["cfgs.single"]\n\n[errand]\nassignment = "Demo"\nname = "dropper"\nconfiguration = "pdf"\n'
     assert "single" not in load(scratch, dropping, "dropper.toml").configurations
     with pytest.raises(HeimdallError, match="drop names"):

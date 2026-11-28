@@ -57,7 +57,7 @@ class Point:
 def manifest(config: str, configuration: str | None = None) -> Path:
     """Where a configuration's points.json is."""
     errand = configmod.load(config)
-    chosen = errand.configuration(configuration)
+    chosen = errand.pick(configuration)
     if chosen.serial_auto:                              # the Run of its baseline, else where this file last ran
         chosen.serial, _ = serials.resolve(errand, chosen, "results")
     return records_root() / run_dir(errand, chosen) / "points.json"

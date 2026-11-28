@@ -49,7 +49,7 @@ def folder(scratch):
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
                      "sets": [BY_PDF], "style": {"page": {"dpi": 100}}})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     plans = completed(errand, configuration)
     assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     here = plans[0].folders

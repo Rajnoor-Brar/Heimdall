@@ -336,7 +336,7 @@ def drawable(where):
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
                      "style": {"page": {"dpi": 100}}})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     plans = completed(errand, configuration)
     assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     roots = {k: os.environ[k] for k in ("HEIMDALL_RESULTS", "HEIMDALL_RECORDS", "HEIMDALL_CACHE", "HEIMDALL_REPORTS")

@@ -23,7 +23,7 @@ CASES = [(f"Demo/{'jets' if run == 'jets' else 'validation'}", cfg, counts)
 @pytest.mark.parametrize(("name", "cfg", "counts"), CASES, ids=[f"{n.split('/')[1]}/{c}" for n, c, _ in CASES])
 def test_point_and_page_counts_equal_the_legacy_table(name, cfg, counts):
     errand = config.load(name)
-    conf = errand.configuration(None if cfg == "default" else cfg)
+    conf = errand.pick(None if cfg == "default" else cfg)
     points = sweep.points(errand, conf)
     assert (len(points), len(sweep.pages(conf, points))) == (counts["points"], counts["pages_v2"])
 
@@ -55,7 +55,7 @@ def test_entangled_quantities_move_together_and_axes_form_a_grid(scratch):
                quantities__a={"values": [1, 2, 3], "tags": ["a1", "a2", "a3"], "key": {"pythia": "A:x"}},
                quantities__b={"values": [4, 5, 6], "tags": ["b1", "b2", "b3"], "key": {"pythia": "B:y"}})
     errand = config.parse(data, scratch / "t.toml")
-    points = sweep.points(errand, errand.configuration(None))
+    points = sweep.points(errand, errand.pick(None))
     assert len(points) == 2 * 3
     assert [p.name for p in points[:3]] == ["MSTW08lo_a1_b1", "MSTW08lo_a2_b2", "MSTW08lo_a3_b3"]
 
@@ -157,7 +157,7 @@ THREE = {"values": [3.0, 3.2, 3.4], "tags": ["pt30", "pt32", "pt34"], "key": {"p
 
 def swept(scratch, **changes):
     errand = config.parse(raw(**changes), scratch / "t.toml")
-    return sweep.points(errand, errand.configuration(None))
+    return sweep.points(errand, errand.pick(None))
 
 
 def test_exclude_leaves_values_out_of_the_sweep(scratch):
@@ -232,7 +232,7 @@ SET2 = {"name": "set2", "pages": {"events": "all"},
 
 def four(scratch):
     errand = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies", "events", "pdf"]), scratch / "t.toml")
-    return errand, sweep.points(errand, errand.configuration(None))
+    return errand, sweep.points(errand, errand.pick(None))
 
 
 def cells_of(errand, points, entry, palette=("#a", "#b", "#c", "#d", "#e", "#f")):
@@ -380,7 +380,7 @@ def test_what_a_set_table_refuses(scratch, entry, message):
 
 def test_a_value_no_point_has_is_refused_at_plan_time(scratch):
     errand = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"]), scratch / "t.toml")
-    points = sweep.points(errand, errand.configuration(None))
+    points = sweep.points(errand, errand.pick(None))
     spec, = sweep.set_entries([{"curves": {"events": "10M"}}], "w")
     with pytest.raises(HeimdallError, match="no point of the configuration sets"):
         sweep.check_set(errand, spec, points)
@@ -397,18 +397,18 @@ def test_totality_curves_the_axis_closest_to_five(scratch):
     """The user's rule: the curves along the axis of 4–7 values closest to 5 (else the closest to 5, the earlier
     on a tie), the pages along every other axis with several values; plot_points, when set, win."""
     errand, points = four(scratch)                                      # generator 2, energies 3, events 3, pdf 5
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     assert sweep.totality(conf, points) == {"pages": {"generator": "all", "energies": "all", "events": "all"},
                                             "curves": {"pdf": "all"}}
     two = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies"]), scratch / "t2.toml")
-    assert sweep.totality(two.configuration(None), sweep.points(two, two.configuration(None))) == \
+    assert sweep.totality(two.pick(None), sweep.points(two, two.pick(None))) == \
         {"pages": {"generator": "all"}, "curves": {"energies": "all"}}          # 3 is closer to 5 than 2
     paged = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"],
                              errand__cfgs__one__plot_points=["pdf"]), scratch / "t3.toml")
-    assert sweep.totality(paged.configuration(None), sweep.points(paged, paged.configuration(None))) == \
+    assert sweep.totality(paged.pick(None), sweep.points(paged, paged.pick(None))) == \
         {"pages": {"pdf": "all"}, "curves": {"generator": "all"}}
     alone = config.parse(raw(errand__cfgs__one__sweeps=[]), scratch / "t4.toml")
-    assert sweep.totality(alone.configuration(None), sweep.points(alone, alone.configuration(None))) == {"points": ["all"]}
+    assert sweep.totality(alone.pick(None), sweep.points(alone, alone.pick(None))) == {"points": ["all"]}
     cells, notes = cells_of(errand, points, {"name": "totality", **sweep.totality(conf, points)})
     assert len(cells) == 2 * 3 * 3 and all(len(c.members) == 5 for c in cells) and notes == []
 
@@ -429,8 +429,8 @@ def test_stages_choose_the_stages_and_draw_the_sets(scratch):
     report, and every set."""
     errand = config.parse(raw(errand__stages=["points", "plot"],
                               errand__cfgs__two={"tools": [["pythia", "rivet"]], "draw": ["totality"]}), scratch / "t.toml")
-    assert errand.configuration("one").stages == {"points", "plot"} and errand.configuration("two").draw == ["totality"]
-    default = config.parse(raw(), scratch / "u.toml").configuration(None)
+    assert errand.pick("one").stages == {"points", "plot"} and errand.pick("two").draw == ["totality"]
+    default = config.parse(raw(), scratch / "u.toml").pick(None)
     assert default.stages == {"pre", "points", "combine", "post", "plot", "stats"} and default.draw is None
     for bad in ({"errand__plot": False}, {"errand__stats": ["totality"]}, {"plot": {"statistics": False}},
                 {"plot": {"make_report": True}}):

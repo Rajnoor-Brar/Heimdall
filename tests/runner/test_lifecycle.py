@@ -108,7 +108,7 @@ def test_a_reserved_name_is_refused(scratch):
     path.write_text(text, encoding="utf-8")
     errand = config.load(str(path))
     with pytest.raises(HeimdallError, match="a point is named 'plots'"):
-        sweep.points(errand, errand.configuration("c"))
+        sweep.points(errand, errand.pick("c"))
 
 
 def test_the_provenance_is_portable(trees, monkeypatch):

@@ -60,10 +60,10 @@ def test_a_tag_is_a_short_name():
 
 
 def test_a_configuration_inherits_its_tag_and_a_bad_one_is_refused(scratch):
-    assert parse(raw(errand__tag="lo"), scratch).configuration("one").tag == "lo"
-    assert parse(raw(errand__tag="lo", errand__cfgs__one__tag=""), scratch).configuration("one").tag == ""    # "": none
-    assert parse(raw(errand__cfgs__one__tag="nlo"), scratch).configuration("one").tag == "nlo"
-    assert parse(raw(), scratch).configuration("one").tag == ""
+    assert parse(raw(errand__tag="lo"), scratch).pick("one").tag == "lo"
+    assert parse(raw(errand__tag="lo", errand__cfgs__one__tag=""), scratch).pick("one").tag == ""    # "": none
+    assert parse(raw(errand__cfgs__one__tag="nlo"), scratch).pick("one").tag == "nlo"
+    assert parse(raw(), scratch).pick("one").tag == ""
     with pytest.raises(HeimdallError) as error:
         parse(raw(errand__cfgs__one__tag="n lo"), scratch)
     assert "[cfgs.one].tag" in str(error.value.where)
@@ -75,7 +75,7 @@ def test_a_tag_moves_no_identity(scratch):
 
     def identities(data):
         errand = parse(data, scratch)
-        conf = errand.configuration("one")
+        conf = errand.pick("one")
         master = quantities.load_master(errand.assignment, errand.master_toml)
         return [record.identity(tools.plan_point(errand, conf, p, master)) for p in sweep.points(errand, conf)]
 

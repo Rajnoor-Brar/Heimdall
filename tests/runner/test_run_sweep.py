@@ -35,9 +35,9 @@ def several(**changes):
 def test_the_keys_and_their_defaults(scratch):
     errand = parse(raw(), scratch)
     assert errand.sweep_runs is False and errand.runs(None) == ["one"]
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     assert conf.swept is True and conf.title == "one"
-    assert parse(raw(errand__cfgs__one__title="PDFs at 27x920"), scratch).configuration(None).title == "PDFs at 27x920"
+    assert parse(raw(errand__cfgs__one__title="PDFs at 27x920"), scratch).pick(None).title == "PDFs at 27x920"
 
 
 @pytest.mark.parametrize("changes, message", [
@@ -60,7 +60,7 @@ def test_a_sweep_runs_its_listed_configurations_in_its_order(scratch):
     assert parse(several(errand__sweep_runs=["d", "a"]), scratch).runs(None) == ["d", "a"]
     assert parse(several(errand__sweep_runs=True), scratch).runs(None) == ["a", "b", "c", "d"]   # true: every one
     with pytest.raises(HeimdallError, match=r"runs every configuration \(sweep_runs\) and names none"):
-        errand.configuration(None)
+        errand.pick(None)
     assert parse(several(errand__sweep_runs=False, errand__configuration="b"), scratch).runs(None) == ["b"]
 
 

@@ -58,7 +58,7 @@ def stage(scratch, request):
                      "figures": {"d04": {"objects": ["d04-*"], "y_gutter": 3.0, "titles": {"top_center": "override"},
                                          "style": {"legend": {"position": "top-left"}, "axes": {"scale": {"y": "log"}}}}}})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     return errand, configuration, completed(errand, configuration)
 
 
@@ -261,7 +261,7 @@ def test_a_scan_figure_draws_one_number_per_point(scratch):
                                                      "b2": {"class": "scan", "x": "lepton", "y": "bin:2",
                                                             "objects": ["d01-x01-y01"], "y_label": "second bin"}}})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     plans = completed(errand, configuration)
     by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
     page = by[[n for n in by if n.endswith("/xs")][0]].document
@@ -399,7 +399,7 @@ def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
     path = beside(scratch) / "other.toml"
     path.write_text(file_text(other), encoding="utf-8")
     theirs = config.load(str(path))
-    their_plans = completed(theirs, theirs.configuration(None))
+    their_plans = completed(theirs, theirs.pick(None))
     errand.plot["figures"]["chains"] = {"class": "compare", "objects": ["d01-*"], "configurations": ["one", f"{path}:one"]}
     plot.check_figures(errand, configuration)
     asked = []
@@ -479,7 +479,7 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
                quantities__radius={"target": "rivet/photo_eic", "key": "R", "values": [0.4, 0.7], "tags": ["r04", "r07"]},
                plot={"formats": ["png"], "min_entries": 10})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     plans = []
     for point in sweep.points(errand, configuration):
@@ -1361,7 +1361,7 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
                plot={"backend": "root", "formats": ["png"], "objects": ["/photo_eic/d0[12]-*"],
                      "style": {"page": {"dpi": 60}}, "derived": derived, "sets": sets, "draw": ["by_e", "e18", "e5"]})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     plans = completed(errand, configuration)
     from runner import cli
     assert staged(errand, configuration, plans, lambda line: None, names=("plot",)) == 0

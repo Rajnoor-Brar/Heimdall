@@ -125,7 +125,7 @@ def parse(data: dict, scratch: Path) -> config.Errand:
 
 def plan(data: dict, scratch: Path, configuration: str | None = None, point: int = 0):
     errand = parse(data, scratch)
-    conf = errand.configuration(configuration)
+    conf = errand.pick(configuration)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     points = sweep.points(errand, conf)
     result = tools.plan_point(errand, conf, points[point], master)
@@ -137,7 +137,7 @@ def plans_of(name: str, configuration: str | None = None, sets=()):
     """A config by name (it resolves under the scratch work's configs/): its run, configuration, points and the
     points' plans, with identities and seeds, before the seeds are written into the cards."""
     errand = config.load(name, sets=list(sets))
-    conf = errand.configuration(configuration)
+    conf = errand.pick(configuration)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     points = sweep.points(errand, conf)
     out = [tools.plan_point(errand, conf, point, master) for point in points]

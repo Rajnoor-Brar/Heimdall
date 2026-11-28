@@ -198,7 +198,7 @@ def test_plot_across_from_is_checked_and_written_into_from(scratch):
     target.unlink()
     given = {"runs": ["0*"], "ignore": ["generator"]}
     errand = parse(raw(plot={"across": across, "across_from": given}), scratch)
-    assert "across_from" not in plotdoc.chosen_of(errand, errand.configuration("one"), [])[0]
+    assert "across_from" not in plotdoc.chosen_of(errand, errand.pick("one"), [])[0]
     target, _ = plotdoc.write_across(errand)
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     assert data["from"] == {"runs": ["0*"], "prefer": "last", "ignore": ["generator"]} and "across_from" not in data["plot"]

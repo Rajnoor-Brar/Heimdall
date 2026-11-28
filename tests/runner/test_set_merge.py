@@ -22,7 +22,7 @@ def cards(scratch):
 def sweep_of(scratch, **changes):
     data = raw(errand__cfgs__one__sweeps=["gen", "pdf"], quantities__pdf=PDFS, quantities__gen=GEN, **changes)
     errand = parse(data, scratch)
-    return errand, sweep.points(errand, errand.configuration(None))
+    return errand, sweep.points(errand, errand.pick(None))
 
 
 def spec_of(table: dict, name: str = "m"):
@@ -145,7 +145,7 @@ def test_plan_lists_each_merged_curve_with_the_points_it_is_made_of(scratch):
     from runner import plot
     errand, points = sweep_of(scratch)
     errand.plot = {"sets": {"m": {"pages": "none", "curves": {"gen": "all"}, "merge": {"pdf": ["a", "b"], "label": "A and B", "tag": "ab"}}}}
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     here = plot.run_folders(errand, configuration)
     members = []
     for p in points:

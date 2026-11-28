@@ -1845,7 +1845,7 @@ def _record_config(folder: Path):
     key = snap["configuration"]
     with paths.configs_at(folder / "config"):                          # V179: read for its configuration
         errand = configmod.load(snap["config"], sets=list(snap.get("sets", [])), configuration=key)
-    configuration = errand.configuration(key)
+    configuration = errand.pick(key)
     head = folder.name.split("_", 1)[0]
     if head.isdigit():                                      # a serial is location only: the folder's own
         configuration.serial = int(head)

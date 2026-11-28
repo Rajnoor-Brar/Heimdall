@@ -19,7 +19,7 @@ SEEDS = {"target": "pythia/seed", "values": [1, 101, 201], "tags": ["s1", "s101"
 
 def build(data, scratch, configuration=None):
     errand = parse(data, scratch)
-    conf = errand.configuration(configuration)
+    conf = errand.pick(configuration)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     plans = []
     for point in sweep.points(errand, conf):
@@ -37,11 +37,11 @@ def card(plan) -> str:
 
 
 def test_the_keys_and_where_they_win(scratch):
-    conf = parse(raw(), scratch).configuration(None)
+    conf = parse(raw(), scratch).pick(None)
     assert conf.seed == "identity"
-    conf = parse(raw(errand__seed_type="manual", errand__manual_seed=5, errand__cfgs__one__manual_seed=7), scratch).configuration(None)
+    conf = parse(raw(errand__seed_type="manual", errand__manual_seed=5, errand__cfgs__one__manual_seed=7), scratch).pick(None)
     assert conf.seed == 7
-    assert parse(raw(errand__manual_seed=5), scratch).configuration(None).seed == "identity"   # a seed with no manual: none
+    assert parse(raw(errand__manual_seed=5), scratch).pick(None).seed == "identity"   # a seed with no manual: none
 
 
 @pytest.mark.parametrize("changes, message", [
@@ -146,7 +146,7 @@ def test_stages_keep_the_identity_rule(scratch):
     data = raw(errand__seed_type="manual", quantities__replica=SEEDS, errand__cfgs__one__sweeps=["pdf", "replica"],
                errand__cfgs__one__combine=["replica"])
     errand = parse(data, scratch)
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     groups = post.plan_combined(errand, conf, quantities.load_master(errand.assignment, errand.master_toml), build(data, scratch))
     assert groups and all(g.seed_type == "identity" and record.seed_rule(g) == "generator" for g in groups)
 

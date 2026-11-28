@@ -92,7 +92,7 @@ class Doc:
             from .serials import resolve
             from .tools import run_folders
             owner = load_config(ref.rsplit(":", 1)[0])
-            configuration = owner.configuration(ref.rsplit(":", 1)[1])
+            configuration = owner.pick(ref.rsplit(":", 1)[1])
             if configuration.serial_auto:                   # the Run of its baseline, else where that file last ran
                 configuration.serial, line = resolve(owner, configuration, "plot")
                 if line:

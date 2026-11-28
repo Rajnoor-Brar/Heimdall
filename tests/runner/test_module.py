@@ -50,7 +50,7 @@ def test_the_count_check_reads_the_report_and_it_follows_its_product(scratch):
 
 def _plans(data, scratch, configuration):
     errand = parse(data, scratch)
-    conf = errand.configuration(configuration)
+    conf = errand.pick(configuration)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     plans = []
     for point in sweep.points(errand, conf):

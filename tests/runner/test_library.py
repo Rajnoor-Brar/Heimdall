@@ -183,9 +183,9 @@ def lib_configs(trees):
 
 def test_the_setting_is_true_false_or_only(lib_configs):
     from runner import config
-    assert config.load("Demo/lib_a").configuration("pdf").library is True
-    assert config.load("Demo/jets").configuration("pdf").library is True            # the default
-    assert config.load("Demo/plain_a").configuration("pdf").library is False
+    assert config.load("Demo/lib_a").pick("pdf").library is True
+    assert config.load("Demo/jets").pick("pdf").library is True            # the default
+    assert config.load("Demo/plain_a").pick("pdf").library is False
     bad = Path(paths.configs_root()) / "Demo" / "lib_a.toml"
     bad.write_text(bad.read_text(encoding="utf-8").replace("library = true", 'library = "yes"'), encoding="utf-8")
     with pytest.raises(HeimdallError, match="library must be one of"):

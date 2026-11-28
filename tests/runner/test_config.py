@@ -20,8 +20,8 @@ def fails(data, scratch, match):
 
 def test_the_base_config_parses(scratch):
     errand = parse(raw(), scratch)
-    assert errand.configuration(None).chain == [["pythia", "rivet"]]
-    assert errand.configuration(None).threads == 1
+    assert errand.pick(None).chain == [["pythia", "rivet"]]
+    assert errand.pick(None).threads == 1
 
 
 def test_c1_an_unknown_key_suggests_the_right_one(scratch):
@@ -47,7 +47,7 @@ def test_the_names_before_i112_are_unknown(scratch):
 def test_a_configurations_own_title_is_none_of_the_titles(scratch):
     """[errand.cfgs.<x>] title is the Run's header, another key: never refused, never moved."""
     errand = parse(raw(errand__cfgs__one__title="the long one"), scratch)
-    assert errand.configuration(None).title == "the long one"
+    assert errand.pick(None).title == "the long one"
 
 
 #: Each old name of the rename tables (`[score]`, a page's `title_left`, a figure's class `statistic`, …), as a table
@@ -118,7 +118,7 @@ def test_configurations_are_run_cfgs_and_run_holds_only_its_own_keys(scratch):
 def test_c2_a_named_configuration_must_exist(scratch):
     errand = parse(raw(), scratch)
     with pytest.raises(HeimdallError, match="no configuration 'on'") as caught:
-        errand.configuration("on")
+        errand.pick("on")
     assert "one" in caught.value.hint
 
 
@@ -166,7 +166,7 @@ def test_set_overrides_one_value(scratch):
     data = raw()
     apply_sets(data, ["errand.cfgs.one.threads=4", "static.pdf=MSTW08lo"])
     errand = parse(data, scratch)
-    assert errand.configuration("one").threads == 4 and errand.static == {"pdf": "MSTW08lo"}
+    assert errand.pick("one").threads == 4 and errand.fixed == {"pdf": "MSTW08lo"}
 
 
 # ── V58: the vocabulary's shapes ──────────────────────────────────────────────────────────────
@@ -212,15 +212,15 @@ def test_serial_is_an_integer_or_a_table_of_its_auto_mode_and_a_configuration_ov
     from test_v3 import V3, written
     numbered = V3.replace('threads = 1', 'threads = 1\nserial  = { auto_mode = "occupy_first" }', 1)
     errand = config.load(written(scratch, numbered.replace('[cfgs.pdf]\n', '[cfgs.pdf]\nserial = 4\n'), "a.toml"))
-    single, pdf = errand.configuration("single"), errand.configuration("pdf")
+    single, pdf = errand.pick("single"), errand.pick("pdf")
     assert (single.serial, single.serial_auto, single.serial_mode) == (None, True, "occupy_first")
     assert (pdf.serial, pdf.serial_auto) == (4, False) and errand.serial is None
     fixed = V3.replace('threads = 1', 'threads = 1\nserial  = 2', 1).replace('[cfgs.pdf]\n', '[cfgs.pdf]\nserial = {}\n')
     errand = config.load(written(scratch, fixed, "b.toml"))
-    assert (errand.configuration("single").serial, errand.serial) == (2, 2)
-    pdf = errand.configuration("pdf")
+    assert (errand.pick("single").serial, errand.serial) == (2, 2)
+    pdf = errand.pick("pdf")
     assert (pdf.serial, pdf.serial_auto, pdf.serial_mode) == (None, True, "append_last")
-    assert config.load(written(scratch, V3, "c.toml")).configuration("pdf").serial_mode == "append_last"
+    assert config.load(written(scratch, V3, "c.toml")).pick("pdf").serial_mode == "append_last"
 
 
 def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
@@ -322,7 +322,7 @@ def test_legend_metric_takes_the_registrys_metrics(tmp_path):
 def test_the_model_takes_only_its_fields(scratch):
     """The four model classes have slots: a misspelt field is an AttributeError, never a silent new attribute."""
     errand = parse(raw(), scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     with pytest.raises(AttributeError):
         configuration.event_count_typo = 1
     for model in (errand, next(iter(errand.tools.values())), next(iter(errand.quantities.values()))):

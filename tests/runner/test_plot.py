@@ -656,12 +656,12 @@ def test_a_configuration_checks_the_sets_it_draws(scratch):
     sets = {"nn": {"curves": {"pdf": "NNPDF23lo"}}}                            # one sets no pdf
     two = {"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "draw": ["totality", "nn"]}
     errand = parse(raw(plot={"sets": sets}, errand__draw=["totality"], errand__cfgs__two=two), scratch)
-    plot.check_figures(errand, errand.configuration("one"))                     # it draws totality alone
-    plot.check_figures(errand, errand.configuration("two"))
+    plot.check_figures(errand, errand.pick("one"))                     # it draws totality alone
+    plot.check_figures(errand, errand.pick("two"))
     for picked in ({"errand__cfgs__one__draw": ["nn"]}, {}):
         errand = parse(raw(plot={"sets": sets}, **picked), scratch)
         with pytest.raises(HeimdallError, match="which no point of the configuration sets"):
-            plot.check_figures(errand, errand.configuration("one"))
+            plot.check_figures(errand, errand.pick("one"))
 
 
 def test_a_band_must_be_a_curve_axis(scratch):

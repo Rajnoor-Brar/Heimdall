@@ -22,7 +22,7 @@ def seeded(**changes):
 
 def build(data, scratch):
     errand = parse(data, scratch)
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     plans = []
     for point in sweep.points(errand, conf):

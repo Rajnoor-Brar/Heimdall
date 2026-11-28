@@ -131,10 +131,10 @@ class Errand:
     assignment: str
     name: str | None                                    # [errand].name, else the one its configurations share; None: several
     serial: int | None
-    default_configuration: str | None                  # None only under sweep_runs
+    configuration: str | None                          # [errand].configuration: the one run; None only under sweep_runs
     configurations: dict[str, Configuration]
     prelim: dict
-    static: dict
+    fixed: dict                                         # the file's fixed values: [quantities.<q>].fixed, quantity → tag
     tools: dict[str, Tool]
     quantities: dict[str, Quantity]
     plot: dict
@@ -160,8 +160,8 @@ class Errand:
         are."""
         return Path(self.path).parent
 
-    def configuration(self, name: str | None) -> Configuration:
-        wanted = name or self.default_configuration
+    def pick(self, name: str | None) -> Configuration:
+        wanted = name or self.configuration
         if wanted in self.families:
             raise HeimdallError(f"'{wanted}' is several configurations, one per event count: {', '.join(self.families[wanted])}",
                            where=f"{self.path}", hint=f"heimdall run runs them in turn; name one, e.g. {self.families[wanted][0]}")
@@ -181,14 +181,14 @@ class Errand:
         if name in self.families:                       # v3: one configuration per event count
             return list(self.families[name])
         if name:
-            return [self.configuration(name).key]
+            return [self.pick(name).key]
         if self.sweep_list:
-            return [k for key in self.sweep_list for k in (self.families.get(key) or [self.configuration(key).key])]
+            return [k for key in self.sweep_list for k in (self.families.get(key) or [self.pick(key).key])]
         if self.sweep_runs:
             return [key for key, c in self.configurations.items() if c.swept]
-        if self.default_configuration in self.families:
-            return list(self.families[self.default_configuration])
-        return [self.configuration(None).key]
+        if self.configuration in self.families:
+            return list(self.families[self.configuration])
+        return [self.pick(None).key]
 
 
 # ── checking ───────────────────────────────────────────────────────────────────────────────────
@@ -1058,11 +1058,11 @@ def _with_own(raw: dict, own: dict) -> dict:
 def for_configuration(errand: Errand, name: str | None) -> tuple[Errand, Configuration]:
     """The file read for one configuration (V179): `errand` itself when that configuration sets nothing of its
     own (OWN_TABLES) or `errand` was read with what it sets, else the file read again with it."""
-    configuration = errand.configuration(name)
+    configuration = errand.pick(name)
     if configuration.own == errand.applied:
         return errand, configuration
     again = load(str(errand.path), sets=list(errand.sets), configuration=configuration.key)
-    return again, again.configuration(configuration.key)
+    return again, again.pick(configuration.key)
 
 
 def check_read_for(errand: Errand, configuration: Configuration) -> None:
@@ -1428,8 +1428,8 @@ def parse(raw: dict, path: Path) -> Errand:
     name = errand.get("name") or (folders[0] if len(folders) == 1 else None)
     return Errand(path=path, assignment=assignment, name=name,
                   serial=errand["serial"] if isinstance(errand.get("serial"), int) else None,
-                  default_configuration=errand.get("configuration"), configurations=configurations,
-                  prelim=prelim, static=static, tools=tools, quantities=quantities, plot=plot,
+                  configuration=errand.get("configuration"), configurations=configurations,
+                  prelim=prelim, fixed=static, tools=tools, quantities=quantities, plot=plot,
                   master_toml=file_config.get("master"), meta=dict(file_config.get("meta", {})), raw=raw, sweep_runs=sweep_on,
                   sweep_list=list(errand["sweep_runs"]) if isinstance(errand.get("sweep_runs"), list) else [],
                   families=families, stats=dict(stats), ranking=dict(ranking))

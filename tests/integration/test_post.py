@@ -47,7 +47,7 @@ def stage(scratch, name="poststage", **changes):
         if key.startswith("tools__summary__"):
             data["tools"]["summary"][key.removeprefix("tools__summary__")] = value
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     plans = []
     for point in sweep.points(errand, configuration):
@@ -156,7 +156,7 @@ def pre_stage(scratch, marker="first"):
                tools__use={"tool": "exec", "executable": sys.executable, "input": "shared.txt",
                            "arguments": ["-c", "pass", "{input}"]})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     points = sweep.points(errand, configuration)
     pre = post.plan_pre(errand, configuration, master, points)
@@ -198,7 +198,7 @@ def test_a_point_may_not_be_named_pre(scratch):
     data = raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__pre=["fetch"], quantities__pdf__tags=["pre", "x"],
                tools__fetch={"tool": "exec", "executable": sys.executable, "arguments": ["-c", "pass"]})
     errand = parse(data, scratch)
-    configuration = errand.configuration(None)
+    configuration = errand.pick(None)
     with pytest.raises(HeimdallError, match="named 'pre'"):
         post.plan_pre(errand, configuration, quantities.load_master(errand.assignment, errand.master_toml),
                       sweep.points(errand, configuration))

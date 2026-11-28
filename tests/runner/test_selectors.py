@@ -23,7 +23,7 @@ OTHER = {"tool": "exec", "executable": "/bin/true", "output_file": "events.hepmc
 
 def plan_all(data: dict, scratch) -> dict:
     errand = parse(data, scratch)
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     master = quantities.load_master(errand.assignment, errand.master_toml)
     return {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
 
@@ -85,7 +85,7 @@ def test_a_compound_s_fields_are_read_one_a_generator(scratch):
     path = scratch / "switch.toml"
     path.write_text(SWITCH, encoding="utf-8")
     errand = config.load(str(path))
-    conf = errand.configuration("all")
+    conf = errand.pick("all")
     master = quantities.load_master(errand.assignment, errand.master_toml)
     by = {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
     assert sorted(by) == ["p1_off", "p1_on", "p2_off", "p2_on"]
@@ -104,7 +104,7 @@ def test_a_set_naming_a_compound_names_all_its_fields(scratch):
     path = scratch / "switch.toml"
     path.write_text(SWITCH, encoding="utf-8")
     errand = config.load(str(path))
-    points = sweep.points(errand, errand.configuration("all"))
+    points = sweep.points(errand, errand.pick("all"))
     spec, = sweep.set_entries({"few": {"pages": {"gen": "p1"}, "curves": {"mpi": "all"}}}, "w")
     sweep.check_set(errand, spec, points)
     cells, notes = sweep.set_cells(errand, points, spec)
@@ -166,7 +166,7 @@ def test_one_pdf_quantity_feeds_every_generator_in_its_own_spelling(scratch):
     path.write_text(PDFS, encoding="utf-8")
     try:
         errand = config.load(str(path))
-        conf = errand.configuration("all")
+        conf = errand.pick("all")
         master = quantities.load_master(errand.assignment, errand.master_toml)
         by = {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
         for planned in by.values():
@@ -231,7 +231,7 @@ def pieces(scratch, chain: str, points: str) -> dict:
     path = scratch / "pieces.toml"
     path.write_text(PIECES.replace("CHAIN", chain).replace("POINTS", points), encoding="utf-8")
     errand = config.load(str(path))
-    conf = errand.configuration("all")
+    conf = errand.pick("all")
     master = quantities.load_master(errand.assignment, errand.master_toml)
     return {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
 
@@ -269,7 +269,7 @@ def test_each_point_s_chain_infers_its_own_interfaces(scratch):
     path = scratch / "stream.toml"
     path.write_text(STREAM, encoding="utf-8")
     errand = config.load(str(path))
-    conf = errand.configuration("all")
+    conf = errand.pick("all")
     master = quantities.load_master(errand.assignment, errand.master_toml)
     by = {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
     assert tags(by["together"]) == [["pythia", "rivet"]] and by["together"].prelim.get("fifo") == ["events.hepmc"]
@@ -345,7 +345,7 @@ def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
     from runner import plot, record
     rows = [{"gen": "py", "pt0ref": "p30"}, {"gen": "py", "pt0ref": "p34"}, {"gen": "ot"}]
     errand = parse(listed(rows, errand__cfgs__one__plot_points=["gen"]), scratch)
-    conf = errand.configuration(None)
+    conf = errand.pick(None)
     pages_, curves = plot.axes_of(conf)
     assert pages_ == [["gen"]] and curves == [["pt0ref"]]
     points = sweep.points(errand, conf)
@@ -389,7 +389,7 @@ def test_coupled_selectors_choose_their_tools_together(scratch, vary, names):
     path = scratch / "coupled.toml"
     path.write_text(COUPLED.replace("TOOLS", tables).replace("VARY", vary), encoding="utf-8")
     errand = config.load(str(path))
-    conf = errand.configuration("all")
+    conf = errand.pick("all")
     master = quantities.load_master(errand.assignment, errand.master_toml)
     by = {p.name: tags(tools.plan_point(errand, conf, p, master)) for p in sweep.points(errand, conf)}
     pairs = {"AE": [["a", "e"]], "BE": [["b", "e"]], "BG": [["b", "g"]], "CF": [["c", "f"]]}

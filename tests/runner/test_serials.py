@@ -17,7 +17,7 @@ from test_selectors import SWITCH
 def fingerprint(folder: Path, text: str, key: str = "pdf", name: str = "run.toml") -> str:
     folder.mkdir(parents=True, exist_ok=True)
     errand = config.load(written(folder, text, name))
-    return serials.baseline(errand, errand.configuration(key))
+    return serials.baseline(errand, errand.pick(key))
 
 
 def test_a_swept_value_is_not_in_the_baseline_and_a_base_card_is(scratch):
@@ -48,7 +48,7 @@ def test_what_only_draws_or_names_a_run_is_not_in_it(scratch):
 def test_a_chain_chosen_by_a_quantity_lists_every_tool_it_can_choose(scratch):
     (scratch / "a").mkdir()
     errand = config.load(written(scratch / "a", SWITCH))
-    parts = serials.baseline_parts(errand, errand.configuration("all"))
+    parts = serials.baseline_parts(errand, errand.pick("all"))
     assert list(parts["tools"]) == ["first", "other", "rivet"]
     assert parts["chain"] == [["@gen", "rivet"]] and parts["swept"] == ["gen", "mpi", "mpi_b"]    # a compound's fields
     assert all(t["base_cards"] for t in (parts["tools"]["first"], parts["tools"]["other"]))
@@ -222,22 +222,22 @@ def test_a_reader_takes_the_run_of_its_baseline_else_where_this_file_last_ran_el
     from runner import results
     path = numbered(scratch)
     errand = config.load(path)
-    assert serials.resolve(errand, errand.configuration("pdf")) == (None, "")        # no Run: the reader's refusal
+    assert serials.resolve(errand, errand.pick("pdf")) == (None, "")        # no Run: the reader's refusal
     _ran(_planned(path, "pdf"))                                                      # 01: this baseline
     _ran(_planned(path, "pdf", sets=["errand.events=20"]))                           # 02: another, newer
-    assert serials.resolve(errand, errand.configuration("pdf")) == (1, "")
+    assert serials.resolve(errand, errand.pick("pdf")) == (1, "")
     assert results.manifest(path, "pdf") == trees_of_its_own / "records" / "Demo" / "numbered" / "01_pdf" / "points.json"
     other = config.load(path, sets=["errand.events=30"])                             # no Run has it: the file's last
-    assert serials.resolve(other, other.configuration("pdf"), "plot") == (
+    assert serials.resolve(other, other.pick("pdf"), "plot") == (
         2, "plot: no Run of pdf has this baseline; drawing 02_pdf, where this file last ran")
     stranger = config.load(numbered(scratch, name="other.toml"), sets=["errand.events=30"])
-    assert serials.resolve(stranger, stranger.configuration("pdf")) == (None, "")    # Runs, none this file's
+    assert serials.resolve(stranger, stranger.pick("pdf")) == (None, "")    # Runs, none this file's
     first = _planned(path, "pdf")                                                    # results.load of a no-serial config
     record.manifest_file(first.every).write_text(json.dumps(record.points_manifest(first.every, first.errand,
                                                                                    first.configuration), default=str))
     assert [q.name for q in results.load(path, "pdf")] == [q.point.name for q in first.every]
     monkeypatch.setattr(serials, "executable_of", lambda *a: (_ for _ in ()).throw(FileNotFoundError()))
-    assert serials.resolve(errand, errand.configuration("pdf"))[0] == 1             # no binary here: the Run's sha256
+    assert serials.resolve(errand, errand.pick("pdf"))[0] == 1             # no binary here: the Run's sha256
 
 
 def test_why_names_the_nearest_run_and_what_differs(scratch, trees_of_its_own, capsys):
@@ -245,9 +245,9 @@ def test_why_names_the_nearest_run_and_what_differs(scratch, trees_of_its_own, c
     _ran(_planned(path, "pdf"))
     _ran(_planned(path, "pdf", sets=["errand.events=20", "errand.threads=2"]))
     errand = config.load(path, sets=["errand.events=30"])
-    assert serials.nearest(errand, errand.configuration("pdf")) == "serial: no Run of pdf has this baseline; nearest 01_pdf: events"
+    assert serials.nearest(errand, errand.pick("pdf")) == "serial: no Run of pdf has this baseline; nearest 01_pdf: events"
     same = config.load(path)
-    assert serials.nearest(same, same.configuration("pdf")) == ""                    # one matches: nothing to say
+    assert serials.nearest(same, same.pick("pdf")) == ""                    # one matches: nothing to say
     assert cli.main(["run", path, "pdf", "--why", "-D", "errand.events=30"]) == 0
     assert "serial: no Run of pdf has this baseline; nearest 01_pdf: events" in capsys.readouterr().out
     assert serials.differing({"tools": {"pythia": {"exe_sha256": "a", "table": 1}}, "events": 1},

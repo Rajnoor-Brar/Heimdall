@@ -88,7 +88,7 @@ def test_static_merges_through_the_layers_and_default_at_the_top_unsets(scratch)
     errand = parse(data, scratch)
     assert errand.configurations["b"].fixed == {"pdf": "NNPDF23lo"}   # "default" keeps the parent's
     data = raw(static={"pdf": "default"})
-    assert parse(data, scratch).configuration(None).fixed == {}       # at the top: not set at all
+    assert parse(data, scratch).pick(None).fixed == {}       # at the top: not set at all
 
 
 def test_include_gives_tables_and_the_file_wins(scratch):
@@ -107,7 +107,7 @@ def test_include_gives_tables_and_the_file_wins(scratch):
     assert errand.quantities["energies"].tags == ["18x275"]             # from the include
     assert errand.quantities["pdf"].tags == ["MSTW08lo", "NNPDF23lo"]   # the file's own, whole: nothing of "old"
     assert errand.plot["ratio"] is True and errand.plot["y_gutter"] == 0.3   # tables deep, the file's keys win
-    assert errand.configuration(None).events == 33
+    assert errand.pick(None).events == 33
     assert errand.included == {"quantities.energies": "common.toml", **PRESET_GAVE}
 
 
@@ -263,7 +263,7 @@ def test_another_projects_file_brings_its_cards_and_plans_the_same(scratch, monk
 
     def identity(name):
         errand = config.load(name)
-        conf = errand.configuration(None)
+        conf = errand.pick(None)
         plan = tools.plan_point(errand, conf, sweep.points(errand, conf)[0], quantities.load_master(errand.assignment, errand.master_toml))
         return errand, record.identity(plan)
 
@@ -300,7 +300,7 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     assert top.tools["pythia"].baseconfig == [str(sub / "ep.cmnd")]          # the imported file's own card
 
     def identity(errand):
-        conf = errand.configuration(None)
+        conf = errand.pick(None)
         return record.identity(tools.plan_point(errand, conf, sweep.points(errand, conf)[0],
                                                 quantities.load_master(errand.assignment, errand.master_toml, errand.folder)))
     monkeypatch.setenv("HEIMDALL_CONFIGS", str(fixtures))
@@ -325,7 +325,7 @@ def test_an_import_may_take_only_some_of_a_file(scratch):
     path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.two", "quantities", "tools"]}]}}),
                     encoding="utf-8")
     errand = config.load(str(path))
-    assert set(errand.configurations) == {"two"} and errand.configuration(None).events == 99
+    assert set(errand.configurations) == {"two"} and errand.pick(None).events == 99
     assert not errand.plot and set(errand.quantities) == {"pdf", "energies"}
     path.write_text(file_text({**mine, "config": {"import": [{"from": str(other), "only": ["cfgs.tow"]}]}}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="only names 'cfgs.tow', which other.toml has not") as error:
@@ -369,13 +369,13 @@ def test_vars_are_said_once_and_keep_their_type(scratch):
                quantities__cut={"points": [{"tag": "cuts", "value": "{var:cuts}"}], "target": "rivet/photo_eic", "key": "ETMIN"},
                plot={"titles": {"top_center": "{var:ana}: {var:events} events"}})
     errand = config.load(_written(scratch, used(data, "cut")))
-    assert errand.configuration(None).events == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
+    assert errand.pick(None).events == 500 and errand.tools["rivet"].extra["analyses"] == ["photo_eic"]
     assert errand.quantities["cut"].values == [[4.0, 5.0]] and errand.plot["titles"]["top_center"] == "photo_eic: 500 events"
     written = raw(errand__event_count=500, quantities__cut={"values": [[4.0, 5.0]], "tags": ["cuts"], "target": "rivet/photo_eic", "key": "ETMIN"},
                   plot={"titles": {"top_center": "photo_eic: 500 events"}})
     plain = config.load(_written(scratch, used(written, "cut"), "plain.toml"))
     assert (plain.quantities["cut"].values, plain.plot) == (errand.quantities["cut"].values, errand.plot)
-    assert config.load(_written(scratch, data), sets=["file.vars.events=7"]).configuration(None).events == 7
+    assert config.load(_written(scratch, data), sets=["file.vars.events=7"]).pick(None).events == 7
 
 
 def test_a_configuration_may_have_its_own_vars_and_data(scratch):
@@ -392,15 +392,15 @@ def test_a_configuration_may_have_its_own_vars_and_data(scratch):
     path = _written(scratch, used(data))
     errand = config.load(path)                                                 # read for one, the default
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.plot["data"]["legend"] == "photo"
-    assert config.for_configuration(errand, "one") == (errand, errand.configuration("one"))
+    assert config.for_configuration(errand, "one") == (errand, errand.pick("one"))
     dis, conf = config.for_configuration(errand, "dis")
     assert dis is not errand and conf.key == "dis" and dis.tools["rivet"].output_file == ["dis_eic.yoda"]
     assert dis.plot["data"]["legend"] == "dis" and dis.plot["data"]["map"]["d01-x01-y01"] == "/REF/B/d01-x01-y01"
     more = config.load(path, configuration="more")                             # through what it extends
-    assert more.tools["rivet"].extra["analyses"] == ["dis_eic"] and more.applied == more.configuration("more").own
-    point = __import__("runner.sweep", fromlist=["points"]).points(errand, errand.configuration("dis"))[0]
+    assert more.tools["rivet"].extra["analyses"] == ["dis_eic"] and more.applied == more.pick("more").own
+    point = __import__("runner.sweep", fromlist=["points"]).points(errand, errand.pick("dis"))[0]
     with pytest.raises(HeimdallError, match="sets its own vars and data, and this file was read for another"):
-        tools.plan_point(errand, errand.configuration("dis"), point, {})
+        tools.plan_point(errand, errand.pick("dis"), point, {})
 
 
 def test_a_var_is_checked(scratch):

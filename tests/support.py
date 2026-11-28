@@ -64,7 +64,7 @@ def folder(config: str, configuration: str | None = None, where: Path | None = N
     (V131): its newest folder under `where`'s records/ or results/, else 01, its first."""
     from runner import config as configmod, tools
     errand = configmod.load(config)
-    c = errand.configuration(configuration)
+    c = errand.pick(configuration)
     if c.serial_auto:
         taken = set()
         for root in ((where / "records", where / "results") if where is not None else ()):

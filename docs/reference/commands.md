@@ -27,7 +27,7 @@ plan and run a configuration
 | `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
-| `--set KEY=VALUE` | override one value for this invocation (repeatable), in the file's own names: errand.events=100 (v3), errand.event_count=100 (v2) |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--tag NAME` | tag each Run this job makes or resumes (over the one it has and its configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
@@ -76,7 +76,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 | Argument | Meaning |
 |---|---|
 | `target` | a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages they share); with --across, the errand's own results folder |
-| `--set SET` | this set's statistics only (default: every set found) |
+| `--sets NAMES` | these sets' statistics only (comma-separated; default: every set found) |
 | `--across` | the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across) |
 | `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
 | `--baseline q=value` | deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own |
@@ -150,7 +150,7 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 |---|---|
 | `[config]` | one config, or a record <A>/<E>/<R> (default: every config) |
 | `[configuration]` | one configuration of it |
-| `--set KEY=VALUE` | as heimdall run's, for the view |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--stack` | the loaded stack instead: each package installed, its release and state; the libraries' versions |
 
 ## `heimdall reproduce`
@@ -171,7 +171,7 @@ remove what the runner made and no plan uses: working folders (records/…/logs/
 |---|---|
 | `[config]` | one config (default: every config, and the unused caches) |
 | `--dry-run` | list only |
-| `--set KEY=VALUE` | as heimdall run's: what the plans use |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--yes` | delete without asking |
 | `--records` | also the records no plan has (provenance, identities, completion): asked for even with --yes |
 
@@ -182,7 +182,7 @@ check errand files: every configuration loaded, validated and planned
 | Argument | Meaning |
 |---|---|
 | `CONFIG…` | configs to check (default: every configs/<A>/*.toml with an [errand]) |
-| `--set KEY=VALUE` | as heimdall run's: check what that job would |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 
 ## `heimdall watch`
 
@@ -301,7 +301,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `config` | the errand file, as heimdall run names it |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, submits only it |
 | `--points SEL` | submit a subset: tags, indices or quantity=tag |
-| `--set KEY=VALUE` | override one value for this submission (repeatable; cluster.time=… too); the jobs get it |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--keep WHAT` | what each job also keeps (as heimdall run --keep) |
 | `--rerun` | submit complete points too, and rerun them |
 | `--dry-run` | write the job scripts and print the sbatch lines; submit nothing |

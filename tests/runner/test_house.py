@@ -20,7 +20,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str):
-    return cli.build_plans(argparse.Namespace(config=name, set=[], points=None, rerun=False), key)
+    return cli.build_plans(argparse.Namespace(config=name, overrides=[], points=None, rerun=False), key)
 
 
 def test_ls_lists_every_configuration_and_marks_what_runs():

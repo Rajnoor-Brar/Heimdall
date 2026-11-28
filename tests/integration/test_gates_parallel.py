@@ -102,7 +102,7 @@ def test_four_at_once_give_every_point_its_one_at_a_time_result(scratch):
     config = beside(scratch) / "par.toml"
     config.write_text(v3(PHYSICS), encoding="utf-8")
     one = run(config, scratch / "one")
-    four = run(config, scratch / "four", "--set", "errand.parallelism=4")
+    four = run(config, scratch / "four", "-D", "errand.parallelism=4")
     assert one.returncode == 0 and four.returncode == 0, four.stdout[-2000:]
     assert "4 at once" in four.stdout and four.stdout.count(" ── ok after ") == 4
     for point in ("MSTW08lo_s1", "MSTW08lo_s2", "NNPDF23nlo_s1", "NNPDF23nlo_s2"):

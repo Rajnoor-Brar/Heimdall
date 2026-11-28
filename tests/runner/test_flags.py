@@ -92,13 +92,13 @@ def test_the_study_s_own_settings_point_to_run(tmp_path):
 
 def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_path):
     """`[heimdall.run] queued_to` gives `--queued-to` its value (a run in any form); `false` is none; a typed
-    `--queued-to` or `--set heimdall.run.queued_to=false` is over it; a worker never takes it from the file."""
+    `--queued-to` or `-D heimdall.run.queued_to=false` is over it; a worker never takes it from the file."""
     base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'
     path = written(tmp_path, base + '[heimdall.run]\nqueued_to = 2\n')
     args, given = flagged(["run", path])
     assert args.queued_to == "2" and given == ["--queued-to 2"] and args.from_file == {"queued_to"}
     assert flagged(["run", path, "--queued-to", "3"])[0].queued_to == "3"
-    args, given = flagged(["run", path, "--set", "heimdall.run.queued_to=false"])
+    args, given = flagged(["run", path, "-D", "heimdall.run.queued_to=false"])
     assert args.queued_to is False and given == []
     assert flagged(["run", path, "--worker", "x"])[0].queued_to is None
     args, _ = flagged(["run", written(tmp_path, base + '[heimdall.run]\nqueued_to = "id:e17e"\n', "g.toml")])

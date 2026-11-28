@@ -22,7 +22,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), key)
+    return cli.build_plans(argparse.Namespace(config=name, overrides=list(sets), points=None, rerun=False), key)
 
 
 OWN = ["errand.library=false"]                   # the points in the Run's own folders, not pooled

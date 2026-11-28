@@ -137,7 +137,7 @@ class Errand:
     raw: dict
     sweep_runs: bool = False                            # `heimdall run` executes every swept configuration (V38)
     sweep_list: list = field(default_factory=list)      # sweep_runs = ["a", "b"]: these, in this order (V79)
-    sets: list = field(default_factory=list)            # the --set overrides it was loaded with (V77: provenance)
+    sets: list = field(default_factory=list)            # the -D overrides it was loaded with (V77: provenance)
     included: dict = field(default_factory=dict)        # "<section>.<name>" → the [config].import file it came from
     presets: list = field(default_factory=lambda: list(DEFAULT_PRESETS))   # [config].presets, resolved ([]: false)
     imported: list = field(default_factory=list)        # the files it imports, every level (a record's snapshot copies them)
@@ -477,7 +477,7 @@ def _resolved_threads(value: int) -> int:
     return value or (os.cpu_count() or 1)             # 0 = every core: resolved here, never passed on as 0
 
 
-# ── --set ──────────────────────────────────────────────────────────────────────────────────────
+# ── -D ────────────────────────────────────────────────────────────────────────────────────────
 
 def _literal(text: str):
     try:
@@ -487,18 +487,18 @@ def _literal(text: str):
 
 
 def apply_sets(raw: dict, sets: list[str]) -> None:
-    """`--set static.energies=18x275`, `--set errand.cfgs.pdf.threads=4`: override one value (dotted keys);
-    a v3 file's in its own names, before it is read as v2: `--set errand.events=100`, `--set cfgs.pdf.vary=[]`."""
+    """`-D static.energies=18x275`, `-D errand.cfgs.pdf.threads=4`: override one value (dotted keys);
+    a v3 file's in its own names, before it is read as v2: `-D errand.events=100`, `-D cfgs.pdf.vary=[]`."""
     for item in sets:
         key, sep, value = item.partition("=")
         if not sep or not key:
-            raise HeimdallError(f"--set expects KEY=VALUE, got '{item}'")
+            raise HeimdallError(f"-D expects KEY=VALUE, got '{item}'")
         parts = key.strip().split(".")
         table = raw
         for part in parts[:-1]:
             table = table.setdefault(part, {})
             if not isinstance(table, dict):
-                raise HeimdallError(f"--set {key}: '{part}' is not a table")
+                raise HeimdallError(f"-D {key}: '{part}' is not a table")
         table[parts[-1]] = _literal(value.strip())
 
 
@@ -1085,7 +1085,7 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
             given = _loaded(text, path)
         except tomllib.TOMLDecodeError as error:
             raise HeimdallError(f"not valid TOML: {error}", where=str(path)) from None
-    apply_sets(given, list(sets))                 # --set in the file's own names: errand.events, cfgs.pdf.vary
+    apply_sets(given, list(sets))                 # -D in the file's own names: errand.events, cfgs.pdf.vary
     raw, included, imported = _with_imports(_form(given, path), path)
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
     raw = with_vars(_with_own(raw, _own_of(raw, key)), path)
@@ -1112,7 +1112,7 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
 
 def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
     """[heimdall] (V188): the flags an errand file gives the commands that read it, its imports' under its own,
-    --set applied as load applies it. {} when it has none."""
+    -D applied as load applies it. {} when it has none."""
     path = config_file(name)
     given = _toml(path)
     apply_sets(given, list(sets))

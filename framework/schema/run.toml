@@ -87,13 +87,13 @@ type  = "table"
 doc   = "names said once and cited anywhere in the file as {var:name}"
 notes = """\
   `name = value`, cited in any string of the file as `{var:name}` and replaced when the file is \
-  read, after its imports and `--set`, so an identity sees only the result. A string that is \
+  read, after its imports and `-D`, so an identity sees only the result. A string that is \
   exactly one var takes its value as it is: `event_count = \"{var:events}\"` is an integer, and a \
   list stays a list; inside a longer string a var must be a scalar (`\"rivet:{var:ana}\"`). An \
   unknown name is refused with the nearest. An imported file's `{var:…}` takes this file's value, \
   so a shared file can be written with parameters; its own `[config.vars]` come with whatever is \
   taken of it (`only` included), under this file's. Imports are read before vars, so an import's \
-  name cannot cite one; `--set config.vars.<name>=…` changes one for a job."""
+  name cannot cite one; `-D config.vars.<name>=…` changes one for a job."""
 
 [config.meta]
 type  = "table"
@@ -1431,7 +1431,7 @@ notes = """\
 # ── [cluster]: heimdall cluster, a configuration as Slurm jobs (V114) ───────────────────────────────────────────
 # Also Himinbjorg's machine.toml [cluster] and a work dir's heimdall.toml [cluster] (the defaults, in
 # that order); the errand file's is over them, a configuration's ([errand.cfgs.<cfg>].cluster) over that,
-# --set cluster.<key>=… over all (doc:scale).
+# -D cluster.<key>=… over all (doc:scale).
 
 [cluster.scheduler]
 type    = "str"

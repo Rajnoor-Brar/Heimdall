@@ -31,7 +31,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## stable/start
 
-- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (2 KB) ⟵ live: live-stages
+- [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (2 KB) ⟵ live: live-cli-shape, live-stages
 - [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (3 KB) ⟵ live: live-job-queue
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (4 KB) ⟵ live: live-stages
 
@@ -70,7 +70,7 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 - [tools-madgraph](stable/tools/madgraph.md): the madgraph tool: proc card, launch script, the cached process directory, showering its LHE (1 KB)
 - [tools-merge](stable/tools/merge.md): the merge tool: rivet-merge, in post; also what shards, combine and merged figures use (1 KB)
 - [tools-module](stable/tools/module.md): the module tool: running a Module.hh program; its config, counts and integrated programs (1 KB)
-- [tools-overview](stable/tools/overview.md): the standard tools at a glance; tools, packages and libraries; what is not a tool (4 KB)
+- [tools-overview](stable/tools/overview.md): the standard tools at a glance; tools, packages and libraries; what is not a tool (4 KB) ⟵ live: live-cli-shape
 - [tools-plotmerge](stable/tools/plotmerge.md): the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version (0 KB)
 - [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB)
 - [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses and options, shards and how many, counts; what running it taught us (3 KB)
@@ -132,13 +132,14 @@ Generated: `heimdall make --framework docs`. One line a page: what it holds, its
 
 ## stable/design
 
-- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (3 KB) ⟵ live: live-job-queue, live-scorched-earth, live-stages
+- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (3 KB) ⟵ live: live-cli-shape, live-job-queue, live-scorched-earth, live-stages
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
 
 ## live
 
+- [live-cli-shape](live/cli-shape.md): The command line has one spelling for each thing it does: -D overrides, --sets picks sets, --plan looks, --yes confirms. (1 KB)
 - [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (9 KB)
 - [live-live-view](live/live-view.md): The live view fits its terminal; late watchers get a snapshot and grids; one run.jsonl a run, compacted when clean; Ctrl-C leaves, s stops. (10 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)

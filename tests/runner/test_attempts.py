@@ -31,7 +31,7 @@ def trees(scratch, monkeypatch):
 
 def fake(script: str, *, stall_after: float = 300.0, standard: bool = False, configuration: str = "single"):
     """The configuration's first point, its chain one tool: `script`, run by bash, filtered by RULES."""
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False), configuration)
+    p = cli.build_plans(argparse.Namespace(config="Demo/jets", overrides=[], points=None, rerun=False), configuration)
     plan = p.every[0]
     step = plan.groups[0][0]
     plan.groups = [[replace(step, argv=["/bin/bash", "-c", script], inputs=[], outputs=[], products=[], count_check=None,

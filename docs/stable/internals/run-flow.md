@@ -17,7 +17,7 @@ A `heimdall run` is configured in the command typed and executed after (`runner/
 
 `cli.build_plans`, returned as one `cli.Planned`:
 
-1. **Load** (`config.load`): the file and its imports, `--set` applied to the raw table, then checked against the schema: sections, keys, types, figure rules, sweeps, `plot_points`, tool lists.
+1. **Load** (`config.load`): the file and its imports, `-D` applied to the raw table, then checked against the schema: sections, keys, types, figure rules, sweeps, `plot_points`, tool lists.
 2. **Expand** (`sweep.points`): the grid of the axes, names from tags, unique names; `--points` picks.
 3. **Plan the pre stage** (`post.plan_pre`), then **every point** (`tools.plan_point`): its chain with each `@<quantity>` replaced (`config.resolve_chain`); the active quantities and consumers, each value in its tool's spelling; the interfaces and connection rules; each tool's card, config, prepare key and argv; the context file.
 4. **Identity, then seeds**: [identity](identity.md). Then `tools.finalise` writes seed lines into the cards.

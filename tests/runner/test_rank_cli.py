@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 import math
 
 import pytest
@@ -48,7 +49,7 @@ def results(tmp_path, monkeypatch):
 
 
 def args(target, **over):
-    given = {"target": target, "set_name": None, "across": False, "by": None, "baseline": None, "json": False}
+    given = {"target": target, "draw_sets": None, "across": False, "by": None, "baseline": None, "json": False}
     return type("Args", (), {**given, **over})()
 
 
@@ -134,10 +135,15 @@ def test_an_errand_prints_a_row_a_run_over_the_pages_they_share(results, capsys)
     assert "each Run's loss over the 1 page(s) its Runs share" in text and "A/E/R1" in text and "A/E/R2" in text
 
 
-def test_the_set_option_picks_a_set_and_a_missing_one_is_refused(results):
+def test_sets_picks_the_sets_named_and_a_missing_one_is_refused(results):
     make_run(results, "A/E/R1", sweep_rows())
+    shutil.copytree(results / "A/E/R1/statistics/totality", results / "A/E/R1/statistics/pdfs")
     assert [t.set for t in rankcmd.tables_of("A/E/R1", "totality", False)] == ["totality"]
-    with pytest.raises(HeimdallError, match="no statistics in A/E/R1 for set nope"):
+    assert [t.set for t in rankcmd.tables_of("A/E/R1", "pdfs,totality", False)] == ["pdfs", "totality"]
+    assert cli.parse(["rank", "A/E/R1", "--sets", "pdfs,totality"]).draw_sets == "pdfs,totality"
+    with pytest.raises(SystemExit):
+        cli.parse(["rank", "A/E/R1", "--set", "totality"])
+    with pytest.raises(HeimdallError, match="no statistics in A/E/R1 for nope"):
         rankcmd.tables_of("A/E/R1", "nope", False)
     with pytest.raises(HeimdallError, match="no results folder"):
         rankcmd.tables_of("A/E/R9", None, False)
@@ -169,8 +175,8 @@ def test_an_infinite_loss_prints_as_infinity_not_a_crash(results, capsys):
 
 def test_the_parser_takes_rank_and_plot_stages():
     p = cli.parser()
-    got = p.parse_args(["rank", "A/E", "--set", "totality", "--by", "generator", "--baseline", "pdf=a", "--json", "--across"])
-    assert (got.target, got.set_name, got.by, got.baseline, got.json, got.across) == ("A/E", "totality", "generator", "pdf=a", True, True)
+    got = p.parse_args(["rank", "A/E", "--sets", "totality", "--by", "generator", "--baseline", "pdf=a", "--json", "--across"])
+    assert (got.target, got.draw_sets, got.by, got.baseline, got.json, got.across) == ("A/E", "totality", "generator", "pdf=a", True, True)
     assert p.parse_args(["plot", "A/E/R1", "--stages", "stats"]).stages == "stats"
 
 

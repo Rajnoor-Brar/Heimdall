@@ -49,9 +49,10 @@ def _serial(folder: Path) -> str:
     return str(source.get("serial", "")) if source.get("serial") is not None else ""
 
 
-def tables_of(target: str, set_: str | None, across: bool) -> list[Table]:
+def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     """The statistics tables the target names: a Run's folder, `<A>/<E>`'s Runs (a folder of folders), or with `across` the
-    errand's own; `set_` one set, else every set found."""
+    errand's own; `sets` (comma-separated) those sets, else every set found."""
+    wanted = {s.strip() for s in sets.split(",") if s.strip()} if sets else None
     name = target.strip("/")
     base = Path(name) if name.startswith("/") else results_root() / name
     if not base.is_dir():
@@ -62,10 +63,10 @@ def tables_of(target: str, set_: str | None, across: bool) -> list[Table]:
     for folder in folders:
         shown = str(folder.relative_to(results_root())) if folder.is_relative_to(results_root()) else str(folder)
         for csv in sorted((folder / "statistics").glob("*/statistics.csv")):
-            if set_ is None or csv.parent.name == set_:
+            if wanted is None or csv.parent.name in wanted:
                 found.append(Table(shown, _serial(folder), csv.parent.name, csv))
     if not found:
-        raise HeimdallError(f"no statistics in {name}" + (f" for set {set_}" if set_ else ""),
+        raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
                             hint="heimdall stats <run> measures them")
     return found
 
@@ -321,9 +322,9 @@ def plain(value):
 
 
 def run(args) -> int:
-    """`heimdall rank <A>/<E>[/<R>] [--set S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA]
+    """`heimdall rank <A>/<E>[/<R>] [--sets S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA]
     [--head-to-head PAGE|all] [--detail] [--method] [--json]`."""
-    tables = tables_of(args.target, args.set_name, args.across)
+    tables = tables_of(args.target, args.draw_sets, args.across)
     flags = flags_of(args)
     by_run = {t.run for t in tables}
     if len(by_run) > 1 and not args.across:                  # an errand's Runs: a row a Run

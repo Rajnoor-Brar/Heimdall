@@ -14,7 +14,7 @@ heimdall setup ~/Study --example jets    # a work dir with the demo assignment
 cd ~/Study && heimdall build             # its Rivet analysis and module programs
 heimdall check Demo/jets                 # every configuration planned; nothing run
 heimdall run Demo/jets single --plan     # what would run
-heimdall run Demo/jets single --set errand.events=50000
+heimdall run Demo/jets single -D errand.events=50000
 ```
 
 `--assignment A` instead of `--example` gives a starter of your own, and `--git` commits it. `heimdall recognise <dir>` records work dirs so `gjallarhorn <title>` finds them from anywhere.

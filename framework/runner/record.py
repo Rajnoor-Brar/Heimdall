@@ -725,7 +725,7 @@ def snapshot_files(errand, plans: list) -> list[Path]:
 def write_snapshot(errand, configuration, plans: list, stages: list = ()) -> Path | None:
     """records/<A>/<E>/<R>/config/ (V158): the files the run read from its configs, as configs/ holds them (an errand file
     given by path goes in as <A>/<its name>, the files beside it beside it), and snapshot.toml: the config's name, the configuration,
-    the --set overrides, each file's sha256, the files read from elsewhere (./… and absolute: datasets,
+    the -D overrides, each file's sha256, the files read from elsewhere (./… and absolute: datasets,
     modules, tool folders, read live), Heimdall's revision and when; and what the Run was given (`write_given`, with
     `stages`: (folder, plan) of its pre, post and combined stages). Written whole, then put in place; a run of its own
     snapshot writes only what it was given, in place (its config files and snapshot.toml are what it ran with). Returns

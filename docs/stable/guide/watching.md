@@ -12,7 +12,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | what would rerun, and why | `--why` |
 | each value and where it came from | `--show-config` |
 | a subset | `--points 27x920_MSTW08lo,pdf=NNPDF23lo,3` (names, tags, `q=tag`, indices) |
-| fewer events, once | `--set errand.events=50000` (dotted keys, in the file's names; repeatable) |
+| fewer events, once | `-D errand.events=50000` (dotted keys, in the file's names; repeatable) |
 | a finished point again | `--rerun` (with `--points` for one) |
 | only the pages | `--stages plot`, or `heimdall plot <A>/<E>/<R>` |
 | no pages after this job | `--stages pre,points,combine,post`, or `[errand] stages` without `plot`; `draw = ["totality", …]` draws those sets only |
@@ -38,7 +38,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 
 A run names itself by its form: digits are the current list's `[N]`, `pid:N` a worker, `id:<tail>` (or anything with a letter or dash) an id. A run says `configuring …` while it is planned and `configured: <A>/<E>/<R> … · [N] <id>` once it is accepted, before the view a terminal follows; a refusal is said here, and nothing is started. A live run's status line shows its stage: `running` at its points, `plotting` drawing or measuring, `reporting` building its report, with the step it is at.
 
-The identity covers cards, argv, binaries, analyses and plugins, events and threads. So a rerun of an unchanged point does nothing, and a changed one reruns by itself. `--set cfgs.pdf.threads=8` makes every point "to run". A changed configuration under a serial you set is refused rather than overwrite: bump it, or `--rerun`.
+The identity covers cards, argv, binaries, analyses and plugins, events and threads. So a rerun of an unchanged point does nothing, and a changed one reruns by itself. `-D cfgs.pdf.threads=8` makes every point "to run". A changed configuration under a serial you set is refused rather than overwrite: bump it, or `--rerun`.
 
 ## A Run as it was: its record
 

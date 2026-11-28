@@ -67,7 +67,7 @@ def test_commands_and_options_come_from_the_parser():
 
 def test_an_option_given_is_not_offered_again_unless_it_adds():
     assert "--points" not in ask("run", "Demo/jets", "--points", "x", "--p")[0]
-    assert ask("run", "Demo/jets", "--set", "a=b", "--se")[0] == ["--set"]
+    assert ask("run", "Demo/jets", "-D", "a=b", "--def")[0] == ["--define"]
 
 
 def test_every_argument_of_every_command_has_a_kind_or_is_free_text():

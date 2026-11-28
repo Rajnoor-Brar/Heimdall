@@ -48,7 +48,7 @@ vary  = ["pt0ref"]
 fixed = { energies = "18x275" }        # over the quantity's own fixed, for this configuration
 ```
 
-A fixed point is a tag, an exact value, or `"#N"`. `--set cfgs.mpi.fixed.energies=10x100` changes it for one job.
+A fixed point is a tag, an exact value, or `"#N"`. `-D cfgs.mpi.fixed.energies=10x100` changes it for one job.
 
 ## Where a quantity goes
 

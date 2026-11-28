@@ -22,7 +22,7 @@ taskset -c 0-5 nice -n 10 python -m pytest -q -m "not slow"     # then -m slow, 
 
 To prove a new install matches an old one, keep a reference point's `provenance.json`, cards and YODA, then in a scratch work dir with the fixture's `configs`, `modules` and `datasets`:
 
-1. Plan it with its seed pinned and diff the cards, comment lines aside: `--set cfgs.default.seed=<seed> --points <name> --plan`.
+1. Plan it with its seed pinned and diff the cards, comment lines aside: `-D cfgs.default.seed=<seed> --points <name> --plan`.
 2. Run it. σ and each histogram's entries should match what the provenance says; a different binary means a different identity, so compare numbers, not hashes.
 3. A byte difference on a new compiler is a decision to make, not automatically a fault.
 

@@ -17,6 +17,6 @@ code: framework/runner/cluster.py, framework/runner/image.py
 - **The nodes run the login node's binaries:** same OS and architecture.
 - **`$HEIMDALL` shared by several users:** read-only for them, each with their own work dirs.
 - **`heimdall watch`** sees only runs on one node; `--status` and logs stand in. `heimdall runs` lists submissions. A detached `heimdall run` is refused in a Slurm job, and ends with an `salloc` allocation.
-- **Another batch system** (HTCondor, PBS): not yet. Submit a script that runs `heimdall run` inside one allocation, sized with `--set errand.threads=$SLURM_CPUS_PER_TASK`.
+- **Another batch system** (HTCondor, PBS): not yet. Submit a script that runs `heimdall run` inside one allocation, sized with `-D errand.threads=$SLURM_CPUS_PER_TASK`.
 
 **Proven so far:** `heimdall cluster` has run against an emulated Slurm only, and Way B has never run. Expect a failure per missing library.

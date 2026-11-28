@@ -82,6 +82,15 @@ DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in p
                         "(comma-separated)")
 
 
+
+OVERRIDES_HELP = "override one value for this command (repeatable), in the file's own names: -D errand.events=100"
+
+
+def add_overrides(parser) -> None:
+    """-D/--define KEY=VALUE, the one override, on every command that reads an errand file."""
+    parser.add_argument("-D", "--define", metavar="KEY=VALUE", action="append", default=[], dest="overrides",
+                        help=OVERRIDES_HELP)
+
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
                                                        "`heimdall help <command>` for one command.")
@@ -120,9 +129,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--serial-seen", metavar="SHA", help=argparse.SUPPRESS)  # the points its Run held, as configured
     run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
-    run.add_argument("--set", metavar="KEY=VALUE", action="append", default=[],
-                     help="override one value for this invocation (repeatable), in the file's own names: "
-                          "errand.events=100 (v3), errand.event_count=100 (v2)")
+    add_overrides(run)
     run.add_argument("--tag", metavar="NAME",
                      help="tag each Run this job makes or resumes (over the one it has and its "
                           "configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40")
@@ -191,10 +198,12 @@ def parser() -> argparse.ArgumentParser:
                            help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
     measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
 
-    ranks = commands.add_parser("rank", help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
+    ranks = commands.add_parser("rank", allow_abbrev=False,   # --set is no --sets
+                                 help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
     ranks.add_argument("target", help="a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages "
                                       "they share); with --across, the errand's own results folder")
-    ranks.add_argument("--set", metavar="SET", dest="set_name", help="this set's statistics only (default: every set found)")
+    ranks.add_argument("--sets", metavar="NAMES", dest="draw_sets", help="these sets' statistics only (comma-separated; "
+                       "default: every set found)")
     ranks.add_argument("--across", action="store_true", help="the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across)")
     ranks.add_argument("--by", metavar="QUANTITIES", help="marginals by these quantities (comma-separated), over the table's own [ranking].by")
     ranks.add_argument("--baseline", metavar="q=value",
@@ -249,7 +258,7 @@ def parser() -> argparse.ArgumentParser:
                                                 "(when, and why), incomplete or to run; its events, seeds and tools")
     state.add_argument("config", nargs="?", help="one config, or a record <A>/<E>/<R> (default: every config)")
     state.add_argument("configuration", nargs="?", help="one configuration of it")
-    state.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's, for the view")
+    add_overrides(state)
     state.add_argument("--stack", action="store_true", help="the loaded stack instead: each package installed, its release and state; the libraries' versions")
 
     again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
@@ -260,7 +269,7 @@ def parser() -> argparse.ArgumentParser:
     clean = commands.add_parser("clean", help="remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)")
     clean.add_argument("config", nargs="?", help="one config (default: every config, and the unused caches)")
     clean.add_argument("--dry-run", action="store_true", help="list only")
-    clean.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's: what the plans use")
+    add_overrides(clean)
     clean.add_argument("--yes", action="store_true", help="delete without asking")
     clean.add_argument("--records", action="store_true",
                        help="also the records no plan has (provenance, identities, completion): asked for even with --yes")
@@ -268,7 +277,7 @@ def parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="check errand files: every configuration loaded, validated and planned")
     check.add_argument("configs", nargs="*", metavar="CONFIG",
                        help="configs to check (default: every configs/<A>/*.toml with an [errand])")
-    check.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's: check what that job would")
+    add_overrides(check)
 
     watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")
     watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
@@ -375,8 +384,7 @@ def parser() -> argparse.ArgumentParser:
     batch.add_argument("config", help="the errand file, as heimdall run names it")
     batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
     batch.add_argument("--points", metavar="SEL", help="submit a subset: tags, indices or quantity=tag")
-    batch.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
-                       help="override one value for this submission (repeatable; cluster.time=… too); the jobs get it")
+    add_overrides(batch)
     batch.add_argument("--keep", action="append", default=[], metavar="WHAT",
                        help="what each job also keeps (as heimdall run --keep)")
     batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
@@ -504,7 +512,7 @@ class Planned:
 
 
 def build_plans(args, key: str | None, ask: bool = False) -> Planned:
-    errand, configuration = configmod.for_configuration(configmod.load(args.config, sets=args.set), key)   # V179
+    errand, configuration = configmod.for_configuration(configmod.load(args.config, sets=args.overrides), key)   # V179
     plot.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
@@ -893,7 +901,7 @@ def _ask_keep(args) -> None:
 
 def opened(args) -> Path | None:
     """A record named where a config goes (V158): `heimdall run|plot|status <A>/<E>/<R>`, or a path into
-    records/ or results/. Its snapshot is read: its config, its configuration, its --set overrides (yours after
+    records/ or results/. Its snapshot is read: its config, its configuration, its -D overrides (yours after
     them), with configs/ at records/<A>/<E>/<R>/config/ for the command, so its imports and cards are the ones it
     ran with; `--as-configured` (a cluster job's) plans into that Run as a worker does (`args.into`, build_plans).
     Returns the record, or None for a config."""
@@ -911,7 +919,7 @@ def opened(args) -> Path | None:
                        hint=f"leave the configuration out: heimdall {args.command} {rel}")
     os.environ[paths.CONFIGS_VAR] = str(found / "config")
     args.config, args.configuration = snap["config"], snap["configuration"]
-    args.set = [*snap.get("sets", []), *getattr(args, "set", [])]
+    args.overrides = [*snap.get("sets", []), *getattr(args, "overrides", [])]
     args.record = found
     print(f"record {rel}: {snap['config']} · {snap['configuration']} as it ran ({found / 'config'})", file=sys.stderr)
     return found
@@ -972,7 +980,7 @@ def _cmd_run(args, worker) -> int:
         from_configured(args)
     if getattr(args, "tag", None) is not None:              # refused here, before a worker is started
         configmod.check_tag(args.tag, "--tag")
-    errand = configmod.load(args.config, sets=args.set)
+    errand = configmod.load(args.config, sets=args.overrides)
     keys = errand.runs(args.configuration)
     if getattr(args, "sweep_member", None):                 # one configuration of a sweep's chain (queue_sweep)
         keys = [args.sweep_member]
@@ -1089,7 +1097,7 @@ def _cmd_run(args, worker) -> int:
 def from_configured(args) -> Path | None:
     """A worker's execution from its Run's config/ (doc:run-flow), never from today's configs/: the Run its command's
     entry names (`records`), read as `heimdall run <A>/<E>/<R>` reads one (configs/ at its config/, its config, its
-    --set overrides), into that Run (`args.into`: build_plans keeps its serial and compares each point with its
+    -D overrides), into that Run (`args.into`: build_plans keeps its serial and compares each point with its
     point.toml). None, and today's configs, for an entry that names no Run with a snapshot (a command from before)."""
     got = runs.entry(args.configured)
     named = [r for r in (got.records or []) if isinstance(r, str)] if got else []
@@ -1102,7 +1110,7 @@ def from_configured(args) -> Path | None:
     snap = record.read_snapshot(folder)
     os.environ[paths.CONFIGS_VAR] = str(folder / "config")
     args.configured_config = got.config
-    args.config, args.set, args.into = snap["config"], list(snap.get("sets", [])), folder
+    args.config, args.overrides, args.into = snap["config"], list(snap.get("sets", [])), folder
     if not getattr(args, "sweep_member", None):
         args.configuration = snap["configuration"]
     print(f"executing what was configured: {folder.relative_to(records_root()) if folder.is_relative_to(records_root()) else folder}"
@@ -1171,7 +1179,7 @@ def queue_run(args, errand, configured: list) -> int:
         if "queued_to" not in getattr(args, "from_file", ()):
             raise
         raise HeimdallError(f"[heimdall.run] queued_to = {args.queued_to} names no live run: {e.message}",
-                            hint="--set heimdall.run.queued_to=false runs it now") from None
+                            hint="-D heimdall.run.queued_to=false runs it now") from None
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: a job here is not queued behind Slurm's jobs")
@@ -1841,7 +1849,7 @@ def cmd_cluster(args) -> int:
     """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
     run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
     its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py)."""
-    errand = configmod.load(args.config, sets=args.set)
+    errand = configmod.load(args.config, sets=args.overrides)
     keys = errand.runs(args.configuration)
     submits = not (args.status or args.cancel)
     whole = argparse.Namespace(**{**vars(args), "stages": None})
@@ -2231,7 +2239,7 @@ def cmd_diff(args) -> int:
 
 
 def cmd_rank(args) -> int:
-    """`heimdall rank TARGET [--set S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall rank TARGET [--sets S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`: the leaderboard, marginals and baselines read from the statistics already measured; see
     rankcmd."""
     from . import rankcmd
@@ -2321,12 +2329,12 @@ def cmd_check(args) -> int:
     failed = 0
     for name in names:
         try:
-            sets = list(getattr(args, "set", []))
+            sets = list(getattr(args, "overrides", []))
             errand = configmod.load(name, sets=sets)
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
             for key in errand.configurations:
-                planned = build_plans(argparse.Namespace(config=name, set=sets, points=None, rerun=False), key)
+                planned = build_plans(argparse.Namespace(config=name, overrides=sets, points=None, rerun=False), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
             for warning in [*tools.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
@@ -2578,7 +2586,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         config_root = Path(work) / "configs"
         env.pop(paths.CONFIGS_VAR, None)
     if command[0] == "run" and _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
-        command += ["--set", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
+        command += ["-D", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
     if after:
         command += ["--queued-to", after]
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
@@ -3081,7 +3089,7 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
         try:
             errand = configmod.load(name, sets=list(sets))
             for key in ([configuration] if configuration else list(errand.configurations)):
-                planned.append(build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), key))
+                planned.append(build_plans(argparse.Namespace(config=name, overrides=list(sets), points=None, rerun=False), key))
         except HeimdallError as error:
             failed.append(f"{name}: {error.message}")
     return planned, failed
@@ -3096,7 +3104,7 @@ def cmd_status(args) -> int:
             print(line)
         return 0
     names = [args.config] if args.config else house.config_names()
-    planned, failed = _planned_all(names, args.configuration, getattr(args, "set", []))
+    planned, failed = _planned_all(names, args.configuration, getattr(args, "overrides", []))
     for line in house.status(planned, house.running_configs()):
         print(line)
     for line in failed:
@@ -3112,7 +3120,7 @@ def cmd_clean(args) -> int:
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                        hint="clean when it has ended (heimdall runs lists it, heimdall watch shows it)")
     names = [args.config] if args.config else house.config_names()
-    planned, failed = _planned_all(names, sets=getattr(args, "set", []))
+    planned, failed = _planned_all(names, sets=getattr(args, "overrides", []))
     if failed and not args.config:
         for line in failed:
             print(f"not planned: {line}")
@@ -3222,8 +3230,8 @@ def cmd_reproduce(args) -> int:
     config_file, key, name = unportable(record_["config_file"]), record_["configuration"], record_["point"]
     for line in record.revision_changes(record_.get("git", {})):    # the code may differ, though the setup does not
         print(f"warning: {line}", file=sys.stderr)
-    given = list(record_.get("sets", []))                     # the --set overrides it ran with
-    planned = build_plans(argparse.Namespace(config=config_file, set=given, points=None, rerun=False), key)
+    given = list(record_.get("sets", []))                     # the -D overrides it ran with
+    planned = build_plans(argparse.Namespace(config=config_file, overrides=given, points=None, rerun=False), key)
     plan = next((p for p in planned.every if p.point.name == name), None)
     if plan is None:
         raise HeimdallError(f"configuration '{key}' has no point '{name}' any more", where=config_file)
@@ -3236,9 +3244,9 @@ def cmd_reproduce(args) -> int:
     where = cache_root() / record_["project"] / "reproduce" / record_["identity"][:12]
     sets = []
     if planned.configuration.seed_type == "random":                      # in the file's own names
-        sets = ["--set", f"cfgs.{key}.seed={record_['seed']}"]
+        sets = ["-D", f"cfgs.{key}.seed={record_['seed']}"]
     argv = [sys.executable, str(Path(__file__).resolve().parents[1] / "bin" / "run"), "run", config_file, key,
-            "--points", name, "--rerun", *[x for item in given for x in ("--set", item)], *sets,
+            "--points", name, "--rerun", *[x for item in given for x in ("-D", item)], *sets,
             *(["--plain"] if args.plain else [])]
     env = dict(os.environ, HEIMDALL_RECORDS=str(where / "records"), HEIMDALL_RESULTS=str(where / "results"))
     print(f"reproducing {record_['run']} · {key} · {name} (seed {record_['seed']}) in {where}", flush=True)
@@ -3335,7 +3343,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
 #: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
 FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
-UNFLAGGED = {"set", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
+UNFLAGGED = {"overrides", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
 PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "queued_to", "priority")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
@@ -3380,7 +3388,7 @@ def _flag_value(action, value, where: str):
     switch = action.nargs == 0
     many = isinstance(action, argparse._AppendAction) or action.nargs in ("*", "+")
     name = action.option_strings[-1]
-    if action.dest == "queued_to" and value is False:      # not queued: a relaunch's, or a --set for this once
+    if action.dest == "queued_to" and value is False:      # not queued: a relaunch's, or a -D for this once
         return False
     if switch:
         if not isinstance(value, bool):
@@ -3465,7 +3473,7 @@ def config_flags(args) -> list[str]:
         return []
     if path.suffix != ".toml" or not path.is_file():
         return []
-    table = configmod.heimdall_table(name, sets=getattr(args, "set", None) or [])
+    table = configmod.heimdall_table(name, sets=getattr(args, "overrides", None) or [])
     if not table:
         return []
     options = {a.dest: a for a in _options()[args.command].values()}

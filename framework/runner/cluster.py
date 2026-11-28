@@ -16,7 +16,7 @@ identity or a seed, so a point run as a job equals the same point run by hand.
 
 [cluster] comes in layers, lowest first: Himinbjorg's machine.toml (this machine's defaults for
 every work dir: account, partition, setup lines), the work dir's heimdall.toml, the errand file's (imports merge
-it key by key), the configuration's ([errand.cfgs.<cfg>].cluster), and --set cluster.<key>=…; `time`
+it key by key), the configuration's ([errand.cfgs.<cfg>].cluster), and -D cluster.<key>=…; `time`
 must be in one of them.
 
 The nodes see Heimdall and the work dir on a shared filesystem: each job sources Heimdall's gjallarhorn.sh
@@ -314,7 +314,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         out("dry run: nothing submitted; the scripts are in the folder above")
         return 0
     record = {"stamp": folder.name, "scheduler": merged.get("scheduler", "slurm"), "config": str(errand.path),
-              "configuration": configuration.key, "sets": list(getattr(args, "set", None) or []), "rerun": rerun,
+              "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
               "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
               "jobs": ids, "sbatch": {job: argv for job, (_, argv) in jobs.items()}}
     write_atomic(folder / RECORD, tomli_w.dumps(record))

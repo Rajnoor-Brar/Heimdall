@@ -102,4 +102,4 @@ sets  = [[1, 4, 6, 8], [1, 2, 4, 9], "all"]   # a page folder each: set1/, set2/
 split = 8                                     # at most 8 points a page: all-1/, all-2/, …
 ```
 
-A short set is a list of selectors, one selector, or `{ name = "lo", points = [...] }`. A selector is a 1-based index, a point's name, a glob of names, any quantity's tag, `"quantity=tag"`, or `"all"`. The first named is a ratio's reference without data. On the command line: `--points 1,4,6,8` or `--set 'plot.sets=[[1,4],"all"]'`. merged, scan and compare figures page by `plot_points` only. Folders of sets no longer drawn stay until you remove them.
+A short set is a list of selectors, one selector, or `{ name = "lo", points = [...] }`. A selector is a 1-based index, a point's name, a glob of names, any quantity's tag, `"quantity=tag"`, or `"all"`. The first named is a ratio's reference without data. On the command line: `--points 1,4,6,8`, or `heimdall run … -D 'plot.sets=[[1,4],"all"]'`. merged, scan and compare figures page by `plot_points` only. Folders of sets no longer drawn stay until you remove them.

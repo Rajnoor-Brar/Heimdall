@@ -224,8 +224,8 @@ def test_forget_drops_a_pause_and_keeps_its_entry(capsys, mixed):
 def test_again_is_its_argv_without_the_worker_detached():
     assert runs.again(runs.RunEntry.parse({"argv": ["run", "P/b", "--worker", "20261101-000000-h-abcd", "--plain", "--detach"]})) == \
         ["run", "P/b", "--plain", "--detach"]
-    assert runs.again(runs.RunEntry.parse({"argv": ["run", "P/b", "c", "--worker=x", "--set", "errand.events=5"]})) == \
-        ["run", "P/b", "c", "--set", "errand.events=5", "--detach"]
+    assert runs.again(runs.RunEntry.parse({"argv": ["run", "P/b", "c", "--worker=x", "-D", "errand.events=5"]})) == \
+        ["run", "P/b", "c", "-D", "errand.events=5", "--detach"]
     assert runs.again(runs.RunEntry.parse({"argv": ["cluster", "P/b"]})) == [] and runs.again(runs.RunEntry.parse({})) == []
 
 
@@ -509,7 +509,7 @@ def failed_run(mixed, scratch):
 
 def test_a_relaunch_of_a_file_with_queued_to_never_waits(capsys, failed_run, monkeypatch):
     """`runs --again` (as `--resume` and `--resume-queue`, by relaunch_entry) of a run whose file sets queued-to
-    adds `--set heimdall.run.queued_to=false`; of a file without it, nothing, so an older checkout is never handed it."""
+    adds `-D heimdall.run.queued_to=false`; of a file without it, nothing, so an older checkout is never handed it."""
     monkeypatch.delenv(runs.RESUMES_VAR, raising=False)
     launched = []
     monkeypatch.setattr(runs, "relaunch", lambda command, cwd, env: launched.append(command)
@@ -519,10 +519,10 @@ def test_a_relaunch_of_a_file_with_queued_to_never_waits(capsys, failed_run, mon
     saved = Path(runs.entry(failed_run).records[-1]) / "config" / "P" / "z.toml"
     saved.write_text('[errand]\n\n[heimdall.run]\nqueued_to = 2\n', encoding="utf-8")
     assert cli.main(["runs", "--again", failed_run]) == 0
-    assert launched[-1][-2:] == ["--set", "heimdall.run.queued_to=false"]
+    assert launched[-1][-2:] == ["-D", "heimdall.run.queued_to=false"]
     saved.write_text('[errand]\n\n[heimdall]\nqueued_to = "id:e17e"\n', encoding="utf-8")
     assert cli.main(["runs", "--again", failed_run]) == 0
-    assert launched[-1][-2:] == ["--set", "heimdall.run.queued_to=false"]
+    assert launched[-1][-2:] == ["-D", "heimdall.run.queued_to=false"]
     capsys.readouterr()
 
 

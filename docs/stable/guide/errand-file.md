@@ -59,7 +59,7 @@ ratio   = true
 - **Connections follow from the chain:** [chains](chains.md).
 - **Folders:** a configuration's results go to its Run, `results/Demo/mini/01_pdf/`. A run goes into the Run made with its inputs, and asks when that Run holds other points: [paths](paths.md).
 - **`[errand] name` may be left out** when every configuration names its own folder (`[cfgs.<cfg>].name`): each Run goes in `results/<A>/<its name>/`. A configuration with neither is refused, each named. What is made for the errand as a whole (its own document `<A>/<E>/across`, a compare figure) needs one name, and is refused, naming the folders, until `[errand] name` is set.
-- **A file may queue its run:** `[heimdall.run] queued-to = N` is `heimdall run --queued-to N` given by the file, the one target it may set; `false` is none, and `--set heimdall.run.queued-to=false` runs it now.
+- **A file may queue its run:** `[heimdall.run] queued-to = N` is `heimdall run --queued-to N` given by the file, the one target it may set; `false` is none, and `-D heimdall.run.queued_to=false` runs it now.
 - **`heimdall run … --plan --card <tag>`** shows the card a tool reads, each line with where it came from and what it replaced (`← [quantities.pdf] = NNPDF23lo, over ep.cmnd:14`).
 - **Labels are LaTeX** (`$p_{T}$ > 4 GeV`), with words outside `$…$` as written. Write them in single quotes: in `"…"`, TOML reads a backslash as an escape. A label in ROOT's TLatex is refused with its LaTeX as the hint.
 - **Your editor can check a file as you type:** put `#:schema <Heimdall>/framework/schema/run.v3.schema.json` on its first line (Taplo, Even Better TOML).
@@ -69,9 +69,9 @@ ratio   = true
 Lowest to highest:
 
 ```
-<tool>/quantities.toml (shipped < machine < work dir)  <  [file].master  <  [quantities.<q>].to  <  --set
-a quantity's fixed  <  [cfgs.<name>].fixed  <  --set …fixed…  <  the value a vary gives the point
-[errand]  <  extends  <  [cfgs.<name>]  <  --set
+<tool>/quantities.toml (shipped < machine < work dir)  <  [file].master  <  [quantities.<q>].to  <  -D
+a quantity's fixed  <  [cfgs.<name>].fixed  <  -D …fixed…  <  the value a vary gives the point
+[errand]  <  extends  <  [cfgs.<name>]  <  -D
 presets  <  [file].import files  <  this file
 [plot]  <  [plot.figures.<figure>]
 ```
@@ -104,7 +104,7 @@ shards = 10
 - **This file wins.** Its quantity or configuration replaces the imported one whole; its tool table's keys, `[plot]`, `[cluster]` and `[errand]`'s merge key by key.
 - **Imports nest,** depth-first, and `Other/study` imports another assignment's file, whose cards stay its own. An unchanged tool's points keep their identities, so nothing reruns for being imported.
 
-**Vars** (`[file.vars]`): `name = value`, cited in any string as `{var:name}`, replaced after imports and `--set`, so an identity sees only the result.
+**Vars** (`[file.vars]`): `name = value`, cited in any string as `{var:name}`, replaced after imports and `-D`, so an identity sees only the result.
 
 ## Presets
 

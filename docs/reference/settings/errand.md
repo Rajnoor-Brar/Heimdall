@@ -49,7 +49,7 @@ Dotted keys (`cfgs.default4`, `plot.figures.statistics`, `quantities.radius`, `t
 |---|---|---|
 | table | — | — |
 
-`name = value`, cited in any string of the file as `{var:name}` and replaced when the file is read, after its imports and `--set`, so an identity sees only the result. A string that is exactly one var takes its value as it is: `events = "{var:events}"` is an integer, and a list stays a list; inside a longer string a var must be a scalar (`"rivet:{var:ana}"`). An unknown name is refused with the nearest. An imported file's `{var:…}` takes this file's value; its own `[file.vars]` come with whatever is taken of it, under this file's. `--set file.vars.<name>=…` changes one for a job.
+`name = value`, cited in any string of the file as `{var:name}` and replaced when the file is read, after its imports and `-D`, so an identity sees only the result. A string that is exactly one var takes its value as it is: `events = "{var:events}"` is an integer, and a list stays a list; inside a longer string a var must be a scalar (`"rivet:{var:ana}"`). An unknown name is refused with the nearest. An imported file's `{var:…}` takes this file's value; its own `[file.vars]` come with whatever is taken of it, under this file's. `-D file.vars.<name>=…` changes one for a job.
 
 ## `meta`
 

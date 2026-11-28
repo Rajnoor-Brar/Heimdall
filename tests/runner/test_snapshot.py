@@ -25,7 +25,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), key)
+    return cli.build_plans(argparse.Namespace(config=name, overrides=list(sets), points=None, rerun=False), key)
 
 
 def finished(plan) -> None:
@@ -74,12 +74,12 @@ def test_a_record_plans_to_the_identities_its_points_ran_with(trees, monkeypatch
     {work}/configs/… (identity_texts), so `heimdall run RECORD` finds every point complete."""
     p = recorded_run("Demo/jets", "pdf", ["errand.events=300"])
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    args = argparse.Namespace(command="run", config=rel, configuration=None, set=[])
+    args = argparse.Namespace(command="run", config=rel, configuration=None, overrides=[])
     monkeypatch.setenv("HEIMDALL_CONFIGS", os.environ.get("HEIMDALL_CONFIGS", ""))      # opened() sets it: undone after
     assert cli.opened(args) == p.every[0].folders.record
-    assert (args.config, args.configuration, args.set) == ("Demo/jets", "pdf", ["errand.events=300"])
+    assert (args.config, args.configuration, args.overrides) == ("Demo/jets", "pdf", ["errand.events=300"])
     assert paths.configs_root() == p.every[0].folders.config
-    again = planned(args.config, args.configuration, args.set)
+    again = planned(args.config, args.configuration, args.overrides)
     assert again.errand.path.is_relative_to(p.every[0].folders.config)
     assert [plan.identity for plan in again.every] == [plan.identity for plan in p.every]
     assert all(record.is_complete(plan) for plan in again.every)
@@ -467,10 +467,10 @@ def test_plan_writes_nothing_and_a_run_of_its_own_snapshot_records_in_place(tree
     import shutil
     shutil.rmtree(point)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    args = argparse.Namespace(command="run", config=rel, configuration=None, set=[])
+    args = argparse.Namespace(command="run", config=rel, configuration=None, overrides=[])
     monkeypatch.setenv("HEIMDALL_CONFIGS", os.environ.get("HEIMDALL_CONFIGS", ""))
     cli.opened(args)
-    again = planned(args.config, args.configuration, args.set)
+    again = planned(args.config, args.configuration, args.overrides)
     assert record.write_snapshot(again.errand, again.configuration, again.every) is None      # its own snapshot
     assert (point / record.POINT).is_file() and (folder / record.SNAPSHOT).read_bytes() == snapshot
 

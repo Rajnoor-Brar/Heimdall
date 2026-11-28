@@ -114,7 +114,7 @@ heimdall cluster Demo/jets energy_pdf --status    # each point: complete, runnin
 heimdall cluster Demo/jets energy_pdf --cancel    # scancel the latest submission
 ```
 
-- A configuration's `cluster = { … }` is over the errand file's, and `--set cluster.time=…` over everything.
+- A configuration's `cluster = { … }` is over the errand file's, and `-D cluster.time=…` over everything.
 - `cpus` defaults to what a point keeps busy. `parallelism` is not used: `max_running` is.
 - A second submission is refused while the first still has jobs pending or running (`--status`, or `--cancel`). Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`. `heimdall watch` cannot reach a node: the logs and `--status` stand in.
 - Each script's last line is the `heimdall run` it makes, which can be typed by hand.

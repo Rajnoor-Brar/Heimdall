@@ -55,14 +55,14 @@ def test_the_shell_verbs_say_to_source_setup():
 def test_plain_and_dry_run_anywhere():
     args = cli.parse(["--plain", "run", "Demo/jets", "--dry-run", "pdf"])
     assert args.plain and args.plan and args.configuration == "pdf"
-    assert cli.parse(["status", "--set", "errand.events=10"]).set == ["errand.events=10"]
-    assert cli.parse(["check", "--set", "errand.events=10"]).set == ["errand.events=10"]
-    assert cli.parse(["clean", "--set", "errand.events=10", "--dry-run"]).set == ["errand.events=10"]
+    assert cli.parse(["status", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
+    assert cli.parse(["check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
+    assert cli.parse(["clean", "-D", "errand.events=10", "--dry-run"]).overrides == ["errand.events=10"]
 
 
 def test_check_plans_what_the_set_run_would(capsys):
-    assert cli.main(["check", "Demo/jets", "--set", "errand.events=10"]) == 0
-    assert cli.main(["check", "Demo/jets", "--set", "errand.eventz=10"]) == 2
+    assert cli.main(["check", "Demo/jets", "-D", "errand.events=10"]) == 0
+    assert cli.main(["check", "Demo/jets", "-D", "errand.eventz=10"]) == 2
     assert "unknown key 'eventz'" in capsys.readouterr().out
 
 
@@ -78,3 +78,12 @@ def test_record_ids_in_messages_follow_their_explanation():
                     if not re.search(r"\(see [^()]*$", text[:found.start()]):
                         bad.append(f"{path.relative_to(REPO)}:{node.lineno}: {found.group(0)}")
     assert not bad, "record ids not as (see …):\n  " + "\n  ".join(bad)
+
+
+def test_d_is_the_one_override_on_every_command_that_reads_an_errand_file():
+    """-D/--define KEY=VALUE, declared once (cli.add_overrides); --set is unknown."""
+    import pytest
+    for argv in (["run", "X"], ["status", "X"], ["clean", "X"], ["check", "X"], ["cluster", "X"]):
+        assert cli.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
+        with pytest.raises(SystemExit):
+            cli.parse([*argv, "--set", "a=b"])

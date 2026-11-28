@@ -136,7 +136,7 @@ class Terminal(io.StringIO):
 
 def asked(path: str, key: str = "pdf", **flags):
     given = {"overwrite": False, "new_serial": False, **flags}
-    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, **given), key,
+    return cli.build_plans(argparse.Namespace(config=path, overrides=[], points=None, rerun=False, **given), key,
                            ask=True)
 
 
@@ -247,7 +247,7 @@ def test_why_names_the_nearest_run_and_what_differs(scratch, trees_of_its_own, c
     assert serials.nearest(errand, errand.configuration("pdf")) == "serial: no Run of pdf has this baseline; nearest 01_pdf: events"
     same = config.load(path)
     assert serials.nearest(same, same.configuration("pdf")) == ""                    # one matches: nothing to say
-    assert cli.main(["run", path, "pdf", "--why", "--set", "errand.events=30"]) == 0
+    assert cli.main(["run", path, "pdf", "--why", "-D", "errand.events=30"]) == 0
     assert "serial: no Run of pdf has this baseline; nearest 01_pdf: events" in capsys.readouterr().out
     assert serials.differing({"tools": {"pythia": {"exe_sha256": "a", "table": 1}}, "events": 1},
                              {"tools": {"pythia": {"exe_sha256": "b", "table": 1}, "rivet": {}}, "events": 1}) == [

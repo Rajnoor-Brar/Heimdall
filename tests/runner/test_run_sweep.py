@@ -93,7 +93,7 @@ def args_for(path: Path, **changes):
 
 def fake_runs(monkeypatch, codes: dict, calls: list, given: list | None = None):
     def run_one(args, key, stopper, *, number=0, following=None, planned=None, bus=None, **rest):
-        calls.append((key, number, following.parent.name if following else None))
+        calls.append((key, number, following.parent.name.split("_", 1)[1] if following else None))   # NN_<label>
         if given is not None:
             given.append(planned)
         outcome = codes.get(key, 0)
@@ -144,7 +144,7 @@ def test_a_run_that_cannot_be_planned_at_its_turn_fails_alone(sweep_file, monkey
     assert "run 02 - Bee -" in capsys.readouterr().out
     journal = sweep_file.parent / "records" / "Demo" / "t" / "b" / "status.jsonl"
     finished = json.loads(journal.read_text(encoding="utf-8").splitlines()[-1])
-    assert finished["verdict"] == "not run: the TOML changed" and Path(finished["next"]).parent.name == "d"
+    assert finished["verdict"] == "not run: the TOML changed" and Path(finished["next"]).parent.name.split("_", 1)[1] == "d"
 
 
 def test_one_named_configuration_is_a_plain_run(sweep_file, monkeypatch):

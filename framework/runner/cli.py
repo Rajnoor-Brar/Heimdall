@@ -1561,7 +1561,8 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
     for number, key in enumerate(keys, 1):
         if stopper.halted:                   # a stop or a pause: no more runs begun
             return 6
-        following = next((journal_path(errand, errand.configurations[k]) for k in keys[number:] if k not in skipped), None) \
+        following = next((journal_path(ahead[k].errand, ahead[k].configuration) for k in keys[number:] if k not in skipped),
+                         None) \
             if paths.keeping("journal") else None
         if key in skipped:
             print(("\n" if number > 1 else "") + header(number, errand.configurations[key]))

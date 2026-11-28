@@ -1,0 +1,33 @@
+---
+id: live-schema-walk
+summary: One walk of the schema checks every table of an errand file and a plot document because it is there; figure classes are data.
+affects: errand-file, validation, plots-figures
+---
+
+# One walk of the schema (live)
+
+## Now holds
+
+- `framework/schema/run.toml` holds the tree: `[tree.errand]` and `[tree.document]` place each table of an errand file and of a plot document, and `[tree.plot]`, `[tree.cluster]` and `[tree.report]` are mounted where those tables sit (`[plot]`, an errand file's and a configuration's `[cluster]`, `[report]` and each `[[report.section]]`'s `plot`). An entry names the schema table that checks it (`table`), a tree mounted there (`tree`), or the reader that checks it itself (`checked_by`: `[heimdall]` the CLI's, a document's `[source]`, `[axes]`, `[quantities]` and `[members]` plotdoc's). `*` is one name; `name[]` each entry of an array of tables.
+- `schema.walk(data, tree, where)` checks every table of `data` at its place (an unknown key, a type, a bound) and refuses a table at no place: `unknown table [cfgs.pdf.typo]`, where the table that holds it is. `where` is a file, or a table in one (`machine.toml: [cluster]`) when `data` is that table alone. It returns each `extra` table's keys the schema does not know, by path: a tool's folder options, which `tools` checks when it plans the tool.
+- `config.parse` walks the whole file once, after imports, vars and `-D`. The readers keep the rules across keys and values: `plot_rules`, `stats_rules`, `ranking_rules`, the cluster's and the report's. `check_plot`, `check_stats`, `check_ranking`, `check_cluster` and `check_report` are a table alone (a `--with` plot file, a work dir's or the machine's `[cluster]`, a report recipe): the walk of that table, then its rules.
+- `plotdoc.load` walks a plot document (`[tree.document]`): its `[plot]` with its `data`, `across_from` and figures, `[stats]`, `[ranking]` and an errand's `[from]`, as an errand file's are.
+- `schema.home_of` also looks in the style. An unknown `[plot]` or figure key that is a style key of Paint's `base.toml` is sent there: `'errors' belongs in [plot.style] curves.errors`.
+- Two shape checks stay outside the walk, each with its comment: a row of a quantity's `points` (an entry of a list, whose field values are the quantity's), and a set of `[plot].sets` (its ranking and page keys, in `sweep`).
+- What a schema entry says replaced what code said: `seed` takes `min = 1` with its choices (`'seed' must be at least 1`; `seed must be one of identity, random, manual`), a configuration's `events` is `int|list` of counts from 1 (`min` holds for each entry of a list), and an entry's `hint` is what a value of the wrong type is told (`[errand].events is one count; a configuration's may be a list`).
+
+## No longer holds
+
+- Twenty `schema.check` calls by hand, one a table, in `config.py` and `plotdoc.py`: a table no caller handed over was not checked.
+- `config._read_errand` and `config._check_seed`. "configurations are [cfgs.<name>] at the top level" is an unknown table, `[errand.cfgs]`.
+- `[plot].legend is now part of the style`: `legend` under `[plot]` is an unknown key (V402).
+- A table-valued key unknown to its table was "unknown key 'x'"; it is "unknown table [a.x]".
+
+## Decisions
+
+- **V421** Every table of a file is checked because the schema's tree places it, never because a caller remembered it. A table the tree does not place is refused where it is written.
+- **V422** A tool table's unknown keys are its folder's options: the walk passes them to `tools`, which checks them when it plans the tool.
+
+## Stable pages need
+
+- done: `docs/stable/guide/validation.md`'s C1 (this session may edit stable pages).

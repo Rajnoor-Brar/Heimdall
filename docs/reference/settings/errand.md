@@ -235,7 +235,7 @@ Tool tables (tags) whose cards and configs are made for the point although they 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"` |
+| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"`, at least 1 |
 
 `"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point; `"manual"`: a quantity gives each point its own (a replica, `to = { "pythia/seed" = true }`)
 
@@ -313,7 +313,7 @@ The tag a job gives this configuration's Run (a letter or digit, then letters, d
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | — | at least 1 |
+| integer or list of integers | — | at least 1 |
 
 - `"default"`: the layer below's value, as if left out
 
@@ -461,7 +461,7 @@ Merged over the errand file's `[cluster]`, key by key, for this configuration's 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"` |
+| string or integer | `"identity"` | `"identity"`, `"random"`, `"manual"`, at least 1 |
 
 `"identity"`: from the generator's identity; `"random"`: drawn when the point runs; an integer: exactly that seed for every point; `"manual"`: a quantity gives each point its own (a replica, `to = { "pythia/seed" = true }`)
 

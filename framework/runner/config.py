@@ -23,7 +23,6 @@ from .quantities import check_shapes, select
 from .sweep import Listed, check_curve_style, set_entries
 
 #: How a point's seeds are chosen (V39, doc:identity), besides an integer; the schema's [errand.seed].choices.
-SEED_TYPES = tuple(schema.keys("errand")["seed"]["choices"])
 
 
 # ── an errand file's tables ────────────────────────────────────────────────────────────────────────
@@ -55,49 +54,13 @@ def count_name(n) -> str:
     return f"{int(n)}" if n == int(n) else f"{n:g}"
 
 
-def _check_seed(table: dict, where: str) -> None:
-    """seed = "identity", "random", "manual" (a swept quantity's seeds) or an integer from 1: every point's seed."""
-    if "seed" not in table:
-        return
-    seed = table["seed"]
-    if isinstance(seed, bool) or not isinstance(seed, (str, int)) or isinstance(seed, str) and seed not in SEED_TYPES:
-        raise HeimdallError(f'seed is "identity", "random" or an integer, not {seed!r}', where=f"{where}.seed",
-                            hint=did_you_mean(seed, SEED_TYPES) if isinstance(seed, str) else None)
-    if isinstance(seed, int) and seed < 1:
-        raise HeimdallError(f"seed {seed} is a point's seed: at least 1", where=f"{where}.seed")
-
-
-def _read_errand(table, where: str) -> dict:
-    """[errand], checked: a configuration's keys are [cfgs.<name>]'s, and its events one count."""
-    if not isinstance(table, dict):
-        raise HeimdallError("[errand] is a table", where=where)
-    if "cfgs" in table:
-        raise HeimdallError("configurations are [cfgs.<name>] at the top level in a v3 file", where=f"{where}.cfgs")
-    _check_seed(table, where)
-    schema.check(table, "errand", where)
-    if isinstance(table.get("events"), list):
-        raise HeimdallError("[errand].events is one count; a configuration's may be a list (one folder per count)",
-                            where=f"{where}.events")
-    return table
-
-
 def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]:
-    """[cfgs.<name>], each checked, and a list-valued events made one configuration per count, <name>_<count> in
-    the folder <folder>_<count>. Returns the configurations, and each such family's members."""
-    if not isinstance(cfgs, dict):
-        raise HeimdallError("[cfgs] is a table of configurations: [cfgs.<name>]", where=f"{where}: [cfgs]")
+    """[cfgs.<name>] (walked), a list-valued events made one configuration per count, <name>_<count> in the folder
+    <folder>_<count>. Returns the configurations, and each such family's members."""
     out: dict[str, dict] = {}
     families: dict[str, list[str]] = {}
     for name, table in cfgs.items():
         at = f"{where}: [cfgs.{name}]"
-        if not isinstance(table, dict):
-            raise HeimdallError("a configuration is a table", where=at)
-        _check_seed(table, at)
-        counts = table.get("events")
-        for count in counts if isinstance(counts, list) else [counts]:    # a list: each count as one configuration's
-            schema.check({**table, "events": count} if isinstance(counts, list) else table, "cfg", at)
-        if "fixed" in table and not isinstance(table["fixed"], dict):
-            raise HeimdallError("a configuration's fixed is a table: { quantity = tag }", where=f"{at}.fixed")
         counts = table.get("events")
         if not isinstance(counts, list):
             out[name] = table
@@ -149,9 +112,6 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
     """[quantities.<name>] → the model's quantities it is (one, or one per field: a compound quantity), each as its
     Quantity's fields (values, tags, labels, styles, key, target, silent, …), their fixed points, and whether it is
     compound."""
-    if not isinstance(table, dict):
-        raise HeimdallError("a quantity is a table", where=where)
-    schema.check(table, "quantity", where)
     if "points" in table and "values" in table:
         raise HeimdallError("points or values, not both", where=where, hint="points = [{ tag, value, label, style }]")
     rows = table.get("points")
@@ -171,6 +131,7 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
     for i, row in enumerate(rows, start=1):
         if "tag" not in row:
             raise HeimdallError(f"point {i} has no tag", where=f"{where}.points")
+        # a row is a list's entry, not a table of the tree; its fields' values are the quantity's, so only its own keys
         schema.check({k: v for k, v in row.items() if k in point and k != "value"}, "point", f"{where}.points[{i}]")
     tags = [row["tag"] for row in rows]
     labels = [row.get("label", row["tag"]) for row in rows]
@@ -1350,8 +1311,6 @@ def plot_of(name: str) -> dict:
     if "plot" not in raw:
         raise HeimdallError("a plot file holds a [plot] table", where=str(path), hint="[plot] and its figures, as an errand file's")
     plot = raw["plot"]
-    if "legend" in plot:
-        raise HeimdallError("[plot].legend is now part of the style", where=f"{path}: [plot].legend")
     check_plot(plot, f"{path}: [plot]")
     return plot
 
@@ -1380,14 +1339,17 @@ def parse(raw: dict, path: Path) -> Errand:
     for key in raw:
         if key not in TABLES:
             raise unknown_table(key, where)
+    # every table at its place; the readers keep the rules across keys. A top-level "default" in [plot], [stats] or
+    # [ranking] is a key left unset (as the readers take them), so the walk sees them without it
+    unset = {t: {k: v for k, v in raw[t].items() if v != DEFAULT} for t in ("plot", "stats", "ranking") if isinstance(raw.get(t), dict)}
+    extras = schema.walk({**raw, **unset}, "errand", where)
 
     file_config = raw.get("file", {})
-    schema.check(file_config, "file", f"{where}: [file]")
     check_meta(file_config.get("meta", {}), f"{where}: [file.meta]")
 
     if not isinstance(raw.get("errand"), dict):
         raise HeimdallError("missing [errand]", where=where, hint="every errand file has [errand] name, assignment, configuration")
-    errand = copy.deepcopy(_read_errand(raw["errand"], f"{where}: [errand]"))
+    errand = copy.deepcopy(raw["errand"])
     cfgs, families = _read_cfgs(raw.get(CFGS, {}), where)
     cfgs = copy.deepcopy(cfgs)
     sweep_on = errand.get("sweep_runs") is True or (isinstance(errand.get("sweep_runs"), list) and bool(errand["sweep_runs"]))
@@ -1452,13 +1414,11 @@ def parse(raw: dict, path: Path) -> Errand:
     tools: dict[str, Tool] = {}
     for tag, table in raw.get("tools", {}).items():
         at = f"{where}: [tools.{tag}]"
-        if not isinstance(table, dict):
-            raise HeimdallError("a tool is a table", where=at)
-        for key in table:                                # a key the table had in v2, not a tool's own option
+        own = extras.get(f"tools.{tag}", {})
+        for key in own:                                  # a key the table had in v2, not a tool's own option
             if key in V2_TOOL_KEYS:
                 raise HeimdallError(f"unknown key '{key}'", where=at, hint=did_you_mean(key, schema.keys("tool"))
                                     or f"known keys: {', '.join(schema.keys('tool'))}")
-        extras = schema.check(table, "tool", at, extra=True)
         tools[tag] = Tool(tag=tag, uses=table.get("uses", tag), card=_as_list(table.get("card")),
                           input=_as_list(table.get("input")), output=_as_list(table.get("output")),
                           timeout=float(table.get("timeout", 0)), stall_after=float(table.get("stall_after", 0)),
@@ -1468,7 +1428,7 @@ def parse(raw: dict, path: Path) -> Errand:
                           consumes_events=table.get("consumes_events"), shards=int(table.get("shards", 1)),
                           settings=dict(table.get("settings", {})), cores=int(table.get("cores", 0)),
                           filters=table.get("filters", ""),
-                          extra=extras)
+                          extra=own)
     keep = {tag: table["keep"] for tag, table in raw.get("tools", {}).items() if "keep" in table}
 
     outputs = {name for tool in tools.values() for name in tool.output}
@@ -1488,7 +1448,7 @@ def parse(raw: dict, path: Path) -> Errand:
     static = fixed                                      # each quantity's own fixed point
 
     cluster = raw.get("cluster", {})
-    check_cluster(cluster, f"{where}: [cluster]")
+    _cluster_rules(cluster, f"{where}: [cluster]")
 
     configurations: dict[str, Configuration] = {}
     for key, chain in _layers(cfgs, where).items():
@@ -1551,7 +1511,7 @@ def parse(raw: dict, path: Path) -> Errand:
                                hint=did_you_mean(name, quantities))
         for _, layer in chain:
             if "cluster" in layer:
-                check_cluster(layer["cluster"], f"{at}.cluster")
+                _cluster_rules(layer["cluster"], f"{at}.cluster")
         events = inherited("events")
         if events is None:
             raise HeimdallError("no events: set it here or in [errand]", where=at)
@@ -1600,14 +1560,11 @@ def parse(raw: dict, path: Path) -> Errand:
                        or f"configurations: {', '.join(configurations) or '(none)'}")
 
     plot, stats, ranking = ({k: v for k, v in raw.get(t, {}).items() if v != DEFAULT} for t in ("plot", "stats", "ranking"))
-    if "legend" in plot:
-        raise HeimdallError("[plot].legend is now part of the style", where=f"{where}: [plot].legend",
-                       hint=f'[plot.style] legend.position = "{plot["legend"]}" (or in the root_style file)')
-    check_plot(plot, f"{where}: [plot]")
-    check_stats(stats, f"{where}: [stats]")
-    check_ranking(ranking, f"{where}: [ranking]")
+    plot_rules(plot, f"{where}: [plot]")
+    stats_rules(stats, f"{where}: [stats]")
+    ranking_rules(ranking, f"{where}: [ranking]")
     if "report" in raw:                                    # V209: what its folders' reports show
-        check_report(raw["report"], f"{where}: [report]", run_toml=True)
+        _report_rules(raw["report"], f"{where}: [report]", run_toml=True)
 
     unnamed = [key for key, c in configurations.items() if not c.run_folder]
     if unnamed:
@@ -1675,19 +1632,18 @@ def figure_tables(plot: dict) -> dict[str, tuple[dict, str]]:
     return {key: (table, f"[plot.figures.{key}]") for key, table in plot.get("figures", {}).items()}
 
 
-#: The keys a [cluster.pre] or [cluster.finish] table may set: a job's resources (doc:scale).
-CLUSTER_JOB_KEYS = ("time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch")
+#: The keys a [cluster.pre] or [cluster.finish] table may set: a job's resources (doc:scale; run.toml's [tree.cluster]).
+CLUSTER_JOB_KEYS = tuple(schema.tree("cluster")[("pre",)]["only"])
 
 
 def check_cluster(values, where: str) -> None:
-    """[cluster] (V114), in an errand file, a configuration or a work dir's heimdall.toml: the schema's keys, and its
-    pre and finish tables the resource keys only."""
-    if not isinstance(values, dict):
-        raise HeimdallError("[cluster] is a table", where=where)
-    schema.check(values, "cluster", where)
-    for job in ("pre", "finish"):
-        if job in values:
-            schema.check(values[job], "cluster", f"{where}.{job}", only=CLUSTER_JOB_KEYS)
+    """[cluster] (V114) alone, as a work dir's heimdall.toml or the machine's holds it: walked as an errand file's
+    (its pre and finish tables the resource keys only), then its rules."""
+    schema.walk(values, "cluster", where)
+    _cluster_rules(values, where)
+
+
+def _cluster_rules(values: dict, where: str) -> None:
     _one_line(values, where)
 
 
@@ -1710,10 +1666,13 @@ DENSITIES = ("compact", "dense", "normal", "roomy", "spacious")
 
 
 def check_stats(stats: dict, where: str) -> None:
-    """[stats] (V168) against the schema, its reference a filter when a table."""
-    if not isinstance(stats, dict):
-        raise HeimdallError("[stats] is a table", where=where)
-    schema.check(stats, "stats", where)
+    """[stats] (V168) alone: walked, then its rules."""
+    schema.walk(stats, "stats", where)
+    stats_rules(stats, where)
+
+
+def stats_rules(stats: dict, where: str) -> None:
+    """[stats]'s rules beyond its keys: its metrics, summary and reference (a filter when a table)."""
     _check_stats_metrics(stats, where)
     for key, value in (stats.get("summary") or {}).items():
         if key != "density":
@@ -1729,10 +1688,13 @@ def check_stats(stats: dict, where: str) -> None:
 
 #: What a report's section shows: exactly one of these (framework/schema/report.toml).
 def check_ranking(ranking: dict, where: str, *, whole: bool = True) -> None:
-    """[ranking] (or a set's `ranking`) against the schema; its metric, mean and threshold names against the registries."""
-    if not isinstance(ranking, dict):
-        raise HeimdallError("[ranking] is a table", where=where)
-    schema.check(ranking, "ranking", where)
+    """[ranking] (or a set's `ranking`) alone: walked, then its rules."""
+    schema.walk(ranking, "ranking", where)
+    ranking_rules(ranking, where, whole=whole)
+
+
+def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
+    """[ranking]'s metric, mean and threshold names against the registries."""
     from stats import means, metrics            # numpy loads here, only when a file has a [ranking]
     known = list(metrics.REGISTRY)
 
@@ -1816,9 +1778,11 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
     """[report], a report's recipe (V209): every key against schema/report.toml, each [[report.section]]
     titled and showing one item, its stats keys known and its plot keys checked as [plot]'s. An errand file's
     names neither from nor output: each of its folders is its report's source, and is built where it is."""
-    if not isinstance(table, dict):
-        raise HeimdallError("[report] is a table", where=where)
-    schema.check(table, "report", where)
+    schema.walk(table, "report", where)
+    _report_rules(table, where, run_toml)
+
+
+def _report_rules(table: dict, where: str, run_toml: bool = False) -> None:
     if "accent" in table and not re.fullmatch(r"#[0-9A-Fa-f]{6}", table["accent"]):
         raise HeimdallError(f"accent is a colour as #rrggbb, not {table['accent']!r}", where=f"{where}.accent", hint='accent = "#2a78d6"')
     for key, most in (("size", 12), ("columns", 4)):
@@ -1831,7 +1795,6 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
                            hint="a recipe of its own (configs/<A>/<E>.toml, [report] alone) takes from and output")
     for number, section in enumerate(table.get("section", []), 1):
         at = f"{where} section {number}"
-        schema.check(section, "section", at)
         if "title" not in section:
             raise HeimdallError("a section needs a title", where=at)
         kinds = [k for k in REPORT_ITEMS if k in section]
@@ -1844,7 +1807,7 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
             if kinds[0] not in ("pages", "stats", "bars"):
                 raise HeimdallError(f"plot is a pages, stats or bars section's: the [plot] keys its pages or numbers are drawn with, "
                                f"not a {kinds[0]} section's", where=f"{at}.plot")
-            check_plot(section["plot"], f"{at}.plot")
+            plot_rules(section["plot"], f"{at}.plot")
         if "hide" in section and "tools" not in section:
             raise HeimdallError("hide is a tools section's: the varied lines it leaves out", where=f"{at}.hide")
 
@@ -1887,13 +1850,16 @@ def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple
 
 
 def check_plot(plot: dict, where: str) -> None:
-    """[plot] and its figures against the schema, when the file is read (C11, V55): every key, type and
-    bound of [plot], [plot.data], [plot.across_from] and [plot.figures.<figure>]. What needs the style (base.toml), the
-    objects or a backend is plot.validate's and plot.pages'."""
+    """[plot] alone (a plot file's, `--with`), when the file is read (C11, V55): walked as an errand file's (every key,
+    type and bound of [plot], [plot.data], [plot.across_from] and [plot.figures.<figure>]), then its rules."""
+    schema.walk(plot, "plot", where)
+    plot_rules(plot, where)
+
+
+def plot_rules(plot: dict, where: str) -> None:
+    """[plot]'s rules beyond its keys: its texts, sets, looks and each figure's class. What needs the style (base.toml),
+    the objects or a backend is plot.validate's and plot.pages'."""
     _plot_texts(plot, where)
-    schema.check(plot, "plot", where)
-    schema.check(plot.get("data", {}), "data", f"{where}.data")
-    schema.check(plot.get("across_from") or {}, "across_from", f"{where}.across_from")   # V224: as [from] is
     if plot.get("sets") and plot["sets"] != schema.DEFAULT:                 # V159, V163: their shapes, when read
         set_entries(plot["sets"], f"{where}.sets")
     if plot.get("across"):                                                 # V169: the sets across the runs
@@ -1906,9 +1872,6 @@ def check_plot(plot: dict, where: str) -> None:
             check_curve_style({"colour": look} if isinstance(look, (str, int)) else look, f"{where}.looks.{quantity}.{tag}")
     for key, (table, written) in figure_tables(plot).items():
         at = f"{where.removesuffix(': [plot]')}: {written}"
-        if not isinstance(table, dict):
-            raise HeimdallError("a figure is a table", where=at)
-        schema.check(table, "figure", at)
         kind, objects, labels = table.get("class", "defined"), table.get("objects"), table.get("labels")
         if table.get("sets") and table["sets"] != schema.DEFAULT and kind not in ("merged", "scan", "compare"):
             set_entries(table["sets"], f"{at}.sets")

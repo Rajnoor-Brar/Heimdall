@@ -45,9 +45,9 @@ def test_the_keys_and_where_they_win(scratch):
 
 
 @pytest.mark.parametrize("changes, message", [
-    ({"errand__seed_type": "fixed"}, "seed is \"identity\", \"random\" or an integer, not 'fixed'"),
+    ({"errand__seed_type": "fixed"}, "seed must be one of identity, random, manual, not 'fixed'"),
     ({"errand__seed_type": "manual", "errand__manual_seed": 0}, "at least 1"),
-    ({"errand__seed_type": 2.5}, "seed is \"identity\", \"random\" or an integer, not 2.5"),
+    ({"errand__seed_type": 2.5}, "'seed' must be a string or an integer"),
 ])
 def test_what_is_refused_when_read(scratch, changes, message):
     with pytest.raises(HeimdallError, match=message):

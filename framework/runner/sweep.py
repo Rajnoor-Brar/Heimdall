@@ -363,6 +363,7 @@ def set_entries(sets, where: str) -> list[SetSpec]:
             spec.reference = _filter_shape(entry["reference"], f"{at}.reference") if "reference" in entry else None
             spec.look = _look_shape(entry["look"], f"{at}.look") if "look" in entry else None
             spec.ranking = dict(entry.get("ranking") or {})
+            # a set is an entry of [plot].sets, a value and not a table of the tree: its ranking and page keys are checked here
             schema.check(spec.ranking, "ranking", f"{at}.ranking")
             spec.keys = {key: value for key, value in entry.items() if key not in SET_KEYS}
             schema.check(spec.keys, "figure", at, only=page_keys)

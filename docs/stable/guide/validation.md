@@ -10,7 +10,7 @@ All are checked at plan time. Every error names the file and key and gives a hin
 
 | # | Rule | Example |
 |---|---|---|
-| **C1** | An unknown section or key is an error; a tool-specific key is checked against its folder's `[options]`. | `unknown key 'min_entry'` · `did you mean 'min_entries'?` |
+| **C1** | An unknown table or key is an error, at any depth of an errand file or a plot document: every table is checked where the schema's tree (`run.toml`'s `[tree]`) places it, and a table it does not place is an unknown table. A tool-specific key is checked against its folder's `[options]`; a style key under `[plot]` is sent to `[plot.style]`. | `unknown key 'min_entry'` · `did you mean 'min_entries'?` · `unknown table [cfgs.pdf.typo]` |
 | **C2** | `[errand].run`, and a configuration named on the command line, must name a `[cfgs.<name>]`. | `no configuration 'energy-pdf'` |
 | **C3** | Every `vary` entry names a declared quantity; entangled ones have equal point counts; none varied twice. | `entangled quantities need equal value counts` |
 | **C4** | `plot_points` names only quantities varied here. | `plot_points names 'mpi', which is not swept here` |

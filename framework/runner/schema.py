@@ -30,7 +30,7 @@ NATIVE = "native"           # a page key: what the drawing tool does by itself (
 TYPES = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": list, "table": dict}
 NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "true or false", "list": "a list",
          "table": "a table"}
-#: The tables of run.toml that describe keys (the rest, [sections], describe the file).
+#: The tables of run.toml that describe keys (the rest, [sections] and [tree], describe the file).
 TABLES = ("file", "errand", "cfg", "quantity", "point", "tool", "plot", "figure", "data", "across_from", "stats", "ranking",
           "cluster")
 #: The tables of report.toml, a report's recipe (configs/<A>/<E>.toml with [report], V207).
@@ -78,14 +78,22 @@ HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a 
 
 def home_of(key: str, here: str) -> str:
     """Where a key that is unknown in table `here` belongs: "'threads' belongs in [errand] (or a configuration)",
-    or "" when no other table has it."""
+    "'errors' belongs in [plot.style] curves.errors" (a style key: Paint's base.toml), or "" when nothing has it."""
     tables = [t for t in TABLES if t != here and key in keys(t)]
     if here in ("errand", "cfg"):
         tables = [t for t in tables if t not in ("errand", "cfg")]
     if "errand" in tables and "cfg" in tables:
         tables.remove("cfg")
     homes = [HOMES.get(t, f"[{t}]") for t in tables]
+    if not homes and here in ("plot", "figure"):
+        homes = [f"[plot.style] {name}" for name in style_keys() if name.rsplit(".", 1)[-1] == key]
     return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
+
+
+@functools.cache
+def style_keys() -> tuple[str, ...]:
+    """Every style key of Paint's base.toml, dotted (`curves.errors`): what [plot.style] may set."""
+    return tuple(name for name, _, _ in style_entries())
 
 
 def key_path(table: str, name: str | None = None, key: str | None = None) -> str:
@@ -112,6 +120,106 @@ def keys(table: str) -> dict[str, dict]:
 
 def sections() -> tuple[str, ...]:
     return tuple(spec()["sections"]["order"])
+
+
+def tables() -> list[str]:
+    """The tables of run.toml that describe keys: all but [sections] and [tree]."""
+    return [t for t in spec() if t not in ("sections", "tree")]
+
+
+# ── the walk: every table of a file checked at its path ─────────────────────────────────────────
+
+@functools.cache
+def tree(name: str) -> dict[tuple[str, ...], dict]:
+    """[tree.<name>] of run.toml: each path (a tuple of its parts) → its entry, a mounted tree's paths under its own;
+    a schema table's name with no tree of its own is that table alone."""
+    if name not in spec()["tree"]:
+        return {(): {"table": name}}                         # one table alone ([stats], [ranking]): itself
+    out: dict[tuple[str, ...], dict] = {}
+    for dotted, entry in spec()["tree"][name].items():
+        at = tuple(dotted.split(".")) if dotted else ()
+        if "tree" in entry:
+            out.update({at + inner: dict(sub) for inner, sub in tree(entry["tree"]).items()})
+        else:
+            out[at] = dict(entry)
+    return out
+
+
+def _matches(path: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
+    return len(path) == len(pattern) and all(p == "*" or p == part for part, p in zip(path, pattern))
+
+
+def _entry(paths: dict, path: tuple[str, ...]) -> dict | None:
+    return next((entry for pattern, entry in paths.items() if _matches(path, pattern)), None)
+
+
+def _under(paths: dict, path: tuple[str, ...]) -> bool:
+    """Whether some path of the tree lies under `path` (a table holding named tables, as [cfgs] does)."""
+    return any(len(p) > len(path) and _matches(path, p[:len(path)]) for p in paths)
+
+
+def _place(where: str) -> tuple[str, tuple[str, ...]]:
+    """A message's place split into its file and the table it names: "f.toml: [plot.data]" → ("f.toml", ("plot",
+    "data")); "[cluster]" → ("", ("cluster",)); "f.toml" → ("f.toml", ())."""
+    found = re.fullmatch(r"(?:(.*?):\s*)?\[([^\[\]]+)\]", where)
+    if not found:
+        return where, ()
+    return found.group(1) or "", tuple(found.group(2).split("."))
+
+
+def _at(file: str, path: tuple[str, ...]) -> str:
+    named = f"[{'.'.join(path)}]"
+    return f"{file}: {named}" if file else named
+
+
+def walk(data: dict, name: str, where: str) -> dict[str, dict]:
+    """Every table of `data` checked by the schema table its path in [tree.<name>] names: an unknown key, a type, a
+    bound, at any depth; a table at no path is refused, naming its place. `where` is the file, or a table in it
+    ("f.toml: [cluster]") when `data` is that table alone. Returns each `extra` table's keys the schema does not
+    know, by its dotted path (a tool's folder options). The rules across keys stay their readers'."""
+    file, base = _place(where)
+    extras: dict[str, dict] = {}
+    _walk(data, (), tree(name), file, base, where, extras)
+    return extras
+
+
+def _children(paths: dict, path: tuple[str, ...]) -> list[str]:
+    """The names the tree gives tables directly under `path` (for a hint)."""
+    return sorted({p[len(path)] for p in paths if len(p) > len(path) and _matches(path, p[:len(path)])} - {"*"})
+
+
+def _walk(table, path: tuple[str, ...], paths: dict, file: str, base: tuple, here: str, extras: dict) -> None:
+    if not isinstance(table, dict):
+        raise HeimdallError(f"{_at('', base + path) if base + path else 'the file'} is a table", where=here)
+    entry = _entry(paths, path)
+    if entry is not None and "checked_by" in entry:
+        return
+    known = {k: v for k, v in keys(entry["table"]).items() if not entry.get("only") or k in entry["only"]} if entry else {}
+    arrayed = any(part.endswith("[]") for part in path)        # under an array of tables: places follow its entry's
+
+    def place(key: str) -> str:
+        return f"{here}.{key}" if arrayed else _at(file, base + path + (key,))
+
+    own, inner = {}, []
+    for key, value in table.items():
+        child = path + (key,)
+        if (_entry(paths, child) is not None or _under(paths, child)) and (isinstance(value, dict) or key not in known):
+            inner.append((value, child, place(key)))
+        elif _entry(paths, path + (f"{key}[]",)) is not None and isinstance(value, list):
+            inner += [(item, path + (f"{key}[]",), f"{here} {key} {n}") for n, item in enumerate(value, 1)]
+        elif key in known or entry is not None and entry.get("extra"):
+            own[key] = value
+        elif isinstance(value, dict) or entry is None:
+            hint = (home_of(key, entry["table"]) if entry else "") or did_you_mean(key, [*known, *_children(paths, path)])
+            raise HeimdallError(f"unknown table {_at('', base + child)}", where=here, hint=hint or None)
+        else:
+            own[key] = value                                  # an unknown key: check names it, and its home
+    if entry is not None:
+        found = check(own, entry["table"], here, extra=bool(entry.get("extra")), only=tuple(entry.get("only", ())))
+        if entry.get("extra"):
+            extras[".".join(base + path)] = found
+    for value, child, at in inner:
+        _walk(value, child, paths, file, base, at, extras)
 
 
 def default(table: str, key: str, fallback: Any = None) -> Any:
@@ -164,7 +272,7 @@ def check_value(key: str, value, entry: dict, where: str) -> None:
     if not _is(value, kinds):
         if isinstance(value, bool):
             raise HeimdallError(f"'{key}' must be {type_name(kinds)}, not true/false", where=where)
-        raise HeimdallError(f"'{key}' must be {type_name(kinds)}", where=where, hint=f"got {value!r}")
+        raise HeimdallError(f"'{key}' must be {type_name(kinds)}", where=where, hint=entry.get("hint") or f"got {value!r}")
     items = entry.get("items")
     members = value if isinstance(value, list) else [value]
     if items and isinstance(value, list):
@@ -193,8 +301,9 @@ def check_value(key: str, value, entry: dict, where: str) -> None:
             if isinstance(item, (str, bool)) and not any(type(item) is type(c) and item == c for c in item_choices):
                 shown = ", ".join(c if isinstance(c, str) else str(c).lower() for c in item_choices)
                 raise HeimdallError(f"'{key}' entries must be one of {shown}, not {item!r}", where=where)
-    if "min" in entry and _is(value, "float") and value < entry["min"]:
-        raise HeimdallError(f"'{key}' must be at least {entry['min']}", where=where, hint=f"got {value!r}")
+    for item in members if "min" in entry else ():
+        if _is(item, "float") and item < entry["min"]:
+            raise HeimdallError(f"'{key}' must be at least {entry['min']}", where=where, hint=f"got {item!r}")
 
 
 # ── the editor schema ───────────────────────────────────────────────────────────────────

@@ -348,7 +348,7 @@ def explain(key: str) -> list[str]:
     if special is not None:
         return special
     vocab = _quantity_lines(key)                                        # a quantity's name too (V58)
-    if vocab and not any(key in schema.keys(t) for t in schema.spec() if t != "sections"):
+    if vocab and not any(key in schema.keys(t) for t in schema.tables()):
         return vocab
 
     parts = [p for p in key.replace("[", "").replace("]", ".").split(".") if p]
@@ -363,13 +363,13 @@ def explain(key: str) -> list[str]:
         if name in schema.keys(table):
             found.append((table, name))
     else:
-        found = [(table, parts[-1]) for table in schema.spec() if table != "sections" and parts[-1] in schema.keys(table)]
+        found = [(table, parts[-1]) for table in schema.tables() if parts[-1] in schema.keys(table)]
     if not found and (other := _other_table(parts)) is not None:
         return _key_lines(*other)
     if not found and len(parts) == 1 and any(k == parts[0] for k, _, _ in schema.stack_entries()):
         return _stack_lines(parts[0], next((v, c) for k, v, c in schema.stack_entries() if k == parts[0]))
     if not found:
-        every = sorted({k for t in schema.spec() if t != "sections" for k in schema.keys(t)})
+        every = sorted({k for t in schema.tables() for k in schema.keys(t)})
         near = did_you_mean(f"{parts[0]}.{parts[-1]}", [f"{parts[0]}.{k}" for k in schema.keys(table)]) if table else None
         raise HeimdallError(f"no key '{key}' in the schema", hint=near or did_you_mean(parts[-1], every) or
                        "keys are written as plot.y_gutter, errand.events, cfgs.<name>.threads, quantities.<q>.points")

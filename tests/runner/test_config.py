@@ -105,9 +105,9 @@ def test_c2_the_errands_configuration_must_exist(scratch):
 
 
 def test_configurations_are_run_cfgs_and_run_holds_only_its_own_keys(scratch):
-    """A table in [errand] that is no key of it is an unknown key; a configuration may be named like a [errand] key,
+    """A table in [errand] that is no key of it is an unknown table; a configuration may be named like a [errand] key,
     and a [errand] key that is a table is a type error."""
-    with pytest.raises(HeimdallError, match="unknown key 'defualts'"):
+    with pytest.raises(HeimdallError, match=r"unknown table \[errand.defualts\]"):
         parse(raw(errand__defualts={"event_count": 5}), scratch)
     with pytest.raises(HeimdallError, match="'threads' must be an integer"):
         parse(raw(errand__threads={"tools": [["pythia", "rivet"]]}), scratch)
@@ -287,7 +287,7 @@ def _retired(case, scratch):
 
 
 @pytest.mark.parametrize("case, message", [
-    ("plot.overlay", "unknown key 'overlay'"),
+    ("plot.overlay", r"unknown table \[plot.overlay\]"),
     ("backend yoda", "'yoda'"),
     ("source project", "unknown key 'project'"),
     ("{repo}", r"unknown placeholder \{repo\}"),

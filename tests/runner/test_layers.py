@@ -67,12 +67,12 @@ def test_extends_chains_and_refuses_a_circle_or_a_missing_parent(scratch):
 
 
 def test_run_cannot_set_a_configurations_own_keys_and_run_defaults_is_gone(scratch):
-    """V99: label, title and extends are each configuration's own; [errand.defaults] is an unknown key, and `defaults`
+    """V99: label, title and extends are each configuration's own; [errand.defaults] is an unknown table, and `defaults`
     may name a configuration."""
     with pytest.raises(HeimdallError, match="unknown key 'label'"):
         parse(configurations(errand={"label": "x"}, a={"tools": [["pythia", "rivet"]]}), scratch)
     data = raw(errand__defaults={"threads": 3})
-    with pytest.raises(HeimdallError, match="unknown key 'defaults'"):
+    with pytest.raises(HeimdallError, match=r"unknown table \[errand.defaults\]"):
         parse(data, scratch)
     assert "defaults" in parse(configurations(defaults={"tools": [["pythia", "rivet"]]}), scratch).configurations
 

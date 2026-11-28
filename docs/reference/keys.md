@@ -46,7 +46,7 @@ cfgs.<name>.folder | string | -
 cfgs.<name>.title | string | -
 cfgs.<name>.description | string | -
 cfgs.<name>.tag | string | -
-cfgs.<name>.events | integer | -
+cfgs.<name>.events | integer or list of integers | -
 cfgs.<name>.threads | integer | -
 cfgs.<name>.parallelism | integer or string | -
 cfgs.<name>.library | true or false or string | -

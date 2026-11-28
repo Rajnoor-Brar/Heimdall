@@ -9,7 +9,8 @@
 #   length   for a list: its exact number of entries
 #   ordered  for a numeric pair: its first entry must be smaller than its second
 #   choices  the values allowed
-#   min      the smallest number allowed
+#   min      the smallest number allowed (each entry's, for a list)
+#   hint     what a value of the wrong type is told, in place of the value it was
 #   required true: the table must set it
 #   default  the runner's value when the key is left out
 #   inherit  true: a configuration ([cfgs.<name>]) inherits it from [errand]
@@ -109,6 +110,7 @@ doc     = "the prefix `NN_` of each Run's folder, `<E>/NN_<folder>`: **location,
 [errand.events]
 type    = "int"
 min     = 1
+hint    = "[errand].events is one count; a configuration's may be a list (one folder per count)"
 inherit = true
 doc     = "every configuration's event count, unless it gives its own"
 
@@ -263,6 +265,7 @@ notes = """\
 [errand.seed]
 type    = "str|int"
 choices = ["identity", "random", "manual"]
+min     = 1
 default = "identity"
 doc     = "`\"identity\"`: from the generator's identity; `\"random\"`: drawn when the point runs; an integer: exactly that seed for every point; `\"manual\"`: a quantity gives each point its own (a replica, `to = { \"pythia/seed\" = true }`)"
 
@@ -315,7 +318,8 @@ notes = """\
   Never part of a point's identity"""
 
 [cfg.events]
-type       = "int"
+type       = "int|list"
+items      = "int"
 min        = 1
 default_ok = true
 doc        = "required here if `[errand]` has none. A list is one configuration per count, `<name>_<count>` (`pdf_10k`), run in turn as `<name>`"
@@ -433,6 +437,7 @@ notes = """\
 [cfg.seed]
 type    = "str|int"
 choices = ["identity", "random", "manual"]
+min     = 1
 default = "identity"
 doc     = "`\"identity\"`: from the generator's identity; `\"random\"`: drawn when the point runs; an integer: exactly that seed for every point; `\"manual\"`: a quantity gives each point its own (a replica, `to = { \"pythia/seed\" = true }`)"
 
@@ -1474,3 +1479,53 @@ doc  = "time, memory, cpus, … for the finish job only (combine, post, plots)"
 notes = """\
   the resource keys for the finish job only (the combined groups, the post tools and the plots), \
   over the others; its `cpus` default to 1"""
+
+# ── the tree: where each table of a file is, and what checks it ──────────────────────────────────
+# [tree.<file>]: a table's dotted path in that file → { table = <schema table> } (checked by it: an unknown key,
+# a type, a bound), or { tree = <tree> } (that tree's tables mounted here, its "" at this path), or
+# { checked_by = <module> } (its own reader checks it). A path's `*` is one name; `name[]` each entry of an
+# array of tables. `extra = true` passes a key the table does not know to its reader (a tool folder's options);
+# `only` restricts the table's keys. schema.walk checks every table of a file at its path, and refuses a
+# table at no path, naming its place (doc:validation).
+
+[tree.errand]
+"file"         = { table = "file" }
+"errand"       = { table = "errand" }
+"cfgs.*"       = { table = "cfg" }
+"cfgs.*.cluster" = { tree = "cluster" }
+"tools.*"      = { table = "tool", extra = true }
+"quantities.*" = { table = "quantity" }
+"plot"         = { tree = "plot" }
+"stats"        = { table = "stats" }
+"ranking"      = { table = "ranking" }
+"report"       = { tree = "report" }
+"cluster"      = { tree = "cluster" }
+"heimdall"     = { checked_by = "cli" }
+
+# A plot document (results/<A>/<E>/<R>/plot.toml, or an errand's across the Runs): what a run writes
+# is read by plotdoc; what the user may change is checked as an errand file's.
+[tree.document]
+"source"       = { checked_by = "plotdoc" }
+"axes"         = { checked_by = "plotdoc" }
+"quantities"   = { checked_by = "plotdoc" }
+"members"      = { checked_by = "plotdoc" }
+"plot"         = { tree = "plot" }
+"stats"        = { table = "stats" }
+"ranking"      = { table = "ranking" }
+"from"         = { table = "across_from" }
+
+[tree.plot]
+""             = { table = "plot" }
+"data"         = { table = "data" }
+"across_from"  = { table = "across_from" }
+"figures.*"    = { table = "figure" }
+
+[tree.cluster]
+""             = { table = "cluster" }
+"pre"          = { table = "cluster", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
+"finish"       = { table = "cluster", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
+
+[tree.report]
+""             = { table = "report" }
+"section[]"    = { table = "section" }
+"section[].plot" = { tree = "plot" }

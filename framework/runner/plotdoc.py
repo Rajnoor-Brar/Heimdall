@@ -570,9 +570,10 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the plot document cannot be read: {error}", where=str(path)) from None
     from . import config as configmod
-    for table, check in (("plot", configmod.check_plot), ("stats", configmod.check_stats), ("ranking", configmod.check_ranking)):
-        if isinstance(data.get(table), dict):                # as an errand file's: a key it does not know is refused
-            check(data[table], f"{path}: [{table}]")
+    schema.walk(data, "document", str(path))                 # what the user may change, as an errand file's
+    for table, rules in (("plot", configmod.plot_rules), ("stats", configmod.stats_rules), ("ranking", configmod.ranking_rules)):
+        if table in data:
+            rules(data[table], f"{path}: [{table}]")
     if "members" not in data and "from" in data:             # the runs of an errand file together (V169)
         return load_across(path, data, folders)
     missing = [t for t in ("source", "axes", "members") if t not in data]
@@ -769,7 +770,6 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     from dataclasses import replace
     source, wanted = dict(data.get("source", {})), dict(data.get("from", {}))
     check_source(source, path)
-    schema.check(wanted, FROM, f"{path}: [from]")             # as [plot.across_from] is (V224)
     globs, prefer = list(wanted.get("runs", FROM_DEFAULT["runs"])), wanted.get("prefer", FROM_DEFAULT["prefer"])
     ignored = list(dict.fromkeys(wanted.get("ignore", [])))
     folder = path.parent

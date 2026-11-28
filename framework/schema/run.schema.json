@@ -210,6 +210,7 @@
       "string",
       "integer"
      ],
+     "minimum": 1,
      "enum": [
       "identity",
       "random",
@@ -274,8 +275,14 @@
       "description": "required here if `[errand]` has none. A list is one configuration per count, `<name>_<count>` (`pdf_10k`), run in turn as `<name>`",
       "anyOf": [
        {
-        "type": "integer",
-        "minimum": 1
+        "type": [
+         "integer",
+         "array"
+        ],
+        "minimum": 1,
+        "items": {
+         "type": "integer"
+        }
        },
        {
         "const": "default"
@@ -426,6 +433,7 @@
        "string",
        "integer"
       ],
+      "minimum": 1,
       "enum": [
        "identity",
        "random",

@@ -34,7 +34,7 @@ def test_a_valid_plot_table_passes(scratch):
     ({"lgend": "top-right"}, "lgend"),                                   # the schema: an unknown key
     ({"backend": "matplotlib"}, "backend"),
     ({"formats": ["jpg"]}, "formats"),
-    ({"legend": "top-left"}, "legend.position"),                         # moved into the style
+    ({"legend": "top-left"}, "unknown key 'legend'"),                    # a style key's place is [plot.style]
     ({"style": {"colour": "red"}}, "colour"),
     ({"style": {"text": {"titel": 12}}}, "titel"),
     ({"style": {"page": {"dpi": "high"}}}, "dpi"),

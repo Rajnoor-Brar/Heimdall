@@ -499,7 +499,7 @@ def _as_list(value) -> list:
 
 
 def _groups(entries: list, where: str, tools: dict) -> list[list[str]]:
-    """`tools = [A, [B, C], D]` → [[A], [B, C], [D]] (doc:sweeps, C5)."""
+    """`chain = [A, [B, C], D]` → [[A], [B, C], [D]] (doc:sweeps, C5)."""
     groups = []
     for entry in entries:
         members = entry if isinstance(entry, list) else [entry]
@@ -606,8 +606,8 @@ def fragment_tags(value) -> list[str]:
 
 
 def chain_prelim(configuration: "Configuration", groups: list[list[str]], tools: dict, quantities: dict) -> dict:
-    """A resolved chain's interfaces (V153): v3 infers them from that chain, so an alternative that reads an output in
-    its own group has a FIFO where another reads it later from a file; a v2 [prelim] is written, and kept."""
+    """A resolved chain's interfaces (V153), inferred from that chain: an alternative that reads an output in its own
+    group has a FIFO where another reads it later from a file. [errand].commands are kept."""
     if configuration.inference is None:
         return configuration.prelim
     return _inferred(groups, tools, configuration.inference["keep"], configuration.inference["base"], quantities)
@@ -676,9 +676,9 @@ def _sweeps(entries: list, where: str, quantities: dict) -> list:
         members = entry if isinstance(entry, list) else [entry]
         for name in members:
             if not isinstance(name, str):
-                raise HeimdallError(f"sweeps entries are quantity names, got {name!r}", where=where)
+                raise HeimdallError(f"vary's entries are quantity names, got {name!r}", where=where)
             if name not in quantities:
-                raise HeimdallError(f"sweeps names '{name}', which is not a [quantities.<q>] table", where=where,
+                raise HeimdallError(f"vary names '{name}', which is not a [quantities.<q>] table", where=where,
                                hint=did_you_mean(name, quantities) or f"declare [quantities.{name}]")
             if name in seen:
                 raise HeimdallError(f"'{name}' is swept twice", where=where)
@@ -755,7 +755,7 @@ def _toml(path: Path) -> dict:
 
 
 #: How an included file's sections meet the file's (V56): whole entries replace for quantities and tools
-#: (a redefined quantity takes nothing of the included one), keys for [static], tables recursively else.
+#: (a redefined quantity takes nothing of the included one), [errand]'s and a configuration's keys one by one, tables recursively else.
 ENTRIES = ("quantities", "tools")
 
 
@@ -1426,7 +1426,7 @@ def parse(raw: dict, path: Path) -> Errand:
         for index in exclude:
             if isinstance(index, bool) or not isinstance(index, int) or not 1 <= index <= len(values):
                 raise HeimdallError(f"exclude names {index!r}, which is not a value's place", where=f"{at}.exclude",
-                               hint=f"1-based: 1 to {len(values)}, as static \"#2\" and --points 2 count")
+                               hint=f"1-based: 1 to {len(values)}, as fixed = \"#2\" and --points 2 count")
         if len(set(exclude)) == len(values):
             raise HeimdallError("exclude leaves no value to sweep", where=f"{at}.exclude")
         quantity = Quantity(name=name, values=values, tags=[str(t) for t in table.get("tags", [])],
@@ -1514,19 +1514,19 @@ def parse(raw: dict, path: Path) -> Errand:
         if tools_entries is None:
             raise HeimdallError("a configuration needs chain = [...]", where=at,
                            hint="here, in the configuration it extends, or in [errand]")
-        sweeps = _sweeps(inherited("vary", []), f"{at}.vary", quantities)
-        swept = {n for entry in sweeps for n in (entry if isinstance(entry, list) else [entry])}
+        vary = _sweeps(inherited("vary", []), f"{at}.vary", quantities)
+        swept = {n for entry in vary for n in (entry if isinstance(entry, list) else [entry])}
         plot_points = inherited("plot_points", [])
         for name in plot_points:
             if name not in swept:
                 raise HeimdallError(f"plot_points names '{name}', which is not swept here", where=f"{at}.plot_points",
                                hint="pages are cells of the grid of swept quantities (docs/stable/guide/sweeps.md)")
-            for entry in (e for e in sweeps if isinstance(e, Listed) and name in e):     # V154
+            for entry in (e for e in vary if isinstance(e, Listed) and name in e):     # V154
                 if missing := [n for n, row in enumerate(entry.rows, start=1) if name not in row]:
                     raise HeimdallError(f"plot_points names '{name}', which listed point {missing[0]} leaves out",
                                    where=f"{at}.plot_points", hint=f"set {name} in every listed point, or page by another")
         combine = inherited("combine", [])
-        axes = {entry for entry in sweeps if isinstance(entry, str)}
+        axes = {entry for entry in vary if isinstance(entry, str)}
         for name in combine:                                                # C14
             if name not in axes:
                 raise HeimdallError(f"combine names '{name}', which is not swept here as an axis of its own",
@@ -1543,8 +1543,8 @@ def parse(raw: dict, path: Path) -> Errand:
         for _, layer in chain:
             if "cluster" in layer:
                 check_cluster(layer["cluster"], f"{at}.cluster")
-        event_count = inherited("events")
-        if event_count is None:
+        events = inherited("events")
+        if events is None:
             raise HeimdallError("no events: set it here or in [errand]", where=at)
         static_values = {k: v for k, v in _deep(static, local_static).items() if v != DEFAULT}   # top-level "default": unset
         if tag := inherited("tag", ""):                                  # "": none, over [errand]'s
@@ -1556,10 +1556,10 @@ def parse(raw: dict, path: Path) -> Errand:
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
             seed=inherited("seed"),
-            description=inherited("description", ""), events=int(event_count),
+            description=inherited("description", ""), events=int(events),
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",
-            vary=sweeps, plot_points=list(plot_points), combine=list(combine),
+            vary=vary, plot_points=list(plot_points), combine=list(combine),
             chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
             post=_groups(inherited("post", []), f"{at}.post", tools),
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),
@@ -1841,7 +1841,7 @@ def check_report(table, where: str, run_toml: bool = False) -> None:
 
 
 def report_of(table: dict, path: Path, assignment: str, where: str, chain: tuple[Path, ...] = ()) -> tuple[dict, list[Path]]:
-    """[report] with its template laid under it (V209): `template` names a recipe as [config].import names a file
+    """[report] with its template laid under it (V209): `template` names a recipe as [file].import names a file
     (a bare name beside the file naming it, <A>/<E> another assignment's, ./… the work dir's, heimdall:<name> a preset's
     [report]; .toml optional), whose keys this
     table's replace and whose sections come first; a template naming its own is followed, a circle refused.

@@ -535,14 +535,14 @@ POINT_KEYS = ("prelim", "input", "output")
 
 #: Keys whose bare names are beside the file that names them (the errand file, an imported file): resolve() is
 #: given that file's folder (`folder=`); without one, configs/<A>/ as ROOTS says.
-BESIDE = ("master", "import", "baseconfig", "filters", "root_style")
+BESIDE = ("master", "import", "card", "filters", "root_style")
 
 #: The convention root of each path-taking key, as a function of the assignment (doc:paths).
 ROOTS = {
     "config":     lambda assignment: configs_root(),
     "master":     lambda assignment: configs_root() / assignment,
     "import":     lambda assignment: configs_root() / assignment,
-    "baseconfig": lambda assignment: configs_root() / assignment,
+    "card": lambda assignment: configs_root() / assignment,
     "executable": lambda assignment: work_build() / assignment,
     "data":       lambda assignment: datasets_root(),
     "filters":    lambda assignment: configs_root() / assignment,

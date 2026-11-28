@@ -88,6 +88,12 @@ def home_of(key: str, here: str) -> str:
     return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
 
 
+def key_path(table: str, name: str | None = None, key: str | None = None) -> str:
+    """A key as the errand file writes it, for a message: `[cfgs.pdf].vary`, `[tools.rivet].card`, `[errand].events`."""
+    head = f"[{table}.{name}]" if name else f"[{table}]"
+    return f"{head}.{key}" if key else head
+
+
 def keys(table: str) -> dict[str, dict]:
     """The keys of one schema table: name → its entry. A figure's are every [plot] key marked `page`, as
     a child has them ("default" is [plot]'s value; no default of its own), then its own."""

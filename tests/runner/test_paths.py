@@ -125,7 +125,7 @@ def test_a_work_dirs_name_is_its_folders_unless_given(scratch):
 # ── resolution ──────────────────────────────────────────────────────────────────────────────────
 
 def test_a_bare_name_takes_its_keys_convention_root():
-    assert paths.resolve("ep.cmnd", "baseconfig", assignment="Demo") == \
+    assert paths.resolve("ep.cmnd", "card", assignment="Demo") == \
         WORK / "configs" / "Demo" / "ep.cmnd"
     assert paths.resolve("Decay.exe", "executable", assignment="Decay") == WORK / "build" / "Decay" / "Decay.exe"
     assert paths.resolve("jets_data.yoda", "data") == WORK / "datasets" / "jets_data.yoda"
@@ -133,17 +133,17 @@ def test_a_bare_name_takes_its_keys_convention_root():
 
 def test_dot_slash_is_the_work_dir_not_the_working_directory(monkeypatch, scratch):
     monkeypatch.chdir(scratch)
-    assert paths.resolve("./datasets/jets_data.yoda", "baseconfig", assignment="X") == WORK / "datasets" / "jets_data.yoda"
+    assert paths.resolve("./datasets/jets_data.yoda", "card", assignment="X") == WORK / "datasets" / "jets_data.yoda"
 
 
 def test_an_absolute_path_is_kept():
-    assert paths.resolve("/tmp/x.cmnd", "baseconfig", assignment="P") == Path("/tmp/x.cmnd")
+    assert paths.resolve("/tmp/x.cmnd", "card", assignment="P") == Path("/tmp/x.cmnd")
 
 
 @pytest.mark.parametrize("value", ["../x.cmnd", "a/../b", ".."])
 def test_climbing_out_is_refused(value):
     with pytest.raises(HeimdallError, match="climbs out") as caught:
-        paths.resolve(value, "baseconfig", assignment="P")
+        paths.resolve(value, "card", assignment="P")
     assert "./" in caught.value.hint
 
 

@@ -58,13 +58,13 @@ def literal(value) -> str:
 
 def card(bases: list[str], overrides: list, context: dict) -> str:
     if len(bases) != 1:
-        raise HeimdallError("a Whizard tool takes one base card", where=f"[tools.{context.get('tag')}].baseconfig")
+        raise HeimdallError("a Whizard tool takes one base card", where=f"[tools.{context.get('tag')}].card")
     base = bases[0]
     owned = sorted({m.group(1).lower() for line in base.splitlines() if not line.lstrip().startswith("#")
                     and (m := ASSIGNMENT.match(line)) and m.group(1).lower() in context["owned"]})
     if owned:
         raise HeimdallError(f"the base card sets {', '.join(owned)}, which the plan owns",
-                       where=f"[tools.{context.get('tag')}].baseconfig",
+                       where=f"[tools.{context.get('tag')}].card",
                        hint="SINDARIN runs the base after the point card, so it would replace the plan's value")
     lines = []
     structure = context.get("directives", {}).get("beam_structure")

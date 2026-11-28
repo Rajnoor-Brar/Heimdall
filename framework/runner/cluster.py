@@ -16,7 +16,7 @@ identity or a seed, so a point run as a job equals the same point run by hand.
 
 [cluster] comes in layers, lowest first: Himinbjorg's machine.toml (this machine's defaults for
 every work dir: account, partition, setup lines), the work dir's heimdall.toml, the errand file's (imports merge
-it key by key), the configuration's ([errand.cfgs.<cfg>].cluster), and -D cluster.<key>=…; `time`
+it key by key), the configuration's ([cfgs.<name>].cluster), and -D cluster.<key>=…; `time`
 must be in one of them.
 
 The nodes see Heimdall and the work dir on a shared filesystem: each job sources Heimdall's gjallarhorn.sh
@@ -227,7 +227,7 @@ def notes(planned) -> list[str]:
         out.append(f"parallelism {planned.configuration.parallelism} is not used: each job runs one point; "
                    "[cluster] max_running limits how many run at once")
     if planned.configuration.seed == "random":
-        out.append('seed_type = "random": each point draws its seed in its job (its provenance records it)')
+        out.append('seed = "random": each point draws its seed in its job (its provenance records it)')
     return out
 
 

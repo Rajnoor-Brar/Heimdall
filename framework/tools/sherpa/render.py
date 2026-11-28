@@ -71,7 +71,7 @@ def card(bases: list[str], overrides: list, context: dict) -> str:
         owned = [k for k in loaded if k in context["owned"]]
         if owned:
             raise HeimdallError(f"the base card sets {', '.join(owned)}, which the plan owns",
-                           where=f"[tools.{context.get('tag', 'sherpa')}].baseconfig",
+                           where=f"[tools.{context.get('tag', 'sherpa')}].card",
                            hint="beams, energies, seed, events and outputs come from quantities and the runner")
         document = merge(document, loaded)
     for key, value, origin in overrides:               # the runner's Override, unpacked (L26)

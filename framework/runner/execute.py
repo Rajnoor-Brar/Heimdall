@@ -372,12 +372,12 @@ def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
     for command in plan.prelim.get("commands", []):
         context = {**placeholders(), "out": str(plan.out), "res": str(plan.res),
                    "file:": {n: str(i.path) for n, i in plan.interfaces.items()}}
-        argv = [x for a in command for x in ([expand(str(a), context, "[prelim].commands")])]
+        argv = [x for a in command for x in ([expand(str(a), context, "[errand].commands")])]
         done = subprocess.run(argv, cwd=plan.out, capture_output=True, text=True, encoding="utf-8")
         said += clean_text(f"$ {' '.join(argv)}\n{done.stdout}{done.stderr}").rstrip("\n").split("\n")
         if done.returncode != 0:
             _prelim_log(plan, said, logs, attempt, settings, done.returncode)
-            raise HeimdallError(f"[prelim] command failed ({done.returncode}): {' '.join(argv)}",
+            raise HeimdallError(f"a command of [errand].commands failed ({done.returncode}): {' '.join(argv)}",
                            where=str(plan.out / "prelim.log"))
     if said:
         _prelim_log(plan, said, logs, attempt, settings, 0)

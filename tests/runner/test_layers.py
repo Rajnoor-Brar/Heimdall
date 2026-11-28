@@ -293,7 +293,7 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     errand = config.load("Demo/sub/mine")
     assert errand.folder == sub and errand.plot["y_gutter"] == 1.5
     from runner.paths import resolve
-    assert resolve(errand.tools["pythia"].card[0], "baseconfig", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
+    assert resolve(errand.tools["pythia"].card[0], "card", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
     (root / "Demo" / "top.toml").write_text(file_text(
         {"config": {"import": "Demo/sub/mine"}, "errand": {"name": "top", "assignment": "Demo"}}), encoding="utf-8")
     top = config.load("Demo/top")

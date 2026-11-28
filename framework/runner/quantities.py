@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import plugins
+from . import plugins, schema
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, resolve, tool_chains
 
@@ -137,12 +137,12 @@ def _master_of() -> dict:
 
 def load_master(assignment: str, master_toml: str | None, folder: Path | None = None) -> dict:
     """The tool folders' mappings (framework/tools/<tool>/quantities.toml), overlaid key by key by the assignment's
-    master if [config].master names one ([quantities.<tool>.compatible_quantities], as before), a bare name beside
+    master if [file].master names one ([quantities.<tool>.compatible_quantities], as before), a bare name beside
     the errand file (`folder`)."""
     master = copy.deepcopy(_folders_master())
     read = _read
     if master_toml:
-        overlay_path = resolve(master_toml, "master", assignment=assignment, folder=folder, where="[config].master")
+        overlay_path = resolve(master_toml, "master", assignment=assignment, folder=folder, where="[file].master")
         if not overlay_path.exists():
             raise HeimdallError("the assignment's master TOML does not exist", where=str(overlay_path))
         overlay = read(overlay_path)
@@ -157,7 +157,7 @@ def compatible(master: dict, tool_type: str) -> dict:
 
 
 def select(quantity, selector: Any, where: str) -> int:
-    """A static value or --points selector → a value index: a tag, then an exact value, then #N."""
+    """A fixed value or --points selector → a value index: a tag, then an exact value, then #N."""
     if isinstance(selector, str):
         if selector in quantity.tags:
             return quantity.tags.index(selector)
@@ -176,10 +176,10 @@ def select(quantity, selector: Any, where: str) -> int:
 
 
 def static_values(errand, configuration) -> dict[str, int]:
-    """quantity → value index for every static value (file-wide, then the configuration's own)."""
+    """quantity → value index for every fixed value (each quantity's own, then the configuration's)."""
     out = {}
     for name, selector in configuration.fixed.items():
-        out[name] = select(errand.quantities[name], selector, f"{errand.path}: static.{name}")
+        out[name] = select(errand.quantities[name], selector, f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'fixed.' + name)}")
     return out
 
 

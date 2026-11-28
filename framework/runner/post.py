@@ -1,6 +1,6 @@
 """The pre and post stages: tools run once, before every point or after them (rank 4).
 
-doc:run-flow, doc:sweeps (V15). `[errand.cfgs.<cfg>].post` has the form of
+doc:run-flow, doc:sweeps (V15). `[cfgs.<name>].post` has the form of
 `tools`. It is planned as one more point, named "post", in the configuration's directory:
 
 * it takes no quantities;
@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import execute, progress, record, tools
+from . import execute, progress, record, schema, tools
 from .config import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
@@ -99,7 +99,7 @@ class _Counting:
 def _reserved(errand, configuration, names, name: str, stage: str) -> None:
     if name in names:
         raise HeimdallError(f"a point is named '{name}', which is where the {stage} stage lives",
-                       where=f"{errand.path}: [errand.cfgs.{configuration.key}]", hint="give that value another tag")
+                       where=f"{errand.path}: {schema.key_path('cfgs', configuration.key)}", hint="give that value another tag")
 
 
 def plan_pre(errand, configuration, master: dict, points: list) -> tools.PointPlan | None:
@@ -161,7 +161,7 @@ def plan_combined(errand, configuration, master: dict, plans: list) -> list[tool
     plot stage draws the groups as it would draw points."""
     if not configuration.combine:
         return []
-    where = f"{errand.path}: [errand.cfgs.{configuration.key}].combine"
+    where = f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'combine')}"
     if MERGE_TAG in errand.tools:
         raise HeimdallError(f"[tools.{MERGE_TAG}] is the name combine uses for its merges", where=where,
                        hint="rename that table")

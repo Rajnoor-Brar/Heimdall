@@ -1,9 +1,9 @@
-"""Points and pages from `sweeps` and `plot_points` (rank 1).
+"""Points and pages from `vary` and `plot_points` (rank 1).
 
-doc:sweeps–5.2. A string entry of `sweeps` is an independent axis; a list
+doc:sweeps–5.2. A string entry of `vary` is an independent axis; a list
 entry is an entangled group that moves together (value i with value i); a `Listed` entry is listed
 combinations of quantities, a row each, a row setting some of them (V154). The points are the grid of
-the axes, in `sweeps` order. Pages are the grid of the `plot_points` axes, and every other swept
+the axes, in `vary` order. Pages are the grid of the `plot_points` axes, and every other swept
 quantity becomes the curves on a page.
 """
 
@@ -21,7 +21,7 @@ from .errors import HeimdallError, did_you_mean
 @dataclass
 class Point:
     index: int                                      # 1-based
-    name: str                                       # tags joined by "_", in sweeps order; "point" if none
+    name: str                                       # tags joined by "_", in vary order; "point" if none
     choice: dict[str, int] = field(default_factory=dict)   # swept quantity → value index
     page: tuple = ()                                # the plot_points part of the choice
     stage: str = ""                                 # "pre", "post", "combined" (a merged group, V35): not a point
@@ -92,7 +92,7 @@ def group_labels(quantities: dict, group, choice: dict) -> list[str]:
 
 
 def kept(errand, group: list[str]) -> list[int]:
-    """The value indices an axis sweeps: all but those its quantities `exclude` (1-based, V42). An
+    """The value indices an axis varies: all but those its quantities `exclude` (1-based, V42). An
     entangled group moves together, so a value excluded by any of its quantities leaves the group."""
     dropped = {i - 1 for name in group for i in errand.quantities[name].exclude}
     indices = [i for i in range(len(errand.quantities[group[0]].values)) if i not in dropped]

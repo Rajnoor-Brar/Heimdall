@@ -22,7 +22,7 @@ from . import config as configmod
 from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
-from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, progress, record, runs, serials, sweep, tools
+from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, progress, record, runs, schema, serials, sweep, tools
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from .paths import records_root
@@ -138,9 +138,9 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint="leave --restat out, or name stats in --stages")
     if alone and stages == {"post"} and post_plan is None:
-        raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: [errand.cfgs.{configuration.key}].post")
+        raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'post')}")
     if alone and stages == {"pre"} and pre_plan is None:
-        raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: [errand.cfgs.{configuration.key}].pre")
+        raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'pre')}")
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
                        hint="run --stages pre first (heimdall cluster's pre job does), or leave --stages out")
@@ -1048,7 +1048,6 @@ def show_config(errand, keys: list[str]) -> list[str]:
     own table, one it extends, [errand], the schema's default), each fixed quantity with where it was
     fixed, the interfaces (inferred from the chain), then every quantity and tool table with the file it came from,
     and each key of [stats], [ranking], [report] and [plot] a preset gave, in the file's own names."""
-    from . import schema
     order = [k for k in schema.keys("cfg") if k not in ("extends", "fixed")] + ["interfaces"]
     width = max(map(len, order)) + 2
     lines = []

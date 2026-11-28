@@ -100,7 +100,7 @@ LS_COLUMNS = [("config", "config"), ("run", "run"), ("sweep_runs", "sweep_runs")
 
 
 def ls_rows(assignment: str | None = None) -> list[dict]:
-    """Each config's configurations, a row each: the config, its run's name, whether it sweeps runs, the configuration,
+    """Each config's configurations, a row each: the config, its run's name, whether it runs several (sweep_runs), the configuration,
     whether a plain `heimdall run` runs it (`runs`), its description (or title); a config that does not load, its error."""
     names = config_names(assignment)
     if not names:

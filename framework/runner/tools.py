@@ -29,7 +29,7 @@ from typing import Any
 
 import tomli_w
 
-from . import cards, plugins
+from . import cards, plugins, schema
 from . import quantities as qmod
 from .config import Tool, chain_prelim, check_read_for, fragment_tags, resolve_chain, seed_parts
 from .errors import HeimdallError, did_you_mean
@@ -793,18 +793,18 @@ def _resolve_chain(errand, configuration, point) -> list[list[str]]:
     chain spliced in (V19, V153; config.resolve_chain)."""
     def choose(name: str):
         if name not in point.choice and name not in configuration.fixed:
-            raise HeimdallError(f"'@{name}' needs {name} swept or static", where=f"[errand.cfgs.{configuration.key}].tools")
+            raise HeimdallError(f"'@{name}' needs {name} varied or fixed", where=schema.key_path("cfgs", configuration.key, "chain"))
         quantity = errand.quantities[name]
         index = point.choice.get(name)
         if index is None:
-            index = qmod.select(quantity, configuration.fixed[name], f"static.{name}")
+            index = qmod.select(quantity, configuration.fixed[name], schema.key_path("cfgs", configuration.key, f"fixed.{name}"))
         tag = quantity.tags[index] if index < len(quantity.tags) else str(quantity.values[index])
         return quantity.values[index], f"[quantities.{name}] {tag}"
     return resolve_chain(configuration.chain, choose, errand.tools)
 
 
 def _builtin_value(errand, name: str, index: int) -> int:
-    """A quantity named events or threads (V56: swept or static) is the point's event count or thread
+    """A quantity named events or threads (V56: varied or fixed) is the point's event count or thread
     count, in place of the configuration's; it reaches the tools as the built-ins do."""
     value = errand.quantities[name].values[index]
     least = 1 if name == "events" else 0
@@ -820,7 +820,7 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
     """`shards = K` on a table (V31): the table becomes K copies in its group, each reading a share of
     the events (`events.s1.hepmc` … `events.sK.hepmc`) and writing its product under the point's
     records/…/logs/<point>/shards/; the folder's merge tool ([shard] merge) runs as its own group right after,
-    reading the K products and writing the table's own output_file. The producer deals its events
+    reading the K products and writing the table's own output. The producer deals its events
     among the K interfaces instead of copying them to each (its folder says [outputs] deal = true).
 
     Seeds follow the generator's cards, not its argv, so a sharded point has the same events as the
@@ -844,11 +844,11 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
             raise HeimdallError(f"a {folder.name} tool cannot be sharded", where=where,
                            hint="its tool folder has no [shard] merge: nothing would put the shares back together")
         if len(tool.input) != 1 or len(tool.output) != 1:
-            raise HeimdallError("a sharded tool reads one input and writes one output_file", where=where)
+            raise HeimdallError("a sharded tool reads one input and writes one output", where=where)
         name = tool.input[0]
         kind = "fifo" if name in prelim.get("fifo", []) else "files" if name in prelim.get("files", []) else ""
         if not kind:
-            raise HeimdallError(f"'{name}' is neither a FIFO nor a file of the point (v2: [prelim])", where=where,
+            raise HeimdallError(f"'{name}' is neither a FIFO nor a file of the point: no tool of the chain writes it", where=where,
                            hint="a sharded tool reads its events through an agreed interface, which the producer deals")
         producers = [t for group in groups for t in group if name in tables[t].output]
         if len(producers) != 1:
@@ -924,7 +924,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     generated, products = _generated(errand, configuration, chain)
     rendered_tags = chain + generated
 
-    # quantities: swept, then static where not swept; who consumes each (C7)
+    # quantities: varied, then fixed where not varied; who consumes each (C7)
     values = dict(point.choice)
     for name, index in ({} if post else qmod.static_values(errand, configuration)).items():
         values.setdefault(name, index)
@@ -948,12 +948,12 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     if post is None:                                   # a point, not a pre, post or combined stage
         plan.seed_type, plan.manual_seed = seed_parts(configuration.seed)
 
-    # interfaces declared in [prelim] live in the point's output directory
+    # the point's interfaces (inferred from its chain) live in its output directory
     for kind in ("fifo", "files"):
         for name in configuration.prelim.get(kind, []):
             if name in plan.interfaces:
-                raise HeimdallError(f"'{name}' is declared twice in [prelim]", where="[prelim]")
-            plan.interfaces[name] = Interface(name, resolve(name, "prelim", root=out, where="[prelim]"),
+                raise HeimdallError(f"'{name}' is made twice for the point", where=schema.key_path("cfgs", configuration.key, "chain"))
+            plan.interfaces[name] = Interface(name, resolve(name, "prelim", root=out, where=f"[tools.*].output: '{name}'"),
                                               "fifo" if kind == "fifo" else "file")
     if pre is not None:                               # what the pre stage made, for every point
         plan.upstream = [pre.identity]
@@ -1086,14 +1086,14 @@ def _check_connections(plan: PointPlan, errand) -> None:
     """C6 (doc:connections): FIFOs inside one group, one reader each, never into a non-streamable tool; files
     between groups; every input made by someone earlier or already on disk."""
     for interface in plan.interfaces.values():
-        where = f"[prelim] / [tools.*]: '{interface.name}'"
+        where = f"[tools.*].output: '{interface.name}'"
         readers = [plan.rendered[r] for r in interface.readers if r in plan.rendered]
         if interface.kind in ("points", "pre"):        # made before the point starts: pre, or every point
             continue
         if interface.kind == "fifo":
             if not interface.producer:
                 raise HeimdallError(f"FIFO '{interface.name}' has no writer", where=where,
-                               hint="name it in a tool's output (v2: output_file); a FIFO nobody writes blocks its reader for ever")
+                               hint="name it in a tool's output; a FIFO nobody writes blocks its reader for ever")
             if len(readers) != 1:
                 raise HeimdallError(f"FIFO '{interface.name}' has {len(readers)} readers; a FIFO has exactly one",
                                where=where, hint="fan out with a list output on the producer, one FIFO per reader")
@@ -1101,13 +1101,13 @@ def _check_connections(plan: PointPlan, errand) -> None:
             if reader.group != interface.group:
                 raise HeimdallError(f"FIFO '{interface.name}' connects {interface.producer} and {reader.tag} across groups",
                                where=where, hint=f"put them in one group, [\"{interface.producer}\", \"{reader.tag}\"], "
-                                                  "or make it a file (v2: a [prelim] file): a later reader leaves the writer "
-                                                  "blocked")
+                                                  "or put the reader in a later group, so it reads a file: a reader in another group "
+                                                  "leaves the writer blocked")
             streamable = reader.tool.streamable if reader.tool.streamable is not None else reader.folder.get("tool", "streamable", False)
             if not streamable:
                 raise HeimdallError(f"'{reader.tag}' cannot read a FIFO", where=where,
                                hint="its tool folder says streamable = false, as Delphes skips a zero-length input: "
-                                    "put it in a later group, so it reads a file; v2: a [prelim] file there")
+                                    "put it in a later group, so it reads a file")
         else:
             for reader in readers:
                 if interface.producer:
@@ -1201,7 +1201,7 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
     if style in ("append", "render"):
         ext = folder.get("card", "ext", "txt")
         comment = folder.get("card", "comment", "#")
-        step.card_base = [resolve(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{step.tag}].card")
+        step.card_base = [resolve(b, "card", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{step.tag}].card")
                           for b in tool.card]
         for base in step.card_base:
             if not base.is_file():

@@ -524,7 +524,7 @@ doc  = "the tool folder, when it is not the table's name: a second table of one 
 
 [tool.card]
 type = "str|list"
-path = "baseconfig"
+path = "card"
 doc  = "native base card(s), read in order (root `configs/<A>/`). Tools with a card only."
 
 [tool.input]

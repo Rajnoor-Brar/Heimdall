@@ -28,10 +28,10 @@ def card(bases: list[str], overrides: list, context: dict) -> str:
         for line in text.splitlines():
             head = line.strip().split(" ", 1)[0].lower()
             if head in ("output", "launch"):
-                raise HeimdallError(f"the proc card has its own `{head}` line", where=f"[tools.{context.get('tag')}].baseconfig",
+                raise HeimdallError(f"the proc card has its own `{head}` line", where=f"[tools.{context.get('tag')}].card",
                                hint="the runner writes `output` (into the prepare cache) and `launch` (with the point's values)")
         if not re.search(r"^\s*(generate|add\s+process)\s", text, re.M):
-            raise HeimdallError("the proc card generates no process", where=f"[tools.{context.get('tag')}].baseconfig")
+            raise HeimdallError("the proc card generates no process", where=f"[tools.{context.get('tag')}].card")
     lines = [QUIET, "launch {prepared}/process -n r{seed}", "shower=OFF", "detector=OFF", "analysis=OFF", "done",
              "set iseed {seed}"]
     for key, value, origin in overrides:               # the runner's Override (L26)

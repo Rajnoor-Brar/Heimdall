@@ -59,7 +59,7 @@ def _tool_part(errand, tag: str) -> dict:
         exe_sha = sha256_file(exe) if exe.is_file() else None
     except Exception:                        # not built yet: planning a point says so; a baseline has no binary
         exe_sha = None
-    cards = [resolve_path(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].card")
+    cards = [resolve_path(b, "card", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].card")
              for b in tool.card]
     table = {STORED.get(k, k): v for k, v in dataclasses.asdict(tool).items() if k not in RUNTIME and k != "card"}
     return {"tool": tool.uses, "exe_sha256": exe_sha,

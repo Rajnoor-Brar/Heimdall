@@ -5,14 +5,14 @@ doc:identity, doc:provenance.
 * The identity of a point hashes everything that decides its result: each tool's binary, cards
   (before seeds), argv, extracted config, analyses and files, plus threads and events. It is
   computed before the seeds are written into the cards, and the seeds are then derived from it.
-* Seeds (`seed_type`, V39): the threads of a point use base … base+threads−1, and the base is
+* Seeds (`seed`, V39; a plan's `seed_type`): the threads of a point use base … base+threads−1, and the base is
   - "identity" (the default): lo + int(basis[:12], 16) mod (hi − lo + 1 − threads), [lo, hi] the point's seed range (V54). The basis is the
     generator's own identity (the `produces_events` steps: their cards, binaries and replica
     values), so the same generator setup gives the same events in any configuration: the chain's
     point and an integrated program's. Without a seeded step it is the point's identity.
     Blocks are checked for overlap across the whole plan, and a clash moves up by `threads` (L4),
     so two points of one plan never share events (V9);
-  - "manual": exactly the value of a quantity targeting <tool>/seed, else `manual_seed`. Points
+  - "manual": exactly the value of a quantity targeting <tool>/seed, else the integer `seed`. Points
     with one generator setup whose blocks overlap without being the same are refused: they would
     repeat some of each other's events;
   - "random": drawn from the OS when the point runs (disjoint as above); a complete point keeps the
@@ -173,7 +173,7 @@ def seed_rule(plan: PointPlan):
 
 
 def manual_seed_of(plan: PointPlan) -> int:
-    """seed_type = "manual": the value of the quantity targeting <tool>/seed, else manual_seed."""
+    """A "manual" seed: the value of the quantity targeting <tool>/seed, else the integer `seed` (the plan's manual_seed)."""
     values = list(dict.fromkeys(v for step in plan.rendered.values() for v in step.identity_parts.get("replica", [])))
     where = f"point {plan.point.name}"
     if len(values) > 1:
@@ -181,8 +181,8 @@ def manual_seed_of(plan: PointPlan) -> int:
                        hint="a point has one seed: target <tool>/seed from one quantity")
     seed = values[0] if values else plan.manual_seed
     if seed is None:
-        raise HeimdallError("seed_type is manual but this point has no seed", where=where,
-                       hint="set manual_seed in [errand] or [errand.cfgs.<cfg>], or sweep a quantity targeting <tool>/seed")
+        raise HeimdallError('seed is "manual" but this point has no seed', where=where,
+                       hint='give [errand] or [cfgs.<name>] an integer seed, or vary a quantity with to = { "<tool>/seed" = true }')
     lo, hi = plan.seed_range
     if isinstance(seed, bool) or not isinstance(seed, int) or not lo <= seed <= hi - plan.threads:
         raise HeimdallError(f"the seed {seed!r} is not an integer from {lo:,} to {hi - plan.threads:,}", where=where,
@@ -709,7 +709,7 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     from .paths import resolve
     from .config import _import_path
     wanted = [Path(errand.path), *map(Path, errand.imported), *map(Path, getattr(errand, "templates", []))]   # V209: its reports' too
-    wanted += [_import_path(n, errand.assignment, f"{errand.path}: [config].presets", errand.folder)
+    wanted += [_import_path(n, errand.assignment, f"{errand.path}: [file].presets", errand.folder)
                for n in getattr(errand, "presets", [])]                                # its presets, as it read them
     wanted += [base for plan in plans for step in plan.rendered.values() for base in step.card_base]
     for tool in errand.tools.values():

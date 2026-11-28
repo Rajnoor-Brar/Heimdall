@@ -155,7 +155,7 @@ def test_reproduce_refuses_a_setup_that_changed(trees, capsys):
     record.record_dir(point).mkdir(parents=True)
     record.provenance_file(point).write_text(json.dumps({
         "config_file": str(p.errand.path), "configuration": "single", "point": point.point.name, "run": "jets",
-        "project": "Demo", "identity": "0" * 64, "seed": 1, "sets": []}), encoding="utf-8")
+        "project": "Demo", "identity": "0" * 64, "seed": 1, "sets": [], "format": 2}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="not reproduced"):
         cli.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
     assert "changed since it ran" in capsys.readouterr().out

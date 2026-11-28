@@ -47,6 +47,11 @@ def recorded_run(name: str, key: str, sets=()):
     return p
 
 
+def documented(p) -> None:
+    """A recorded configuration's plot document, written as a run writes it."""
+    cli.write_documents(p.errand, p.configuration, plot.recorded(p.errand, p.configuration))
+
+
 def snapshot_part(folder, pattern="*") -> list[str]:
     """config/'s snapshot: snapshot.toml and the config files under their Assignment, not what the Run was given."""
     given = {record.BASELINE, *(d.name for d in folder.iterdir() if (d / record.POINT).is_file())}
@@ -116,22 +121,6 @@ def test_the_live_config_draws_recorded_points_and_names_those_that_changed(tree
     (now.every[0].folders.points / now.every[0].point.name / ".complete").unlink()   # through the Run's link, if pooled
     drawn, other = plot.drawable(now.every)
     assert [p.point.name for p in drawn] == [p.point.name for p in now.every[1:]] and other == drawn
-
-
-def test_migrate_gives_an_old_record_a_snapshot(trees, capsys):
-    """A record that ran before snapshots: the config its points.json names is copied in, and each recorded
-    point said to have the same identity under it."""
-    p = recorded_run("Demo/jets", "pdf")
-    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    import shutil
-    shutil.rmtree(p.every[0].folders.config)
-    args = argparse.Namespace(snapshot=rel, source=None, set=[], apply=False)
-    assert cli.migrate_snapshot(args) == 0
-    out = capsys.readouterr().out
-    assert f"{len(p.every)} of {len(p.every)} recorded point(s) have the same identity under it" in out
-    assert (p.every[0].folders.config / record.SNAPSHOT).is_file()
-    with pytest.raises(HeimdallError, match="is there already"):
-        cli.migrate_snapshot(args)
 
 
 def test_a_snapshot_holds_every_file_the_run_imports(scratch, monkeypatch):
@@ -208,18 +197,6 @@ def test_heimdall_plot_takes_a_record_or_a_config_to_its_document(trees, capsys,
     assert kept.key == "pdf" and len(members) == len(p.every) and plot.drawable(members)[0] == members
 
 
-def test_migrate_writes_the_plot_documents_records_lack(trees, capsys):
-    from runner import plotdoc
-    p = recorded_run("Demo/jets", "pdf")
-    args = argparse.Namespace(plot_docs=[], apply=False)
-    assert cli.migrate_plot_docs(args) == 0 and "would  write" in capsys.readouterr().out
-    assert not (p.every[0].folders.results / plotdoc.FILE).exists()
-    args.apply = True
-    assert cli.migrate_plot_docs(args) == 0
-    assert f"({len(p.every)} complete member(s))" in capsys.readouterr().out
-    assert cli.migrate_plot_docs(args) == 0 and "there" in capsys.readouterr().out
-
-
 def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     """V166: `heimdall plot <P>/<name>/<cfg> --style-sync CONFIG`: the document's [plot] becomes the config's, what
     the run knows untouched; --plan writes nothing; <P>/<name> syncs each of its runs."""
@@ -227,7 +204,7 @@ def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     members = tomllib.loads(target.read_text(encoding="utf-8"))["members"]
@@ -249,7 +226,7 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     doc = plotdoc.load(target)[0]
     plotdoc.write_chosen(target, plotdoc.unpreset(doc, "plot", doc.plot), plotdoc.unpreset(doc, "stats", doc.stats),
@@ -272,7 +249,7 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
     from runner import config, plotdoc
     from stats import presets
     p = recorded_run("Demo/jets", "pdf")
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     assert data["source"]["presets"] == ["heimdall:default"] and "metrics" not in data.get("stats", {})
@@ -315,7 +292,7 @@ def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
     from runner import plotdoc, sweep
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     data["axes"]["plot_points"] = ["pdf"]                       # as if it had run with other plot_points
@@ -335,7 +312,7 @@ def test_a_documents_members_name_their_values_by_tag_so_its_points_may_move(tre
     from runner import plotdoc
     from runner.sweep import label_of
     p = recorded_run("Demo/jets", "pdf")
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     tags = [row["tag"] for row in data["quantities"]["pdf"]["points"]]
@@ -360,40 +337,14 @@ def test_a_documents_members_name_their_values_by_tag_so_its_points_may_move(tre
     assert said and f"{len(left)} member(s) left out" in said[0]
 
 
-def test_a_document_by_place_still_reads_is_refused_past_its_list_and_is_upgraded_to_tags(trees):
-    """A document written before tags (values as places) reads as before; a point taken out of its list is refused,
-    not a traceback; migrate --plot-docs --apply rewrites it by tag."""
-    import tomllib
-    import tomli_w
-    from runner import plotdoc
-    p = recorded_run("Demo/jets", "pdf")
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
-    target = p.every[0].folders.results / plotdoc.FILE
-    data = tomllib.loads(target.read_text(encoding="utf-8"))
-    tags = [row["tag"] for row in data["quantities"]["pdf"]["points"]]
-    for m in data["members"].values():
-        m["values"]["pdf"], m["choice"]["pdf"] = tags.index(m["values"]["pdf"]), tags.index(m["choice"]["pdf"])
-    target.write_text(tomli_w.dumps(data), encoding="utf-8")
-    assert plotdoc.needs_upgrade(target)
-    named = {m.point.name: m.values["pdf"] for m in plotdoc.load(target)[2]}
-    assert plotdoc.upgrade(target) and not plotdoc.needs_upgrade(target)
-    assert {n: m["values"]["pdf"] for n, m in tomllib.loads(target.read_text(encoding="utf-8"))["members"].items()} == \
-        {n: tags[i] for n, i in named.items()}
-    data["quantities"]["pdf"]["points"].pop()
-    target.write_text(tomli_w.dumps(data), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"has pdf #\d+, but \[quantities.pdf\] has") as caught:
-        plotdoc.load(target)
-    assert caught.value.hint == "this document names its members' values by place: put the point back"
-
-
-def test_a_documents_quantities_are_points_and_an_older_one_is_upgraded(trees, capsys):
+def test_a_documents_quantities_are_points_and_the_parallel_lists_are_unknown_keys(trees, capsys):
     """V172: [quantities.<q>] points = [{ tag, value, label }], as a run TOML's; a document with the parallel lists
-    reads the same, and migrate --plot-docs --apply rewrites it as points, nothing else changed."""
+    (values, tags, labels) is refused, naming the key."""
     import tomllib
     import tomli_w
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     text = target.read_text(encoding="utf-8")
     assert "[[quantities." not in text and '\npoints = [\n  { tag = "MSTW08lo", value = ' in text      # inline, a point a line
@@ -411,15 +362,9 @@ def test_a_documents_quantities_are_points_and_an_older_one_is_upgraded(trees, c
     data["quantities"]["pdf"] = {"values": [r["value"] for r in rows], "tags": [r["tag"] for r in rows],
                                  "labels": [r["label"] for r in rows]}
     target.write_text(tomli_w.dumps(data), encoding="utf-8")                # the lists, and every table a header
-    assert plotdoc.needs_upgrade(target)
-    old = plotdoc.load(target)[0].quantities["pdf"]
-    assert (old.values, old.tags, old.labels) == (before.values, before.tags, before.labels)
-    capsys.readouterr()
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
-    assert "upgraded 1" in capsys.readouterr().out
-    again = tomllib.loads(target.read_text(encoding="utf-8"))
-    assert again["quantities"]["pdf"]["points"] == rows and again["members"] == data["members"]
-    assert not plotdoc.needs_upgrade(target) and target.read_text(encoding="utf-8") == text
+    with pytest.raises(HeimdallError, match="unknown key 'values'") as caught:
+        plotdoc.load(target)
+    assert "[quantities.pdf]" in caught.value.where and "migrate" not in (caught.value.hint or "")
 
 
 def test_a_document_loaded_into_other_folders_reads_its_own_and_draws_there(trees, capsys, monkeypatch):
@@ -446,7 +391,7 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     from test_plot import held_by_another_process
     monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
     p = recorded_run("Demo/jets", "pdf")
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     drawn = []
 
@@ -472,7 +417,7 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
 def test_make_report_reaches_the_plot_document_and_style_sync_carries_it(trees, capsys):
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf", ["plot.make_report=true"])
-    assert cli.migrate_plot_docs(argparse.Namespace(plot_docs=[], apply=True)) == 0
+    documented(p)
     target = p.every[0].folders.results / plotdoc.FILE
     assert plotdoc.load(target)[0].plot["make_report"] is True
     plotdoc.write_chosen(target, {k: v for k, v in plotdoc.load(target)[0].plot.items() if k != "make_report"}, {})

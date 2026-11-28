@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from runner import labels, plot
+from runner.record import FORMAT
 from runner.errors import HeimdallError
 
 from helpers import parse, raw
@@ -125,7 +126,7 @@ def mpl_transforms():
     ("E_{T} > 5", r"$\mathrm{E}_{\mathrm{T}}$ $>$ 5"),                    # V51: > in LaTeX's text font is ¿
 ])
 def test_a_tlatex_label_is_read_as_latex_and_mkhtml_gets_it(root, latex):
-    """V65: one label language. A TLatex label (a config not yet migrated) is converted on reading."""
+    """V65: one label language. A TLatex label is converted on reading."""
     from runner import labels
     assert labels.mathtext(labels.canonical(root)) == latex
 
@@ -825,7 +826,7 @@ def test_natural_latex_is_what_a_physicist_writes(label, latex):
 
 
 def test_a_tlatex_label_in_a_run_toml_is_refused_with_its_latex(scratch):
-    """V79 (B5, break and migrate)."""
+    """V79 (B5)."""
     with pytest.raises(HeimdallError, match="is TLatex") as error:
         parse(raw(quantities__pdf__labels=["E_{T} > 4", "b"]), scratch)
     assert error.value.hint == "write '$E_{T}$ > 4'"
@@ -979,7 +980,7 @@ def test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written
                "long": {"objects": ["d03-x01-y01", "d04-x01-y01"], "titles": {"top_center": "a title long enough to pass the width"},
                         "y_range": [0, 1000], "logy": True},
                "styled": {"objects": ["d05-*"], "style": {"legend": {"position": "top-left"}}}}
-    data = {"source": {"config": "Demo/t"}, "plot": {"backend": "root", "figures": figures}}
+    data = {"source": {"format": FORMAT, "config": "Demo/t"}, "plot": {"backend": "root", "figures": figures}}
     text = plotdoc.dumps(data)
     assert 'd01 = { objects = ["d01-x01-y01"], y_range = [0.001, 1000.0] }' in text.splitlines()
     assert 'd02 = { objects = ["d02-x01-y01"], y_range = [0, 1000] }' in text.splitlines()

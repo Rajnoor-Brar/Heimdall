@@ -8,7 +8,7 @@ code: framework/plot/mpl/backend.py, framework/plot/mpl/transforms.py
 
 Which to choose: [`backend`](../../reference/settings/plot.md#backend). Every backend draws the same page documents with the ranges and voided bins Paint computed, so all show one window.
 
-`[plot] backend` is `"root"`, `"mpl"` or a list of them. The rivet-mkhtml backend (`yoda`, and `both`) is gone: a file naming it is refused with `"mpl"` or `["root", "mpl"]` as the way on, and `heimdall migrate` rewrites it, comments kept.
+`[plot] backend` is `"root"`, `"mpl"` or a list of them. Any other value is refused by the schema's choices.
 
 `mpl` keeps mkhtml's look, so only these carry over: a `legend.position` corner (or `best`; `mpl` also the four outside ones and `ratio.gap`), `text.legend`, `text.header`, `text.side`, `ratio.divisions`, `ratio.range` with `ratio.limits`, `curves.band_alpha`, `curves.fill_alpha` and `curves.fill`; a look's `colour` and `fill_colour` are `#rrggbb` there. Fills, `fill_between` and the seven title slots are drawn alike in both, from the same page document. `curves.errors` is not honoured: beside the root backend it is allowed, and mpl draws bars. Alone, they refuse `root_style` and every other style key; beside the root backend those are Paint's and allowed. A legend at `[x, y]` is still refused, because the page sets would disagree.
 

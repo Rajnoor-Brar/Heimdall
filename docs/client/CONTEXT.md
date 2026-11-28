@@ -152,19 +152,14 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 
 - `heimdall run`: plan and run a configuration
 - `heimdall plot`: draw a configuration's pages from its complete points
-- `heimdall stats`: retired: heimdall plot RUN --stats-only measures a Run's statistics, heimdall rank reads them
 - `heimdall rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
-- `heimdall score`: retired: heimdall rank reads a Run's statistics
 - `heimdall overlay`: overlay any YODA/ROOT files through Paint, with no errand file
-- `heimdall deck`: retired: heimdall report makes a report of Runs' pages and numbers
 - `heimdall report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)
 - `heimdall ls`: every config and its configurations
 - `heimdall explain`: a key of an errand file: its type, default and meaning (the schema's)
 - `heimdall context`: what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more
 - `heimdall docs`: the docs as one searchable page: settings, pages by reader, their graph
 - `heimdall status`: each configuration's points: complete, stale, running, failed or stopped (when, and why), incomplete or to run; its events, seeds and tools
-- `heimdall records`: the record files: `records upgrade` gives each its `format` key (a backup of each beside it)
-- `heimdall migrate`: rewrite errand files and their cards in today's forms (a diff, or --apply)
 - `heimdall reproduce`: run a finished point again, from its provenance, beside it
 - `heimdall clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
 - `heimdall check`: check errand files: every configuration loaded, validated and planned

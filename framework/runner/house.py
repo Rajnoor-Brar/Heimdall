@@ -433,7 +433,7 @@ def running_configs() -> dict[str, list[str]]:
 
 
 def runs_here(work: Path) -> list[dict]:
-    """This user's live runs of the work dir `work` (V182): what clean and migrate --layout wait for. A run
+    """This user's live runs of the work dir `work` (V182): what clean waits for. A run
     from before the greeting named its work dir counts when its config is under `work`."""
     out = []
     for _, hello in live_runs():

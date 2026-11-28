@@ -216,8 +216,7 @@ def _lines(key: str, value) -> list[str]:
 
 def _tags(table: dict) -> list[str]:
     """A document quantity's tags, in its points' order."""
-    return [str(row.get("tag")) for row in table.get("points", [])] if "points" in table \
-        else [str(t) for t in table.get("tags", [])] or [str(v) for v in table.get("values", [])]
+    return [str(row.get("tag")) for row in table.get("points", [])]
 
 
 def by_tag(data: dict) -> dict:
@@ -294,16 +293,20 @@ def _quantity(q) -> dict:
     return out
 
 
-def _quantity_of(name: str, table: dict) -> Quantity:
-    """A document's [quantities.<q>]: its points (V172), or the parallel lists a document written before had."""
-    if "points" in table:
-        rows = list(table["points"])
-        styles = [dict(r.get("style", {})) for r in rows]
-        return Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
-                        labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
-                        exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
-    return Quantity(name, list(table.get("values", [])), tags=list(table.get("tags", [])),
-                    labels=list(table.get("labels", [])), styles=list(table.get("styles", [])),
+#: A document's [quantities.<q>]'s keys.
+QUANTITY_KEYS = ("points", "exclude", "silent")
+
+
+def _quantity_of(name: str, table: dict, where: str = "") -> Quantity:
+    """A document's [quantities.<q>]: its points (V172)."""
+    for key in table:
+        if key not in QUANTITY_KEYS:
+            raise HeimdallError(f"unknown key '{key}'", where=f"{where}[quantities.{name}]",
+                                hint=did_you_mean(key, QUANTITY_KEYS) or f"known keys: {', '.join(QUANTITY_KEYS)}")
+    rows = list(table.get("points", []))
+    styles = [dict(r.get("style", {})) for r in rows]
+    return Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
+                    labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
                     exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
 
 
@@ -314,45 +317,6 @@ def with_derived(doc, members: list) -> None:
     doc.quantities.update({name: quantity for name, (quantity, _) in built.items()})
     for member in members:
         member.values.update(derived.extended(member.values, built))
-
-
-def needs_upgrade(path: Path) -> bool:
-    """A document whose quantities are parallel lists (V172), whose members name values by their place, or that has
-    a table deeper than HEADERS' own, a member's choice or a set's pages under a header of its own, or [[…]] tables (V173)."""
-    import re
-    import tomllib
-    text = path.read_text(encoding="utf-8")
-    data = tomllib.loads(text)
-    if any("points" not in q for q in data.get("quantities", {}).values()):
-        return True
-    if any(isinstance(i, int) for m in (data.get("members") or {}).values() for key in ("choice", "values")
-           for i in (m.get(key) or {}).values()):
-        return True                                          # its members' values by place, not by tag
-    for line in text.splitlines():
-        found = re.fullmatch(r"\[\[?(.+?)\]\]?\s*", line)
-        if found:
-            parts = tuple(p.strip('"') for p in re.findall(r'"[^"]*"|[^.]+', found[1]))
-            if line.startswith("[[") or _kind(parts) == "inline":
-                return True
-    return False
-
-
-def upgrade(path: Path) -> bool:
-    """A document written with its quantities as parallel lists (values, tags, labels, styles), or with tables
-    deeper than HEADERS' own, rewritten as dumps writes it (V172, V173), nothing in it changed; whether it was."""
-    import tomllib
-    if not needs_upgrade(path):
-        return False
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    tables = data.get("quantities", {})
-    for name, table in tables.items():
-        if "points" not in table:
-            tables[name] = _quantity(_quantity_of(name, table))
-    header = HEADER if "members" in data else ACROSS_HEADER
-    partial = path.with_name(path.name + ".partial")
-    partial.write_text(header + dumps(data), encoding="utf-8")
-    partial.replace(path)
-    return True
 
 
 def _member(plan) -> dict:
@@ -395,85 +359,12 @@ def _provenance_events(folders, name: str) -> int:
     import json
     path = folders.points / name / "provenance.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return 0
     check_format(data, path)
     value = data.get("events", 0)
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
-
-
-def from_manifest(record: Path, errand, configuration) -> Path:
-    """A plot document for a record that has no snapshot (V165), from its points.json alone: each point's tags,
-    labels and values (as they ran, whatever the config says now), its products, identity and completion, and
-    its events (provenance); its axes the quantities its points swept, its plot_points points.json's. Only
-    [plot] and [stats] come from the config, `errand` (its configuration's)."""
-    import json
-    from .record import run_labels, run_tag
-    data = json.loads((record / "points.json").read_text(encoding="utf-8"))
-    check_format(data, record / "points.json")
-    rel = record.relative_to(records_root())
-    folders = _folders(results_root() / rel, errand.assignment)
-    names: dict[str, dict] = {}                                  # quantity → tag → (label, value)
-    swept: list[str] = []
-    for entry in data.get("points", []):
-        for q, value in entry.get("values", {}).items():
-            names.setdefault(q, {}).setdefault(str(value.get("tag")), (value.get("label", value.get("tag")), value.get("value")))
-            if value.get("swept") and q not in swept:
-                swept.append(q)
-    quantities = {}
-    for q, tags in names.items():
-        live = errand.quantities.get(q)
-        styles = [live.styles[live.tags.index(tag)] if live and live.styles and tag in live.tags else {} for tag in tags] \
-            if live is not None and live.styles else []
-        quantities[q] = {"points": _rows([v for _, v in tags.values()], list(tags), [l for l, _ in tags.values()],
-                                         styles if any(styles) else [])}
-    order = {q: list(tags) for q, tags in names.items()}
-    members = {}
-    for entry in data.get("points", []):
-        name = entry["name"]
-        values = {q: order[q].index(str(v.get("tag"))) for q, v in entry.get("values", {}).items()}
-        yoda = next((Path(p) for p in entry.get("products", {}).values() if str(p).endswith(".yoda")), None)
-        marker = folders.points / name / ".complete"
-        made = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
-        item = {"index": int(entry.get("index", 0)), "choice": {q: i for q, i in values.items() if q in swept},
-                "values": values, "identity": entry.get("identity", ""),
-                "complete": bool(made is not None and made == entry.get("identity") and yoda is not None and yoda.is_file())}
-        if yoda is not None:
-            item["yoda"] = str(yoda.relative_to(folders.results)) if yoda.is_relative_to(folders.results) else str(yoda)
-        if entry.get("texts"):
-            item["texts"] = dict(entry["texts"])
-        if (events := _provenance_events(folders, name)):
-            item["events"] = events
-        members[name] = item
-    head = record.name.split("_", 1)
-    fixed = {q: f"#{order[q].index(str(v.get('tag'))) + 1}" for q, v in data["points"][0]["values"].items() if q not in swept} \
-        if data.get("points") else {}
-    made = {"source": {"format": FORMAT, "config": data.get("config", "") or _config_name(data.get("config_file", "")),
-                       "configuration": data.get("configuration", configuration.key),
-                       "label": head[1] if len(head) == 2 and head[0].isdigit() else record.name, "title": "",
-                       "errand": data.get("run", errand.name), "assignment": data.get("project", errand.assignment), "folder": str(rel),
-                       **({"serial": int(head[0])} if head[0].isdigit() else {}),
-                       **({"tag": tag} if (tag := run_tag(record)) else {}),
-                       **({"labels": labels} if (labels := run_labels(record)) else {}), "from": "points.json",
-                       "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
-            "axes": {"vary": swept, "plot_points": list(data.get("plot_points", [])), "combine": [], "fixed": fixed},
-            "quantities": quantities, "members": members}
-    target = path_of(folders.results)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(HEADER + dumps(made), encoding="utf-8")
-    _, kept, loaded = load(target)
-    plot, stats = chosen_of(errand, kept, loaded, picks=configuration)
-    write_chosen(target, plot, stats)
-    return target
-
-
-def _config_name(path: str) -> str:
-    from .paths import configs_root
-    try:
-        return str(Path(path).resolve().relative_to(configs_root().resolve()).with_suffix(""))
-    except (ValueError, OSError):
-        return Path(path).stem
 
 
 def unpreset(errand, name: str, table: dict | None) -> dict:
@@ -696,7 +587,7 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     source, axes = data["source"], data["axes"]
     check_format(source, path)
     check_source(source, path)
-    quantities = {name: _quantity_of(name, table) for name, table in data.get("quantities", {}).items()}
+    quantities = {name: _quantity_of(name, table, f"{path}: ") for name, table in data.get("quantities", {}).items()}
     places = {name: {tag: i for i, tag in enumerate(_tags(table))} for name, table in data.get("quantities", {}).items()}
     fixed = {q: f"#{places[q][mark] + 1}" if isinstance(mark, str) and q in places and mark in places[q] else mark
              for q, mark in dict(axes.get("fixed", {})).items()}

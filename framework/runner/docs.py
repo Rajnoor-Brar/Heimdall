@@ -221,18 +221,6 @@ def keys_page() -> str:
     return "\n".join([*out, "```"]) + "\n"
 
 
-def legacy_page() -> str:
-    """The second form's names, from v3.toml."""
-    out = _head("legacy", "the errand file's older (v2) names and today's", "framework/schema/v3.toml")
-    out += ["# v2 names", "", "`heimdall migrate --v3` rewrites a v2 file. Generated from `framework/schema/v3.toml`.", "",
-            "| Table | v2 | Today |", "|---|---|---|"]
-    for table, data in schema.spec("v3").items():
-        title = f"`[{data['reads']}]` → `[{table}]`"
-        out += [f"| {title} | `{old}` | `{new}` |" for old, new in data["renamed"].items()]
-        out += [f"| {title} | `{old}` | gone |" for old in data["gone"]]
-    return "\n".join(out) + "\n"
-
-
 def context_page() -> str:
     """docs/client/CONTEXT.md: what an AI in a work dir needs first. The model's page and the first errand file are the
     guide's own, so this cannot contradict them; the rest is the CLI's words and where to look."""
@@ -275,7 +263,7 @@ def context_page() -> str:
 def generated() -> dict[str, str]:
     """Whole pages under docs/, by path. The map comes last: it lists what the others are on disk."""
     out = {f"reference/settings/{name}.md": settings_page(name) for name in SETTINGS}
-    return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(), "reference/legacy.md": legacy_page(),
+    return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(),
                   "client/CONTEXT.md": context_page()}
 
 

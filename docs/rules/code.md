@@ -12,7 +12,7 @@ summary: how code here is written; rules that hold across modules and are not vi
 - **Refuse the convenient inference.** Where a correspondence could be guessed (names, paths, which tool a quantity is for, a data map), require it stated, and make a wrong one loud.
 - **A key a consumer cannot honour is an error,** in configs, styles and backends.
 - **Name `encoding="utf-8"` on every text read and write,** text-mode subprocesses included: reading a YODA resets `LC_ALL` to `C` (L17).
-- **A breaking config form:** refuse the old form with a hint, and teach `heimdall migrate` to rewrite it.
+- **A breaking config form:** the old form is an unknown key, refused by the schema like any other, with no rename table and no rewriter in the package. The developer's work dirs are rewritten once, by a script outside the package, dry run first (`docs/rules/work.md`).
 - **C++ in `src/`** is a few headers and apps, no library namespaces. A header holds one PascalCase namespace with `camelCase` functions, and no `using namespace` of an external library at namespace scope. A source declares what it links in a `// requires: …` line near the top.
 - **Names:** assignments PascalCase; configs, quantities and tool tags lowercase, short and filename-safe; a Rivet analysis's file, class and `.info` name are one string.
 - **Before writing code for a tool,** read its page (`stable/tools/`).

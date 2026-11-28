@@ -25,9 +25,6 @@ from pathlib import Path
 
 from .errors import HeimdallError
 
-#: Commands that are retired stubs: they complete nothing, and are not offered.
-RETIRED = ("stats", "deck", "score")
-
 #: What a command's own argv is, where its parser says only "the rest" (`heimdall stack …`).
 REST = {"stack": ("build", "list", "status", "doctor")}
 
@@ -36,15 +33,14 @@ KINDS = {
     **{(c, "config"): "errand" for c in ("run", "status", "cluster")},
     ("plot", "config"): "drawing", ("clean", "config"): "errand_file",
     **{(c, "configuration"): "configuration" for c in ("run", "plot", "status", "cluster")},
-    ("check", "configs"): "errand_file", ("migrate", "configs"): "errand_file",
+    ("check", "configs"): "errand_file",
     ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
     ("show", "target"): "deep", ("log", "target"): "deep",
     ("tag", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
-    ("migrate", "snapshot"): "record", ("migrate", "plot_docs"): "record", ("migrate", "source"): "errand_file",
     ("plot", "style_sync"): "errand_file",
     ("rank", "target"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir",
-    ("records", "scope"): "scope", ("library", "scope"): "scope",
+    ("library", "scope"): "scope",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
@@ -63,10 +59,10 @@ FREE = {
     ("rank", "set_name"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),
     ("plot", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),
-    ("status", "set"), ("clean", "set"), ("check", "set"), ("migrate", "set"), ("cluster", "points"), ("cluster", "set"),
+    ("status", "set"), ("clean", "set"), ("check", "set"), ("cluster", "points"), ("cluster", "set"),
     ("cluster", "keep"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
-    ("setup", "old_project"), ("setup", "name"), ("setup", "example"),
+    ("setup", "name"), ("setup", "example"),
     ("tag", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
     ("image", "settings"), ("image", "name"),
@@ -103,14 +99,14 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
     current = words[cword - 1] if 0 < cword <= len(words) else ""
     before = words[:max(cword - 1, 0)]
     commands = _commands(parser)
-    NAMES[:] = [c for c in commands if c not in RETIRED]
+    NAMES[:] = list(commands)
     position = next((i for i, w in enumerate(before) if not w.startswith("-")), None)
     if position is None:
         if current.startswith("-"):
             return _with(_options(parser), current), "plain"
         return _with(NAMES, current), "plain"
     command = before[position]
-    if command in RETIRED or command not in commands:
+    if command not in commands:
         return [], "plain"
     try:
         return _argument(command, commands[command], before[position + 1:], current)

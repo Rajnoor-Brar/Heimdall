@@ -1084,7 +1084,7 @@ def _load(name: str, *, sets, text: str | None, configuration: str | None, used:
         try:
             given = _loaded(text, path)
         except tomllib.TOMLDecodeError as error:
-            raise HeimdallError(f"not valid TOML, even migrated: {error}", where=str(path)) from None
+            raise HeimdallError(f"not valid TOML: {error}", where=str(path)) from None
     apply_sets(given, list(sets))                 # --set in the file's own names: errand.events, cfgs.pdf.vary
     raw, included, imported = _with_imports(_form(given, path), path)
     key = configuration or (raw.get("errand", {}).get("configuration") if isinstance(raw.get("errand"), dict) else None)
@@ -1450,7 +1450,7 @@ def check_meta(meta: dict, where: str) -> None:
 
 
 def no_tlatex(value, where: str) -> None:
-    """V79 (B5, break and migrate): a label is LaTeX. One written in TLatex is refused, with the LaTeX
+    """V79 (B5): a label is LaTeX. One written in TLatex is refused, with the LaTeX
     for it (labels.natural)."""
     from .labels import is_tlatex, natural
     for text in value if isinstance(value, list) else [value]:

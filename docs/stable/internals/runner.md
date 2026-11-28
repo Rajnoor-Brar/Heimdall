@@ -24,7 +24,7 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 1 | `config.py` | load the TOML, `[config].import`, `--set`, the strict schema check and the figure rules |
 | 1 | `quantities.py` | the master TOML, static values and selectors, who consumes what (C7), provider checks (C10) |
 | 1 | `sweep.py` | points from `sweeps` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points` |
-| 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → TLatex for Paint, TLatex → LaTeX for `heimdall migrate` |
+| 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → TLatex for Paint, TLatex → LaTeX for a label written in TLatex |
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
 | 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |
 | 1 | `runs.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer |
@@ -52,7 +52,6 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
 | 5 | `diffcmd.py` | `heimdall diff`: two Runs of one Errand from their records, read only |
 | 5 | `house.py` | `ls`, `explain`, `status`, `clean` |
-| 5 | `migrate.py` | `heimdall migrate`: errand files and cards rewritten in today's forms |
 | 5 | `docs.py` | `heimdall make --framework docs`: the generated pages (`docs/reference/`, `docs/client/CONTEXT.md`, `docs/MAP.md`) from the schema, base.toml, settings.toml, the tool folders and the CLI |
 | 5 | `doctor.py` | `heimdall doctor`: every installed package's checks (its recipe's `[[verify]]`, through `recipes/verify.py`), the scan for libraries that no longer resolve, Heimdall's own rows |
 | 5 | `bifrost.py` | `bifrost` (also `heimdall bifrost`): the environment's packages, conda-forge's (`base_packages`) and PyPI's (`base_pypi`) |

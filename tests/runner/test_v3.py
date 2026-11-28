@@ -248,13 +248,6 @@ def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
     assert "← the runner (the seed)" in shown and "!" not in shown
 
 
-def test_the_migration_says_each_fact_once(scratch):
-    from runner import migrate
-    new = migrate.v3_text(V2)
-    assert new.count("chain") == 1 and "[prelim]" not in new and "[static]" not in new and "tool " not in new
-    assert 'fixed  = "MSTW08lo"' in new and 'input       = "pythia"' in new and "[cfgs.pdf]" in new
-
-
 @pytest.mark.parametrize("change, message", [
     (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nthreads  = 4'), "'threads' belongs in \\[errand\\] \\(or a configuration\\)"),
     (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\nformats = ["png"]'), "'formats' belongs in \\[plot\\]"),
@@ -374,14 +367,13 @@ def test_a_numbered_folder_is_one_configurations(scratch):
 
 def test_default_is_the_layer_below_and_native_the_tools_own(scratch):
     """doc:errand-file: in v3, [plot] y_gutter = "default" is as if absent (the schema's 0.5); "native" is the drawing
-    tool's own, at any level: v2's [plot]-level "default", which the migration rewrites so."""
-    from runner import migrate, plot
+    tool's own, at any level."""
+    from runner import plot
     assert "y_gutter" not in load(scratch, V3 + '\n[plot]\ny_gutter = "default"\n').plot
     assert load(scratch, V3 + '\n[plot]\ny_gutter = "native"\n').plot["y_gutter"] == "native"
     assert plot.chosen("y_gutter", 0.5, "tool's", ({}, {"y_gutter": "native"})) == "tool's"
     assert plot.chosen("y_gutter", 0.5, "tool's", ({"y_gutter": "native"}, {"y_gutter": 0.3})) == "tool's"
     assert plot.chosen("y_gutter", 0.5, "tool's", ({"y_gutter": "default"}, {"y_gutter": 0.3})) == 0.3
-    assert 'y_gutter = "native"' in migrate.v3_text(V2 + '\n[plot]\ny_gutter = "default"\n')
     with pytest.raises(HeimdallError, match="'threads' must be"):
         load(scratch, V3.replace("threads = 1", 'threads = "native"'))
 
@@ -397,25 +389,3 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
     assert "single" not in load(scratch, dropping, "dropper.toml").configurations
     with pytest.raises(HeimdallError, match="drop names"):
         load(scratch, dropping.replace("cfgs.single", "cfgs.singel"), "dropper.toml")
-
-
-def test_a_commented_out_configuration_is_migrated_to_uncomment():
-    """A configuration commented out in a v2 file stays one to uncomment in v3: header and keys renamed."""
-    from runner import migrate
-    text = V2 + '\n# [errand.cfgs.pthatmin]\n# serial      = 7\n# sweeps      = ["pdf"]\n# static      = { energies = "18x275" }\n'
-    new = migrate.v3_text(text)
-    assert '# [cfgs.pthatmin]' in new and '# vary        = ["pdf"]' in new and '# fixed       = { energies' in new
-    assert "# serial      = 7" in new and "[errand.cfgs" not in new
-
-
-
-def test_an_input_is_its_producer_only_where_they_run_together():
-    """A table no configuration runs beside its producer (one an importer takes alone) keeps the file's
-    name, which whatever the importer runs may write."""
-    from runner import migrate
-    text = V2 + '\n[tools.late]\ntool        = "yd2rt"\ninput       = "jets.yoda"\noutput_file = "late.root"\n'
-    new = migrate.v3_text(text)
-    yd2rt = new[new.index("[tools.yd2rt]"):].split("\n\n")[0]
-    late = new[new.index("[tools.late]"):].split("\n\n")[0]
-    assert '"rivet"' in yd2rt and "jets.yoda" not in yd2rt                        # it runs with rivet
-    assert '"jets.yoda"' in late and '"rivet"' not in late                         # it runs with nothing here

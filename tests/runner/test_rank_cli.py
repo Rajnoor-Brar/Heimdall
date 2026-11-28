@@ -37,7 +37,7 @@ def make_run(root, name, rows, serial=None, axes=None, ranking=None):
     ranking = {"metrics": ["chi2_ndf"], **(ranking or {})}             # the rows are made to be ranked by their χ²/ndf
     (out / "statistics.json").write_text(json.dumps(table.sidecar_of(names, ranking, axes)), encoding="utf-8")
     if serial is not None:
-        (folder / "plot.toml").write_text(f'[source]\nserial = {serial}\n', encoding="utf-8")
+        (folder / "plot.toml").write_text(f'[source]\nformat = 2\nserial = {serial}\n', encoding="utf-8")
     return folder
 
 
@@ -167,19 +167,11 @@ def test_an_infinite_loss_prints_as_infinity_not_a_crash(results, capsys):
     assert "∞" in capsys.readouterr().out
 
 
-def test_the_parser_takes_rank_and_plot_stats_only_and_stats_and_score_are_retired():
+def test_the_parser_takes_rank_and_plot_stats_only():
     p = cli.parser()
     got = p.parse_args(["rank", "A/E", "--set", "totality", "--by", "generator", "--baseline", "pdf=a", "--json", "--across"])
     assert (got.target, got.set_name, got.by, got.baseline, got.json, got.across) == ("A/E", "totality", "generator", "pdf=a", True, True)
     assert p.parse_args(["plot", "A/E/R1", "--stats-only"]).stats_only is True
-    old = p.parse_args(["stats", "A/E/R1", "--sets", "totality"])
-    with pytest.raises(HeimdallError, match="heimdall plot RUN --stats-only") as caught:
-        cli.cmd_stats_retired(old)
-    assert "heimdall rank" in str(caught.value)
-    old = p.parse_args(["score", "A/E/R1", "--by", "generator", "--json"])
-    with pytest.raises(HeimdallError, match="renamed: heimdall score is heimdall rank"):
-        cli.cmd_score_retired(old)
-    assert cli.main(["score", "A/E/R1"]) != 0
 
 
 def test_stats_only_will_not_mix_with_plan_or_style_sync():

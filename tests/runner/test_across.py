@@ -12,6 +12,7 @@ import pytest
 
 from helpers import parse, raw, file_text
 from runner import cli, plotdoc, sweep
+from runner.record import FORMAT
 from runner.errors import HeimdallError
 from runner.paths import results_root
 
@@ -38,7 +39,7 @@ def a_run(where, folder: str, *, tag: str | None = None, generator: list[int] = 
             choice = {"pdf": p, **({"generator": g} if swept else {})}
             members[name] = {"index": len(members) + 1, "identity": f"{folder}-{name}", "complete": True, "events": events,
                              "yoda": f"points/{name}/out.yoda", "choice": choice, "values": {"generator": g, "pdf": p}}
-    document = {"source": {"config": "Demo/t", "configuration": configuration, "label": folder, "errand": where.name,
+    document = {"source": {"format": FORMAT, "config": "Demo/t", "configuration": configuration, "label": folder, "errand": where.name,
                            "assignment": "Demo", "folder": f"Demo/{where.name}/{folder}", **({"tag": tag} if tag else {}),
                            **({"labels": labels} if labels else {})},
                 "axes": {"vary": [["generator"], ["pdf"]] if swept else [["pdf"]], "plot_points": [], "combine": [],
@@ -57,7 +58,7 @@ def an_events_run(where, folder, counts: list[int], *, pdf: int = 1, tag: str | 
         members[name] = {"index": len(members) + 1, "identity": f"{folder}-{name}", "complete": True, "events": count,
                          "yoda": f"points/{name}/out.yoda", "choice": {},
                          "values": {**({"generator": generator} if generator is not None else {}), "pdf": pdf}}
-    document = {"source": {"config": "Demo/t", "configuration": "one", "label": folder, "errand": where.name,
+    document = {"source": {"format": FORMAT, "config": "Demo/t", "configuration": "one", "label": folder, "errand": where.name,
                            "assignment": "Demo", "folder": f"Demo/{where.name}/{folder}", **({"tag": tag} if tag else {})},
                 "axes": {"vary": [], "plot_points": [], "combine": [], "fixed": {**({"generator": f"#{generator + 1}"} if generator is not None else {}), "pdf": f"#{pdf + 1}"}},
                 "quantities": {"generator": {"points": GENERATOR}, "pdf": {"points": PDF}}, "members": members}
@@ -67,7 +68,7 @@ def an_events_run(where, folder, counts: list[int], *, pdf: int = 1, tag: str | 
 
 def together(where, **wanted):
     """<where>/plot.toml, the runs together, its [from] `wanted` (none: as a run writes it), loaded."""
-    document = {"source": {"config": "Demo/t", "errand": where.name, "assignment": "Demo", "level": "name"},
+    document = {"source": {"format": FORMAT, "config": "Demo/t", "errand": where.name, "assignment": "Demo", "level": "name"},
                 "from": {"runs": ["*"], "prefer": "last", **wanted}, "plot": {}}
     (where / plotdoc.FILE).write_text(plotdoc.ACROSS_HEADER + plotdoc.dumps(document), encoding="utf-8")
     return plotdoc.load(where / plotdoc.FILE)

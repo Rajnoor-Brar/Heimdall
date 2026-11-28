@@ -18,6 +18,7 @@ from runner import cli, report
 from runner.errors import HeimdallError
 
 DOCUMENT = """[source]
+format = 2
 config = "P/study"
 configuration = "{label}"
 label = "{label}"
@@ -601,6 +602,7 @@ def test_the_default_report_begins_with_its_tools_and_tools_chooses_them(trees):
 
 
 GENERATORS = """[source]
+format = 2
 config = "P/study"
 configuration = "generator_pdf"
 errand = "zeus"

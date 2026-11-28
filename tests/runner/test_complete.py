@@ -57,8 +57,7 @@ def registry(monkeypatch):
 
 def test_commands_and_options_come_from_the_parser():
     assert ask("run", "--q") == (["--queued-to"], "plain")
-    assert ask("records", "") == (["upgrade"], "plain")
-    assert ask("--plain", "r")[0] == ["rank", "recognise", "records", "refresh", "report", "reproduce", "run", "runs"]
+    assert ask("--plain", "r")[0] == ["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"]
     assert "--plain" in ask("--")[0] and "stats" not in ask("s")[0] and "deck" not in ask("d")[0]
     assert ask("library", "")[0] == ["adopt", "list", "prune", "verify"]
     assert ask("run", "--only", "p")[0] == ["plot", "post", "pre"] and ask("run", "--only", "po")[0] == ["post"]
@@ -76,7 +75,7 @@ def test_every_argument_of_every_command_has_a_kind_or_is_free_text():
     """A new command or option cannot go uncompleted unnoticed."""
     missing = []
     for name, sub in complete._commands(cli.parser()).items():
-        if name in complete.RETIRED or name in complete.REST:
+        if name in complete.REST:
             continue
         options, positionals = complete.parts_of(sub)
         for action in {*options.values(), *positionals}:
@@ -125,8 +124,8 @@ def test_a_broken_errand_gives_no_configurations_and_no_error(tree, monkeypatch,
     assert capsys.readouterr().out == ":plain\n"
 
 
-def test_check_migrate_and_clean_take_errands_without_runs(tree):
-    for command in ("check", "migrate", "clean"):
+def test_check_and_clean_take_errands_without_runs(tree):
+    for command in ("check", "clean"):
         assert ask(command, "Demo/je")[0] == ["Demo/jets"]
         assert ask(command, "Demo/jets/")[0] == []
     assert ask("ls", "")[0] == ["Decay", "Demo", "Generators"]
@@ -146,9 +145,8 @@ def test_a_record_a_result_and_a_scope(tree):
     assert "Demo/jets/02_second" in ask("diff", "Demo/jets/01_first", "Demo/jets/0")[0]
     assert ask("rank", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/03_results_only"]
     assert ask("rank", "Demo/je") == (["Demo/jets", "Demo/jets/"], "nospace")         # an Errand's results, or a Run's
-    assert ask("records", "upgrade", "Demo/")[0] == ["Demo/jets", "Demo/jets/"] and ask("library", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
-    assert ask("library", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"] and "Demo/library" not in ask("records", "upgrade", "Demo/")[0]
-    assert ask("migrate", "--snapshot", "Demo/jets/0")[0] == ["Demo/jets/01_first", "Demo/jets/02_second"]
+    assert ask("library", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
+    assert ask("library", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"]
 
 
 def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tree):
@@ -224,7 +222,7 @@ def hear(*words: str, cwd: Path | None = None) -> tuple[list[str], str, float]:
 CASES = [("",), ("r",), ("run", "--q"), ("run", ""), ("run", "Demo/jets/"), ("run", "Demo/jets", ""), ("plot", "Demo/jets/"),
          ("show", "Demo/jets/01_first/pdf_a/"), ("rank", "Demo/"), ("explain", "plot.y_"), ("tools", "p"),
          ("runs", "--again", ""), ("runs", "--state", "failed,"), ("stop", ""), ("diff", "Demo/jets/01_first", ""),
-         ("records", "upgrade", ""), ("library", "list", ""), ("report", ""), ("ls", ""), ("help", "")]
+         ("library", "list", ""), ("report", ""), ("ls", ""), ("help", "")]
 
 
 def test_completion_writes_nothing_and_says_nothing_as_a_program(tree, registry):
@@ -271,7 +269,7 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
-    assert reply("r") == (["rank", "recognise", "records", "refresh", "report", "reproduce", "run", "runs"], [])
+    assert reply("r") == (["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"], [])
     assert reply("run", "--q") == (["--queued-to"], [])
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
     assert reply("run", "Demo/je") == (["Demo/jets"], [])

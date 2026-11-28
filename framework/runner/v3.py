@@ -21,8 +21,8 @@ in several places comes out as v2 had it:
 What only the merged file can say is the parser's (config.parse, for a file marked "_v3"): an input
 that names a tool table reads its output, and each configuration's FIFOs and scratch files are
 inferred from its chain (a reader in the producer's group: a FIFO; a later one: a file, a product unless
-the producer says keep = false). The keys of the v2 form are refused in a v3 file, each naming its v3
-name, and a v2 file is read as ever (`[file] schema = 2` says so, for one release).
+the producer says keep = false). A key of the v2 form is an unknown key of its v3 table, and a file
+without v3's tables is refused (config._form): there is one form.
 """
 
 from __future__ import annotations

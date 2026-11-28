@@ -424,7 +424,7 @@ def test_heimdall_runs_period_and_count_flags_are_mutually_exclusive(capsys):
 
 
 def test_clean_waits_only_for_a_run_of_its_own_work_dir(monkeypatch):
-    """V182: another work dir's run (the user's study, going for hours) does not hold clean or migrate back."""
+    """V182: another work dir's run (the user's study, going for hours) does not hold clean back."""
     from runner.paths import work_root
     monkeypatch.setattr(house, "live_runs", lambda *a, **k: [("x", {"pid": 1, "work": "/elsewhere", "config": "/elsewhere/c.toml"}),
                                                                ("y", {"pid": 2, "config": "/old/run/c.toml"})])

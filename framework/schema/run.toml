@@ -129,8 +129,7 @@ notes = """\
 type  = "table"
 doc   = "the configurations: [errand.cfgs.<cfg>], each a table of the keys below"
 notes = """\
-  the configurations, each `[errand.cfgs.<cfg>]` (they were `[run.<cfg>]`, which is refused \
-  with the form to write, and `heimdall migrate` rewrites it). A configuration's key is its name for \
+  the configurations, each `[errand.cfgs.<cfg>]`. A configuration's key is its name for \
   `heimdall run <config> <cfg>`, `sweep_runs`, `extends` and compare figures, and its folder unless it \
   sets a `label`. Any name may be used, an [errand] key's included."""
 
@@ -519,7 +518,7 @@ notes = """\
   legend text, in **LaTeX** (`$e^-$`, `$\\sqrt{s}$`), the one label language of every text an errand \
   file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character \
   (`\"PDF4LHC21_40\"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is \
-  refused, with its LaTeX as the hint; `heimdall migrate` rewrites it. `\\_`, `\\^` and `\\#` \
+  refused, with its LaTeX as the hint. `\\_`, `\\^` and `\\#` \
   also give the character, even before a brace; in TOML write them in single quotes, \
   `'PDF4LHC21\\_40'`, since in `\"…\"` a backslash starts a TOML escape"""
 
@@ -1030,7 +1029,7 @@ notes = """\
   left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` \
   beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a \
   figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale \
-  is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them"""
+  is there."""
 
 [plot.legend_header]
 page       = true

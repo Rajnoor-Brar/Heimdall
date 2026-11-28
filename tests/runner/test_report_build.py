@@ -21,6 +21,7 @@ TOOLS = all(shutil.which(t) for t in ("pdflatex", "pdftoppm", "pdfinfo", "pdftot
 pytestmark = pytest.mark.skipif(not TOOLS, reason="pdflatex and poppler make and read the report")
 
 DOCUMENT = """[source]
+format = 2
 config = "P/study"
 configuration = "{label}"
 errand = "validation"

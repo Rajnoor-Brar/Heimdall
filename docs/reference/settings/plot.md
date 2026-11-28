@@ -267,7 +267,7 @@ A style file over base.toml. Refused by the mpl backend alone.
 |---|---|---|
 | table | — | — |
 
-Seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them. A figure may override it.
+Seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. A figure may override it.
 
 ## `legend_header`
 

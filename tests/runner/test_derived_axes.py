@@ -12,6 +12,7 @@ import pytest
 
 from helpers import parse, raw, file_text
 from runner import cli, plotdoc
+from runner.record import FORMAT
 from runner.errors import HeimdallError
 from runner.paths import results_root
 from support import REPO
@@ -34,7 +35,7 @@ def a_document(derived: dict, *, energies: list | None = None, name: str = "deri
                               "choice": {"energies": e, "pdf": p}, "values": {"energies": e, "pdf": p}}
     members.update({"bare": {"index": len(members) + 1, "identity": "bare", "complete": True, "yoda": "points/bare/out.yoda",
                        "choice": {"pdf": 0}, "values": {"pdf": 0}}} if bare else {})
-    document = {"source": {"config": "Demo/t", "configuration": "one", "label": "01_one", "errand": name,
+    document = {"source": {"format": FORMAT, "config": "Demo/t", "configuration": "one", "label": "01_one", "errand": name,
                            "assignment": "Demo", "folder": f"Demo/{name}/01_one"},
                 "axes": {"vary": [["energies"], ["pdf"]], "plot_points": [], "combine": [], "fixed": {}},
                 "quantities": {"energies": {"points": rows}, "pdf": {"points": PDF}}, "members": members,

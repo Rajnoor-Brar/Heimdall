@@ -63,10 +63,6 @@ draw a configuration's pages from its complete points
 | `--set KEY=VALUE` | as for heimdall run |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
 
-## `heimdall stats`
-
-retired: heimdall plot RUN --stats-only measures a Run's statistics, heimdall rank reads them
-
 ## `heimdall rank`
 
 a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
@@ -84,10 +80,6 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 | `--method` | each table's whole record of how its numbers were made, and no table |
 | `--json` | the same numbers as JSON |
 
-## `heimdall score`
-
-retired: heimdall rank reads a Run's statistics
-
 ## `heimdall overlay`
 
 overlay any YODA/ROOT files through Paint, with no errand file
@@ -101,10 +93,6 @@ overlay any YODA/ROOT files through Paint, with no errand file
 | `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
 | `--ratio` | a ratio panel against the first curve |
 | `--style FILE` | a style file over src/Apps/Paint/base.toml |
-
-## `heimdall deck`
-
-retired: heimdall report makes a report of Runs' pages and numbers
 
 ## `heimdall report`
 
@@ -157,34 +145,6 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 | `[configuration]` | one configuration of it |
 | `--set KEY=VALUE` | as heimdall run's, for the view |
 | `--stack` | the loaded stack instead: each package installed, its release and state; the libraries' versions |
-
-## `heimdall records`
-
-the record files: `records upgrade` gives each its `format` key (a backup of each beside it)
-
-| Argument | Meaning |
-|---|---|
-| `action` | upgrade: add `format` to points.json, provenance.json, identity.json and plot.toml that lack it |
-| `[A[/E[/R]]]` | only this Assignment, Errand or Run (default: every record) |
-| `--dry-run` | list what it would do, change nothing |
-
-## `heimdall migrate`
-
-rewrite errand files and their cards in today's forms (a diff, or --apply)
-
-| Argument | Meaning |
-|---|---|
-| `CONFIG…` | configs to migrate (default: every config) |
-| `--v3` | into the errand file's third form (docs/stable/guide/errand-file.md, runner/v3.py) |
-| `--layout` | move the work dir's older layouts into today's: logs/ into records/<A>/<E>/<R>/logs/, points into points/ (and output/ first, if any); no configs are read |
-| `--list` | with --layout: every move, one a line |
-| `--names` | a work dir from before Heimdall's names moved: hep → heimdall (its marker hep.toml → heimdall.toml, the old names in its own files: configs, modules, Makefile, editor settings) and [run] → [errand], [run].project → [errand].assignment (its configs, its records' snapshots, its plot documents' [source]) |
-| `--snapshot RECORD` | give a record that ran before snapshots one: copy a config's files into <record>/config/ (--from, default the config its points.json names) and say which points it gives the same identity |
-| `--plot-docs RECORD…` | write the plot document (results/<A>/<E>/<R>/plot.toml) of every record without one, or of these (<A>/<E>/<R>), from its snapshot (else the config its points.json names) |
-| `--from CONFIG` | with --snapshot: the config to copy |
-| `--set KEY=VALUE` | with --snapshot: the overrides it ran with (default: those its points' provenance records) |
-| `--apply` | write the changes (default: print the diff) |
-| `--dry-run` | print the diff, write nothing (the default) |
 
 ## `heimdall reproduce`
 

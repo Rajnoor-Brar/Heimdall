@@ -187,7 +187,7 @@ def mathtext(text: str) -> str:
 
 
 def canonical(text: str) -> str:
-    """A label as the plot stage keeps it: LaTeX. A TLatex one (configs not yet migrated) is converted."""
+    """A label as the plot stage keeps it: LaTeX. A TLatex one is converted."""
     return from_tlatex(text) if is_tlatex(text) else text
 
 

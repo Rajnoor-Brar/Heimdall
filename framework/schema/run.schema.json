@@ -662,7 +662,7 @@
       "type": "array"
      },
      "labels": {
-      "description": "one per value: legend text\n\nlegend text, in **LaTeX** (`$e^-$`, `$\\sqrt{s}$`), the one label language of every text an errand file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character (`\"PDF4LHC21_40\"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is refused, with its LaTeX as the hint; `heimdall migrate` rewrites it. `\\_`, `\\^` and `\\#` also give the character, even before a brace; in TOML write them in single quotes, `'PDF4LHC21\\_40'`, since in `\"…\"` a backslash starts a TOML escape",
+      "description": "one per value: legend text\n\nlegend text, in **LaTeX** (`$e^-$`, `$\\sqrt{s}$`), the one label language of every text an errand file gives a page: math in `$…$`, the rest text, where a bare `_` or `^` is the character (`\"PDF4LHC21_40\"`). A label written in ROOT's TLatex (`#sqrt{s}`, `p_{T}` with no `$`) is refused, with its LaTeX as the hint. `\\_`, `\\^` and `\\#` also give the character, even before a brace; in TOML write them in single quotes, `'PDF4LHC21\\_40'`, since in `\"…\"` a backslash starts a TOML escape",
       "type": "array"
      },
      "shape": {
@@ -1076,7 +1076,7 @@
      ]
     },
     "titles": {
-     "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+     "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
      "type": "object"
     },
     "legend_header": {
@@ -1392,7 +1392,7 @@
         ]
        },
        "titles": {
-        "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+        "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
         "anyOf": [
          {
           "type": "object"
@@ -2274,7 +2274,7 @@
           ]
          },
          "titles": {
-          "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+          "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
           "type": "object"
          },
          "legend_header": {
@@ -2590,7 +2590,7 @@
              ]
             },
             "titles": {
-             "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. The keys `title`, `title_left` and `title_right` were these; `heimdall migrate` rewrites them",
+             "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
              "anyOf": [
               {
                "type": "object"

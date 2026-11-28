@@ -139,7 +139,7 @@ def choose(errand, configuration) -> None:
             matching.append(((folder / "baseline.toml").stat().st_mtime, number, points))
     if bare:
         lines.append(f"serial: {', '.join(bare)} {'has' if len(bare) == 1 else 'have'} no recorded baseline: "
-                     f"heimdall records upgrade {errand.assignment} records them")
+                     "run it again")
     if matching:
         _, number, points = max(matching)
         if points == names:

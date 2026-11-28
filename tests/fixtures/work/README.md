@@ -13,8 +13,8 @@ tests never read or write a real work dir, and a failure means the code changed,
 - `datasets/jets_data.yoda`: High-Energy's (sha256 `625723465b10ea69…`), the one dataset the plot
   tests name.
 - `Makefile`: the work-dir template's (`include $(HEIMDALL)/framework/work.mk`), so `work_built` can make it.
-- Changed with Heimdall's seam (P2 task 2): `jets.toml`'s `{repo}` is `{work}` (what `heimdall migrate` writes),
-  and `delphes_jets.py` finds heimdallkit under `$HEIMDALL/framework`, as a migrated module does.
+- Changed with Heimdall's seam (P2 task 2): `jets.toml` says `{work}`, and `delphes_jets.py` finds
+  heimdallkit under `$HEIMDALL/framework`.
 - `heimdall.toml`: the marker. The walk-up search skips it (it lies under `tests/`); only `$HEIMDALL_WORK`
   finds it.
 

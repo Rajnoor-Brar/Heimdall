@@ -51,7 +51,7 @@ q  do not run
 
 `o` removes the 4 (their records, results, logs and library links; a library entry stays for other Runs) and appends the 12; `n` numbers a new Run; `q` runs nothing. Without a terminal it is `n`, said with `--overwrite` as the hint. `heimdall run --overwrite` or `--new-serial` answers it in advance, anywhere; `--plan` asks nothing and says what `heimdall run` would ask. A sweep asks each configuration's in turn.
 
-A Run made before baselines were recorded matches nothing until `heimdall records upgrade` records it ([housekeeping](housekeeping.md)). Reading a config (`heimdall plot <config>`, `results.load`) takes the Run of its baseline too, else the Run that file last ran, said.
+A Run made before baselines were recorded matches nothing: run it again. Reading a config (`heimdall plot <config>`, `results.load`) takes the Run of its baseline too, else the Run that file last ran, said.
 
 Two configurations of a file may not write one folder. Deleting a configuration's `logs/` or `.cache/` reruns nothing; deleting its `points/` makes every point "to run". A point another session is running is skipped, naming who, unless `--wait`.
 

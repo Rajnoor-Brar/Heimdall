@@ -12,7 +12,7 @@ RANKS = {
     "tools": 2,
     "execute": 3, "status": 3, "record": 3, "library": 3, "jobqueue": 3, "results": 3, "serials": 3,
     "watch": 4, "plot": 4, "plotdoc": 4, "statstable": 4, "rankcmd": 4, "report": 4, "post": 4, "cluster": 4,
-    "cli": 5, "configure": 5, "complete": 5, "house": 5, "diffcmd": 5, "migrate": 5, "docs": 5, "setup": 5, "doctor": 5, "bifrost": 5,
+    "cli": 5, "configure": 5, "complete": 5, "house": 5, "diffcmd": 5, "docs": 5, "setup": 5, "doctor": 5, "bifrost": 5,
 }
 
 PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "labels", "hepfiles", "palettes"}

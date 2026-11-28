@@ -179,12 +179,6 @@ def parser() -> argparse.ArgumentParser:
                            "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
     draw.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a plot job's own process
 
-    numbers = commands.add_parser("stats", help="retired: heimdall plot RUN --stats-only measures a Run's statistics, heimdall rank reads them")
-    numbers.add_argument("rest", nargs="*", help=argparse.SUPPRESS)       # what it took, so any old line stops with the message
-    numbers.add_argument("--sets", dest="draw_sets", help=argparse.SUPPRESS)
-    numbers.add_argument("--set", action="append", default=[], help=argparse.SUPPRESS)
-    numbers.add_argument("--across", action="store_true", help=argparse.SUPPRESS)
-
     ranks = commands.add_parser("rank", help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
     ranks.add_argument("target", help="a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages "
                                       "they share); with --across, the errand's own results folder")
@@ -200,13 +194,6 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("--method", action="store_true", help="each table's whole record of how its numbers were made, and no table")
     ranks.add_argument("--json", action="store_true", help="the same numbers as JSON")
 
-    old_rank = commands.add_parser("score", help="retired: heimdall rank reads a Run's statistics")
-    old_rank.add_argument("rest", nargs="*", help=argparse.SUPPRESS)      # what it took, so any old line stops with the message
-    for flag in ("--set", "--by", "--baseline"):
-        old_rank.add_argument(flag, help=argparse.SUPPRESS)
-    for flag in ("--across", "--json"):
-        old_rank.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
-
     overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files through Paint, with no errand file")
     overlay.add_argument("files", nargs="+", metavar="FILE", help="YODA (.yoda, .yoda.gz) or ROOT files")
     overlay.add_argument("-o", "--output", help="where the pages go (default results/plots/<first file>)")
@@ -215,12 +202,6 @@ def parser() -> argparse.ArgumentParser:
     overlay.add_argument("--formats", default="pdf,png", help="pdf, png, svg, eps (default pdf,png)")
     overlay.add_argument("--ratio", action="store_true", help="a ratio panel against the first curve")
     overlay.add_argument("--style", metavar="FILE", help="a style file over src/Apps/Paint/base.toml")
-
-    deck = commands.add_parser("deck", help="retired: heimdall report makes a report of Runs' pages and numbers")
-    deck.add_argument("rest", nargs="*", help=argparse.SUPPRESS)          # what it took, so any old line stops with the message
-    deck.add_argument("--list", "--dry-run", dest="list", action="store_true", help=argparse.SUPPRESS)
-    deck.add_argument("--only", help=argparse.SUPPRESS)
-    deck.add_argument("--init", action="store_true", help=argparse.SUPPRESS)
 
     reported = commands.add_parser("report", help="a quick report of Runs' pages and numbers, built only when asked into "
                                                   "reports/, where results/ has its sources (a folder's: its report.toml)")
@@ -257,34 +238,6 @@ def parser() -> argparse.ArgumentParser:
     state.add_argument("configuration", nargs="?", help="one configuration of it")
     state.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as heimdall run's, for the view")
     state.add_argument("--stack", action="store_true", help="the loaded stack instead: each package installed, its release and state; the libraries' versions")
-
-    recs = commands.add_parser("records", help="the record files: `records upgrade` gives each its `format` key (a backup of each beside it)")
-    recs.add_argument("action", choices=["upgrade"], help="upgrade: add `format` to points.json, provenance.json, identity.json and plot.toml that lack it")
-    recs.add_argument("scope", nargs="?", default="", metavar="A[/E[/R]]", help="only this Assignment, Errand or Run (default: every record)")
-    recs.add_argument("--dry-run", action="store_true", help="list what it would do, change nothing")
-    move = commands.add_parser("migrate", help="rewrite errand files and their cards in today's forms (a diff, or --apply)")
-    move.add_argument("configs", nargs="*", metavar="CONFIG", help="configs to migrate (default: every config)")
-    move.add_argument("--v3", action="store_true", help="into the errand file's third form (docs/stable/guide/errand-file.md, runner/v3.py)")
-    move.add_argument("--layout", action="store_true",
-                      help="move the work dir's older layouts into today's: logs/ into records/<A>/<E>/<R>/logs/, points into "
-                           "points/ (and output/ first, if any); no configs are read")
-    move.add_argument("--list", action="store_true", help="with --layout: every move, one a line")
-    move.add_argument("--names", action="store_true",
-                      help="a work dir from before Heimdall's names moved: hep → heimdall (its marker hep.toml → "
-                           "heimdall.toml, the old names in its own files: configs, modules, Makefile, editor settings) and "
-                           "[run] → [errand], [run].project → [errand].assignment (its configs, its records' snapshots, its "
-                           "plot documents' [source])")
-    move.add_argument("--snapshot", metavar="RECORD",
-                      help="give a record that ran before snapshots one: copy a config's files into <record>/config/ "
-                           "(--from, default the config its points.json names) and say which points it gives the same identity")
-    move.add_argument("--plot-docs", nargs="*", metavar="RECORD",
-                      help="write the plot document (results/<A>/<E>/<R>/plot.toml) of every record without one, or of these "
-                           "(<A>/<E>/<R>), from its snapshot (else the config its points.json names)")
-    move.add_argument("--from", dest="source", metavar="CONFIG", help="with --snapshot: the config to copy")
-    move.add_argument("--set", metavar="KEY=VALUE", action="append", default=[],
-                      help="with --snapshot: the overrides it ran with (default: those its points' provenance records)")
-    move.add_argument("--apply", action="store_true", help="write the changes (default: print the diff)")
-    move.add_argument("--dry-run", action="store_true", help="print the diff, write nothing (the default)")
 
     again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
     again.add_argument("provenance", help="records/…/<point>/provenance.json")
@@ -422,7 +375,6 @@ def parser() -> argparse.ArgumentParser:
     make = commands.add_parser("setup", help="make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)")
     make.add_argument("dir", help="the work dir's folder: new, empty, or a work dir to complete")
     make.add_argument("--assignment", metavar="A", help="also configs/<A>/ with a starter errand file and card, and modules/<A>/")
-    make.add_argument("--project", dest="old_project", metavar="P", help=argparse.SUPPRESS)    # --assignment, said
     make.add_argument("--git", nargs="?", const="yes", choices=["yes", "new"],
                       help="commit what was added (only that), in the git repository the folder is in, or a new one "
                            "when it is in none; --git=new: a repository of its own even inside another")
@@ -2155,13 +2107,6 @@ def cmd_overlay(args) -> int:
                            objects=args.objects, formats=formats, ratio=args.ratio, style=args.style) else 0
 
 
-def cmd_deck(args) -> int:
-    """`heimdall deck …`, retired (V212, as V74 retired `heimdall plot FILE`): it stops, naming heimdall report."""
-    raise HeimdallError("heimdall deck is now heimdall report: an A4 report of runs' pages and numbers, its figures and "
-                   "LaTeX in its folder to lift into a talk",
-                   hint="heimdall report <A>/<E>/<R> (docs/stable/guide/reports.md); a deck's decks/<deck>/ is yours, left as it is")
-
-
 def cmd_report(args) -> int:
     """`heimdall report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
     folder's report.toml, else the default), resolved into sections of figures and statistics and built where
@@ -2198,7 +2143,7 @@ def cmd_plot(args) -> int:
     plot.toml names one. A record without a document gets one written first, from the config (or its
     snapshot). `--plot FILE`: another file's [plot] for this drawing; `--points`: one set; `--plan`: the sets'
     cells, nothing drawn."""
-    if plot._is_plot_file(args.config):                     # break and migrate (V74)
+    if plot._is_plot_file(args.config):                     # V74
         raise HeimdallError("heimdall plot draws a configuration's pages; files are overlaid by heimdall overlay",
                        hint=f"heimdall overlay {args.config} …")
     args.points = None
@@ -2498,19 +2443,6 @@ def cmd_stats(args, say=print, voice=None) -> int:
         failed += draw_document(doc, target, configuration, members, voice(target), draw=False, stats=picked or True,
                                 force=True)
     return 1 if failed else 0
-
-
-def cmd_stats_retired(args) -> int:
-    """`heimdall stats …`, retired for a release (the way `deck` was): it stops, naming its two successors."""
-    raise HeimdallError("heimdall stats is now heimdall plot RUN --stats-only: a Run's statistics measured, no page drawn; "
-                        "heimdall rank RUN reads them",
-                        hint="heimdall plot <A>/<E>/<R> --stats-only [--sets NAMES]; heimdall rank <A>/<E>/<R> [--by QUANTITIES] [--baseline q=value]")
-
-
-def cmd_score_retired(args) -> int:
-    """`heimdall score …`, renamed: it stops, naming `heimdall rank`."""
-    raise HeimdallError("renamed: heimdall score is heimdall rank",
-                        hint="heimdall rank <A>/<E>/<R> [--set S] [--across] [--by QUANTITIES] [--baseline q=value] [--json]")
 
 
 def cmd_diff(args) -> int:
@@ -3446,80 +3378,6 @@ def cmd_clean(args) -> int:
     return 0
 
 
-def cmd_records(args) -> int:
-    """`heimdall records upgrade [--dry-run] [A[/E[/R]]]`: the record files without a `format` listed, and (without
-    --dry-run) each given `format`, a copy of it beside it first (`<name>.bak`). The layout moves of `heimdall migrate
-    --layout` are counted and left to it: they are a work dir's, staged, and its own to apply."""
-    from . import migrate
-    from .paths import work_root
-    scope = args.scope.strip("/")
-    found = migrate.format_files(scope)
-    bare = given_upgrades(scope)
-    work = work_root()
-    pending = len(migrate.layout_moves(work)) + len(migrate.logs_moves(work)) + len(migrate.sets_moves(work)) if work else 0
-    for path, what in found:
-        print(f"{what:34s} {path}")
-    for folder in bare:
-        print(f"{'record what the Run was given':34s} {folder / 'config'}")
-    if pending:
-        print(f"layout: {pending} move(s) pending, which heimdall migrate --layout [--list] shows and --apply makes")
-    if not found and not bare:
-        print("nothing to upgrade: every record file is at the current format, and every Run records its baseline"
-              + (f" under {scope}" if scope else ""))
-        return 0
-    if args.dry_run:
-        print(f"{len(found)} file(s) to upgrade, {len(bare)} Run(s) to record their baseline (a dry run: leave out "
-              "--dry-run to write them, each file after a copy)")
-        return 0
-    if (going := house.runs_here(work_root())):
-        raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
-                       hint="upgrade the records when it has ended (heimdall runs lists it)")
-    done = sum(migrate.upgrade_file(path) for path, what in found if what.startswith("add format"))
-    if found:
-        print(f"upgraded {done} of {len(found)} file(s); each has its copy beside it (<name>.bak)")
-    for folder in bare:
-        try:
-            kept, left = upgrade_given(folder)
-        except HeimdallError as error:
-            print(f"left    {folder}: its config does not plan ({error.message})")
-            continue
-        print(f"recorded {folder / 'config'}: its baseline and {kept} point(s)"
-              + (f"; {left} left out (no identity recorded)" if left else ""))
-    return 0
-
-
-def given_upgrades(scope: str) -> list[Path]:
-    """The Runs under records/<scope> (a points.json and a snapshot) whose config/ records no baseline: made before a
-    Run recorded what it was given. A Run without a snapshot is `heimdall migrate --snapshot`'s first."""
-    root = paths.records_root() / scope if scope else paths.records_root()
-    if not root.is_dir():
-        return []
-    found = [m.parent for m in sorted(root.rglob("points.json")) if (m.parent / "config" / record.SNAPSHOT).is_file()]
-    return [f for f in found if not (f / "config" / record.BASELINE).is_file()]
-
-
-def upgrade_given(folder: Path) -> tuple[int, int]:
-    """A Run made before it recorded what it was given: its config/ gains it (record.write_given), from its snapshot
-    planned as `heimdall run <A>/<E>/<R>` plans it, each point with the identity it completed with (its marker); a
-    point that never completed is left out. (written, left out)."""
-    errand, configuration = _record_config(folder)
-    snapshot = folder / "config" / record.SNAPSHOT
-    with paths.configs_at(folder / "config") if snapshot.is_file() else contextlib.nullcontext():
-        master = load_master(errand.assignment, errand.master_toml, errand.folder)
-        pre_plan, plans = _planned_points(errand, configuration, master, sweep.points(errand, configuration))
-        record.assign_seeds(plans)
-        kept = []
-        for plan in plans:
-            if (identity := record.recorded_identity(plan)) is None:
-                continue
-            tools.finalise(plan, plan.seed)
-            plan.identity = identity
-            kept.append(plan)
-        record.write_given(errand, configuration, kept, folder / "config", folder / "config",
-                           [("pre", pre_plan)] if pre_plan is not None else [])
-    return len(kept), len(plans) - len(kept)
-
-
 def cmd_library(args) -> int:
     """`heimdall library list | verify | prune | adopt` (points-library P5): `library.list_lines`, `verify`, `prune` and `adopt`. `prune`
     and `adopt` change nothing without `--yes`; `verify` and `list` read only. `adopt` and a real prune wait while a job of
@@ -3554,258 +3412,20 @@ def cmd_library(args) -> int:
     return 0
 
 
-def cmd_migrate(args) -> int:
-    """`heimdall migrate [CONFIG…] [--apply]` (V79): the diff of each file today's forms change, or (--apply)
-    the files rewritten. Configs are read as they are (the forms the runner now refuses included)."""
-    from . import migrate
-    if getattr(args, "names", False):
-        return migrate_names(args)
-    if getattr(args, "layout", False):
-        return migrate_layout(args)
-    if getattr(args, "snapshot", None):
-        return migrate_snapshot(args)
-    if getattr(args, "plot_docs", None) is not None:
-        return migrate_plot_docs(args)
-    names = list(args.configs) or house.config_names()
-    changes = migrate.plan(names, v3=getattr(args, "v3", False))   # every one must read, leniently, first
-    for path, (old, new) in changes.items():
-        sys.stdout.write(migrate.diff(path, old, new))
-    if not changes:
-        print("nothing to migrate")
-        return 0
-    if args.apply:
-        migrate.apply(changes)
-        print(f"migrated {len(changes)} file(s)")
-        for name in names:                   # and now they read strictly
-            configmod.load(name)
-        return 0
-    print(f"{len(changes)} file(s) to migrate (a dry run: --apply writes them)")
-    return 0
-
-
-def migrate_names(args) -> int:
-    """`heimdall migrate --names [--apply]` (V213): a work dir from before the renames, here or above:
-    its marker hep.toml → heimdall.toml, and Heimdall's old names in its own files rewritten (migrate.names_changes:
-    `{hep}`, `HEP_*`, `$HEP`, `hepkit`, Whizard's `# hep:`, the editor's themes); then the Errand names' (migrate.errand_changes:
-    [run] → [errand] and [run].project → [errand].assignment in its configs and its records' snapshots, [source]'s
-    project and run → assignment and errand in its plot documents, `--set run.…` → `--set errand.…`). A dry run
-    prints each diff; --apply writes them. `heimdall setup . --refresh` then brings the framework's own files to
-    today's."""
-    from . import migrate
-    work = find_work() or migrate.old_marker()
-    if work is None:
-        raise HeimdallError("not inside a work dir", hint="run it in a work dir: one with heimdall.toml, or hep.toml from before the rename")
-    marker, today = work / migrate.OLD_MARKER, work / paths.MARKER_FILE
-    changes = migrate.errand_changes(work, migrate.names_changes(work))
-    for path, (old, new) in changes.items():
-        sys.stdout.write(migrate.diff(path, old, new))
-    moving = marker.is_file()
-    if moving:
-        print(f"rename {marker} → {today}")
-    if not changes and not moving:
-        print("nothing to migrate: the names are today's")
-        return 0
-    if not args.apply:
-        print(f"{len(changes)} file(s) to rewrite" + (", the marker to rename" if moving else "") + " (a dry run: --apply writes them)")
-        return 0
-    if moving:
-        if today.exists():
-            raise HeimdallError(f"{today} is there already, beside {marker}", hint="keep one marker: remove hep.toml by hand")
-        if marker in changes:
-            changes[today] = changes.pop(marker)
-        marker.rename(today)
-        paths._search.cache_clear()                  # the walk up finds it now
-        paths.forget_work()
-    migrate.apply(changes)
-    print(f"migrated {len(changes)} file(s)" + (f", {migrate.OLD_MARKER} → {paths.MARKER_FILE}" if moving else "")
-          + ": heimdall setup . --refresh brings the framework's own files (Makefile, CLAUDE.md, …) to today's")
-    return 0
-
-
-def migrate_plot_docs(args) -> int:
-    """`heimdall migrate --plot-docs [RECORD…] [--apply]` (V165): a plot document for each record that has none
-    (every record's, or those named), from its snapshot's config (else the config its points.json names), its
-    points as points.json and their .complete have them. A dry run lists them; --apply writes them. A document
-    already there is left: a run rewrites what it knows, and its [plot] is yours."""
-    names = list(args.plot_docs)
-    if names:
-        found = []
-        for name in names:
-            folder = record.record_of(name, need_snapshot=False)
-            if folder is None:
-                raise HeimdallError(f"'{name}' is no record", hint="a record is <A>/<E>/<R>, a folder of records/")
-            found.append(folder)
-    else:
-        root = records_root()
-        found = sorted(p.parent for p in root.glob("*/*/*/points.json"))
-    todo, upgraded = [], 0
-    for folder in found:
-        rel = folder.relative_to(records_root())
-        target = plotdoc.path_of(results_root() / rel)
-        if target.is_file():
-            old = plotdoc.needs_upgrade(target)
-            if old and args.apply:                          # V172: its quantities as points
-                plotdoc.upgrade(target)
-                upgraded += 1
-            print(f"{'there  ' if not old else 'upgraded' if args.apply else 'would  upgrade'} {rel}/{plotdoc.FILE}"
-                  + (" (in today's layout: its quantities as points, nothing below a member or a set under a header)" if old else ""))
-            continue
-        if not (folder / "points.json").is_file():
-            print(f"skip    {rel}: no points.json")
-            continue
-        todo.append(folder)
-        print(f"{'write' if args.apply else 'would  write'} {rel}/{plotdoc.FILE}"
-              + ("" if (folder / "config" / record.SNAPSHOT).is_file() else
-                 " (no snapshot: its points from points.json, [plot] from the config it names)"))
-    for target in sorted(results_root().glob(f"*/*/{plotdoc.FILE}")) if not names else ():   # the runs together (V169)
-        if plotdoc.needs_upgrade(target):
-            if args.apply:
-                plotdoc.upgrade(target)
-                upgraded += 1
-            print(f"{'upgraded' if args.apply else 'would  upgrade'} {target.relative_to(results_root())}")
-    if not args.apply:
-        print(f"{len(todo)} to write (a dry run: --apply writes them)")
-        return 0
-    if upgraded:
-        print(f"upgraded {upgraded}: in today's layout")
-    for folder in todo:
-        errand, configuration = _record_config(folder)
-        if (folder / "config" / record.SNAPSHOT).is_file():
-            target, _ = write_documents(errand, configuration, plot.recorded(errand, configuration))
-        else:                                               # no snapshot: its points as points.json has them
-            target = plotdoc.from_manifest(folder, errand, configuration)
-            _write_recipe(errand, target, print)
-        drawn = sum(1 for m in plotdoc.load(target)[2] if m.recorded is not None and m.recorded == m.identity)
-        print(f"wrote   {target} ({drawn} complete member(s))")
-    return 0
-
-
 def _record_config(folder: Path):
-    """A record's run and configuration: its snapshot's (read as configs/ is), else the config its points.json
-    names; its serial the folder's own."""
-    snapshot = folder / "config" / record.SNAPSHOT
-    data = json.loads((folder / "points.json").read_text(encoding="utf-8"))
-    record.check_format(data, folder / "points.json")
-    if snapshot.is_file():
-        snap = record.read_snapshot(folder)
-        key = snap["configuration"]
-        with paths.configs_at(folder / "config"):                          # V179: read for its configuration
-            errand = configmod.load(snap["config"], sets=list(snap.get("sets", [])), configuration=key)
-    else:
-        source = data.get("config_file", "")
-        try:
-            source = str(Path(source).resolve().relative_to(paths.configs_root().resolve()).with_suffix(""))
-        except ValueError:
-            pass
-        key = data.get("configuration")
-        errand = configmod.load(source, configuration=key)                  # V179: read for its configuration
+    """A record's errand and configuration, from its snapshot (read as configs/ is); its serial the folder's own."""
+    snap = record.read_snapshot(folder)
+    key = snap["configuration"]
+    with paths.configs_at(folder / "config"):                          # V179: read for its configuration
+        errand = configmod.load(snap["config"], sets=list(snap.get("sets", [])), configuration=key)
     configuration = errand.configuration(key)
     head = folder.name.split("_", 1)[0]
     if head.isdigit():                                      # a serial is location only: the folder's own
         configuration.serial = int(head)
-    if snapshot.is_file() and tools.run_folders(errand, configuration).record.resolve() != folder.resolve():
+    if tools.run_folders(errand, configuration).record.resolve() != folder.resolve():
         raise HeimdallError(f"{folder} is not where its config runs '{key}' ({tools.run_folders(errand, configuration).record})",
                        hint="the record's config has moved or been renamed: write its plot.toml by hand, or rerun it")
     return errand, configuration
-
-
-def migrate_snapshot(args) -> int:
-    """`heimdall migrate --snapshot RECORD [--from CONFIG] [--apply]` (V158): a record that ran before snapshots
-    is given one: the config (by default the one its points.json names, with the --set overrides its points'
-    provenance records) is planned, its files copied into records/<A>/<E>/<R>/config/, and each recorded point said
-    to have the same identity under it, or what differs (--why). A snapshot already there is replaced only with
-    --apply. Edit the snapshot's files to match what ran (a value since left out), then `heimdall status RECORD`."""
-    found = record.record_of(args.snapshot, need_snapshot=False)
-    if found is None:
-        raise HeimdallError(f"'{args.snapshot}' is no record", hint="a record is <A>/<E>/<R>, a folder of records/")
-    manifest = found / "points.json"
-    if not manifest.is_file():
-        raise HeimdallError("this record has no points.json", where=str(manifest))
-    data = json.loads(manifest.read_text(encoding="utf-8"))
-    record.check_format(data, manifest)
-    if (found / "config" / record.SNAPSHOT).is_file() and not args.apply:
-        raise HeimdallError(f"{found / 'config'} is there already", hint="--apply replaces it")
-    source = args.source or data.get("config_file", "")
-    if not args.source:
-        try:
-            source = str(Path(source).resolve().relative_to(paths.configs_root().resolve()).with_suffix(""))
-        except ValueError:
-            pass
-    sets = list(args.set) if getattr(args, "set", None) else []
-    entries = data.get("points", [])
-    for entry in entries:                                    # the overrides it ran with, from a point's provenance
-        prov = found / "points" / entry.get("name", "") / "provenance.json"
-        if not sets and prov.is_file():
-            given = json.loads(prov.read_text(encoding="utf-8"))
-            record.check_format(given, prov)
-            sets = list(given.get("sets", []))
-            break
-    planned = build_plans(argparse.Namespace(config=source, set=sets, points=None, rerun=False, only=None),
-                          data.get("configuration"))
-    rel = found.relative_to(records_root())
-    if planned.every and planned.every[0].folders.record.resolve() != found.resolve():
-        raise HeimdallError(f"{source} runs '{data.get('configuration')}' into {planned.every[0].folders.record.relative_to(records_root())}, "
-                       f"not {rel}", hint="--from the config that ran it (its serial and name)")
-    made = record.write_snapshot(planned.errand, planned.configuration, planned.every)
-    print(f"snapshot: {made} ({len(list(made.rglob('*')))} files) from {source}" + (f" with {' '.join(sets)}" if sets else ""))
-    plans = {p.point.name: p for p in planned.every}
-    same = 0
-    for entry in entries:
-        plan = plans.get(entry.get("name"))
-        if plan is None:
-            print(f"  {entry.get('name')}: recorded, but this config does not make it (a value left out since?)")
-        elif plan.identity == entry.get("identity"):
-            same += 1
-        else:
-            why = record.why(plan)
-            print(f"  {entry.get('name')}: another identity under it" + (f": {why[0]}" if why else ""))
-    print(f"{same} of {len(entries)} recorded point(s) have the same identity under it"
-          + ("" if same == len(entries) else f"; edit {made} until they do (heimdall status {rel} says), or keep it: "
-                                             "heimdall plot draws a record as it was recorded either way"))
-    return 0
-
-
-def migrate_layout(args) -> int:
-    """`heimdall migrate --layout [--apply]`: a work dir's older layouts moved into today's, counted (a dry
-    run) or moved. 5.1: output/ by lifecycle into records/, logs/ and .cache/; V157: logs/ into records/<A>/<E>/<R>/,
-    and each configuration's points into points/ of records/ and results/; V164: pages into plots/<set>/, numbers
-    into statistics/<set>/, the drawing's working files into .cache/."""
-    from . import migrate
-    from .paths import work_root
-    if (going := house.runs_here(work_root())):               # V182: this work dir's, this user's
-        raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
-                       hint="move the layout when it has ended (heimdall runs lists it)")
-    work = work_root()
-    first = migrate.layout_moves(work)
-    then = [] if (work / "output").is_dir() else migrate.logs_moves(work)
-    last = [] if first or then else migrate.sets_moves(work)
-    if not first and not then and not last:
-        print("nothing to move: the layout is today's")
-        return 0
-    for title, moves in (("output/ (5.1)", first), ("logs/ and points/", then), ("plots/ by set", last)):
-        counts: dict[str, int] = {}
-        for source, target in moves:
-            kind = f"{source.relative_to(work).parts[0]}/ → {target.relative_to(work).parts[0]}/"
-            counts[kind] = counts.get(kind, 0) + 1
-        for kind, n in sorted(counts.items()):
-            print(f"{title}: {kind:22s} {n} file(s) or folder(s)")
-        if getattr(args, "list", False):
-            for source, target in moves:
-                print(f"  {source.relative_to(work)} → {target.relative_to(work)}")
-    if not args.apply:
-        later = (" (then logs/ and points/, once output/ has moved)" if (work / "output").is_dir() else
-                 " (then plots/ by set, once these have moved)" if (first or then) and migrate.old_plots(work) else "")
-        print(f"{len(first) + len(then) + len(last)} to move{later} (a dry run: --apply moves them)")
-        return 0
-    left = migrate.apply_layout(first, work) if first else 0
-    if first:
-        then = migrate.logs_moves(work)
-    left += migrate.apply_logs(then, work) if then else 0
-    if first or then:
-        last = migrate.sets_moves(work)
-    left += migrate.apply_sets(last, work) if last else 0
-    print(f"moved {len(first) + len(then) + len(last) - left}" + (f"; {left} left (already there)" if left else ""))
-    return 0
 
 
 def cmd_reproduce(args) -> int:
@@ -4294,9 +3914,6 @@ def _main(argv: list[str]) -> int:
                 ask = input if sys.stdin.isatty() else None
                 setupmod.refresh(Path(args.dir), yes=args.yes, ask=ask)
                 return 0
-            if args.old_project is not None:
-                raise HeimdallError("--project is now --assignment",
-                               hint=f"heimdall setup {args.dir} --assignment {args.old_project}")
             added = setupmod.setup(Path(args.dir), assignment=args.assignment, git=args.git, adopt=args.adopt, name=args.name,
                                    example=args.example)
             for line in setupmod.next_steps(Path(args.dir).expanduser().resolve(), added, args.assignment, args.git,
@@ -4347,20 +3964,14 @@ def _main(argv: list[str]) -> int:
         if args.command == "plot":
             with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
                 return cmd_plot(args)
-        if args.command == "stats":
-            return cmd_stats_retired(args)
         if args.command == "rank":
             return cmd_rank(args)
-        if args.command == "score":
-            return cmd_score_retired(args)
         if args.command == "diff":
             return cmd_diff(args)
         if args.command == "check":
             return cmd_check(args)
         if args.command == "overlay":
             return cmd_overlay(args)
-        if args.command == "deck":
-            return cmd_deck(args)
         if args.command == "report":
             with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
                 return cmd_report(args)
@@ -4384,10 +3995,6 @@ def _main(argv: list[str]) -> int:
             return cmd_clean(args)
         if args.command == "reproduce":
             return cmd_reproduce(args)
-        if args.command == "migrate":
-            return cmd_migrate(args)
-        if args.command == "records":
-            return cmd_records(args)
         if args.command == "cluster":
             return cmd_cluster(args)
         if args.command == "runs":

@@ -55,4 +55,4 @@ heimdall run Demo/jets/01_pdf        # what it misses, with the cards it ran wit
 - **The live config draws what was recorded too:** `heimdall plot CONFIG CFG` draws, from its document, the newest Run made with the config's inputs as they are now (its baseline); when none was, the Run this file last ran, saying so. When the config's `[plot]` differs, it says so; `--style-sync` takes the config's.
 - **A job that runs the same Run again replaces its record,** and says when recorded points are no longer in the config. A serial of its own keeps a Run whole.
 - **A tag** is your short name for a Run (`nlo`, `run2.v1`), shown by `runs`, `status` and reports. Never part of an identity.
-- **A record from before plot documents** gets one when first drawn; `heimdall migrate --plot-docs` writes all. **From before snapshots:** `heimdall migrate --snapshot <A>/<E>/<R>`.
+- **A record without its plot document** gets one, from its snapshot, when first drawn. A record with no snapshot is refused: run it again.

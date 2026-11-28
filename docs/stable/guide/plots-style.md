@@ -52,7 +52,7 @@ Paint keeps the page's size and shrinks the frame; `mpl` keeps the frame and gro
 | `right_up`, `right_middle`, `right_bottom` | read downwards in a column beside the frame's right edge, past an out-right legend, at its top, middle and bottom |
 | `right_ratio` | beside the ratio pad's middle; nothing without one |
 
-Their size is `text.side`. A right slot widens Paint's right margin (the frame narrows) and grows mpl's page. A heat map has no right slots: its colour scale is there. `title`, `title_left` and `title_right` are refused in a config, `title is now titles.top_center`: `heimdall migrate <A>/<E>` moves them, by line. A configuration's own `title` (the Run's header) is another key. An older Run's document still draws, read with its old keys in their slots.
+Their size is `text.side`. A right slot widens Paint's right margin (the frame narrows) and grows mpl's page. A heat map has no right slots: its colour scale is there. A configuration's own `title` (the Run's header) is another key.
 
 ## Checking
 

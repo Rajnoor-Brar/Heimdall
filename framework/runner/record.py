@@ -63,8 +63,12 @@ FORMAT = 2
 
 
 def check_format(data, where: str) -> None:
-    """Refuse a record file written by a newer Heimdall than this one reads (its `format` above FORMAT)."""
-    found = data.get("format", 0) if isinstance(data, dict) else 0
+    """Refuse a record file with no `format` (made before records had one), or written by a newer Heimdall than this
+    one reads (its `format` above FORMAT)."""
+    if not isinstance(data, dict) or "format" not in data:
+        raise HeimdallError("this record has no format: it was made before records had one", where=str(where),
+                            hint="run it again")
+    found = data["format"]
     if isinstance(found, int) and not isinstance(found, bool) and found > FORMAT:
         raise HeimdallError(f"this record is format {found}; this Heimdall reads up to {FORMAT}", where=str(where),
                        hint="update Heimdall (git pull in its checkout) to read it")

@@ -93,7 +93,7 @@ def test_a_run_of_this_baseline_with_other_points_gives_a_new_serial_and_a_run_w
                                                 "as a new serial, 02_pdf)"]
     _complete(_planned(path, "pdf", sets=["errand.events=30"]))            # a Run made before config/ was recorded
     bare = _planned(path, "pdf", sets=["errand.events=40"])
-    assert bare.configuration.serial_lines == ["serial: 02_pdf has no recorded baseline: heimdall records upgrade Demo records them"]
+    assert bare.configuration.serial_lines == ["serial: 02_pdf has no recorded baseline: run it again"]
 
 
 def test_a_swept_value_changed_inside_the_run_reruns_its_point_in_place_and_is_counted(scratch, trees_of_its_own, capsys):

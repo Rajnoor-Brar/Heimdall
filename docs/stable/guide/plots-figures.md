@@ -109,7 +109,7 @@ objects   = ["d01-*", "d02-*"]
 sort      = true                 # the smallest first
 ```
 
-The page's curves as bins, each labelled under the axis, y its metric against the reference. The old `class = "statistic"` and `statistic` are refused, naming these; `heimdall migrate` rewrites them. Paint writes names under the axis; mpl draws bins by number.
+The page's curves as bins, each labelled under the axis, y its metric against the reference. Paint writes names under the axis; mpl draws bins by number.
 
 ## Types
 

@@ -100,7 +100,7 @@ def test_c1_a_wrong_type(scratch):
     fails(raw(errand__event_count="many"), scratch, "must be an integer")
 
 
-def test_c2_the_default_configuration_must_exist(scratch):
+def test_c2_the_errands_configuration_must_exist(scratch):
     fails(raw(errand__configuration="nope"), scratch, "not a \\[cfgs.<name>\\] table")
 
 

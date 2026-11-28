@@ -92,7 +92,7 @@ def test_each_refusal_names_the_source_and_its_value(scratch, derived, energies,
     assert "[plot].derived." in caught.value.where
 
 
-def test_a_config_s_derived_axis_is_checked_at_plan_time_and_style_sync_carries_it(scratch, capsys):
+def test_a_config_s_derived_axis_is_checked_at_plan_time_and_keep_style_carries_it(scratch, capsys):
     from runner import plot
     quantities = {"energies": {"values": [r["value"] for r in ENERGIES], "tags": [r["tag"] for r in ENERGIES]},
                   "pdf": raw()["quantities"]["pdf"]}
@@ -105,8 +105,8 @@ def test_a_config_s_derived_axis_is_checked_at_plan_time_and_style_sync_carries_
     config.write_text(file_text(raw(quantities=quantities, errand__cfgs__one__sweeps=["energies", "pdf"],
                                         plot={"derived": derived, "sets": {"by_beam1": {"pages": {"beam1": "all"}}}})),
                       encoding="utf-8")
-    args = argparse.Namespace(config="Demo/derived/01_one", style_sync=str(config), set=[], plan=False)
-    assert cli.style_sync(args) == 0
+    args = argparse.Namespace(targets=["Demo/derived/01_one"], with_file=str(config), plan=False)
+    assert cli.keep_styles(args) == 0
     assert "left" not in capsys.readouterr().out
     assert tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["derived"] == derived
     doc, _, _ = plotdoc.load(target)

@@ -1125,7 +1125,7 @@ def heimdall_table(name: str, *, sets: list[str] = ()) -> dict:
 
 
 def plot_of(name: str) -> dict:
-    """`heimdall plot … --plot FILE` (V158): a file's [plot], checked as a run's is, for one drawing in place of the
+    """`heimdall plot … --with FILE` (V158), FILE a plot file: its [plot], checked as a run's is, for one drawing in place of the
     run's own. The file is named as a config is (configs/<A>/<E>, ./…, /…); it needs nothing but [file] and [plot]."""
     path = config_file(name)
     raw = _form(_toml(path), path)

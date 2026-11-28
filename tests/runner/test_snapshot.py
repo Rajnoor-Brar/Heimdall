@@ -179,27 +179,23 @@ def test_an_errand_file_given_by_path_takes_what_is_beside_it(scratch, monkeypat
     finally:
         paths.reset()
 
-def test_heimdall_plot_takes_a_record_or_a_config_to_its_document(trees, capsys, monkeypatch):
-    """V165: a record without a plot document gets one, from its snapshot, the first time it is drawn; then the
-    record, and its config, name that document."""
+def test_heimdall_plot_takes_a_run_or_an_errand_to_its_documents(trees, capsys):
+    """V165: a Run without a plot document gets one, from its snapshot, the first time it is drawn; then the Run, and
+    its errand (each of its Runs), name that document."""
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    monkeypatch.setenv("HEIMDALL_CONFIGS", os.environ.get("HEIMDALL_CONFIGS", ""))
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[])
-    cli.opened(args)
-    (target,) = cli.documents_of(args)
-    assert target == p.every[0].folders.results / plotdoc.FILE and "from its snapshot" in capsys.readouterr().out
+    (target,) = cli.plot_documents([rel])
+    assert target == p.every[0].folders.results / plotdoc.FILE and "from its snapshot" in capsys.readouterr().err
     assert plotdoc.find(rel) == target and plotdoc.find(str(p.every[0].folders.results)) == target
-    monkeypatch.delenv("HEIMDALL_CONFIGS")
-    assert cli.documents_of(argparse.Namespace(command="plot", config="Demo/jets", configuration="pdf", set=[])) == [target]
+    assert target in cli.plot_documents(["Demo/jets"])
     doc, kept, members = plotdoc.load(target)
     assert kept.key == "pdf" and len(members) == len(p.every) and plot.drawable(members)[0] == members
 
 
 def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
-    """V166: `heimdall plot <P>/<name>/<cfg> --style-sync CONFIG`: the document's [plot] becomes the config's, what
-    the run knows untouched; --plan writes nothing; <P>/<name> syncs each of its runs."""
+    """V166: `heimdall plot <A>/<E>/<R> --with CONFIG --keep style`: the document's [plot] becomes the config's, what
+    the run knows untouched; --plan writes nothing; <A>/<E> keeps it in each of its Runs."""
     import tomllib
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
@@ -209,20 +205,21 @@ def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     members = tomllib.loads(target.read_text(encoding="utf-8"))["members"]
     capsys.readouterr()
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
-                              plot_file=None, page_points=None)
-    assert cli.cmd_plot(args) == 0
-    assert f"would sync {rel}: [plot].titles" in capsys.readouterr().out and plotdoc.load(target)[0].plot["titles"] == {"top_center": "mine"}
+    args = cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
+    assert cli.keep_styles(args) == 0
+    assert f"would keep {rel}: [plot].titles" in capsys.readouterr().out and plotdoc.load(target)[0].plot["titles"] == {"top_center": "mine"}
     args.plan = False
-    assert cli.cmd_plot(args) == 0 and "titles" not in plotdoc.load(target)[0].plot
+    assert cli.keep_styles(args) == 0 and "titles" not in plotdoc.load(target)[0].plot
     assert tomllib.loads(target.read_text(encoding="utf-8"))["members"] == members
     capsys.readouterr()
-    assert cli.cmd_plot(argparse.Namespace(**{**vars(args), "config": "Demo/jets"})) == 0
+    assert cli.keep_styles(cli.parse(["plot", "Demo/jets", "--with", "Demo/jets", "--keep", "style"])) == 0
     assert f"same    {rel}" in capsys.readouterr().out
+    with pytest.raises(cli.HeimdallError, match="--keep style keeps a --with file's style"):
+        cli.cmd_plot(cli.parse(["plot", rel, "--keep", "style"]))
 
 
 def test_style_sync_takes_the_configs_ranking(trees, capsys):
-    """A document's [ranking] is the config's after --style-sync, as its [plot] and [stats] are, and --plan names it."""
+    """A document's [ranking] is the config's after --keep style, as its [plot] and [stats] are, and --plan names it."""
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
@@ -233,12 +230,11 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
                          ranking={"over_pages": "linear"})                    # its own tables, as a sync writes them
     assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}          # its own; the preset's under it
     capsys.readouterr()
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
-                              plot_file=None, page_points=None)
-    assert cli.cmd_plot(args) == 0
-    assert f"would sync {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
+    args = cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
+    assert cli.keep_styles(args) == 0
+    assert f"would keep {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
     args.plan = False
-    assert cli.cmd_plot(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
+    assert cli.keep_styles(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
 
 
 def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(trees, monkeypatch, tmp_path):
@@ -285,7 +281,7 @@ def test_an_event_count_is_a_tag():
 
 
 def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
-    """V167, V171 (found moving a real study): --style-sync takes the config's [plot] and picks, but the totality
+    """V167, V171 (found moving a real study): --keep style takes the config's [plot] and picks, but the totality
     set is the run's own, from its document's axes (the plot_points it ran with), not today's config's."""
     import tomllib
     import tomli_w
@@ -297,9 +293,7 @@ def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     data["axes"]["plot_points"] = ["pdf"]                       # as if it had run with other plot_points
     target.write_text(tomli_w.dumps(data), encoding="utf-8")
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=False,
-                              plot_file=None, page_points=None)
-    assert cli.cmd_plot(args) == 0
+    assert cli.keep_styles(cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style"])) == 0
     doc, kept, members = plotdoc.load(target)
     assert "titles" not in doc.plot and doc.plot["sets"]["totality"] == sweep.totality(kept, members) == {"pages": {"pdf": "all"}}
 
@@ -374,10 +368,7 @@ def test_a_document_loaded_into_other_folders_reads_its_own_and_draws_there(tree
     from runner.tools import RunFolders
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    monkeypatch.setenv("HEIMDALL_CONFIGS", os.environ.get("HEIMDALL_CONFIGS", ""))       # cli.opened points it at the snapshot
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[])
-    cli.opened(args)
-    (target,) = cli.documents_of(args)
+    (target,) = cli.plot_documents([rel])
     elsewhere = RunFolders("Demo", trees / "away" / "records", trees / "away" / "results", trees / "away" / "cache")
     _, _, own = plotdoc.load(target)
     _, _, moved = plotdoc.load(target, folders=elsewhere)
@@ -406,7 +397,7 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     monkeypatch.setattr(measure, "measure", measured)
     monkeypatch.setattr(plot, "check_texts", lambda doc, members: None)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], plot_file=None, page_points=None)
+    args = cli.parse(["plot", rel])
     assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in stages._DRAWING
     child = held_by_another_process(target.parent)
     try:

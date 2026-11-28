@@ -55,7 +55,7 @@
    "type": "object",
    "properties": {
     "name": {
-     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot --across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.",
+     "description": "the errand's name, <E>: its folder <A>/<E>/\n\nthe errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It may be left out when every configuration names its own (`[errand.cfgs.<cfg>].name`); a configuration with neither is refused. What is made for the errand as a whole (`plot <A>/<E>/across`, a compare figure) then needs the one name every configuration shares, or `[errand].name`.",
      "type": "string"
     },
     "assignment": {
@@ -2089,7 +2089,7 @@
      "type": "object"
     },
     "across": {
-     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E> --across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
      "type": "object"
     },
     "across_from": {
@@ -2123,7 +2123,7 @@
       }
      },
      "additionalProperties": false,
-     "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot … --across --style-sync`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
+     "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
     },
     "draw": {
      "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
@@ -3339,7 +3339,7 @@
           "type": "object"
          },
          "across": {
-          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E> --across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
           "type": "object"
          },
          "across_from": {
@@ -3373,7 +3373,7 @@
            }
           },
           "additionalProperties": false,
-          "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot … --across --style-sync`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
+          "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
          },
          "draw": {
           "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",

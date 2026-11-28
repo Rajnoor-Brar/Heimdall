@@ -759,7 +759,7 @@ def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
     plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     said = []
     assert staged(errand, configuration, plans, said.append) == 0
-    assert any("differs from" in line and "--style-sync" in line for line in said), said
+    assert any("differs from" in line and "--keep style" in line for line in said), said
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["titles"]["top_center"] == "mine" and tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["titles"] == {"top_center": "mine"}
 
@@ -893,8 +893,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     def heimdall_plot(**flags) -> str:
         capsys.readouterr()
         given = {"stages": "plot,stats", "restat": False, **flags}
-        args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
-                                  draw_sets=None, **given)
+        args = argparse.Namespace(command="plot", targets=[str(plans[0].folders.results)], draw_sets=None, **given)
         assert cli.cmd_plot(args) == 0
         return capsys.readouterr().out
 
@@ -938,8 +937,8 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     for png in pages:
         png.unlink()
     capsys.readouterr()
-    args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
-                              draw_sets=None, stages=None, restat=False)
+    args = argparse.Namespace(command="plot", targets=[str(plans[0].folders.results)], draw_sets=None, stages=None,
+                              restat=False)
     assert cli.cmd_plot(args) == 0
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared

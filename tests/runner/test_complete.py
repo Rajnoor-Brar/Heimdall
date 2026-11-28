@@ -102,13 +102,12 @@ def test_an_errand_is_a_config_and_after_its_slash_a_run_of_records(tree):
 def test_a_drawing_takes_the_runs_of_records_and_of_results_alike(tree):
     assert ask("plot", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second", "Demo/jets/03_results_only"], "plain")
     assert "Demo/jets/03_results_only" not in ask("run", "Demo/jets/")[0]
-    assert ask("plot", "./") == ([], "files:*.toml")
+    assert ask("plot", "./") == ([], "dirs")
 
 
 def test_a_configuration_is_one_of_the_errand_already_typed(tree):
     names = ask("run", "Demo/jets", "")[0]
     assert names and all(not n.startswith("Demo") for n in names) and ask("run", "Demo/jets", "p")[0] == [n for n in names if n.startswith("p")]
-    assert ask("plot", "Demo/jets/01_first", "")[0] == names                         # a Run of it names the same errand
     assert ask("run", "", "")[0] == [] and ask("run", "Demo/nonesuch", "")[0] == []   # a missing errand: nothing, no error
 
 
@@ -153,7 +152,7 @@ def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tr
     assert ask("report", "./") == ([], "files:*.toml")
     assert ask("reproduce", "")[1] == "files:provenance.json"
     assert ask("overlay", "a.yoda", "")[1] == "files:@(*.yoda|*.yoda.gz|*.root)"
-    assert ask("plot", "Demo/jets", "--plot", "")[1] == "files:" and ask("watch", "--file", "")[1] == "files:"
+    assert ask("plot", "Demo/jets", "--with", "")[1] == "nospace" and ask("watch", "--file", "")[1] == "files:"
     assert ask("setup", "")[1] == "dirs" and ask("recognise", "")[1] == "dirs"
 
 

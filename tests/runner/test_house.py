@@ -120,9 +120,10 @@ def test_clean_asks_unless_told(trees, monkeypatch, capsys):
     assert cli.cmd_clean(args) == 0 and not (p.every[0].out.parent / "oldtag").exists()
 
 
-def test_plot_takes_a_config_and_overlay_takes_files():
-    with pytest.raises(HeimdallError, match="overlaid by heimdall overlay"):
-        cli.cmd_plot(argparse.Namespace(config="a.yoda", configuration=None, set=[]))
+def test_plot_takes_a_run_and_overlay_takes_files():
+    with pytest.raises(HeimdallError, match="is not a Run") as caught:
+        cli.cmd_plot(cli.parse(["plot", "a.yoda"]))
+    assert "heimdall overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a YODA or ROOT file"):
         cli.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
                                            formats="png", ratio=False, style=None))

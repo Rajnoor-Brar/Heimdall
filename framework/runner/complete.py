@@ -31,20 +31,19 @@ REST = {"stack": ("build", "list", "status", "doctor")}
 #: (command, dest) → the kind of what that positional or option takes.
 KINDS = {
     **{(c, "config"): "errand" for c in ("run", "status", "cluster")},
-    ("plot", "config"): "drawing", ("clean", "config"): "errand_file",
-    **{(c, "configuration"): "configuration" for c in ("run", "plot", "status", "cluster")},
+    ("plot", "targets"): "drawing", ("clean", "config"): "errand_file",
+    **{(c, "configuration"): "configuration" for c in ("run", "status", "cluster")},
     ("check", "configs"): "errand_file",
     ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
     ("show", "target"): "deep", ("log", "target"): "deep",
     ("tag", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
-    ("plot", "style_sync"): "errand_file",
     ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir",
     ("library", "scope"): "scope",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
-    ("plot", "plot_file"): "file", ("watch", "file"): "file", ("runs", "file"): "file",
+    ("plot", "with_file"): "errand_file", ("watch", "file"): "file", ("runs", "file"): "file",
     **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume")},
     **{key: "run_going" for key in (("watch", "job"), ("stop", "job"), ("runs", "watch"), ("runs", "stop"), ("runs", "jobs"))},
     ("run", "queued_to"): "run_going",
@@ -257,10 +256,6 @@ def errand_file(current: str, typed: list[str], command: str) -> tuple[list[str]
     return errand(current, typed, command, with_runs=False)
 
 
-def drawing(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    return errand(current, typed, command, drawing=True)
-
-
 def assignment(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
     from .paths import configs_root
     return _with(_dirs(configs_root()), current), "plain"
@@ -306,6 +301,13 @@ def _dirs_or_links(path: Path) -> list[str]:
 
 def _files(path: Path, suffix: str) -> list[str]:
     return [n for n in _dirs_or_links(path) if n.endswith(suffix) and not n.endswith(".full" + suffix)]
+
+
+def drawing(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
+    """A plot target: an Errand `<A>/<E>`, or its Runs of records/ and results/ alike; a path, a folder."""
+    if _is_path(current):
+        return [], "dirs"
+    return errand(current, typed, command, drawing=True)
 
 
 def result(current: str, typed: list[str], command: str) -> tuple[list[str], str]:

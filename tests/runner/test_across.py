@@ -181,7 +181,7 @@ def test_an_unknown_name_in_ignore_and_a_bad_from_are_refused(scratch):
 
 def test_plot_across_from_is_checked_and_written_into_from(scratch):
     """[plot.across_from]: checked when the file is read, as [from] is; written over the defaults into the document's
-    [from] when a run writes it, and by --style-sync; without the table [from] is the defaults, and a sync keeps it.
+    [from] when a run writes it, and by --keep style; without the table [from] is the defaults, and a sync keeps it.
     A single run's document never holds it."""
     import tomllib
     across = {"by_tag": {"curves": {"@tag": "all"}}}
@@ -204,13 +204,13 @@ def test_plot_across_from_is_checked_and_written_into_from(scratch):
     assert data["from"] == {"runs": ["0*"], "prefer": "last", "ignore": ["generator"]} and "across_from" not in data["plot"]
 
     config = scratch / "synced.toml"
-    args = argparse.Namespace(style_sync=str(config), set=[], plan=False)
+    args = argparse.Namespace(targets=[str(target.parent)], with_file=str(config), plan=False)
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across})), encoding="utf-8")
-    assert cli.style_sync_across(args) == 0                    # no table: [from] kept
+    assert cli.keep_styles(args) == 0                    # no table: [from] kept
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["ignore"] == ["generator"]
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across, "across_from": {"prefer": "all"}})),
                       encoding="utf-8")
-    assert cli.style_sync_across(args) == 0
+    assert cli.keep_styles(args) == 0
     text = target.read_text(encoding="utf-8")
     assert tomllib.loads(text)["from"] == {"runs": ["*"], "prefer": "all"} and text.startswith(plotdoc.ACROSS_HEADER)
 
@@ -246,7 +246,7 @@ def test_the_records_tag_is_the_truth_across_runs(scratch):
 
 
 def test_a_sync_mends_a_from_in_error(scratch):
-    """--style-sync reads the document as it is, so a [from] that no longer loads is replaced, not in its way."""
+    """--keep style reads the document as it is, so a [from] that no longer loads is replaced, not in its way."""
     import tomllib
     where = folder_of("t")
     a_run(where, "01_one", tag="lo")
@@ -259,8 +259,8 @@ def test_a_sync_mends_a_from_in_error(scratch):
     config = scratch / "mended.toml"
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across, "across_from": {"prefer": "all"}})),
                       encoding="utf-8")
-    args = argparse.Namespace(style_sync=str(config), set=[], plan=False)
-    assert cli.style_sync_across(args) == 0
+    args = argparse.Namespace(targets=[str(target.parent)], with_file=str(config), plan=False)
+    assert cli.keep_styles(args) == 0
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["prefer"] == "all"
     plotdoc.load(target)
 

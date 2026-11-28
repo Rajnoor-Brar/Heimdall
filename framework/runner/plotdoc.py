@@ -10,7 +10,7 @@ doc:plots. It holds two kinds of table:
   whether it was complete, the texts its tools give);
 * **what the user chooses**, [plot] and [stats]: written once, from the errand file's (resolved: its imports,
   --set, root_style laid into [plot.style], the data file's path made absolute), and then kept. It changes
-  only by `heimdall plot … --style-sync` or by hand; a run that finds the config's otherwise says so.
+  only by `heimdall plot … --with <config> --keep style` or by hand; a run that finds the config's otherwise says so.
 
 So a drawing needs this file and the folder's points/ alone: no errand file, snapshot, tool folder or stack.
 `load` gives what plot.py reads of a run, a configuration and its members (Doc, DocConfiguration,
@@ -42,7 +42,7 @@ FILE = "plot.toml"
 KNOWN = ("source", "axes", "quantities", "members")
 HEADER = ("# A run's plot document: what every drawing of this folder reads. [source], [axes], [quantities] and\n"
           "# [members] are the run's, rewritten by every run of the folder; [plot] and [stats] are yours: edit them to\n"
-          "# restyle this run alone, or take the config's with heimdall plot <A>/<E>/<R> --style-sync <config>.\n\n")
+          "# restyle this run alone, or take the config's with heimdall plot <A>/<E>/<R> --with <config> --keep style.\n\n")
 
 
 @dataclass
@@ -459,7 +459,7 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
             if (kept.get("plot", {}), kept.get("stats", {})) != (plot, stats):
                 rel = made["source"]["folder"] or str(target.parent)
                 notes.append(f"the config's [plot] differs from {rel}/{FILE}'s, which is drawn: heimdall plot {rel} "
-                             f"--style-sync {made['source']['config']} takes the config's")
+                             f"--with {made['source']['config']} --keep style takes the config's")
             plot, stats = kept.get("plot", {}), kept.get("stats", {})
         if "ranking" in kept:
             ranking = kept["ranking"]                                           # the user's, as [plot] and [stats] are
@@ -476,7 +476,7 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
 
 
 def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = None, ranking: dict | None = None) -> None:
-    """A document's [plot] and [stats] replaced (--style-sync), its [ranking] when `ranking` is given, and a Name level's
+    """A document's [plot] and [stats] replaced (--keep style), its [ranking] when `ranking` is given, and a Name level's
     [from] when `wanted` (V224); what the run knows left as it is."""
     import tomllib
     data = tomllib.loads(target.read_text(encoding="utf-8"))
@@ -681,7 +681,7 @@ def run_label(folder: str, tag: str = "") -> str:
     return f"{serial}·{tag or rest or folder}" if serial else (tag or folder)
 ACROSS_HEADER = ("# The runs of an errand file together: their members, drawn into this folder's plots/<set>/ and\n"
                  "# statistics/<set>/. [from] says which runs (globs of their folders) and which point a duplicate is;\n"
-                 "# [plot] and [stats] are yours (from the config's [plot] and its [plot.across] sets, by a run or --style-sync).\n\n")
+                 "# [plot] and [stats] are yours (from the config's [plot] and its [plot.across] sets, by a run or --keep style).\n\n")
 
 
 def across_path(assignment: str, errand: str) -> Path:
@@ -735,11 +735,11 @@ def from_in(target: Path) -> dict:
 
 def write_across(errand) -> tuple[Path | None, bool]:
     """results/<A>/<E>/plot.toml for an errand file with [plot.across] sets: written when there is none (what the
-    user chooses is theirs after: --style-sync rewrites it). Returns it and whether it was written now."""
+    user chooses is theirs after: --keep style rewrites it). Returns it and whether it was written now."""
     if not (errand.plot or {}).get(ACROSS):
         return None, False
     from .config import errand_folder
-    target = across_path(errand.assignment, errand_folder(errand, "plot --across"))
+    target = across_path(errand.assignment, errand_folder(errand, "plot <A>/<E>/across"))
     if target.is_file():
         return target, False
     from .record import config_name
@@ -927,3 +927,74 @@ def _labels_of(doc: Doc, record: Path | None) -> dict[str, str]:
 def _member_events(doc: Doc, member: Member) -> int:
     """A member's event count: its document's, else its provenance's."""
     return int(member.context.get("events") or 0) or _provenance_events(member.folders, member.point.name)
+
+
+@dataclass
+class Restyled:
+    """What a `--with FILE` gives one plot document: its [plot], [stats] and [ranking] as FILE's make them (and, for an
+    errand's own document, its [from]); `changed`, the keys that differ from the document's own; `left`, why FILE
+    cannot style it (then the rest is empty)."""
+    plot: dict = field(default_factory=dict)
+    stats: dict = field(default_factory=dict)
+    ranking: dict | None = None
+    wanted: dict | None = None
+    changed: list = field(default_factory=list)
+    left: str = ""
+
+
+def restyled(target: Path, name: str) -> Restyled:
+    """A document's style from FILE (`heimdall plot … --with FILE`, doc:plots): an errand file gives what a run of the
+    document's configuration would write ([plot] with its sets and presets, [stats], [ranking]; an errand's own
+    document, its [plot.across] sets and [from]); a plot file (a [plot] and no configurations) gives its [plot] alone,
+    the document's [stats] kept. What the run knows is never FILE's. A configuration FILE lacks, or points FILE's sets
+    cannot page, leave the document as it is (`left`)."""
+    import tomllib
+    from dataclasses import replace as with_
+    from . import config as configmod
+    from . import plot as plotting
+    path = configmod.config_file(name)
+    raw = configmod._toml(path)
+    data = tomllib.loads(target.read_text(encoding="utf-8"))
+    across = "members" not in data and "from" in data
+    if not any(k in raw for k in ("errand", "cfgs")):                 # a plot file
+        new = Restyled(plot=configmod.plot_of(name), stats=dict(data.get("stats", {})))
+        had = dict(data.get("plot", {}))
+        new.changed = [f"[plot].{k}" for k in sorted({*had, *new.plot}) if had.get(k) != new.plot.get(k)]
+        return new
+    errand = configmod.load(name)
+    plotting.validate(errand)
+    if across:
+        new_plot, new_stats = across_chosen(errand)
+        wanted = from_of(errand) if (errand.plot or {}).get(FROM) is not None else None
+        new = Restyled(new_plot, new_stats, ranking_chosen(errand), wanted)
+        had, had_ranking = dict(data.get("plot", {})), dict(data.get("ranking", {}))
+        new.changed = [f"[plot].{k}" for k in sorted({*had, *new.plot}) if had.get(k) != new.plot.get(k)]
+        if wanted is not None and wanted != dict(data.get("from", {})):
+            new.changed.insert(0, "[from]")
+        if had_ranking != new.ranking:
+            new.changed.append("[ranking]")
+        return new
+    doc, configuration, members = load(target)
+    if configuration.key not in errand.configurations:
+        return Restyled(left=f"{name} has no configuration '{configuration.key}'")
+    live, picks = configmod.for_configuration(errand, configuration.key)     # V179: its own data
+    new_plot, new_stats = chosen_of(live, configuration, members, picks=picks)
+    new = Restyled(new_plot, new_stats, ranking_chosen(live))
+    had_plot, had_stats = unpreset(doc, "plot", doc.plot), unpreset(doc, "stats", doc.stats)
+    new.changed = [f"[plot].{k}" for k in sorted({*had_plot, *new_plot}) if had_plot.get(k) != new_plot.get(k)]
+    new.changed += ["[stats]"] if had_stats != new_stats else []
+    new.changed += ["[ranking]"] if ranking_chosen(doc) != new.ranking else []
+    if new.changed:
+        try:
+            trial = with_(doc, plot=new_plot, stats=new_stats,                # its derived axes FILE's, not the document's
+                          quantities={k: q for k, q in doc.quantities.items() if q.derived_from is None})
+            with_derived(trial, [])
+            plotting.check_figures(trial, configuration)
+        except HeimdallError as error:
+            return Restyled(left=f"{name}'s [plot] cannot draw its points: {error.message}")
+    return new
+
+
+def keep_style(target: Path, given: Restyled) -> None:
+    """`--keep style`: a document's [plot], [stats] and [ranking] written as `given` (restyled) has them."""
+    write_chosen(target, given.plot, given.stats, given.wanted, ranking=given.ranking)

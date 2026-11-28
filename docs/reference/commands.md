@@ -40,23 +40,19 @@ plan and run a configuration
 
 ## `heimdall plot`
 
-draw a configuration's pages from its complete points
+draw Runs' pages from their plot documents
 
 | Argument | Meaning |
 |---|---|
-| `config` | the errand file, or a record <A>/<E>/<R>: its points as they were recorded, with the config they ran with (its snapshot, which you may edit) |
-| `--plot FILE` | a file whose [plot] draws instead of the run's: configs/<A>/<E>, ./… or /… |
+| `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
+| `--with FILE` | this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…) |
 | `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set) |
 | `--points SEL` | pages of these points only, in this order, in the folder points/: indices, names, globs, tags or quantity=tag, comma-separated ([plot].sets for one set) |
-| `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --style-sync: what would change, written nowhere |
-| `--style-sync CONFIG` | take this config's [plot] and [stats] into the plot documents named (<A>/<E>/<R>, or <A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn |
-| `--across` | the Runs of this errand together, results/<A>/<E>/plot.toml: its [plot.across] sets |
+| `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
-| `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway |
-| `[configuration]` | overrides [errand].configuration; under sweep_runs, only it |
-| `--set KEY=VALUE` | as for heimdall run |
+| `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); style: write --with's style into each document, then draw (comma-separated) |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall stats`
@@ -81,7 +77,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 |---|---|
 | `target` | a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages they share); with --across, the errand's own results folder |
 | `--set SET` | this set's statistics only (default: every set found) |
-| `--across` | the errand's own statistics (its Runs together, heimdall plot --across) |
+| `--across` | the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across) |
 | `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
 | `--baseline q=value` | deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own |
 | `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |

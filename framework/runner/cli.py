@@ -147,11 +147,13 @@ def parser() -> argparse.ArgumentParser:
                           "cache (card checks); also heimdall.toml's and "
                           "machine.toml's [run] keep")
 
-    draw = commands.add_parser("plot", help="draw a configuration's pages from its complete points")
-    draw.add_argument("config", help="the errand file, or a record <A>/<E>/<R>: its points as they were "
-                                     "recorded, with the config they ran with (its snapshot, which you may edit)")
-    draw.add_argument("--plot", metavar="FILE", dest="plot_file",
-                      help="a file whose [plot] draws instead of the run's: configs/<A>/<E>, ./… or /…")
+    draw = commands.add_parser("plot", help="draw Runs' pages from their plot documents")
+    draw.add_argument("targets", nargs="+", metavar="AE|AER",
+                      help="a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a "
+                           "folder holding a plot.toml")
+    draw.add_argument("--with", metavar="FILE", dest="with_file",
+                      help="this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of "
+                           "the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…)")
     draw.add_argument("--sets", metavar="NAMES", dest="draw_sets",
                       help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set)")
     draw.add_argument("--points", metavar="SEL", dest="page_points",
@@ -159,21 +161,15 @@ def parser() -> argparse.ArgumentParser:
                            "tags or quantity=tag, comma-separated ([plot].sets for one set)")
     draw.add_argument("--plan", action="store_true",
                       help="say each set's page cells and their curves, from the complete points; draw nothing; "
-                           "with --style-sync: what would change, written nowhere")
-    draw.add_argument("--style-sync", metavar="CONFIG", dest="style_sync",
-                      help="take this config's [plot] and [stats] into the plot documents named (<A>/<E>/<R>, or "
-                           "<A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn")
-    draw.add_argument("--across", action="store_true",
-                      help="the Runs of this errand together, results/<A>/<E>/plot.toml: its [plot.across] sets")
+                           "with --keep style: what would change, written nowhere")
     draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
     draw.add_argument("--restat", action="store_true", dest="restat",
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     draw.add_argument("--keep", action="append", default=[], metavar="WHAT",
-                      help="cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway")
-    draw.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under sweep_runs, only it")
-    draw.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="as for heimdall run")
+                      help="cache: keep the card checks (as heimdall run --keep); style: write --with's style into each "
+                           "document, then draw (comma-separated)")
     draw.add_argument("--detach", action="store_true",
                       help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
                            "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
@@ -199,7 +195,7 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("target", help="a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages "
                                       "they share); with --across, the errand's own results folder")
     ranks.add_argument("--set", metavar="SET", dest="set_name", help="this set's statistics only (default: every set found)")
-    ranks.add_argument("--across", action="store_true", help="the errand's own statistics (its Runs together, heimdall plot --across)")
+    ranks.add_argument("--across", action="store_true", help="the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across)")
     ranks.add_argument("--by", metavar="QUANTITIES", help="marginals by these quantities (comma-separated), over the table's own [ranking].by")
     ranks.add_argument("--baseline", metavar="q=value",
                        help="deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own")
@@ -1918,27 +1914,22 @@ def cmd_report(args) -> int:
 
 
 def cmd_plot(args) -> int:
-    """`heimdall plot CONFIG [CONFIGURATION] | RECORD | <folder>` (V165): the pages of a run's plot document,
-    results/<A>/<E>/<R>/plot.toml, from records alone (no tool planned, no stack beyond Paint). CONFIG names its
-    configurations' latest records (the newest folder); RECORD (`<A>/<E>/<R>`) or a folder with a
-    plot.toml names one. A record without a document gets one written first, from the config (or its
-    snapshot). `--plot FILE`: another file's [plot] for this drawing; `--points`: one set; `--plan`: the sets'
-    cells, nothing drawn."""
-    if plot._is_plot_file(args.config):                     # V74
-        raise HeimdallError("heimdall plot draws a configuration's pages; files are overlaid by heimdall overlay",
-                       hint=f"heimdall overlay {args.config} …")
+    """`heimdall plot AE|AER… [--with FILE] [--keep style] [--stages S]` (doc:plots): the plot stage of each plot
+    document the targets name (plot_documents), from records alone (no tool planned, no stack beyond Paint).
+    `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
+    `--points`: one set; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
+    terminal, or with --detach, a job of its own."""
     args.points = None
-    if getattr(args, "style_sync", None) and getattr(args, "detach", False) and not getattr(args, "worker", None):
-        raise HeimdallError("--style-sync is done here: --detach starts no job for it", hint="leave --detach out")
-    if getattr(args, "across", False) and getattr(args, "style_sync", None):
-        return style_sync_across(args)
-    if getattr(args, "style_sync", None):
-        return style_sync(args)
+    keeping = "style" in kept_words(args)
+    if keeping and not getattr(args, "with_file", None):
+        raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall plot <A>/<E> --with <A>/<E> --keep style")
     worker = getattr(args, "worker", None)
     if getattr(args, "detach", False) and not worker and getattr(args, "plan", False):
         raise HeimdallError("--detach starts a drawing in the background, and --plan draws nothing", hint="leave --detach out")
     if worker:
         return plot_worker(args, worker)
+    if keeping and keep_styles(args):
+        return 1
     if not getattr(args, "plan", False) and (getattr(args, "detach", False) or live(args)):
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
         return plot_job(args, targets, attach=not getattr(args, "detach", False))
@@ -1947,11 +1938,36 @@ def cmd_plot(args) -> int:
     return plot_here(args, print, lambda target: progress.Reporter(print))
 
 
+def kept_words(args) -> set[str]:
+    """`--keep`'s words, comma-separated or given again."""
+    return {w.strip() for given in getattr(args, "keep", None) or [] for w in given.split(",") if w.strip()}
+
+
+def keep_styles(args) -> int:
+    """`--keep style`: each target's document given --with's style (plotdoc.keep_style), what each Run knows left as
+    it is; a document FILE cannot style is left, and said. With --plan, what would change, written nowhere. The
+    documents left (then nothing is drawn)."""
+    left = 0
+    for target in plot_documents(args.targets):
+        new = plotdoc.restyled(target, args.with_file)
+        shown = shown_target(target)
+        if new.left:
+            print(f"left    {shown}: {new.left}")
+            left += 1
+        elif not new.changed:
+            print(f"same    {shown}")
+        else:
+            print(f"{'would keep' if args.plan else 'kept   '} {shown}: {', '.join(new.changed)}")
+            if not args.plan:
+                plotdoc.keep_style(target, new)
+    if left:
+        print(f"{left} left: nothing drawn")
+    return left
+
+
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: --across's, else those it names."""
-    if args.command == "stats":
-        return plot_documents(args.targets)
-    return [across_of(args)] if getattr(args, "across", False) else documents_of(args)
+    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: those its targets name."""
+    return plot_documents(args.targets)
 
 
 def plot_configured(args) -> list[Path]:
@@ -1959,7 +1975,6 @@ def plot_configured(args) -> list[Path]:
     checks it (its [plot], its figures, its texts) and its lock tried and let go, so a refusal comes before any worker
     starts. The documents."""
     targets = plot_targets(args)
-    styled = configmod.plot_of(args.plot_file) if getattr(args, "plot_file", None) else None
     picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
@@ -1968,25 +1983,31 @@ def plot_configured(args) -> list[Path]:
                 plot.validate(doc)
                 plot.check_figures(measure.measured(doc, picked), configuration)
         else:
-            doc = _narrowed(args, doc, styled)
+            doc = _narrowed(args, doc, target)
             if not doc.plot:
-                raise HeimdallError(f"{target} has no [plot] table", hint="its config had none when it ran: add [plot] there and "
-                                                                     "take it with --style-sync, or edit [plot] here")
+                raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
             plot.validate(doc)
             plot.check_figures(doc, configuration)
             plot.check_texts(doc, members)
         with drawing(target):                               # being drawn now: refused here, not in the worker
             pass
-    if not targets:
-        raise HeimdallError(f"'{' '.join(getattr(args, 'targets', None) or [args.config])}' names no plot document",
-                            hint=f"a target is {TARGETS}")
     return targets
 
 
-def _narrowed(args, doc, styled):
-    """A document as this drawing draws it: --plot's [plot], --points' one set, --sets' sets."""
-    if styled is not None:
-        doc.plot = dict(styled)
+#: A document with no [plot]: the way on.
+NO_PLOT = "its config had none when it ran: add [plot] there and take it with --with <config> --keep style, or edit [plot] here"
+
+
+def _narrowed(args, doc, target: Path):
+    """A document as this drawing draws it: --with's style (unless --keep style wrote it), --points' one set, --sets'
+    sets."""
+    if getattr(args, "with_file", None) and "style" not in kept_words(args):
+        new = plotdoc.restyled(target, args.with_file)
+        if new.left:
+            raise HeimdallError(f"--with {args.with_file}: {new.left}", where=str(target))
+        doc.plot, doc.stats = dict(new.plot), dict(new.stats)
+        if new.ranking is not None:
+            doc.ranking = dict(new.ranking)
     if getattr(args, "page_points", None) and doc.plot:          # V159: one set, from the command line
         picked = [int(x) if x.strip().isdigit() else x.strip() for x in args.page_points.split(",") if x.strip()]
         doc.plot = {**{k: v for k, v in doc.plot.items() if k != "draw"}, "sets": {"points": {"points": picked}}}
@@ -2083,7 +2104,6 @@ def plot_worker(args, worker: str) -> int:
 
 def plot_here(args, say, voice) -> int:
     """The drawing itself, of each document named: `say` its lines, `voice(target)` a document's stages (a Reporter)."""
-    styled = configmod.plot_of(args.plot_file) if getattr(args, "plot_file", None) else None
     failed = False
     targets = plot_targets(args)
     for number, target in enumerate(targets, 1):
@@ -2093,10 +2113,9 @@ def plot_here(args, say, voice) -> int:
                 f"({shadowed} as {by}, …): [from].prefer = \"all\" keeps both")
         if len(targets) > 1:
             say(("\n" if number > 1 else "") + f"run {number:02d} - {configuration.title or configuration.label} -")
-        doc = _narrowed(args, doc, styled)
+        doc = _narrowed(args, doc, target)
         if not doc.plot:
-            raise HeimdallError(f"{target} has no [plot] table", hint="its config had none when it ran: add [plot] there and "
-                                                                 "take it with --style-sync, or edit [plot] here")
+            raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
         plot.validate(doc)
         plot.check_figures(doc, configuration)
         if getattr(args, "plan", False):                    # V163: the sets' cells, nothing drawn
@@ -2134,62 +2153,6 @@ def stats_age(run: Path, say) -> None:
     for table in tables:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
         say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall stats measures again)")
-
-
-def style_sync(args) -> int:
-    """`heimdall plot <A>/<E>/<R> | <A>/<E> --style-sync CONFIG [--plan]` (V166): each named plot
-    document's [plot], [stats] and [ranking] replaced by the config's (its configuration's, resolved as a run writes them),
-    what the run knows left as it is. A document whose configuration the config lacks, or whose points the
-    config's [plot] cannot page (a set naming a quantity or tag it has not), is left, and said; the others are
-    synced. --plan says what would change and writes nothing."""
-    name = args.config.strip("/")
-    found = plotdoc.find(name)
-    if found is not None:
-        targets = [found]
-    elif name.count("/") == 1 and (results_root() / name).is_dir():
-        targets = sorted(p for p in (results_root() / name).glob(f"*/{plotdoc.FILE}"))
-    else:
-        raise HeimdallError(f"'{args.config}' names no plot document", hint="a Run, <A>/<E>/<R>, or an errand's Runs, "
-                                                                      "<A>/<E> (results/<A>/<E>/*/plot.toml)")
-    if not targets:
-        raise HeimdallError(f"results/{name}/ holds no plot document", hint="a run writes one")
-    errand = configmod.load(args.style_sync, sets=args.set)
-    plot.validate(errand)
-    synced, left = [], 0
-    for target in targets:
-        doc, configuration, members = plotdoc.load(target)
-        rel = target.parent.relative_to(results_root()) if target.parent.is_relative_to(results_root()) else target.parent
-        if configuration.key not in errand.configurations:
-            print(f"left    {rel}: {args.style_sync} has no configuration '{configuration.key}'")
-            left += 1
-            continue
-        live, picks = configmod.for_configuration(errand, configuration.key)   # V179: its own data
-        new_plot, new_stats = plotdoc.chosen_of(live, configuration, members, picks=picks)
-        new_ranking = plotdoc.ranking_chosen(live)
-        had_plot, had_stats = plotdoc.unpreset(doc, "plot", doc.plot), plotdoc.unpreset(doc, "stats", doc.stats)
-        changed = sorted(k for k in {*had_plot, *new_plot} if had_plot.get(k) != new_plot.get(k))   # the user's: no preset's
-        changed += ["[stats]"] if had_stats != new_stats else []
-        changed += ["[ranking]"] if plotdoc.ranking_chosen(doc) != new_ranking else []
-        if not changed:
-            print(f"same    {rel}")
-            continue
-        try:
-            from dataclasses import replace as with_
-            trial = with_(doc, plot=new_plot, stats=new_stats,              # its derived axes the config's, not the document's
-                          quantities={k: q for k, q in doc.quantities.items() if q.derived_from is None})
-            plotdoc.with_derived(trial, [])
-            plot.check_figures(trial, configuration)
-        except HeimdallError as error:
-            print(f"left    {rel}: the config's [plot] cannot draw its points: {error.message}")
-            left += 1
-            continue
-        print(f"{'would sync' if args.plan else 'synced '} {rel}: " + ", ".join(k if k.startswith("[") else f"[plot].{k}" for k in changed))
-        if not args.plan:
-            plotdoc.write_chosen(target, new_plot, new_stats, ranking=new_ranking)
-            synced.append(target)
-    print(f"{len(synced) if not args.plan else 'nothing'} synced" + (f", {left} left" if left else "")
-          + ("" if args.plan or not synced else ": heimdall plot … draws them"))
-    return 1 if left else 0
 
 
 def cmd_stats(args) -> int:
@@ -2240,54 +2203,6 @@ def cmd_rank(args) -> int:
     rankcmd."""
     from . import rankcmd
     return rankcmd.run(args)
-
-
-def across_of(args) -> Path:
-    """The runs of an errand file together (V169): results/<A>/<E>/plot.toml, its argument an errand file (written from
-    its [plot.across] when there is none) or that folder."""
-    found = plotdoc.find(args.config)
-    if found is not None:
-        return found
-    errand = configmod.load(args.config, sets=args.set)
-    target, written = plotdoc.write_across(errand)
-    if target is None:
-        raise HeimdallError(f"{errand.path} has no [plot.across] sets: nothing to draw its Runs together",
-                       hint="[plot.across.<set>] pages = { … }, curves = { \"@events\" = \"all\", … }: docs/stable/guide/plots-across.md")
-    if written:
-        print(f"plot: wrote {target}, from {args.config}'s [plot.across]")
-    return target
-
-
-def style_sync_across(args) -> int:
-    """`heimdall plot CONFIG --across --style-sync CONFIG`: the Name level's [plot], [stats] and [ranking] become the config's
-    (its [plot] with its [plot.across] sets), and its [from] the config's [plot.across_from] when it has one (V224);
-    --plan says what would change."""
-    errand = configmod.load(args.style_sync, sets=args.set)
-    plot.validate(errand)
-    target = plotdoc.across_path(errand.assignment, configmod.errand_folder(errand, "plot --across --style-sync"))
-    if not target.is_file():                                # none yet: written, as a run writes it
-        if plotdoc.write_across(errand)[0] is None:
-            raise HeimdallError(f"{errand.path} has no [plot.across] sets", hint="[plot.across.<set>]: docs/stable/guide/plots-across.md")
-        print(f"plot: wrote {target}")
-        return 0
-    new_plot, new_stats = plotdoc.across_chosen(errand)
-    new_ranking = plotdoc.ranking_chosen(errand)
-    wanted = plotdoc.from_of(errand) if (errand.plot or {}).get(plotdoc.FROM) is not None else None
-    try:                                                    # read as it is: a [from] in error is what a sync mends
-        kept = tomllib.loads(target.read_text(encoding="utf-8"))
-        had, had_ranking = dict(kept.get("plot", {})), dict(kept.get("ranking", {}))
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise HeimdallError(f"the plot document cannot be read: {error}", where=str(target)) from None
-    changed = [f"[plot].{k}" for k in sorted(k for k in {*had, *new_plot} if had.get(k) != new_plot.get(k))]
-    if wanted is not None and wanted != plotdoc.from_in(target):
-        changed.insert(0, "[from]")
-    if had_ranking != new_ranking:
-        changed.append("[ranking]")
-    print(f"{'would sync' if args.plan else 'synced '} {target}: " + (", ".join(changed) or "the same"))
-    if args.plan or not changed:
-        return 0
-    plotdoc.write_chosen(target, new_plot, new_stats, wanted, ranking=new_ranking)
-    return 0
 
 
 #: What `plot`, `stats` and `report` take (G3): a Run, an errand's Runs, the errand's own document, or a folder.
@@ -2361,47 +2276,6 @@ def _across_document(ae: str) -> Path:
     if written:
         print(f"plot: wrote {target}, from {ae}'s [plot.across]", file=sys.stderr)
     return target
-
-
-def documents_of(args) -> list[Path]:
-    """The plot documents `heimdall plot` draws (V165): the one its argument names (a record, a folder), or those
-    of a config's configurations' latest records; a record without one gets it written first (from its
-    snapshot, or the config and its points.json), and says so. The config's [plot] differing from a document's
-    is said, with the sync."""
-    found = plotdoc.find(args.config)
-    if found is not None:
-        return [found]
-    if getattr(args, "record", None) is not None:          # a record from before plot documents: its own, written
-        errand, configuration = _record_config(args.record)
-        target, _ = write_documents(errand, configuration, plot.recorded(errand, configuration))
-        print(f"plot: wrote {target}, from its snapshot and its points.json")
-        return [target]
-    errand = configmod.load(args.config, sets=args.set)
-    plot.validate(errand)
-    out, read = [], errand
-    for key in read.runs(args.configuration):
-        errand, configuration = configmod.for_configuration(read, key)     # V179: its own vars and data
-        if configuration.serial_auto:                       # the Run of its baseline, else where this file last ran
-            configuration.serial, line = serials.resolve(errand, configuration, "plot")
-            if line:
-                print(line, file=sys.stderr)
-        folders = tools.run_folders(errand, configuration)
-        target = plotdoc.path_of(folders.results)
-        if not target.is_file():
-            if not folders.manifest.is_file():
-                raise HeimdallError(f"configuration '{key}' has no record yet: nothing to draw", where=str(folders.record),
-                               hint=f"heimdall run {args.config} {key}")
-            target, notes = write_documents(errand, configuration, plot.recorded(errand, configuration))
-            print(f"plot: wrote {target}, from the config and its points.json")
-        else:
-            kept, axes, members = plotdoc.load(target)
-            if (plotdoc.unpreset(kept, "plot", kept.plot), plotdoc.unpreset(kept, "stats", kept.stats)) != \
-                    plotdoc.chosen_of(errand, axes, members, picks=configuration):
-                rel = folders.results.relative_to(results_root())
-                print(f"note: the config's [plot] differs from {rel}/{plotdoc.FILE}'s, which is drawn: heimdall plot {rel} "
-                      f"--style-sync {args.config} takes the config's", file=sys.stderr)
-        out.append(target)
-    return out
 
 
 def cmd_check(args) -> int:
@@ -3434,9 +3308,9 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
+    **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "across", "stack",
                      "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
-    **dict.fromkeys(("card", "file", "plot_file", "index", "resume", "forget", "dispatch"),
+    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "page_points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",
@@ -3547,6 +3421,9 @@ def config_flags(args) -> list[str]:
     """An errand file's [heimdall] (V188) for the command reading it: each option the command line left unset takes
     the file's value (the command line always wins). The options it set, as they would be typed."""
     name = getattr(args, "config", None)
+    if args.command in ("plot", "stats") and getattr(args, "targets", None):     # an AE's, or a file named as one
+        first = args.targets[0].rstrip("/")
+        name = first if first.endswith(".toml") else "/".join(first.split("/")[:2])
     if args.command not in FLAGGED or not isinstance(name, str) or not name:
         return []
     try:
@@ -3819,9 +3696,8 @@ def _main(argv: list[str]) -> int:
             for line in (toolsmod.folder_lines(args.what[0]) if args.what else toolsmod.folder_rows()):
                 print(line)
             return 0
-        if args.command in ("run", "plot", "status") and getattr(args, "config", None):
-            if not (args.command == "plot" and (plotdoc.find(args.config) or getattr(args, "style_sync", None))):
-                opened(args)                              # a record: its snapshot (V158)
+        if args.command in ("run", "status") and getattr(args, "config", None):
+            opened(args)                                  # a record: its snapshot (V158)
         if (given := config_flags(args)):                 # V188: the file's own flags, where the command line has none
             print(f"heimdall: from [heimdall]: {' '.join(given)}", file=sys.stderr)
             _ask_keep(args)

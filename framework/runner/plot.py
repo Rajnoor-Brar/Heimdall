@@ -2026,7 +2026,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
         lines.append(f"statistics: each set's {where}/<set>/ (statistics.csv, bars/, summary){how}")
     across = settings.get("across")
     if across:
-        lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall plot … --across")
+        lines.append(f"across: {len(across)} set(s) of the Runs together ({', '.join(across)}): heimdall plot <A>/<E>/across")
     return lines
 
 

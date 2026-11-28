@@ -151,7 +151,7 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 ## Commands
 
 - `heimdall run`: plan and run a configuration
-- `heimdall plot`: draw a configuration's pages from its complete points
+- `heimdall plot`: draw Runs' pages from their plot documents
 - `heimdall stats`: measure Runs' statistics from their plot documents, drawing no page
 - `heimdall rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
 - `heimdall overlay`: overlay any YODA/ROOT files through Paint, with no errand file

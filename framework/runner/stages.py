@@ -373,7 +373,7 @@ def drawing(target: Path):
 
 
 def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
-    """The report stage (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
+    """The report stage (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's own) built
     after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed
     the drawing, or it has no sections (presets = false and none of its own). A report that fails is said, and is 1."""
     if failed:
@@ -401,9 +401,12 @@ def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -
 
 
 def shown_target(target: Path) -> str:
-    """A plot document's folder as a plot job names it: <A>/<E>/<R> (or <A>/<E> for --across), else its path."""
+    """A plot document's folder as a plot job names it: <A>/<E>/<R> (or <A>/<E>/across for an errand's own), else its path."""
     folder = target.parent
-    return str(folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else folder)
+    if not folder.is_relative_to(results_root()):
+        return str(folder)
+    rel = folder.relative_to(results_root())
+    return f"{rel}/{plotdoc.ACROSS}" if len(rel.parts) == 2 else str(rel)
 
 
 #: The stages a plot document has of its own, in order, and the section each is in a drawing's progress.

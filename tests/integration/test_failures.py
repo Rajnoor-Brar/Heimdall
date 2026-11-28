@@ -140,7 +140,7 @@ def test_ctrl_c_stops_with_6_and_the_next_run_resumes(scratch):
 def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and_the_rest_run(scratch, monkeypatch):
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
     cause card, before any tool runs, and the other points run."""
-    import argparse
+    from runner.request import RunRequest
     from runner import cards, cli, execute, record
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
     from test_plan import GRID
@@ -148,7 +148,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
-    p = cli.build_plans(argparse.Namespace(config=path, overrides=[], points=None, rerun=False), "grid")
+    p = cli.build_plans(RunRequest(config=path), "grid")
     bad = next(q for q in p.every if not q.card_checked)
     step = bad.rendered["pythia"]
     rules = step.folder.spec.get("card", {})

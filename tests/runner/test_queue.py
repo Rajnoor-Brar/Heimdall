@@ -472,7 +472,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
     assert cli.main(["run", name, "single", "--queued-to", "1"]) == 0 and len(spawned) == 2      # the command line wins
     assert queued_to(spawned[-1]) == ids[0]         # last in [1]'s queue: behind the run queued to it first (Q3.1)
     ran = []
-    monkeypatch.setattr(cli, "_cmd_run", lambda args, worker: ran.append(args.queued_to) or 0)
+    monkeypatch.setattr(cli, "_cmd_run", lambda request: ran.append(request.queued_to) or 0)
     assert cli.main(["run", name, "single", "-D", "heimdall.run.queued_to=false"]) == 0 and ran == [False]
 
 

@@ -5,7 +5,6 @@ The tools are small shell scripts in a fixture point's place, so nothing here ne
 
 from __future__ import annotations
 
-import argparse
 import io
 import json
 import threading
@@ -15,6 +14,7 @@ from dataclasses import replace
 import pytest
 
 from runner import cli, execute, house, record, runs
+from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
 from runner.watch import PlainView
@@ -31,7 +31,7 @@ def trees(scratch, monkeypatch):
 
 def fake(script: str, *, stall_after: float = 300.0, standard: bool = False, configuration: str = "single"):
     """The configuration's first point, its chain one tool: `script`, run by bash, filtered by RULES."""
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", overrides=[], points=None, rerun=False), configuration)
+    p = cli.build_plans(RunRequest(config="Demo/jets"), configuration)
     plan = p.every[0]
     step = plan.groups[0][0]
     plan.groups = [[replace(step, argv=["/bin/bash", "-c", script], inputs=[], outputs=[], products=[], count_check=None,

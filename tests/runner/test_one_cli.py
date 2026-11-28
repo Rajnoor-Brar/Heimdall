@@ -146,3 +146,17 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
         cli.cmd_build(cli.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
     argv = done.value.args[0]
     assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "-n", "docs"]
+
+
+def test_a_run_request_is_read_once_and_frozen():
+    """RunRequest.of reads the parsed command line once; the request is frozen, hashable, and varied by replace."""
+    import dataclasses
+    from runner.request import RunRequest
+    request = RunRequest.of(cli.parse(["run", "X", "-D", "a=b", "--rerun"]))
+    assert request.overrides == ("a=b",) and request.rerun is True and request.command == "run"
+    assert hash(request) == hash(dataclasses.replace(request))
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        request.rerun = False
+    assert RunRequest.of(cli.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
+    clustered = RunRequest.of(cli.parse(["cluster", "X", "--points", "1"]))       # cluster's parser: no --why
+    assert clustered.points == "1" and clustered.why is False and clustered.command == "cluster"

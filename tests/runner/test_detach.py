@@ -9,6 +9,7 @@ import time
 from types import SimpleNamespace
 import pytest
 
+from runner.request import RunRequest
 from runner import cli, configure, execute
 from runner import config as configmod
 
@@ -374,7 +375,7 @@ def test_the_runs_own_view_takes_p_too(fake, keys, pauses, interrupts, monkeypat
     """the run's own terminal view (its worker followed) pauses on p, and its hint names it."""
     proc = fake()
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: proc)
-    args = cli.parse(["run", "Demo/jets", "single", "--plain"])
+    args = RunRequest.of(cli.parse(["run", "Demo/jets", "single", "--plain"]))
     errand = configmod.load(args.config)
 
     def configured():                        # configured as `heimdall run` does it, before its worker

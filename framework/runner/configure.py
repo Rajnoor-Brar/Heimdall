@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import house, library, paths, record, runs, tools
 from .errors import HeimdallError
+from .request import RunRequest
 
 
 def _shown(errand) -> str:
@@ -38,13 +39,13 @@ class Configured:
     fields: dict = field(default_factory=dict)
 
 
-def entry_fields(args, errand, keys: list[str], *, detached: bool, log: str | None,
+def entry_fields(request: RunRequest, errand, keys: list[str], *, detached: bool, log: str | None,
                  configured: list[Configured] | None = None) -> dict:
     """A run's entry as it begins (runs.begin): what it runs, from where, its progress not yet counted; `configured`:
     the serials configuration chose and its Runs (`records`, whose config/ its worker executes)."""
     work = paths.find_work()
     chosen = {each.key: each for each in configured or ()}
-    return {"config": str(errand.path), "run": _shown(errand), "configurations": keys, "argv": getattr(args, "argv", []),
+    return {"config": str(errand.path), "run": _shown(errand), "configurations": keys, "argv": list(request.argv),
             "configuration_serials": {key: chosen[key].planned.configuration.serial if key in chosen
                                       else errand.configurations[key].serial for key in keys},
             **({"records": [str(chosen[key].run) for key in keys if key in chosen]} if chosen else {}),
@@ -52,19 +53,19 @@ def entry_fields(args, errand, keys: list[str], *, detached: bool, log: str | No
             "work": str(work) if work else None, "checkout": str(paths.heimdall_root()), "detached": detached, "log": log}
 
 
-def configure(args, errand, keys: list[str], *, plan, say: bool = True) -> list[Configured]:
-    """Every configuration of the command planned, in turn, before any executes: `plan(args, key, alone)` (cli's plan
+def configure(request: RunRequest, errand, keys: list[str], *, plan, say: bool = True) -> list[Configured]:
+    """Every configuration of the command planned, in turn, before any executes: `plan(request, key, alone)` (cli's plan
     and its refusals; `alone`: the command's one configuration). A refusal in a sweep names its configuration. `say`:
     a `configuring <A>/<E> · <key>: N point(s) … T s` line each."""
-    if len(keys) > 1 and getattr(args, "points", None):
+    if len(keys) > 1 and request.points:
         raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
                             where=f"{errand.path}: [errand].sweep_runs",
-                            hint=f"name it: heimdall {getattr(args, 'command', 'run')} {args.config} <configuration> --points …")
+                            hint=f"name it: heimdall {request.command} {request.config} <configuration> --points …")
     out = []
     for key in keys:
         began = time.monotonic()
         try:
-            planned = plan(args, key, len(keys) == 1)
+            planned = plan(request, key, len(keys) == 1)
         except HeimdallError as error:
             if len(keys) > 1:
                 error.message = f"configuration '{key}': {error.message}"

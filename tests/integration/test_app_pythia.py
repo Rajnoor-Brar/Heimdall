@@ -151,7 +151,7 @@ def test_every_output_ends_on_the_same_sigma(scratch, card):
 def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, monkeypatch):
     """[diagnose] (V203): App_Pythia exits 3 saying only that init failed (PythiaParallel keeps its instances'
     messages); the folder's diagnose.py reads the same cards into one plain Pythia, which says why."""
-    import argparse
+    from runner.request import RunRequest
     from dataclasses import replace
     from runner import cli, execute
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
@@ -161,7 +161,7 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     events = scratch / "events.hepmc"
     done = run("--threads", 1, "--events", 10, events, bad, cwd=scratch)
     assert done.returncode == 3 and "vanishing" not in done.stdout + done.stderr
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", overrides=[], points=None, rerun=False), "single")
+    p = cli.build_plans(RunRequest(config="Demo/jets"), "single")
     plan = p.every[0]
     step = replace(plan.rendered["pythia"], argv=[str(APP), "--threads", "1", str(events), str(bad)], outputs=[])
     plan.out.mkdir(parents=True, exist_ok=True)

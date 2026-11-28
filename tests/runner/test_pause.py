@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from runner.request import RunRequest
 from runner import cli, execute, record, runs
 
 POINT = """#!/bin/sh
@@ -99,7 +100,7 @@ def run(path: Path) -> int:
 
 
 def plans_of(path: Path):
-    return cli.build_plans(cli.parse(["run", str(path)]), "c").plans
+    return cli.build_plans(RunRequest.of(cli.parse(["run", str(path)])), "c").plans
 
 
 def test_a_pause_lets_the_running_points_end_and_starts_no_more(errand, capsys):

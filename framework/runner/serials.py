@@ -320,13 +320,13 @@ def prompt(offer: Offer, folders) -> list[str]:
             "q  do not run"]
 
 
-def approve(args, errand, configuration, *, ask: bool = True, stdin=None, out=print) -> str:
+def approve(request, errand, configuration, *, ask: bool = True, stdin=None, out=print) -> str:
     """The question a Run of this baseline with other points asks (doc:errand-file), in configuration only, before
     anything runs, queues or detaches: answered by `--overwrite` or `--new-serial`, else asked on a terminal (`ask`),
     else `n` with a line. `o`: the configuration goes into that Run, the points it no longer has to be removed at
     acceptance (`serial_removal`, configure.remove_points); `n`: a new serial; `q` (Ctrl-C, end of input): Cancelled. Returns the answer, "" when
     there is no question."""
-    given = [a for flag, a in ANSWERS.items() if getattr(args, flag, False)]
+    given = [a for flag, a in ANSWERS.items() if getattr(request, flag)]   # a RunRequest: its answers
     if len(given) > 1:
         raise HeimdallError("--overwrite and --new-serial answer one question two ways", hint="give one")
     offer = configuration.serial_offer

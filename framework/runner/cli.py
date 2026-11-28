@@ -23,7 +23,7 @@ import threading
 import time
 import tomllib
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import cluster as clustermod
@@ -35,6 +35,7 @@ from . import execute, house, jobqueue, library, measure, paths, plot, plotdoc, 
 from . import doctor as doctormod
 from . import setup as setupmod
 from .errors import HeimdallError, did_you_mean
+from .request import RunRequest
 from .paths import cache_root, find_work, records_root, results_root
 from .quantities import load_master
 from .events import Bus, Hub, Journal, RunBus, RunLog, greeting, connect, hubs
@@ -507,27 +508,27 @@ class Planned:
     written: bool = False                          # its config/ written at acceptance (configure.commit)
 
 
-def build_plans(args, key: str | None, ask: bool = False) -> Planned:
-    errand, configuration = configmod.for_configuration(configmod.load(args.config, sets=args.overrides), key)   # V179
+def build_plans(request, key: str | None, ask: bool = False) -> Planned:
+    errand, configuration = configmod.for_configuration(configmod.load(request.config, sets=request.overrides), key)   # V179
     plot.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
-    chosen = {p.index for p in sweep.select_points(errand, configuration, points, args.points)}
-    into = getattr(args, "into", None)          # a worker's: the Run configuration chose, its config/ what it wrote
+    chosen = {p.index for p in sweep.select_points(errand, configuration, points, request.points)}
+    into = request.into          # a worker's: the Run configuration chose, its config/ what it wrote
     if into is not None and into.name.split("_", 1)[0].isdigit():
         configuration.serial = int(into.name.split("_", 1)[0])
         configuration.serial_note = f"folder {configuration.serial:02d}: as configured"
     elif configuration.serial_auto:              # the Run by its recorded baseline, before one plan (auto-serial)
         serials.choose(errand, configuration)
     if into is None:                             # that Run with other points: its question (`ask`: configuration's)
-        serials.approve(args, errand, configuration, ask=ask)
+        serials.approve(request, errand, configuration, ask=ask)
     pre_plan, plans = _planned_points(errand, configuration, master, points)
     if into is None and configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
         configuration.serial_lines.append(changed)
     serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
-    again = getattr(args, "rerun", False) and "points" in stages_of(args, configuration)   # the points run anew
+    again = request.rerun and "points" in stages_of(request, configuration)   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
-                                         and record.stale(p, args.rerun)))
+                                         and record.stale(p, request.rerun)))
     covering = {id(p) for p in tools.covering_points(plans)} if plans and into is None else set()
     for plan in plans:
         tools.finalise(plan, plan.seed)
@@ -535,7 +536,7 @@ def build_plans(args, key: str | None, ask: bool = False) -> Planned:
             given = record.given_of(plan)
             plan.card_checked = bool(given.get("card_checked"))
             if given and given.get("identity") != plan.identity:
-                plan.changed = CHANGED.format(config=getattr(args, "configured_config", None) or args.config)
+                plan.changed = CHANGED.format(config=request.configured_config or request.config)
         elif id(plan) in covering:
             tools.check_cards(plan)              # the tools read their cards (V59), cached by text
         else:                                    # every value's lines are read in the covering points: the rest at its start
@@ -573,15 +574,15 @@ def overwrites(planned: Planned, stages=None) -> list:
                                + (planned.plans if "points" in stages else [])])
 
 
-def refusals(args, planned: Planned, *, alone: bool = True) -> None:
+def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     """What refuses a run of `planned` before it executes: the one stage --stages names (pre or post) when it has not that stage (`alone`:
     in a sweep of runs it is skipped instead), a pre stage its points need, a set serial's promise (refuse_overwrites).
     Configuration says them, before anything detaches or queues."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
-    stages = stages_of(args, configuration)
+    stages = stages_of(request, configuration)
     if configuration.library == "only":
         stages = stages & {"pre", "points"}
-    if getattr(args, "restat", False) and "stats" not in stages:
+    if request.restat and "stats" not in stages:
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint="leave --restat out, or name stats in --stages")
     if alone and stages == {"post"} and post_plan is None:
@@ -591,26 +592,26 @@ def refusals(args, planned: Planned, *, alone: bool = True) -> None:
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
                        hint="run --stages pre first (heimdall cluster's pre job does), or leave --stages out")
-    refuse_overwrites(planned, args, stages)
+    refuse_overwrites(planned, request, stages)
 
 
-def looks(args) -> bool:
+def looks(request) -> bool:
     """Whether this `heimdall run` only looks (--plan, --why, --show-config, --stages plot): configured, nothing written."""
-    return bool(getattr(args, "why", False) or args.plan or stages_of(args) == {"plot"} or getattr(args, "show_config", False))
+    return bool(request.why or request.plan or stages_of(request) == {"plot"} or request.show_config)
 
 
-def configured_plan(args, key: str, alone: bool = True) -> Planned:
+def configured_plan(request, key: str, alone: bool = True) -> Planned:
     """One configuration, configured: its plan and, for a run that executes, what would refuse it (`alone`: the
     command's one configuration)."""
-    planned = build_plans(args, key, ask=not looks(args))
-    if not looks(args):
-        refusals(args, planned, alone=alone)
+    planned = build_plans(request, key, ask=not looks(request))
+    if not looks(request):
+        refusals(request, planned, alone=alone)
     return planned
 
 
-def refuse_overwrites(planned: Planned, args, stages=None) -> None:
+def refuse_overwrites(planned: Planned, request, stages=None) -> None:
     """A set serial's promise: a changed configuration never overwrites what it made, unless --rerun says to."""
-    changed = [] if getattr(args, "rerun", False) else overwrites(planned, stages)
+    changed = [] if request.rerun else overwrites(planned, stages)
     if changed:
         c = planned.configuration
         names = ", ".join(s.point.name if hasattr(s, "point") else "pre" for s in changed[:4]) + (", …" if len(changed) > 4 else "")
@@ -861,19 +862,19 @@ def _quiet() -> None:
         pass
 
 
-def stages_of(args, configuration=None) -> frozenset[str]:
+def stages_of(request, configuration=None) -> frozenset[str]:
     """The stages this `heimdall run` runs: `--stages`'s list, else the configuration's `stages` (all but the report
     when none is given)."""
-    given = getattr(args, "stages", None)
+    given = request.stages
     if given is None:
         return frozenset(configuration.stages) if configuration is not None else stagesmod.DEFAULT
     return _stage_list(given)
 
 
-def _one_tool_stage(args, configuration) -> str | None:
+def _one_tool_stage(request, configuration) -> str | None:
     """`pre` or `post` when `--stages` names that stage alone (a sweep's configurations without its tools are
     skipped), else None."""
-    names = stages_of(args, configuration)
+    names = stages_of(request, configuration)
     return next(iter(names)) if names in ({"pre"}, {"post"}) else None
 
 
@@ -929,11 +930,11 @@ def opened(args) -> Path | None:
     return found
 
 
-def run_tag(args, errand, configuration) -> tuple[str | None, str]:
+def run_tag(request, errand, configuration) -> tuple[str | None, str]:
     """A run's tag (V223) and where it comes from: --tag, else the one its folder's record has (a folder run again
     keeps what heimdall tag gave it), else its configuration's `tag` key; (None, "") for none."""
-    if getattr(args, "tag", None):
-        return args.tag, "--tag"
+    if request.tag:
+        return request.tag, "--tag"
     if (kept := record.run_tag(tools.run_folders(errand, configuration).record)) is not None:
         return kept or None, "its folder's"                    # "": cleared by heimdall tag, the key no more
     if configuration.tag:
@@ -942,10 +943,10 @@ def run_tag(args, errand, configuration) -> tuple[str | None, str]:
     return None, ""
 
 
-def give_tag(args, errand, configuration) -> str | None:
+def give_tag(request, errand, configuration) -> str | None:
     """The run's tag written into its folder's record (records/<A>/<E>/<R>/tag), the plot document's [source].tag
     being written from it; nothing for an untagged run."""
-    tag, _ = run_tag(args, errand, configuration)
+    tag, _ = run_tag(request, errand, configuration)
     folders = tools.run_folders(errand, configuration)
     if tag and tag != record.run_tag(folders.record):
         record.write_run_tag(folders.record, tag)
@@ -961,47 +962,45 @@ def cmd_run(args) -> int:
     planned again at its turn only if the TOML was edited meanwhile, so edits still count. A failed run leaves the next to
     start; a stop or a pause starts no more. On a terminal, and with --detach, the run is a worker of its own, which
     this process follows (or leaves) (V183)."""
-    worker = getattr(args, "worker", None)
-    if getattr(args, "rerun_since", None):                  # a resumed --rerun job: its points since kept
-        args.rerun = args.rerun_since
-    resumes = os.environ.pop(runs.RESUMES_VAR, "") if worker else ""
+    _ask_keep(args)
+    request = RunRequest.of(args)
+    resumes = os.environ.pop(runs.RESUMES_VAR, "") if request.worker else ""
     try:
-        return _cmd_run(args, worker)
+        return _cmd_run(request)
     except HeimdallError:                    # it never ran: the pause it resumed stays live
         if resumes:
             runs.update(resumes, resumed_by=None, resumed=None)
         raise
 
 
-def _cmd_run(args, worker) -> int:
-    stopper = execute.Stopper()
+def _cmd_run(request: RunRequest) -> int:
+    stopper, worker = execute.Stopper(), request.worker
     if worker:
         _worker_signals()
         catch_pause(stopper)                # a p while the worker plans: a pause, never SIGUSR1's default death
         catch_control(stopper)              # a --jobs likewise: never SIGUSR2's
-    _ask_keep(args)
-    if worker and getattr(args, "configured", None):        # execution: from what configuration wrote
-        from_configured(args)
-    if getattr(args, "tag", None) is not None:              # refused here, before a worker is started
-        configmod.check_tag(args.tag, "--tag")
-    errand = configmod.load(args.config, sets=args.overrides)
-    keys = errand.runs(args.configuration)
-    if getattr(args, "sweep_member", None):                 # one configuration of a sweep's chain (queue_sweep)
-        keys = [args.sweep_member]
-    nothing_runs = looks(args)
-    if nothing_runs and getattr(args, "queued_to", None) and "queued_to" in getattr(args, "from_file", ()):
-        args.queued_to = None                               # a look: the file's key passed over, a typed one refused
+    if worker and request.configured:        # execution: from what configuration wrote
+        request = from_configured(request)
+    if request.tag is not None:              # refused here, before a worker is started
+        configmod.check_tag(request.tag, "--tag")
+    errand = configmod.load(request.config, sets=request.overrides)
+    keys = errand.runs(request.configuration)
+    if request.sweep_member:                 # one configuration of a sweep's chain (queue_sweep)
+        keys = [request.sweep_member]
+    nothing_runs = looks(request)
+    if nothing_runs and request.queued_to and "queued_to" in request.from_file:
+        request = replace(request, queued_to=None)            # a look: the file's key passed over, a typed one refused
         print("heimdall: [heimdall.run] queued_to passed over: this command queues nothing", file=sys.stderr)
-    if nothing_runs and getattr(args, "priority", False) and "priority" in getattr(args, "from_file", ()):
-        args.priority = False                               # with the file's queued_to: passed over by a look
-    if getattr(args, "priority", False) and not worker and not getattr(args, "queued_to", None):
+    if nothing_runs and request.priority and "priority" in request.from_file:
+        request = replace(request, priority=False)            # with the file's queued_to: passed over by a look
+    if request.priority and not worker and not request.queued_to:
         raise HeimdallError("--priority puts a queued run first in its queue: it needs --queued-to RUN",
-                            hint="heimdall run … --queued-to RUN --priority" if "priority" not in getattr(args, "from_file", ())
+                            hint="heimdall run … --queued-to RUN --priority" if "priority" not in request.from_file
                             else "[heimdall.run] priority is taken only beside queued_to")
-    if getattr(args, "queued_to", None) and not worker and nothing_runs:
+    if request.queued_to and not worker and nothing_runs:
         raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --stages plot run nothing",
                             hint="leave --queued-to out")
-    if getattr(args, "detach", False) and not worker:
+    if request.detach and not worker:
         if nothing_runs:
             raise HeimdallError("--detach starts a job in the background, and --plan, --why, --show-config and --stages plot run "
                            "nothing", hint="leave --detach out")
@@ -1012,43 +1011,43 @@ def _cmd_run(args, worker) -> int:
     if not worker and not nothing_runs:                     # a p (SIGUSR1) while it configures: a pause, nothing begun
         catch_pause(stopper)
         catch_control(stopper)
-    if not worker and not getattr(args, "show_config", False):
+    if not worker and not request.show_config:
         try:
-            configured = configuremod.configure(args, errand, keys, plan=configured_plan, say=not nothing_runs)
+            configured = configuremod.configure(request, errand, keys, plan=configured_plan, say=not nothing_runs)
         except serials.Cancelled as cancelled:        # q to its question: nothing runs (a sweep: none of it)
             print(cancelled.message)
             return 0
-    if getattr(args, "queued_to", None) and not worker:
-        return queue_run(args, errand, configured)
-    if getattr(args, "detach", False) and not worker:
-        return queue_sweep(args, errand, configured, None, attach=False) if len(keys) > 1 \
-            else background(args, errand, configured, attach=False)
-    if not worker and not nothing_runs and live(args):
-        return queue_sweep(args, errand, configured, None, attach=True) if len(keys) > 1 \
-            else background(args, errand, configured, attach=True)
-    if getattr(args, "show_config", False):
+    if request.queued_to and not worker:
+        return queue_run(request, errand, configured)
+    if request.detach and not worker:
+        return queue_sweep(request, errand, configured, None, attach=False) if len(keys) > 1 \
+            else background(request, errand, configured, attach=False)
+    if not worker and not nothing_runs and live(request):
+        return queue_sweep(request, errand, configured, None, attach=True) if len(keys) > 1 \
+            else background(request, errand, configured, attach=True)
+    if request.show_config:
         for line in show_config(errand, keys):
             print(line)
         return 0
-    if getattr(args, "why", False) or args.plan or stages_of(args) == {"plot"}:
+    if request.why or request.plan or stages_of(request) == {"plot"}:
         bus, recorder = None, None           # nothing runs: nothing to watch
     else:                                    # one stream for the whole process, served while it lives (V72)
         catch_pause(stopper)
         catch_control(stopper)
         bus = Bus()
-        worker = getattr(args, "worker", None)
+        worker = request.worker
         opened = runs.log_of(worker) if worker else None    # the log its parent opened, wherever it is
         log = str(opened) if opened else None
-        fields = configuremod.entry_fields(args, errand, keys, detached=bool(worker), log=log, configured=configured)
-        if getattr(args, "configured_config", None):        # executed from its Run's config/: named as it was typed
-            fields["config"] = args.configured_config
+        fields = configuremod.entry_fields(request, errand, keys, detached=bool(worker), log=log, configured=configured)
+        if request.configured_config:        # executed from its Run's config/: named as it was typed
+            fields["config"] = request.configured_config
         work, configuration_serials = fields["work"], fields["configuration_serials"]
-        if worker and getattr(args, "queued_to", None):     # its turn first: then the run, its entry the same
-            fields.update(jobqueue.wait_turn(worker, args.queued_to, fields))
+        if worker and request.queued_to:     # its turn first: then the run, its entry the same
+            fields.update(jobqueue.wait_turn(worker, request.queued_to, fields))
             if fields.get("verdict"):
                 return int(fields["code"])
         if configured is not None:                          # accepted here, executed here: its entry begun by commit
-            configuremod.commit(configured, [fields], write=stages_of(args) != {"points"})
+            configuremod.commit(configured, [fields], write=stages_of(request) != {"points"})
             entry = configured[0].id if runs.entry(configured[0].id) is not None else None
             print(configuremod.configured_line(configured[0]) if len(configured) == 1 else
                   f"configured: {len(configured)} run(s) · {configuremod.shown(entry)}", flush=True)
@@ -1069,7 +1068,7 @@ def _cmd_run(args, worker) -> int:
     code, crashed = 2, None
     try:
         try:
-            code = _runs(args, errand, keys, stopper, bus, recorder=recorder,
+            code = _runs(request, errand, keys, stopper, bus, recorder=recorder,
                          ahead={c.key: c.planned for c in configured} if configured else None)
         except HeimdallError as error:            # what main() prints, for a watcher too (V181)
             if bus is not None:
@@ -1098,28 +1097,28 @@ def _cmd_run(args, worker) -> int:
                       else "waits: this run is paused" if paused else "starts now"), flush=True)
 
 
-def from_configured(args) -> Path | None:
+def from_configured(request: RunRequest) -> RunRequest:
     """A worker's execution from its Run's config/ (doc:run-flow), never from today's configs/: the Run its command's
     entry names (`records`), read as `heimdall run <A>/<E>/<R>` reads one (configs/ at its config/, its config, its
-    -D overrides), into that Run (`args.into`: build_plans keeps its serial and compares each point with its
-    point.toml). None, and today's configs, for an entry that names no Run with a snapshot (a command from before)."""
-    got = runs.entry(args.configured)
+    -D overrides), into that Run (`request.into`: build_plans keeps its serial and compares each point with its
+    point.toml). The request unchanged, and today's configs, for an entry that names no Run with a snapshot (a command
+    from before)."""
+    got = runs.entry(request.configured)
     named = [r for r in (got.records or []) if isinstance(r, str)] if got else []
     folder = Path(named[-1]) if named else None
     if folder is None or not (folder / "config" / record.SNAPSHOT).is_file():
-        return None
-    if getattr(args, "serial_seen", None) and serials.seen(serials.held(folder)) != args.serial_seen:
+        return request
+    if request.serial_seen and serials.seen(serials.held(folder)) != request.serial_seen:
         raise HeimdallError(f"serial: {folder.name} changed since it was configured: heimdall run {got.config} asks again",
                             hint="another command changed the Run between its question and this run's start")
     snap = record.read_snapshot(folder)
     os.environ[paths.CONFIGS_VAR] = str(folder / "config")
-    args.configured_config = got.config
-    args.config, args.overrides, args.into = snap["config"], list(snap.get("sets", [])), folder
-    if not getattr(args, "sweep_member", None):
-        args.configuration = snap["configuration"]
+    request = replace(request, configured_config=got.config, config=snap["config"],
+                      overrides=tuple(snap.get("sets", [])), into=folder,
+                      configuration=request.configuration if request.sweep_member else snap["configuration"])
     print(f"executing what was configured: {folder.relative_to(records_root()) if folder.is_relative_to(records_root()) else folder}"
           f" ({folder / 'config'})", flush=True)
-    return folder
+    return request
 
 
 CHANGED = "inputs changed since configuration: heimdall run {config} configures it again"
@@ -1173,16 +1172,16 @@ def _with_option(argv: list[str], flag: str, value: str | None) -> list[str]:
     return out if found or value is None else [*out, flag, value]
 
 
-def queue_run(args, errand, configured: list) -> int:
+def queue_run(request, errand, configured: list) -> int:
     """`heimdall run CONFIG [cfg] --queued-to ID|N`: the run configured now (a config error refuses it), accepted (its
     config/, its entry queued), then started detached as a worker that waits for that run to end (wait_turn). Refused
     after a run that ended (it would start at once: run it so) and after a cluster submission."""
     try:
-        target, state, number = run_ref(args.queued_to)
+        target, state, number = run_ref(request.queued_to)
     except HeimdallError as e:
-        if "queued_to" not in getattr(args, "from_file", ()):
+        if "queued_to" not in request.from_file:
             raise
-        raise HeimdallError(f"[heimdall.run] queued_to = {args.queued_to} names no live run: {e.message}",
+        raise HeimdallError(f"[heimdall.run] queued_to = {request.queued_to} names no live run: {e.message}",
                             hint="-D heimdall.run.queued_to=false runs it now") from None
     shown = f"[{number}] {target.id}" if number else target.id
     if target.cluster:
@@ -1191,13 +1190,13 @@ def queue_run(args, errand, configured: list) -> int:
         raise HeimdallError(f"{shown} has ended ({state}): a job behind it would start at once",
                             hint="run it now: leave --queued-to out")
     if len(configured) > 1:                                 # a sweep: its chain, its head queued to that run
-        return queue_sweep(args, errand, configured, target.id, attach=False)
+        return queue_sweep(request, errand, configured, target.id, attach=False)
     keys = [each.key for each in configured]
     given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume-queue's new run
     run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
     log = runs.log_file(run_id)
     configured[0].id = run_id
-    first = getattr(args, "priority", False)
+    first = request.priority
     with runs.queue_lock():                                 # its place: read and written under one lock
         if first:
             last, behind = jobqueue.first_of(target.id)
@@ -1205,11 +1204,11 @@ def queue_run(args, errand, configured: list) -> int:
                 raise HeimdallError(f"{shown}'s queue has no live head: it would start at once", hint="run it now: leave --queued-to out")
         else:
             last, behind = jobqueue.last_of(target.id), []
-        argv = _with_option(_with_option(_with_option(list(getattr(args, "argv", [])), "--queued-to", last), "--detach", None),
+        argv = _with_option(_with_option(_with_option(list(request.argv), "--queued-to", last), "--detach", None),
                             "--priority", None)
-        configuremod.commit(configured, [{**configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
+        configuremod.commit(configured, [{**configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
                                                                          configured=configured),
-                                          "argv": argv, **jobqueue.queued_fields(last)}], write=stages_of(args) != {"points"})
+                                          "argv": argv, **jobqueue.queued_fields(last)}], write=stages_of(request) != {"points"})
         for waiter in behind:                               # after the new entry: the run that was next waits for this one
             runs.ask_queue(waiter, "behind", to=run_id)
     if first:
@@ -1275,17 +1274,17 @@ def _begun(proc, run_id: str, log: Path, ready, *, queued: bool) -> int | None:
     return code if code else 1
 
 
-def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bool) -> int:
+def queue_sweep(request, errand, configured: list, after: str | None, *, attach: bool) -> int:
     """A sweep of runs ([errand].sweep_runs) as a queue: every configuration configured first (a config error anywhere
     refuses it, nothing started), each accepted (its config/, its entry: the first live, or queued `after` a run, each
     next queued to the one before), then a worker for each (`--sweep-member KEY`), in turn (wait_turn): its own run,
     entry, [N] and log. `attach`: this terminal follows each in turn; `d` leaves them all going, and a run stopped holds
     the rest."""
-    base = _with_option(_with_option(_with_option(list(getattr(args, "argv", [])), "--detach", None), "--queued-to", None),
+    base = _with_option(_with_option(_with_option(list(request.argv), "--detach", None), "--queued-to", None),
                         "--priority", None)
     with runs.queue_lock():                                 # its head's place in `after`'s queue: read and written under one lock
         behind: list[str] = []
-        if after and getattr(args, "priority", False):      # first: behind the head, the run that was next behind its last
+        if after and request.priority:      # first: behind the head, the run that was next behind its last
             after, behind = jobqueue.first_of(after)
             if after is None:
                 raise HeimdallError("the queue has no live head: the sweep would start at once", hint="run it now: leave --queued-to out")
@@ -1297,7 +1296,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
             log = runs.log_file(each.id)
             argv = _with_option(base, "--sweep-member", each.key)
             argv = _with_option(argv, "--queued-to", before) if before else argv
-            given = {**configuremod.entry_fields(args, errand, [each.key], detached=True, log=str(log), configured=[each]),
+            given = {**configuremod.entry_fields(request, errand, [each.key], detached=True, log=str(log), configured=[each]),
                      "argv": argv}
             if before:
                 queue = queue or jobqueue.queued_fields(before)["queue"]
@@ -1308,7 +1307,7 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
             argvs.append(argv)
             logs.append(log)
             before = each.id
-        configuremod.commit(configured, fields, write=stages_of(args) != {"points"})
+        configuremod.commit(configured, fields, write=stages_of(request) != {"points"})
         for waiter in behind:
             runs.ask_queue(waiter, "behind", to=before)
     chain: list[tuple[str, object, Path, str]] = []
@@ -1343,14 +1342,14 @@ def queue_sweep(args, errand, configured: list, after: str | None, *, attach: bo
                       f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --cancel {run_id} cancels it")
                 return code or 6
             time.sleep(0.5)
-        outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", args.plain)
+        outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", request.plain)
         if outcome != "ended":
             print("  the jobs behind it start in turn: heimdall runs lists them")
             return 0
     return code
 
 
-def background(args, errand, configured: list, *, attach: bool) -> int:
+def background(request, errand, configured: list, *, attach: bool) -> int:
     """The run, configured and accepted here (its config/, its entry), as a worker of its own (V183): this command
     again with --worker <id> --configured <id>, in a session of its own, its output in the registry's <id>.log, which
     takes the entry over. `attach`: followed here as heimdall watch does (`d` leaves it running; `p` pauses it, twice
@@ -1363,10 +1362,10 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
     log = runs.log_file(run_id)
     keys = [each.key for each in configured]
     configured[0].id = run_id
-    configuremod.commit(configured, [configuremod.entry_fields(args, errand, keys, detached=True, log=str(log),
+    configuremod.commit(configured, [configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
                                                                configured=configured)],
-                        write=stages_of(args) != {"points"})
-    proc = runs.spawn(_answered(_with_option(list(getattr(args, "argv", [])), "--configured", run_id), configured[0]),
+                        write=stages_of(request) != {"points"})
+    proc = runs.spawn(_answered(_with_option(list(request.argv), "--configured", run_id), configured[0]),
                       run_id, log)
     what = f"{configmod.shown_name(errand)} · {', '.join(keys)}"
     if not attach:
@@ -1378,7 +1377,7 @@ def background(args, errand, configured: list, *, attach: bool) -> int:
         _left(proc, log, what)
         return 0
     print(configuremod.configured_line(configured[0]), flush=True)
-    outcome, code = follow_worker(proc, run_id, log, what, args.plain)
+    outcome, code = follow_worker(proc, run_id, log, what, request.plain)
     if outcome == "ended":
         _never_began(run_id, proc, code)
     return code
@@ -1536,39 +1535,39 @@ def notify(errand, code: int, paused: bool = False) -> bool:
     return True
 
 
-def _points_planned(args, planned: Planned) -> int:
+def _points_planned(request, planned: Planned) -> int:
     """The configuration points a run will end (run, or skip as complete): none when its stages leave them out."""
-    return len(planned.plans) if "points" in stages_of(args) else 0
+    return len(planned.plans) if "points" in stages_of(request) else 0
 
 
-def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder: runs.Recorder | None = None,
+def _runs(request, errand, keys: list[str], stopper: execute.Stopper, bus, recorder: runs.Recorder | None = None,
           ahead: dict | None = None) -> int:
     """The command's runs, each planned before the first starts (`ahead`: as configuration planned them); `recorder`
     is told how many points they plan (the registry's progress, `heimdall runs`)."""
     given = ahead or {}
     if len(keys) == 1:
-        planned = given.get(keys[0]) or build_plans(args, keys[0])
+        planned = given.get(keys[0]) or build_plans(request, keys[0])
         if recorder is not None:
-            recorder.plan({"": _points_planned(args, planned)})
-        return run_one(args, keys[0], stopper, bus=bus, planned=planned)
-    if args.points:
+            recorder.plan({"": _points_planned(request, planned)})
+        return run_one(request, keys[0], stopper, bus=bus, planned=planned)
+    if request.points:
         raise HeimdallError("--points picks points of one configuration, and this sweep runs several",
-                       where=f"{errand.path}: [errand].sweep_runs", hint=f"name it: heimdall run {args.config} <configuration> --points …")
+                       where=f"{errand.path}: [errand].sweep_runs", hint=f"name it: heimdall run {request.config} <configuration> --points …")
     skipped, ahead = {}, {}
     stamp = errand.path.stat().st_mtime_ns
     for key in keys:
         try:
-            ahead[key] = planned = given.get(key) or build_plans(args, key)
+            ahead[key] = planned = given.get(key) or build_plans(request, key)
         except HeimdallError as error:
             error.message = f"configuration '{key}': {error.message}"
             raise
-        if (alone := _one_tool_stage(args, planned.configuration)) and getattr(planned, alone) is None:
+        if (alone := _one_tool_stage(request, planned.configuration)) and getattr(planned, alone) is None:
             skipped[key] = f"   no {alone} tools: skipped"
     if len(skipped) == len(keys):
-        raise HeimdallError(f"no configuration of this sweep has {_one_tool_stage(args, None)} tools",
+        raise HeimdallError(f"no configuration of this sweep has {_one_tool_stage(request, None)} tools",
                             where=f"{errand.path}: [errand].sweep_runs")
     if recorder is not None:
-        recorder.plan({key: 0 if key in skipped else _points_planned(args, ahead[key]) for key in keys})
+        recorder.plan({key: 0 if key in skipped else _points_planned(request, ahead[key]) for key in keys})
     failed = False
     for number, key in enumerate(keys, 1):
         if stopper.halted:                   # a stop or a pause: no more runs begun
@@ -1585,7 +1584,7 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
         voice = RunBus(bus, key, alone=True) if bus is not None else None      # each run's events say which run (V75)
         try:                                 # planned again only if the TOML was edited meanwhile (V38, V54)
             unchanged = errand.path.stat().st_mtime_ns == stamp
-            code = run_one(args, key, stopper, number=number, following=following,
+            code = run_one(request, key, stopper, number=number, following=following,
                            planned=ahead[key] if unchanged else None, bus=voice, compares=False)
         except HeimdallError as error:            # the TOML was edited since the check: this run fails alone
             print(("\n" if number > 1 else "") + header(number, errand.configurations[key]))
@@ -1598,16 +1597,16 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
         if code == 6:
             return 6
         failed = failed or code != 0
-    drawn = [found for key in keys if key not in skipped and (found := _drawn_document(args, ahead[key]))]
+    drawn = [found for key in keys if key not in skipped and (found := _drawn_document(request, ahead[key]))]
     if drawn and stagesmod.draw_compares(drawn, progress.of(bus.say if bus is not None else print)):
         failed = True
     return 1 if failed else 0
 
 
-def _drawn_document(args, planned: Planned) -> tuple | None:
+def _drawn_document(request, planned: Planned) -> tuple | None:
     """A sweep member's plot document as its plot stage left it, when that stage was one of its stages: (doc, target,
     configuration, members), else None."""
-    if "plot" not in stages_of(args, planned.configuration) or planned.configuration.library == "only":
+    if "plot" not in stages_of(request, planned.configuration) or planned.configuration.library == "only":
         return None
     target = plotdoc.path_of(tools.run_folders(planned.errand, planned.configuration).results)
     if not target.is_file():
@@ -1746,18 +1745,18 @@ def rerun_lines(plans: list) -> list[str]:
             *(f"  {plan.library[:16]}  linked by {', '.join(others)}" for plan, others in shared)]
 
 
-def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, following: Path | None = None,
+def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, following: Path | None = None,
             planned: Planned | None = None, bus: Bus | None = None, compares: bool = True) -> int:
     """One run: its stages walked (stages.run_stages), said on `bus` (V72). In a sweep of runs, `number` is its place
     (a `run NN - <title> -` line first), and `following` is the next run's journal (--journal), named in this one's
     `run finished` event so that heimdall watch --file follows on."""
-    planned = planned or build_plans(args, key)
+    planned = planned or build_plans(request, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
-    names = stages_of(args, configuration) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
+    names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
     title_line = header(number, configuration) if number else ""
-    if getattr(args, "why", False) or args.plan or names == {"plot"}:
-        return _shown_or_drawn(args, planned, names, title_line, number)
-    refusals(args, planned)
+    if request.why or request.plan or names == {"plot"}:
+        return _shown_or_drawn(request, planned, names, title_line, number)
+    refusals(request, planned)
     if stopper.halted:                       # Ctrl-C or a pause while this run was being planned
         said = f"{title_line + ': ' if title_line else ''}{'paused' if stopper.paused else 'stopped'} before it began: " \
             "nothing run"
@@ -1765,16 +1764,16 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         if bus is not None:
             bus.say(said)
         return 6
-    tag = give_tag(args, errand, configuration)
+    tag = give_tag(request, errand, configuration)
     bus = bus if bus is not None else Bus()
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
-    ctx = stagesmod.Context(planned, stopper, bus, runs.Tally(), logs=paths.keeping("logs"), rerun=args.rerun,
-                         wait_held=getattr(args, "wait", False), force=getattr(args, "restat", False), compares=compares,
-                         narrowed="--points" if getattr(args, "points", None) else None,
+    ctx = stagesmod.Context(planned, stopper, bus, runs.Tally(), logs=paths.keeping("logs"), rerun=request.rerun,
+                         wait_held=request.wait, force=request.restat, compares=compares,
+                         narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     outcomes: list = []
-    with stagesmod.listening(ctx, _listeners(args, planned, bus, ctx.tally), following):
+    with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally), following):
         if number > 1:
             bus.say("")
         bus.emit("", "", stagesmod.started(planned, stopper, tag, title_line, run_title(errand, configuration, plans, tag),
@@ -1787,7 +1786,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         if "points" in names:
             if own := library.own_line(every, configuration):
                 bus.say(f"   {own}")
-            pool_points(plans, errand, args.rerun is True, bus)
+            pool_points(plans, errand, request.rerun is True, bus)
         stagesmod.write_manifest(ctx)
         outcomes = stagesmod.run_stages(ctx, names)
         if ctx.finished:
@@ -1797,35 +1796,35 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     return stagesmod.code_of(ctx, outcomes)
 
 
-def _shown_or_drawn(args, planned: Planned, names: frozenset, title_line: str, number: int) -> int:
+def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str, number: int) -> int:
     """`--why`, `--plan` (or `--card`), or a run of the plot stage alone: said or drawn, with no job around it."""
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
     if title_line:
         print(("\n" if number > 1 else "") + title_line)
-    if getattr(args, "why", False):
+    if request.why:
         print_why(errand, configuration, plans, planned.post, planned.pre, planned.combined)
         return 0
-    if args.plan:
-        if getattr(args, "card", None):
+    if request.plan:
+        if request.card:
             if not plans:
                 raise HeimdallError("--card: no point to show", hint="--points picks one")
-            for line in tools.card_view(plans[0], args.card):
+            for line in tools.card_view(plans[0], request.card):
                 print(line)
             return 0
         print_plan(errand, configuration, plans, planned.post, planned.pre, planned.combined,
-                   tag=run_tag(args, errand, configuration),
-                   rerun=getattr(args, "rerun", False) is True and "points" in stages_of(args, configuration))
+                   tag=run_tag(request, errand, configuration),
+                   rerun=request.rerun is True and "points" in stages_of(request, configuration))
         return 0
-    give_tag(args, errand, configuration)
+    give_tag(request, errand, configuration)
     return 1 if draw_run(errand, configuration, planned.combined or every, print,
-                         narrowed="--points" if getattr(args, "points", None) else None) else 0
+                         narrowed="--points" if request.points else None) else 0
 
 
-def _listeners(args, planned: Planned, bus, tally) -> list:
+def _listeners(request, planned: Planned, bus, tally) -> list:
     """A run's listeners, the view first: the view (a worker's: a progress line each [run] log worker_every seconds,
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
-    shown = view(args.plain, every=paths.log_settings()["worker_every"] if getattr(args, "worker", None) else 5.0)
+    shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
     run_log = RunLog(tools.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
                      runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"])
     journal = Journal(plans[0].folders.journal, run=getattr(bus, "run", None)) \
@@ -1856,7 +1855,7 @@ def cmd_cluster(args) -> int:
     errand = configmod.load(args.config, sets=args.overrides)
     keys = errand.runs(args.configuration)
     submits = not (args.status or args.cancel)
-    whole = argparse.Namespace(**{**vars(args), "stages": None})
+    whole = replace(RunRequest.of(args), stages=None)     # planned as configured: every stage
 
     def plan(given, key: str, alone: bool):
         planned = build_plans(whole, key, ask=submits and not getattr(args, "plan", False))
@@ -2357,7 +2356,7 @@ def cmd_check(args) -> int:
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
             for key in errand.configurations:
-                planned = build_plans(argparse.Namespace(config=name, overrides=sets, points=None, rerun=False), key)
+                planned = build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
             for warning in [*tools.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
@@ -3112,7 +3111,7 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
         try:
             errand = configmod.load(name, sets=list(sets))
             for key in ([configuration] if configuration else list(errand.configurations)):
-                planned.append(build_plans(argparse.Namespace(config=name, overrides=list(sets), points=None, rerun=False), key))
+                planned.append(build_plans(RunRequest(config=name, overrides=tuple(sets)), key))
         except HeimdallError as error:
             failed.append(f"{name}: {error.message}")
     return planned, failed
@@ -3249,7 +3248,7 @@ def cmd_reproduce(args) -> int:
     for line in record.revision_changes(record_.get("git", {})):    # the code may differ, though the setup does not
         print(f"warning: {line}", file=sys.stderr)
     given = list(record_.get("sets", []))                     # the -D overrides it ran with
-    planned = build_plans(argparse.Namespace(config=config_file, overrides=given, points=None, rerun=False), key)
+    planned = build_plans(RunRequest(config=config_file, overrides=tuple(given)), key)
     plan = next((p for p in planned.every if p.point.name == name), None)
     if plan is None:
         raise HeimdallError(f"configuration '{key}' has no point '{name}' any more", where=config_file)

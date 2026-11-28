@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from runner import config, serials
+from runner.request import RunRequest
 
 from test_v3 import V3, written
 from test_selectors import SWITCH
@@ -115,7 +116,6 @@ def test_a_swept_value_changed_inside_the_run_reruns_its_point_in_place_and_is_c
 
 # ── the question a Run of this baseline with other points asks (serials.approve) ──────────────────────────
 
-import argparse
 import io
 import json
 import sys
@@ -136,7 +136,7 @@ class Terminal(io.StringIO):
 
 def asked(path: str, key: str = "pdf", **flags):
     given = {"overwrite": False, "new_serial": False, **flags}
-    return cli.build_plans(argparse.Namespace(config=path, overrides=[], points=None, rerun=False, **given), key,
+    return cli.build_plans(RunRequest(config=path, **given), key,
                            ask=True)
 
 
@@ -207,12 +207,12 @@ def test_a_worker_carries_the_answer_and_refuses_a_run_changed_since(wider_ran, 
     assert "--overwrite" in argv and argv[argv.index("--serial-seen") + 1] == serials.seen(p.point.name for p in planned.every)
     assert cli._answered(["run"], configure.Configured("pdf", planned, each.run)) == ["run"]   # no question: as it was
     configure.commit([each], [{"config": wider_ran, "records": [str(each.run)]}])
-    args = argparse.Namespace(configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1], sweep_member=None)
-    assert cli.from_configured(args) == each.run
+    asked_for = RunRequest(config=wider_ran, configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1])
+    executed = cli.from_configured(asked_for)
+    assert executed.into == each.run and executed.configured_config == wider_ran and asked_for.into is None   # replaced, never changed
     record.write_atomic(each.run / "config" / "extra" / "point.toml", "identity = \"x\"\n")   # another command's point
-    args = argparse.Namespace(configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1], sweep_member=None)
     with pytest.raises(HeimdallError, match="serial: 01_pdf changed since it was configured: heimdall run .* asks again"):
-        cli.from_configured(args)
+        cli.from_configured(asked_for)
 
 
 # ── which Run a reader takes (serials.resolve), and --why's nearest (serials.nearest) ─────────────────────

@@ -5,12 +5,12 @@ prepare cache entry keeps the digest of the step that filled it, and an older st
 
 from __future__ import annotations
 
-import argparse
 import json
 from dataclasses import replace
 
 import pytest
 
+from runner.request import RunRequest
 from runner import cli, execute, paths, record
 from runner.errors import HeimdallError
 from runner.events import Bus
@@ -51,7 +51,7 @@ def test_a_short_output_is_kept_whole(scratch):
 
 
 def fake(script: str, configuration: str = "single"):
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", overrides=[], points=None, rerun=False), configuration)
+    p = cli.build_plans(RunRequest(config="Demo/jets"), configuration)
     plan = p.every[0]
     step = plan.groups[0][0]
     plan.groups = [[replace(step, argv=["/bin/bash", "-c", script], inputs=[], outputs=[], products=[], count_check=None,
@@ -85,7 +85,7 @@ def test_an_old_records_first_rotation_takes_the_next_free_number(trees):
 
 
 def sherpa_plan():
-    p = cli.build_plans(argparse.Namespace(config="Demo/sherpa", overrides=[], points=None, rerun=False), "single")
+    p = cli.build_plans(RunRequest(config="Demo/sherpa"), "single")
     plan = p.every[0]
     step = next(s for s in plan.rendered.values() if s.prepare_dir is not None)
     return p, plan, step

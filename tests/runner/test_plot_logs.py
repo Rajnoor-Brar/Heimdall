@@ -4,12 +4,12 @@ is under way (heimdall plot FILE). The programs are small shell scripts in Paint
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 
 import pytest
 
 from runner import cli, house, plot
+from runner.request import RunRequest
 from runner.errors import HeimdallError
 
 
@@ -80,7 +80,7 @@ def test_a_failed_conversion_names_its_log(scratch, logs, monkeypatch):
 def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypatch):
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", overrides=[], points=None, rerun=False), "single")
+    p = cli.build_plans(RunRequest(config="Demo/jets"), "single")
     assert plot.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot.logs_of([]) is None
     assert "plot" in house.KEEP_NAMES
 

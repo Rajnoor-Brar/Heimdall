@@ -2013,15 +2013,6 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
 
 
 #: What each figure class makes, and where, for --plan (V170).
-FIGURE_PLANS = {"defined": "its objects' pages, its keys over [plot]'s", "overlay": "a page per cell: <cell>/{name}",
-                "derived": "a new object per point, /FIGURES/{name}, and its pages", "merged":
-                "the points merged over {over}: plots/totality/<backend>/<cell>/{name}/<object>",
-                "scan": "{y} per point against {x}: plots/totality/<backend>/<cell>/{name}",
-                "compare": "its objects across {configurations}: compare/{name}/<backend>/",
-                "sheet": "drawn pages tiled: plots/<set>/<backend>/sheets/{name}",
-                "metric": "{metric} per curve: statistics/<set>/figures/<backend>/<cell>/{name}/<object>"}
-
-
 def _plan_outputs(errand, configuration, complete: list) -> list[str]:
     """--plan's lines for what else a drawing makes (V170): where its pages go, its figures, its statistics, and
     the runs drawn together."""
@@ -2032,7 +2023,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
         lines.append(f"pages ({', '.join(backends(settings))}; {', '.join(formats_of(settings))}): {here.plots}/<set>/<backend>/; "
                      f"documents in {here.pages}/<set>/")
     for figure in figures(errand):
-        what = FIGURE_PLANS.get(figure.kind, figure.kind).format(
+        what = schema.figure_classes()[figure.kind].plan.format(
             name=figure.name, over=", ".join(figure.over) or "?", y=figure.y, x=figure.x, metric=figure.metric,
             configurations=", ".join(figure.configurations) or "the swept configurations")
         objects = f", objects {', '.join(figure.objects)}" if figure.objects else ""

@@ -443,7 +443,7 @@ def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
     ({"objects": ["d01-*"], "formats": ["png"]}, "unknown key 'formats'"),
     ({"class": "merged", "objects": ["d01-*"]}, "is a merged figure's, and it needs one"),
     ({"class": "merged", "objects": ["d01-*"], "over": ["pdf"], "labels": ["a"]}, "a merged figure takes no labels"),
-    ({"class": "overlay", "objects": ["d01-*"], "over": ["pdf"]}, "a overlay figure merges nothing"),
+    ({"class": "overlay", "objects": ["d01-*"], "over": ["pdf"]}, "an overlay figure merges nothing"),
     ({"objects": ["d01-*"], "configurations": ["a", "b"]}, "configurations is a compare figure's"),
     ({"class": "derived", "objects": ["d01-*", "d05-*"]}, "is a derived figure's, and it needs one"),
     ({"objects": ["d01-*"], "op": "ratio"}, "a defined figure derives nothing"),

@@ -1,0 +1,83 @@
+# framework/schema/figure_classes.toml — what each figure class ([plot.figures.<f>] class = "…") takes, needs and
+# refuses, and what `--plan` says it makes (doc:plots-figures). config.check_figure applies a class's rules in this
+# order: only, the other classes' own, refuses, pages_by, needs, values, objects, labels. The keys themselves (types,
+# choices, bounds) are run.toml's [figure]; a figure's class names are this file's tables.
+#
+# [<class>] fields:
+#   plan      the `--plan` line: {name}, {over}, {x}, {y}, {metric}, {configurations} are the figure's
+#   pages_by  "sets" (its pages follow [plot].sets and split) or "plot_points" (its members are groups it makes:
+#             sets and split are refused)
+#   labels    "objects" (one per object), "configurations" (one per configuration it lists) or "none" (a refuses
+#             entry says why)
+#   only      { keys, text, hint }: the only keys it takes; {key} is the first other
+#   own       [{ keys, text, where, hint, truthy }]: keys only it takes, refused in every other class; {a_cls} is that
+#             class with its article ("an overlay"). `where`: the key the place names ("" the figure); `truthy`: an empty value is not given
+#   refuses   [{ keys, text, hint }]: keys it refuses; {key} is the first it has
+#   needs     [{ keys, any, text, where, hint }]: keys it must give (each, or with `any` one of them)
+#   values    [{ key, pattern, with, text, where, hint }]: the key's value matches the pattern, and `with` is given too
+#   objects   { needed, max, count, by, prefix, prefix_count, optional_when, text }: how many objects; `by`'s value
+#             starting `prefix` makes it `prefix_count`; `optional_when` (key → values) makes them optional.
+#             {n} the figure's, {wanted} the count, {objects} "object" or "objects"
+#   labels_text  for labels = "configurations": the refusal, {count} the configurations
+
+[defined]
+plan     = "its objects' pages, its keys over [plot]'s"
+pages_by = "sets"
+labels   = "none"
+refuses  = [{ keys = ["labels", "name"], text = "a defined figure takes no {key}", hint = "its pages are the objects' own, named and labelled as the analysis has them; class = \"overlay\" draws several objects on one page" }]
+
+[overlay]
+plan     = "a page per cell: <cell>/{name}"
+pages_by = "sets"
+labels   = "objects"
+
+[merged]
+plan     = "the points merged over {over}: plots/totality/<backend>/<cell>/{name}/<object>"
+pages_by = "plot_points"
+labels   = "none"
+own      = [{ keys = ["over"], text = "{a_cls} figure merges nothing: over is a merged figure's", where = "over", truthy = true, hint = "class = \"merged\", over = [\"replica\"]: the points merged over replica" }]
+needs    = [{ keys = ["over"], text = "over = [\"<quantity>\", …] is a merged figure's, and it needs one", where = "over", hint = "class = \"merged\", over = [\"replica\"]: the points merged over replica" }]
+refuses  = [{ keys = ["labels"], text = "a merged figure takes no labels", hint = "its pages are the objects' own, their curves the merged groups" }]
+
+[compare]
+plan        = "its objects across {configurations}: compare/{name}/<backend>/"
+pages_by    = "plot_points"
+labels      = "configurations"
+labels_text = "a compare figure's labels give one label per configuration ({count})"
+own         = [{ keys = ["configurations"], text = "{a_cls} figure draws one configuration's points: configurations is a compare figure's", where = "configurations", hint = "class = \"compare\"" }]
+
+[derived]
+plan     = "a new object per point, /FIGURES/{name}, and its pages"
+pages_by = "sets"
+labels   = "none"
+own      = [{ keys = ["op"], text = "{a_cls} figure derives nothing: op is a derived figure's", where = "op", hint = "class = \"derived\", op = \"ratio\", objects = [\"d11-x01-y01\", \"d12-x01-y01\"]" }]
+needs    = [{ keys = ["op"], text = "op = \"ratio\" | … is a derived figure's, and it needs one", where = "op", hint = "class = \"derived\", op = \"ratio\", objects = [\"d11-x01-y01\", \"d12-x01-y01\"]" }]
+refuses  = [{ keys = ["labels"], text = "a derived figure takes no labels", hint = "its object is drawn as any object: its curves are the points" }]
+objects  = { count = 2, by = "op", prefix = "projection", prefix_count = 1, text = "op = \"{op}\" takes {wanted} {objects}, not {n}" }
+
+[scan]
+plan     = "{y} per point against {x}: plots/totality/<backend>/<cell>/{name}"
+pages_by = "plot_points"
+labels   = "none"
+own      = [{ keys = ["x", "y"], text = "x and y are a scan figure's", where = "", hint = "class = \"scan\", x = \"<swept quantity>\", y = \"sigma\"" }]
+needs    = [{ keys = ["x", "y"], any = true, text = "a scan figure needs x and y", where = "", hint = "class = \"scan\", x = \"<swept quantity>\", y = \"sigma\"" }]
+values   = [{ key = "y", pattern = "sigma|entries|integral|mean|bin:[1-9][0-9]*", with = ["x"], text = "a scan figure needs x, and y one of sigma, entries, integral, mean, bin:N (not {value!r})", where = "y", hint = "y = \"sigma\"; y = \"bin:3\", objects = [\"d01-x01-y01\"]" }]
+refuses  = [{ keys = ["labels"], text = "a scan figure takes no labels", hint = "its curves are the other curve axes' values, labelled by them" }]
+objects  = { max = 1, count = 1, optional_when = { y = ["sigma", "entries"] }, text = "y = \"{y}\" reads one object, and the figure names {n}" }
+
+[sheet]
+plan     = "drawn pages tiled: plots/<set>/<backend>/sheets/{name}"
+pages_by = "sets"
+labels   = "none"
+only     = { keys = ["class", "name", "pages", "columns"], text = "a sheet takes no {key}: it lays out pages as their figures drew them", hint = "set it on the figure whose pages the sheet shows" }
+own      = [{ keys = ["pages", "columns"], text = "{a_cls} figure draws pages: pages and columns are a sheet's", where = "", hint = "class = \"sheet\"" }]
+needs    = [{ keys = ["pages"], text = "a sheet needs pages = [\"<cell>/<page>\", …]: globs of the pages it lays out", where = "pages", hint = "pages = [\"*/d02-x01-y01\"]: that object in every cell" }]
+objects  = { needed = false }
+
+[metric]
+plan     = "{metric} per curve: statistics/<set>/figures/<backend>/<cell>/{name}/<object>"
+pages_by = "sets"
+labels   = "none"
+own      = [{ keys = ["metric", "sort"], text = "metric and sort are a metric figure's, not {a_cls} figure's", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
+needs    = [{ keys = ["metric"], text = "a metric figure needs metric = \"chi2_ndf\" | …", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]
+refuses  = [{ keys = ["labels", "over", "op", "x", "y", "configurations", "band", "ratio", "normalise"], text = "a metric figure takes no {key}: its page is a number per point" }]

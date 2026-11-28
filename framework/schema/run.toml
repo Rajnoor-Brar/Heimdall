@@ -1124,7 +1124,7 @@ doc     = "the summary's per-metric sections, each after its category's: a metri
 
 [figure.class]
 type    = "str"
-choices = ["defined", "overlay", "merged", "compare", "derived", "scan", "sheet", "metric"]
+choices = ["figure_classes"]           # figure_classes.toml's tables
 default = "defined"
 doc     = "how its pages are built: defined (an analysis object's own), overlay (several objects of each point), merged (the objects' pages with the points merged over `over`), compare (the objects' pages across configurations), derived (a new object from the objects, per point), scan (one number per point against a swept quantity), sheet (drawn pages in a grid), metric (one metric of each curve, a bin per point)"
 notes = """\

@@ -15,12 +15,15 @@ affects: errand-file, validation, plots-figures
 - `schema.home_of` also looks in the style. An unknown `[plot]` or figure key that is a style key of Paint's `base.toml` is sent there: `'errors' belongs in [plot.style] curves.errors`.
 - Two shape checks stay outside the walk, each with its comment: a row of a quantity's `points` (an entry of a list, whose field values are the quantity's), and a set of `[plot].sets` (its ranking and page keys, in `sweep`).
 - What a schema entry says replaced what code said: `seed` takes `min = 1` with its choices (`'seed' must be at least 1`; `seed must be one of identity, random, manual`), a configuration's `events` is `int|list` of counts from 1 (`min` holds for each entry of a list), and an entry's `hint` is what a value of the wrong type is told (`[errand].events is one count; a configuration's may be a list`).
+- `framework/schema/figure_classes.toml` holds each figure class's rules (`only`, `own`, `refuses`, `pages_by`, `needs`, `values`, `objects`, `labels`), their messages' words, and its `--plan` line. `schema.figure_classes()` reads it (a field it does not know is refused); `config.check_figure` applies a class's rules in that order, and `plot._plan_outputs` formats its `plan`. The figure `class` key's choices are the file's tables (`choices = ["figure_classes"]` in `run.toml`).
+- A message naming a class takes its article: "an overlay figure merges nothing".
 
 ## No longer holds
 
 - Twenty `schema.check` calls by hand, one a table, in `config.py` and `plotdoc.py`: a table no caller handed over was not checked.
 - `config._read_errand` and `config._check_seed`. "configurations are [cfgs.<name>] at the top level" is an unknown table, `[errand.cfgs]`.
 - `[plot].legend is now part of the style`: `legend` under `[plot]` is an unknown key (V402).
+- `check_plot`'s 25 `kind` branches and `plot.FIGURE_PLANS`.
 - A table-valued key unknown to its table was "unknown key 'x'"; it is "unknown table [a.x]".
 
 ## Decisions

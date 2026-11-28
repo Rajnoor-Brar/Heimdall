@@ -1871,84 +1871,66 @@ def plot_rules(plot: dict, where: str) -> None:
         for tag, look in looks.items():
             check_curve_style({"colour": look} if isinstance(look, (str, int)) else look, f"{where}.looks.{quantity}.{tag}")
     for key, (table, written) in figure_tables(plot).items():
-        at = f"{where.removesuffix(': [plot]')}: {written}"
-        kind, objects, labels = table.get("class", "defined"), table.get("objects"), table.get("labels")
-        if table.get("sets") and table["sets"] != schema.DEFAULT and kind not in ("merged", "scan", "compare"):
-            set_entries(table["sets"], f"{at}.sets")
-        y = table.get("y", "")
-        if kind == "sheet":                                # V89: pages laid out, as drawn
-            if not table.get("pages"):
-                raise HeimdallError("a sheet needs pages = [\"<cell>/<page>\", …]: globs of the pages it lays out",
-                               where=f"{at}.pages", hint='pages = ["*/d02-x01-y01"]: that object in every cell')
-            extra = sorted(set(table) - {"class", "name", "pages", "columns"})
-            if extra:
-                raise HeimdallError(f"a sheet takes no {extra[0]}: it lays out pages as their figures drew them", where=f"{at}.{extra[0]}",
-                               hint="set it on the figure whose pages the sheet shows")
-            continue
-        if "pages" in table or "columns" in table:
-            raise HeimdallError(f"a {kind} figure draws pages: pages and columns are a sheet's", where=at, hint='class = "sheet"')
-        if (kind == "metric") != ("metric" in table) or ("sort" in table and kind != "metric"):   # V160
-            raise HeimdallError("a metric figure needs metric = \"chi2_ndf\" | …" if kind == "metric"
-                           else f"metric and sort are a metric figure's, not a {kind} figure's",
-                           where=f"{at}.metric", hint='class = "metric", metric = "chi2_ndf", objects = ["d01-*"]')
-        if kind == "metric":
-            extra = sorted(set(table) & {"labels", "over", "op", "x", "y", "configurations", "band", "ratio", "normalise"})
-            if extra:
-                raise HeimdallError(f"a metric figure takes no {extra[0]}: its page is a number per point", where=f"{at}.{extra[0]}")
-        if kind in ("merged", "scan", "compare") and {"sets", "split"} & set(table):     # V159
-            own = sorted({"sets", "split"} & set(table))[0]
-            raise HeimdallError(f"a {kind} figure pages by plot_points: {own} is a defined or overlay figure's (or [plot]'s)",
-                           where=f"{at}.{own}", hint="its members are groups the figure makes, not the run's points")
-        if (kind == "scan") != ("x" in table or "y" in table):
-            raise HeimdallError("x and y are a scan figure's" if kind != "scan" else "a scan figure needs x and y",
-                           where=at, hint='class = "scan", x = "<swept quantity>", y = "sigma"')
-        if kind == "scan":
-            if "x" not in table or not re.fullmatch(r"sigma|entries|integral|mean|bin:[1-9][0-9]*", y):
-                raise HeimdallError(f"a scan figure needs x, and y one of sigma, entries, integral, mean, bin:N (not {y!r})",
-                               where=f"{at}.y", hint='y = "sigma"; y = "bin:3", objects = ["d01-x01-y01"]')
-        counted = kind == "scan" and table.get("y") in ("sigma", "entries")
-        if not objects and not counted:
-            raise HeimdallError("a figure needs objects = [\"d02-x01-y01\", …]: the objects its pages are made of",
-                           where=f"{at}.objects")
-        objects = objects or []
-        if kind == "scan":
-            if len(objects) > 1 or (not counted and y != "entries" and len(objects) != 1):
-                raise HeimdallError(f"y = \"{y}\" reads one object, and the figure names {len(objects)}", where=f"{at}.objects")
-            if "labels" in table:
-                raise HeimdallError("a scan figure takes no labels", where=f"{at}.labels",
-                               hint="its curves are the other curve axes' values, labelled by them")
-        if kind == "defined":
-            for own in ("labels", "name"):
-                if own in table:
-                    raise HeimdallError(f"a defined figure takes no {own}", where=f"{at}.{own}",
-                                   hint="its pages are the objects' own, named and labelled as the analysis has them; "
-                                        "class = \"overlay\" draws several objects on one page")
-        if kind != "compare" and "configurations" in table:
-            raise HeimdallError(f"a {kind} figure draws one configuration's points: configurations is a compare figure's",
-                           where=f"{at}.configurations", hint='class = "compare"')
-        if kind == "compare" and labels is not None:
-            count = len(table.get("configurations", [])) or None
-            if count is not None and len(labels) != count:
-                raise HeimdallError(f"a compare figure's labels give one label per configuration ({count})", where=f"{at}.labels")
-        if (kind == "derived") != ("op" in table):
-            raise HeimdallError("op = \"ratio\" | … is a derived figure's, and it needs one" if kind == "derived"
-                           else f"a {kind} figure derives nothing: op is a derived figure's", where=f"{at}.op",
-                           hint='class = "derived", op = "ratio", objects = ["d11-x01-y01", "d12-x01-y01"]')
-        if kind == "derived":
-            wanted = 1 if table["op"].startswith("projection") else 2
-            if len(objects) != wanted:
-                raise HeimdallError(f"op = \"{table['op']}\" takes {wanted} object{'s' if wanted > 1 else ''}, not {len(objects)}",
-                               where=f"{at}.objects")
-            if "labels" in table:
-                raise HeimdallError("a derived figure takes no labels", where=f"{at}.labels",
-                               hint="its object is drawn as any object: its curves are the points")
-        if kind == "merged" and "labels" in table:
-            raise HeimdallError("a merged figure takes no labels", where=f"{at}.labels",
-                           hint="its pages are the objects' own, their curves the merged groups")
-        if (kind == "merged") != bool(table.get("over")):
-            raise HeimdallError("over = [\"<quantity>\", …] is a merged figure's, and it needs one" if kind == "merged"
-                           else f"a {kind} figure merges nothing: over is a merged figure's",
-                           where=f"{at}.over", hint='class = "merged", over = ["replica"]: the points merged over replica')
-        if kind != "compare" and labels is not None and len(labels) != len(objects):
-            raise HeimdallError(f"labels must give one label per object ({len(objects)})", where=f"{at}.labels")
+        check_figure(table, f"{where.removesuffix(': [plot]')}: {written}")
+
+
+#: What a figure paging by plot_points cannot take: its members are groups it makes (V159).
+POINT_PAGED = ("sets", "split")
+
+
+def check_figure(table: dict, at: str) -> None:
+    """A figure's class rules (framework/schema/figure_classes.toml), in its order: only, the other classes' own,
+    refuses, pages_by, needs, values, objects, labels. Its keys' types and bounds are the walk's."""
+    classes = schema.figure_classes()
+    cls = classes[table.get("class", "defined")]
+    words = {"cls": cls.name, "a_cls": cls.article}
+
+    def refuse(rule: dict, key: str | None, **more) -> HeimdallError:
+        place = rule.get("where", key)
+        return HeimdallError(rule["text"].format(**words, key=key, **more), where=f"{at}.{place}" if place else at,
+                             hint=rule.get("hint"))
+
+    if cls.pages_by == "sets" and table.get("sets") and table["sets"] != schema.DEFAULT:
+        set_entries(table["sets"], f"{at}.sets")
+    if cls.only is not None:
+        if extra := sorted(set(table) - set(cls.only["keys"])):
+            raise refuse(cls.only, extra[0])
+    for other in classes.values():
+        for rule in other.own if other is not cls else ():
+            if given := [k for k in rule["keys"] if (table.get(k) if rule.get("truthy") else k in table)]:
+                raise refuse(rule, given[0])
+    for rule in cls.refuses:
+        if given := sorted(set(rule["keys"]) & set(table)):
+            raise refuse(rule, given[0])
+    if cls.pages_by == "plot_points" and (given := sorted(set(POINT_PAGED) & set(table))):
+        raise HeimdallError(f"{cls.article} figure pages by plot_points: {given[0]} is a defined or overlay figure's "
+                            "(or [plot]'s)", where=f"{at}.{given[0]}", hint="its members are groups the figure makes, not the run's points")
+    for rule in cls.needs:
+        missing = [k for k in rule["keys"] if not table.get(k)]
+        if missing and (not rule.get("any") or len(missing) == len(rule["keys"])):
+            raise refuse(rule, missing[0])
+    for rule in cls.values:
+        value = table.get(rule["key"], "")
+        if any(k not in table for k in rule.get("with", ())) or not re.fullmatch(rule["pattern"], str(value)):
+            raise refuse(rule, rule["key"], value=value)
+    rule, objects = cls.objects, table.get("objects") or []
+    optional = any(table.get(k) in values for k, values in rule.get("optional_when", {}).items())
+    if rule.get("needed", True) and not objects and not optional:
+        raise HeimdallError("a figure needs objects = [\"d02-x01-y01\", …]: the objects its pages are made of",
+                            where=f"{at}.objects")
+    wanted = rule.get("count")
+    if "by" in rule and str(table.get(rule["by"], "")).startswith(rule["prefix"]):
+        wanted = rule["prefix_count"]
+    if len(objects) > rule.get("max", len(objects)) or wanted is not None and not optional and len(objects) != wanted:
+        named = {**table, "n": len(objects), "wanted": wanted, "objects": "object" if wanted == 1 else "objects"}
+        raise HeimdallError(rule["text"].format_map(named), where=f"{at}.objects")
+    labels = table.get("labels")
+    if labels is None:
+        return
+    if cls.labels == "configurations":
+        count = len(table.get("configurations", [])) or None
+        if count is not None and len(labels) != count:
+            raise HeimdallError(cls.labels_text.format(count=count), where=f"{at}.labels")
+    elif cls.labels == "objects" and len(labels) != len(objects):
+        raise HeimdallError(f"labels must give one label per object ({len(objects)})", where=f"{at}.labels")
 

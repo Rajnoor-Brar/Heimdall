@@ -14,11 +14,13 @@ takes at any level.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 import math
 import re
 import tomllib
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -51,15 +53,70 @@ def spec(name: str = "run") -> dict:
         read = tomllib.loads(path(name).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise HeimdallError(f"cannot read the schema: {error}", where=str(path(name))) from None
+    named = {REGISTRY: registry_choices, CLASSES: lambda: list(figure_classes())}
     for table in read.values():
         for entry in table.values() if isinstance(table, dict) else ():
-            if isinstance(entry, dict) and REGISTRY in (entry.get("choices") or ()):
-                entry["choices"] = [n for c in entry["choices"] for n in (registry_choices() if c == REGISTRY else [c])]
+            if isinstance(entry, dict) and set(named) & set(entry.get("choices") or ()):
+                entry["choices"] = [n for c in entry["choices"] for n in (named[c]() if c in named else [c])]
     return read
 
 
 #: Among an entry's choices: the statistics' names, a table's base numbers then every metric of the registry.
 REGISTRY = "registry"
+#: Among an entry's choices: the figure classes, figure_classes.toml's tables.
+CLASSES = "figure_classes"
+
+
+@dataclass(frozen=True)
+class FigureClass:
+    """One table of framework/schema/figure_classes.toml: what a figure of the class takes, needs and refuses
+    (config.check_figure applies them), and its `--plan` line."""
+    name: str
+    plan: str
+    pages_by: str = "sets"
+    labels: str = "objects"
+    labels_text: str = ""
+    only: dict | None = None
+    own: tuple = ()
+    refuses: tuple = ()
+    needs: tuple = ()
+    values: tuple = ()
+    objects: dict = field(default_factory=dict)
+
+    @property
+    def article(self) -> str:
+        """The class with its article: "a merged", "an overlay"."""
+        return f"{'an' if self.name[0] in 'aeiou' else 'a'} {self.name}"
+
+
+#: Each list field's entries' fields, and an objects table's.
+_CLASS_ENTRIES = {"only": {"keys", "text", "hint"}, "own": {"keys", "text", "where", "hint", "truthy"},
+                  "refuses": {"keys", "text", "hint"}, "needs": {"keys", "any", "text", "where", "hint"},
+                  "values": {"key", "pattern", "with", "text", "where", "hint"},
+                  "objects": {"needed", "max", "count", "by", "prefix", "prefix_count", "optional_when", "text"}}
+
+
+@functools.cache
+def figure_classes() -> dict[str, FigureClass]:
+    """framework/schema/figure_classes.toml, each class's table read into its FigureClass; a field it does not know
+    is refused, as a key of an errand file is."""
+    where = str(path("figure_classes"))
+    try:
+        read = tomllib.loads(path("figure_classes").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise HeimdallError(f"cannot read the figure classes: {error}", where=where) from None
+    fields = {f.name for f in dataclasses.fields(FigureClass)} - {"name"}
+    out = {}
+    for name, table in read.items():
+        for key, value in table.items():
+            if key not in fields:
+                raise HeimdallError(f"unknown field '{key}'", where=f"{where}: [{name}]", hint=did_you_mean(key, fields))
+            for entry in value if isinstance(value, list) else [value] if key in _CLASS_ENTRIES else ():
+                if unknown := set(entry) - _CLASS_ENTRIES[key]:
+                    raise HeimdallError(f"unknown field '{sorted(unknown)[0]}'", where=f"{where}: [{name}].{key}",
+                                        hint=did_you_mean(sorted(unknown)[0], _CLASS_ENTRIES[key]))
+        out[name] = FigureClass(name=name, **{k: tuple(v) if isinstance(v, list) else v for k, v in table.items()})
+    return out
 
 
 def registry_choices() -> list[str]:

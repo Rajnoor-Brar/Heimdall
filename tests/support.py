@@ -99,3 +99,14 @@ def point_results(where: Path, run_folder: Path, point: str) -> Path:
 def pages(where: Path, run_folder: Path, set_name: str = "totality") -> Path:
     """A configuration's page documents, a set's (V164): .cache/<P>/plots/<name>/<NN_cfg>/<set>."""
     return where / "cache" / run_folder.parts[0] / "plots" / Path(*run_folder.parts[1:]) / set_name
+
+
+def v3(text: str) -> str:
+    """A test's errand text written in the model's keys (event_count, [errand.cfgs.<n>], baseconfig, …) as the errand
+    file that reads to it (helpers.as_file): only that form is read."""
+    import sys
+    import tomllib
+    if str(REPO / "tests" / "runner") not in sys.path:
+        sys.path.insert(0, str(REPO / "tests" / "runner"))
+    from helpers import file_text
+    return file_text(tomllib.loads(text))

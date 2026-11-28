@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import support
+from support import v3
 from support import beside
 
 from support import heimdall
@@ -53,17 +54,17 @@ def run(config: Path, where: Path, *args: str) -> subprocess.CompletedProcess:
 
 def config(scratch: Path, seed_type: str) -> Path:
     path = beside(scratch) / f"{seed_type}.toml"
-    path.write_text(PHYSICS.format(seed_type=seed_type), encoding="utf-8")
+    path.write_text(v3(PHYSICS.format(seed_type=seed_type)), encoding="utf-8")
     return path
 
 
 def point(where: Path) -> tuple[Path, Path]:
-    run = Path("Demo") / "seeds" / "one"
+    run = Path("Demo") / "seeds" / "01_one"
     return support.point_logs(where, run, "point"), support.point_results(where, run, "point")
 
 
 def provenance(where: Path) -> dict:
-    return json.loads((support.point_records(where, Path("Demo") / "seeds" / "one", "point") / "provenance.json").read_text(encoding="utf-8"))
+    return json.loads((support.point_records(where, Path("Demo") / "seeds" / "01_one", "point") / "provenance.json").read_text(encoding="utf-8"))
 
 
 def histograms(where: Path) -> dict:

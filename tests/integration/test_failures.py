@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 import support
+from support import v3
 from support import beside
 
 from support import apps, heimdall
@@ -29,7 +30,7 @@ pytestmark = [pytest.mark.slow,
 
 def write_config(where: Path, *, events: int, extra_base: str = "") -> str:
     base = '"ep.cmnd"' if not extra_base else f'["ep.cmnd", "{extra_base}"]'
-    (beside(where) / "f.toml").write_text(f"""
+    (beside(where) / "f.toml").write_text(v3(f"""
 [errand]
 name = "fail"
 assignment = "Demo"
@@ -49,12 +50,12 @@ tool = "rivet"
 input = "events.hepmc"
 analyses = ["photo_eic"]
 output_file = "jets.yoda"
-""", encoding="utf-8")
+"""), encoding="utf-8")
     return str((where / "f.toml").resolve())
 
 
 def point_dirs(where: Path) -> tuple[Path, Path]:
-    run = Path("Demo") / "fail" / "one"
+    run = Path("Demo") / "fail" / "01_one"
     return support.point_logs(where, run, "point"), support.point_results(where, run, "point")
 
 

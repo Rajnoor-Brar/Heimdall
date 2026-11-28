@@ -95,7 +95,8 @@ def as_file(data: dict) -> dict:
             if "key" in q:
                 q["to"] = q.pop("key")
             if "target" in q:
-                q["to"] = {t: True for t in q.pop("target")}
+                target = q.pop("target")
+                q["to"] = {target: True} if isinstance(target, str) else {t: True for t in target}
             if name in static:
                 q["fixed"] = static[name]
             out["quantities"][name] = q

@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import support
+from support import v3
 from support import HEIMDALL, WORK, env
 
 pytestmark = pytest.mark.slow
@@ -27,12 +28,13 @@ sys.exit(wanted.get("fail", 0))
 """
 
 
-def sweep_config(scratch: Path, d_static: str = "{}", b_nap: str = "no") -> Path:
+def sweep_config(scratch: Path, d_static: str = "{}", b_nap: str = "no", twice: bool = False) -> Path:
+    """The sweep's errand file; `twice` gives b the quantity `twice` (two points), so b is on its first while it naps."""
     script = scratch / "check.py"
     script.write_text(CHECK, encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     config = scratch / "sw.toml"
-    config.write_text(f"""\
+    config.write_text(v3(f"""\
 [errand]
 name        = "sw"
 assignment  = "Demo"
@@ -46,6 +48,7 @@ tools = ["check"]
 [errand.cfgs.b]
 title  = "Bee"
 tools  = ["check"]
+{"sweeps = ['twice']" if twice else ""}
 static = {{ fail = "bad", nap = "{b_nap}" }}
 
 [errand.cfgs.c]
@@ -62,7 +65,7 @@ nap  = "no"
 [tools.check]
 tool       = "exec"
 executable = "{script}"
-consumes   = ["fail", "nap"]
+consumes   = ["fail", "nap"{', "twice"' if twice else ""}]
 
 [quantities.fail]
 values = [0, 1]
@@ -71,7 +74,8 @@ tags   = ["ok", "bad"]
 [quantities.nap]
 values = [0, 60]
 tags   = ["no", "yes"]
-""", encoding="utf-8")
+{"[quantities.twice]" + chr(10) + "values = [1, 2]" if twice else ""}
+"""), encoding="utf-8")
     return config
 
 
@@ -99,11 +103,11 @@ def test_the_swept_configurations_run_one_after_another(scratch):
     assert out.index("run 01 - a -") < out.index("run 02 - Bee -") < out.index("run 03 - d -")
     assert "FAILED [check]" in out and "run 04" not in out
     assert not (base(scratch) / "c").exists()                          # swept = false
-    assert [p.parents[2].name for p in sorted(recorded(scratch).glob("*/points/*/.complete"))] == ["a", "d"]
-    first = records(base(scratch) / "a" / "status.jsonl")
-    assert first[-1]["k"] == "run" and first[-1]["next"] == str(base(scratch) / "b" / "status.jsonl")
-    assert records(base(scratch) / "b" / "status.jsonl")[-1]["next"] == str(base(scratch) / "d" / "status.jsonl")
-    assert "next" not in records(base(scratch) / "d" / "status.jsonl")[-1]
+    assert [p.parents[2].name for p in sorted(recorded(scratch).glob("*/points/*/.complete"))] == ["01_a", "01_d"]
+    first = records(base(scratch) / "01_a" / "status.jsonl")
+    assert first[-1]["k"] == "run" and first[-1]["next"] == str(base(scratch) / "01_b" / "status.jsonl")
+    assert records(base(scratch) / "01_b" / "status.jsonl")[-1]["next"] == str(base(scratch) / "01_d" / "status.jsonl")
+    assert "next" not in records(base(scratch) / "01_d" / "status.jsonl")[-1]
     alone = heimdall(config, scratch, "d")                                  # the very run `heimdall run sw d` makes
     assert alone.returncode == 0 and "1 point complete (--rerun" in alone.stdout and "run 0" not in alone.stdout
 
@@ -121,14 +125,10 @@ def test_points_belong_to_one_configuration(scratch):
 
 
 def test_ctrl_c_starts_no_more_runs(scratch):
-    config = sweep_config(scratch, b_nap="yes")                        # b sleeps a minute …
-    text = config.read_text(encoding="utf-8")                          # … on the first of two points, run one at a
-    text = text.replace('title  = "Bee"\n', 'title  = "Bee"\nsweeps = ["twice"]\n')   # time (the added `twice` quantity
-    text = text.replace('consumes   = ["fail", "nap"]', 'consumes   = ["fail", "nap", "twice"]')   # makes two): b is still
-    config.write_text(text + '\n[quantities.twice]\nvalues = [1, 2]\n', encoding="utf-8")       # on its first point
+    config = sweep_config(scratch, b_nap="yes", twice=True)            # b sleeps a minute on the first of two points
     runner = subprocess.Popen([str(HEIMDALL), "run", str(config), "--plain", "--journal"], cwd=WORK, env=env(scratch),
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
-    journal = base(scratch) / "b" / "status.jsonl"
+    journal = base(scratch) / "01_b" / "status.jsonl"
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline and not (journal.exists() and any(
             m.get("k") == "point" and m.get("state") == "started" for m in records(journal))):
@@ -138,7 +138,7 @@ def test_ctrl_c_starts_no_more_runs(scratch):
     text, _ = runner.communicate(timeout=60)
     assert runner.returncode == 6, text
     assert "run 02 - Bee -" in text and "run 03" not in text
-    d = base(scratch) / "d"                                             # accepted with the sweep: its config/ alone
+    d = base(scratch) / "01_d"                                             # accepted with the sweep: its config/ alone
     assert not d.exists() or [p.name for p in d.iterdir()] == ["config"]
     assert "next" not in records(journal)[-1]
 
@@ -189,7 +189,7 @@ def test_a_sweep_of_runs_in_one_process_runs_them_one_after_another(scratch):
     script.write_text(CHECK, encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     config = scratch / "pipe.toml"
-    config.write_text(PIPE.format(script=script), encoding="utf-8")
+    config.write_text(v3(PIPE.format(script=script)), encoding="utf-8")
     done = heimdall(config, scratch)
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
     root = scratch / "records" / "Demo" / "pipe"
@@ -209,7 +209,7 @@ def test_a_detached_sweep_is_a_queue_its_runs_one_after_another(scratch):
     script.write_text(CHECK, encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     config = scratch / "pipe.toml"
-    config.write_text(PIPE.format(script=script), encoding="utf-8")
+    config.write_text(v3(PIPE.format(script=script)), encoding="utf-8")
     started = time.time()
     done = heimdall(config, scratch, "--detach")
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]

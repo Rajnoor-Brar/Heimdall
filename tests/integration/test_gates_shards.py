@@ -12,6 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
+from support import v3
 from support import beside
 
 from support import heimdall_ok
@@ -62,11 +64,11 @@ def heimdall_run(scratch: Path, *args: str) -> str:
 
 def test_a_sharded_point_equals_the_same_point_unsharded(scratch):
     config = beside(scratch) / "shards.toml"
-    config.write_text(RUN, encoding="utf-8")
+    config.write_text(v3(RUN), encoding="utf-8")
     heimdall_run(scratch, str(config), "one")
     heimdall_run(scratch, str(config), "four", "--keep", "work")                 # its shards are read (V149)
-    one = yoda.read(str(scratch / "results/Demo/shards/one/points/point/jets.yoda"))
-    four = yoda.read(str(scratch / "results/Demo/shards/four/points/point/jets.yoda"))
+    one = yoda.read(str(next((scratch / "results/Demo/shards").glob("*_one")) / "points/point/jets.yoda"))
+    four = yoda.read(str(next((scratch / "results/Demo/shards").glob("*_four")) / "points/point/jets.yoda"))
     assert set(one) == set(four)
     raw_one, raw_four = one["/RAW/_EVTCOUNT"], four["/RAW/_EVTCOUNT"]
     assert raw_one.numEntries() == raw_four.numEntries() and raw_one.sumW() == pytest.approx(raw_four.sumW(), rel=1e-12)
@@ -76,5 +78,5 @@ def test_a_sharded_point_equals_the_same_point_unsharded(scratch):
         if not path.startswith("/RAW/photo_eic/") or not hasattr(histo, "sumW"):
             continue
         assert histo.sumW() == pytest.approx(four[path].sumW(), rel=1e-9), path    # the same events, summed
-    shards = sorted((scratch / "records/Demo/shards/four/logs/point/shards").glob("jets.s*.yoda"))
+    shards = sorted((next((scratch / "records/Demo/shards").glob("*_four")) / "logs/point/shards").glob("jets.s*.yoda"))
     assert len(shards) == 4

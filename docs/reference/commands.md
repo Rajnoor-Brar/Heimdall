@@ -75,9 +75,8 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 
 | Argument | Meaning |
 |---|---|
-| `target` | a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages they share); with --across, the errand's own results folder |
+| `AE\|AER` | a Run, <A>/<E>/<R> (its folder NN_<label>); or <A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own: for <A>/<E>, a row for each of its Runs (their loss over the pages they share) |
 | `--sets NAMES` | these sets' statistics only (comma-separated; default: every set found) |
-| `--across` | the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across) |
 | `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
 | `--baseline q=value` | deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own |
 | `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |
@@ -148,7 +147,7 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 
 | Argument | Meaning |
 |---|---|
-| `[config]` | one config, or a record <A>/<E>/<R> (default: every config) |
+| `[CONFIG\|AER]` | one errand file, or a Run, <A>/<E>/<R> (its folder NN_<label>) (default: every errand file) |
 | `[configuration]` | one configuration of it |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--stack` | the loaded stack instead: each package installed, its release and state; the libraries' versions |
@@ -227,7 +226,7 @@ a Run's tag and labels: show them, set them (word, or key=value; key= removes), 
 
 | Argument | Meaning |
 |---|---|
-| `RECORD` | a Run, <A>/<E>/<R>, or a path under records/ or results/ |
+| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>), or a path under records/ or results/ |
 | `WORD…` | a tag to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |
 | `--clear` | remove its tag and labels |
 
@@ -237,7 +236,7 @@ a record's own account, a point's attempts and logs, or a tool's log
 
 | Argument | Meaning |
 |---|---|
-| `RECORD[/POINT[/TAG]]` | a record, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
+| `AER[/POINT[/TOOL]]` | a record, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
 | `--run N` | the Nth run before the last (1: the one before), from the record's log/, which keeps [run] log.runs of them |
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
@@ -248,7 +247,7 @@ what a Run, a point or a tool did, read from its record: identity, seed, tools, 
 
 | Argument | Meaning |
 |---|---|
-| `RECORD[/POINT[/TAG]]` | a Run, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
+| `AER[/POINT[/TOOL]]` | a Run, <A>/<E>/<R>, then a point and a tool, or a path under records/ |
 | `--parts` | a point's identity parts too (what its identity hashes) |
 | `--json` | the view as JSON |
 | `--log` | the logs, as heimdall log prints them (--full and --attempt imply it) |
@@ -262,7 +261,7 @@ the points library: list its points, verify them, prune the unlinked, adopt a Ru
 | Argument | Meaning |
 |---|---|
 | `action` | list: its points and who links them; verify: complete for their keys, links resolve (reports only); prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes) |
-| `[A \| A/E/R]` | an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R> |
+| `[A\|AER]` | an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R> |
 | `--yes` | prune and adopt: do it (without it they only say what they would do) |
 | `--plan` | prune and adopt: say what they would do (the default); do nothing |
 | `--duplicates` | prune: also the <name>.adopted-duplicate folders adopt kept |
@@ -273,8 +272,8 @@ what two Runs of one Errand did differently: the config each ran with, and each 
 
 | Argument | Meaning |
 |---|---|
-| `RUN` | a Run, <A>/<E>/<R1> |
-| `RUN` | the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone |
+| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>) |
+| `AER` | the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone |
 | `--points SEL` | these points only (names or globs, comma-separated) |
 | `--full` | every line of a file's or a point's difference |
 | `--json` | the same as JSON |

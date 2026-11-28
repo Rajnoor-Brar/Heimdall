@@ -24,6 +24,8 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **sidecar** | a producer's small JSON beside its product: written, σ, seeds |
 | **identity** | the hash of what decides a point's result |
 | **plot document** | `results/<A>/<E>/<R>/plot.toml`, what every drawing reads |
+| **AER** | a Run named as a target: `<A>/<E>/<R>` (assignment, errand, Run folder `NN_<label>`) |
+| **AE** | an errand named as a target: `<A>/<E>`, each of its Runs; `<A>/<E>/across`, the errand's own document and statistics |
 | **record** | a Run's folder in `records/`; with its snapshot, itself a config |
 | **preset** | one of Heimdall's files of defaults, `heimdall:<name>`: `framework/presets/<name>.toml`, read under a config |
 | **baseline** (of a Run) | what a configuration gives every point before a point's own values; two runs with one baseline are one Run |

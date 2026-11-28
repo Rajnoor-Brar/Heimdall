@@ -49,7 +49,7 @@ def results(tmp_path, monkeypatch):
 
 
 def args(target, **over):
-    given = {"target": target, "draw_sets": None, "across": False, "by": None, "baseline": None, "json": False}
+    given = {"target": target, "draw_sets": None, "by": None, "baseline": None, "json": False}
     return type("Args", (), {**given, **over})()
 
 
@@ -149,13 +149,15 @@ def test_sets_picks_the_sets_named_and_a_missing_one_is_refused(results):
         rankcmd.tables_of("A/E/R9", None, False)
 
 
-def test_across_reads_the_errands_own_folder(results, capsys):
+def test_the_target_across_reads_the_errands_own_folder(results, capsys):
     make_run(results, "A/E", sweep_rows(), axes=AXES)
     make_run(results, "A/E/R1", sweep_rows())
     assert [t.run for t in rankcmd.tables_of("A/E", None, True)] == ["A/E"]
-    assert [t.run for t in rankcmd.tables_of("A/E", None, False)] == ["A/E/R1"]      # without --across: its Runs
-    assert rankcmd.run(args("A/E", across=True)) == 0
+    assert [t.run for t in rankcmd.tables_of("A/E", None, False)] == ["A/E/R1"]      # <A>/<E>: its Runs
+    assert rankcmd.run(args("A/E/across")) == 0
     assert "A/E · totality" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        cli.parse(["rank", "A/E", "--across"])
 
 
 def test_a_table_scored_with_its_own_settings_keeps_them_and_by_overlays(results):
@@ -175,8 +177,8 @@ def test_an_infinite_loss_prints_as_infinity_not_a_crash(results, capsys):
 
 def test_the_parser_takes_rank_and_plot_stages():
     p = cli.parser()
-    got = p.parse_args(["rank", "A/E", "--sets", "totality", "--by", "generator", "--baseline", "pdf=a", "--json", "--across"])
-    assert (got.target, got.draw_sets, got.by, got.baseline, got.json, got.across) == ("A/E", "totality", "generator", "pdf=a", True, True)
+    got = p.parse_args(["rank", "A/E/across", "--sets", "totality", "--by", "generator", "--baseline", "pdf=a", "--json"])
+    assert (got.target, got.draw_sets, got.by, got.baseline, got.json) == ("A/E/across", "totality", "generator", "pdf=a", True)
     assert p.parse_args(["plot", "A/E/R1", "--stages", "stats"]).stages == "stats"
 
 

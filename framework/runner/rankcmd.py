@@ -2,7 +2,7 @@
 
 The numbers are stats/ranking.py's; this module finds the tables, lays settings over what each was ranked with, and prints.
 A Run's folder holds statistics/<set>/statistics.csv (and statistics.json: the `[ranking]` it was ranked with and each point's
-values); `<A>/<E>` names every Run under it, and `--across` the errand's own folder (its Runs together).
+values); `<A>/<E>` names every Run under it, and `<A>/<E>/across` the errand's own folder (its Runs together).
 """
 
 from __future__ import annotations
@@ -49,6 +49,12 @@ def _serial(folder: Path) -> str:
     return str(source.get("serial", "")) if source.get("serial") is not None else ""
 
 
+def across_of(target: str) -> tuple[str, bool]:
+    """A target and whether it names an errand's own statistics: `<A>/<E>/across` is `<A>/<E>`'s own folder."""
+    name = target.rstrip("/")
+    return (name[: -len("/across")], True) if name.endswith("/across") and name.count("/") >= 2 else (target, False)
+
+
 def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     """The statistics tables the target names: a Run's folder, `<A>/<E>`'s Runs (a folder of folders), or with `across` the
     errand's own; `sets` (comma-separated) those sets, else every set found."""
@@ -58,7 +64,7 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     if not base.is_dir():
         raise HeimdallError(f"no results folder '{name}'", hint="a Run <A>/<E>/<R>, or <A>/<E> for each of its Runs")
     runs = sorted(p for p in base.iterdir() if (p / "statistics").is_dir())
-    folders = [base] if across or not runs else runs         # an errand's own statistics are `--across`'s; its Runs are the rest
+    folders = [base] if across or not runs else runs         # an errand's own statistics are `<A>/<E>/across`'s; its Runs are the rest
     found = []
     for folder in folders:
         shown = str(folder.relative_to(results_root())) if folder.is_relative_to(results_root()) else str(folder)
@@ -322,12 +328,13 @@ def plain(value):
 
 
 def run(args) -> int:
-    """`heimdall rank <A>/<E>[/<R>] [--sets S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA]
-    [--head-to-head PAGE|all] [--detail] [--method] [--json]`."""
-    tables = tables_of(args.target, args.draw_sets, args.across)
+    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    [--detail] [--method] [--json]`; `<A>/<E>/across` is the errand's own statistics."""
+    target, across = across_of(args.target)
+    tables = tables_of(target, args.draw_sets, across)
     flags = flags_of(args)
     by_run = {t.run for t in tables}
-    if len(by_run) > 1 and not args.across:                  # an errand's Runs: a row a Run
+    if len(by_run) > 1 and not across:                  # an errand's Runs: a row a Run
         runs = runs_of(tables, flags)
         if args.json:
             print(json.dumps(plain({"runs": runs}), indent=2, allow_nan=False, default=str))

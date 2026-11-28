@@ -13,10 +13,12 @@ affects: everyday, tools-overview, glossary
 - `--keep WHAT` is one flag, declared once (`cli.add_keep`), on `run`, `cluster`, `plot` and `stats`; each takes its own words (`cli.KEEPS`): `logs`, `journal`, `work`, `cache` on run and cluster, `cache` and `style` on plot, `cache` on stats. A word another command takes is refused: `--keep style is plot's`. `--logs` and `--journal` stay as run's shorthands.
 - `--plain` is the top parser's alone, and parses anywhere on any command: plain lines, no live view, no colour, no links.
 - `--plan` is the one look: on `run`, `plot`, `stats`, `report` (its sources, sections and figures), `clean`, `library` (prune and adopt's default made explicit; with `--yes` refused), `cluster` (the job scripts and sbatch lines, nothing submitted) and `build` (`make -n`), each with what it would do and nothing done. `--yes` is the one confirm, on `clean`, `library`, `setup` and `bifrost`; `--list` lists, on `recognise` alone.
+- A target is named by G3's words: `AER` one Run (`rank`, `diff`, `tag`, `show` and `log` as `AER[/POINT[/TOOL]]`), `AE|AER` either (`plot`, `stats`, `report`, `rank`), `CONFIG` an errand file (`run`, `check`, `cluster`, `clean`; `status` takes `CONFIG|AER`), `JOB` a job. No metavar is `RUN` or `RECORD`; the help sentences are `cli.AER_HELP`, `AE_HELP` and `TARGETS_HELP`. The glossary has AE and AER.
+- `heimdall rank <A>/<E>/across` ranks the errand's own statistics, as `plot` and `stats` name that document.
 
 ## No longer holds
 
-- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`: unknown options (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
+- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
 

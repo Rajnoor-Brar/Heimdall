@@ -45,7 +45,7 @@ from .stages import draw_run, drawing, on_document, shown_target, write_document
 def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) -> None:
     """What `log` and `show` take alike: a record's `target`, then (`own` adds them) the command's own options, then `--full`
     and `--attempt`."""
-    parser.add_argument("target", metavar="RECORD[/POINT[/TAG]]", help=target_help)
+    parser.add_argument("target", metavar="AER[/POINT[/TOOL]]", help=target_help)
     if own is not None:
         own(parser)
     parser.add_argument("--full", action="store_true", help="the whole logs (a job with --logs) instead of the digests")
@@ -56,6 +56,10 @@ def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) 
 JOB_FORMS = "N, pid:N or id:<tail>"
 JOB_HELP = f"a job: {JOB_FORMS}, as heimdall runs lists them"
 RUN_FORMS = f"a job is {JOB_FORMS}"
+#: The words of a target (G3), said once: AER one Run, AE an errand's Runs, AE|AER either.
+AER_HELP = "a Run, <A>/<E>/<R> (its folder NN_<label>)"
+AE_HELP = "<A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own"
+TARGETS_HELP = f"{AER_HELP}; or {AE_HELP}"
 WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
 STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start"
 STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
@@ -208,11 +212,10 @@ def parser() -> argparse.ArgumentParser:
 
     ranks = commands.add_parser("rank", allow_abbrev=False,   # --set is no --sets
                                  help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
-    ranks.add_argument("target", help="a Run <A>/<E>/<R>, or <A>/<E>: a row for each of its Runs (their loss over the pages "
-                                      "they share); with --across, the errand's own results folder")
+    ranks.add_argument("target", metavar="AE|AER", help=f"{TARGETS_HELP}: for <A>/<E>, a row for each of its Runs (their "
+                                                        "loss over the pages they share)")
     ranks.add_argument("--sets", metavar="NAMES", dest="draw_sets", help="these sets' statistics only (comma-separated; "
                        "default: every set found)")
-    ranks.add_argument("--across", action="store_true", help="the errand's own statistics (its Runs together, heimdall plot <A>/<E>/across)")
     ranks.add_argument("--by", metavar="QUANTITIES", help="marginals by these quantities (comma-separated), over the table's own [ranking].by")
     ranks.add_argument("--baseline", metavar="q=value",
                        help="deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own")
@@ -264,7 +267,7 @@ def parser() -> argparse.ArgumentParser:
 
     state = commands.add_parser("status", help="each configuration's points: complete, stale, running, failed or stopped "
                                                 "(when, and why), incomplete or to run; its events, seeds and tools")
-    state.add_argument("config", nargs="?", help="one config, or a record <A>/<E>/<R> (default: every config)")
+    state.add_argument("config", nargs="?", metavar="CONFIG|AER", help=f"one errand file, or {AER_HELP} (default: every errand file)")
     state.add_argument("configuration", nargs="?", help="one configuration of it")
     add_overrides(state)
     state.add_argument("--stack", action="store_true", help="the loaded stack instead: each package installed, its release and state; the libraries' versions")
@@ -343,7 +346,7 @@ def parser() -> argparse.ArgumentParser:
                         help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
 
     tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
-    tagged.add_argument("target", metavar="RECORD", help="a Run, <A>/<E>/<R>, or a path under records/ or results/")
+    tagged.add_argument("target", metavar="AER", help=f"{AER_HELP}, or a path under records/ or results/")
     tagged.add_argument("words", nargs="*", metavar="WORD", help="a tag to give it (a letter or digit, then letters, digits, . _ + -, at most 40), "
                                                                  "or key=value: a label an across page can draw as @key (key= removes it)")
     tagged.add_argument("--clear", action="store_true", help="remove its tag and labels")
@@ -364,7 +367,7 @@ def parser() -> argparse.ArgumentParser:
     pool.add_argument("action", choices=["list", "verify", "prune", "adopt"],
                       help="list: its points and who links them; verify: complete for their keys, links resolve (reports only); "
                            "prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes)")
-    pool.add_argument("scope", nargs="?", default="", metavar="A | A/E/R",
+    pool.add_argument("scope", nargs="?", default="", metavar="A|AER",
                       help="an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R>")
     pool.add_argument("--yes", action="store_true", help="prune and adopt: do it (without it they only say what they would do)")
     pool.add_argument("--plan", action="store_true", help="prune and adopt: say what they would do (the default); do nothing")
@@ -372,8 +375,8 @@ def parser() -> argparse.ArgumentParser:
 
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, and each "
                                                  "point's identity parts, tool by tool")
-    compared.add_argument("first", metavar="RUN", help="a Run, <A>/<E>/<R1>")
-    compared.add_argument("second", metavar="RUN", help="the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone")
+    compared.add_argument("first", metavar="AER", help=AER_HELP)
+    compared.add_argument("second", metavar="AER", help="the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone")
     compared.add_argument("--points", metavar="SEL", help="these points only (names or globs, comma-separated)")
     compared.add_argument("--full", action="store_true", help="every line of a file's or a point's difference")
     compared.add_argument("--json", action="store_true", help="the same as JSON")
@@ -2251,7 +2254,7 @@ def cmd_diff(args) -> int:
 
 
 def cmd_rank(args) -> int:
-    """`heimdall rank TARGET [--sets S] [--across] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`: the leaderboard, marginals and baselines read from the statistics already measured; see
     rankcmd."""
     from . import rankcmd
@@ -3361,7 +3364,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "across", "stack",
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "stack",
                      "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),

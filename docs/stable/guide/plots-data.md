@@ -7,8 +7,8 @@ code: framework/runner/plot.py
 # Reference data and ratios
 
 ```toml
-[plot]
-ratio = true                              # MC/Data in a ratio pad
+[plot.ratio]
+show = true                               # MC/Data in a ratio pad
 
 [plot.data]
 file   = "rivet:ZEUS_2012_I1116258"       # Rivet's own; a bare name is under datasets/
@@ -21,5 +21,5 @@ legend = "ZEUS 2012"
 
 - **Data are drawn only on pages the map names,** aligned to the MC's bins: cut to their longest run of bins whose edges line up, or dropped with a warning.
 - **The map is explicit** because ZEUS's `d08` and `photo_eic`'s `d08` are different observables.
-- **The ratio pad** is each curve over the data. Without data, or with `use_data = false`, each curve over the page's first curve.
+- **The ratio pad** is each curve over the data. Without data, or with `data.use = false`, each curve over the page's first curve.
 - **A configuration's own data:** `[cfgs.<name>] data`, in place of `[plot.data]`.

@@ -8,13 +8,13 @@ code: framework/runner/plot.py, framework/plot/figures/derive.py, framework/plot
 
 ```toml
 [plot.figures.tails]          # the figure's key
-class   = "defined"           # how its pages are built (the default)
-type    = "Hist1D"            # what is drawn; left out, from the objects
-objects = ["d04-*"]           # globs: the short name, the option-free path, or a variant's path
-logy    = true                # any [plot] page key, x_label, y_label, style.<…>: for these pages only
+class        = "defined"      # how its pages are built (the default)
+type         = "Hist1D"       # what is drawn; left out, from the objects
+objects      = ["d04-*"]      # globs: the short name, the option-free path, or a variant's path
+axes.y.scale = "log"          # any key of [plot]'s tree but its Run's own: for these pages only
 ```
 
-A figure takes every page key of `[plot]`, each meaning what it means there; left out or `"default"` it is `[plot]`'s, and `"native"` the drawing tool's own. What concerns the whole Run stays in `[plot]`: `backend`, `formats`, `objects`, `data`, `root_style`. Every key: [settings](../../reference/settings/plot.md).
+A figure takes every page key of `[plot]`, each meaning what it means there; left out or `"default"` it is `[plot]`'s, and `"native"` the drawing tool's own. What concerns the whole Run stays in `[plot]`: `backend`, `output.formats`, `data`'s file, map and legend, `style_file`. Every key: [settings](../../reference/settings/plot.md).
 
 | Class | Built from | Pages |
 |---|---|---|
@@ -72,7 +72,7 @@ Each curve is a configuration and a point. It needs two or more configurations, 
 class   = "derived"
 op      = "ratio"                # ratio, difference, sum (two objects); projection-x, -y (one 2D)
 objects = ["d01-x01-y01", "d05-x01-y01"]
-y_label = "d01 / d05"
+axes.y.label = "d01 / d05"
 ```
 
 A new object `/FIGURES/<name>` in every point, in a copy of its YODA, made by `framework/plot/figures/derive.py` with YODA's Python. Two objects need the same binning. It is then an object like any: an overlay, merged or compare figure may name it.

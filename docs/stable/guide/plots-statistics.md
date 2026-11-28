@@ -47,7 +47,7 @@ summary   = { density = "compact" }                    # the summary's look
 
 **The sidecar.** `statistics.json` beside it holds `format = 3`, the columns, and for each metric column its category, polarity and its words, scale, thresholds, whether it is scored by default, shown or a gate, its note and why its thresholds are what they are; then the `[ranking]` the table was ranked with and where each key came from, the page weights, the sweep's `values` (`{point: {quantity: tag}}`), `merged` for a merged curve, and the method record ([ranking](ranking.md#the-method-record)). A sidecar of format 2 reads as format 3, under today's ids, and is never rewritten; a csv with no sidecar is format 1 and reads as before.
 
-`legend_metric = "chi2_ndf"` puts one after each legend entry. A [`metric` figure](plots-figures.md) draws one as a page per object.
+`legend.metric = "chi2_ndf"` puts one after each legend entry. A [`metric` figure](plots-figures.md) draws one as a page per object.
 
 ## Metrics
 

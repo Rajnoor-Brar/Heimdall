@@ -6,18 +6,18 @@ code: src/Apps/Paint/base.toml, framework/runner/plot.py
 
 # The style
 
-Every ROOT page starts from `src/Apps/Paint/base.toml`: rivet-mkhtml's look. Every key: [style settings](../../reference/settings/style.md). Over it, key by key:
+Every ROOT page starts from `src/Apps/Paint/base.toml`: rivet-mkhtml's look. Its tables are `[plot]`'s, at the same paths: `output`, `text`, `axes` (with `axes.x`, `axes.y`, `axes.z`), `curves`, `data`, `ratio`, `legend`, `heat`. A key base.toml holds is a look key; the same table's other keys are Heimdall's (`curves.band`, `ratio.show`, `axes.x.range`). Every look key: [style settings](../../reference/settings/style.md). Over base.toml, key by key:
 
 1. Himinbjorg's `style.toml`: every study on this machine;
 2. the work dir's `style.toml`;
-3. `[plot].root_style`: a style file beside the errand file;
-4. `[plot.style]`, inline;
-5. a figure's `style`, for its pages.
+3. `[plot].style_file`: a style file beside the errand file;
+4. `[plot]`'s own look keys;
+5. a set's, then a figure's, for their pages.
 
-Each layer names only what it changes, in base.toml's tables. A work dir's `latex.toml` adds its own macros over `framework/schema/latex.toml`.
+Each layer names only what it changes, in base.toml's tables. A style file holds look keys alone. A work dir's `latex.toml` adds its own macros over `framework/schema/latex.toml`.
 
 ```toml
-# configs/Demo/talk.toml       (root_style = "talk")
+# configs/Demo/talk.toml       (style_file = "talk")
 [text]
 title  = 12.0             # points
 legend = 9.0
@@ -35,12 +35,14 @@ Fills are drawn first, under the data, every band and every line, each per run o
 ## Outside the frame
 
 ```toml
-[plot.style]
-legend = { position = "out-right" }     # out-right, out-left: a column beside the frame; out-top, out-bottom: as many columns as fit
-ratio  = { gap = 6.0 }                  # points between the main frame and the ratio's (0: joined)
+[plot.legend]
+position = "out-right"     # out-right, out-left: a column beside the frame; out-top, out-bottom: as many columns as fit
+
+[plot.ratio]
+gap = 6.0                  # points between the main frame and the ratio's (0: joined)
 ```
 
-Paint keeps the page's size and shrinks the frame; `mpl` keeps the frame and grows the page. A long legend beside the frame takes much of a small page, so a wider `page.size` helps.
+Paint keeps the page's size and shrinks the frame; `mpl` keeps the frame and grows the page. A long legend beside the frame takes much of a small page, so a wider `output.size` helps.
 
 ## A page's text
 

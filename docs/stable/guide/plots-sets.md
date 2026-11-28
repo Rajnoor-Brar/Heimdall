@@ -40,7 +40,7 @@ objects   = ["d0[1-4]-*"]            # and any [plot] page key, for this set's p
 - **Curves:** each table in turn, values as written, then point order. A point two tables match is drawn once. With no `curves`, every point of the cell.
 - **An axis the set does not name** with several values among its points pages too, and the stage says so: curves never quietly mix what the set did not ask for.
 - **Merge:** `merge` (an entry or a list, beside `pages` and `curves`) turns a quantity's values into one curve for each combination of the other axes, so a mean can stand in for the members: see below.
-- **Page keys:** a set's lay over `[plot]`'s, and a figure's over the set's: among them `titles` ([style](plots-style.md)) and `fill_between` ([curves](plots-curves.md)). A set's name is its folder, so it may not be `root`, `mpl`, `yoda` or `statistics`.
+- **Page keys:** a set's lay over `[plot]`'s, and a figure's over the set's: among them `titles` ([style](plots-style.md)), `axes`, `ratio` and `legend`. A set's `curves` is its curve filter, so `[plot.curves]`' keys (`band`, `between`, the look: [curves](plots-curves.md)) reach a set's pages through a figure that names it, `sets = ["<set>"]`. A set's name is its folder, so it may not be `root`, `mpl`, `yoda` or `statistics`.
 - **Checked at plan time:** an unknown quantity, a tag no value has, a quantity in two of `where`, `pages`, `curves` and `merge` (a quantity has one role in a set), a `look` quantity that is not a curve axis.
 
 ## Derived axes
@@ -81,7 +81,7 @@ The merged files are the Run's own, `plots/<E>/<R>/sets/<name>.yoda`, rebuilt on
 
 ## Looks
 
-`look`'s colour quantity takes the style's palette, and its line quantity solid, dashed, dotted, dashdot (at most 4). A value keeps its look on every page of the set. With no `look`, if curves vary along two quantities and one has at most 4 values, it takes the line. `look = "palette"` turns this off. The palette has 5 colours; more repeat, and the stage says so. Give a longer one: `style = { curves = { palette = ["#rrggbb", …] } }`.
+`look`'s colour quantity takes the style's palette, and its line quantity solid, dashed, dotted, dashdot (at most 4). A value keeps its look on every page of the set. With no `look`, if curves vary along two quantities and one has at most 4 values, it takes the line. `look = "palette"` turns this off. The palette has 5 colours; more repeat, and the stage says so. Give a longer one: `curves.palette = ["#rrggbb", …]`.
 
 A value in a `curves` table may carry its own look, over the set's:
 

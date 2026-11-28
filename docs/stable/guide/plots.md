@@ -19,14 +19,14 @@ To redraw without running anything, use `heimdall plot`, or `heimdall run … --
 `[plot].objects` is an implicit figure: every object it matches gets its own page. Declare a figure for the pages you want besides those, or instead of them.
 
 ```toml
-[plot]                                # what every page shares
-ratio = true
+[plot.ratio]                          # what every page shares
+show = true
 
 [plot.figures.eta_algorithms]         # one more page per cell: three objects of each point
 class   = "overlay"
 objects = ["d02-x01-y01", "d11-x01-y01", "d12-x01-y01"]
 labels  = ["$k_{T}$", "anti-$k_{T}$", "SISCone"]
-style.ratio.range = [0.8, 1.1]        # any [plot] page key or style key, for these pages only
+ratio.range = [0.8, 1.1]              # any key of [plot]'s tree but sets and data's file, for these pages only
 ```
 
 ## Cells and sets
@@ -41,21 +41,35 @@ Weight variations (`/x[…]`), `/RAW`, `/TMP` and the run counters never get pag
 
 ```toml
 [plot]
-formats     = ["pdf", "png"]
-objects     = ["/photo_eic/d0*"]  # which objects get their own pages
-ratio       = true
-y_gutter    = 0.5                 # the y axis reaches 1.5 × the largest value; "native": ROOT decides
-x_range     = ["default", 100]    # keep the calculated minimum; cap the maximum
-auto_range  = true                # trim x to the filled bins …
-range_pad   = 1                   # … keeping one bin either side
+objects    = ["/photo_eic/d0*"]   # which objects get their own pages
+titles     = { top_center = "{cell}" }   # placeholders cite the points
+style_file = "talk"               # talk.toml beside the errand file, over the base look
+
+[plot.output]
+formats = ["pdf", "png"]
+
+[plot.ratio]
+show = true
+
+[plot.axes]
+auto_range = true                 # trim x to the filled bins …
+range_pad  = 1                    # … keeping one bin either side
+
+[plot.axes.x]
+range = ["default", 100]          # keep the calculated minimum; cap the maximum
+
+[plot.axes.y]
+gutter = 0.5                      # the y axis reaches 1.5 × the largest value; "native": ROOT decides
+
+[plot.curves]
 void_empty  = true                # blank bins empty in every curve
 min_entries = 10                  # blank bins fewer raw entries went into, in any curve
 normalise   = "area"              # every curve, and the data, to unit area: compare shapes
-titles      = { top_center = "{cell}" }   # placeholders cite the points
-root_style  = "talk"              # talk.toml beside the errand file, over the base style
 ```
 
-**The order on a page:** void across the page → align the data to the MC bins → normalise → auto-range → gutters → `x_range` → y-range over the visible x span → `y_range` → draw. Each range end is resolved on its own: a figure's `["default", 10]` keeps `[plot]`'s minimum. Ranges only show and only cut what is drawn: statistics are taken over the range before them, and ratios from the curves' own values. Each pad cuts at its own frame, so an MC bin off the top of the main pad may still show in the ratio pad. A range leaving no increasing span, or an explicit minimum ≤ 0 on a log axis, fails that page (exit 1); a calculated range is never refused, so an empty log-y page still draws.
+**One tree.** `[plot]` is a tree of tables by object: `output` (the file: formats, size, font, margins), `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`. A figure and a set take the same tables, over `[plot]`'s, key by key. What Paint's `src/Apps/Paint/base.toml` holds at a path is the look's ([style](plots-style.md)); the rest is Heimdall's.
+
+**The order on a page:** void across the page → align the data to the MC bins → normalise → auto-range → gutters → `axes.x.range` → y-range over the visible x span → `axes.y.range` → draw. Each range end is resolved on its own: a figure's `["default", 10]` keeps `[plot]`'s minimum. Ranges only show and only cut what is drawn: statistics are taken over the range before them, and ratios from the curves' own values. Each pad cuts at its own frame, so an MC bin off the top of the main pad may still show in the ratio pad. A range leaving no increasing span, or an explicit minimum ≤ 0 on a log axis, fails that page (exit 1); a calculated range is never refused, so an empty log-y page still draws.
 
 ## What happens
 
@@ -103,6 +117,6 @@ What the Run knows is never touched. A Run whose points the config's `[plot]` ca
 
 ## Labels
 
-Titles and axis labels come from the analysis's Rivet `.plot` file, under a figure's own (`x_label`, `y_label`). They are LaTeX: Paint draws them through TLatex with math letters set italic. YODA's macros (`\GeV`, `\pT`) work in every backend, and `\newline` or `\\` breaks a line. The ratio pad reads `MC/Data` with data, and `Ratio` without.
+Titles and axis labels come from the analysis's Rivet `.plot` file, under a figure's own (`axes.x.label`, `axes.y.label`). They are LaTeX: Paint draws them through TLatex with math letters set italic. YODA's macros (`\GeV`, `\pT`) work in every backend, and `\newline` or `\\` breaks a line. The ratio pad reads `MC/Data` with data, and `Ratio` without.
 
 More: [plots-sets](plots-sets.md), [plots-figures](plots-figures.md), [plots-data](plots-data.md), [plots-curves](plots-curves.md), [plots-style](plots-style.md), [plots-statistics](plots-statistics.md), [ranking](ranking.md), [plots-summary](plots-summary.md), [plots-across](plots-across.md), [overlay](overlay.md), [reports](reports.md).

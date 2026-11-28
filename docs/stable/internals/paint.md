@@ -26,7 +26,7 @@ This order is load-bearing.
    - **Legend:** a "+" per entry, header first, data first. A curve with every bin voided is "(no entries)".
    - **Titles:** `[page.titles]`'s seven slots: three above the frame; the right ones turned 270° in a column past the frame and an out-right legend, the right margin growing by it, so a page without them is unchanged. A heat map's right slots are refused.
    - **Ratio pad:** each curve over the data, or over the first curve, on the reference's bins. Range at least `ratio.range`, widened to ratios within `ratio.limits`. Labels at the pads' joint are dropped.
-8. **Save** each format. The PDF page is `page.size`; the PNG size × dpi.
+8. **Save** each format. The PDF page is `output.size`; the PNG size × dpi.
 
 ## A heat map page
 

@@ -49,9 +49,11 @@ output   = "jets.yoda"             # read by a later group: a product, in result
 input  = "rivet"
 output = "jets.root"
 
-[plot]
+[plot.output]
 formats = ["pdf", "png"]
-ratio   = true
+
+[plot.ratio]
+show = true
 ```
 
 - **The physics is in the base card.** A quantity renders an override into the point card, read after the base, so it wins.

@@ -24,13 +24,13 @@ NNPDF23lo = "#0067A5"
 HERAPDF20JetsNLOEig = { colour = "#008856", line = "dashed" }
 ```
 
-A look's keys are `colour`, `line`, `width`, `fill` (`none`, `zero` down to y = 0, `axis` down to the frame's bottom), `fill_alpha` (0 to 1) and `fill_colour` (the curve's colour when left out), wherever a look is written: a quantity's `style`, `[plot.looks]`, a set's `look` and a curves filter's styled values, which go over it ([plots-sets](plots-sets.md)). `fill = "zero"` on a page with `logy` is refused: `axis` is what is meant. A fill changes no statistic.
+A look's keys are `colour`, `line`, `width`, `fill` (`none`, `zero` down to y = 0, `axis` down to the frame's bottom), `fill_alpha` (0 to 1) and `fill_colour` (the curve's colour when left out), wherever a look is written: a quantity's `style`, `[plot.looks]`, a set's `look` and a curves filter's styled values, which go over it ([plots-sets](plots-sets.md)). `fill = "zero"` on a log or logit y (`axes.y.scale`) is refused: `axis` is what is meant. A fill changes no statistic.
 
-**Between two curves**, `fill_between`, a page key (`[plot]`, a set's, a figure's: the most specific list wins whole):
+**Between two curves**, `curves.between`, a page key (`[plot]`, a set's, a figure's: the most specific list wins whole):
 
 ```toml
-[plot]
-fill_between = [{ from = { pdf = "MSTW08lo" }, to = { pdf = "NNPDF23lo" }, colour = "#888888", alpha = 0.3, label = "PDF spread" }]
+[plot.curves]
+between = [{ from = { pdf = "MSTW08lo" }, to = { pdf = "NNPDF23lo" }, colour = "#888888", alpha = 0.3, label = "PDF spread" }]
 ```
 
 `from` and `to` are curve filters, as a set's `reference` is; on each page each must match exactly one curve, and their binnings must be equal, or the page is refused. `colour` defaults to `from`'s curve's, `alpha` to `curves.fill_alpha`; a `label` adds a legend entry. It is shaded in the main frame and, both curves divided by the reference, in the ratio pad.
@@ -38,7 +38,7 @@ fill_between = [{ from = { pdf = "MSTW08lo" }, to = { pdf = "NNPDF23lo" }, colou
 **A band** folds a curve axis into an envelope:
 
 ```toml
-[plot]
+[plot.curves]
 band = ["scale"]   # per value of the other curve axes, one curve (the scale's first value), min–max shaded around it
 ```
 

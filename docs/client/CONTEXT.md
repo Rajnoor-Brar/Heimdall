@@ -125,9 +125,11 @@ output   = "jets.yoda"             # read by a later group: a product, in result
 input  = "rivet"
 output = "jets.root"
 
-[plot]
+[plot.output]
 formats = ["pdf", "png"]
-ratio   = true
+
+[plot.ratio]
+show = true
 ```
 
 A configuration with `plot_points = ["energies"]` gets a page per value of it, the other varied quantities being the curves. Left out, every point is on one page.

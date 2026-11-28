@@ -38,6 +38,6 @@ curves = { "@tag" = "all" }
 - `runs` names Runs by folder globs; every Run by default.
 - `prefer = "last"` draws a point two Runs have from the later, and says so; `"all"` keeps both. Runs of different tags never stand for each other.
 - `ignore` names quantities (or `"@events"`) that are no axis across Runs: never paging, never telling curves apart. Each must hold one value within each Run, or the drawing is refused.
-- `plot --across` needs one errand folder: when the configurations go to several (each its own `name`, no `[errand] name`) it is refused, naming them, and a run writes no across document.
+- An errand's own document needs one errand folder: when the configurations go to several (each its own `name`, no `[errand] name`) it is refused, naming them, and a run writes no across document.
 
-**Where:** `results/<A>/<E>/plot.toml`, written by a job when it has none. Pages go to `results/<A>/<E>/plots/<set>/`. Drawn by `heimdall plot <config> --across`, measured by `heimdall plot <config> --across --stats-only`. `--style-sync <config> --across` takes the config's `[plot]`, `[plot.across]` and `[plot.across_from]`.
+**Where:** `results/<A>/<E>/plot.toml`, written by a job when it has none. Pages go to `results/<A>/<E>/plots/<set>/`. Drawn by `heimdall plot <A>/<E>/across`, measured by `heimdall stats <A>/<E>/across`. `heimdall plot <A>/<E>/across --with <A>/<E> --keep style` takes the config's `[plot]`, `[plot.across]` and `[plot.across_from]`.

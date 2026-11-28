@@ -16,7 +16,7 @@ points = [
 ]
 ```
 
-A row's `style` belongs to the Run, so a Run made before it does not have it. **`[plot.looks]`** gives looks in `[plot]` instead, so `--style-sync` carries them to every Run, and a value commented out keeps its look:
+A row's `style` belongs to the Run, so a Run made before it does not have it. **`[plot.looks]`** gives looks in `[plot]` instead, so `--with <its errand file> --keep style` carries them to every Run, and a value commented out keeps its look:
 
 ```toml
 [plot.looks.pdf]

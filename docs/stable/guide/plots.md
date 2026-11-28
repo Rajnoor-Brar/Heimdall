@@ -8,7 +8,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py
 
 A run ends by drawing pages from its complete points. You often need nothing: a `[plot]` table with no figures draws every histogram of the analysis, one page per cell. An errand file with no `[plot]` draws nothing.
 
-To redraw without running anything, use `heimdall plot`, or `heimdall run … --only plot`. Plot settings are not part of what a point computes, so changing them never reruns a point. Every key is in the [settings reference](../../reference/settings/plot.md).
+To redraw without running anything, use `heimdall plot`, or `heimdall run … --stages plot`. Plot settings are not part of what a point computes, so changing them never reruns a point. Every key is in the [settings reference](../../reference/settings/plot.md).
 
 ## Three words
 
@@ -84,18 +84,19 @@ A member's `choice` and `values` and `[axes].fixed` name each value by its **tag
 |---|---|
 | `<A>/<E>/<R>`, or a path into its folder | that Run's document, as it is |
 | a folder holding a `plot.toml` | that document |
-| `CONFIG [CFG]` | each configuration's Run made with its inputs as they are now (its baseline), else the Run this file last ran, said; from its document, a differing `[plot]` in the config said |
+| `<A>/<E>` | each of its Runs, in serial order |
+| `<A>/<E>/across` | the errand's own document |
 
-- **Only the pages:** `--no-stats` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are. A set whose numbers' inputs are unchanged is kept anyway, said; `--restat` measures every set again.
+- **Only the pages:** `heimdall plot` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages plot,stats` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
 - **One drawing of a Run at a time:** a second is refused at once, naming the first (`heimdall watch N follows it`).
 - **In the background:** on a terminal `heimdall plot` is a job, as a run is: `d` leaves it drawing, `--detach` starts it so, and `heimdall runs`, `watch` and `stop` see it.
-- **Ending in a report:** `[plot] make_report = true` builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
+- **Ending in a report:** the `report` stage (`[errand] stages` holding it, or `--stages plot,stats,report`) builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
 
 To take the config's `[plot]` into Runs:
 
 ```bash
-heimdall plot Demo/validation/04_pdf --style-sync Demo/validation --plan   # what would change
-heimdall plot Demo/validation --style-sync Demo/validation --replot                  # every Run of it, then drawn
+heimdall plot Demo/validation/04_pdf --with Demo/validation --keep style --plan   # what would change
+heimdall plot Demo/validation --with Demo/validation --keep style                  # every Run of it, then drawn
 ```
 
 What the Run knows is never touched. A Run whose points the config's `[plot]` cannot page is left, and said.

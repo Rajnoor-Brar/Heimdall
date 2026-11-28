@@ -44,7 +44,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V163** Sets of page axes and curve groups.
 - **V164** Plots and statistics by set; what each tree is for.
 - **V165** A run's plot document: every drawing reads it and records only.
-- **V166** `--style-sync`: the live config's `[plot]` into a run, explicitly.
+- **V166** `--style-sync`: the live config's `[plot]` into a run, explicitly. Superseded by V412: `plot --with FILE --keep style`.
 - **V167** The `totality` set; named sets, picked; plotting gated in `[errand]`.
 - **V169** The Runs of an errand together: `[plot.across]`.
 - **V170** `--plan` says every output; one writer for a page's document.
@@ -62,11 +62,11 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V259** A plot document names a member's values by tag; a value gone from `[quantities]` leaves its members out, with a note, rather than refusing the document. In memory members still hold indices.
 - **V260** The yoda backend and `both` are gone: a file naming them is refused and `migrate` rewrites it. mpl owns the transforms it borrowed; the YODA library stays. Supersedes V28 and V220's label.
 - **V261** A Run's tag is one label among `key=value` ones in the tag file; each key is an across axis `@key`, a Run without it `unlabelled`. `--tag` sets the tag alone, so labels survive a rerun.
-- **V311** `--no-stats` is refused with `--stats-only` and allowed with `--plan`, `--across`, `--sets` and `--style-sync --replot`.
-- **V312** Under `--no-stats`, metric figures are not drawn: they are built from Paint's per-page numbers and written under `statistics/<set>/figures/`, which `--no-stats` leaves as it is.
+- **V311** `--no-stats` is refused with `--stats-only` and allowed with `--plan`, `--across`, `--sets` and `--style-sync --replot`. Superseded by V411: no `--no-stats`; `--stages` names the stages.
+- **V312** Under `--no-stats`, metric figures are not drawn: they are built from Paint's per-page numbers and written under `statistics/<set>/figures/`, which `--no-stats` leaves as it is. Under V408, a drawing without the stats stage.
 - **V313** The age of a set's numbers is its `statistics.csv`'s modification time, said once a set after the drawing.
 - **V314** The lock is taken once, in the command, around the drawing (and its report), never inside `plot.draw`, which measures within itself; a drawing nested in one of the same folder by this process is the same drawing.
-- **V315** `make_report` is a `[plot]` key and no flag: whether a run draws is `[errand] plot`, whether the drawing ends in a report is `make_report`, so `--no-plot` means no report. A drawing narrowed to part of its document makes no report, since the report would show what was not redrawn.
+- **V315** `make_report` is a `[plot]` key, no flag; `--no-plot` means no report. A drawing narrowed to part of its document makes no report, since the report would show what was not redrawn. Superseded by V410: `report` is a stage of `[errand] stages`.
 - **V356** A derived axis is a quantity of the loaded document, built at load, never written into `[quantities]` or `[members]`: a document stays what its run wrote.
 - **V357** Its values are the distinct parts in first-appearance order; its tag and label are Python formats of the part, defaulting to the part and `<name> = <part>`.
 - **V358** A set naming a derived axis names its source: the source pages with it, never by itself.

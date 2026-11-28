@@ -51,4 +51,4 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 
 ## Stable pages need
 
-- Nothing yet: this session's order lets the stable pages change with the code, at the round's last step.
+- Done with round 04's last step: the guide and internals pages name `stages`, `draw`, `--stages`, `heimdall stats`, `--with` and `--keep style`; the decision rows the round replaced (V166, V262, V311, V312, V315, V332, V354, V355) each name the V id that replaced them. What is left to crystallise is this page's Now holds and Decisions.

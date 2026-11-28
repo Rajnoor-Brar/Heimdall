@@ -6,7 +6,7 @@ code: framework/runner/sweep.py, framework/runner/plot.py, framework/runner/plot
 
 # Sets: pages of chosen points
 
-Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/`, with numbers in `statistics/<set>/`. Write one against the real points with `heimdall plot CONFIG|RECORD --plan`, which prints each set's cells and curves without drawing.
+Run once, then page the points as you like. A set is a folder of pages, `plots/<set>/`, with numbers in `statistics/<set>/`. Write one against the real points with `heimdall plot <A>/<E>/<R> --plan` (or `--with <A>/<E> --plan`, the errand file's sets), which prints each set's cells and curves without drawing.
 
 ## `totality`
 
@@ -14,7 +14,7 @@ Every Run's document holds it first: every point. With `plot_points`, pages alon
 
 ## Which are drawn
 
-By default, every set. `[errand] plot`, or a configuration's: `true` every set; `false` none, the document still written; a list those sets (`plot = ["totality", "pdf_by_generator"]`), written as `[plot].draw`. So sets are defined once, and each configuration draws those that fit it. `heimdall plot … --sets a,b` draws others once.
+By default, every set. `[errand] draw`, or a configuration's, is a list of those it draws (`draw = ["totality", "pdf_by_generator"]`), written as `[plot].draw`; a run without the plot stage (`stages` without `plot`) draws none, its document still written. So sets are defined once, and each configuration draws those that fit it. `heimdall plot … --sets a,b` draws others once.
 
 ## Named sets
 

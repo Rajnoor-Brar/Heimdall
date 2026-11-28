@@ -24,7 +24,7 @@ Each rendered tool gives its tag, tool, `exe` and its sha256, `flags`, `options`
 - `argv` is written with the point's folders as `{out}` and `{res}`, and all paths are made portable at the end of planning (`tools._portable_parts`), so moving Himinbjorg or a work dir reruns nothing (V137).
 - The identity is computed before seeds are written into the cards, so there is no circularity.
 
-**In no identity:** a point's name, `serial` and every folder name (V12), `parallelism` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--only plot` or `heimdall plot`.
+**In no identity:** a point's name, `serial` and every folder name (V12), `parallelism` (V36), and every plot setting, figure, style and `base.toml`. Those redraw, with `--stages plot` or `heimdall plot`.
 
 The parts are saved as `identity.json` beside `.complete`, and `heimdall run … --why` diffs them against today's plan (V57). Records of these identities are format 2 (`record.FORMAT`); an older Heimdall refuses them rather than read every point as stale, and records made before are remade once, never read in two forms (V272).
 

@@ -63,7 +63,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V329** The covering set is greedy (the point adding most unseen (quantity, value) pairs, the lowest index on a tie); a line only a combination of values writes is caught at that point's start, not in configuration.
 - **V330** A card rejected at a point's start is the attempt's cause `card`, like `prelim` a cause with no tool blamed.
 - **V331** The command configures and accepts; its worker executes. The entry is the command's from acceptance, taken over by the worker (`--configured <id>`), so a run is listed from the moment it is accepted and a refusal leaves no entry.
-- **V332** `--only pre`/`post` naming a stage a configuration has not is refused in configuration for a run of one configuration; in a sweep of runs that configuration is skipped, as before.
+- **V332** `--only pre`/`post` naming a stage a configuration has not is refused in configuration for a run of one configuration; in a sweep of runs that configuration is skipped, as before. Under V411, `--stages pre` or `post` alone.
 - **V333** A worker executes its Run's `config/`, never today's `configs/`; a point whose identity is not what configuration recorded fails at its start, cause `changed` (like `card`, no tool blamed), rather than running on new inputs in a Run configured for the old.
 - **V334** `--resume-queue` relaunches every lost run that has its Run's `config/` from it, what was configured, whether it had begun to execute or not; today's `configs/` only for one with none recorded.
 - **V335** A cluster job executes its submission's Run as configured (`heimdall run <A>/<E>/<R> --as-configured`), not the config file by path; the submission's entry is begun at acceptance, before `sbatch`.

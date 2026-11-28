@@ -19,7 +19,7 @@ baseline = { pdf = "NNPDF23lo" }                              # every loss is al
 gates   = true                                                # opt-in vetoes
 ```
 
-A set's `ranking = { … }` lays over it for the set's pages, and a figure's `weight` weighs its page. Names are checked when the file is read. A Run's plot document keeps the `[ranking]` it was written with (`--style-sync` takes the config's).
+A set's `ranking = { … }` lays over it for the set's pages, and a figure's `weight` weighs its page. Names are checked when the file is read. A Run's plot document keeps the `[ranking]` it was written with (`heimdall plot <AER> --with <A>/<E> --keep style` takes the config's).
 
 ## The loss
 
@@ -77,7 +77,7 @@ heimdall rank Demo/jets/01_pdf --by pdf --baseline pdf=NNPDF23lo   # the leaderb
 heimdall rank Demo/jets                                            # a row a Run, with its serial
 ```
 
-`--set S`, `--by QUANTITIES`, `--baseline q=value` (or a point's name), `--trim ALPHA`, `--head-to-head PAGE|all`, `--detail` (each point's metric values, and each marginal's key metrics), `--method` (each table's whole record, and no table), `--json`. It ranks with the `[ranking]` the table's sidecar carries, the flags over it. For `<A>/<E>` the row of a Run is its points' loss over the pages every Run of the errand has; `--across` reads the errand's own folder. A table of another format is refused: `heimdall plot <AER> --stats-only` measures it again.
+`--set S`, `--by QUANTITIES`, `--baseline q=value` (or a point's name), `--trim ALPHA`, `--head-to-head PAGE|all`, `--detail` (each point's metric values, and each marginal's key metrics), `--method` (each table's whole record, and no table), `--json`. It ranks with the `[ranking]` the table's sidecar carries, the flags over it. For `<A>/<E>` the row of a Run is its points' loss over the pages every Run of the errand has; `--across` reads the errand's own folder. A table of another format is refused: `heimdall stats <AER> --restat` measures it again.
 
 The terminal shortens some words to fit 80 columns (`worst page`, `± SE`, `× vs best`); on a terminal that is not UTF-8, every sign has an ASCII form, never an error. `--json` writes every number that is not finite as null, a vetoed or lossless point's `rank` too (the terminal prints "–"), and says `loss` and `best_loss` in a Run's row.
 

@@ -25,7 +25,7 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V254** Thresholds come from draws of a true curve as noisy as its reference (`worst` 7 and 25, `tail` 2.5 and 6, `poisson` 3.5 and 9), to be tuned on real studies.
 - **V255** Paint writes the `measured` bins inline in stats.json, 17 digits, for Python to compute from. The totals keep 10 digits, so Python's sums agree to 1e-9. Only Paint was rebuilt.
 - **V256** `statistics.csv` is format 2 with a `statistics.json` sidecar; a csv without one reads as format 1. A `run` column only in tables of Runs together, and no new column for a merged curve's members.
-- **V262** `heimdall stats` is retired: `plot --stats-only` measures, `heimdall rank` reads (once `heimdall score`). A figure's `weight` is read since V293.
+- **V262** `heimdall stats` is retired: `plot --stats-only` measures, `heimdall rank` reads (once `heimdall score`). A figure's `weight` is read since V293. Superseded by V409: `heimdall stats` is a command again, of the stats stage.
 - **V276** A gate, when on, comes before the loss: no good page buys a failed one back. Opt-in since V286.
 - **V277** Costs are compressed, c = log₂(1 + z): 0 and 1 stay at good and bad, and one wild metric cannot dominate a loss. Gave up: a cost proportional to the excess beyond bad.
 - **V278** Nine curated metrics and the two integrity ones by default, a pair a category where the benchmarks earned it. `chi2_ndf` is not a default. Gave up: one metric a category.
@@ -56,5 +56,5 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V309** Under each marginal its key metrics: a row a value, a cell the median of its points' metric values, a plain level from the points' own values, no second ranking. In the summary, the report, `rank --detail` and `rank --json`.
 - **V310** A point's values (`Point.values`, "Metric values") are each scored, default and shown metric's median over its pages: a metric scored off the defaults has its number there too.
 - **V353** The stamp hashes what Paint measured (`stats.json`), not the YODAs or the page configs: style alone never measures again, and numbers that changed always do.
-- **V354** `--stats-only` and `--restat` measure whatever the stamp says; `--restat` is a mode (`NOT_PREFERENCES`), never a preference.
-- **V355** `--restat` with `--no-stats` is refused, as `--stats-only` with `--no-stats` is.
+- **V354** `--stats-only` and `--restat` measure whatever the stamp says; `--restat` is a mode (`NOT_PREFERENCES`), never a preference. Under V409, `heimdall stats --restat`; no `--stats-only`.
+- **V355** `--restat` with `--no-stats` is refused, as `--stats-only` with `--no-stats` is. Under V411, `--restat` is refused when the job's stages have no `stats`.

@@ -14,10 +14,10 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a subset | `--points 27x920_MSTW08lo,pdf=NNPDF23lo,3` (names, tags, `q=tag`, indices) |
 | fewer events, once | `--set errand.events=50000` (dotted keys, in the file's names; repeatable) |
 | a finished point again | `--rerun` (with `--points` for one) |
-| only the pages | `--only plot`, or `heimdall plot CONFIG CFG` |
-| no pages after this job | `--no-plot`, or `[errand] plot = false`; `plot = ["totality", …]` draws those sets only |
+| only the pages | `--stages plot`, or `heimdall plot <A>/<E>/<R>` |
+| no pages after this job | `--stages pre,points,combine,post`, or `[errand] stages` without `plot`; `draw = ["totality", …]` draws those sets only |
 | a Run's pages as it ran | `heimdall plot <A>/<E>/<R>` |
-| only the post or pre tools | `--only post`, `--only pre` |
+| only the post or pre tools | `--stages post`, `--stages pre` |
 | plain lines (logs, CI) | `--plain`, automatic when not a terminal |
 | to follow a job | `heimdall watch [CONFIG [CFG]]`, `heimdall watch N`, `pid:N` or `id:<tail>`; a `--journal` job's: `--file …` |
 | to pause, and go on later | `p`; later `heimdall runs --resume N` |
@@ -51,8 +51,8 @@ heimdall run Demo/jets/01_pdf        # what it misses, with the cards it ran wit
 ```
 
 - **Your configs may move on.** Comment out half the PDFs, edit a card, rebuild the stack: the record still draws all its points. A drawing plans no tool, so it needs no stack but Paint.
-- **Restyle it alone:** edit `results/<A>/<E>/<R>/plot.toml`'s `[plot]` and draw again, or use another file's: `heimdall plot Demo/jets/01_pdf --plot Demo/talk_pages`.
-- **The live config draws what was recorded too:** `heimdall plot CONFIG CFG` draws, from its document, the newest Run made with the config's inputs as they are now (its baseline); when none was, the Run this file last ran, saying so. When the config's `[plot]` differs, it says so; `--style-sync` takes the config's.
+- **Restyle it alone:** edit `results/<A>/<E>/<R>/plot.toml`'s `[plot]` and draw again, or use another file's: `heimdall plot Demo/jets/01_pdf --with Demo/talk_pages`.
+- **The live config's style on what was recorded:** `heimdall plot <A>/<E>/<R> --with <A>/<E>` draws the Run with the errand file's `[plot]`, `[stats]` and `[ranking]`; `--keep style` writes them into its document.
 - **A job that runs the same Run again replaces its record,** and says when recorded points are no longer in the config. A serial of its own keeps a Run whole.
 - **A tag** is your short name for a Run (`nlo`, `run2.v1`), shown by `runs`, `status` and reports. Never part of an identity.
 - **A record without its plot document** gets one, from its snapshot, when first drawn. A record with no snapshot is refused: run it again.

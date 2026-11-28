@@ -1,7 +1,7 @@
 ---
 id: live-schema-walk
 summary: One walk of the schema checks every table of an errand file and a plot document because it is there; figure classes are data.
-affects: errand-file, validation, plots-figures
+affects: errand-file, validation, plots-figures, extending
 ---
 
 # One walk of the schema (live)
@@ -35,4 +35,4 @@ affects: errand-file, validation, plots-figures
 
 ## Stable pages need
 
-- done: `docs/stable/guide/validation.md`'s C1 (this session may edit stable pages).
+- done: `docs/stable/guide/validation.md`'s C1, and `docs/stable/internals/extending.md`'s figure class steps (this session may edit stable pages).

@@ -226,6 +226,7 @@ def parser() -> argparse.ArgumentParser:
                           help="its sources, sections and figures, each copied or drawn for the report; nothing written")
     reported.add_argument("--init", metavar="SOURCE", help="write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and "
                                                            "pages, listed")
+    reported.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="report"))
     reported.add_argument("-o", "--output", metavar="DIR", help="build into DIR (default: its recipe's [report].output, "
                                                                 "else reports/<A>/<E>/<R>/ as results/ has its sources)")
     reported.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
@@ -1904,6 +1905,16 @@ def cmd_report(args) -> int:
         print(f"report: wrote {target}")
         return 0
     first, rest = (args.names[0], args.names[1:]) if args.names else (None, [])
+    names = document_stages(args) if getattr(args, "stages", None) else frozenset({"report"})
+    if names - {"report"}:                                  # --stages: the sources' own stages first, in order
+        if args.list:
+            raise HeimdallError("--list builds nothing, and --stages runs stages", hint="leave one out")
+        failed = 0
+        for target in plot_documents([n for n in args.names if not n.endswith(".toml")]):
+            doc, configuration, members = plotdoc.load(target)
+            failed += on_document(doc, target, configuration, members, progress.Reporter(print), names - {"report"})
+        if failed or "report" not in names:
+            return 1 if failed else 0
     plan = reportmod.planned(first, rest, Path(args.output).resolve() if args.output else None)
     if args.list:
         for line in reportmod.listing(plan):

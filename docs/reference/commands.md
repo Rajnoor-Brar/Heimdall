@@ -109,6 +109,7 @@ a quick report of Runs' pages and numbers, built only when asked into reports/, 
 | `RECIPE.toml\|SOURCE…` | sources alone: one folder's report.toml (else the default report), or the default over several: <A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), then its sources, which replace its [report].from |
 | `--list, --dry-run` | its sources, sections and figures, each copied or drawn for the report; nothing written |
 | `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
 | `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
 | `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |
 

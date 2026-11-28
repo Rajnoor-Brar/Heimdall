@@ -138,6 +138,9 @@ def test_each_command_runs_its_own_stage_unless_stages_names_others(results):
     assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf"])) == {"plot"}
     assert cli.document_stages(cli.parse(["stats", "Demo/jets/01_pdf"])) == {"stats"}
     assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--stages", "stats,plot"])) == {"plot", "stats"}
+    assert cli.document_stages(cli.parse(["report", "Demo/jets/01_pdf"])) == {"report"}
+    assert cli.document_stages(cli.parse(["report", "Demo/jets/01_pdf", "--stages", "plot,stats,report"])) == \
+        {"plot", "stats", "report"}
     assert cli.stages_of(cli.parse(["run", "Demo/jets"])) == stages.DEFAULT
     assert cli.stages_of(cli.parse(["run", "Demo/jets", "--stages", "post"])) == {"post"}
     with pytest.raises(HeimdallError, match="points is not a stage of a plot document"):

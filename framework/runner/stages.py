@@ -436,28 +436,36 @@ def draw_run(errand, configuration, members: list, say, narrowed: str | None = N
 
 def on_document(doc, target: Path, configuration, members: list, say, names, *, picked: list | None = None,
                 narrowed: str | None = None, force: bool = False, already: int = 0) -> int:
-    """A plot document's own stages of `names`, in DOCUMENT_STAGES' order, under its drawing lock (`drawing`): `plot`
-    draws its pages, `stats` measures them (measure.py; `picked`: these sets; `force`: every set, unchanged or not,
-    --restat), `report` builds its report (`report_after`; `already`: what failed in this job's stages before these). Each is a section of the drawing's progress (SECTIONS). The
-    pages and sets that failed, and the report's 1 when it failed."""
+    """A plot document's own stages of `names`, in DOCUMENT_STAGES' order: `plot` draws its pages and `stats` measures
+    them (measure.py; `picked`: these sets; `force`: every set, unchanged or not, --restat), both under its drawing lock
+    (`drawing`); then `report` builds its report (`report_after`; `already`: what failed in this job's stages before
+    these), the lock let go, since a report reads the pages and writes only reports/. Each is a section of the
+    drawing's progress (SECTIONS). The pages and sets that failed, and the report's 1 when it failed."""
     from . import measure
     say = progress.of(say)
     say.of = say.of or shown_target(target)
     failed = 0
-    with drawing(target):
-        for stage in (s for s in DOCUMENT_STAGES if s in names):
-            voice = say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage])
-            bad = 0
-            try:
-                if stage == "plot":
-                    bad = plot.draw(doc, configuration, members, voice)
-                elif stage == "stats":
-                    bad = measure.measure(doc, configuration, members, voice, picked=picked, force=force)
-                else:
-                    bad = report_after(doc, target, voice, narrowed=narrowed, failed=failed + already)
-            except BaseException as raised:          # a drawing that raised: its open section ends
-                voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")
-                raise
-            voice.close("FAILED" if bad else "ok")
-            failed += bad
+
+    with drawing(target) if {"plot", "stats"} & set(names) else contextlib.nullcontext():
+        if "plot" in names:
+            failed += _sectioned(say, "plot", lambda voice: plot.draw(doc, configuration, members, voice))
+        if "stats" in names:
+            failed += _sectioned(say, "stats", lambda voice: measure.measure(doc, configuration, members, voice,
+                                                                            picked=picked, force=force))
+    if "report" in names:                         # the lock let go: a report reads the pages and writes reports/
+        failed += _sectioned(say, "report", lambda voice: report_after(doc, target, voice, narrowed=narrowed,
+                                                                      failed=failed + already))
     return failed
+
+
+def _sectioned(say, stage: str, run) -> int:
+    """One stage of a plot document as a section of the drawing's progress: what failed of it; a stage that raised
+    ends its section first."""
+    voice = say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage])
+    try:
+        bad = run(voice)
+    except BaseException as raised:
+        voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")
+        raise
+    voice.close("FAILED" if bad else "ok")
+    return bad

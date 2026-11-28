@@ -91,7 +91,7 @@ class Configuration:
     plot_points: list[str]
     tools: list[list[str]]                          # groups
     post: list[list[str]]
-    static: dict
+    fixed: dict                                     # [cfgs.<cfg>].fixed: quantity → its tag
     prelim: dict
     pre: list[list[str]] = field(default_factory=list)   # tools run once before every point
     generate_cards: list[str] = field(default_factory=list)   # tags (and tag:product) for the context file, beyond the chain
@@ -1144,7 +1144,7 @@ def _check_used(errand: Errand) -> None:
     used: set[str] = set()
     for configuration in errand.configurations.values():
         used |= {n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry])}
-        used |= set(configuration.static)
+        used |= set(configuration.fixed)
         used |= {m[1:] for groups in (configuration.tools, configuration.pre, configuration.post)
                  for group in groups for m in group if m.startswith("@")}
     for name in errand.quantities:
@@ -1373,7 +1373,7 @@ def parse(raw: dict, path: Path) -> Errand:
             post=_groups(inherited("post", []), f"{at}.post", tools),
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),
             generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
-            static=static_values,
+            fixed=static_values,
             prelim=_inferred(groups, tools, keep, prelim, quantities),           # from the chain
             origins=origins, cluster=merged("cluster", cluster), stages=frozenset(inherited("stages")),
             draw=inherited("draw"), library=inherited("library", False),

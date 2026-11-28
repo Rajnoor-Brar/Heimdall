@@ -53,7 +53,7 @@ class DocConfiguration:
     vary: list
     plot_points: list
     combine: list
-    static: dict                  # quantity → "#N" (sweep.select's), the fixed values; the document writes the tag
+    fixed: dict                   # quantity → "#N" (sweep.select's), the fixed values; the document writes the tag
     serial: int | None = None
     title: str = ""
 

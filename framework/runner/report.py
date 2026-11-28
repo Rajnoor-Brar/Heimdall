@@ -900,7 +900,7 @@ def set_head(source: Source, set_: str, look: dict | None = None) -> SetHead:
         facts.append(("Objects", [", ".join(str(o) for o in table["objects"])]))
     varied = set(_varied(doc))
     fixed = []
-    for name, mark in (doc.configuration.static or {}).items():
+    for name, mark in (doc.configuration.fixed or {}).items():
         quantity = doc.quantities.get(name)
         if name in varied or quantity is None or not str(mark).startswith("#"):
             continue

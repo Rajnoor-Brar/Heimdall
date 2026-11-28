@@ -1084,7 +1084,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
                 origin = place(configuration.origins.get(name, f"[errand.cfgs.{key}]" if name in own else "default"))
             lines.append(f"  {shown:{width}s} = {json.dumps(value, default=str):40s} {origin}")
         mine = own.get("static", {}) if isinstance(own.get("static"), dict) else {}
-        for quantity, tag in configuration.static.items():
+        for quantity, tag in configuration.fixed.items():
             if quantity in mine:
                 origin = f"[cfgs.{key}].fixed"
             elif f"quantities.{quantity}" in errand.included and quantity not in errand.raw.get("static", {}):

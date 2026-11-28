@@ -38,7 +38,7 @@ def _plan_stage(errand, configuration, master: dict, point: Point, groups: list,
     """One stage, planned as a point is (V63): its tool groups, no quantities, `{points}` the manifest, an
     `input` naming a product of the points reads `products`; its identity holds `upstream` (the
     identities it follows), and its seed follows from its identity."""
-    stage = replace(configuration, tools=groups, static={}, prelim={}, pre=[], post=[], combine=[])
+    stage = replace(configuration, tools=groups, fixed={}, prelim={}, pre=[], post=[], combine=[])
     plan = tools.plan_point(errand, stage, point, master, post={"manifest": manifest, "products": products})
     if upstream is not None:
         plan.upstream = upstream

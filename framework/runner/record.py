@@ -644,7 +644,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
                                               ("combine", configuration.combine)) if v}}
     swept = {name for plan in plans for name in plan.point.choice}          # what the points vary
     fixed = {}
-    for name, tag in configuration.static.items():
+    for name, tag in configuration.fixed.items():
         if name in swept:                              # a file's default the configuration varies
             continue
         quantity = errand.quantities.get(name)

@@ -178,7 +178,7 @@ def select(quantity, selector: Any, where: str) -> int:
 def static_values(errand, configuration) -> dict[str, int]:
     """quantity → value index for every static value (file-wide, then the configuration's own)."""
     out = {}
-    for name, selector in configuration.static.items():
+    for name, selector in configuration.fixed.items():
         out[name] = select(errand.quantities[name], selector, f"{errand.path}: static.{name}")
     return out
 

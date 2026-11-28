@@ -86,9 +86,9 @@ def test_static_merges_through_the_layers_and_default_at_the_top_unsets(scratch)
     data = configurations(a={"tools": [["pythia", "rivet"]], "static": {"pdf": "NNPDF23lo"}},
                           b={"extends": "a", "static": {"pdf": "default"}})
     errand = parse(data, scratch)
-    assert errand.configurations["b"].static == {"pdf": "NNPDF23lo"}   # "default" keeps the parent's
+    assert errand.configurations["b"].fixed == {"pdf": "NNPDF23lo"}   # "default" keeps the parent's
     data = raw(static={"pdf": "default"})
-    assert parse(data, scratch).configuration(None).static == {}       # at the top: not set at all
+    assert parse(data, scratch).configuration(None).fixed == {}       # at the top: not set at all
 
 
 def test_include_gives_tables_and_the_file_wins(scratch):

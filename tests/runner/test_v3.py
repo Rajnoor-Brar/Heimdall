@@ -175,7 +175,7 @@ fixed  = "ep275"
 points = [{ tag = "ep275", label = "18x275 GeV e-p", a = { id = 2212, energy = 275 }, b = { id = 11, energy = 18 } }]''')
     errand = load(scratch, text)
     assert errand.quantities["beams"].values == [[2212, 11]] and errand.quantities["energies"].values == [[275, 18]]
-    assert errand.configuration("single").static == {"beams": "ep275", "energies": "ep275", "pdf": "MSTW08lo"}
+    assert errand.configuration("single").fixed == {"beams": "ep275", "energies": "ep275", "pdf": "MSTW08lo"}
 
 
 def test_the_seed_is_one_key(scratch):

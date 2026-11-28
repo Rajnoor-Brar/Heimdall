@@ -792,12 +792,12 @@ def _resolve_chain(errand, configuration, point) -> list[list[str]]:
     """Groups with `@quantity` entries replaced by the point's value of that quantity: a tool tag, or a piece of
     chain spliced in (V19, V153; config.resolve_chain)."""
     def choose(name: str):
-        if name not in point.choice and name not in configuration.static:
+        if name not in point.choice and name not in configuration.fixed:
             raise HeimdallError(f"'@{name}' needs {name} swept or static", where=f"[errand.cfgs.{configuration.key}].tools")
         quantity = errand.quantities[name]
         index = point.choice.get(name)
         if index is None:
-            index = qmod.select(quantity, configuration.static[name], f"static.{name}")
+            index = qmod.select(quantity, configuration.fixed[name], f"static.{name}")
         tag = quantity.tags[index] if index < len(quantity.tags) else str(quantity.values[index])
         return quantity.values[index], f"[quantities.{name}] {tag}"
     return resolve_chain(configuration.tools, choose, errand.tools)

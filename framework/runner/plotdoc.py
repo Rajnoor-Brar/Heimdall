@@ -409,7 +409,7 @@ def known(errand, configuration, members: list) -> dict:
     from .record import config_name, run_labels, run_tag
     names = {q for m in members for q in (*m.values, *m.point.choice)}      # a combined group's: its choice alone
     names |= {q for e in configuration.vary for q in ([e] if isinstance(e, str) else e)}   # every axis, combined too
-    static = static_values(errand, configuration) if hasattr(configuration, "tools") else {}
+    static = static_values(errand, configuration) if hasattr(configuration, "chain") else {}   # a Configuration, not a drawing's
     from .paths import heimdall_root
     from .record import git_state
     revision = git_state(heimdall_root()).get("revision", "")
@@ -430,7 +430,7 @@ def known(errand, configuration, members: list) -> dict:
                    "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
         "axes": {"vary": _sweeps(configuration), "plot_points": list(configuration.plot_points),
                  "combine": list(configuration.combine),
-                 "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(getattr(configuration, "static", {}))},
+                 "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(configuration.fixed)},
         "quantities": {q: _quantity(errand.quantities[q]) for q in errand.quantities if q in names},
         "members": {m.point.name: _member(m) for m in members},
     }

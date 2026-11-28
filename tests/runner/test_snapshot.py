@@ -314,7 +314,7 @@ def test_a_documents_members_name_their_values_by_tag_so_its_points_may_move(tre
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     tags = [row["tag"] for row in data["quantities"]["pdf"]["points"]]
     assert len(tags) > 1 and all(m["values"]["pdf"] in tags and m["choice"]["pdf"] in tags for m in data["members"].values())
-    assert all(isinstance(v, str) for v in data["axes"].get("fixed", {}).values())
+    assert data["axes"]["fixed"] and all(isinstance(v, str) for v in data["axes"]["fixed"].values())   # pdf fixes its energies
     doc, _, members = plotdoc.load(target)
     before = {m.point.name: label_of(doc.quantities["pdf"], m.values["pdf"]) for m in members}
     data["quantities"]["pdf"]["points"].reverse()

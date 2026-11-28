@@ -1956,9 +1956,8 @@ def cmd_plot(args) -> int:
     """`heimdall plot AE|AER… [--with FILE] [--keep style] [--stages S]` (doc:plots): the plot stage of each plot
     document the targets name (plot_documents), from records alone (no tool planned, no stack beyond Paint).
     `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
-    `--points`: one set; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
+    `--points`: the members every set draws; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
     terminal, or with --detach, a job of its own."""
-    args.points = None
     keeping = "style" in kept_words(args)
     if keeping and not getattr(args, "with_file", None):
         raise HeimdallError("--keep style keeps a --with file's style", hint="heimdall plot <A>/<E> --with <A>/<E> --keep style")

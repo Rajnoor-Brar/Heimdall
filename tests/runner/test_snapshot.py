@@ -491,6 +491,6 @@ def test_points_filters_every_set_and_sets_points_is_a_set_in_its_order(trees, c
     assert cli.plot_here(cli.parse(["plot", rel, "--sets", "points=3,1", "--plan"]), print, None) == 0
     shown = capsys.readouterr().out
     assert "set points ([plot]): 2 curve(s): NNPDF23nlo; MSTW08lo" in shown and "set totality ([plot]): not drawn" in shown
-    assert cli.plot_here(cli.parse(["plot", rel, "--points", "1,2", "--plan"]), print, None) == 0
+    assert cli.cmd_plot(cli.parse(["plot", rel, "--points", "1,2", "--plan"])) == 0       # through the command
     shown = capsys.readouterr().out
     assert "2 of 2 point(s) complete" in shown and "totality: 2 curve(s): MSTW 2008 LO; NNPDF 2.3 QCD+QED LO" in shown

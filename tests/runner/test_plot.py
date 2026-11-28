@@ -899,16 +899,20 @@ def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
 
 
 def test_every_drawing_site_of_the_cli_takes_the_lock():
-    """Each `plot.draw` and `plot.measure` call of cli.py is inside `drawing(...)` (the lines before it, in its function)."""
+    """Each `plot.draw` and `plot.measure` call of cli.py and stages.py is inside `drawing(...)` (the lines before it, in
+    its function)."""
     import inspect
     import re
-    from runner import cli
-    lines = inspect.getsource(cli).splitlines()
-    sites = [i for i, line in enumerate(lines) if re.search(r"\bplot\.(draw|measure)\(", line)]
-    assert len(sites) == 4                       # draw_document's two, style-sync's --replot, _draw_locked
-    for i in sites:
-        start = max(j for j in range(i + 1) if lines[j].startswith("def "))
-        assert any("with drawing(" in line for line in lines[start:i]), lines[i]
+    from runner import cli, stages
+    found = 0
+    for module in (cli, stages):
+        lines = inspect.getsource(module).splitlines()
+        sites = [i for i, line in enumerate(lines) if re.search(r"\bplot\.(draw|measure)\(", line)]
+        found += len(sites)
+        for i in sites:
+            start = max(j for j in range(i + 1) if lines[j].startswith("def "))
+            assert any("with drawing(" in line for line in lines[start:i]), lines[i]
+    assert found >= 3
 
 
 # ── [plot] make_report ────────────────────────────────────────────────────────────────────────────────

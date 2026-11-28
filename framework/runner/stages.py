@@ -1,0 +1,419 @@
+"""A job's stages as units (doc:run-flow): seven in order, each an adapter around its stage's work that gives one
+`Outcome`, walked by `run_stages`. `cli.run_one` builds the `Context`, listens, walks and says the verdict; nothing
+here imports `cli`.
+
+The plot stage's drawing is here too: a Run's plot document written (`write_documents`), its pages drawn under its
+folder's drawing lock (`drawing`, `draw_document`), and its report after them (`report_after`).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import execute, library, plot, plotdoc, post, progress, record, runs, tools
+from .errors import HeimdallError
+from .paths import records_root, results_root
+
+#: A job's stages, in order (G2). `--stages` names some of them; the default is all but `report`.
+STAGES = ("pre", "points", "combine", "post", "plot", "stats", "report")
+DEFAULT = frozenset(STAGES) - {"report"}
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What one stage did: `code` 0 done, 1 failed, 6 halted (a stop or a pause); its verdict line; the units that
+    failed (points, groups, pages, sets)."""
+    stage: str
+    code: int
+    verdict: str
+    failed: int = 0
+
+
+@dataclass
+class Context:
+    """One job's: what every stage reads, and the counts the verdict is made of as the stages go."""
+    planned: object
+    stopper: execute.Stopper
+    bus: object
+    tally: runs.Tally
+    logs: bool = False
+    rerun: object = False
+    force: bool = False
+    narrowed: str | None = None
+    again: str | None = None                  # the stage --only runs again
+    wait_held: bool = False
+    no_plot: bool = False
+    no_stats: bool = False
+    names: frozenset = frozenset(STAGES)     # the stages this job runs (run_stages sets them)
+    known: dict = field(default_factory=dict)  # what every point shares (record.constants)
+    done: int = 0
+    lost: int = 0                             # the points failed
+    failed: int = 0                           # every unit failed, the later stages' too
+    verdict: str = "stopped"
+    finished: bool = False                    # the walk reached its end: the verdict is said
+
+    @property
+    def run(self) -> str:
+        return getattr(self.bus, "run", "") or ""
+
+    @property
+    def library_only(self) -> bool:
+        return self.planned.configuration.library == "only"
+
+
+def halted(ctx: Context, stage: str) -> Outcome | None:
+    """None, or the halt that ends the job before `stage`: a stop, or a pause, whose verdict says what it leaves
+    ("paused: 12 done, 2 discarded, 42 left; not run: combine, post, plot"), said on the bus."""
+    if not ctx.stopper.halted:
+        return None
+    if ctx.stopper.paused:
+        planned = ctx.planned
+        discarded = ctx.tally.stopped(ctx.run)
+        left = max(0, sum(not record.is_complete(p) for p in planned.plans) - ctx.lost - discarded)
+        later = [s for s in STAGES[STAGES.index(stage):] if s in ctx.names and s in ADAPTERS
+                 and (s != "combine" or planned.combined) and (s != "post" or planned.post is not None)]
+        ctx.verdict = "paused: " + ", ".join([f"{ctx.done} done", *([f"{ctx.lost} failed"] if ctx.lost else []),
+                                              *([f"{discarded} discarded"] if discarded else []), f"{left} left"]) \
+            + (f"; not run: {', '.join(later)}" if later else "")
+        ctx.bus.say(ctx.verdict)                 # the view and run.jsonl (heimdall log) say it
+    return Outcome(stage, 6, ctx.verdict)
+
+
+# ── the adapters ─────────────────────────────────────────────────────────────────────────────────
+
+def run_pre(ctx: Context) -> Outcome:
+    p = ctx.planned
+    if post.run_pre(p.pre, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
+                    rerun=ctx.rerun or ctx.again == "pre"):
+        if ctx.names == {"pre"}:
+            ctx.verdict = "pre done"
+        return Outcome("pre", 0, "pre done")
+    ctx.verdict = "pre failed: no point ran"
+    if ctx.stopper.requested:
+        return halted(ctx, "pre") or Outcome("pre", 6, ctx.verdict)
+    return Outcome("pre", 1, ctx.verdict, failed=1)
+
+
+def run_points(ctx: Context) -> Outcome:
+    p = ctx.planned
+    ctx.done, failed, stopped = execute.run_points(p.plans, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper,
+                                                   rerun=ctx.rerun, logs=ctx.logs, wait_held=ctx.wait_held)
+    ctx.lost = failed
+    ctx.failed += failed
+    if stopped:
+        return halted(ctx, "combine") or Outcome("points", 6, ctx.verdict)
+    warned = ctx.tally.warned(ctx.run)
+    said = (f"{ctx.done} done{f' ({warned} with warnings)' if warned else ''}, {failed} failed, "
+            f"{len(p.plans) - ctx.done - failed} skipped")
+    return Outcome("points", 1 if failed else 0, said, failed=failed)
+
+
+def run_combine(ctx: Context) -> Outcome:
+    p = ctx.planned
+    bad = post.run_combined(p.combined, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper,
+                            logs=ctx.logs, rerun=ctx.rerun, say=ctx.bus.say)
+    if ctx.stopper.halted:                       # a pause cuts combine short too: it stays to run
+        return halted(ctx, "combine") or Outcome("combine", 6, ctx.verdict)
+    if bad:
+        ctx.failed += bad
+        ctx.verdict = f"{ctx.verdict}, {bad} combined group(s) failed"
+    return Outcome("combine", 1 if bad else 0, f"{bad} combined group(s) failed" if bad else "combine done", failed=bad)
+
+
+def run_post(ctx: Context) -> Outcome:
+    p = ctx.planned
+    if not post.run(p.post, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
+                    rerun=ctx.rerun or ctx.again == "post", say=ctx.bus.say):
+        if ctx.stopper.requested:
+            return halted(ctx, "post") or Outcome("post", 6, ctx.verdict)
+        ctx.failed += 1
+        ctx.verdict = ", ".join(v for v in (ctx.verdict, "post failed") if v)
+        return Outcome("post", 1, "post failed", failed=1)
+    if p.post is not None and ctx.again == "post":
+        ctx.verdict = "post done"
+    return Outcome("post", 0, "post done")
+
+
+def run_plot(ctx: Context) -> Outcome:
+    p = ctx.planned
+    errand, configuration = p.errand, p.configuration
+    drawn = not (ctx.no_plot or configuration.draw is False)            # V167, V168: the gates
+    measuring = False if ctx.no_stats else configuration.measure
+    if not drawn:
+        ctx.bus.say(f"plot: not drawn ({'--no-plot' if ctx.no_plot else '[errand].plot = false'}): "
+                    f"heimdall plot {tools.run_dir(errand, configuration)} draws it")
+    reporter = progress.Reporter(bus=ctx.bus, of=str(tools.run_dir(errand, configuration)))   # its steps, events
+    pages = draw_run(errand, configuration, p.combined or p.every, reporter, draw=drawn, stats=measuring,
+                     narrowed=ctx.narrowed)
+    ctx.failed += pages > 0
+    across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
+    if across is not None:
+        ctx.bus.say(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
+                    f"{record.config_name(errand)} --across draws this Run with the others of {across.parent.name}")
+    return Outcome("plot", 1 if pages else 0, f"plot: {pages} page(s) failed" if pages else "plot done", failed=pages)
+
+
+#: Each stage's adapter. A stage without one is not yet a unit of its own (stats is measured by the plot stage).
+ADAPTERS = {stage: f"run_{stage}" for stage in ("pre", "points", "combine", "post", "plot")}
+
+
+def _applies(ctx: Context, stage: str) -> bool:
+    return stage in ctx.names and stage in ADAPTERS and (stage != "combine" or bool(ctx.planned.combined))
+
+
+def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
+    """Each stage of STAGES in `names`, in order; a halt stops the walk (its Outcome code 6, the pause's verdict);
+    a failed stage does not stop the later ones but `pre` (no point runs after a failed pre). After the points'
+    place the points' verdict is made and the manifest written, as post tools read it."""
+    ctx.names = names
+    outcomes: list[Outcome] = []
+    for stage in STAGES:
+        if stage == "combine":                   # the points are through
+            if "points" in names:
+                ctx.verdict = next((o.verdict for o in outcomes if o.stage == "points"), "")
+            else:
+                ctx.verdict = ""
+            write_manifest(ctx)
+        if not _applies(ctx, stage):
+            continue
+        if stage != "pre" and (stop := halted(ctx, stage)) is not None:
+            outcomes.append(stop)
+            return outcomes
+        outcome = globals()[ADAPTERS[stage]](ctx)        # by name: a test may stand a fake in for one
+        outcomes.append(outcome)
+        if outcome.code == 6 or (stage == "pre" and (outcome.code or names == {"pre"})):
+            return outcomes
+    ctx.verdict = ctx.verdict or ", ".join(s for s in STAGES if s in names and s in ADAPTERS) + " done"
+    ctx.finished = True
+    return outcomes
+
+
+def code_of(ctx: Context, outcomes: list[Outcome]) -> int:
+    """The job's exit: 6 halted, 1 when a pre failed or any unit did, else 0."""
+    if any(o.code == 6 for o in outcomes):
+        return 6
+    if outcomes and outcomes[-1].stage == "pre" and outcomes[-1].code:
+        return 1
+    return 1 if ctx.failed else 0
+
+
+# ── the run's records ────────────────────────────────────────────────────────────────────────────
+
+def started(planned, stopper: execute.Stopper, tag: str | None, title_line: str, title: str, known: dict) -> dict:
+    """The `run started` event's fields."""
+    errand, configuration, plans = planned.errand, planned.configuration, planned.plans
+    return {"k": "run", "state": "started", "points": len(plans), "title": title,
+            "parallelism": stopper.cap(configuration.parallelism),
+            "cores": max((execute.cores(p) for p in plans), default=1),
+            "record": str(records_root() / tools.run_dir(errand, configuration)),    # the registry's (V182)
+            **({"library": [str(p.folders.library_entry(p.library)) for p in plans if p.library]}
+               if configuration.library == "only" else {}),
+            **({"tag": tag} if tag else {}),
+            **({"header": title_line} if title_line else {}), **({"constants": known} if known else {})}
+
+
+def _keeps_a_run(ctx: Context) -> bool:
+    return bool(ctx.planned.every) and ctx.names != {"points"} and not ctx.library_only
+
+
+def dropped_points(every: list) -> list[str]:
+    """The complete points a configuration's last points.json listed that its plan no longer has (V158)."""
+    path = record.manifest_file(every)
+    try:
+        before = json.loads(path.read_text(encoding="utf-8")).get("points", []) if path.is_file() else []
+    except (OSError, ValueError):
+        return []
+    planned = {p.point.name for p in every}
+    return [e["name"] for e in before if e.get("complete") and e.get("name") not in planned]
+
+
+def record_run(ctx: Context, given) -> list[str]:
+    """The config the Run ran with, and what it was given (V158), before any link; the points recorded there that the
+    config no longer has, when the snapshot was written."""
+    if not _keeps_a_run(ctx):
+        return []
+    p = ctx.planned
+    dropped = dropped_points(p.every)                    # read before it is rewritten
+    if p.written or record.write_snapshot(p.errand, p.configuration, p.every, given) is not None:
+        return dropped
+    return []
+
+
+def write_manifest(ctx: Context) -> None:
+    """points.json: a points-only run (a cluster job) leaves it to the finish job."""
+    if ctx.planned.plans and _keeps_a_run(ctx):
+        p = ctx.planned
+        record.write_atomic(record.manifest_file(p.every), json.dumps(
+            record.points_manifest(p.every, p.errand, p.configuration, ctx.known), indent=1, default=str) + "\n")
+
+
+@contextlib.contextmanager
+def listening(ctx: Context, subscribers: list, following: Path | None = None):
+    """The job's listeners subscribed (the view, the journal, the run log, the tally), and on the way out, in this
+    order: the `run finished` event, the view ended, the manifest, a library-only run's links undone, the rest
+    unsubscribed and closed."""
+    bus = ctx.bus
+    for each in subscribers:
+        bus.subscribe(each)
+    try:
+        yield
+    finally:
+        onward = {"next": str(following)} if following and not ctx.stopper.halted else {}
+        bus.emit("", "", {"k": "run", "state": "finished", "verdict": ctx.verdict, **onward})
+        shown, rest = subscribers[0], subscribers[1:]
+        bus.unsubscribe(shown)
+        shown.end()
+        write_manifest(ctx)
+        if ctx.library_only:                     # points into the library, no Run kept: its links go, the entries stay
+            library.unlink_run(ctx.planned.plans)
+        for each in rest:
+            bus.unsubscribe(each)
+            if hasattr(each, "close"):
+                each.close()
+
+
+# ── the plot stage's drawing ─────────────────────────────────────────────────────────────────────
+
+def write_documents(errand, configuration, members: list, say=print) -> tuple[Path | None, list[str]]:
+    """A folder's plot document (plotdoc.write, V165) and beside it its report's recipe, report.toml (V209): the run
+    TOML's [report], else the default report, written again each time. Its failure is said, never the run's."""
+    target, notes = plotdoc.write(errand, configuration, members)
+    if target is not None:
+        _write_recipe(errand, target, say)
+    return target, notes
+
+
+def _write_recipe(errand, target: Path, say) -> None:
+    from . import report as reportmod
+    try:
+        reportmod.write_recipe(errand, target)
+    except (HeimdallError, OSError) as error:
+        say(f"report: {target.with_name(reportmod.RECIPE)} not written: {getattr(error, 'message', error)}")
+
+
+#: The drawing locks this process holds: a drawing inside another of the same folder (a report after its pages) is the same one.
+_DRAWING: set = set()
+
+
+@contextlib.contextmanager
+def drawing(target: Path):
+    """One drawing of a Run at a time (its folder: `target`'s, a plot document's): a kernel lock (`flock`) on
+    `.drawing.lock` there, taken at once or refused naming its holder, `[N]` when it is a live run's worker. The file holds
+    one JSON line naming the last holder; the lock itself ends with its process, so a crash leaves nothing stale."""
+    import fcntl
+    from . import house
+    folder = target.parent
+    if folder in _DRAWING:
+        yield
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / ".drawing.lock", "a+", encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            handle.seek(0)
+            try:
+                held = json.loads(handle.read().strip() or "{}")
+            except ValueError:
+                held = {}
+            pid = held.get("pid")
+            shown = folder.relative_to(results_root().parent) if folder.is_relative_to(results_root().parent) else folder
+            listed = house.live_entries(runs.entries(), house.live_runs())
+            number = next((n for n, (e, _) in enumerate(listed, 1) if pid and e.pid == pid), None)
+            raise HeimdallError(f"{shown} is being drawn by " + (f"[{number}] (pid {pid})" if number else f"pid {pid}"),
+                                hint=f"heimdall watch {number} follows it" if number else f"heimdall stop pid:{pid}") from None
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps({"pid": os.getpid(), "run": os.environ.get(runs.ID_VAR) or None,
+                                 "since": round(time.time(), 3)}) + "\n")
+        handle.flush()
+        _DRAWING.add(folder)
+        try:
+            yield
+        finally:
+            _DRAWING.discard(folder)
+
+
+def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
+    """`[plot] make_report` (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's for --across) built
+    after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed
+    the drawing, or it has no sections (presets = false and none of its own). A report that fails is said, and is 1."""
+    if not (doc.plot or {}).get("make_report"):
+        return 0
+    if failed:
+        say("make_report: skipped, a page failed")
+        return 0
+    if narrowed:
+        say(f"make_report: skipped, the drawing was narrowed ({narrowed})")
+        return 0
+    from . import report as reportmod
+    try:
+        plan = reportmod.planned(str(target.parent), [])
+    except reportmod.NoSections:
+        say("make_report: no report recipe; [report] or a preset gives one")
+        return 0
+    except Exception as error:
+        say(f"report: failed: {getattr(error, 'message', None) or error}")
+        return 1
+    try:
+        reportmod.build(plan, say)
+    except Exception as error:                              # the pages stay drawn; a run's verdicts stand
+        say(f"report: failed: {getattr(error, 'message', None) or error}")
+        return 1
+    say(f"report: {target.parent.name} → {plan.out / 'report.pdf'}")
+    return 0
+
+
+def shown_target(target: Path) -> str:
+    """A plot document's folder as a plot job names it: <A>/<E>/<R> (or <A>/<E> for --across), else its path."""
+    folder = target.parent
+    return str(folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else folder)
+
+
+def draw_run(errand, configuration, members: list, say, draw: bool = True, stats=True, narrowed: str | None = None) -> int:
+    """A run's plot stage (V165): its plot document written, results/<A>/<E>/<R>/plot.toml (what the run knows
+    rewritten, the user's [plot] and [stats] kept), then its pages drawn from that document alone, as
+    `heimdall plot` draws them, and their statistics (V168: `stats` true, false or the sets measured); with
+    `draw` false, the statistics alone. The pages that failed."""
+    say = progress.of(say)
+    target, notes = write_documents(errand, configuration, members, say)
+    for note in notes:
+        say(f"plot: note: {note}")
+    if target is None:
+        return 0
+    doc, kept, drawn = plotdoc.load(target)
+    if not doc.plot:
+        return 0
+    return draw_document(doc, target, kept, drawn, say, draw=draw, stats=stats, narrowed=narrowed)
+
+
+def draw_document(doc, target: Path, configuration, members: list, say, *, draw: bool = True, stats=True,
+                  narrowed: str | None = None, force: bool = False) -> int:
+    """One plot document drawn, under its lock (`drawing`): its pages and statistics, a `plotting` stage, then its
+    report (`[plot] make_report`), a `reporting` stage; with `draw` false its statistics alone (`stats`: true or the
+    sets measured); `force`: every set measured, unchanged or not (--restat, --stats-only). The pages that failed, and
+    the report's 1 when it failed."""
+    say = progress.of(say)
+    say.of = say.of or shown_target(target)
+    failed, reporting = 0, say.stage_of("reporting")
+    try:
+        with drawing(target):
+            if not draw:
+                failed = plot.measure(doc, configuration, members, say, picked=stats if isinstance(stats, list) else None,
+                                      force=force) if stats else 0
+                return failed
+            failed = plot.draw(doc, configuration, members, say, stats=stats, force=force)
+            say.close("FAILED" if failed else "ok")              # the plotting section, a block, before the report's
+            made = report_after(doc, target, reporting, narrowed=narrowed, failed=failed)
+            reporting.close("FAILED" if made else "ok")
+            return failed + made
+    finally:                                                     # a drawing that raised: its open section ends
+        raised = sys.exc_info()[0]
+        say.close("stopped" if raised is KeyboardInterrupt else "FAILED" if raised or failed else "ok")
+        reporting.close("stopped" if raised is KeyboardInterrupt else "FAILED")

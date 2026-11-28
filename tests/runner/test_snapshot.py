@@ -11,7 +11,7 @@ import tomllib
 
 import pytest
 
-from runner import cli, library, paths, plot, record
+from runner import cli, library, paths, plot, record, stages
 from runner.errors import HeimdallError
 
 
@@ -396,14 +396,14 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     drawn = []
 
     def draw(errand, configuration, plans, say, others=None, stats=True, force=False) -> int:
-        drawn.append(target.parent in cli._DRAWING)
+        drawn.append(target.parent in stages._DRAWING)
         return 0
 
     monkeypatch.setattr(plot, "draw", draw)
     monkeypatch.setattr(plot, "check_texts", lambda doc, members: None)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], plot_file=None, page_points=None)
-    assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in cli._DRAWING
+    assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in stages._DRAWING
     child = held_by_another_process(target.parent)
     try:
         with pytest.raises(HeimdallError, match=f"is being drawn by pid {child.pid}"):

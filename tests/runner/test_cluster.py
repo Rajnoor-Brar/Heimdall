@@ -124,7 +124,7 @@ def inside(work, monkeypatch):
 
 
 def plans(name: str = "P/c", sets=()):
-    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False, only=None), None)
+    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), None)
 
 
 # ── [cluster] ───────────────────────────────────────────────────────────────────────────────────
@@ -338,7 +338,7 @@ def test_the_points_need_their_pre_stage(work):
 
 
 @pytest.mark.parametrize("args,message", [(("--stages", "points,plots"), "'plots' is not a stage"),
-                                          (("--stages", "post", "--only", "post"), "do not go together")])
+                                          (("--stages", "post", "--restat"), "this job's stages have no stats")])
 def test_stages_are_named_and_alone(work, args, message):
     done = work.heimdall("run", "P/c", *args, "--plain")
     assert done.returncode == 2 and message in done.stderr

@@ -60,7 +60,6 @@ def test_commands_and_options_come_from_the_parser():
     assert ask("--plain", "r")[0] == ["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"]
     assert "--plain" in ask("--")[0] and "stats" in ask("s")[0] and "deck" not in ask("d")[0]
     assert ask("library", "")[0] == ["adopt", "list", "prune", "verify"]
-    assert ask("run", "--only", "p")[0] == ["plot", "post", "pre"] and ask("run", "--only", "po")[0] == ["post"]
     assert ask("setup", "x", "--git", "")[0] == ["new", "yes"] and ask("bifrost", "--shell", "")[0] == ["install", "remove"]
     assert ask("stack", "")[0] == ["build", "doctor", "list", "status"] and ask("stack", "build", "")[0] == []
     assert ask("nonesuch", "")[0] == [] and ask("deck", "")[0] == [] and ask("stats", "")[0] == ["Demo/"]

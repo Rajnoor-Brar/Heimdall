@@ -875,10 +875,10 @@ def test_heimdall_stats_measures_a_runs_document(stage, capsys):
 
 
 @pytest.mark.report
-def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_measure_it(stage, capsys):
+def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, capsys):
     """A drawing again after a title alone changed: Paint's numbers are the same, so the set's statistics/ is kept
-    byte for byte, and one line says since when; a member's YODA changed measures it again, and so do --restat and
-    --stats-only, whatever its stamp says."""
+    byte for byte, and one line says since when; a member's YODA changed measures it again, and so does --restat
+    (with the stats stage alone too), whatever its stamp says."""
     import argparse
     import hashlib
     from runner import cli, plotdoc
@@ -892,7 +892,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_meas
 
     def heimdall_plot(**flags) -> str:
         capsys.readouterr()
-        given = {"stats_only": False, "no_stats": False, "restat": False, **flags}
+        given = {"stages": "plot,stats", "restat": False, **flags}
         args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
                                   draw_sets=None, **given)
         assert cli.cmd_plot(args) == 0
@@ -907,7 +907,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_meas
     assert sums() == before                                                   # kept byte for byte
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["titles"]["top_center"] == "a title alone"                            # the pages drawn as asked
-    for forced in ({"restat": True}, {"stats_only": True}):
+    for forced in ({"restat": True}, {"stages": "stats", "restat": True}):
         out = heimdall_plot(**forced)
         assert "stats: statistics of" in out and "unchanged since" not in out, forced
     other = "mini_27x920_ep_NNLO.yoda" if "MSTW" in plans[0].point.name else "mini_27x920_ep_MSTW.yoda"
@@ -918,8 +918,8 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_and_stats_only_meas
     assert (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8") != stamp
 
 
-def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
-    """`heimdall plot RUN --no-stats` after a drawing that measured: every page drawn again, statistics/ as it was, a
+def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
+    """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend_metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
     import argparse
     import hashlib
@@ -939,17 +939,17 @@ def test_plot_no_stats_draws_every_page_and_leaves_statistics_byte_for_byte(stag
         png.unlink()
     capsys.readouterr()
     args = argparse.Namespace(command="plot", config=str(plans[0].folders.results), configuration=None, set=[],
-                              draw_sets=None, stats_only=False, no_stats=True)
+                              draw_sets=None, stages=None, restat=False)
     assert cli.cmd_plot(args) == 0
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality" / "root").rglob("*.png")) == pages   # every page drawn
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / "statistics.csv").stat().st_mtime))
-    assert f"stats: kept as measured {when} (--no-stats)" in out and "stats: statistics of" not in out
+    assert f"stats: kept as measured {when} (heimdall stats measures again)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])            # the legend's number, as before
-    args.stats_only = True
-    with pytest.raises(cli.HeimdallError, match="--no-stats and --stats-only ask for opposite things"):
+    args.restat = True
+    with pytest.raises(cli.HeimdallError, match="this job's stages have no stats"):
         cli.cmd_plot(args)
 
 

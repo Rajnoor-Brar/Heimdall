@@ -150,7 +150,7 @@ def sidecar(path: Path) -> dict:
     if found != FORMAT:
         from runner.errors import HeimdallError
         raise HeimdallError(f"statistics.json is format {found}; this Heimdall reads format {FORMAT}",
-                            where=str(Path(path).with_name(SIDECAR)), hint="heimdall plot <AER> --stats-only measures it again")
+                            where=str(Path(path).with_name(SIDECAR)), hint="heimdall stats <AER> --restat measures it again")
     return side
 
 

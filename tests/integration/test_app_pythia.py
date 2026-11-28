@@ -161,7 +161,7 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     events = scratch / "events.hepmc"
     done = run("--threads", 1, "--events", 10, events, bad, cwd=scratch)
     assert done.returncode == 3 and "vanishing" not in done.stdout + done.stderr
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False, only=None), "single")
+    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False), "single")
     plan = p.every[0]
     step = replace(plan.rendered["pythia"], argv=[str(APP), "--threads", "1", str(events), str(bad)], outputs=[])
     plan.out.mkdir(parents=True, exist_ok=True)

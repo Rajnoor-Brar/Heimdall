@@ -25,7 +25,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False, only=None), key)
+    return cli.build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), key)
 
 
 def finished(plan) -> None:
@@ -210,7 +210,7 @@ def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     members = tomllib.loads(target.read_text(encoding="utf-8"))["members"]
     capsys.readouterr()
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
-                              replot=False, plot_file=None, page_points=None)
+                              plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
     assert f"would sync {rel}: [plot].titles" in capsys.readouterr().out and plotdoc.load(target)[0].plot["titles"] == {"top_center": "mine"}
     args.plan = False
@@ -234,7 +234,7 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
     assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}          # its own; the preset's under it
     capsys.readouterr()
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=True,
-                              replot=False, plot_file=None, page_points=None)
+                              plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
     assert f"would sync {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
     args.plan = False
@@ -298,7 +298,7 @@ def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
     data["axes"]["plot_points"] = ["pdf"]                       # as if it had run with other plot_points
     target.write_text(tomli_w.dumps(data), encoding="utf-8")
     args = argparse.Namespace(command="plot", config=rel, configuration=None, set=[], style_sync="Demo/jets", plan=False,
-                              replot=False, plot_file=None, page_points=None)
+                              plot_file=None, page_points=None)
     assert cli.cmd_plot(args) == 0
     doc, kept, members = plotdoc.load(target)
     assert "titles" not in doc.plot and doc.plot["sets"]["totality"] == sweep.totality(kept, members) == {"pages": {"pdf": "all"}}

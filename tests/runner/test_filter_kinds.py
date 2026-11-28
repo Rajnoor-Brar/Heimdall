@@ -76,7 +76,7 @@ def test_pythias_error_statistics_are_a_counts_table_and_its_errors_reasons():
 
 
 def test_a_folders_rules_read_its_output_whatever_its_status(scratch):
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False, only=None), "single")
+    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False), "single")
     pythia = p.every[0].rendered["pythia"]
     assert pythia.status == "standard" and pythia.filters == rules("pythia")
     assert {"exits", "card", "quote"} <= set(tools.folders()["pythia"].spec["diagnose"])
@@ -90,7 +90,7 @@ def trees(scratch, monkeypatch):
 
 
 def test_a_failure_quotes_its_reason_and_diagnose_asks_the_tool_again(trees):
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False, only=None), "single")
+    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False), "single")
     plan = p.every[0]
     step = plan.groups[0][0]
     folder = replace(step.folder, spec={**step.folder.spec, "diagnose": {
@@ -114,7 +114,7 @@ def test_a_failure_quotes_its_reason_and_diagnose_asks_the_tool_again(trees):
 
 
 def test_diagnose_runs_its_program_in_place_of_the_executable(trees):
-    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False, only=None), "single")
+    p = cli.build_plans(argparse.Namespace(config="Demo/jets", set=[], points=None, rerun=False), "single")
     plan = p.every[0]
     step = plan.rendered["pythia"]
     script = 'for last; do :; done; echo "said: $(basename {exe}) $# $(cat "$last")"'

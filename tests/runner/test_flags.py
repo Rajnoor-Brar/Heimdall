@@ -23,7 +23,7 @@ rerun = true
 wait  = true
 
 [heimdall.plot]
-replot = true
+detach = true
 """
 
 
@@ -46,7 +46,7 @@ def test_a_file_gives_the_command_its_preferences_and_the_command_line_wins(tmp_
     args, given = flagged(["run", path, "--keep", "logs"])
     assert args.keep == ["logs"] and "--keep work" not in given
     args, _ = flagged(["plot", path])
-    assert args.replot and not hasattr(args, "rerun")                       # plot's own switch; run's left to run
+    assert args.detach and not hasattr(args, "rerun")                       # plot's own; run's left to run
 
 
 def test_an_import_gives_its_flags_the_file_its_own_over_them(tmp_path):
@@ -74,8 +74,8 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.watch]\nfile = "status.jsonl"\n', "a target"),
     ('[heimdall.run]\npoints = "1"\n', "a selection"),
     ('[heimdall]\nsets = "totality"\n', "a selection"),
-    ('[heimdall.run]\nno_plot = true\n', r"the study's own setting"),
-    ('[heimdall.plot]\nno_stats = true\n', r"the study's own setting"),
+    ('[heimdall.run]\nno_plot = true\n', "heimdall run has no such option"),
+    ('[heimdall.run]\ntag = "x"\n', r"the study's own setting"),
 ])
 def test_what_heimdall_refuses(tmp_path, table, message):
     path = written(tmp_path, f'[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n{table}')
@@ -84,10 +84,10 @@ def test_what_heimdall_refuses(tmp_path, table, message):
 
 
 def test_the_study_s_own_settings_point_to_run(tmp_path):
-    path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\nno_stats = true\n')
+    path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\ntag = "x"\n')
     with pytest.raises(HeimdallError) as caught:
         flagged(["run", path])
-    assert "[errand] stages without stats" in caught.value.hint
+    assert "a configuration's tag key" in caught.value.hint
 
 
 def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_path):
@@ -107,7 +107,7 @@ def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_p
 
 
 @pytest.mark.parametrize("table, snake, then", [('[heimdall.run]\nqueued-to = 2\n', "queued_to", None),
-                                                ('[heimdall]\nno-stats = true\n', "no_stats", "the study's own setting")])
+                                                ('[heimdall]\nhead-to-head = "all"\n', "head_to_head", "the study's own setting")])
 def test_a_dashed_key_is_refused_naming_its_snake_case_form(tmp_path, table, snake, then):
     """`queued-to` is refused naming `queued_to`; written so, a key is read as any other: taken, or refused for its own reason."""
     base = '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n'

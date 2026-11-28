@@ -77,6 +77,11 @@ def job_ref(text: str) -> str:
     return text
 
 
+#: `--stages` of plot and stats: a plot document's own stages, the command's one by default.
+DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in place of {own} alone: plot, stats, report "
+                        "(comma-separated)")
+
+
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
                                                        "`heimdall help <command>` for one command.")
@@ -125,13 +130,11 @@ def parser() -> argparse.ArgumentParser:
                                                           "overwrite points made from other inputs")
     run.add_argument("--rerun-since", type=float, metavar="TIME", dest="rerun_since",
                      help=argparse.SUPPRESS)     # a resumed --rerun job: what completed before TIME runs again
-    run.add_argument("--only", choices=["pre", "post", "plot"], help="rerun only the pre tools, the post tools or the plots")
-    run.add_argument("--no-plot", action="store_true", dest="no_plot",
-                     help="draw nothing after the points (its plot.toml is written all the same), whatever [errand].stages says")
-    run.add_argument("--no-stats", action="store_true", dest="no_stats",
-                     help="measure nothing after the points, whatever [errand].stages says")
     run.add_argument("--stages", metavar="LIST",
-                     help="run only these stages, skip-unchanged: pre, points, combine, post, plot (comma-separated; heimdall cluster's jobs)")
+                     help=f"these stages, in their order, in place of the configuration's [errand] stages: {stagesmod.NAMED} "
+                          "(comma-separated; skip-unchanged, --rerun to run one again)")
+    run.add_argument("--restat", action="store_true",
+                     help="the stats stage measures every set again, even one whose inputs are unchanged")
     run.add_argument("--plain", action="store_true", help="plain lines instead of the live view")
     run.add_argument("--wait", action="store_true",
                      help="a point another session is running: wait for it (default: skip it, naming who runs it)")
@@ -159,15 +162,10 @@ def parser() -> argparse.ArgumentParser:
                            "with --style-sync: what would change, written nowhere")
     draw.add_argument("--style-sync", metavar="CONFIG", dest="style_sync",
                       help="take this config's [plot] and [stats] into the plot documents named (<A>/<E>/<R>, or "
-                           "<A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn unless --replot")
-    draw.add_argument("--replot", action="store_true", help="with --style-sync: then draw what was synced")
+                           "<A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn")
     draw.add_argument("--across", action="store_true",
                       help="the Runs of this errand together, results/<A>/<E>/plot.toml: its [plot.across] sets")
-    draw.add_argument("--stats-only", action="store_true", dest="stats_only",
-                      help="the statistics alone: the pages' numbers against the data, read by Paint into statistics/<set>/, "
-                           "no page drawn (--sets: these sets only; target also <A>/<E>, each of its Runs)")
-    draw.add_argument("--no-stats", action="store_true", dest="no_stats",
-                      help="draw every page and measure nothing: statistics/ is left as it is, and one line says how old it is")
+    draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
     draw.add_argument("--restat", action="store_true", dest="restat",
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
@@ -187,9 +185,12 @@ def parser() -> argparse.ArgumentParser:
                                 "folder holding a plot.toml")
     measuring.add_argument("--sets", metavar="NAMES", dest="draw_sets",
                            help="measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set)")
+    measuring.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="stats"))
     measuring.add_argument("--restat", action="store_true",
                            help="measure every set again, even one whose inputs are unchanged since it was last measured")
     measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
+    measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
+                           help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
                            help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
     measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
@@ -523,7 +524,7 @@ def build_plans(args, key: str | None, ask: bool = False) -> Planned:
     if into is None and configuration.serial_auto and (changed := serials.changed_line(configuration, plans)):
         configuration.serial_lines.append(changed)
     serials.check_names(errand, plans)           # a point's folder in its Run's config/ (auto-serial)
-    again = getattr(args, "rerun", False) and getattr(args, "only", None) is None   # the points run anew
+    again = getattr(args, "rerun", False) and "points" in stages_of(args, configuration)   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
                                          and record.stale(p, args.rerun)))
     covering = {id(p) for p in tools.covering_points(plans)} if plans and into is None else set()
@@ -572,16 +573,19 @@ def overwrites(planned: Planned, stages=None) -> list:
 
 
 def refusals(args, planned: Planned, *, alone: bool = True) -> None:
-    """What refuses a run of `planned` before it executes: the stage --only names when it has not that stage (`alone`:
+    """What refuses a run of `planned` before it executes: the one stage --stages names (pre or post) when it has not that stage (`alone`:
     in a sweep of runs it is skipped instead), a pre stage its points need, a set serial's promise (refuse_overwrites).
     Configuration says them, before anything detaches or queues."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
     stages = stages_of(args, configuration)
     if configuration.library == "only":
         stages = stages & {"pre", "points"}
-    if alone and args.only == "post" and post_plan is None:
+    if getattr(args, "restat", False) and "stats" not in stages:
+        raise HeimdallError("--restat measures again, and this job's stages have no stats",
+                            hint="leave --restat out, or name stats in --stages")
+    if alone and stages == {"post"} and post_plan is None:
         raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: [errand.cfgs.{configuration.key}].post")
-    if alone and args.only == "pre" and pre_plan is None:
+    if alone and stages == {"pre"} and pre_plan is None:
         raise HeimdallError(f"configuration '{configuration.key}' has no pre tools", where=f"{errand.path}: [errand.cfgs.{configuration.key}].pre")
     if "points" in stages and "pre" not in stages and pre_plan is not None and not record.is_complete(pre_plan):
         raise HeimdallError(f"configuration '{configuration.key}': the pre stage is not complete, and the points need it",
@@ -590,7 +594,7 @@ def refusals(args, planned: Planned, *, alone: bool = True) -> None:
 
 
 def looks(args) -> bool:
-    """Whether this `heimdall run` only looks (--plan, --why, --show-config, --only plot): configured, nothing written."""
+    """Whether this `heimdall run` only looks (--plan, --why, --show-config, --stages plot): configured, nothing written."""
     return bool(getattr(args, "why", False) or args.plan or stages_of(args) == {"plot"} or getattr(args, "show_config", False))
 
 
@@ -857,16 +861,23 @@ def _quiet() -> None:
 
 
 def stages_of(args, configuration=None) -> frozenset[str]:
-    """The stages this `heimdall run` runs: `--only`'s one, `--stages`'s list, else the configuration's `stages`
-    (all but the report when none is given)."""
+    """The stages this `heimdall run` runs: `--stages`'s list, else the configuration's `stages` (all but the report
+    when none is given)."""
     given = getattr(args, "stages", None)
     if given is None:
-        if getattr(args, "only", None):
-            return frozenset([args.only])
         return frozenset(configuration.stages) if configuration is not None else stagesmod.DEFAULT
-    if getattr(args, "only", None):
-        raise HeimdallError("--only and --stages do not go together",
-                       hint="--only reruns one stage; --stages runs several, skipping what is unchanged")
+    return _stage_list(given)
+
+
+def _one_tool_stage(args, configuration) -> str | None:
+    """`pre` or `post` when `--stages` names that stage alone (a sweep's configurations without its tools are
+    skipped), else None."""
+    names = stages_of(args, configuration)
+    return next(iter(names)) if names in ({"pre"}, {"post"}) else None
+
+
+def _stage_list(given: str) -> frozenset[str]:
+    """A `--stages` list, each name a stage."""
     named = [s.strip() for s in given.split(",") if s.strip()]
     for stage in named:
         if stage not in stagesmod.STAGES:
@@ -979,11 +990,11 @@ def _cmd_run(args, worker) -> int:
                             hint="heimdall run … --queued-to RUN --priority" if "priority" not in getattr(args, "from_file", ())
                             else "[heimdall.run] priority is taken only beside queued_to")
     if getattr(args, "queued_to", None) and not worker and nothing_runs:
-        raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --only plot run nothing",
+        raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --stages plot run nothing",
                             hint="leave --queued-to out")
     if getattr(args, "detach", False) and not worker:
         if nothing_runs:
-            raise HeimdallError("--detach starts a job in the background, and --plan, --why, --show-config and --only plot run "
+            raise HeimdallError("--detach starts a job in the background, and --plan, --why, --show-config and --stages plot run "
                            "nothing", hint="leave --detach out")
         if os.environ.get("SLURM_JOB_ID") or runs.cluster_job():
             raise HeimdallError("--detach in a Slurm job: its processes end with the job's allocation",
@@ -1542,10 +1553,11 @@ def _runs(args, errand, keys: list[str], stopper: execute.Stopper, bus, recorder
         except HeimdallError as error:
             error.message = f"configuration '{key}': {error.message}"
             raise
-        if args.only in ("pre", "post") and getattr(planned, args.only) is None:
-            skipped[key] = f"   no {args.only} tools: skipped"
+        if (alone := _one_tool_stage(args, planned.configuration)) and getattr(planned, alone) is None:
+            skipped[key] = f"   no {alone} tools: skipped"
     if len(skipped) == len(keys):
-        raise HeimdallError(f"no configuration of this sweep has {args.only} tools", where=f"{errand.path}: [errand].sweep_runs")
+        raise HeimdallError(f"no configuration of this sweep has {_one_tool_stage(args, None)} tools",
+                            where=f"{errand.path}: [errand].sweep_runs")
     if recorder is not None:
         recorder.plan({key: 0 if key in skipped else _points_planned(args, ahead[key]) for key in keys})
     failed = False
@@ -1733,9 +1745,8 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
     ctx = stagesmod.Context(planned, stopper, bus, runs.Tally(), logs=paths.keeping("logs"), rerun=args.rerun,
-                         again=getattr(args, "only", None), wait_held=getattr(args, "wait", False),
+                         wait_held=getattr(args, "wait", False), force=getattr(args, "restat", False),
                          narrowed="--points" if getattr(args, "points", None) else None,
-                         no_plot=getattr(args, "no_plot", False), no_stats=getattr(args, "no_stats", False),
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     outcomes: list = []
     with stagesmod.listening(ctx, _listeners(args, planned, bus, ctx.tally), following):
@@ -1751,7 +1762,7 @@ def run_one(args, key: str, stopper: execute.Stopper, *, number: int = 0, follow
         if "points" in names:
             if own := library.own_line(every, configuration):
                 bus.say(f"   {own}")
-            pool_points(plans, errand, args.rerun is True and ctx.again is None, bus)
+            pool_points(plans, errand, args.rerun is True, bus)
         stagesmod.write_manifest(ctx)
         outcomes = stagesmod.run_stages(ctx, names)
         if ctx.finished:
@@ -1778,7 +1789,7 @@ def _shown_or_drawn(args, planned: Planned, names: frozenset, title_line: str, n
             return 0
         print_plan(errand, configuration, plans, planned.post, planned.pre, planned.combined,
                    tag=run_tag(args, errand, configuration),
-                   rerun=getattr(args, "rerun", False) is True and getattr(args, "only", None) is None)
+                   rerun=getattr(args, "rerun", False) is True and "points" in stages_of(args, configuration))
         return 0
     give_tag(args, errand, configuration)
     return 1 if draw_run(errand, configuration, planned.combined or every, print,
@@ -1820,7 +1831,7 @@ def cmd_cluster(args) -> int:
     errand = configmod.load(args.config, sets=args.set)
     keys = errand.runs(args.configuration)
     submits = not (args.status or args.cancel)
-    whole = argparse.Namespace(**{**vars(args), "only": None, "stages": None})
+    whole = argparse.Namespace(**{**vars(args), "stages": None})
 
     def plan(given, key: str, alone: bool):
         planned = build_plans(whole, key, ask=submits and not getattr(args, "dry_run", False))
@@ -1917,16 +1928,8 @@ def cmd_plot(args) -> int:
         raise HeimdallError("heimdall plot draws a configuration's pages; files are overlaid by heimdall overlay",
                        hint=f"heimdall overlay {args.config} …")
     args.points = None
-    if getattr(args, "no_stats", False) and getattr(args, "stats_only", False):
-        raise HeimdallError("--no-stats and --stats-only ask for opposite things", hint="leave one out")
-    if getattr(args, "no_stats", False) and getattr(args, "restat", False):
-        raise HeimdallError("--no-stats and --restat ask for opposite things", hint="leave one out")
-    if getattr(args, "stats_only", False):
-        if getattr(args, "style_sync", None) or getattr(args, "plan", False):
-            raise HeimdallError("--stats-only measures; --plan and --style-sync draw nothing and measure nothing",
-                                hint="heimdall plot RUN --stats-only, or --plan / --style-sync alone")
     if getattr(args, "style_sync", None) and getattr(args, "detach", False) and not getattr(args, "worker", None):
-        raise HeimdallError("--style-sync is done here, its --replot too: --detach starts no job for it", hint="leave --detach out")
+        raise HeimdallError("--style-sync is done here: --detach starts no job for it", hint="leave --detach out")
     if getattr(args, "across", False) and getattr(args, "style_sync", None):
         return style_sync_across(args)
     if getattr(args, "style_sync", None):
@@ -1939,24 +1942,15 @@ def cmd_plot(args) -> int:
     if not getattr(args, "plan", False) and (getattr(args, "detach", False) or live(args)):
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
         return plot_job(args, targets, attach=not getattr(args, "detach", False))
-    if getattr(args, "stats_only", False):
-        return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"), force=True)
+    if document_stages(args) == {"stats"}:
+        return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
     return plot_here(args, print, lambda target: progress.Reporter(print))
 
 
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws (or measures, --stats-only), or a `heimdall stats` measures: --across's,
-    else those it names."""
+    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: --across's, else those it names."""
     if args.command == "stats":
         return plot_documents(args.targets)
-    if getattr(args, "stats_only", False):
-        name = args.config.strip("/")
-        if getattr(args, "across", False):
-            return [across_of(args)]
-        if plotdoc.find(name) is None and name.count("/") == 1 and (results_root() / name).is_dir() \
-                and not (paths.configs_root() / f"{name}.toml").is_file():
-            return sorted((results_root() / name).glob(f"*/{plotdoc.FILE}"))      # <A>/<E>: each of its runs
-        return documents_of(args)
     return [across_of(args)] if getattr(args, "across", False) else documents_of(args)
 
 
@@ -1969,7 +1963,7 @@ def plot_configured(args) -> list[Path]:
     picked = [s.strip() for s in args.draw_sets.split(",") if s.strip()] if getattr(args, "draw_sets", None) else None
     for target in targets:
         doc, configuration, members = plotdoc.load(target)
-        if getattr(args, "stats_only", False) or args.command == "stats":
+        if document_stages(args) == {"stats"}:
             if doc.plot:
                 plot.validate(doc)
                 plot.check_figures(measure.measured(doc, picked), configuration)
@@ -2007,7 +2001,7 @@ def plot_fields(args, targets: list[Path], *, log: str | None) -> dict:
     shown = [shown_target(t) for t in targets]
     named = shown[0] if len(shown) == 1 else os.path.commonpath(shown) or ", ".join(shown)
     work = paths.find_work()
-    measuring = args.command == "stats" or getattr(args, "stats_only", False)
+    measuring = document_stages(args) == {"stats"}
     return {"kind": "stats" if args.command == "stats" else "plot", "stage": "measuring" if measuring else "plotting", "config": named, "run": Path(named).name, "configurations": [],
             "argv": getattr(args, "argv", []), "work": str(work) if work else None,
             "checkout": str(paths.heimdall_root()), "detached": True, "log": log}
@@ -2063,16 +2057,14 @@ def plot_worker(args, worker: str) -> int:
     code, crashed = 2, None
     try:
         try:
-            code = stats_here(args, bus.say, voice) if args.command == "stats" \
-                else stats_here(args, bus.say, voice, force=True) if getattr(args, "stats_only", False) \
-                else plot_here(args, bus.say, voice)
+            code = stats_here(args, bus.say, voice) if document_stages(args) == {"stats"} else plot_here(args, bus.say, voice)
         except HeimdallError as error:
             bus.say(error.render())
             raise
         except KeyboardInterrupt:
             code = 6
             half = sorted({f"{shown_target(t)}{'/' + s if s else ''}" for t, v in voices.items() for s in v.cleared})
-            again = f"heimdall {args.command} {fields['config']}" + (" --stats-only" if getattr(args, "stats_only", False) else "")
+            again = f"heimdall {args.command} {fields['config']}" + (f" --stages {args.stages}" if getattr(args, "stages", None) else "")
             bus.say("stopped: " + (f"half drawn, their folders cleared: {', '.join(half)}; " if half else "")
                     + f"{again} draws them again")
             raise
@@ -2111,34 +2103,45 @@ def plot_here(args, say, voice) -> int:
             say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
         plot.check_texts(doc, members)
-        failed = on_document(doc, target, configuration, members, voice(target), plot_stages(args),
+        names = document_stages(args)
+        failed = on_document(doc, target, configuration, members, voice(target), names,
                              narrowed=narrowed_by(args), force=getattr(args, "restat", False)) or failed
-        if getattr(args, "no_stats", False):
+        if "stats" not in names:
             stats_age(target.parent, say)
     return 1 if failed else 0
 
 
-def plot_stages(args) -> set[str]:
-    """The stages of its document a `heimdall plot` runs: plot, and stats but with --no-stats."""
-    return {"plot", *(() if getattr(args, "no_stats", False) else ("stats",))}
+def document_stages(args) -> frozenset[str]:
+    """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
+    stage a plot document has not, or --restat with no stats among them, is refused."""
+    given = getattr(args, "stages", None)
+    names = _stage_list(given) if given is not None else frozenset([args.command])
+    for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
+        raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plot, stats and report are",
+                            hint=f"heimdall run <A>/<E> --stages {stage} runs it")
+    if getattr(args, "restat", False) and "stats" not in names:
+        raise HeimdallError("--restat measures again, and this job's stages have no stats",
+                            hint=f"heimdall {args.command} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
+    return names
 
 
 def stats_age(run: Path, say) -> None:
-    """After a drawing with --no-stats: how old each set's numbers are, from its statistics.csv (one set: no name)."""
+    """After a drawing without the stats stage: how old each set's numbers are, from its statistics.csv (one set: no
+    name)."""
     tables = sorted((run / "statistics").glob("*/statistics.csv"))
     if not tables:
         say("stats: none measured yet")
     for table in tables:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
-        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (--no-stats)")
+        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall stats measures again)")
 
 
 def style_sync(args) -> int:
-    """`heimdall plot <A>/<E>/<R> | <A>/<E> --style-sync CONFIG [--plan] [--replot]` (V166): each named plot
+    """`heimdall plot <A>/<E>/<R> | <A>/<E> --style-sync CONFIG [--plan]` (V166): each named plot
     document's [plot], [stats] and [ranking] replaced by the config's (its configuration's, resolved as a run writes them),
     what the run knows left as it is. A document whose configuration the config lacks, or whose points the
     config's [plot] cannot page (a set naming a quantity or tag it has not), is left, and said; the others are
-    synced. --plan says what would change and writes nothing; --replot then draws the synced ones."""
+    synced. --plan says what would change and writes nothing."""
     name = args.config.strip("/")
     found = plotdoc.find(name)
     if found is not None:
@@ -2185,16 +2188,8 @@ def style_sync(args) -> int:
             plotdoc.write_chosen(target, new_plot, new_stats, ranking=new_ranking)
             synced.append(target)
     print(f"{len(synced) if not args.plan else 'nothing'} synced" + (f", {left} left" if left else "")
-          + ("" if args.plan else "" if args.replot or not synced else ": heimdall plot … draws them (or --replot)"))
-    failed = False
-    for target in synced if args.replot else ():
-        doc, configuration, members = plotdoc.load(target)
-        if doc.plot:
-            failed = on_document(doc, target, configuration, members, print, plot_stages(args),
-                                 force=getattr(args, "restat", False)) or failed
-            if getattr(args, "no_stats", False):
-                stats_age(target.parent, print)
-    return 1 if failed or left else 0
+          + ("" if args.plan or not synced else ": heimdall plot … draws them"))
+    return 1 if left else 0
 
 
 def cmd_stats(args) -> int:
@@ -2266,7 +2261,7 @@ def across_of(args) -> Path:
 def style_sync_across(args) -> int:
     """`heimdall plot CONFIG --across --style-sync CONFIG`: the Name level's [plot], [stats] and [ranking] become the config's
     (its [plot] with its [plot.across] sets), and its [from] the config's [plot.across_from] when it has one (V224);
-    --plan says what would change; --replot draws."""
+    --plan says what would change."""
     errand = configmod.load(args.style_sync, sets=args.set)
     plot.validate(errand)
     target = plotdoc.across_path(errand.assignment, configmod.errand_folder(errand, "plot --across --style-sync"))
@@ -2274,7 +2269,7 @@ def style_sync_across(args) -> int:
         if plotdoc.write_across(errand)[0] is None:
             raise HeimdallError(f"{errand.path} has no [plot.across] sets", hint="[plot.across.<set>]: docs/stable/guide/plots-across.md")
         print(f"plot: wrote {target}")
-        return 1 if args.replot and _draw_locked(target) else 0
+        return 0
     new_plot, new_stats = plotdoc.across_chosen(errand)
     new_ranking = plotdoc.ranking_chosen(errand)
     wanted = plotdoc.from_of(errand) if (errand.plot or {}).get(plotdoc.FROM) is not None else None
@@ -2292,13 +2287,7 @@ def style_sync_across(args) -> int:
     if args.plan or not changed:
         return 0
     plotdoc.write_chosen(target, new_plot, new_stats, wanted, ranking=new_ranking)
-    return 1 if args.replot and _draw_locked(target) else 0
-
-
-def _draw_locked(target: Path) -> int:
-    """A plot document drawn as it is, under its folder's drawing lock."""
-    with drawing(target):
-        return plot.draw(*plotdoc.load(target), print)
+    return 0
 
 
 #: What `plot`, `stats` and `report` take (G3): a Run, an errand's Runs, the errand's own document, or a folder.
@@ -2430,7 +2419,7 @@ def cmd_check(args) -> int:
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
             for key in errand.configurations:
-                planned = build_plans(argparse.Namespace(config=name, set=sets, points=None, rerun=False, only=None), key)
+                planned = build_plans(argparse.Namespace(config=name, set=sets, points=None, rerun=False), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
             for warning in [*tools.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
@@ -2629,6 +2618,23 @@ def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
     return entry, found
 
 
+def unparsed(command: list[str], named: str) -> None:
+    """A job's recorded command line read by today's parser: one that no longer parses (an older Heimdall's flags) is
+    refused, never translated."""
+    import contextlib
+    import io
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(said):
+            parse(command)
+    except SystemExit as exiting:
+        if exiting.code:
+            why = next((line.split("error: ", 1)[1] for line in said.getvalue().splitlines() if "error: " in line),
+                       said.getvalue().strip() or "argparse refused it")
+            raise HeimdallError(f"job {named} was started by an older Heimdall: its command line no longer parses ({why})",
+                                hint=f"run it anew: heimdall {' '.join(command[:2])}") from None
+
+
 def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: str | None = None,
                    from_snapshot: bool = True, new: str | None = None, quiet: bool = False) -> int:
     """A run's own command again (runs.again: its argv without --worker, detached), by its checkout's bin/heimdall,
@@ -2645,6 +2651,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         raise HeimdallError(f"{named} holds no heimdall run or plot command to run again",
                             hint="run it again by hand; heimdall runs --forget drops it from the list" if resuming
                             else "run it again by hand")
+    unparsed(command, named)
     checkout = Path(entry.checkout or "")
     program = checkout / "framework" / "bin" / "heimdall"
     work = entry.work or ""
@@ -3167,7 +3174,7 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
         try:
             errand = configmod.load(name, sets=list(sets))
             for key in ([configuration] if configuration else list(errand.configurations)):
-                planned.append(build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False, only=None), key))
+                planned.append(build_plans(argparse.Namespace(config=name, set=list(sets), points=None, rerun=False), key))
         except HeimdallError as error:
             failed.append(f"{name}: {error.message}")
     return planned, failed
@@ -3309,7 +3316,7 @@ def cmd_reproduce(args) -> int:
     for line in record.revision_changes(record_.get("git", {})):    # the code may differ, though the setup does not
         print(f"warning: {line}", file=sys.stderr)
     given = list(record_.get("sets", []))                     # the --set overrides it ran with
-    planned = build_plans(argparse.Namespace(config=config_file, set=given, points=None, rerun=False, only=None), key)
+    planned = build_plans(argparse.Namespace(config=config_file, set=given, points=None, rerun=False), key)
     plan = next((p for p in planned.every if p.point.name == name), None)
     if plan is None:
         raise HeimdallError(f"configuration '{key}' has no point '{name}' any more", where=config_file)
@@ -3423,20 +3430,18 @@ FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
 #: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
 UNFLAGGED = {"set", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
 #: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
-PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "replot", "keep", "queued_to", "priority")
+PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "queued_to", "priority")
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "style_sync", "across", "stack",
-                     "no_wait", "hold", "stats_only", "restat"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "plot_file", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
-    **dict.fromkeys(("points", "page_points", "draw_sets", "stages", "only"),
+    **dict.fromkeys(("points", "page_points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "tag": ("the study's own setting", "a configuration's tag key, or [errand] tag = \"...\""),
-    "no_plot": ("the study's own setting", "[errand] stages without plot"),
-    "no_stats": ("the study's own setting", "[errand] stages without stats"),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
@@ -3495,7 +3500,7 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
     as typed). `heimdall check` checks every command's."""
     options = _options()
     def dest_of(key: str, known, at: str) -> str:
-        """A key is its option's name in snake_case (`queued_to`, `no_plot`): a dashed one is refused, naming that."""
+        """A key is its option's name in snake_case (`queued_to`, `rerun_since`): a dashed one is refused, naming that."""
         if "-" in key and key.replace("-", "_") in known:
             raise HeimdallError(f"{at} {key}: a [heimdall] key is written in snake_case", where=where,
                                 hint=f"did you mean '{key.replace('-', '_')}'?")
@@ -3826,7 +3831,8 @@ def _main(argv: list[str]) -> int:
             with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
                 return cmd_plot(args)
         if args.command == "stats":
-            return cmd_stats(args)
+            with statstable.flagged({"head_to_head": args.head_to_head} if getattr(args, "head_to_head", None) else {}):
+                return cmd_stats(args)
         if args.command == "rank":
             return cmd_rank(args)
         if args.command == "diff":

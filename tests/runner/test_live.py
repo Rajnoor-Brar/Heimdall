@@ -753,7 +753,7 @@ def spawned_by(monkeypatch) -> list[tuple[list[str], str, object]]:
 
 @pytest.mark.parametrize("how", ["terminal", "detach", "queued", "sweep"])
 def test_a_refusal_is_said_before_any_worker_on_every_path(how, monkeypatch, capsys, no_sockets):
-    """A configuration whose run would be refused (--only post, and it has no post tools): no worker, no entry."""
+    """A configuration whose run would be refused (--stages post, and it has no post tools): no worker, no entry."""
     from test_queue import sweep_of
     spawned = spawned_by(monkeypatch)
     before = runs.new_id()
@@ -765,7 +765,7 @@ def test_a_refusal_is_said_before_any_worker_on_every_path(how, monkeypatch, cap
         sweep_of(monkeypatch, ["single", "pdf"])
         monkeypatch.setattr(cli, "refusals", lambda args, planned, alone=True: (_ for _ in ()).throw(
             cli.HeimdallError("refused")) if planned.configuration.key == "pdf" else None)
-    assert cli.main(["run", "Demo/jets", *([] if how == "sweep" else ["single"]), "--only", "post", *argv]) == 2
+    assert cli.main(["run", "Demo/jets", *([] if how == "sweep" else ["single"]), "--stages", "post", *argv]) == 2
     assert not spawned and {e.id for e in runs.entries()} == known
     err = capsys.readouterr().err
     assert ("configuration 'pdf': refused" if how == "sweep" else "has no post tools") in err

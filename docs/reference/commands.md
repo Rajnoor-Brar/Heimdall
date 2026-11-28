@@ -30,10 +30,8 @@ plan and run a configuration
 | `--set KEY=VALUE` | override one value for this invocation (repeatable), in the file's own names: errand.events=100 (v3), errand.event_count=100 (v2) |
 | `--tag NAME` | tag each Run this job makes or resumes (over the one it has and its configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
-| `--only pre\|post\|plot` | rerun only the pre tools, the post tools or the plots |
-| `--no-plot` | draw nothing after the points (its plot.toml is written all the same), whatever [errand].stages says |
-| `--no-stats` | measure nothing after the points, whatever [errand].stages says |
-| `--stages LIST` | run only these stages, skip-unchanged: pre, points, combine, post, plot (comma-separated; heimdall cluster's jobs) |
+| `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
+| `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
 | `--plain` | plain lines instead of the live view |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every status event to records/…/status.jsonl (for heimdall watch --file and replay) |
@@ -51,11 +49,9 @@ draw a configuration's pages from its complete points
 | `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set) |
 | `--points SEL` | pages of these points only, in this order, in the folder points/: indices, names, globs, tags or quantity=tag, comma-separated ([plot].sets for one set) |
 | `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --style-sync: what would change, written nowhere |
-| `--style-sync CONFIG` | take this config's [plot] and [stats] into the plot documents named (<A>/<E>/<R>, or <A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn unless --replot |
-| `--replot` | with --style-sync: then draw what was synced |
+| `--style-sync CONFIG` | take this config's [plot] and [stats] into the plot documents named (<A>/<E>/<R>, or <A>/<E>: each of its Runs), what each Run knows left as it is; nothing is drawn |
 | `--across` | the Runs of this errand together, results/<A>/<E>/plot.toml: its [plot.across] sets |
-| `--stats-only` | the statistics alone: the pages' numbers against the data, read by Paint into statistics/<set>/, no page drawn (--sets: these sets only; target also <A>/<E>, each of its Runs) |
-| `--no-stats` | draw every page and measure nothing: statistics/ is left as it is, and one line says how old it is |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--keep WHAT` | cache: keep the card checks (as heimdall run --keep); the drawing's working files are .cache/'s anyway |
@@ -71,8 +67,10 @@ measure Runs' statistics from their plot documents, drawing no page
 |---|---|
 | `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
 | `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
+| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it) |
 
 ## `heimdall rank`

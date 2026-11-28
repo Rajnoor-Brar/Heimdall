@@ -290,7 +290,7 @@ def _grid(scratch, text: str):
     from runner import cli
     from test_v3 import V3, written
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + text, "grid.toml")
-    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None), "grid")
+    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False), "grid")
 
 
 @pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
@@ -330,7 +330,7 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     given.write_text(given.read_text(encoding="utf-8").replace(planned.every[1].identity, "0" * 64), encoding="utf-8")
     monkeypatch.setattr(tools, "check_cards", lambda plan: pytest.fail("a card read in execution's plan"))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
-    again = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None, into=run), "grid")
+    again = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, into=run), "grid")
     assert [p.card_checked for p in again.every] == [True, False, False, True]
     assert [bool(p.changed) for p in again.every] == [False, True, False, False]
     assert again.every[1].changed.startswith("inputs changed since configuration: heimdall run ")

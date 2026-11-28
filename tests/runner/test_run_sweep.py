@@ -87,7 +87,7 @@ def sweep_file(scratch, monkeypatch):
 
 def args_for(path: Path, **changes):
     return SimpleNamespace(**{"config": str(path), "configuration": None, "set": [], "points": None, "plan": False,
-                              "only": None, "rerun": False, "plain": True, "journal": True, "logs": False,
+                              "rerun": False, "plain": True, "journal": True, "logs": False,
                               **changes})
 
 

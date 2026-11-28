@@ -66,7 +66,7 @@ def tables_of(target: str, set_: str | None, across: bool) -> list[Table]:
                 found.append(Table(shown, _serial(folder), csv.parent.name, csv))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for set {set_}" if set_ else ""),
-                            hint="heimdall plot <run> --stats-only measures them")
+                            hint="heimdall stats <run> measures them")
     return found
 
 

@@ -17,7 +17,7 @@ affects: errand-file, failures, validation, glossary
 - A v2 key in a v3 table (`event_count`, `sweeps`, `tool`, `baseconfig`, `tags`, …) is an unknown key, found from the schema: v2's table has it and v3's does not. `[run]` is an unknown table and `[errand].project` an unknown key; `--set run.x` reaches `[run]` and is refused so.
 - A report section's `top5`, `scoreboard…` or `head-to-head-<n>` is `no section '<name>'`.
 - A metric has one id: an id from before the catalogue was renamed (`chi2_z`, `shape`, `roughness`, …) is `no metric '<id>'` wherever it is named.
-- A statistics table is format 3 or refused: `statistics.json is format <n>; this Heimdall reads format 3`, hint `heimdall plot <AER> --stats-only measures it again` (a csv with no sidecar is format 1). `heimdall rank` on one says so and exits 2.
+- A statistics table is format 3 or refused: `statistics.json is format <n>; this Heimdall reads format 3`, hint `heimdall stats <AER> --restat measures it again` (a csv with no sidecar is format 1). `heimdall rank` on one says so and exits 2.
 - `stats/` is in each set's stamp, so every set is measured again at its next drawing after this round.
 - `config.load` has no `strict`: what was refused only in a strict load is refused always.
 - `[config]`, `[static]` and `[prelim]` are unknown tables, refused as any unknown table is (`unknown table [static]`, with at most a closeness guess among the tables there are). No message names where their content went.
@@ -41,7 +41,7 @@ affects: errand-file, failures, validation, glossary
 ## Decisions
 
 - **V402** Scorched earth: an errand file has one form, and a form retired is the schema's unknown key, table or value, with no rename table, no "is now" message and no rewriter in the package. The developer's work dirs were rewritten once, by a script outside it, dry run first.
-- **V403** A statistics table of another format is refused, hint `heimdall plot <AER> --stats-only measures it again`: a table is remade from its pages, which is its own way on.
+- **V403** A statistics table of another format is refused, hint `heimdall stats <AER> --restat measures it again`: a table is remade from its pages, which is its own way on.
 - **V404** A record with no `format`, or no snapshot, is refused with "run it again"; nothing gives an old Run a snapshot, a format or a baseline after the fact.
 - **V405** The TLatex label check stays: it checks a value, not a retired name. Its hint is the LaTeX alone.
 - **V406** `migrate`, `records`, `score`, `deck`, `stats` and `setup --project` are deleted, not kept as stubs that name their successors.

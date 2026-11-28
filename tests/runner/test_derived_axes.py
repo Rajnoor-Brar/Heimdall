@@ -105,7 +105,7 @@ def test_a_config_s_derived_axis_is_checked_at_plan_time_and_style_sync_carries_
     config.write_text(file_text(raw(quantities=quantities, errand__cfgs__one__sweeps=["energies", "pdf"],
                                         plot={"derived": derived, "sets": {"by_beam1": {"pages": {"beam1": "all"}}}})),
                       encoding="utf-8")
-    args = argparse.Namespace(config="Demo/derived/01_one", style_sync=str(config), set=[], plan=False, replot=False)
+    args = argparse.Namespace(config="Demo/derived/01_one", style_sync=str(config), set=[], plan=False)
     assert cli.style_sync(args) == 0
     assert "left" not in capsys.readouterr().out
     assert tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["derived"] == derived

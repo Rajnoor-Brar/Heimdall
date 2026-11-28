@@ -17,12 +17,20 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 - An AE with no Runs is refused: `<A>/<E> has no Runs under results/`, hint `heimdall run <A>/<E> makes one`; a YODA or ROOT file is `not a Run`, hint `heimdall overlay`.
 - `[errand] draw = [sets]` (or a configuration's own) is the sets its Run draws, written as the document's `[plot].draw`; left out, every set.
 - The report stage builds the Run's report whenever it is a stage of the job: after a page failed, or a drawing narrowed by `--points` or `--sets`, it says `report: skipped, …` and builds none.
-- `heimdall plot RUN` runs the plot and stats stages (the stats stage left out with `--no-stats`).
+- `--stages LIST` on `run`, `plot` and `stats` names the stages of this job, in their order whatever the list's, in place of the default: on `run`, the configuration's `stages`; on `plot` and `stats`, the command's own one. `heimdall plot RUN` draws and measures nothing; `heimdall plot RUN --stages plot,stats,report` draws, measures and builds the report, each a section of one drawing. On `plot` and `stats`, a stage that is not a plot document's (`points`) is refused.
+- `heimdall plot RUN` without the stats stage says how old each set's numbers are: `stats: kept as measured <when> (heimdall stats measures again)`.
+- `--restat` is on `run`, `plot` and `stats`, and is refused when the job's stages have no `stats`: `--restat measures again, and this job's stages have no stats`.
+- `run --stages pre` (or `post`) alone refuses a configuration with no such tools; in a sweep of runs, such a configuration is skipped. `--rerun` with it runs the stage again.
+- A run whose stages hold `points` and `post` but no stage of its document still writes its plot document, and says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`. A cluster's finish job runs the configuration's stages after its points.
+- `heimdall runs --resume` and `--again` parse a job's recorded command line with today's parser first; one that no longer parses is refused, not translated: `job <N> was started by an older Heimdall: its command line no longer parses (<why>)`, hint `run it anew: heimdall <command> <target>`.
+- `heimdall stats` takes `--head-to-head` as `plot` does.
 
 ## No longer holds
 
 - The plot stage measures the pages in the same Paint pass that draws them (`[plot] statistics`), or calls the statistics pass itself when `[stats]` gives keys of its own.
 - `heimdall run`'s `--stages` names five stages.
+- `run --only`, `--no-plot`, `--no-stats`; `plot --stats-only`, `--no-stats`, `--replot`: unknown options. `[heimdall.<command>]` keys of them are unknown options too. `--style-sync` writes and never draws.
+- `heimdall plot RUN` measures after drawing.
 - `[errand] plot` and `stats` (true, false or a list of sets), a configuration's `plot` and `stats`, `[plot] statistics` and `[plot] make_report`: each is an unknown key now. A list once given to `plot` is `draw`; one given to `stats` is the document's `[stats].sets`.
 
 ## Decisions
@@ -30,6 +38,7 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 - **V407** A job's stages are units with one outcome each (done, failed, halted), walked in order; only a failed `pre` stops the walk. `stages.py` never imports `cli`.
 - **V408** The plot stage never measures, and the stats stage never draws a page: measuring after drawing costs one more Paint pass (`--ranges-only`), about 2–3 s of a statistics pass, and the numbers do not change.
 - **V410** `[errand] stages` is the one key that chooses a run's stages; the per-configuration set pick stays, as `draw`, since sets are defined once for a file and drawn by the configurations they fit. A per-configuration list of measured sets is gone: `[stats].sets` says it for the file.
+- **V411** One selector: `--stages` replaces the default, never adds to it, and each of `plot`, `stats` and `report` runs its own stage by default, so a command does one thing unless told more.
 - **V409** `heimdall stats` is a command again, of the stats stage alone; a set's numbers are measured again only when its inputs changed or `--restat` says so (the old `plot --stats-only` measured every set every time).
 
 ## Stable pages need

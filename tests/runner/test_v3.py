@@ -289,7 +289,7 @@ def test_the_editor_schemas_take_the_fixture_and_catch_a_typo():
 def _planned(path: str, key: str, sets=(), rerun: bool = False):
     import argparse
     from runner import cli
-    return cli.build_plans(argparse.Namespace(config=path, set=list(sets), points=None, rerun=rerun, only=None), key)
+    return cli.build_plans(argparse.Namespace(config=path, set=list(sets), points=None, rerun=rerun), key)
 
 
 @pytest.fixture

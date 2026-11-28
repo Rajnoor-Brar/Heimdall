@@ -147,7 +147,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
-    p = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None), "grid")
+    p = cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False), "grid")
     bad = next(q for q in p.every if not q.card_checked)
     step = bad.rendered["pythia"]
     rules = step.folder.spec.get("card", {})

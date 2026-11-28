@@ -22,6 +22,8 @@ from .paths import records_root, results_root
 #: A job's stages, in order (G2). `--stages` names some of them; the default is all but `report`.
 STAGES = ("pre", "points", "combine", "post", "plot", "stats", "report")
 DEFAULT = frozenset(STAGES) - {"report"}
+#: The stages `--stages` takes, as its help names them once.
+NAMED = ", ".join(STAGES)
 
 
 @dataclass(frozen=True)
@@ -45,10 +47,7 @@ class Context:
     rerun: object = False
     force: bool = False
     narrowed: str | None = None
-    again: str | None = None                  # the stage --only runs again
     wait_held: bool = False
-    no_plot: bool = False
-    no_stats: bool = False
     names: frozenset = frozenset(STAGES)     # the stages this job runs (run_stages sets them)
     known: dict = field(default_factory=dict)  # what every point shares (record.constants)
     done: int = 0
@@ -96,7 +95,7 @@ def halted(ctx: Context, stage: str) -> Outcome | None:
 def run_pre(ctx: Context) -> Outcome:
     p = ctx.planned
     if post.run_pre(p.pre, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
-                    rerun=ctx.rerun or ctx.again == "pre"):
+                    rerun=ctx.rerun):
         if ctx.names == {"pre"}:
             ctx.verdict = "pre done"
         return Outcome("pre", 0, "pre done")
@@ -135,13 +134,13 @@ def run_combine(ctx: Context) -> Outcome:
 def run_post(ctx: Context) -> Outcome:
     p = ctx.planned
     if not post.run(p.post, p.every, p.errand, p.configuration, bus=ctx.bus, stopper=ctx.stopper, logs=ctx.logs,
-                    rerun=ctx.rerun or ctx.again == "post", say=ctx.bus.say):
+                    rerun=ctx.rerun, say=ctx.bus.say):
         if ctx.stopper.requested:
             return halted(ctx, "post") or Outcome("post", 6, ctx.verdict)
         ctx.failed += 1
         ctx.verdict = ", ".join(v for v in (ctx.verdict, "post failed") if v)
         return Outcome("post", 1, "post failed", failed=1)
-    if p.post is not None and ctx.again == "post":
+    if p.post is not None and ctx.names == {"post"}:
         ctx.verdict = "post done"
     return Outcome("post", 0, "post done")
 
@@ -157,9 +156,6 @@ def _document(ctx: Context) -> tuple | None:
 def run_plot(ctx: Context) -> Outcome:
     p = ctx.planned
     errand, configuration = p.errand, p.configuration
-    if ctx.no_plot:
-        ctx.bus.say(f"plot: not drawn (--no-plot): heimdall plot {tools.run_dir(errand, configuration)} draws it")
-        return Outcome("plot", 0, "plot: not drawn")
     found = _document(ctx)
     pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
     ctx.failed += pages > 0
@@ -171,8 +167,6 @@ def run_plot(ctx: Context) -> Outcome:
 
 
 def run_stats(ctx: Context) -> Outcome:
-    if ctx.no_stats:
-        return Outcome("stats", 0, "stats: not measured")
     found = _document(ctx)
     bad = on_document(*found, ctx.voice, {"stats"}, force=ctx.force) if found else 0
     ctx.failed += bad > 0
@@ -216,9 +210,20 @@ def run_stages(ctx: Context, names: frozenset[str]) -> list[Outcome]:
         outcomes.append(outcome)
         if outcome.code == 6 or (stage == "pre" and (outcome.code or names == {"pre"})):
             return outcomes
+    _undrawn(ctx, names)
     ctx.verdict = ctx.verdict or ", ".join(s for s in STAGES if s in names and s in ADAPTERS) + " done"
     ctx.finished = True
     return outcomes
+
+
+def _undrawn(ctx: Context, names: frozenset[str]) -> None:
+    """A Run whose points and post stage ran and whose stages hold none of its document's: its plot document written
+    all the same, and how to draw it said. A job of the points alone (a cluster's array task) writes none."""
+    p = ctx.planned
+    if not {"points", "post"} <= names or set(names) & set(DOCUMENT_STAGES) or getattr(p.configuration, "library", False) == "only":
+        return
+    if _document(ctx) is not None:
+        ctx.bus.say(f"plot: not drawn (no plot stage): heimdall plot {tools.run_dir(p.errand, p.configuration)} draws it")
 
 
 def code_of(ctx: Context, outcomes: list[Outcome]) -> int:

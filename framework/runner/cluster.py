@@ -5,7 +5,8 @@ does exactly what the same command does when typed:
 
     pre job        heimdall run C cfg --stages pre                       when there are pre tools to run
     points array   heimdall run C cfg --points <name> --stages points    a task per point to run
-    finish job     heimdall run C cfg --stages combine,post,plot         after the array, whatever its outcome
+    finish job     heimdall run C cfg --stages combine,post,plot,stats   after the array, whatever its outcome: the
+                                                                         configuration's stages after its points
 
 `heimdall cluster` plans everything first (every check of `heimdall run --plan`), writes the scripts into
 records/<A>/<E>/<R>/cluster/<stamp>/ and submits them with sbatch, chained by dependencies: the
@@ -152,6 +153,15 @@ def entry_fields(planned) -> dict:
             "work": str(work_root())}
 
 
+#: The stages a finish job may run, in their order: what comes after the points.
+FINISH = ("combine", "post", "plot", "stats", "report")
+
+
+def finish_stages(configuration) -> str:
+    """The finish job's `--stages`: the configuration's stages after its points (combine alone when none is)."""
+    return ",".join(s for s in FINISH if s in configuration.stages) or "combine"
+
+
 def heimdall_run(planned, args, stages: str, point: bool = False) -> list[str]:
     """The heimdall run a job makes: the submission's Run, as configured (`heimdall run <A>/<E>/<R> --as-configured`:
     its config/, its configuration and --set's, its serial and its points' identities as configuration recorded)."""
@@ -270,7 +280,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     keys = job_settings(merged, "finish")
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log",
                              cpus=int(merged.get("finish", {}).get("cpus") or 1)),
-                  keys, heimdall_run(planned, args, "combine,post,plot"), title=f"{run_name(errand, configuration)} · {configuration.key}: finish")
+                  keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish")
     jobs["finish"] = (folder / "finish.sbatch", [])
     (folder / "finish.sbatch").write_text(text, encoding="utf-8")
 

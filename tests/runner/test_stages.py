@@ -128,3 +128,35 @@ def test_a_target_that_is_no_run_is_refused_with_the_way_on(results):
     assert "heimdall overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a Run"):
         cli.plot_documents(["Demo"])
+
+
+# ── --stages on run, plot and stats ───────────────────────────────────────────────────────────────
+
+def test_each_command_runs_its_own_stage_unless_stages_names_others(results):
+    from runner import cli
+    from runner.errors import HeimdallError
+    assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf"])) == {"plot"}
+    assert cli.document_stages(cli.parse(["stats", "Demo/jets/01_pdf"])) == {"stats"}
+    assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--stages", "stats,plot"])) == {"plot", "stats"}
+    assert cli.stages_of(cli.parse(["run", "Demo/jets"])) == stages.DEFAULT
+    assert cli.stages_of(cli.parse(["run", "Demo/jets", "--stages", "post"])) == {"post"}
+    with pytest.raises(HeimdallError, match="points is not a stage of a plot document"):
+        cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--stages", "points"]))
+    with pytest.raises(HeimdallError, match="this job's stages have no stats"):
+        cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--restat"]))
+    for gone in ("--only", "--no-plot", "--no-stats"):
+        with pytest.raises(SystemExit):
+            cli.parse(["run", "Demo/jets", gone, *(["post"] if gone == "--only" else [])])
+    for gone in ("--stats-only", "--no-stats", "--replot"):
+        with pytest.raises(SystemExit):
+            cli.parse(["plot", "Demo/jets/01_pdf", gone])
+
+
+def test_an_old_jobs_command_line_that_no_longer_parses_is_refused_untranslated():
+    from runner import cli
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match=r"job \[1\] r1 was started by an older Heimdall: its command line no longer "
+                                            r"parses \(unrecognized arguments: --no-plot\)") as caught:
+        cli.unparsed(["run", "Demo/jets", "--no-plot"], "[1] r1")
+    assert caught.value.hint == "run it anew: heimdall run Demo/jets"
+    cli.unparsed(["run", "Demo/jets", "--stages", "post"], "[1] r1")

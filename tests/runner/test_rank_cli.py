@@ -1,5 +1,5 @@
 """`heimdall rank`: the leaderboard, marginals and baselines read from a statistics.csv with no page drawn, a row a Run for an
-Errand; `heimdall stats` retired for `heimdall plot --stats-only`. The tables are written by hand, so each number is
+Errand; `heimdall stats` measures them. The tables are written by hand, so each number is
 checked against the engine's own."""
 
 from __future__ import annotations
@@ -167,25 +167,19 @@ def test_an_infinite_loss_prints_as_infinity_not_a_crash(results, capsys):
     assert "∞" in capsys.readouterr().out
 
 
-def test_the_parser_takes_rank_and_plot_stats_only():
+def test_the_parser_takes_rank_and_plot_stages():
     p = cli.parser()
     got = p.parse_args(["rank", "A/E", "--set", "totality", "--by", "generator", "--baseline", "pdf=a", "--json", "--across"])
     assert (got.target, got.set_name, got.by, got.baseline, got.json, got.across) == ("A/E", "totality", "generator", "pdf=a", True, True)
-    assert p.parse_args(["plot", "A/E/R1", "--stats-only"]).stats_only is True
+    assert p.parse_args(["plot", "A/E/R1", "--stages", "stats"]).stages == "stats"
 
 
-def test_stats_only_will_not_mix_with_plan_or_style_sync():
-    got = cli.parser().parse_args(["plot", "A/E/R1", "--stats-only", "--plan"])
-    with pytest.raises(HeimdallError, match="--stats-only measures"):
-        cli.cmd_plot(got)
-
-
-def test_restat_is_a_plot_mode_and_will_not_mix_with_no_stats():
+def test_restat_is_a_mode_and_needs_the_stats_stage():
     got = cli.parser().parse_args(["plot", "A/E/R1", "--restat"])
     assert got.restat is True and cli.parser().parse_args(["plot", "A/E/R1"]).restat is False
     assert cli.NOT_PREFERENCES["restat"][0].startswith("a mode")
-    with pytest.raises(HeimdallError, match="--no-stats and --restat ask for opposite things"):
-        cli.cmd_plot(cli.parser().parse_args(["plot", "A/E/R1", "--restat", "--no-stats"]))
+    with pytest.raises(HeimdallError, match="this job's stages have no stats"):
+        cli.document_stages(got)
 
 
 def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(results, capsys):
@@ -300,7 +294,7 @@ def test_the_parser_takes_the_flags_that_reach_the_engine():
     got = p.parse_args(["rank", "A/E/R", "--trim", "0.1", "--head-to-head", "all", "--detail", "--method"])
     assert (got.trim, got.head_to_head, got.detail, got.method) == (0.1, "all", True, True)
     assert rankcmd.flags_of(got) == {"trim": 0.1, "head_to_head": "all", "detail": True}
-    assert p.parse_args(["plot", "A/E/R", "--stats-only", "--head-to-head", "em/d01"]).head_to_head == "em/d01"
+    assert p.parse_args(["stats", "A/E/R", "--head-to-head", "em/d01"]).head_to_head == "em/d01"
     assert p.parse_args(["report", "A/E/R", "--head-to-head", "all"]).head_to_head == "all"
 
 

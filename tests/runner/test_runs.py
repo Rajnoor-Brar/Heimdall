@@ -272,7 +272,7 @@ def test_the_pre_and_post_stages_are_planned_as_stages(scratch):
 
 def test_the_total_is_planned_up_front():
     """The whole command's points from the start, not only the runs begun so far; a run planned again at its
-    turn (its TOML edited) brings its own count; a run with no points to end (--only post) stays at none."""
+    turn (its TOML edited) brings its own count; a run with no points to end (--stages post) stays at none."""
     run_id = runs.new_id()
     runs.begin(run_id, {"points_completed": 0, "points_total": None})
     recorder = runs.Recorder(run_id)

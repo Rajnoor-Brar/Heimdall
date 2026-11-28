@@ -136,7 +136,7 @@ class Terminal(io.StringIO):
 
 def asked(path: str, key: str = "pdf", **flags):
     given = {"overwrite": False, "new_serial": False, **flags}
-    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, only=None, **given), key,
+    return cli.build_plans(argparse.Namespace(config=path, set=[], points=None, rerun=False, **given), key,
                            ask=True)
 
 

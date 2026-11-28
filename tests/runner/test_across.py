@@ -204,7 +204,7 @@ def test_plot_across_from_is_checked_and_written_into_from(scratch):
     assert data["from"] == {"runs": ["0*"], "prefer": "last", "ignore": ["generator"]} and "across_from" not in data["plot"]
 
     config = scratch / "synced.toml"
-    args = argparse.Namespace(style_sync=str(config), set=[], plan=False, replot=False)
+    args = argparse.Namespace(style_sync=str(config), set=[], plan=False)
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across})), encoding="utf-8")
     assert cli.style_sync_across(args) == 0                    # no table: [from] kept
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["ignore"] == ["generator"]
@@ -259,7 +259,7 @@ def test_a_sync_mends_a_from_in_error(scratch):
     config = scratch / "mended.toml"
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across, "across_from": {"prefer": "all"}})),
                       encoding="utf-8")
-    args = argparse.Namespace(style_sync=str(config), set=[], plan=False, replot=False)
+    args = argparse.Namespace(style_sync=str(config), set=[], plan=False)
     assert cli.style_sync_across(args) == 0
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["prefer"] == "all"
     plotdoc.load(target)

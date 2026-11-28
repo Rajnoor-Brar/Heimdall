@@ -1,20 +1,20 @@
 # inproc_validation.toml — validation.toml with Pythia and Rivet in one process (InprocJets, V33).
 #
-#   hep run Demo/inproc_validation               PDF comparison at HERA kinematics
-#   hep run Demo/inproc_validation ptref         MPI pT0Ref scan, 2.8–3.4 GeV
-#   hep run Demo/inproc_validation mpi           MPI on vs off
+#   heimdall run Demo/inproc_validation          PDF comparison at HERA kinematics
+#   heimdall run Demo/inproc_validation ptref    MPI pT0Ref scan, 2.8–3.4 GeV
+#   heimdall run Demo/inproc_validation mpi      MPI on vs off
 #
 # The same physics set-up as validation.toml: base card ep_validation.cmnd, the same quantities and
 # statics, ZEUS_2012_I1116258. Instead of App_Pythia → FIFO → rivet, one program
 # (modules/Demo/InprocJets.cc) runs PythiaParallel and its Rivets, and hands each event to
 # Rivet as an in-memory HepMC3::GenEvent: no HepMC text, no FIFO. It gets the pythia table's point
-# card (seeds included) and the rivet table's analyses from the point's context file (generate_cards,
-# 04 §9.4); those two tables are configured here but never run.
+# card (seeds included) and the rivet table's analyses from the point's context file (generate_cards):
+# those two tables are configured here but never run.
 #
 # Seeds follow the generator's card, base card, binary, threads and event count (V22): with the same
-# event_count and threads as validation.toml, a point here and the same point there get the
-# same seeds, so the same events, comparable bin for bin (`--set errand.threads=20 --set
-# errand.event_count=10000000` matches it as it is now).
+# events and threads as validation.toml, a point here and the same point there get the
+# same seeds, so the same events, comparable bin for bin (`-D errand.threads=20 -D
+# errand.events=10000000` matches it as it is now).
 #
 # Speed: `rivet_threads` Rivets, each on its own thread, merged at the end (V34); they need the
 # SISCone patch (L29, utils/Env/patches/), without which the program refuses more than one.
@@ -40,11 +40,11 @@ description = "MPI pT0Ref scan, 2.8–3.4 GeV, at 27.5x920 GeV e+p, in one proce
 vary        = ["pt0ref"]
 
 [cfgs.mpi]
-description = "Multiparton interactions on vs off, at the static pT0Ref, in one process"
+description = "Multiparton interactions on vs off, at the fixed pT0Ref, in one process"
 vary        = ["mpi"]
 
 [cfgs.single]
-description = "One run at the static point, in one process"
+description = "One run at the fixed point, in one process"
 
 # No [prelim]: the events never leave the process.
 

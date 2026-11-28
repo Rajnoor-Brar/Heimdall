@@ -1,17 +1,17 @@
 # decay.toml — Λ → p π⁻ from Pythia (Angantyr Ne-20 on Ne-20, decay.cmnd), through two
-# analysis paths on the same events (rework v2 schema, docs/02_User_Guide.md §6.1).
+# analysis paths on the same events (doc:chains).
 #
-#   hep run Decay/decay                   one run at 7 TeV, both paths
-#   hep run Decay/decay masswindow        the mass window swept through both paths at once
+#   heimdall run Decay/decay              one run at 7 TeV, both paths
+#   heimdall run Decay/decay masswindow   the mass window swept through both paths at once
 #
 # App_Pythia fans out to two FIFOs: the Rivet analysis DecayRiv reads one, the module program Lambda
 # (modules/Decay/Decay.cc) the other. Both use modules/Decay/Reconstruction.hh, so on the same
 # events they agree to floating-point precision, which checks both frameworks.
 #
-# Translated from the v1 file (High-Energy's v1 file at rework/v1-final): [beams] became
-# the static beam quantities, [analyzers.module.options] the module's [config], v1's option
+# Translated from the v1 file (a real study's v1 file): [beams] became
+# the fixed beam quantities, [analyzers.module.options] the module's [config], v1's option
 # quantities are targeted quantities. A module option can now be swept (masstol, costheta), which v1
-# could not do (00/B40). The v1 `RESERVED = 2` (pp's 2 × Z) is kept with Ne–Ne beams, as v1 had it.
+# could not do. The v1 `RESERVED = 2` (pp's 2 × Z) is kept with Ne–Ne beams, as v1 had it.
 
 [errand]
 name          = "decay"

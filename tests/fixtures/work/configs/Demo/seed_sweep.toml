@@ -1,9 +1,9 @@
 # seed_sweep.toml — the ZEUS 2012 PDF comparison, each PDF run with several seeds and the seeds
 # merged into one curve (combine, V35).
 #
-#   hep run Demo/seed_sweep            4 PDFs × 5 seeds: pages with one curve per PDF,
+#   heimdall run Demo/seed_sweep       4 PDFs × 5 seeds: pages with one curve per PDF,
 #                                                    each the 5 seeds merged (5M events)
-#   hep run Demo/seed_sweep spread     the same 20 points, one page per PDF with a
+#   heimdall run Demo/seed_sweep spread  the same 20 points, one page per PDF with a
 #                                                    curve per seed: how far the seeds scatter
 #
 # The physics is validation.toml's at the paper's MPI setting (pT0Ref = 3.2 GeV, the 2025 study's

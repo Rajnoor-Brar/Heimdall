@@ -1,8 +1,8 @@
 # sherpa.toml — ep jets with Sherpa 3 (ep.sherpa.yaml), through the same Rivet
-# analysis as jets.toml (rework v2 schema, docs/rework_v2/04_Config.md).
+# analysis as jets.toml (doc:tools-sherpa).
 #
-#   hep run Demo/sherpa            18x275, LO, MPI off: v1 measured 9,636 ± 782 pb (L24)
-#   hep run Demo/sherpa pdf        the proton PDF swept (MPI_PDF_SET follows it)
+#   heimdall run Demo/sherpa       18x275, LO, MPI off: v1 measured 9,636 ± 782 pb (L24)
+#   heimdall run Demo/sherpa pdf   the proton PDF swept (MPI_PDF_SET follows it)
 #
 # Its own file, because the Pythia-only settings of jets.toml (pT0Ref, MPI, ProcessType) have no
 # Sherpa key and would be refused as unconsumed (C7). The card's DIFFERS notes say where the two

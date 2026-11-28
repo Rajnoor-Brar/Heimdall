@@ -1,6 +1,6 @@
 # tests/fixtures/work
 
-The tests' work dir (docs/framework/01_Target.md §5.7): a frozen copy of what the tests load. A test
+The tests' work dir (doc:testing): a frozen copy of what the tests load. A test
 session syncs it into `forge/scratch/work/` and points `$HEIMDALL_WORK` there (tests/conftest.py), so the
 tests never read or write a real work dir, and a failure means the code changed, not a config.
 

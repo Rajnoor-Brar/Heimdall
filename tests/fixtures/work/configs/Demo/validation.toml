@@ -1,11 +1,11 @@
 # validation.toml — HERA validation of the photoproduction card against ZEUS 2012
-# (rework v2 schema, docs/rework_v2/04_Config.md).
+# (doc:validation).
 #
-#   hep run Demo/validation          PDF comparison at HERA kinematics
+#   heimdall run Demo/validation     PDF comparison at HERA kinematics
 #
 # Translated from the v1 schema-2 file (git show rework/v1-final:configs/Demo/
 # validation.toml). v1 fixed the beams in [beams] (ids [2212, 11], energies [920, 27.5]) and
-# pinned the lepton to e+ through [static.use] beams = "ep"; here both are static quantities.
+# pinned the lepton to e+ through [static.use] beams = "ep"; here both are fixed quantities.
 
 [errand]
 name          = "validation"
@@ -20,7 +20,7 @@ description = "Proton-PDF comparison at 27.5x920 GeV e+p against ZEUS 2012 (buil
 vary        = ["pdf"]
 
 [cfgs.single]
-description = "One run at the static point"
+description = "One run at the fixed point"
 
 [tools.pythia]
 card        = "ep.cmnd"

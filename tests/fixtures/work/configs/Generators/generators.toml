@@ -1,6 +1,6 @@
-# generators.toml — Pythia, Herwig and Sherpa through one chain (rework v2 schema, docs/02_User_Guide.md §5.3).
+# generators.toml — Pythia, Herwig and Sherpa through one chain (doc:chains).
 #
-#   hep run Generators/generators          pp → QCD 2→2 at 13 TeV: three points, four pages
+#   heimdall run Generators/generators     pp → QCD 2→2 at 13 TeV: three points, four pages
 #
 # The job of the user's scratch generator_comparison.cc (left untouched at the repository root) as a
 # configuration: the generator is a quantity whose values are tool tags (V19), and one Rivet

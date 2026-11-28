@@ -1,19 +1,19 @@
-# jets.toml — inclusive jets in ep collisions (rework v2 schema, docs/04_Config_Reference.md).
+# jets.toml — inclusive jets in ep collisions (doc:errand-file).
 #
-#   hep run Demo/jets                 the configuration named in [errand] (pdf)
-#   hep run Demo/jets energy_pdf      another one
-#   hep run Demo/jets radius --plan   look before running
+#   heimdall run Demo/jets            the configuration named in [errand] (pdf)
+#   heimdall run Demo/jets energy_pdf  another one
+#   heimdall run Demo/jets radius --plan  look before running
 #
-# Translated from the v1 schema-2 file (High-Energy's v1 file at rework/v1-final):
-# each [study.<s>] is an [errand.<s>], `across` is `sweeps`, `overlay` became `plot_points`, a study's
-# pin is its `static`, and v1's quantity types became per-tool keys (the master TOML knows how
+# Translated from the v1 schema-2 file (a real study's v1 file):
+# each [study.<s>] is a [cfgs.<s>], `across` is `vary`, `overlay` became `plot_points`, a study's
+# pin is its `fixed`, and v1's quantity types became per-tool keys (the master TOML knows how
 # pythia consumes energies and pdf).
 #
 # Physics notes carried over from v1:
 #   * Photon:ProcessType 0 and 1 give identical events with this card; the direct contribution needs
-#     its own card (00/B13), so the `process` configuration is a null comparison.
+#     its own card, so the `process` configuration is a null comparison.
 #   * The base card's pTHatMin = 6 GeV sits above photo_eic's lowest jet ET bins, which biases them
-#     (00/B27). The `pthatmin` configuration measures that.
+#     The `pthatmin` configuration measures that.
 #   * photo_eic's ETMIN/ETMIN2 defaults are 17/21 GeV in the source (its .info still says 5/10).
 
 [errand]
@@ -26,16 +26,16 @@ threads       = 12            # Pythia's; with rivet's 10 shards that fills the 
 chain         = [["pythia", "rivet"], "yd2rt"]   # every configuration's, unless it says its own
 
 [cfgs.single]
-description = "One run at the static point (27x920 e+p)"
+description = "One run at the fixed point (27x920 e+p)"
 
 [cfgs.pdf]
 serial      = 1
-description = "Proton-PDF comparison at the static beams"
+description = "Proton-PDF comparison at the fixed beams"
 vary        = ["pdf"]
 
 [cfgs.energies]
 serial      = 2
-description = "Beam-energy comparison at the static PDF"
+description = "Beam-energy comparison at the fixed PDF"
 vary        = ["energies"]
 
 [cfgs.energy_pdf]
@@ -65,12 +65,12 @@ fixed       = { energies = "18x275" }
 
 [cfgs.pthatmin]
 serial      = 7
-description = "Generation-cut stability at the static beams (00/B27)"
+description = "Generation-cut stability at the fixed beams"
 vary        = ["pthatmin"]
 
 [cfgs.process]
 serial      = 8
-description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card (00/B13)"
+description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card"
 vary        = ["process"]
 fixed       = { energies = "18x275" }
 
@@ -88,12 +88,12 @@ generate_cards = ["pythia", "rivet"]   # not run: their cards, for jets (HEIMDAL
 
 [cfgs.delphes]
 serial      = 12
-description = "Detector level: the events to a file, Delphes (ATLAS card), then a jet count (02 §5.1)"
+description = "Detector level: the events to a file, Delphes (ATLAS card), then a jet count"
 chain       = ["pythia_file", "delphes", "jets_reco"]
 
 [cfgs.replicas]
 serial      = 10
-description = "Three seed replicas at the static point, merged after them by rivet-merge (post)"
+description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post)"
 vary        = ["replica"]
 chain       = [["pythia", "rivet"]]
 post        = ["merge"]
@@ -106,7 +106,7 @@ output      = "events.hepmc"
 input       = "pythia"
 analyses    = ["photo_eic"]
 output      = "jets.yoda"
-shards      = 10              # 10 Rivet processes, merged into jets.yoda (02 §7.1): one Rivet
+shards      = 10              # 10 Rivet processes, merged into jets.yoda (doc:tools-merge): one Rivet
                               # reads ~1,500 ev/s; 12 threads + 10 shards run ~9,200 ev/s (L27)
 
 [tools.yd2rt]
@@ -228,7 +228,7 @@ min_entries = 1
 file   = "rivet:ZEUS_2012_I1116258"     # Rivet's own ZEUS 2012 tables (the same numbers as datasets/jets_data.yoda)
 legend = "ZEUS 2012"
 
-# Explicit, never matched by name (00/B5, L18). A physics match, not a numbering coincidence:
+# Explicit, never matched by name (L18). A physics match, not a numbering coincidence:
 # photo_eic books the same d-numbers as ZEUS_2012_I1116258 because it was written against that
 # measurement. d04 corroborates it: the only ZEUS table with a truncated ET range (17–41 GeV), on
 # the only histogram booked with etEdgesBackward. Meaningful at 27x920, which IS HERA kinematics; at

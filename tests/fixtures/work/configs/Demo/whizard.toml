@@ -1,6 +1,6 @@
-# whizard.toml — direct photoproduction at the EIC with Whizard 3 (ep.sin), rework v2 schema.
+# whizard.toml — direct photoproduction at the EIC with Whizard 3 (ep.sin).
 #
-#   hep run Demo/whizard           18x275 e+p, direct only (Whizard has no resolved photon)
+#   heimdall run Demo/whizard      18x275 e+p, direct only (Whizard has no resolved photon)
 #
 # Its own physics point, not a cross-check of ep.cmnd: the card explains why (L13, D20).
 # Not photo_eic: Whizard's EPA record replaces the lepton with a photon, and DISKinematics needs the

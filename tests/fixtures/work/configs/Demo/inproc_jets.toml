@@ -1,21 +1,21 @@
 # inproc_jets.toml — jets.toml with Pythia and Rivet in one process (InprocJets, V33).
 #
-#   hep run Demo/inproc_jets                the configuration named in [errand] (pdf)
-#   hep run Demo/inproc_jets energy_pdf     another one
-#   hep run Demo/inproc_jets radius --plan  look before running
+#   heimdall run Demo/inproc_jets           the configuration named in [errand] (pdf)
+#   heimdall run Demo/inproc_jets energy_pdf  another one
+#   heimdall run Demo/inproc_jets radius --plan  look before running
 #
 # The same physics set-up as jets.toml: base card ep.cmnd, the same quantities, statics and
 # configurations, photo_eic. Instead of App_Pythia → FIFO → rivet, one program
 # (modules/Demo/InprocJets.cc) runs PythiaParallel and its Rivets, and hands each event to
 # Rivet as an in-memory HepMC3::GenEvent: no HepMC text, no FIFO. It gets the pythia table's point
 # card (seeds included) and the rivet table's analyses with their options (radius's R) as standard
-# configurations (04 §9.4); those two tables are configured here but never run.
+# configurations; those two tables are configured here but never run.
 #
 # Left out: jets's `inproc` (this whole file is that) and `delphes` (a file chain: it needs the events
 # outside the process).
 #
 # Seeds follow the generator's card, base card, binary, threads and event count (V22): with the same
-# event_count and threads as jets.toml, a point here and the same point there are the same events.
+# events and threads as jets.toml, a point here and the same point there are the same events.
 #
 # Speed: `rivet_threads` Rivets, each on its own thread, merged at the end (V34); they need the
 # SISCone patch (L29, utils/Env/patches/), without which the program refuses more than one.
@@ -24,9 +24,9 @@
 #
 # Physics notes carried over from jets.toml:
 #   * Photon:ProcessType 0 and 1 give identical events with this card; the direct contribution needs
-#     its own card (00/B13), so the `process` configuration is a null comparison.
+#     its own card, so the `process` configuration is a null comparison.
 #   * The base card's pTHatMin = 6 GeV sits above photo_eic's lowest jet ET bins, which biases them
-#     (00/B27). The `pthatmin` configuration measures that.
+#     The `pthatmin` configuration measures that.
 #   * photo_eic's ETMIN/ETMIN2 defaults are 17/21 GeV in the source (its .info still says 5/10).
 
 [errand]
@@ -40,16 +40,16 @@ generate_cards = ["pythia", "rivet"]   # not run: their cards, for inproc (HEIMD
 chain         = ["inproc", "yd2rt"]   # every configuration's, unless it says its own
 
 [cfgs.single]
-description = "One run at the static point (27x920 e+p), in one process"
+description = "One run at the fixed point (27x920 e+p), in one process"
 
 [cfgs.pdf]
 serial      = 1
-description = "Proton-PDF comparison at the static beams, in one process"
+description = "Proton-PDF comparison at the fixed beams, in one process"
 vary        = ["pdf"]
 
 [cfgs.energies]
 serial      = 2
-description = "Beam-energy comparison at the static PDF, in one process"
+description = "Beam-energy comparison at the fixed PDF, in one process"
 vary        = ["energies"]
 
 [cfgs.energy_pdf]
@@ -79,12 +79,12 @@ fixed       = { energies = "18x275" }
 
 [cfgs.pthatmin]
 serial      = 7
-description = "Generation-cut stability at the static beams (00/B27), in one process"
+description = "Generation-cut stability at the fixed beams, in one process"
 vary        = ["pthatmin"]
 
 [cfgs.process]
 serial      = 8
-description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card (00/B13), in one process"
+description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card, in one process"
 vary        = ["process"]
 fixed       = { energies = "18x275" }
 
@@ -96,7 +96,7 @@ fixed       = { energies = "18x275" }
 
 [cfgs.replicas]
 serial      = 10
-description = "Three seed replicas at the static point, merged after them by rivet-merge (post), in one process"
+description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post), in one process"
 vary        = ["replica"]
 chain       = ["inproc"]
 post        = ["merge"]
@@ -221,7 +221,7 @@ min_entries = 1
 file   = "rivet:ZEUS_2012_I1116258"     # Rivet's own ZEUS 2012 tables (the same numbers as datasets/jets_data.yoda)
 legend = "ZEUS 2012"
 
-# Explicit, never matched by name (00/B5, L18). A physics match, not a numbering coincidence:
+# Explicit, never matched by name (L18). A physics match, not a numbering coincidence:
 # photo_eic books the same d-numbers as ZEUS_2012_I1116258 because it was written against that
 # measurement. Meaningful at 27x920, which IS HERA kinematics; at EIC energies the ratio becomes a
 # statement about beam energy. d13–d17 have no ZEUS counterpart.

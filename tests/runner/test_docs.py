@@ -252,7 +252,8 @@ def test_claude_md_only_imports():
 
 CODE = [p for top in ("framework", "src", "tests", "recipes", "env", ".github") for p in (REPO / top).rglob("*")
         if p.is_file() and p.suffix in (".py", ".hh", ".cc", ".toml", ".sh", ".mk", ".yml", ".def", ".txt")
-        and "tests/reference" not in str(p) and "tests/fixtures" not in str(p) and p.name != "test_docs.py"]   # frozen, with I-91
+        and "tests/reference" not in str(p) and "tests/fixtures/work/modules" not in str(p) and p.name != "test_docs.py"]
+#: The fixture's module sources are left as they are: an edit rebuilds a module program or a Rivet plugin.
 CODE += [REPO / "Makefile", REPO / "gjallarhorn.sh", REPO / "launch.sh", REPO / "framework" / "bin" / "heimdall", REPO / "framework" / "bin" / "run"]
 
 

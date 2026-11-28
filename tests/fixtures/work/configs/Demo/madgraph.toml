@@ -1,6 +1,6 @@
-# madgraph.toml — MadGraph → LHE → Pythia shower → Rivet (rework v2 schema, 04_Config.md §8.4).
+# madgraph.toml — MadGraph → LHE → Pythia shower → Rivet (doc:tools-madgraph).
 #
-#   hep run Demo/madgraph          ep NC DIS at 18x275: a chain check (P4 S3)
+#   heimdall run Demo/madgraph     ep NC DIS at 18x275: a chain check (P4 S3)
 #
 # Every hop that crosses a group is a file: the LHE must be complete before Pythia opens it. The
 # process directory is built once per proc card (.cache/madgraph/); each point is one launch.

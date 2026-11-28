@@ -17,7 +17,7 @@ plan and run a configuration
 |---|---|
 | `config` | configs/<A>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, runs only it |
-| `--plan, --dry-run` | print the plan; run nothing |
+| `--plan` | say what it would do: the plan; run nothing |
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
 | `--show-config` | print each configuration's resolved values and where each came from; run nothing |
 | `--card TAG` | with --plan: that tool's card for the first point, each line with where its value comes from |
@@ -107,7 +107,7 @@ a quick report of Runs' pages and numbers, built only when asked into reports/, 
 | Argument | Meaning |
 |---|---|
 | `RECIPE.toml\|SOURCE…` | sources alone: one folder's report.toml (else the default report), or the default over several: <A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), then its sources, which replace its [report].from |
-| `--list, --dry-run` | its sources, sections and figures, each copied or drawn for the report; nothing written |
+| `--plan` | say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written |
 | `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
 | `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
@@ -169,7 +169,7 @@ remove what the runner made and no plan uses: working folders (records/…/logs/
 | Argument | Meaning |
 |---|---|
 | `[config]` | one config (default: every config, and the unused caches) |
-| `--dry-run` | list only |
+| `--plan` | say what it would do: what it would remove; remove nothing |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--yes` | delete without asking |
 | `--records` | also the records no plan has (provenance, identities, completion): asked for even with --yes |
@@ -264,7 +264,7 @@ the points library: list its points, verify them, prune the unlinked, adopt a Ru
 | `action` | list: its points and who links them; verify: complete for their keys, links resolve (reports only); prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes) |
 | `[A \| A/E/R]` | an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R> |
 | `--yes` | prune and adopt: do it (without it they only say what they would do) |
-| `--dry-run` | prune and adopt: say what they would do (the default) |
+| `--plan` | prune and adopt: say what they would do (the default); do nothing |
 | `--duplicates` | prune: also the <name>.adopted-duplicate folders adopt kept |
 
 ## `heimdall diff`
@@ -301,7 +301,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--rerun` | submit complete points too, and rerun them |
-| `--dry-run` | write the job scripts and print the sbatch lines; submit nothing |
+| `--plan` | say what it would do: write the job scripts and print the sbatch lines; submit nothing |
 | `--status` | the latest submission: each point's state (sacct, squeue) |
 | `--cancel` | scancel the latest submission's jobs |
 
@@ -353,7 +353,7 @@ compile the work dir's module programs and Rivet plugins (make all)
 | `--clean` | empty the build first |
 | `--configure` | probe the toolchain again (rewrite flags.mk) |
 | `-j, --jobs N` | parallel jobs (default: every core) |
-| `--dry-run` | what make would do (make -n); nothing built |
+| `--plan` | say what it would do: what make would do (make -n); build nothing |
 
 ## `heimdall make`
 

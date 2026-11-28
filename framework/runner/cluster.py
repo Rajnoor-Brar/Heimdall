@@ -191,7 +191,7 @@ def _stamp(folder: Path) -> Path:
 
 
 def latest(planned) -> Path | None:
-    """The latest submission's folder (one with a record; a --dry-run's has none)."""
+    """The latest submission's folder (one with a record; a --plan's has none)."""
     found = sorted(p.parent for p in base(planned).glob(f"*/{RECORD}")) if base(planned).is_dir() else []
     return found[-1] if found else None
 
@@ -233,8 +233,8 @@ def notes(planned) -> list[str]:
 
 def refusals(planned, args) -> None:
     """What refuses a submission, said in configuration (before its config/ and its entry are written): no sbatch;
-    the latest submission's jobs still pending or running. Nothing for --dry-run."""
-    if getattr(args, "dry_run", False):
+    the latest submission's jobs still pending or running. Nothing for --plan."""
+    if getattr(args, "plan", False):
         return
     errand, configuration = planned.errand, planned.configuration
     _need("sbatch")
@@ -247,11 +247,11 @@ def refusals(planned, args) -> None:
 
 
 def submit(planned, args, out=print, entry: str | None = None) -> int:
-    """Write a submission's scripts and submit them (--dry-run: write them, and print the sbatch lines). `entry`: the
+    """Write a submission's scripts and submit them (--plan: write them, and print the sbatch lines). `entry`: the
     registry entry configuration began for it (configure.commit), given its jobs; else one is begun."""
     errand, configuration = planned.errand, planned.configuration
     merged = settings(configuration)
-    rerun, dry = bool(getattr(args, "rerun", False)), bool(getattr(args, "dry_run", False))
+    rerun, dry = bool(getattr(args, "rerun", False)), bool(getattr(args, "plan", False))
     todo = [p for p in planned.plans if rerun or not is_complete(p)]
     pre = planned.pre if planned.pre is not None and (rerun or not is_complete(planned.pre)) and todo else None
     refusals(planned, args)

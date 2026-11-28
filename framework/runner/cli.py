@@ -114,7 +114,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("config", help="configs/<A>/<E>[.toml], ./path from the work dir, or a record "
                                     "<A>/<E>/<R> (what it ran with: its snapshot)")
     run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")
-    run.add_argument("--plan", "--dry-run", dest="plan", action="store_true", help="print the plan; run nothing")
+    run.add_argument("--plan", action="store_true", help="say what it would do: the plan; run nothing")
     run.add_argument("--why", action="store_true",
                      help="for each point that would run, what changed since it last completed; run nothing")
     run.add_argument("--show-config", action="store_true",
@@ -239,8 +239,8 @@ def parser() -> argparse.ArgumentParser:
                                "<A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml "
                                "under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), "
                                "then its sources, which replace its [report].from")
-    reported.add_argument("--list", "--dry-run", dest="list", action="store_true",
-                          help="its sources, sections and figures, each copied or drawn for the report; nothing written")
+    reported.add_argument("--plan", action="store_true",
+                          help="say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written")
     reported.add_argument("--init", metavar="SOURCE", help="write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and "
                                                            "pages, listed")
     reported.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="report"))
@@ -275,7 +275,7 @@ def parser() -> argparse.ArgumentParser:
 
     clean = commands.add_parser("clean", help="remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)")
     clean.add_argument("config", nargs="?", help="one config (default: every config, and the unused caches)")
-    clean.add_argument("--dry-run", action="store_true", help="list only")
+    clean.add_argument("--plan", action="store_true", help="say what it would do: what it would remove; remove nothing")
     add_overrides(clean)
     clean.add_argument("--yes", action="store_true", help="delete without asking")
     clean.add_argument("--records", action="store_true",
@@ -367,7 +367,7 @@ def parser() -> argparse.ArgumentParser:
     pool.add_argument("scope", nargs="?", default="", metavar="A | A/E/R",
                       help="an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R>")
     pool.add_argument("--yes", action="store_true", help="prune and adopt: do it (without it they only say what they would do)")
-    pool.add_argument("--dry-run", action="store_true", help="prune and adopt: say what they would do (the default)")
+    pool.add_argument("--plan", action="store_true", help="prune and adopt: say what they would do (the default); do nothing")
     pool.add_argument("--duplicates", action="store_true", help="prune: also the <name>.adopted-duplicate folders adopt kept")
 
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, and each "
@@ -393,7 +393,7 @@ def parser() -> argparse.ArgumentParser:
     add_keep(batch)
     batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
     what = batch.add_mutually_exclusive_group()
-    what.add_argument("--dry-run", action="store_true", help="write the job scripts and print the sbatch lines; submit nothing")
+    what.add_argument("--plan", action="store_true", help="say what it would do: write the job scripts and print the sbatch lines; submit nothing")
     what.add_argument("--status", action="store_true", help="the latest submission: each point's state (sacct, squeue)")
     what.add_argument("--cancel", action="store_true", help="scancel the latest submission's jobs")
 
@@ -441,7 +441,7 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("--clean", action="store_true", help="empty the build first")
     build.add_argument("--configure", action="store_true", help="probe the toolchain again (rewrite flags.mk)")
     build.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel jobs (default: every core)")
-    build.add_argument("--dry-run", action="store_true", help="what make would do (make -n); nothing built")
+    build.add_argument("--plan", action="store_true", help="say what it would do: what make would do (make -n); build nothing")
 
     commands.add_parser("make", help="make one source of the work dir (or --framework, Heimdall's): <path>/<X>.exe, <path>/<x>.so",
                         add_help=False)
@@ -1867,7 +1867,7 @@ def cmd_cluster(args) -> int:
     whole = argparse.Namespace(**{**vars(args), "stages": None})
 
     def plan(given, key: str, alone: bool):
-        planned = build_plans(whole, key, ask=submits and not getattr(args, "dry_run", False))
+        planned = build_plans(whole, key, ask=submits and not getattr(args, "plan", False))
         if submits:                                     # every refusal before anything is written or submitted
             refuse_overwrites(planned, whole)
             clustermod.refusals(planned, args)
@@ -1895,7 +1895,7 @@ def cmd_cluster(args) -> int:
                 print(f"note: {note}")
             for warning in tools.meta_notes(errand):
                 print(f"warning: {warning}")
-            if not getattr(args, "dry_run", False):       # accepted: its config/ and its entry, before its jobs run
+            if not getattr(args, "plan", False):       # accepted: its config/ and its entry, before its jobs run
                 configuremod.commit([each], [clustermod.entry_fields(planned[key])])
             try:
                 code = max(code, clustermod.submit(planned[key], args, entry=each.id))
@@ -1943,8 +1943,8 @@ def cmd_report(args) -> int:
     first, rest = (args.names[0], args.names[1:]) if args.names else (None, [])
     names = document_stages(args) if getattr(args, "stages", None) else frozenset({"report"})
     if names - {"report"}:                                  # --stages: the sources' own stages first, in order
-        if args.list:
-            raise HeimdallError("--list builds nothing, and --stages runs stages", hint="leave one out")
+        if args.plan:
+            raise HeimdallError("--plan builds nothing, and --stages runs stages", hint="leave one out")
         failed = 0
         for target in plot_documents([n for n in args.names if not n.endswith(".toml")]):
             doc, configuration, members = plotdoc.load(target)
@@ -1952,7 +1952,7 @@ def cmd_report(args) -> int:
         if failed or "report" not in names:
             return 1 if failed else 0
     plan = reportmod.planned(first, rest, Path(args.output).resolve() if args.output else None)
-    if args.list:
+    if args.plan:
         for line in reportmod.listing(plan):
             print(line)
         return 0
@@ -3125,7 +3125,7 @@ def cmd_status(args) -> int:
 
 
 def cmd_clean(args) -> int:
-    """`heimdall clean [CONFIG] [--dry-run] [--yes]` (V74): the output folders no plan uses, `.partial`
+    """`heimdall clean [CONFIG] [--plan] [--yes]` (V74): the output folders no plan uses, `.partial`
     leftovers and (with no config) unused run folders and prepare caches. It lists them first, and asks
     on a terminal (or needs --yes); results/ is never cleaned but for `.partial` leftovers."""
     if (going := house.runs_here(paths.work_root())):        # V182: this work dir's, this user's
@@ -3151,8 +3151,8 @@ def cmd_clean(args) -> int:
     if not targets:
         print("nothing to clean")
         return 0
-    if args.dry_run:
-        print(f"{len(targets)} to remove (dry run)")
+    if args.plan:
+        print(f"{len(targets)} to remove (--plan)")
         return 0
     from .paths import records_root
     gone = [t for t in targets if t.is_relative_to(records_root()) and "points" in t.relative_to(records_root()).parts[3:4]]
@@ -3164,7 +3164,7 @@ def cmd_clean(args) -> int:
             return 0
     elif not args.yes:
         if not sys.stdin.isatty():
-            raise HeimdallError(f"{len(targets)} to remove: not deleted", hint="--yes to delete, --dry-run to only list")
+            raise HeimdallError(f"{len(targets)} to remove: not deleted", hint="--yes to delete, --plan to only list")
         if input(f"remove these {len(targets)}? [y/N] ").strip().lower() not in ("y", "yes"):
             print("nothing removed")
             return 0
@@ -3178,8 +3178,8 @@ def cmd_library(args) -> int:
     and `adopt` change nothing without `--yes`; `verify` and `list` read only. `adopt` and a real prune wait while a job of
     the work dir goes."""
     from .paths import work_root
-    if args.yes and args.dry_run:
-        raise HeimdallError("--yes and --dry-run: one or the other")
+    if args.yes and args.plan:
+        raise HeimdallError("--yes and --plan: one or the other")
     if args.action in ("list", "verify") and (args.yes or args.duplicates):
         raise HeimdallError(f"--yes and --duplicates are prune's and adopt's, not {args.action}'s")
     if args.action == "adopt":
@@ -3361,7 +3361,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "dry_run", "status", "cancel", "across", "stack",
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "across", "stack",
                      "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
@@ -3602,7 +3602,7 @@ def cmd_build(args) -> int:
             return 1
     goals = list(args.targets) or ["all"]
     goals += ["tests"] if args.tests and "tests" not in goals else []
-    os.execvp("make", make + ["-j", str(args.jobs or os.cpu_count() or 1), *(["-n"] if args.dry_run else []), *goals])
+    os.execvp("make", make + ["-j", str(args.jobs or os.cpu_count() or 1), *(["-n"] if args.plan else []), *goals])
 
 
 def cmd_docs(args) -> int:

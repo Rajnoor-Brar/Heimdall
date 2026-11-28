@@ -13,7 +13,7 @@ heimdall report Demo/validation/02_pdf          # its report.toml: what its conf
 heimdall report Demo/validation                           # the default report of the errand's Runs
 heimdall report Demo/weekly.toml                               # a recipe of its own, over its from
 heimdall report Demo/weekly.toml 'Demo/validation/0[2-4]_*' # the recipe over other sources
-heimdall report Demo/validation/02_pdf --list   # what it would hold; nothing written
+heimdall report Demo/validation/02_pdf --plan   # what it would hold; nothing written
 heimdall report Demo/weekly.toml --init Demo/validation/02_pdf   # write that recipe, once
 ```
 
@@ -34,7 +34,7 @@ A rebuild makes only what changed, and removes what no section shows any more. U
 
 `reports/` mirrors `results/`: one Run's in `reports/<A>/<E>/<R>/`, an errand's in `reports/<A>/<E>/`, several errands' where their addresses meet. `output` or `-o DIR` builds elsewhere, never into `results/`; sources of two assignments need one.
 
-**The default report** is the default preset's three sections ([errand-file](errand-file.md#presets)): `Tools` (`tools = ["*"]`), `Leaderboard` (the statistics' headline, with no `set`) and `Pages: {set}` (`set = "*"`), each optional. A report with no sections of its own (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections, the default when a source's document names none. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--list` says how many.
+**The default report** is the default preset's three sections ([errand-file](errand-file.md#presets)): `Tools` (`tools = ["*"]`), `Leaderboard` (the statistics' headline, with no `set`) and `Pages: {set}` (`set = "*"`), each optional. A report with no sections of its own (a recipe naming none, or a folder with no `report.toml`) takes its sources' presets' sections, the default when a source's document names none. With `presets = false` and no sections it is refused: `no report sections: [file] presets = false and no [[report.section]]`. A scan of many points makes many pages: `--plan` says how many.
 
 ## A recipe
 
@@ -90,9 +90,9 @@ pages = ["d0[1-4]-*"]
 plot  = { normalise = "area" }
 ```
 
-It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** It is done again only when the source, the section's keys or the drawing's code changed. `--list` and the front page say what was drawn and why.
+It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** It is done again only when the source, the section's keys or the drawing's code changed. `--plan` and the front page say what was drawn and why.
 
-**A page Paint failed on** is drawn by mpl from Paint's ranges (`<config>.ranges.json`) and marked, when Paint read it; one Paint did not read, or a heat map, is left out of its grid and named, `not drawn (Paint did not read it; heimdall plot <address> draws it)`. The front page, `index.html` and `--list` name each; the list is kept as `fallen.json` in the drawing's folder. A statistics part with no CSV still refuses the build.
+**A page Paint failed on** is drawn by mpl from Paint's ranges (`<config>.ranges.json`) and marked, when Paint read it; one Paint did not read, or a heat map, is left out of its grid and named, `not drawn (Paint did not read it; heimdall plot <address> draws it)`. The front page, `index.html` and `--plan` name each; the list is kept as `fallen.json` in the drawing's folder. A statistics part with no CSV still refuses the build.
 
 ## What comes first
 

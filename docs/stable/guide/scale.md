@@ -108,7 +108,7 @@ time = "00:30:00"
 ```
 
 ```bash
-heimdall cluster Demo/jets energy_pdf --dry-run   # write the job scripts, print the sbatch lines
+heimdall cluster Demo/jets energy_pdf --plan       # write the job scripts, print the sbatch lines
 heimdall cluster Demo/jets energy_pdf             # submit
 heimdall cluster Demo/jets energy_pdf --status    # each point: complete, running, pending, failed
 heimdall cluster Demo/jets energy_pdf --cancel    # scancel the latest submission

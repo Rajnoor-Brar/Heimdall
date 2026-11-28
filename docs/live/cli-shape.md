@@ -12,12 +12,15 @@ affects: everyday, tools-overview, glossary
 - `heimdall rank AE|AER --sets NAMES` ranks those sets (comma-separated), as `plot` and `stats` take it; left out, every set found. `rank` takes no abbreviation of an option, so `--set` is unknown there too.
 - `--keep WHAT` is one flag, declared once (`cli.add_keep`), on `run`, `cluster`, `plot` and `stats`; each takes its own words (`cli.KEEPS`): `logs`, `journal`, `work`, `cache` on run and cluster, `cache` and `style` on plot, `cache` on stats. A word another command takes is refused: `--keep style is plot's`. `--logs` and `--journal` stay as run's shorthands.
 - `--plain` is the top parser's alone, and parses anywhere on any command: plain lines, no live view, no colour, no links.
+- `--plan` is the one look: on `run`, `plot`, `stats`, `report` (its sources, sections and figures), `clean`, `library` (prune and adopt's default made explicit; with `--yes` refused), `cluster` (the job scripts and sbatch lines, nothing submitted) and `build` (`make -n`), each with what it would do and nothing done. `--yes` is the one confirm, on `clean`, `library`, `setup` and `bifrost`; `--list` lists, on `recognise` alone.
 
 ## No longer holds
 
-- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option.
+- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`: unknown options (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
+
+- **V415** `--plan` and `--yes` are the one look and the one confirm; each command's default is as before, so a rename changes no behaviour.
 
 - **V414** `plot --keep style` is checked against plot's own words in `main`, never handed to a run's keep words, which refused it.
 

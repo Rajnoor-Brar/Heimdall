@@ -1,5 +1,5 @@
 """One command line: every command is the runner's (build, make, help, stack and the
-shell verbs too), described, with did-you-mean, `--dry-run` and `--set` where they belong, `--plain`
+shell verbs too), described, with did-you-mean, `--plan` and `-D` where they belong, `--plain`
 anywhere, and record ids in messages only as "(see V93)" ."""
 
 from __future__ import annotations
@@ -52,12 +52,12 @@ def test_the_shell_verbs_say_to_source_setup():
     assert done.returncode == 2 and "gjallarhorn.sh's shell function" in done.stderr and "source " in done.stderr
 
 
-def test_plain_and_dry_run_anywhere():
-    args = cli.parse(["--plain", "run", "Demo/jets", "--dry-run", "pdf"])
+def test_plain_and_plan_anywhere():
+    args = cli.parse(["--plain", "run", "Demo/jets", "--plan", "pdf"])
     assert args.plain and args.plan and args.configuration == "pdf"
     assert cli.parse(["status", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
     assert cli.parse(["check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
-    assert cli.parse(["clean", "-D", "errand.events=10", "--dry-run"]).overrides == ["errand.events=10"]
+    assert cli.parse(["clean", "-D", "errand.events=10", "--plan"]).overrides == ["errand.events=10"]
 
 
 def test_check_plans_what_the_set_run_would(capsys):
@@ -102,3 +102,20 @@ def test_keep_is_one_flag_whose_words_are_each_commands_own_and_plain_is_global(
         cli._ask_keep(cli.parse(["plot", "A/E/R", "--keep", "work"]))
     cli._ask_keep(cli.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep
     assert "style" not in cli.paths.keep()
+
+
+def test_plan_is_the_one_look_and_yes_the_one_confirm():
+    """--plan says what a command would do, --yes does what it would ask; --list only lists (recognise); no
+    --dry-run, --apply or --confirm anywhere."""
+    import pytest
+    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["library", "prune"], ["cluster", "X"],
+                 ["build"], ["plot", "A/E/R"], ["stats", "A/E/R"]):
+        assert cli.parse([*argv, "--plan"]).plan is True
+        with pytest.raises(SystemExit):
+            cli.parse([*argv, "--dry-run"])
+    commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
+    having = lambda option: {name for name, sub in commands.items()
+                             if any(option in a.option_strings for a in sub._actions)}
+    assert having("--yes") == {"clean", "library", "setup", "bifrost"}
+    assert having("--list") == {"recognise"}
+    assert not having("--dry-run") | having("--apply") | having("--confirm")

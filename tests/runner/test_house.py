@@ -109,14 +109,14 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
 def test_clean_asks_unless_told(trees, monkeypatch, capsys):
     p = planned("Demo/jets", "single")
     (p.every[0].out.parent / "oldtag").mkdir(parents=True)
-    args = argparse.Namespace(config="Demo/jets", dry_run=False, yes=False)
+    args = argparse.Namespace(config="Demo/jets", plan=False, yes=False)
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     with pytest.raises(HeimdallError, match="not deleted"):
         cli.cmd_clean(args)
     assert (p.every[0].out.parent / "oldtag").exists()
-    args.dry_run = True
-    assert cli.cmd_clean(args) == 0 and "(dry run)" in capsys.readouterr().out
-    args.dry_run, args.yes = False, True
+    args.plan = True
+    assert cli.cmd_clean(args) == 0 and "(--plan)" in capsys.readouterr().out
+    args.plan, args.yes = False, True
     assert cli.cmd_clean(args) == 0 and not (p.every[0].out.parent / "oldtag").exists()
 
 

@@ -1237,7 +1237,7 @@ def planned(first: str | None, rest: list[str], out: Path | None = None) -> Plan
 
 
 def listing(plan: Plan) -> list[str]:
-    """`heimdall report … --list`: its sources, then each section and what it shows, nothing written."""
+    """`heimdall report … --plan`: its sources, then each section and what it shows, nothing written."""
     lines = [f"report {plan.name} → {plan.out}: {len(plan.sources)} source(s), {len(plan.sections)} section(s), "
              f"about {plan.pages()} page(s) of figures" + (f"; from {plan.recipe}" if plan.recipe else "; the default")]
     for source in plan.sources:

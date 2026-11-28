@@ -199,7 +199,7 @@ def test_cluster_settings_are_in_no_identity(inside):
 def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     work.heimdall_toml('[work]\nname = "t"\n[cluster]\naccount = "lab"\nsetup = ["echo node"]\n')
     work.config(cluster_lines='time = "00:10:00"\nmax_running = 2')
-    done = work.heimdall("cluster", "P/c", "--dry-run")
+    done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert "dry run: nothing submitted" in done.stdout and work.calls() == []
     [folder] = work.submissions()
@@ -218,11 +218,11 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
 
 def test_a_pooling_configuration_says_the_librarys_lock_once_and_one_that_does_not_never(work):
     from runner import cli
-    done = work.heimdall("cluster", "P/c", "--dry-run")
+    done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert done.stdout.count(cli.CLUSTER_LIBRARY) == 1                 # the default pools
     work.config(own="library = false")
-    done = work.heimdall("cluster", "P/c", "--dry-run")
+    done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     assert "flock" not in done.stdout
 
@@ -248,7 +248,7 @@ def test_a_pre_job_comes_first_and_the_points_need_it_done(work):
 
 def test_complete_points_are_not_submitted(work):
     assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
-    assert work.heimdall("cluster", "P/c", "--dry-run").returncode == 0
+    assert work.heimdall("cluster", "P/c", "--plan").returncode == 0
     assert (work.submissions()[-1] / "points.txt").read_text(encoding="utf-8") == "c\n"
 
 
@@ -372,7 +372,7 @@ def test_jobs_run_in_an_image_when_the_work_dir_names_one(work):
     sif.write_text("an image", encoding="utf-8")
     work.heimdall_toml(f'[work]\nname = "t"\n[cluster]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
     work.config(cluster_lines='time = "00:10:00"')
-    done = work.heimdall("cluster", "P/c", "--dry-run")
+    done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
     [folder] = work.submissions()
     text = (folder / "points.sbatch").read_text(encoding="utf-8")
@@ -391,7 +391,7 @@ def registry() -> list[dict]:
 
 def test_a_dry_run_configures_and_writes_no_config_and_no_entry(work):
     known = len(registry())
-    done = work.heimdall("cluster", "P/c", "--dry-run")
+    done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0 and "configuring P/c · three: 3 point(s)" in done.stdout, done.stdout + done.stderr
     assert not (work.root / "records" / "P" / "c" / RUN / "config").exists() and len(registry()) == known
 

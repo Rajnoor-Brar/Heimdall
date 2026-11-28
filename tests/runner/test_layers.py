@@ -463,3 +463,12 @@ def test_show_config_says_where_each_value_came_from(scratch):
     assert any(l.split()[0] == "events" and l.endswith("[cfgs.a]") for l in lines[1:])
     assert any(l.split()[0] == "parallelism" and l.endswith("default") for l in lines[1:])
     assert any(l.split()[0] == "folder" and l.endswith("default") for l in lines[1:])
+
+
+def test_show_config_names_only_the_files_own_keys(scratch):
+    """--show-config on the fixture's Demo/jets: every key and every place is the errand file's, never v2's."""
+    errand = config.load("Demo/jets")
+    text = "\n".join(session.show_config(errand, list(errand.configurations)))
+    shown = {line.split()[0] for line in text.splitlines()[1:] if line.startswith("  ") and " = " in line}
+    assert {"events", "chain", "vary", "folder", "seed"} & shown and not {"event_count", "tools", "sweeps", "label", "seed_type"} & shown
+    assert "errand.cfgs" not in text and "[static]" not in text

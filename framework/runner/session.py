@@ -167,7 +167,7 @@ def refuse_overwrites(planned: Planned, request, stages=None) -> None:
     if changed:
         c = planned.configuration
         names = ", ".join(s.point.name if hasattr(s, "point") else "pre" for s in changed[:4]) + (", …" if len(changed) > 4 else "")
-        where = c.origins.get("serial", "[errand]").replace("[errand.cfgs.", "[cfgs.")   # a v3 file: its own names
+        where = c.origins.get("serial", "[errand]")
         raise HeimdallError(f"configuration '{c.key}': {len(changed)} of its points in {tools.run_dir(planned.errand, c)} were "
                        f"made from other inputs ({names}); running would overwrite them",
                        where=f"{planned.errand.path}: {where}",

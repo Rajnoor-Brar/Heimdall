@@ -511,7 +511,7 @@ def options(argv: list[str]) -> tuple[str, dict, dict]:
         if key not in ("packages", "machine"):
             ORIGINS.setdefault(key, []).append("command line")
     if base == "conda":                                            # 7. what the base holds ready-made stays so
-        # (a later run without the toolkit, heimdall doctor, heimdall stack status): a recipe no layer gave a `from`,
+        # (a later run without the toolkit, heimdall stack doctor, heimdall stack status): a recipe no layer gave a `from`,
         # whose conda-forge package is in the base and which the stack has not built, is taken from there.
         own = root / "stacks" / settings["_stack"] if settings["_stack"] else root
         held = conda_meta(own / "base" / ".pixi" / "envs" / "default")
@@ -858,7 +858,7 @@ def checks(name: str, p: dict, c: dict, env: dict[str, str], quick: bool = False
 
 
 def doctor_rows(packages: dict, c: dict, env: dict[str, str], quick: bool = False) -> list:
-    """--verify (and `heimdall doctor`): every installed package's checks, then each install folder's scan."""
+    """--verify (and `heimdall stack doctor`): every installed package's checks, then each install folder's scan."""
     rows, scanned = [], set()
     v = checker()
     for name, p in packages.items():

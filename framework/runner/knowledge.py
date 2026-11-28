@@ -150,7 +150,7 @@ def map_text(found: list[Page] | None = None) -> str:
     found = pages() if found is None else found
     over = overlays(found)
     lines = ["# Map", "",
-             "Generated: `heimdall make --framework docs`. One line a page: what it holds, its size.",
+             "Generated: `heimdall build --framework docs`. One line a page: what it holds, its size.",
              "`⟵ live:` a live doc changes that page, and wins until crystallised (see `work`).", ""]
     folder = None
     for page in found:

@@ -42,7 +42,7 @@
 #   cores     how many compilers it runs at once, its make -j (default {cores})
 #   status    "new": a recipe no build has proven yet
 #   verify    [[packages.<name>.verify]]: what it must be able to do, checked after it installs and by
-#             `heimdall doctor` (recipes/verify.py says how)
+#             `heimdall stack doctor` (recipes/verify.py says how)
 #   apt       base = "system": the system packages it needs besides apt_packages
 #   base      base = "conda": the conda-forge packages it needs in the base besides recipes/base.toml's
 #   conda     its conda-forge package, when it is taken ready-made ("fastjet-cxx"; a version spec may follow),
@@ -695,9 +695,9 @@ args    = ["-DCMAKE_CUDA_ARCHITECTURES={cuda_arch}", "-DBUILD_TESTING=OFF"]
 
 # ── What each package must be able to do: its checks (recipes/verify.py) ─────────────────────────────
 # build_stack.py runs a package's checks right after installing it (a failed check fails the build);
-# `heimdall doctor` runs them all, with a scan for libraries that no longer resolve. Each [[<pkg>.verify]]:
+# `heimdall stack doctor` runs them all, with a scan for libraries that no longer resolve. Each [[<pkg>.verify]]:
 # name, and one of command (+ expect, has), python (+ expect, has), files (globs), links (globs + has);
-# slow = true for a run of minutes (heimdall doctor only; --quick skips it).
+# slow = true for a run of minutes (heimdall stack doctor only; --quick skips it).
 
 [[packages.python.verify]]
 name   = "venv packages"

@@ -14,7 +14,7 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 | `toolkits/` | one file per toolkit: [toolkits](toolkits.md) |
 | `settings.toml` | the run's settings, each with its default |
 | `base.toml` | the conda base: [base](base.md) |
-| `verify.py` | a package's checks, after it installs and in `heimdall doctor` |
+| `verify.py` | a package's checks, after it installs and in `heimdall stack doctor` |
 | `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 | `patches/` | patches the sources need |
 | `build_by_hand.txt` | the same build as commands to paste (Ubuntu 24.04) |
@@ -46,7 +46,7 @@ args = ["-Dcuda=ON"]          # after ROOT's own arguments
 
 A finished package is stamped (`stack/.stamps/<name>-<release>`, holding its recipe's digest) and skipped, so the same command resumes after a failure, a reboot or Ctrl-C. A changed release builds. A recipe changed otherwise is named, never rebuilt by itself: `--rebuild <package>` builds it, with every installed package needing it. A `.building` marker means the attempt did not finish. A package installed another way, its probe file there, is used as it is. Source is unpacked afresh each time. The C++ standard of a built stack cannot change in place: an isolated toolkit builds another.
 
-**After an OS upgrade.** On the base, nothing but glibc comes from the OS. With `base=system`, `heimdall doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
+**After an OS upgrade.** On the base, nothing but glibc comes from the OS. With `base=system`, `heimdall stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
 
 ## Downloads
 

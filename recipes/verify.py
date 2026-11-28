@@ -1,7 +1,7 @@
 """recipes/verify.py — what a built package can do, checked: the `verify` entries of the recipes, and a
 scan of every program and library for libraries that no longer resolve.
 
-build_stack.py runs a package's checks right after it installs it; `heimdall doctor` runs them all. Standard
+build_stack.py runs a package's checks right after it installs it; `heimdall stack doctor` runs them all. Standard
 library only, like build_stack.py. Each check gives one row: (package, check, result, note), with result
 ok, MISSING, FAIL or n/a.
 
@@ -124,7 +124,7 @@ def run(package: str, entries: list[dict], expand: Callable[[str], str], python:
         for entry in entries:
             name = entry["name"]
             if entry.get("slow") and (quick or not slow_ok):
-                rows.append((package, name, "n/a", "slow: skipped (--quick)" if quick else "slow: heimdall doctor runs it"))
+                rows.append((package, name, "n/a", "slow: skipped (--quick)" if quick else "slow: heimdall stack doctor runs it"))
                 continue
             if "files" in entry:
                 lost = [pattern for pattern in entry["files"] if not glob.glob(expand(pattern))]

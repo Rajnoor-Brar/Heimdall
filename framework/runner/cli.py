@@ -270,7 +270,6 @@ def parser() -> argparse.ArgumentParser:
     state.add_argument("config", nargs="?", metavar="CONFIG|AER", help=f"one errand file, or {AER_HELP} (default: every errand file)")
     state.add_argument("configuration", nargs="?", help="one configuration of it")
     add_overrides(state)
-    state.add_argument("--stack", action="store_true", help="the loaded stack instead: each package installed, its release and state; the libraries' versions")
 
     again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
     again.add_argument("provenance", help="records/…/<point>/provenance.json")
@@ -415,14 +414,6 @@ def parser() -> argparse.ArgumentParser:
                            ".gitignore block) up to today's template, as a diff; never the user's files")
     make.add_argument("--yes", action="store_true", help="with --refresh: write without asking")
 
-    doctor = commands.add_parser("doctor", help="what this machine's stack and Heimdall can do, checked",
-                                 description="Every installed package's checks (its recipe's [[verify]]), a scan for "
-                                             "libraries that no longer resolve, and Heimdall's own: one row each, "
-                                             "ok / MISSING / FAIL / n/a. Exit 1 on a FAIL.")
-    doctor.add_argument("--quick", action="store_true", help="skip the slow runs (Herwig's LHC.in): under a minute")
-    doctor.add_argument("--record", action="store_true",
-                        help="write this machine's summary to recipes/support/<platform>-<host>.toml (the support matrix)")
-    doctor.add_argument("--matrix", action="store_true", help="the support matrix: every machine's recorded summary")
 
     folders_ = commands.add_parser("tools", help="every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's",
                                    description="Each tool folder by name, nearest first: a work dir's tools/<name>/, the "
@@ -438,7 +429,7 @@ def parser() -> argparse.ArgumentParser:
                                                         "any other: extends it)")
 
     build = commands.add_parser("build", help="compile the work dir's module programs and Rivet plugins (make all)")
-    build.add_argument("targets", nargs="*", help="make targets (default: all)")
+    build.add_argument("targets", nargs="*", help="make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so")
     build.add_argument("--framework", action="store_true", help="Heimdall's apps instead (framework/Apps/)")
     build.add_argument("--tests", action="store_true", help="with --framework: the C++ tests too")
     build.add_argument("--clean", action="store_true", help="empty the build first")
@@ -446,8 +437,6 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel jobs (default: every core)")
     build.add_argument("--plan", action="store_true", help="say what it would do: what make would do (make -n); build nothing")
 
-    commands.add_parser("make", help="make one source of the work dir (or --framework, Heimdall's): <path>/<X>.exe, <path>/<x>.so",
-                        add_help=False)
     commands.add_parser("stack", help="this machine's stack: heimdall stack build|list|status|doctor [options]", add_help=False)
 
     helping = commands.add_parser("help", help="a command's help: heimdall help <command>")
@@ -3131,13 +3120,8 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
 
 
 def cmd_status(args) -> int:
-    """`heimdall status [CONFIG [CONFIGURATION]]` (V74): each configuration's points and stages. `--stack`
-    (V78, V123): every recipe installed in the loaded stack, then env/stack.toml's libraries and versions."""
-    if getattr(args, "stack", False):
-        from .doctor import stack_status
-        for line in stack_status():
-            print(line)
-        return 0
+    """`heimdall status [CONFIG [CONFIGURATION]]` (V74): each configuration's points and stages. The loaded stack's
+    is `heimdall stack status` (V78, V123)."""
     names = [args.config] if args.config else house.config_names()
     planned, failed = _planned_all(names, args.configuration, getattr(args, "overrides", []))
     for line in house.status(planned, house.running_configs()):
@@ -3334,7 +3318,8 @@ def same_contents(a: Path, b: Path) -> str:
 
 
 #: Commands whose arguments go on as they are: to make, to the stack's builder, to the shell function.
-PASSED_ON = ("make", "stack", "refresh", "quit", "cd")
+MOVED = {"doctor": "heimdall stack doctor checks the stack", "make": "heimdall build makes any goal"}
+PASSED_ON = ("stack", "refresh", "quit", "cd")
 
 
 def _described(top: argparse.ArgumentParser) -> argparse._SubParsersAction:
@@ -3364,7 +3349,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if argv[0] not in commands.choices:
         if argv[0].startswith("-"):
             return top.parse_args(argv)
-        raise HeimdallError(f"no command '{argv[0]}'", hint=did_you_mean(argv[0], commands.choices) or "heimdall help lists them")
+        raise HeimdallError(f"no command '{argv[0]}'", hint=MOVED.get(argv[0]) or did_you_mean(argv[0], commands.choices)
+                            or "heimdall help lists them")
     if argv[0] == "bifrost":                                       # -c, -b, -b@<toolkit> (runner/bifrost.py)
         from .bifrost import flags
         argv = [argv[0], *flags(argv[1:])]
@@ -3384,7 +3370,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "stack",
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel",
                      "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
@@ -3546,7 +3532,7 @@ def cmd_help(args) -> int:
                   "  heimdall stack build packages=@core-conda                       the core ready-made from conda-forge\n"
                   "  heimdall stack list [@kit]                                       its recipes and what is installed\n"
                   "  heimdall stack status                                            each package, its release and state\n"
-                  "  heimdall stack doctor [--quick]                                  what the stack can do, checked")
+                  "  heimdall stack doctor [--quick] [--record] [--matrix]            what the stack can do, checked")
         return 0
     commands.choices[args.topic].print_help()
     return 0
@@ -3646,18 +3632,6 @@ def cmd_docs(args) -> int:
     return 0
 
 
-def cmd_make(args) -> int:
-    """`heimdall make [--framework] <path>/<X>.exe | <path>/<x>.so`: one source, through make."""
-    from .paths import heimdall_root, work_root
-    rest = list(args.rest)
-    framework = "--framework" in rest
-    rest = [a for a in rest if a != "--framework"]
-    if not rest or rest[0] in ("-h", "--help"):
-        print("usage: heimdall make [--framework] <path>/<X>.exe | <path>/<x>.so   (docs/stable/internals/build.md)")
-        return 0
-    os.execvp("make", ["make", "-C", str(heimdall_root() if framework else work_root()), "--no-print-directory", *rest])
-
-
 def _system_python() -> str:
     """The first python3 on PATH that is not the machine's venv's or base's: the stack's builder makes them."""
     from .paths import himinbjorg
@@ -3752,14 +3726,10 @@ def _main(argv: list[str]) -> int:
             return cmd_help(args)
         if args.command == "build":
             return cmd_build(args)
-        if args.command == "make":
-            return cmd_make(args)
         if args.command == "stack":
             return cmd_stack(args)
         if args.command in ("refresh", "quit", "cd"):
             return cmd_shell_verb(args)
-        if args.command == "doctor":
-            return doctormod.main(quick=args.quick, record_it=args.record, show_matrix=args.matrix)
         if args.command == "tools":
             from . import tools as toolsmod
             if args.what[:1] == ["new"]:

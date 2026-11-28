@@ -14,7 +14,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 
 ## Building
 
-`heimdall build [TARGET…] [--framework] [--tests] [--clean] [--configure] [-j N]` is `make all`: in the work dir, its modules and plugins into `build/`; with `--framework`, Heimdall's apps into `$HEIMDALL_APPS`. `heimdall make …` is `make` there. [build](../internals/build.md).
+`heimdall build [TARGET…] [--framework] [--tests] [--clean] [--configure] [-j N]` is `make all`: in the work dir, its modules and plugins into `build/`; with `--framework`, Heimdall's apps into `$HEIMDALL_APPS`. A TARGET is a make goal there: `all`, `docs`, or one source, `<path>/<X>.exe` or `<path>/<x>.so`; `--plan` is `make -n`. [build](../internals/build.md).
 
 ## `bifrost`: what is in the environment
 

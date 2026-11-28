@@ -142,7 +142,7 @@ def test_every_tool_folder_has_its_page():
 # ── what is generated ───────────────────────────────────────────────────────────────────────────
 
 def test_the_generated_pages_are_current():
-    assert not docs.stale(), f"run `heimdall make --framework docs`: {docs.stale()}"
+    assert not docs.stale(), f"run `heimdall build --framework docs`: {docs.stale()}"
 
 
 def test_the_editor_schema_is_current():

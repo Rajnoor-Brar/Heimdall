@@ -10,7 +10,7 @@ code: framework/runner/house.py
 heimdall check                         # every config: validated, every point planned; runs nothing
 heimdall ls Demo                       # every config and its configurations (* = what heimdall run runs)
 heimdall status Demo/jets              # each point: complete, stale, failed (and why), stopped or to run
-heimdall status --stack                # each package's version
+heimdall stack status                 # each package's version
 heimdall clean Demo/jets --plan        # what the runner made and no plan uses
 heimdall reproduce records/…/<point>/provenance.json   # the point again, beside it, compared
 heimdall library list                  # the points library: its entries, who made and who links them

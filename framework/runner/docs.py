@@ -1,6 +1,6 @@
 """The docs' generated pages (rank 5; doc:docs-system): what the code states, the docs do not restate by hand.
 
-`heimdall make --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
+`heimdall build --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
 settings.toml, the tool folders and the CLI's parser; tests/runner/test_docs.py fails while one differs.
 """
 
@@ -291,6 +291,6 @@ def stale() -> list[str]:
             if not (root / rel).is_file() or (root / rel).read_text(encoding="utf-8") != text]
 
 
-if __name__ == "__main__":                                  # heimdall make --framework docs
+if __name__ == "__main__":                                  # heimdall build --framework docs
     for rel in write_generated():
         print(f"docs/{rel}")

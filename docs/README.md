@@ -16,7 +16,7 @@
 | Folder | Holds | Changes |
 |---|---|---|
 | `rules/` | what binds: invariants, how to write, how work and live docs go | on the developer's word |
-| `reference/`, `client/`, `MAP.md` | generated from the code | never by hand: `heimdall make --framework docs` |
+| `reference/`, `client/`, `MAP.md` | generated from the code | never by hand: `heimdall build --framework docs` |
 | `stable/` | crystallised knowledge, by subject | only when crystallising |
 | `live/` | what changed since the last crystallise; it wins over `stable/` | as work lands |
 

@@ -1,4 +1,4 @@
-"""`heimdall doctor`: what this machine's stack and Heimdall can do, checked.
+"""`heimdall stack doctor`: what this machine's stack and Heimdall can do, checked.
 
 The packages' checks are their recipes' (`[[packages.<name>.verify]]` in recipes/toolkits/, run by
 recipes/verify.py through recipes/build_stack.py), with a scan of every program and library for
@@ -70,7 +70,7 @@ def stack_toml() -> str:
 
 
 def stack_status() -> list[str]:
-    """`heimdall status --stack`: every recipe installed in the loaded stack (its release, its state, its
+    """`heimdall stack status`: every recipe installed in the loaded stack (its release, its state, its
     folder), then the libraries a module may require (env/stack.toml) with their versions."""
     bs = builder()
     _, packages, c = loaded(bs)
@@ -85,7 +85,7 @@ def stack_status() -> list[str]:
     if len(out) == 3:
         out.append("  (nothing installed: python3 recipes/build_stack.py)")
     if any(" installed " in line for line in out[2:]):
-        out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall doctor)")
+        out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall stack doctor)")
     out += ["", "libraries a module may require (env/stack.toml), and the programs' versions:"]
     out += ["  " + line for line in plugins.load(heimdall_root() / "env" / "stack.py", "stack").versions()]
     return out
@@ -159,7 +159,7 @@ def record(rows: list[tuple[str, str, str, str]]) -> Path:
     """This machine's row of the support matrix: when, what, and what did not pass."""
     revision = first_line(["git", "-C", str(heimdall_root()), "rev-parse", "--short", "HEAD"])
     versions = {package: note for package, check, result, note in rows if check == "version" and result == "ok"}
-    lines = [f"# {support_file().name} — `heimdall doctor --record` on this machine; the support matrix's row (doc:stack)",
+    lines = [f"# {support_file().name} — `heimdall stack doctor --record` on this machine; the support matrix's row (doc:stack)",
              f'date     = "{datetime.date.today().isoformat()}"',
              f'platform = "{next((n for p, c, r, n in rows if c == "os"), "")}"',
              f'heimdall = "{revision}"',
@@ -177,7 +177,7 @@ def record(rows: list[tuple[str, str, str, str]]) -> Path:
 def matrix() -> list[str]:
     files = sorted((heimdall_root() / "recipes" / "support").glob("*.toml"))
     if not files:
-        return ["no machine has recorded its checks yet: heimdall doctor --record"]
+        return ["no machine has recorded its checks yet: heimdall stack doctor --record"]
     out = [f"{'machine':28} {'date':11} {'heimdall':9} {'ok':>4} {'FAIL':>5} {'MISSING':>8}  platform"]
     for file in files:
         data = tomllib.loads(file.read_text(encoding="utf-8"))

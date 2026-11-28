@@ -11,7 +11,7 @@ git clone <Heimdall's URL> ~/Github/Heimdall && cd ~/Github/Heimdall
 python3 recipes/build_stack.py packages=@primary   # a conda base, then the stack from source (hours); @primary-conda: minutes
 source gjallarhorn.sh                              # the environment (later: gjallarhorn)
 heimdall build --framework                         # Heimdall's apps
-heimdall doctor                                    # what the stack can do, checked
+heimdall stack doctor                                    # what the stack can do, checked
 heimdall setup ~/Study --example jets              # a work dir, with the demo assignment
 cd ~/Study && heimdall build                       # its Rivet plugin and module programs
 heimdall run Demo/jets single                      # one point: Pythia → Rivet → ROOT, then the pages

@@ -16,12 +16,15 @@ affects: everyday, tools-overview, glossary
 - A target is named by G3's words: `AER` one Run (`rank`, `diff`, `tag`, `show` and `log` as `AER[/POINT[/TOOL]]`), `AE|AER` either (`plot`, `stats`, `report`, `rank`), `CONFIG` an errand file (`run`, `check`, `cluster`, `clean`; `status` takes `CONFIG|AER`), `JOB` a job. No metavar is `RUN` or `RECORD`; the help sentences are `cli.AER_HELP`, `AE_HELP` and `TARGETS_HELP`. The glossary has AE and AER.
 - `heimdall rank <A>/<E>/across` ranks the errand's own statistics, as `plot` and `stats` name that document.
 - `--points SEL` filters, with one help (`cli.POINTS_HELP`): on `run` and `cluster` the points run, on `plot` the members every set draws (`heimdall plot <AER> --points 1,2`). The page set it once made is `plot --sets points=SEL` (last in the list): one set of those points, in SEL's order.
+- The machine's commands live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]` checks the stack, `heimdall stack status` lists each package's version, and `heimdall build [--framework] GOAL…` makes any goal (`docs`, `<path>/<X>.exe`), with `--plan` as `make -n`.
 
 ## No longer holds
 
-- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
+- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
+
+- **V416** `doctor`, `make` and `status --stack` fold into `stack doctor`, `build` and `stack status`: one noun for the stack, one command for make, and nothing said twice.
 
 - **V415** `--plan` and `--yes` are the one look and the one confirm; each command's default is as before, so a rename changes no behaviour.
 
@@ -31,4 +34,4 @@ affects: everyday, tools-overview, glossary
 
 ## Stable pages need
 
-- Done with the step: the guide, setup, start and internals pages name `-D` and `rank --sets`.
+- Done with the step: the guide, setup, start and internals pages name `-D`, `rank --sets`, `stack doctor`, `stack status` and `build --framework docs`.

@@ -150,7 +150,6 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 | `[CONFIG\|AER]` | one errand file, or a Run, <A>/<E>/<R> (its folder NN_<label>) (default: every errand file) |
 | `[configuration]` | one configuration of it |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--stack` | the loaded stack instead: each package installed, its release and state; the libraries' versions |
 
 ## `heimdall reproduce`
 
@@ -319,16 +318,6 @@ make a work dir: the key folders, heimdall.toml and the template's files (never 
 | `--refresh` | bring the framework's own files (Makefile, README/HEIMDALL.md, CLAUDE.md, .vscode, the .gitignore block) up to today's template, as a diff; never the user's files |
 | `--yes` | with --refresh: write without asking |
 
-## `heimdall doctor`
-
-what this machine's stack and Heimdall can do, checked
-
-| Argument | Meaning |
-|---|---|
-| `--quick` | skip the slow runs (Herwig's LHC.in): under a minute |
-| `--record` | write this machine's summary to recipes/support/<platform>-<host>.toml (the support matrix) |
-| `--matrix` | the support matrix: every machine's recorded summary |
-
 ## `heimdall tools`
 
 every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
@@ -346,17 +335,13 @@ compile the work dir's module programs and Rivet plugins (make all)
 
 | Argument | Meaning |
 |---|---|
-| `targets…` | make targets (default: all) |
+| `targets…` | make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so |
 | `--framework` | Heimdall's apps instead (framework/Apps/) |
 | `--tests` | with --framework: the C++ tests too |
 | `--clean` | empty the build first |
 | `--configure` | probe the toolchain again (rewrite flags.mk) |
 | `-j, --jobs N` | parallel jobs (default: every core) |
 | `--plan` | say what it would do: what make would do (make -n); build nothing |
-
-## `heimdall make`
-
-make one source of the work dir (or --framework, Heimdall's): <path>/<X>.exe, <path>/<x>.so
 
 ## `heimdall stack`
 

@@ -1,4 +1,4 @@
-"""One command line: every command is the runner's (build, make, help, stack and the
+"""One command line: every command is the runner's (build, help, stack and the
 shell verbs too), described, with did-you-mean, `--plan` and `-D` where they belong, `--plain`
 anywhere, and record ids in messages only as "(see V93)" ."""
 
@@ -119,3 +119,30 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     assert having("--yes") == {"clean", "library", "setup", "bifrost"}
     assert having("--list") == {"recognise"}
     assert not having("--dry-run") | having("--apply") | having("--confirm")
+
+
+def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
+    """`heimdall stack doctor` and `stack status` are the stack's checks, `heimdall build --framework docs` the
+    docs' build: `doctor`, `make` and `status --stack` are gone."""
+    for gone, hint in (("doctor", "heimdall stack doctor"), ("make", "heimdall build")):
+        with pytest.raises(HeimdallError) as refused:
+            cli.parse([gone])
+        assert refused.value.hint.startswith(hint)
+    with pytest.raises(SystemExit):
+        cli.parse(["status", "--stack"])
+    seen = {}
+    monkeypatch.setattr(cli.doctormod, "main", lambda **kw: seen.update(kw) or 0)
+    assert cli.cmd_stack(cli.parse(["stack", "doctor", "--quick"])) == 0
+    assert seen == {"quick": True, "record_it": False, "show_matrix": False}
+
+    class Exec(Exception):
+        pass
+
+    def execvp(name, argv):
+        raise Exec(argv)
+    monkeypatch.setattr(cli.os, "execvp", execvp)
+    monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/make")
+    with pytest.raises(Exec) as done:
+        cli.cmd_build(cli.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
+    argv = done.value.args[0]
+    assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "-n", "docs"]

@@ -69,22 +69,24 @@ def stack_toml() -> str:
                           "packages": {r["package"]: {k: v for k, v in r.items() if k != "package"} for r in stack_rows()}})
 
 
+#: `heimdall stack status`' columns, and its --json keys (stack_rows'; `folder` the whole path in JSON).
+STACK_COLUMNS = [("package", "package"), ("version", "release"), ("how", "state"), ("folder", "folder")]
+
+
 def stack_status() -> list[str]:
     """`heimdall stack status`: every recipe installed in the loaded stack (its release, its state, its
     folder), then the libraries a module may require (env/stack.toml) with their versions."""
+    from .house import render
     bs = builder()
     _, packages, c = loaded(bs)
     out = [f"the stack: {c['inst']}" + (f" (@{c['stack']}, C++{c['cxx_std']})" if c["stack"] else ""),
-           bs.base_line(c).replace("base:    ", "the base:  ", 1),
-           f"  {'package':13} {'release':10} {'state':18} folder"]
-    for row in stack_rows():
-        folder = row["folder"]
-        shown = ("base" if c["base"] and folder == c["base"] else "venv" if folder == c["venv"]
-                 else Path(folder).name if folder else "-")
-        out.append(f"  {row['package']:13} {row['version']:10} {row['how']:18} {shown}")
-    if len(out) == 3:
+           bs.base_line(c).replace("base:    ", "the base:  ", 1)]
+    rows = [{**row, "folder": "base" if c["base"] and row["folder"] == c["base"] else "venv" if row["folder"] == c["venv"]
+             else Path(row["folder"]).name if row["folder"] else ""} for row in stack_rows()]
+    out += render(rows, STACK_COLUMNS, as_json=False, indent="  ").split("\n")
+    if not rows:
         out.append("  (nothing installed: python3 recipes/build_stack.py)")
-    if any(" installed " in line for line in out[2:]):
+    if any(row["how"] == "installed" for row in rows):
         out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall stack doctor)")
     out += ["", "libraries a module may require (env/stack.toml), and the programs' versions:"]
     out += ["  " + line for line in plugins.load(heimdall_root() / "env" / "stack.py", "stack").versions()]

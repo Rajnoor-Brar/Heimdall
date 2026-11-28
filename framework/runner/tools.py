@@ -165,21 +165,23 @@ def folders() -> dict[str, Folder]:
     return _FOLDERS[1]
 
 
-def folder_rows() -> list[str]:
-    """`heimdall tools`: every tool folder, where the nearest comes from and what it extends, and what it is."""
+#: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.
+FOLDER_COLUMNS = [("tool", "tool"), ("from", "from"), ("category", "category"), ("status", "status"),
+                  ("packages", "packages"), ("folder", "folder")]
+
+
+def folder_rows() -> list[dict]:
+    """`heimdall tools`: every tool folder, a row each: where the nearest comes from and what it extends, what it is,
+    its packages' states, its folder."""
     known = folders()
     rows = []
     for name in sorted(known):
         folder = known[name]
-        origin = folder.origin + "".join(f", extends {d.name} ({o})" for o, d in folder.chain[1:])
         named = folder.get("tool", "packages", [])
-        installed = package_states(named)
-        rows.append((name, origin, folder.get("tool", "category", ""), folder.get("tool", "status", ""),
-                     ", ".join(f"{n} ({installed[n]})" for n in named) or "-", str(folder.dir)))
-    head = ("tool", "from", "category", "status", "packages", "folder")
-    widths = [max(len(r[i]) for r in rows + [head]) for i in range(5)]
-    return [" ".join(f"{cell:{widths[i]}}" if i < 5 else cell for i, cell in enumerate(row)).rstrip()
-            for row in [head, *rows]]
+        rows.append({"tool": name, "from": folder.origin + "".join(f", extends {d.name} ({o})" for o, d in folder.chain[1:]),
+                     "category": folder.get("tool", "category", ""), "status": folder.get("tool", "status", ""),
+                     "packages": package_states(named), "folder": str(folder.dir)})
+    return rows
 
 
 def folder_lines(name: str) -> list[str]:

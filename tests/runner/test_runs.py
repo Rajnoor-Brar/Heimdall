@@ -849,3 +849,21 @@ def test_stop_job_refuses_what_is_unreachable_each_in_its_one_text_and_signals_n
     with pytest.raises(cli.HeimdallError) as refused:
         cli.stop_job(entry, ("heimdall-watch-x", hello), False, False)
     assert said in refused.value.message and signalled == []
+
+
+def test_heimdall_runs_json_has_a_key_per_column(capsys, monkeypatch):
+    """`runs --json` against a scratch registry of three entries: the same runs as the listing, a row each."""
+    import json
+    now = time.time()
+    ids = []
+    for i in range(3):
+        run_id = runs.new_id(now - (3 - i) * 60)
+        runs.begin(run_id, {"config": f"/w/configs/P/run{i}.toml", "work": "/w", "started": now - (3 - i) * 60})
+        runs.finish(run_id, 1 if i == 1 else 0)
+        ids.append(run_id)
+    monkeypatch.setattr(runs, "entries", lambda: [runs.entry(run_id) for run_id in ids])
+    monkeypatch.setattr(house, "live_runs", lambda: [])
+    assert cli.main(["runs", "--5", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [r["id"] for r in rows] == ids and all(set(r) == {k for k, _ in house.RUNS_COLUMNS} for r in rows)
+    assert [r["state"].split()[0] for r in rows] == ["done", "failed", "done"] and rows[0]["config"] == "/w/configs/P/run0.toml"

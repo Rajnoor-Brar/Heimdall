@@ -368,6 +368,10 @@ def test_a_second_runs_same_physics_is_linked_and_its_own_folders_kept_until_pru
     assert cli.main(["library", "list"]) == 0
     out = capsys.readouterr().out
     assert "Demo: 4 library point(s)" in out and f"linked by 2 Run(s): {run_a}, {run_b}" in out
+    assert cli.main(["library", "list", "--json"]) == 0
+    rows = __import__("json").loads(capsys.readouterr().out)
+    assert len(rows) == 4 and all(set(r) == {k for k, _ in library.LIST_COLUMNS} for r in rows)
+    assert all(r["linked_by"] == sorted([run_a, run_b]) and r["complete"] for r in rows)
     assert cli.main(["library", "verify"]) == 0 and "4 entries checked" in capsys.readouterr().out
     assert cli.main(["library", "prune"]) == 0 and "nothing to prune" in capsys.readouterr().out
     assert cli.main(["library", "prune", "--duplicates"]) == 0

@@ -47,8 +47,8 @@ def folder(root: Path, name: str, text: str | None = None, copy_of: str | None =
     return target
 
 
-def row(name: str) -> str:
-    return next(line for line in tools.folder_rows() if line.split()[0] == name)
+def row(name: str) -> dict:
+    return next(r for r in tools.folder_rows() if r["tool"] == name)
 
 
 def test_the_shipped_folders_are_the_last_on_the_path(roots):
@@ -63,7 +63,7 @@ def test_a_work_dirs_folder_is_a_tool_and_heimdall_tools_says_so(roots):
     work, _ = roots
     folder(work, "fit", copy_of="exec")
     assert tools.folders()["fit"].origin == "work" and tools.folders()["fit"].dir == work / "tools" / "fit"
-    assert row("fit").split()[1] == "work" and row("pythia").split()[1] == "shipped"
+    assert row("fit")["from"] == "work" and row("pythia")["from"] == "shipped"
 
 
 def test_extends_lays_a_folder_over_the_shipped_one(roots):
@@ -75,7 +75,7 @@ def test_extends_lays_a_folder_over_the_shipped_one(roots):
     assert "extends" not in mine.spec
     assert mine.find("render.py") == SHIPPED / "sherpa" / "render.py"            # the extended folder's files
     assert mine.plugin is tools.folders()["sherpa"].plugin
-    assert "work, extends sherpa (shipped)" in row("sherpa")
+    assert row("sherpa")["from"] == "work, extends sherpa (shipped)"
 
 
 def test_a_folder_without_extends_replaces_the_shipped_one(roots):

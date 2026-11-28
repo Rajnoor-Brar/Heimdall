@@ -240,6 +240,7 @@ def parser() -> argparse.ArgumentParser:
 
     listing = commands.add_parser("ls", help="every config and its configurations")
     listing.add_argument("assignment", nargs="?", help="only this assignment's errand files")
+    listing.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
 
     explain = commands.add_parser("explain", help="a key of an errand file: its type, default and meaning (the schema's)")
     explain.add_argument("key", help="e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses")
@@ -256,6 +257,7 @@ def parser() -> argparse.ArgumentParser:
     state.add_argument("config", nargs="?", metavar="CONFIG|AER", help=f"one errand file, or {AER_HELP} (default: every errand file)")
     state.add_argument("configuration", nargs="?", help="one configuration of it")
     add_overrides(state)
+    state.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
 
     again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
     again.add_argument("provenance", help="records/…/<point>/provenance.json")
@@ -329,6 +331,7 @@ def parser() -> argparse.ArgumentParser:
                         + ", ".join(runs.STAGES + runs.STATES))
     listed.add_argument("--plots", action="store_true",
                         help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
+    listed.add_argument("--json", action="store_true", help="the listed runs as JSON: one object per run, keyed by the columns")
 
     tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
     tagged.add_argument("target", metavar="AER", help=f"{AER_HELP}, or a path under records/ or results/")
@@ -357,6 +360,7 @@ def parser() -> argparse.ArgumentParser:
     pool.add_argument("--yes", action="store_true", help="prune and adopt: do it (without it they only say what they would do)")
     pool.add_argument("--plan", action="store_true", help="prune and adopt: say what they would do (the default); do nothing")
     pool.add_argument("--duplicates", action="store_true", help="prune: also the <name>.adopted-duplicate folders adopt kept")
+    pool.add_argument("--json", action="store_true", help="list: the entries as JSON, one object per entry")
 
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, and each "
                                                  "point's identity parts, tool by tool")
@@ -408,6 +412,7 @@ def parser() -> argparse.ArgumentParser:
                                                "tool.toml, is laid over it. `heimdall tools <name>`: one folder in full; "
                                                "`heimdall tools new <name> --from <tool>`: a folder in this work dir's tools/.")
     folders_.add_argument("what", nargs="*", metavar="NAME | new NAME", help="a folder to show, or new and a folder to make")
+    folders_.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
     folders_.add_argument("--package", action="append", default=[], metavar="RECIPE",
                           help="heimdall tools new: a recipe the tool runs ([tool] packages; again for more)")
     folders_.add_argument("--runs", default="", metavar="COMMAND", help="heimdall tools new: its program ([tool] executable)")
@@ -1193,6 +1198,10 @@ def cmd_runs(args) -> int:
     states = house.check_states(args.state) if args.state else None
     color = house.wants_colour(sys.stdout, args.plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
+    if args.json:
+        print(house.render(house.runs_rows(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
+                                           states=states, plots=args.plots), house.RUNS_COLUMNS, as_json=True))
+        return 0
     for line in house.runs_listing(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
                                    states=states, color=color, width=width, plots=args.plots):
         print(line)
@@ -1732,10 +1741,13 @@ def cmd_status(args) -> int:
     is `heimdall stack status` (V78, V123)."""
     names = [args.config] if args.config else house.config_names()
     planned, failed = _planned_all(names, args.configuration, args.overrides)
-    for line in house.status(planned, house.running_configs()):
-        print(line)
+    if args.json:                                       # what failed to plan: on stderr, the JSON alone on stdout
+        print(house.render(house.status_rows(planned, house.running_configs()), house.STATUS_COLUMNS, as_json=True))
+    else:
+        for line in house.status(planned, house.running_configs()):
+            print(line)
     for line in failed:
-        print(f"not planned: {line}")
+        print(f"not planned: {line}", file=sys.stderr if args.json else sys.stdout)
     return 2 if failed else 0
 
 
@@ -1795,6 +1807,8 @@ def cmd_library(args) -> int:
     from .paths import work_root
     if args.yes and args.plan:
         raise HeimdallError("--yes and --plan: one or the other")
+    if args.json and args.action != "list":
+        raise HeimdallError("--json is list's", hint="heimdall library list --json")
     if args.action in ("list", "verify") and (args.yes or args.duplicates):
         raise HeimdallError(f"--yes and --duplicates are prune's and adopt's, not {args.action}'s")
     if args.action == "adopt":
@@ -1805,6 +1819,9 @@ def cmd_library(args) -> int:
     if args.action in ("prune", "adopt") and args.yes and (going := house.runs_here(work_root())):
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                             hint="change the library when it has ended (heimdall runs lists it)")
+    if args.action == "list" and args.json:
+        print(house.render(library.list_rows(args.scope), library.LIST_COLUMNS, as_json=True))
+        return 0
     if args.action == "list":
         lines = library.list_lines(args.scope)
     elif args.action == "verify":
@@ -1979,7 +1996,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "status", "cancel",
-                     "no_wait", "hold", "restat"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "hold", "restat", "json"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "draw_sets", "stages"),
@@ -2269,6 +2286,10 @@ def cmd_stack(args) -> int:
         if "--toml" in rest:
             print(stack_toml(), end="")
             return 0
+        if "--json" in rest:
+            from .doctor import STACK_COLUMNS, stack_rows
+            print(house.render(stack_rows(), STACK_COLUMNS, as_json=True))
+            return 0
         for line in stack_status():
             print(line)
         return 0
@@ -2330,12 +2351,21 @@ def cmd_tools(args) -> int:
         return 0
     if len(args.what) > 1:
         raise HeimdallError("heimdall tools [<name>] | new <name> --from <tool>")
-    for line in (toolsmod.folder_lines(args.what[0]) if args.what else toolsmod.folder_rows()):
-        print(line)
+    if args.what:
+        if args.json:
+            raise HeimdallError("--json lists every folder", hint="heimdall tools --json")
+        for line in toolsmod.folder_lines(args.what[0]):
+            print(line)
+        return 0
+    print(house.render(toolsmod.folder_rows(), toolsmod.FOLDER_COLUMNS, as_json=args.json,
+                       plain=not house.wants_colour(sys.stdout, args.plain)))
     return 0
 
 
 def cmd_ls(args) -> int:
+    if args.json:
+        print(house.render(house.ls_rows(args.assignment), house.LS_COLUMNS, as_json=True))
+        return 0
     for line in house.ls(args.assignment):
         print(line)
     return 0

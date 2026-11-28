@@ -258,22 +258,38 @@ def _complete_key(entry: Path) -> str | None:
     return marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
 
 
-def list_lines(scope: str = "") -> list[str]:
-    """`heimdall library list [A]`: each Assignment's entries, with the quantities' tags at the point, events and seed, whether
-    the entry is complete, the Run that first made it and the Runs that link it now."""
-    out: list[str] = []
+#: `heimdall library list --json`'s keys: a row an entry.
+LIST_COLUMNS = [("assignment", "assignment"), ("entry", "entry"), ("coordinates", "coordinates"), ("events", "events"),
+                ("seed", "seed"), ("complete", "complete"), ("made_by", "made by"), ("linked_by", "linked by")]
+
+
+def list_rows(scope: str = "") -> list[dict]:
+    """`heimdall library list [A]`'s entries, a row each: its Assignment, its folder's name, the quantities' tags at the
+    point, events and seed, whether it is complete, the Run that first made it and the Runs that link it now."""
+    rows = []
     for assignment in assignments(scope):
         folded, linked = entries(assignment), links(assignment)
-        folders = _entry_folders(assignment)
-        out.append(f"{assignment}: {len(folders)} library point(s)")
-        for entry in folders:
-            key = _complete_key(entry)
+        for entry in _entry_folders(assignment):
             info = next((v for k, v in folded.items() if k.startswith(entry.name)), {})
-            coords = " ".join(f"{k}={v}" for k, v in (info.get("coordinates") or {}).items())
-            runs = sorted({run for _, run in linked.get(entry.name, [])})
-            out.append(f"  {entry.name}  {coords or '–'}  {info.get('events', '–')} events  seed {info.get('seed', '–')}  "
-                       f"{'complete' if key else 'incomplete'}")
-            out.append(f"      made by {info.get('first_run') or '–'}; linked by {len(runs)} Run(s)" + (f": {', '.join(runs[:6])}" + (" …" if len(runs) > 6 else "") if runs else ""))
+            rows.append({"assignment": assignment, "entry": entry.name, "coordinates": info.get("coordinates") or {},
+                         "events": info.get("events"), "seed": info.get("seed"), "complete": _complete_key(entry) is not None,
+                         "made_by": info.get("first_run"), "linked_by": sorted({run for _, run in linked.get(entry.name, [])})})
+    return rows
+
+
+def list_lines(scope: str = "") -> list[str]:
+    """`heimdall library list [A]`: each Assignment's entries (list_rows), two lines each."""
+    out: list[str] = []
+    rows = list_rows(scope)
+    for assignment in assignments(scope):
+        mine = [row for row in rows if row["assignment"] == assignment]
+        out.append(f"{assignment}: {len(mine)} library point(s)")
+        for row in mine:
+            coords = " ".join(f"{k}={v}" for k, v in row["coordinates"].items())
+            runs = row["linked_by"]
+            out.append(f"  {row['entry']}  {coords or '–'}  {row['events'] if row['events'] is not None else '–'} events  "
+                       f"seed {row['seed'] if row['seed'] is not None else '–'}  {'complete' if row['complete'] else 'incomplete'}")
+            out.append(f"      made by {row['made_by'] or '–'}; linked by {len(runs)} Run(s)" + (f": {', '.join(runs[:6])}" + (" …" if len(runs) > 6 else "") if runs else ""))
     return out or ["no points library" + (f" under {scope}" if scope else "")]
 
 

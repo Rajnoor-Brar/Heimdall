@@ -8,6 +8,7 @@ product's `.partial` leftover, and it refuses while a job is running).
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -86,24 +87,43 @@ def config_names(assignment: str | None = None) -> list[str]:
     return names
 
 
-def ls(assignment: str | None = None) -> list[str]:
-    """Each config, then each configuration: its title and description, and whether a sweep runs it."""
+#: `heimdall ls --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
+LS_COLUMNS = [("config", "config"), ("run", "run"), ("sweep_runs", "sweep_runs"), ("configuration", "configuration"),
+              ("runs", "runs"), ("about", "about"), ("error", "error")]
+
+
+def ls_rows(assignment: str | None = None) -> list[dict]:
+    """Each config's configurations, a row each: the config, its run's name, whether it sweeps runs, the configuration,
+    whether a plain `heimdall run` runs it (`runs`), its description (or title); a config that does not load, its error."""
     names = config_names(assignment)
     if not names:
         raise HeimdallError(f"no errand file under {configs_root() / (assignment or '')}", hint="a config has an [errand] table")
-    lines = []
+    rows = []
     for name in names:
         try:
             errand = configmod.load(name)
         except HeimdallError as error:
-            lines.append(f"{name}   (does not load: {error.message})")
+            rows.append({"config": name, "error": error.message})
             continue
         swept = set(errand.runs(None)) if errand.sweep_runs else {errand.raw.get("errand", {}).get("configuration")}
-        lines.append(f"{name}   run {configmod.shown_name(errand)}" + ("   sweep_runs" if errand.sweep_runs else ""))
         for key, configuration in errand.configurations.items():
-            mark = "*" if key in swept else " "
-            about = configuration.description or (configuration.title if configuration.title != key else "")
-            lines.append(f"  {mark} {key:16s} {about}")
+            rows.append({"config": name, "run": configmod.shown_name(errand), "sweep_runs": bool(errand.sweep_runs),
+                         "configuration": key, "runs": key in swept,
+                         "about": configuration.description or (configuration.title if configuration.title != key else "")})
+    return rows
+
+
+def ls(assignment: str | None = None) -> list[str]:
+    """Each config, then each configuration: its title and description, and whether a sweep runs it (`*`)."""
+    lines, config = [], None
+    for row in ls_rows(assignment):
+        if "error" in row:
+            lines.append(f"{row['config']}   (does not load: {row['error']})")
+            continue
+        if row["config"] != config:
+            config = row["config"]
+            lines.append(f"{config}   run {row['run']}" + ("   sweep_runs" if row["sweep_runs"] else ""))
+        lines.append(f"  {'*' if row['runs'] else ' '} {row['configuration']:16s} {row['about']}")
     from . import report as reportmod
     found = reportmod.recipes(assignment)                  # V207: the reports' recipes
     if found:
@@ -666,34 +686,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
     `color`: the state, the index, the commands and the log in colour (the caller says: wants_colour); `width`: the
     first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first)."""
     now = time.time() if now is None else now
-    by_pid = {hello.get("pid"): hello for _, hello in live}
-    live_numbers = {id(e): n for n, (e, _) in enumerate(live_entries(entries, live), 1)}
-    if only is not None:
-        found = _states(entries, by_pid)
-        selected = [(e, s) for e, s in found if e.id == only.id]
-        heading = "run"
-    elif limit is None and days is None:
-        selected = live_entries(entries, live)
-        heading = "current"
-    else:
-        found = [(e, s) for e, s in _states(entries, by_pid) if plots or not e.drawing or _going(e, s)]
-        unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
-
-        def last(item) -> tuple:                         # when it ended; one still going is the latest
-            end = ended_at(*item)[0]
-            return (now if end is None else end, item[0].started or 0, item[0].id or "")
-        if limit is not None:
-            selected = sorted(found + unrecorded, key=last, reverse=True)[:limit]
-            heading = f"latest {limit} runs"
-        else:
-            cutoff = now - (days or 0) * 86400
-            selected = [item for item in found + unrecorded if cutoff <= last(item)[0] and (item[0].started or 0) <= now]
-            heading = f"runs from the last {days} days"
-        selected.sort(key=last)
-    live_list = heading == "current"
-    numbers = {id(e): n for n, (e, _) in enumerate(selected, 1)} if live_list else live_numbers
-    if states is not None:
-        selected = [(e, s) for e, s in selected if in_states(s, states)]
+    selected, numbers, heading, live_list, live_numbers = _listed(entries, live, now, limit, days, states, plots, only)
 
     def where(work: str | None) -> str:
         return titles.get(work or "", "") or (Path(work).name if work else "")
@@ -792,6 +785,66 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             lines.append("")
         lines += row(entry, state, numbers.get(id(entry)))
     return lines
+
+
+def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:
+    """The runs `heimdall runs` shows, as runs_listing says: (each (entry, state), their [N], the heading, whether it is
+    the current list, the live entries' [N])."""
+    by_pid = {hello.get("pid"): hello for _, hello in live}
+    live_numbers = {id(e): n for n, (e, _) in enumerate(live_entries(entries, live), 1)}
+    if only is not None:
+        found = _states(entries, by_pid)
+        selected = [(e, s) for e, s in found if e.id == only.id]
+        heading = "run"
+    elif limit is None and days is None:
+        selected = live_entries(entries, live)
+        heading = "current"
+    else:
+        found = [(e, s) for e, s in _states(entries, by_pid) if plots or not e.drawing or _going(e, s)]
+        unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
+
+        def last(item) -> tuple:                         # when it ended; one still going is the latest
+            end = ended_at(*item)[0]
+            return (now if end is None else end, item[0].started or 0, item[0].id or "")
+        if limit is not None:
+            selected = sorted(found + unrecorded, key=last, reverse=True)[:limit]
+            heading = f"latest {limit} runs"
+        else:
+            cutoff = now - (days or 0) * 86400
+            selected = [item for item in found + unrecorded if cutoff <= last(item)[0] and (item[0].started or 0) <= now]
+            heading = f"runs from the last {days} days"
+        selected.sort(key=last)
+    live_list = heading == "current"
+    numbers = {id(e): n for n, (e, _) in enumerate(selected, 1)} if live_list else live_numbers
+    if states is not None:
+        selected = [(e, s) for e, s in selected if in_states(s, states)]
+    return selected, numbers, heading, live_list, live_numbers
+
+
+#: `heimdall runs --json`'s keys: a row a run (its [N] in the current list; times in seconds since the epoch).
+RUNS_COLUMNS = [("number", "#"), ("id", "id"), ("kind", "kind"), ("host", "host"), ("work", "work dir"),
+                ("config", "config"), ("configurations", "configurations"), ("records", "records"), ("state", "state"),
+                ("started", "started"), ("ended", "ended"), ("points_completed", "done"), ("points_total", "of"),
+                ("points_failed", "failed"), ("queue", "queue"), ("queued_to", "behind"), ("pid", "pid"), ("log", "log")]
+
+
+def runs_rows(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles: dict[str, str],
+              now: float | None = None, limit: int | None = None, days: int | None = None,
+              states: set[str] | None = None, plots: bool = False) -> list[dict]:
+    """`heimdall runs --json`: the runs runs_listing shows, in its order, a row each (RUNS_COLUMNS)."""
+    now = time.time() if now is None else now
+    selected, numbers, *_ = _listed(entries, live, now, limit, days, states, plots, None)
+    rows = []
+    for e, state in selected:
+        end, _ = ended_at(e, state)
+        rows.append({"number": numbers.get(id(e)), "id": e.id, "kind": e.kind, "host": e.host or runs.host(),
+                     "work": titles.get(e.work or "", "") or e.work, "config": e.config,
+                     "configurations": [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k],
+                     "records": [r for r in (e.records or []) if isinstance(r, str)], "state": state.text,
+                     "started": e.started, "ended": end, "points_completed": e.points_completed,
+                     "points_total": e.points_total, "points_failed": e.points_failed, "queue": e.queue_id,
+                     "queued_to": e.queued_to, "pid": e.pid, "log": e.log})
+    return rows
 
 
 def log_target(target: str) -> tuple[Path, str | None, str | None]:
@@ -1092,18 +1145,46 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
                      f"({tools.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column
-        for stage, (state, last) in zip(stages, found):
-            when, why = "", ""
-            provenance = provenance_file(stage)
-            if state == "complete" and provenance.exists():
-                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(provenance.stat().st_mtime))
-            elif state == "running" and (who := holder(stage)):
-                when = f"({held_by(who)})"
-            elif state in ("failed", "stopped") and last:
-                when, why = _local(last.get("finished", "")), cause_text(last)
-            size = human_size(disk_size(stage.res)) if stage.res.exists() else ""
-            lines.append(f"  {stage.point.name:{width}s} {state:10s} {when:16s} {size:>9s}  {why}".rstrip())
+        for row in _stage_rows(stages, found):
+            lines.append(f"  {row['point']:{width}s} {row['state']:10s} {row['when']:16s} {row['size']:>9s}  {row['why']}".rstrip())
     return lines
+
+
+def _stage_rows(stages: list, found: list) -> list[dict]:
+    """A row a stage of a configuration: its point, its state, when (finished, or who holds it), its results' size,
+    why a failed or stopped one ended."""
+    rows = []
+    for stage, (state, last) in zip(stages, found):
+        when, why = "", ""
+        provenance = provenance_file(stage)
+        if state == "complete" and provenance.exists():
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(provenance.stat().st_mtime))
+        elif state == "running" and (who := holder(stage)):
+            when = f"({held_by(who)})"
+        elif state in ("failed", "stopped") and last:
+            when, why = _local(last.get("finished", "")), cause_text(last)
+        rows.append({"point": stage.point.name, "state": state, "when": when,
+                     "size": human_size(disk_size(stage.res)) if stage.res.exists() else "", "why": why})
+    return rows
+
+
+#: `heimdall status --json`'s keys: a row a stage of each configuration (its pre stage, points, combined groups, post).
+STATUS_COLUMNS = [("config", "config"), ("configuration", "configuration"), ("run", "run"), ("tag", "tag"),
+                  ("running", "running"), ("point", "point"), ("state", "state"), ("when", "when"), ("size", "size"),
+                  ("why", "why")]
+
+
+def status_rows(planned: list, running: dict[str, list[str]]) -> list[dict]:
+    """`heimdall status --json`: status's lines as rows, a row a stage, each naming its configuration and Run."""
+    rows = []
+    for p in planned:
+        stages = [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+        folder = tools.run_folders(p.errand, p.configuration).record
+        named = {"config": str(p.errand.path), "configuration": p.configuration.key,
+                 "run": str(tools.run_dir(p.errand, p.configuration)), "tag": run_tag(folder),
+                 "running": p.configuration.key in running.get(str(p.errand.path), [])}
+        rows += [{**named, **row} for row in _stage_rows(stages, [state_of(s) for s in stages])]
+    return rows
 
 
 #: A point's states, in the order `heimdall status` counts them.
@@ -1231,3 +1312,47 @@ def remove(paths: list[Path]) -> int:
         elif path.exists():
             path.unlink()
     return freed
+
+
+# ── one renderer for the listings ───────────────────────────────────────────────────────────────────
+
+def render(rows: list[dict], columns: list[tuple[str, str]], *, as_json: bool, plain: bool = True,
+           indent: str = "") -> str:
+    """A listing's rows as a table (each column's title over its cells, aligned, the last left ragged; `plain`: no
+    bold title row; the caller asks house.wants_colour), or with `as_json` as JSON: a list of one object per row, keyed by the columns' keys, a non-finite
+    number as null. The JSON of `status`, `runs`, `ls`, `library list`, `tools` and `stack status` (`--json`)."""
+    keys = [key for key, _ in columns]
+    if as_json:
+        return json.dumps([{key: _finite(row.get(key)) for key in keys} for row in rows], indent=2, allow_nan=False, ensure_ascii=False)
+    table = [[title for _, title in columns]] + [[_cell(row.get(key)) for key in keys] for row in rows]
+    widths = [max(len(line[i]) for line in table) for i in range(len(keys))]
+    lines = [indent + " ".join(cell if i == len(keys) - 1 else f"{cell:{widths[i]}}" for i, cell in enumerate(line)).rstrip()
+             for line in table]
+    lines[0] = paint(lines[0], "bold", not plain)
+    return "\n".join(lines)
+
+
+def _finite(value):
+    """A value as JSON holds it: a non-finite number as None, inside lists and tables too."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {k: _finite(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite(v) for v in value]
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+def _cell(value) -> str:
+    """A value as a table's cell: none as -, a list joined by commas, a table as `key (value)`, joined so."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, dict):
+        return ", ".join(f"{k} ({v})" for k, v in value.items()) or "-"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(map(str, value)) or "-"
+    return str(value)

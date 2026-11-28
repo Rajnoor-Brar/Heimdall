@@ -119,6 +119,7 @@ every config and its configurations
 | Argument | Meaning |
 |---|---|
 | `[assignment]` | only this assignment's errand files |
+| `--json` | the rows as JSON: one object per row, keyed by the columns |
 
 ## `heimdall explain`
 
@@ -150,6 +151,7 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 | `[CONFIG\|AER]` | one errand file, or a Run, <A>/<E>/<R> (its folder NN_<label>) (default: every errand file) |
 | `[configuration]` | one configuration of it |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
+| `--json` | the rows as JSON: one object per row, keyed by the columns |
 
 ## `heimdall reproduce`
 
@@ -218,6 +220,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
 | `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
+| `--json` | the listed runs as JSON: one object per run, keyed by the columns |
 
 ## `heimdall tag`
 
@@ -264,6 +267,7 @@ the points library: list its points, verify them, prune the unlinked, adopt a Ru
 | `--yes` | prune and adopt: do it (without it they only say what they would do) |
 | `--plan` | prune and adopt: say what they would do (the default); do nothing |
 | `--duplicates` | prune: also the <name>.adopted-duplicate folders adopt kept |
+| `--json` | list: the entries as JSON, one object per entry |
 
 ## `heimdall diff`
 
@@ -325,6 +329,7 @@ every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
 | Argument | Meaning |
 |---|---|
 | `NAME \| new NAME…` | a folder to show, or new and a folder to make |
+| `--json` | the rows as JSON: one object per row, keyed by the columns |
 | `--package RECIPE` | heimdall tools new: a recipe the tool runs ([tool] packages; again for more) |
 | `--runs COMMAND` | heimdall tools new: its program ([tool] executable) |
 | `--from SOURCE` | heimdall tools new: the folder it starts from (exec, module: a copy; any other: extends it) |

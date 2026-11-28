@@ -192,3 +192,35 @@ def test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label(scra
     assert house.older_serials([now]) == [older]
     targets, _ = house.clean_targets([now], everything=True)
     assert gone / "logs" in targets and older / "logs" not in targets
+
+
+def test_render_is_a_table_or_json_with_a_key_per_column():
+    rows = [{"a": "x", "b": float("nan"), "c": ["p", "q"]}, {"a": "longer", "b": 2.5, "c": {"k": 1}}]
+    columns = [("a", "A"), ("b", "B"), ("c", "C")]
+    shown = house.render(rows, columns, as_json=False)
+    assert shown.splitlines() == ["A      B   C", "x      nan p, q", "longer 2.5 k (1)"]
+    import json
+    assert json.loads(house.render(rows, columns, as_json=True)) == [{"a": "x", "b": None, "c": ["p", "q"]},
+                                                                    {"a": "longer", "b": 2.5, "c": {"k": 1}}]
+
+
+def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
+    import json
+    assert cli.main(["ls", "Demo", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    keys = {k for k, _ in house.LS_COLUMNS}
+    assert rows and all(set(r) == keys for r in rows)
+    assert any(r["config"] == "Demo/jets" and r["configuration"] == "pdf" for r in rows)
+    assert cli.main(["status", "Demo/jets", "pdf", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows and all(set(r) == {k for k, _ in house.STATUS_COLUMNS} for r in rows)
+    assert {r["state"] for r in rows} == {"to run"} and all(r["configuration"] == "pdf" for r in rows)
+
+
+def test_tools_takes_json_with_a_key_per_column(capsys):
+    import json
+    assert cli.main(["tools", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    from runner import tools
+    assert rows and all(set(r) == {k for k, _ in tools.FOLDER_COLUMNS} for r in rows)
+    assert next(r for r in rows if r["tool"] == "pythia")["from"] == "shipped"

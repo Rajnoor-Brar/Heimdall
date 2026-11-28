@@ -18,11 +18,18 @@ affects: everyday, tools-overview, glossary
 - `--points SEL` filters, with one help (`cli.POINTS_HELP`): on `run` and `cluster` the points run, on `plot` the members every set draws (`heimdall plot <AER> --points 1,2`). The page set it once made is `plot --sets points=SEL` (last in the list): one set of those points, in SEL's order.
 - The machine's commands live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]` checks the stack, `heimdall stack status` lists each package's version, and `heimdall build [--framework] GOAL…` makes any goal (`docs`, `<path>/<X>.exe`), with `--plan` as `make -n`.
 
+- The run path reads a `RunRequest` (`framework/runner/request.py`), frozen, built once by `RunRequest.of(args)`; a worker's execution from its Run's config/, a look's passed-over `[heimdall.run]` keys and a cluster's planning vary it by `dataclasses.replace`. A command that plans as `run` does builds one: `RunRequest(config=…, overrides=(…))`.
+- The run's orchestration is `framework/runner/session.py`: planning (`build_plans`), the refusals, `run_command` (each configuration's stages), a worker of its own, the queue and its commands. It never imports `cli`. `relaunch_entry` and `resume_queue` stay in `cli`: they parse a recorded command line with today's parser.
+- `_main` calls `args.handler(args)`: `cli.HANDLERS` gives each subparser its handler. A test patches a handler in `cli.HANDLERS`, and a moved name in `session`.
+- `--json` on `status`, `runs`, `ls`, `library list`, `tools` and `stack status`: a list of objects, one per row, keyed by the columns (`house.render`; a non-finite number is null). The keys: `status` (a row a stage) `config`, `configuration`, `run`, `tag`, `running`, `point`, `state`, `when`, `size`, `why`; `runs` `number`, `id`, `kind`, `host`, `work`, `config`, `configurations`, `records`, `state`, `started`, `ended`, `points_completed`, `points_total`, `points_failed`, `queue`, `queued_to`, `pid`, `log`; `ls` (a row a configuration) `config`, `run`, `sweep_runs`, `configuration`, `runs`, `about`, `error`; `library list` `assignment`, `entry`, `coordinates`, `events`, `seed`, `complete`, `made_by`, `linked_by`; `tools` `tool`, `from`, `category`, `status`, `packages`, `folder`; `stack status` `package`, `version`, `how`, `folder`. `show`, `diff` and `rank` keep their own.
+
 ## No longer holds
 
 - `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
+
+- **V417** One renderer for the listings' JSON (`house.render`); on a terminal, `runs` and `status` keep their blocks (a run's commands, log and colours, which a table would drop), and `tools` and `stack status` are its tables.
 
 - **V416** `doctor`, `make` and `status --stack` fold into `stack doctor`, `build` and `stack status`: one noun for the stack, one command for make, and nothing said twice.
 

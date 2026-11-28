@@ -104,3 +104,12 @@ def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
     rows = {line.split()[0]: line.split()[1:] for line in first if not line.startswith("  (")}
     assert rows["fastjet"][:2] == ["3.5.0", "built"] and rows["hepmc3"][:2] == ["?", "installed"]
     assert "rivet" not in rows and any("libraries a module may require" in line for line in lines)
+
+
+def test_stack_status_takes_json_with_a_key_per_column(capsys):
+    import json
+    from runner import cli
+    assert cli.cmd_stack(cli.parse(["stack", "status", "--json"])) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows and all(set(r) == {k for k, _ in doctor.STACK_COLUMNS} for r in rows)
+    assert {r["package"] for r in rows} == {r["package"] for r in doctor.stack_rows()}

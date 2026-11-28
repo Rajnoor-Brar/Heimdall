@@ -185,8 +185,8 @@ def plan_combined(errand, configuration, master: dict, plans: list) -> list[tool
             raise HeimdallError("combine merges the points' YODA product, and these points have none", where=where)
         product = found[0][0]
         source = f"{product} of the combined points"           # not the product's own name: the output is
-        stage_run = replace(errand, tools={**errand.tools, MERGE_TAG: Tool(tag=MERGE_TAG, tool=tools.combiner()[0], input=[source],
-                                                                      output_file=[product])})
+        stage_run = replace(errand, tools={**errand.tools, MERGE_TAG: Tool(tag=MERGE_TAG, uses=tools.combiner()[0], input=[source],
+                                                                      output=[product])})
         plan = _plan_stage(stage_run, configuration, master, Point(index=number, name=name, stage=COMBINED), [[MERGE_TAG]],
                            {source: [(m.point.name, f[1]) for m, f in zip(members, found)]}, manifest,
                            upstream=[m.identity for m in members])

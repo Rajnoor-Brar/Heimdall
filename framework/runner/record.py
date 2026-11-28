@@ -544,7 +544,7 @@ def revision_changes(recorded: dict) -> list[str]:
 def provenance(plan: PointPlan, errand, configuration, started: str, finished: str, results: dict) -> dict:
     tools = []
     for tag, step in plan.rendered.items():
-        entry = {"tag": tag, "tool": step.tool.tool, "exe": portable(step.exe), "version": version_of(step.folder),
+        entry = {"tag": tag, "tool": step.tool.uses, "exe": portable(step.exe), "version": version_of(step.folder),
                  "argv": [portable(a) for a in step.argv], "ran": step.group >= 0, "result": results.get(tag, {})}
         if step.exe.is_file():
             entry["exe_sha256"] = step.identity_parts.get("exe_sha256", "")
@@ -659,7 +659,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
         for tag, step in plan.rendered.items():
             if tag in tools:
                 continue
-            entry = {"tool": step.tool.tool, "folder": str(getattr(step.folder, "name", "")), "exe": portable(step.exe)}
+            entry = {"tool": step.tool.uses, "folder": str(getattr(step.folder, "name", "")), "exe": portable(step.exe)}
             if machine:
                 entry["version"] = version_of(step.folder)
                 if named := step.folder.get("tool", "packages", []):

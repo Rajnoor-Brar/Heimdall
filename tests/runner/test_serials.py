@@ -253,3 +253,14 @@ def test_why_names_the_nearest_run_and_what_differs(scratch, trees_of_its_own, c
     assert serials.differing({"tools": {"pythia": {"exe_sha256": "a", "table": 1}}, "events": 1},
                              {"tools": {"pythia": {"exe_sha256": "b", "table": 1}, "rivet": {}}, "events": 1}) == [
         "pythia's executable", "rivet"]
+
+
+def test_a_baseline_keeps_the_names_stored_runs_hold(scratch):
+    """A tool's part of a baseline is keyed as the Runs already on disk hold it: renaming the model's fields
+    must not make every Run a stranger to its own file."""
+    folder = scratch / "names"
+    folder.mkdir()
+    errand = config.load(written(folder, V3))
+    part = serials.baseline_parts(errand, errand.pick(None))["tools"]["pythia"]
+    assert set(part) == {"tool", "exe_sha256", "base_cards", "table"} and part["tool"] == "pythia"
+    assert {"output_file", "input", "settings", "extra"} <= set(part["table"]) and not {"uses", "output", "card"} & set(part["table"])

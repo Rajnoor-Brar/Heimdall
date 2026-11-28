@@ -265,10 +265,10 @@ def new_folder(name: str, source: str, packages: list[str] | None = None, runs: 
 
 def folder_of(tool) -> Folder:
     known = folders()
-    if tool.tool not in known:
-        raise HeimdallError(f"tool = \"{tool.tool}\" is no tool folder", where=f"[tools.{tool.tag}]",
-                       hint=did_you_mean(tool.tool, known) or f"tool folders (heimdall tools): {', '.join(known)}")
-    return known[tool.tool]
+    if tool.uses not in known:
+        raise HeimdallError(f"tool = \"{tool.uses}\" is no tool folder", where=f"[tools.{tool.tag}]",
+                       hint=did_you_mean(tool.uses, known) or f"tool folders (heimdall tools): {', '.join(known)}")
+    return known[tool.uses]
 
 
 # ── placeholders ───────────────────────────────────────────────────────────────────────────────
@@ -352,7 +352,7 @@ def merge_files(sources: list[Path], target: Path) -> Path:
     partial = target.with_name(target.stem + ".partial" + target.suffix)
     context: dict[str, Any] = {**placeholders(), "inputs": [str(s) for s in sources], "output": str(target),
                                "partial:": {"output": str(partial)}}
-    context["exe"] = str(executable_of(Tool(tag=name, tool=name), folder, ""))
+    context["exe"] = str(executable_of(Tool(tag=name, uses=name), folder, ""))
     for key, rule in folder.spec.get("options", {}).items():
         if rule.get("kind") == "flag":
             context[key] = [rule["flag"]] if rule.get("default", False) else []
@@ -742,9 +742,9 @@ def _generated(errand, configuration, chain: list[str]) -> tuple[list[str], dict
         if product:
             offered = folder_of(errand.tools[tag]).spec.get("context", {}).get("products", {})
             if product not in offered:
-                raise HeimdallError(f"{errand.tools[tag].tool} makes no product '{product}'", where=f"generate_cards: \"{entry}\"",
+                raise HeimdallError(f"{errand.tools[tag].uses} makes no product '{product}'", where=f"generate_cards: \"{entry}\"",
                                hint=(f"its products: {', '.join(offered)}" if offered else
-                                     f"{errand.tools[tag].tool} has none; \"{tag}\" alone gives its card and config"))
+                                     f"{errand.tools[tag].uses} has none; \"{tag}\" alone gives its card and config"))
             products.setdefault(tag, []).append(product)
         if tag not in chain:
             tags.append(tag)
@@ -757,7 +757,7 @@ def _context_tables(plan: PointPlan, products: dict[str, list[str]]) -> dict[str
     when the argv are made."""
     tables: dict[str, dict] = {}
     for tag, step in plan.rendered.items():
-        entry: dict[str, Any] = {"tool": step.tool.tool}
+        entry: dict[str, Any] = {"tool": step.tool.uses}
         if step.card_combined is not None:
             entry["card"] = str(step.card_combined)
             entry["card_parts"] = [str(p) for p in step.card_base] + ([str(step.card_point)] if step.card_point else [])
@@ -843,40 +843,40 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
         if not merge:
             raise HeimdallError(f"a {folder.name} tool cannot be sharded", where=where,
                            hint="its tool folder has no [shard] merge: nothing would put the shares back together")
-        if len(tool.input) != 1 or len(tool.output_file) != 1:
+        if len(tool.input) != 1 or len(tool.output) != 1:
             raise HeimdallError("a sharded tool reads one input and writes one output_file", where=where)
         name = tool.input[0]
         kind = "fifo" if name in prelim.get("fifo", []) else "files" if name in prelim.get("files", []) else ""
         if not kind:
             raise HeimdallError(f"'{name}' is neither a FIFO nor a file of the point (v2: [prelim])", where=where,
                            hint="a sharded tool reads its events through an agreed interface, which the producer deals")
-        producers = [t for group in groups for t in group if name in tables[t].output_file]
+        producers = [t for group in groups for t in group if name in tables[t].output]
         if len(producers) != 1:
             raise HeimdallError(f"'{name}' needs exactly one producer in the chain to be dealt", where=where)
         producer = producers[0]
         if not folder_of(tables[producer]).get("outputs", "deal"):
-            raise HeimdallError(f"'{producer}' ({tables[producer].tool}) cannot deal its events among shards", where=where,
+            raise HeimdallError(f"'{producer}' ({tables[producer].uses}) cannot deal its events among shards", where=where,
                            hint="only a producer whose tool folder says [outputs] deal = true (pythia) can feed a sharded tool")
         head, dot, tail = name.rpartition(".")
         members = [f"{head}.s{i}.{tail}" if dot else f"{name}.s{i}" for i in range(1, tool.shards + 1)]
         prelim[kind] = [m for n in prelim[kind] for m in (members if n == name else [n])]
         deal.update({member: name for member in members})
-        tables[producer] = replace(tables[producer], output_file=[m for o in tables[producer].output_file
+        tables[producer] = replace(tables[producer], output=[m for o in tables[producer].output
                                                                   for m in (members if o == name else [o])])
-        product = Path(tool.output_file[0])
+        product = Path(tool.output[0])
         copies, parts = [], []
         for i, member in enumerate(members, start=1):
             copy = f"{tag}.{i}"
             if copy in tables:
                 raise HeimdallError(f"[tools.{copy}] exists, and it is the name of {tag}'s shard {i}", where=where)
             part = str(out / "shards" / f"{product.stem}.s{i}{product.suffix}")
-            tables[copy] = replace(tool, tag=copy, input=[member], output_file=[part], shards=1)
+            tables[copy] = replace(tool, tag=copy, input=[member], output=[part], shards=1)
             copies.append(copy)
             parts.append(part)
         shard_products.update(parts)
         quantities = _retarget(quantities, tag, copies)
         joined = f"{tag}.merge"
-        tables[joined] = Tool(tag=joined, tool=merge, input=parts, output_file=list(tool.output_file))
+        tables[joined] = Tool(tag=joined, uses=merge, input=parts, output=list(tool.output))
         for g, group in enumerate(groups):
             if tag in group:
                 at = group.index(tag)
@@ -1050,17 +1050,17 @@ def seed_range_of(steps) -> tuple[int, int]:
 
 
 def _outputs(plan: PointPlan, step: Step, errand) -> None:
-    for name in step.tool.output_file:
+    for name in step.tool.output:
         if name in plan.interfaces and plan.interfaces[name].kind == "points":
-            raise HeimdallError(f"'{name}' is the name of the points' product", where=f"[tools.{step.tag}].output_file",
+            raise HeimdallError(f"'{name}' is the name of the points' product", where=f"[tools.{step.tag}].output",
                            hint="a post tool writes a new file; it reads the points' products with input = \"" + name + "\"")
         if name in plan.interfaces and plan.interfaces[name].producer:
             raise HeimdallError(f"'{name}' is written by both {plan.interfaces[name].producer} and {step.tag}",
-                           where=f"[tools.{step.tag}].output_file", hint="every output has exactly one writer (see C6)")
+                           where=f"[tools.{step.tag}].output", hint="every output has exactly one writer (see C6)")
         if name in plan.interfaces:
             interface = plan.interfaces[name]
         else:                                          # not an agreed interface: a product (doc:paths)
-            final = resolve(name, "output", root=plan.res, where=f"[tools.{step.tag}].output_file")
+            final = resolve(name, "output", root=plan.res, where=f"[tools.{step.tag}].output")
             interface = Interface(name, final, "product")
             plan.interfaces[name] = interface
             step.products.append((final, final.with_name(final.stem + ".partial" + final.suffix)))
@@ -1126,7 +1126,7 @@ def _check_connections(plan: PointPlan, errand) -> None:
 def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
     """The point card (before seeds), extracted config values, flags and Rivet-style options."""
     folder, tool = step.folder, step.tool
-    step.identity_parts = {"tag": step.tag, "tool": tool.tool, "exe": portable(step.exe)}
+    step.identity_parts = {"tag": step.tag, "tool": tool.uses, "exe": portable(step.exe)}
     if step.exe.is_file():
         step.identity_parts["exe_sha256"] = sha256_file(step.exe)
     style = folder.card_style
@@ -1201,13 +1201,13 @@ def _render(plan: PointPlan, step: Step, errand, master: dict) -> None:
     if style in ("append", "render"):
         ext = folder.get("card", "ext", "txt")
         comment = folder.get("card", "comment", "#")
-        step.card_base = [resolve(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{step.tag}].baseconfig")
-                          for b in tool.baseconfig]
+        step.card_base = [resolve(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{step.tag}].card")
+                          for b in tool.card]
         for base in step.card_base:
             if not base.is_file():
-                raise HeimdallError("base config not found", where=f"[tools.{step.tag}].baseconfig: {base}")
+                raise HeimdallError("base config not found", where=f"[tools.{step.tag}].card: {base}")
         output_name = (step.outputs[0].path.name if step.outputs          # an export-only step: its table's
-                       else Path(tool.output_file[0]).name if tool.output_file else "")
+                       else Path(tool.output[0]).name if tool.output else "")
         where_footer = f"{folder.name}/tool.toml [card].footer"
         footer_context = {"output_name": output_name, "tag": step.tag,
                           "input": str(step.inputs[0].path) if step.inputs else ""}

@@ -33,6 +33,8 @@ from .tools import executable_of, folder_of, resolve as resolve_path, run_folder
 
 # a tool table's keys that say how it runs, not what it is given: never in a baseline
 RUNTIME = ("tag", "timeout", "stall_after", "status", "cores")
+#: A tool's fields under the names the Runs on disk hold them by: a baseline is compared with theirs.
+STORED = {"uses": "tool", "output": "output_file"}
 
 
 def _tags(errand, configuration) -> list[str]:
@@ -57,10 +59,10 @@ def _tool_part(errand, tag: str) -> dict:
         exe_sha = sha256_file(exe) if exe.is_file() else None
     except Exception:                        # not built yet: planning a point says so; a baseline has no binary
         exe_sha = None
-    cards = [resolve_path(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].baseconfig")
-             for b in tool.baseconfig]
-    table = {k: v for k, v in dataclasses.asdict(tool).items() if k not in RUNTIME and k != "baseconfig"}
-    return {"tool": tool.tool, "exe_sha256": exe_sha,
+    cards = [resolve_path(b, "baseconfig", assignment=errand.assignment, folder=errand.folder, where=f"[tools.{tag}].card")
+             for b in tool.card]
+    table = {STORED.get(k, k): v for k, v in dataclasses.asdict(tool).items() if k not in RUNTIME and k != "card"}
+    return {"tool": tool.uses, "exe_sha256": exe_sha,
             "base_cards": [c.read_text(encoding="utf-8") if c.is_file() else None for c in cards], "table": table}
 
 

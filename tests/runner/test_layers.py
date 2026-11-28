@@ -268,7 +268,7 @@ def test_another_projects_file_brings_its_cards_and_plans_the_same(scratch, monk
         return errand, record.identity(plan)
 
     theirs, mine = identity("Other/other"), identity("Demo/mine")
-    assert mine[0].tools["pythia"].baseconfig == [str(root / "Other" / "ep.cmnd")]
+    assert mine[0].tools["pythia"].card == [str(root / "Other" / "ep.cmnd")]
     assert mine[0].included["tools.pythia"] == "other.toml" and mine[0].assignment == "Demo"
     assert mine[1] == theirs[1]
 
@@ -293,11 +293,11 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     errand = config.load("Demo/sub/mine")
     assert errand.folder == sub and errand.plot["y_gutter"] == 1.5
     from runner.paths import resolve
-    assert resolve(errand.tools["pythia"].baseconfig[0], "baseconfig", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
+    assert resolve(errand.tools["pythia"].card[0], "baseconfig", assignment="Demo", folder=errand.folder) == sub / "ep.cmnd"
     (root / "Demo" / "top.toml").write_text(file_text(
         {"config": {"import": "Demo/sub/mine"}, "errand": {"name": "top", "assignment": "Demo"}}), encoding="utf-8")
     top = config.load("Demo/top")
-    assert top.tools["pythia"].baseconfig == [str(sub / "ep.cmnd")]          # the imported file's own card
+    assert top.tools["pythia"].card == [str(sub / "ep.cmnd")]          # the imported file's own card
 
     def identity(errand):
         conf = errand.pick(None)
@@ -394,7 +394,7 @@ def test_a_configuration_may_have_its_own_vars_and_data(scratch):
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.plot["data"]["legend"] == "photo"
     assert config.for_configuration(errand, "one") == (errand, errand.pick("one"))
     dis, conf = config.for_configuration(errand, "dis")
-    assert dis is not errand and conf.key == "dis" and dis.tools["rivet"].output_file == ["dis_eic.yoda"]
+    assert dis is not errand and conf.key == "dis" and dis.tools["rivet"].output == ["dis_eic.yoda"]
     assert dis.plot["data"]["legend"] == "dis" and dis.plot["data"]["map"]["d01-x01-y01"] == "/REF/B/d01-x01-y01"
     more = config.load(path, configuration="more")                             # through what it extends
     assert more.tools["rivet"].extra["analyses"] == ["dis_eic"] and more.applied == more.pick("more").own
@@ -418,7 +418,7 @@ def test_an_imported_file_takes_the_importers_vars(scratch):
     data = used(raw(config={"import": shared, "vars": {"ana": "photo_eic"}}))
     del data["tools"]["rivet"]
     errand = config.load(_written(scratch, data))
-    assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.tools["rivet"].output_file == ["photo_eic.yoda"]
+    assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.tools["rivet"].output == ["photo_eic.yoda"]
 
 
 def test_meta_versions_warn_and_never_refuse(scratch, monkeypatch):
@@ -444,7 +444,7 @@ def test_an_imported_files_vars_come_with_the_part_taken(scratch):
     data = used(raw(config={"import": [{"from": shared, "only": ["tools.rivet"]}], "vars": {"out": "mine"}}))
     del data["tools"]["rivet"]
     errand = config.load(_written(scratch, data))
-    assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.tools["rivet"].output_file == ["mine.yoda"]
+    assert errand.tools["rivet"].extra["analyses"] == ["photo_eic"] and errand.tools["rivet"].output == ["mine.yoda"]
 
 
 def test_events_swept_as_a_quantity_set_each_points_count(scratch):

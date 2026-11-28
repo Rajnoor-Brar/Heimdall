@@ -197,7 +197,7 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
             if tag not in tags:
                 continue
             tool = errand.tools[tag]
-            key = quantity.key.get(tag, quantity.key.get(tool.tool)) if isinstance(quantity.key, dict) else quantity.key
+            key = quantity.key.get(tag, quantity.key.get(tool.uses)) if isinstance(quantity.key, dict) else quantity.key
             if rest == "seed":
                 out.append(Mapping(tag, "seed"))
             elif rest:
@@ -209,10 +209,10 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
                 out.append(Mapping(tag, "config", key or name, quantity.format))
             elif key:
                 out.append(Mapping(tag, "key", key, quantity.format))
-            elif name in compatible(master, tool.tool):
-                out.append(_from_master(tag, compatible(master, tool.tool)[name], f"master: {tool.tool}.{name}"))
+            elif name in compatible(master, tool.uses):
+                out.append(_from_master(tag, compatible(master, tool.uses)[name], f"master: {tool.uses}.{name}"))
             else:
-                raise HeimdallError(f"target '{target}': no key, and the master has no mapping of '{name}' for {tool.tool}",
+                raise HeimdallError(f"target '{target}': no key, and the master has no mapping of '{name}' for {tool.uses}",
                                where=f"{errand.path}: [quantities.{name}]", hint="give key = \"<native key>\"")
         return out
     if isinstance(quantity.key, str):
@@ -220,10 +220,10 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
                        hint="write key = { <tool or tag> = \"...\" }, or add target = \"<tag>\"")
     for tag in tags:
         tool = errand.tools[tag]
-        if isinstance(quantity.key, dict) and (tag in quantity.key or tool.tool in quantity.key):
-            out.append(Mapping(tag, "key", quantity.key.get(tag, quantity.key.get(tool.tool)), quantity.format))
-        elif name in compatible(master, tool.tool):
-            out.append(_from_master(tag, compatible(master, tool.tool)[name], f"master: {tool.tool}.{name}"))
+        if isinstance(quantity.key, dict) and (tag in quantity.key or tool.uses in quantity.key):
+            out.append(Mapping(tag, "key", quantity.key.get(tag, quantity.key.get(tool.uses)), quantity.format))
+        elif name in compatible(master, tool.uses):
+            out.append(_from_master(tag, compatible(master, tool.uses)[name], f"master: {tool.uses}.{name}"))
         elif name in tool.consumes:
             out.append(Mapping(tag, "config", name, quantity.format))
     return out
@@ -241,8 +241,8 @@ def _from_master(tag: str, entry: dict, where: str) -> Mapping:
 
 def builtin_mappings(master: dict, errand, tags: list[str], name: str) -> list[Mapping]:
     """events/threads reach a tool only through the master (they need no consumer)."""
-    return [_from_master(tag, compatible(master, errand.tools[tag].tool)[name], f"master: {errand.tools[tag].tool}.{name}")
-            for tag in tags if name in compatible(master, errand.tools[tag].tool)]
+    return [_from_master(tag, compatible(master, errand.tools[tag].uses)[name], f"master: {errand.tools[tag].uses}.{name}")
+            for tag in tags if name in compatible(master, errand.tools[tag].uses)]
 
 
 def consumer_table(errand, master: dict, active: list[str], tags: list[str],

@@ -47,10 +47,10 @@ def check_tag(tag, where: str | None = None) -> str:
 @dataclass(slots=True)
 class Tool:
     tag: str
-    tool: str
-    baseconfig: list[str] = field(default_factory=list)
+    uses: str                                        # [tools.<tag>].uses, else the tag: the tool folder it runs
+    card: list[str] = field(default_factory=list)
     input: list[str] = field(default_factory=list)
-    output_file: list[str] = field(default_factory=list)
+    output: list[str] = field(default_factory=list)
     timeout: float = 0.0
     stall_after: float = 0.0
     status: str = ""
@@ -256,7 +256,7 @@ def _inferred(groups: list[list[str]], tools: dict, keep: dict, base: dict, quan
     fifo: list[str] = []
     files: list[str] = []
     for tag, g in group_of.items():
-        for name in tools[tag].output_file:
+        for name in tools[tag].output:
             readers = [t for t in group_of if name in tools[t].input]
             same = [t for t in readers if group_of[t] == g and t != tag]
             later = [t for t in readers if group_of[t] > g]
@@ -1256,8 +1256,8 @@ def parse(raw: dict, path: Path) -> Errand:
         extras = schema.check(table, "tool", at, extra=True)
         if "tool" not in table:
             raise HeimdallError("a tool table needs tool = \"<tool folder>\" (heimdall tools lists them)", where=at)
-        tools[tag] = Tool(tag=tag, tool=table["tool"], baseconfig=_as_list(table.get("baseconfig")),
-                          input=_as_list(table.get("input")), output_file=_as_list(table.get("output_file")),
+        tools[tag] = Tool(tag=tag, uses=table["tool"], card=_as_list(table.get("baseconfig")),
+                          input=_as_list(table.get("input")), output=_as_list(table.get("output_file")),
                           timeout=float(table.get("timeout", 0)), stall_after=float(table.get("stall_after", 0)),
                           status=table.get("status", ""), executable=table.get("executable", ""),
                           arguments=list(table.get("arguments", [])), consumes=list(table.get("consumes", [])),
@@ -1267,12 +1267,12 @@ def parse(raw: dict, path: Path) -> Errand:
                           filters=table.get("filters", ""),
                           extra=extras)
 
-    outputs = {name for tool in tools.values() for name in tool.output_file}
+    outputs = {name for tool in tools.values() for name in tool.output}
     for tag, tool in tools.items():                    # an input that names its producer reads its output (v3)
         resolved = []
         for name in tool.input:
             if name in tools and name not in outputs:
-                made = tools[name].output_file
+                made = tools[name].output
                 if len(made) != 1:
                     raise HeimdallError(f"input names '{name}', which writes {len(made)} outputs: name the one it reads",
                                    where=f"{where}: [tools.{tag}].input", hint=", ".join(made) or f"{name} writes none")

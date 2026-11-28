@@ -1095,7 +1095,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
         lines.append(f"  quantity {quantity}: {len(q.values)} point(s){' (a compound field)' if q.silent else ''}   {source}")
     for tag, tool in errand.tools.items():
         source = f"included from {errand.included[f'tools.{tag}']}" if f"tools.{tag}" in errand.included else "this file"
-        lines.append(f"  tool {tag} ({tool.tool})   {source}")
+        lines.append(f"  tool {tag} ({tool.uses})   {source}")
     for key, preset in errand.included.items():                       # what a preset gave: [stats], [ranking], …
         if key.split(".")[0] in configmod.PRESET_TABLES:
             lines.append(f"  {key}   from {preset}")

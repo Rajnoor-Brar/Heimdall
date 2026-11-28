@@ -121,7 +121,7 @@ def load(scratch: Path, text: str, name: str = "run.toml") -> config.Errand:
 def test_an_input_names_its_producer(scratch):
     errand = load(scratch, V3)
     assert errand.tools["rivet"].input == ["events.hepmc"] and errand.tools["yd2rt"].input == ["jets.yoda"]
-    assert errand.tools["pythia"].tool == "pythia" and errand.tools["pythia"].baseconfig == ["ep.cmnd"]
+    assert errand.tools["pythia"].uses == "pythia" and errand.tools["pythia"].card == ["ep.cmnd"]
 
 
 def test_interfaces_are_inferred_from_the_chain(scratch):
@@ -237,7 +237,7 @@ def test_an_imported_tool_table_merges_key_by_key(scratch):
            '[tools.rivet]\nanalyses = ["photo_eic:R=0.7"]\n\n[cfgs.one]\nvary = ["pdf"]\n'
     errand = load(scratch, mine, "mine.toml")
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic:R=0.7"]
-    assert errand.tools["rivet"].output_file == ["jets.yoda"] and errand.tools["rivet"].input == ["events.hepmc"]
+    assert errand.tools["rivet"].output == ["jets.yoda"] and errand.tools["rivet"].input == ["events.hepmc"]
 
 
 def test_the_card_shows_where_each_line_comes_from(scratch, capsys):

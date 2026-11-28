@@ -200,7 +200,7 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
     """The metric figures' pages (V160): from the numbers of these pages, drawn into statistics/<set>/figures/. The cache
     folder keeps the name `statistic`, as Paint's object `/statistic/<name>` does: no path on disk changes."""
     failed = 0
-    for figure in (f for f in plot.figures(errand) if f.kind == "metric") if todo else ():
+    for figure in plot.by_class(errand)["metric"] if todo else ():
         drawn = plot.metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
         if drawn:
             say(f"plot: metric {figure.name}, {len(drawn)} page(s)")

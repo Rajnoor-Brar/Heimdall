@@ -23,6 +23,7 @@ doc:plots, doc:paint. After the points, from the complete ones:
 from __future__ import annotations
 
 import contextvars
+import copy
 import fnmatch
 import hashlib
 import html
@@ -136,11 +137,42 @@ class Figure:
     weight: float | None = None   # its pages' weight in a point's loss
 
 
+#: The figures parsed of a [plot] table (a drawing reads them many times), by the table and its file: (the table,
+#: a copy of it as parsed, the figures). A table changed since, in place or anew, is parsed again; the last few kept.
+_PARSED: dict[tuple[int, str], tuple[dict, dict, tuple]] = {}
+
+
 def figures(errand) -> list[Figure]:
-    """The declared figures, in file order. The implicit one, [plot].objects as defined pages, is pages()'."""
+    """The declared figures, in file order, parsed once a [plot] table. The implicit one, [plot].objects as defined
+    pages, is pages()'."""
+    plot = errand.plot or {}
+    key = (id(plot), str(errand.path))
+    if (hit := _PARSED.get(key)) is not None and hit[0] is plot and hit[1] == plot:
+        return list(hit[2])
+    out = _parsed(errand, plot)
+    if len(_PARSED) >= 16:
+        _PARSED.pop(next(iter(_PARSED)))
+    _PARSED[key] = (plot, copy.deepcopy(plot), tuple(out))
+    return out
+
+
+def by_class(errand) -> dict[str, list[Figure]]:
+    """The declared figures by class (every class of figure_classes.toml), each in file order."""
+    return group(figures(errand))
+
+
+def group(declared) -> dict[str, list[Figure]]:
+    """Figures by class, each class in their order; a class none has is an empty list."""
+    out: dict[str, list[Figure]] = {name: [] for name in schema.figure_classes()}
+    for figure in declared:
+        out[figure.kind].append(figure)
+    return out
+
+
+def _parsed(errand, plot: dict) -> list[Figure]:
     from .config import figure_tables
     out = []
-    for key, (table, written) in figure_tables(errand.plot or {}).items():
+    for key, (table, written) in figure_tables(plot).items():
         out.append(Figure(key=key, kind=table.get("class", "defined"), type=table.get("type", ""), name=table.get("name", key),
                           objects=tuple(table.get("objects", ())), labels=tuple(table.get("labels", ())),
                           table={k: v for k, v in table.items() if k not in schema.FIGURE_OWN}, where=f"{errand.path}: {written}",
@@ -550,12 +582,24 @@ def failure_log(name: str, text: str, header: dict, append: bool = False) -> Pat
     return path
 
 
+def _cached(target: Path, stamp: Path, digest: str, build) -> bool:
+    """`build()` unless `target` and `stamp` exist and the stamp holds `digest` (what the target was made from: its
+    sources' sha256 and the settings); then the stamp written. Whether it was built."""
+    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == digest.strip():
+        return False
+    build()
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(digest, encoding="utf-8")
+    return True
+
+
 def convert(yoda: Path, target: Path) -> Path:
     """App_yd2rt --keep-raw, once per content: the stamp beside the target holds the YODA's sha256."""
-    stamp = target.with_name(target.name + ".sha256")
-    digest = _sha(yoda)
-    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == digest:
-        return target
+    _cached(target, target.with_name(target.name + ".sha256"), _sha(yoda), lambda: _convert(yoda, target))
+    return target
+
+
+def _convert(yoda: Path, target: Path) -> None:
     app = apps_dir() / "App_yd2rt.exe"
     if not app.exists():
         raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
@@ -566,8 +610,6 @@ def convert(yoda: Path, target: Path) -> Path:
                                                                              "exit": done.returncode})
         raise HeimdallError(f"converting {yoda.name} failed: {done.stderr.strip()[-300:]}"
                        + (f" (its output: {log})" if log else ""), where=str(log or yoda))
-    stamp.write_text(digest + "\n", encoding="utf-8")
-    return target
 
 
 def data_source(name: str, errand) -> Path:
@@ -596,8 +638,11 @@ def merge(sources: dict[str, Path], target: Path, stamp: Path, points: Path | No
     """App_yd2rt --merge: every point's YODA into one ROOT file, a directory per point. Rebuilt only
     when a point's YODA changed (the stamp holds each name and sha256)."""
     digest = "\n".join(f"{name} {_sha(path)}" for name, path in sources.items())
-    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == digest:
-        return target
+    _cached(target, stamp, digest, lambda: _merge(sources, target, points))
+    return target
+
+
+def _merge(sources: dict[str, Path], target: Path, points: Path | None) -> None:
     app = apps_dir() / "App_yd2rt.exe"
     if not app.exists():
         raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
@@ -613,9 +658,6 @@ def merge(sources: dict[str, Path], target: Path, stamp: Path, points: Path | No
         raise HeimdallError(f"merging the sweep failed: {done.stderr.strip()[-300:]}" + (f" (its output: {log})" if log else ""),
                        where=str(log or target))
     partial.replace(target)
-    stamp.parent.mkdir(parents=True, exist_ok=True)
-    stamp.write_text(digest, encoding="utf-8")
-    return target
 
 
 # ── what a page draws: points, as planned or as recorded (V158) ─────────────────────────────────
@@ -767,18 +809,19 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
     root = merge(sources, out_dir / f"{configuration.folder}.root", out_dir / "merged.sha256",
                  manifest_file(complete))
-    drawn = [f for f in declared if f.kind in ("defined", "overlay")] + derived_figures(declared)
+    classes = group(declared)
+    drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
     made = _pages(errand, complete, sources, root, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
                   standins=standins)
-    for figure in (f for f in declared if f.kind == "merged"):        # V82: points merged over an axis, for it alone
+    for figure in classes["merged"]:        # V82: points merged over an axis, for it alone
         members, yodas = _merged(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "merged" / figure.name)
         kept = [g for g in curve_groups if not set(g) & set(figure.over)]
         root = merge(yodas, out_dir / "merged" / f"{figure.name}.root", out_dir / "merged" / f"{figure.name}.sha256")
         made += _pages(errand, members, yodas, root, [replace(figure, kind="defined")], page_groups, kept,
                        out_dir / documents if documents else out_dir, here.plots, here.statistics, implicit=False,
                        folder=figure.name, grouped=False)
-    for figure in (f for f in declared if f.kind == "scan"):          # V85: a number per point against a quantity
+    for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
         root = merge(yodas, out_dir / "scan" / f"{figure.name}.root", out_dir / "scan" / f"{figure.name}.sha256")
@@ -819,7 +862,7 @@ def _scanned(errand, figure: Figure, complete: list, sources: dict, groups: list
                   for i in range(len(xs))]
         digest = ("\n".join(f"{p.point.name} {_sha(sources[p.point.name])}" for p in plans)
                   + f"\n{figure.y} {glob} {xs} {halves}")
-        if not (target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == digest):
+        def build(plans=plans, xs=xs, halves=halves, target=target):
             points = []
             for plan, x, half in zip(plans, xs, halves):
                 lo, hi = x - half, x + half
@@ -829,7 +872,7 @@ def _scanned(errand, figure: Figure, complete: list, sources: dict, groups: list
                     raise HeimdallError(f"figure '{figure.key}' at {plan.point.name}: {error}", where=figure.where) from None
                 points.append((x, x - lo, hi - x, value, error))
             target.write_text(module.scatter(f"/FIGURES/{figure.name}", points), encoding="utf-8")
-            stamp.write_text(digest, encoding="utf-8")
+        _cached(target, stamp, digest, build)
         first = plans[0]
         members.append(replace(first, point=replace(first.point, name=name),
                                values={q: i for q, i in first.values.items() if q != figure.x}))
@@ -867,14 +910,14 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
 
 def derived_figures(declared: list) -> list[Figure]:
     """A derived figure draws its object as a defined figure does (V84): /FIGURES/<name>, its pages."""
-    return [replace(f, kind="defined", objects=(f"/FIGURES/{f.name}",)) for f in declared if f.kind == "derived"]
+    return [replace(f, kind="defined", objects=(f"/FIGURES/{f.name}",)) for f in group(declared)["derived"]]
 
 
 def _labels_from(declared: list, sources: dict) -> dict[str, str]:
     """A derived object's labels are its first object's (.plot): /FIGURES/<name> → that object's path."""
     out = {}
     every = list(dict.fromkeys(base_of(o) for path in sources.values() for o in objects_of(path)))
-    for figure in (f for f in declared if f.kind == "derived"):
+    for figure in group(declared)["derived"]:
         first = next((o for o in every if not o.startswith("/FIGURES") and _matches(o, figure.objects[0])), None)
         if first:
             out[f"/FIGURES/{figure.name}"] = first
@@ -884,7 +927,8 @@ def _labels_from(declared: list, sources: dict) -> dict[str, str]:
 def _set_tables(errand) -> list[dict]:
     """The tables whose `sets` are drawn: [plot]'s, then each defined or overlay figure's own."""
     settings = errand.plot or {}
-    return [settings] + [f.table for f in figures(errand) if f.kind in ("defined", "overlay")]
+    classes = by_class(errand)
+    return [settings] + [f.table for f in figures(errand) if f in classes["defined"] or f in classes["overlay"]]
 
 
 def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
@@ -918,7 +962,7 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
             raise HeimdallError(f"the merged curve '{name}' has the name of a point", hint="give the entry a tag of its own: tag = \"…\"")
         target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
         digest = "\n".join([*(f"{f.name} {_sha(f)}" for f in files), *map(str, identity)])
-        if not (target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == digest):
+        def build(files=files, target=target, entry=entry, name=name):
             where.mkdir(parents=True, exist_ok=True)
             if entry.how == "combine":
                 merge_files(files, target)
@@ -926,7 +970,7 @@ def merged_curves(errand, complete: list, sources: dict, where: Path) -> dict:
                 merging.merge_yoda(files, target, entry.how, entry.settings)
             if entry.band:
                 merging.band_yoda(files, where / f"{name}__lo.yoda", where / f"{name}__hi.yoda", entry.band)
-            stamp.write_text(digest, encoding="utf-8")
+        _cached(target, stamp, digest, build)
         first = group.leaves[0]
         made = replace(first, point=group.point, values=group.values,
                        context={**first.context, "curve_label": group.label, "members": [leaf.point.name for leaf in group.leaves]},
@@ -962,7 +1006,7 @@ def point_yodas(errand, complete: list) -> dict[str, Path]:
     copy with the derived objects after its own (records/…/plots/derived/<point>.yoda), made by
     framework/plot/figures/derive.py and remade only when the product or the figures changed."""
     plain = {p.point.name: yoda_of(p) for p in complete}
-    derived = [f for f in figures(errand) if f.kind == "derived"]
+    derived = by_class(errand)["derived"]
     if not derived:
         return plain
     module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
@@ -973,7 +1017,7 @@ def point_yodas(errand, complete: list) -> dict[str, Path]:
     for name, source in plain.items():
         target, stamp = where / f"{name}.yoda", where / f"{name}.sha256"
         digest = f"{_sha(source)} {json.dumps(specs)}"
-        if not (target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == digest):
+        def build(source=source, target=target, name=name):
             text = [hepfiles.yoda_text(source).rstrip("\n") + "\n\n"]
             for figure, spec in zip(derived, specs):
                 try:
@@ -981,7 +1025,7 @@ def point_yodas(errand, complete: list) -> dict[str, Path]:
                 except ValueError as error:
                     raise HeimdallError(f"figure '{figure.key}' at {name}: {error}", where=figure.where) from None
             target.write_text("".join(text), encoding="utf-8")
-            stamp.write_text(digest, encoding="utf-8")
+        _cached(target, stamp, digest, build)
         out[name] = target
     return out
 
@@ -1000,9 +1044,7 @@ def _merged(errand, figure: Figure, complete: list, sources: dict, groups: list,
         target = where / f"{name}.yoda"
         stamp = where / f"{name}.sha256"
         digest = "\n".join(f"{p.point.name} {_sha(sources[p.point.name])}" for p in plans)
-        if not (target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == digest):
-            merge_files([sources[p.point.name] for p in plans], target)
-            stamp.write_text(digest, encoding="utf-8")
+        _cached(target, stamp, digest, lambda plans=plans, target=target: merge_files([sources[p.point.name] for p in plans], target))
         first = plans[0]
         members.append(replace(first, point=replace(first.point, name=name),
                                values={q: i for q, i in first.values.items() if q not in figure.over}))
@@ -1050,7 +1092,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             raise HeimdallError(f"[plot].objects {wanted} match no object of the points' YODAs",
                            where=f"{errand.path}: [plot].objects")
     claimed: dict[str, Figure] = {}                        # a declared defined figure takes its objects' pages
-    for figure in (f for f in declared if f.kind == "defined"):
+    for figure in group(declared)["defined"]:
         found = [o for o in every if any(_matches(o, g, fulls(o)) for g in figure.objects)]
         if not found:
             raise HeimdallError(f"figure '{figure.key}': {list(figure.objects)} match no object of the points' YODAs",
@@ -1188,7 +1230,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
                     runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
 
     for figure in declared:                                # what a figure draws is what its objects are
-        mine = [o for o in objects if claimed.get(o) is figure] if figure.kind == "defined" else []
+        mine = [o for o in objects if claimed.get(o) is figure]           # only a defined figure claims objects
         flat = [o for o in mine if o not in two_d]
         if figure.type == "HeatMap" and flat:
             raise HeimdallError(f"figure '{figure.key}' is a HeatMap, and {flat[0]} is a 1D object", where=f"{figure.where}.type",
@@ -1249,7 +1291,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
             data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
             between=fill_between_of(errand, chosen("fill_between", [], [], (override, here)), folded, yodas, name, fill)))
 
-    for figure in (f for f in declared if f.kind == "overlay"):     # V51: several objects of a point on one page
+    for figure in group(declared)["overlay"]:                      # V51: several objects of a point on one page
         name, table = figure.name, figure.table
         paths = []
         for glob in figure.objects:
@@ -1508,9 +1550,9 @@ def check_figures(errand, configuration) -> None:
                 if spec.axes:
                     check_set(named_by, spec, made, set(configuration.combine),
                               values=lambda p: derived.extended({**static, **p.choice}, built))
-    for figure in (f for f in figures(errand) if f.kind == "compare"):
+    for figure in by_class(errand)["compare"]:
         compared(errand, figure)
-    for figure in (f for f in figures(errand) if f.kind == "scan"):                 # V85
+    for figure in by_class(errand)["scan"]:                                         # V85
         at = f"{errand.path}: {figure.where.split(': ', 1)[1]}.x"
         if not any(figure.x in g for g in curve_groups) or figure.x in listed:
             raise HeimdallError(f"a scan figure's x names {figure.x}, which is not a curve axis of {configuration.key}"
@@ -1967,7 +2009,7 @@ def _draw_stage(errand, configuration, plans, say, fallback=None) -> int:
                    fallback=fallback) if todo else 0
     if not todo:
         say("plot: no complete point has a YODA product to draw")
-    for figure in (f for f in figures(errand) if f.kind == "sheet") if todo else ():
+    for figure in by_class(errand)["sheet"] if todo else ():
         failed += sheet(errand, figure, todo, say)
     return failed
 
@@ -1977,7 +2019,7 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
     added to as each is): each drawn once all of its configurations have complete points, else said to wait.
     `others(key)`: another configuration's plans, for an errand file (a plot document has its own). The pages that
     failed."""
-    if not errand.plot or not any(f.kind == "compare" for f in figures(errand)):
+    if not errand.plot or not by_class(errand)["compare"]:
         return 0
     say = progress.of(say)
     paint = apps_dir() / "Paint.exe"
@@ -1986,7 +2028,7 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
     token = _LOGS.set(logs_of(plans))
     failed = 0
     try:
-        for figure in (f for f in figures(errand) if f.kind == "compare"):
+        for figure in by_class(errand)["compare"]:
             key = f"{errand.assignment}/{getattr(errand, 'name', '')}/{figure.name}"   # an errand's compare/<name>
             named = compared(errand, figure)
             if key in done or configuration.key not in {c.ref for c in named if c.own or c.errand is errand}:
@@ -2047,8 +2089,9 @@ def plan_lines(errand, configuration, plans) -> list[str]:
     complete = drawable(plans)[0]
     lines = [f"{_run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} point(s) complete"]
     settings = errand.plot or {}
+    classes = by_class(errand)
     tables = [("[plot]", settings)] + [(f.where.split(": ", 1)[1], f.table) for f in figures(errand)
-                                       if f.kind in ("defined", "overlay")]
+                                       if f in classes["defined"] or f in classes["overlay"]]
     shown = False
     for at, table in tables:
         wanted = table.get("sets")

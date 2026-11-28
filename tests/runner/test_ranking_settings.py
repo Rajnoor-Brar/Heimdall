@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from helpers import raw
+from helpers import raw, parse_at
 from runner import config, house, schema
 from runner.errors import HeimdallError
 from runner.sweep import set_entries
@@ -17,10 +17,10 @@ def test_ranking_is_a_section_with_its_keys(scratch):
     score = {"metrics": {"chi2_ndf": 1, "log_yield_ratio": 2, "js_divergence": 0.5}, "cost": "thresholds", "thresholds": {"log_yield_ratio": [0.01, 0.1]},
              "weights": {"d01-*": 2}, "over_pages": "rms", "veto_loss": 3.0, "dominated": True, "aggregate": "rms", "weights_by": "equal",
              "by": ["pdf"], "baseline": {"pdf": "NNPDF23lo"}, "gates": ["peak_bin_ratio"], "trim": 0.1}
-    errand = config.parse(raw(ranking=score), scratch / "t.toml")
+    errand = parse_at(raw(ranking=score), scratch / "t.toml")
     assert errand.ranking == score
-    assert config.parse(raw(), scratch / "u.toml").ranking == {}
-    assert config.parse(raw(ranking={"metrics": ["log_yield_ratio", "tilt"]}), scratch / "v.toml").ranking == {"metrics": ["log_yield_ratio", "tilt"]}
+    assert parse_at(raw(), scratch / "u.toml").ranking == {}
+    assert parse_at(raw(ranking={"metrics": ["log_yield_ratio", "tilt"]}), scratch / "v.toml").ranking == {"metrics": ["log_yield_ratio", "tilt"]}
 
 
 @pytest.mark.parametrize("bad,message", [
@@ -46,25 +46,25 @@ def test_ranking_is_a_section_with_its_keys(scratch):
 ])
 def test_a_bad_ranking_is_refused_with_a_hint(scratch, bad, message):
     with pytest.raises(HeimdallError, match=message):
-        config.parse(raw(ranking=bad), scratch / "t.toml")
+        parse_at(raw(ranking=bad), scratch / "t.toml")
 
 
 def test_a_mistyped_metric_gets_a_hint(scratch):
     with pytest.raises(HeimdallError) as caught:
-        config.parse(raw(ranking={"metrics": ["chi2_nfd"]}), scratch / "t.toml")
+        parse_at(raw(ranking={"metrics": ["chi2_nfd"]}), scratch / "t.toml")
     assert "chi2_ndf" in str(caught.value)
     with pytest.raises(HeimdallError) as caught:
-        config.parse(raw(ranking={"over_pages": "trimed"}), scratch / "t.toml")
+        parse_at(raw(ranking={"over_pages": "trimed"}), scratch / "t.toml")
     assert "trimmed" in str(caught.value)
 
 
 def test_stats_takes_metrics_and_centres_and_checks_the_names(scratch):
-    errand = config.parse(raw(stats={"metrics": ["chi2_ndf", "log_yield_ratio", "js_divergence"], "centres": "barycentre"}), scratch / "t.toml")
+    errand = parse_at(raw(stats={"metrics": ["chi2_ndf", "log_yield_ratio", "js_divergence"], "centres": "barycentre"}), scratch / "t.toml")
     assert errand.stats == {"metrics": ["chi2_ndf", "log_yield_ratio", "js_divergence"], "centres": "barycentre"}
     with pytest.raises(HeimdallError, match="no metric 'jss'"):
-        config.parse(raw(stats={"metrics": ["jss"]}), scratch / "u.toml")
+        parse_at(raw(stats={"metrics": ["jss"]}), scratch / "u.toml")
     with pytest.raises(HeimdallError, match="must be one of"):
-        config.parse(raw(stats={"centres": "median"}), scratch / "v.toml")
+        parse_at(raw(stats={"centres": "median"}), scratch / "v.toml")
 
 
 def test_a_set_may_carry_its_own_ranking_and_a_figure_its_weight():
@@ -109,10 +109,10 @@ ENERGIES = {"values": [[41, 5], [275, 18]], "tags": ["5x41", "18x275"]}
 def test_a_derived_axis_in_ranking_by_is_refused_naming_its_source(scratch, given):
     from runner import plot
     changes = {"quantities__energies": ENERGIES, "plot__derived": DERIVED, **given}
-    errand = config.parse(raw(**changes), scratch / "t.toml")
+    errand = parse_at(raw(**changes), scratch / "t.toml")
     with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
         plot.validate(errand)
-    plot.validate(config.parse(raw(**{**changes, "plot__derived": None}), scratch / "u.toml"))     # no such axis: not refused here
+    plot.validate(parse_at(raw(**{**changes, "plot__derived": None}), scratch / "u.toml"))     # no such axis: not refused here
 
 
 def test_a_derived_axis_in_by_is_refused_where_a_drawing_ranks_and_by_heimdall_rank(scratch):

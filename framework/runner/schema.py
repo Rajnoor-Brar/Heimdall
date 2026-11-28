@@ -102,7 +102,10 @@ def home_of(key: str, here: str) -> str:
 
 def keys(table: str) -> dict[str, dict]:
     """The keys of one schema table: name → its entry. A figure's are every [plot] key marked `page`, as
-    a child has them ("default" is [plot]'s value; no default of its own), then its own."""
+    a child has them ("default" is [plot]'s value; no default of its own), then its own. "v3.<table>" is an
+    errand file's table as it is written (`v3_entries`)."""
+    if table.startswith("v3."):
+        return v3_entries(table[3:])
     if table == "figure":
         inherited = {k: {f: v for f, v in e.items() if f not in ("default", "page")} | {"default_ok": True,
                          "native_ok": bool(e.get("default_ok")), "doc": f"as [plot].{k}, for these pages"}

@@ -10,7 +10,7 @@ import pytest
 from runner import config, record, sweep, tools
 from runner.errors import HeimdallError
 
-from helpers import plan, plans_of, raw
+from helpers import plan, plans_of, raw, parse_at
 
 REPO = Path(__file__).resolve().parents[2]
 COUNTS = tomllib.loads((REPO / "tests" / "reference" / "point_counts.toml").read_text(encoding="utf-8"))
@@ -54,7 +54,7 @@ def test_entangled_quantities_move_together_and_axes_form_a_grid(scratch):
     data = raw(errand__cfgs__one__sweeps=["pdf", ["a", "b"]],
                quantities__a={"values": [1, 2, 3], "tags": ["a1", "a2", "a3"], "key": {"pythia": "A:x"}},
                quantities__b={"values": [4, 5, 6], "tags": ["b1", "b2", "b3"], "key": {"pythia": "B:y"}})
-    errand = config.parse(data, scratch / "t.toml")
+    errand = parse_at(data, scratch / "t.toml")
     points = sweep.points(errand, errand.pick(None))
     assert len(points) == 2 * 3
     assert [p.name for p in points[:3]] == ["MSTW08lo_a1_b1", "MSTW08lo_a2_b2", "MSTW08lo_a3_b3"]
@@ -156,7 +156,7 @@ THREE = {"values": [3.0, 3.2, 3.4], "tags": ["pt30", "pt32", "pt34"], "key": {"p
 
 
 def swept(scratch, **changes):
-    errand = config.parse(raw(**changes), scratch / "t.toml")
+    errand = parse_at(raw(**changes), scratch / "t.toml")
     return sweep.points(errand, errand.pick(None))
 
 
@@ -231,7 +231,7 @@ SET2 = {"name": "set2", "pages": {"events": "all"},
 
 
 def four(scratch):
-    errand = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies", "events", "pdf"]), scratch / "t.toml")
+    errand = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies", "events", "pdf"]), scratch / "t.toml")
     return errand, sweep.points(errand, errand.pick(None))
 
 
@@ -379,7 +379,7 @@ def test_what_a_set_table_refuses(scratch, entry, message):
 
 
 def test_a_value_no_point_has_is_refused_at_plan_time(scratch):
-    errand = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"]), scratch / "t.toml")
+    errand = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"]), scratch / "t.toml")
     points = sweep.points(errand, errand.pick(None))
     spec, = sweep.set_entries([{"curves": {"events": "10M"}}], "w")
     with pytest.raises(HeimdallError, match="no point of the configuration sets"):
@@ -400,14 +400,14 @@ def test_totality_curves_the_axis_closest_to_five(scratch):
     conf = errand.pick(None)
     assert sweep.totality(conf, points) == {"pages": {"generator": "all", "energies": "all", "events": "all"},
                                             "curves": {"pdf": "all"}}
-    two = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies"]), scratch / "t2.toml")
+    two = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies"]), scratch / "t2.toml")
     assert sweep.totality(two.pick(None), sweep.points(two, two.pick(None))) == \
         {"pages": {"generator": "all"}, "curves": {"energies": "all"}}          # 3 is closer to 5 than 2
-    paged = config.parse(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"],
+    paged = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"],
                              errand__cfgs__one__plot_points=["pdf"]), scratch / "t3.toml")
     assert sweep.totality(paged.pick(None), sweep.points(paged, paged.pick(None))) == \
         {"pages": {"pdf": "all"}, "curves": {"generator": "all"}}
-    alone = config.parse(raw(errand__cfgs__one__sweeps=[]), scratch / "t4.toml")
+    alone = parse_at(raw(errand__cfgs__one__sweeps=[]), scratch / "t4.toml")
     assert sweep.totality(alone.pick(None), sweep.points(alone, alone.pick(None))) == {"points": ["all"]}
     cells, notes = cells_of(errand, points, {"name": "totality", **sweep.totality(conf, points)})
     assert len(cells) == 2 * 3 * 3 and all(len(c.members) == 5 for c in cells) and notes == []
@@ -427,27 +427,27 @@ def test_sets_may_be_named_tables(scratch):
 def test_stages_choose_the_stages_and_draw_the_sets(scratch):
     """[errand].stages and .draw (V167): a configuration's own over [errand]'s; left out, all stages but the
     report, and every set."""
-    errand = config.parse(raw(errand__stages=["points", "plot"],
+    errand = parse_at(raw(errand__stages=["points", "plot"],
                               errand__cfgs__two={"tools": [["pythia", "rivet"]], "draw": ["totality"]}), scratch / "t.toml")
     assert errand.pick("one").stages == {"points", "plot"} and errand.pick("two").draw == ["totality"]
-    default = config.parse(raw(), scratch / "u.toml").pick(None)
+    default = parse_at(raw(), scratch / "u.toml").pick(None)
     assert default.stages == {"pre", "points", "combine", "post", "plot", "stats"} and default.draw is None
     for bad in ({"errand__plot": False}, {"errand__stats": ["totality"]}, {"plot": {"statistics": False}},
                 {"plot": {"make_report": True}}):
         with pytest.raises(HeimdallError, match="unknown key"):
-            config.parse(raw(**bad), scratch / "v.toml")
+            parse_at(raw(**bad), scratch / "v.toml")
     with pytest.raises(HeimdallError, match="must be one of|is not one of"):
-        config.parse(raw(errand__stages=["plots"]), scratch / "w.toml")
+        parse_at(raw(errand__stages=["plots"]), scratch / "w.toml")
 
 
 def test_stats_is_a_section_and_a_gate(scratch):
     """[stats] (V168) is checked when the file is read."""
-    errand = config.parse(raw(stats={"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}), scratch / "t.toml")
+    errand = parse_at(raw(stats={"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}), scratch / "t.toml")
     assert errand.stats == {"normalise": "area", "reference": {"pdf": "NNPDF23lo"}}
     for bad, message in (({"normalize": "area"}, "unknown key 'normalize'"), ({"reference": "first"}, "must be one of"),
                          ({"reference": {}}, "a filter is a table")):
         with pytest.raises(HeimdallError, match=message):
-            config.parse(raw(stats=bad), scratch / "u.toml")
+            parse_at(raw(stats=bad), scratch / "u.toml")
 
 
 def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list[str]]:

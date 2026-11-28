@@ -42,8 +42,8 @@ def test_run_gives_every_configuration_its_keys_and_their_own_win(scratch):
                                   a={}, b={"event_count": 7}), scratch)
     a, b = errand.configurations["a"], errand.configurations["b"]
     assert a.chain == b.chain == [["pythia", "rivet"]] and (a.events, b.events) == (50, 7)
-    assert a.origins["event_count"] == "[errand]" and b.origins["event_count"] == "[errand.cfgs.b]"
-    assert a.origins["tools"] == "[errand]"
+    assert a.origins["events"] == "[errand]" and b.origins["events"] == "[cfgs.b]"
+    assert a.origins["chain"] == "[errand]"
 
 
 def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
@@ -52,7 +52,7 @@ def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
     big = errand.configurations["big"]
     assert big.vary == ["pdf"] and big.events == 900 and big.chain == [["pythia", "rivet"]]
     assert big.folder == "big" and big.title == "big"                  # its own label and title
-    assert big.origins["sweeps"] == "[errand.cfgs.base]"
+    assert big.origins["vary"] == "[cfgs.base]"
 
 
 def test_extends_chains_and_refuses_a_circle_or_a_missing_parent(scratch):
@@ -201,7 +201,7 @@ def test_a_preset_holds_four_tables_alone_and_an_imported_file_s_presets_are_not
     inner.write_text(file_text({"config": {"presets": ["heimdall:other"]}, "plot": {"ratio": True}}), encoding="utf-8")
     path.write_text(file_text(used(raw(config={"import": [str(inner)]}))), encoding="utf-8")
     errand = config.load(str(path))
-    assert errand.raw["stats"] == {"min_entries": 3} and "presets" not in errand.raw["config"]
+    assert errand.raw["stats"] == {"min_entries": 3} and "presets" not in errand.raw["file"]
 
 
 def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
@@ -242,7 +242,7 @@ def test_a_file_that_imports_has_its_own_location(scratch):
     assert set(config.load(str(path)).configurations) == {"one"}                 # t/03_one beside t/02_one
     beside["errand"]["serial"] = 2
     path.write_text(file_text(beside), encoding="utf-8")
-    with pytest.raises(HeimdallError, match=r"\[errand.cfgs.one\] and other.toml's \[errand.cfgs.one\] would both write Demo/t/02_one"):
+    with pytest.raises(HeimdallError, match=r"\[cfgs.one\] and other.toml's \[cfgs.one\] would both write Demo/t/02_one"):
         config.load(str(path))
 
 
@@ -338,19 +338,19 @@ def test_drop_takes_out_what_an_import_gave(scratch):
     other = _other(scratch)
     path = scratch / "run.toml"
     mine = {"errand": {"name": "mine", "assignment": "Demo"}}
-    path.write_text(file_text({**mine, "config": {"import": str(other), "drop": ["errand.cfgs.two", "plot.figures.tails", "quantities.energies"]}}),
+    path.write_text(file_text({**mine, "config": {"import": str(other), "drop": ["cfgs.two", "plot.figures.tails", "quantities.energies"]}}),
                     encoding="utf-8")
     errand = config.load(str(path))
     assert set(errand.configurations) == {"one"} and set(errand.plot["figures"]) == {"keep"} and "energies" not in errand.quantities
-    assert "quantities.energies" not in errand.included and errand.included["errand.cfgs.one"] == "other.toml"
+    assert "quantities.energies" not in errand.included and errand.included["cfgs.one"] == "other.toml"
     path.write_text(file_text({**mine, "config": {"import": str(other), "drop": ["plot.figures.tials"]}}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="drop names 'plot.figures.tials', which no import gave") as error:
         config.load(str(path))
     assert "tails" in error.value.hint
-    path.write_text(file_text(raw(config={"drop": ["errand.cfgs.one"]})), encoding="utf-8")
-    with pytest.raises(HeimdallError, match="drop names 'errand.cfgs.one', which no import gave"):   # the preset gave none
+    path.write_text(file_text(raw(config={"drop": ["cfgs.one"]})), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="drop names 'cfgs.one', which no import gave"):   # the preset gave none
         config.load(str(path))
-    path.write_text(file_text(raw(config={"presets": False, "drop": ["errand.cfgs.one"]})), encoding="utf-8")
+    path.write_text(file_text(raw(config={"presets": False, "drop": ["cfgs.one"]})), encoding="utf-8")
     with pytest.raises(HeimdallError, match="this file imports nothing"):
         config.load(str(path))
 
@@ -404,7 +404,7 @@ def test_a_configuration_may_have_its_own_vars_and_data(scratch):
 
 
 def test_a_var_is_checked(scratch):
-    with pytest.raises(HeimdallError, match=r"\{var:evnts\} is not in \[config.vars\]") as error:
+    with pytest.raises(HeimdallError, match=r"\{var:evnts\} is not in \[file.vars\]") as error:
         config.load(_written(scratch, raw(config={"vars": {"events": 5}}, errand__event_count="{var:evnts}")))
     assert "events" in error.value.hint
     with pytest.raises(HeimdallError, match="is a list: it can only be a whole value"):

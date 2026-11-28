@@ -39,15 +39,15 @@ def card(plan) -> str:
 def test_the_keys_and_where_they_win(scratch):
     conf = parse(raw(), scratch).pick(None)
     assert conf.seed == "identity"
-    conf = parse(raw(errand__seed_type="manual", errand__manual_seed=5, errand__cfgs__one__manual_seed=7), scratch).pick(None)
+    conf = parse(raw(errand__seed_type="manual", errand__manual_seed=5, errand__cfgs__one__seed_type="manual", errand__cfgs__one__manual_seed=7), scratch).pick(None)
     assert conf.seed == 7
     assert parse(raw(errand__manual_seed=5), scratch).pick(None).seed == "identity"   # a seed with no manual: none
 
 
 @pytest.mark.parametrize("changes, message", [
-    ({"errand__seed_type": "fixed"}, "one of identity, manual, random"),
-    ({"errand__manual_seed": 0}, "at least 1"),
-    ({"errand__seed_type": 3}, "must be a string"),
+    ({"errand__seed_type": "fixed"}, "seed is \"identity\", \"random\" or an integer, not 'fixed'"),
+    ({"errand__seed_type": "manual", "errand__manual_seed": 0}, "at least 1"),
+    ({"errand__seed_type": 2.5}, "'seed' must be a string or an integer"),
 ])
 def test_what_is_refused_when_read(scratch, changes, message):
     with pytest.raises(HeimdallError, match=message):
@@ -153,7 +153,7 @@ def test_stages_keep_the_identity_rule(scratch):
 
 def test_a_manual_seed_past_the_generators_range_is_refused_when_planned(scratch):
     """The upper bound is the point's generators' [card] seed_range (V54): Pythia's 9·10⁸ here."""
-    data = raw(errand__seed_type="manual", errand__cfgs__one__manual_seed=900_000_000)
+    data = raw(errand__cfgs__one__seed_type="manual", errand__cfgs__one__manual_seed=900_000_000)
     with pytest.raises(HeimdallError, match="not an integer from 1 to 899,999,999"):
         build(data, scratch)
 

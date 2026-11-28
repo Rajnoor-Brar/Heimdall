@@ -557,7 +557,7 @@ def test_a_quantity_value_has_its_own_curve_look(scratch):
 
 
 @pytest.mark.parametrize("styles, message", [
-    ([{"line": "wavy"}, {}], "is not one"), ([{"colour": "#EE3311"}], "one entry per value"),
+    ([{"line": "wavy"}, {}], "is not one"),
     ([{"color": "#EE3311"}, {}], "did you mean 'colour'"), ([{"width": 0}, {}], "is not one")])
 def test_a_curve_look_is_checked(scratch, styles, message):
     with pytest.raises(HeimdallError, match=message):

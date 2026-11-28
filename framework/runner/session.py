@@ -1049,42 +1049,36 @@ def show_config(errand, keys: list[str]) -> list[str]:
     fixed, the interfaces (inferred from the chain), then every quantity and tool table with the file it came from,
     and each key of [stats], [ranking], [report] and [plot] a preset gave, in the file's own names."""
     from . import schema
-    names = {"event_count": "events", "tools": "chain", "sweeps": "vary", "label": "folder", "prelim": "interfaces"}
-    order = [k for k in schema.keys("configuration") if k not in ("extends", "static", "manual_seed")]
+    order = [k for k in schema.keys("v3.cfgs") if k not in ("extends", "fixed")] + ["interfaces"]
+    width = max(map(len, order)) + 2
     lines = []
-
-    def place(origin: str) -> str:
-        return origin.replace("[errand.cfgs.", "[cfgs.")
-
     for key in keys:
         configuration = errand.configurations[key]
         lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
-        fields = {"serial": configuration.serial, "name": configuration.run_folder, "label": configuration.folder,
+        fields = {"serial": configuration.serial, "name": configuration.run_folder, "folder": configuration.folder,
                   "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
-                  "event_count": configuration.events, "threads": configuration.threads,
+                  "events": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
-                  "swept": configuration.swept, "seed_type": configuration.seed,
-                  "sweeps": configuration.vary, "plot_points": configuration.plot_points,
-                  "combine": configuration.combine, "tools": configuration.chain, "pre": configuration.pre,
+                  "swept": configuration.swept, "seed": configuration.seed,
+                  "vary": configuration.vary, "plot_points": configuration.plot_points,
+                  "combine": configuration.combine, "chain": configuration.chain, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,
-                  "prelim": configuration.prelim, "cluster": configuration.cluster}
-        width = max(len(names.get(n, "seed" if n == "seed_type" else n)) for n in order) + 2
-        own = errand.raw.get("errand", {}).get("cfgs", {}).get(key, {})
+                  "interfaces": configuration.prelim, "cluster": configuration.cluster}
+        own = errand.raw.get("cfgs", {}).get(key, {})
         for name in order:
             value = fields.get(name)
             if value in (None, [], {}, "") and name not in configuration.origins:
                 continue
-            shown = names.get(name, "seed" if name == "seed_type" else name)
-            if name == "prelim":
+            if name == "interfaces":
                 origin = "inferred from the chain"
             else:
-                origin = place(configuration.origins.get(name, f"[errand.cfgs.{key}]" if name in own else "default"))
-            lines.append(f"  {shown:{width}s} = {json.dumps(value, default=str):40s} {origin}")
-        mine = own.get("static", {}) if isinstance(own.get("static"), dict) else {}
+                origin = configuration.origins.get(name, f"[cfgs.{key}]" if name in own else "default")
+            lines.append(f"  {name:{width}s} = {json.dumps(value, default=str):40s} {origin}")
+        mine = own.get("fixed", {}) if isinstance(own.get("fixed"), dict) else {}
         for quantity, tag in configuration.fixed.items():
             if quantity in mine:
                 origin = f"[cfgs.{key}].fixed"
-            elif f"quantities.{quantity}" in errand.included and quantity not in errand.raw.get("static", {}):
+            elif f"quantities.{quantity}" in errand.included and "fixed" not in errand.raw.get("quantities", {}).get(quantity, {}):
                 origin = f"included from {errand.included[f'quantities.{quantity}']}"
             else:
                 origin = f"[quantities.{quantity}].fixed"

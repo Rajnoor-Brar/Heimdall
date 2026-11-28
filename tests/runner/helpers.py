@@ -44,7 +44,7 @@ _TOOL = {"baseconfig": "card", "output_file": "output"}
 def _seed(table: dict) -> dict:
     out = {k: v for k, v in table.items() if k not in ("seed_type", "manual_seed")}
     if table.get("seed_type") == "manual":
-        out["seed"] = table["manual_seed"]
+        out["seed"] = table.get("manual_seed", "manual")
     elif "seed_type" in table:
         out["seed"] = table["seed_type"]
     return out
@@ -92,11 +92,12 @@ def as_file(data: dict) -> dict:
                         row["style"] = styles[i]
                     rows.append(row)
                 q["points"] = rows
-            if "key" in q:
-                q["to"] = q.pop("key")
-            if "target" in q:
-                target = q.pop("target")
-                q["to"] = {target: True} if isinstance(target, str) else {t: True for t in target}
+            key, target = q.pop("key", None), q.pop("target", None)
+            if target is not None:                      # to = { target = its key, or true }
+                targets = [target] if isinstance(target, str) else target
+                q["to"] = {t: key if isinstance(key, str) else (key or {}).get(t.split("/")[0], True) for t in targets}
+            elif key is not None:
+                q["to"] = key
             if name in static:
                 q["fixed"] = static[name]
             out["quantities"][name] = q
@@ -120,7 +121,12 @@ def parse(data: dict, scratch: Path) -> config.Errand:
     """`data` as the errand file configs/Demo/t.toml of the scratch work dir, beside the fixture's cards (a bare
     name is beside the file naming it); nothing is written."""
     from runner.paths import configs_root
-    return config.parse(data, configs_root() / "Demo" / "t.toml")
+    return parse_at(data, configs_root() / "Demo" / "t.toml")
+
+
+def parse_at(data: dict, path: Path) -> config.Errand:
+    """`data` (raw()'s model dict) read as the errand file at `path` reads: written in the file's own form."""
+    return config.parse(as_file(data), path)
 
 
 def plan(data: dict, scratch: Path, configuration: str | None = None, point: int = 0):

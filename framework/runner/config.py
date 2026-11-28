@@ -16,7 +16,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import plugins, schema, v3
+from . import plugins, schema
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root, heimdall_root, in_record, resolve
 from .quantities import check_shapes, select
@@ -24,6 +24,223 @@ from .sweep import Listed, check_curve_style, set_entries
 
 #: How a point's seeds are chosen (V39, doc:identity); the schema's [errand.seed_type].choices.
 SEED_TYPES = tuple(schema.keys("errand")["seed_type"]["choices"])
+
+
+# ── an errand file's tables ────────────────────────────────────────────────────────────────────────
+
+#: A tool table's keys of v2 that v3 renamed or dropped: never a tool's own option.
+V2_TOOL_KEYS = frozenset(schema.keys("tool")) - frozenset(schema.keys("v3.tools"))
+#: An errand file's tables (doc:errand-file).
+TABLES = ("file", "errand", "cfgs", "tools", "quantities", "plot", "stats", "ranking", "report", "cluster", "heimdall")
+
+
+def is_errand_file(raw: dict) -> bool:
+    """An errand file of this Heimdall: [file], [cfgs], or an [errand] with a chain."""
+    errand = raw.get("errand")
+    return "file" in raw or "cfgs" in raw or (isinstance(errand, dict) and "chain" in errand)
+
+
+def count_name(n) -> str:
+    """An event count as a folder name: 10000000 → 10M, 2500 → 2.5k, 500 → 500."""
+    n = float(n)
+    for size, unit in ((1e9, "G"), (1e6, "M"), (1e3, "k")):
+        if n >= size:
+            text = f"{n / size:.3g}"
+            return text.rstrip("0").rstrip(".") + unit if "." in text else text + unit
+    return f"{int(n)}" if n == int(n) else f"{n:g}"
+
+
+def _check_seed(table: dict, where: str) -> None:
+    """seed = "identity", "random", "manual" (a swept quantity's seeds) or an integer from 1: every point's seed."""
+    if "seed" not in table:
+        return
+    seed = table["seed"]
+    if isinstance(seed, bool) or not isinstance(seed, (str, int)) or isinstance(seed, str) and seed not in SEED_TYPES:
+        raise HeimdallError(f'seed is "identity", "random" or an integer, not {seed!r}', where=f"{where}.seed",
+                            hint=did_you_mean(seed, SEED_TYPES) if isinstance(seed, str) else None)
+    if isinstance(seed, int) and seed < 1:
+        raise HeimdallError(f"seed {seed} is a point's seed: at least 1", where=f"{where}.seed")
+
+
+def _read_errand(table, where: str) -> dict:
+    """[errand], checked: a configuration's keys are [cfgs.<name>]'s, and its events one count."""
+    if not isinstance(table, dict):
+        raise HeimdallError("[errand] is a table", where=where)
+    if "cfgs" in table:
+        raise HeimdallError("configurations are [cfgs.<name>] at the top level in a v3 file", where=f"{where}.cfgs")
+    schema.check(table, "v3.errand", where)
+    if isinstance(table.get("events"), list):
+        raise HeimdallError("[errand].events is one count; a configuration's may be a list (one folder per count)",
+                            where=f"{where}.events")
+    _check_seed(table, where)
+    return table
+
+
+def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]:
+    """[cfgs.<name>], each checked, and a list-valued events made one configuration per count, <name>_<count> in
+    the folder <folder>_<count>. Returns the configurations, and each such family's members."""
+    if not isinstance(cfgs, dict):
+        raise HeimdallError("[cfgs] is a table of configurations: [cfgs.<name>]", where=f"{where}: [cfgs]")
+    out: dict[str, dict] = {}
+    families: dict[str, list[str]] = {}
+    for name, table in cfgs.items():
+        at = f"{where}: [cfgs.{name}]"
+        if not isinstance(table, dict):
+            raise HeimdallError("a configuration is a table", where=at)
+        counts = table.get("events")
+        for count in counts if isinstance(counts, list) else [counts]:    # a list: each count as one configuration's
+            schema.check({**table, "events": count} if isinstance(counts, list) else table, "v3.cfgs", at)
+        if "fixed" in table and not isinstance(table["fixed"], dict):
+            raise HeimdallError("a configuration's fixed is a table: { quantity = tag }", where=f"{at}.fixed")
+        _check_seed(table, at)
+        counts = table.get("events")
+        if not isinstance(counts, list):
+            out[name] = table
+            continue
+        if not counts or len(set(counts)) != len(counts):
+            raise HeimdallError("events lists different counts, one folder each", where=f"{at}.events")
+        for count in counts:
+            key = f"{name}_{count_name(count)}"
+            out[key] = {**copy.deepcopy(table), "events": count, "folder": f"{table.get('folder', name)}_{count_name(count)}"}
+            families.setdefault(name, []).append(key)
+    for key, table in out.items():
+        if table.get("extends") in families:
+            raise HeimdallError(f"'{table['extends']}' has several event counts: a configuration cannot extend it",
+                                where=f"{where}: [cfgs.{key}].extends", hint="extend a configuration of one count")
+    return out, families
+
+
+def _to(to, where: str) -> dict:
+    """to = { <target> = "<key>" or true }: the quantity's target and key. An entry is a tool table ("pythia"), an
+    analysis option ("rivet/photo_eic") or a seed ("pythia/seed"); its value is the native key, or true for
+    none. When any entry names a target (a "/", or true), the entries are the target list; else only keys,
+    for the tools that consume the quantity anyway."""
+    if not isinstance(to, dict) or not to or not all(isinstance(v, (str, bool)) and v is not False for v in to.values()):
+        raise HeimdallError('to is a table: { pythia = "PDF:pSet" }, { "rivet/photo_eic" = "R" }, { "pythia/seed" = true }',
+                       where=where)
+    keys = {name.split("/")[0]: value for name, value in to.items() if isinstance(value, str)}
+    out: dict = {}
+    if any("/" in name or value is True for name, value in to.items()):
+        out["target"] = list(to)
+    if keys:
+        out["key"] = keys
+    return out
+
+
+def _beams(table: dict, where: str) -> dict:
+    """[quantities.beams] with rows a = { id, energy }, b = { … }: the beams and their energies, one row."""
+    rows = []
+    for i, row in enumerate(table["points"], start=1):
+        a, b = row.get("a"), row.get("b")
+        if not (isinstance(a, dict) and isinstance(b, dict) and {"id", "energy"} <= set(a) and {"id", "energy"} <= set(b)):
+            raise HeimdallError(f"point {i}: a and b are {{ id = <pdg>, energy = <GeV> }}", where=f"{where}.points")
+        rows.append({k: v for k, v in row.items() if k not in ("a", "b")}
+                    | {"beams": [a["id"], b["id"]], "energies": [a["energy"], b["energy"]]})
+    return {**{k: v for k, v in table.items() if k != "points"}, "points": rows,
+            "fields": {"beams": "beams", "energies": "energies"}}
+
+
+def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[str, object], bool]:
+    """[quantities.<name>] → the model's quantities it is (one, or one per field: a compound quantity), each as its
+    Quantity's fields (values, tags, labels, styles, key, target, silent, …), their fixed points, and whether it is
+    compound."""
+    if not isinstance(table, dict):
+        raise HeimdallError("a quantity is a table", where=where)
+    schema.check(table, "v3.quantities", where)
+    if "points" in table and "values" in table:
+        raise HeimdallError("points or values, not both", where=where, hint="points = [{ tag, value, label, style }]")
+    rows = table.get("points")
+    if name == "beams" and isinstance(rows, list) and rows and all(isinstance(r, dict) and "a" in r for r in rows):
+        table = _beams(table, where)
+        rows = table["points"]
+    common = {k: v for k, v in table.items() if k not in ("points", "fixed", "to", "fields")}
+    if "to" in table:
+        common.update(_to(table["to"], f"{where}.to"))
+    if rows is None:
+        if "fields" in table:
+            raise HeimdallError("a quantity with fields has points: one row per point, a value per field", where=where)
+        return {name: common}, ({name: table["fixed"]} if "fixed" in table else {}), False
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
+        raise HeimdallError("points is a list of rows: [{ tag = \"a\", value = 1, label = \"…\" }]", where=f"{where}.points")
+    for i, row in enumerate(rows, start=1):
+        if "tag" not in row:
+            raise HeimdallError(f"point {i} has no tag", where=f"{where}.points")
+    tags = [row["tag"] for row in rows]
+    labels = [row.get("label", row["tag"]) for row in rows]
+    styles = [row.get("style", {}) for row in rows]
+    fixed = {}
+    fields = table.get("fields")
+    if fields is None:
+        for i, row in enumerate(rows, start=1):
+            unknown = sorted(set(row) - {"tag", "value", "label", "style"})
+            if unknown or "value" not in row:
+                raise HeimdallError(f"point {i} has {'no value' if 'value' not in row else 'no key ' + ', '.join(unknown)}",
+                               where=f"{where}.points", hint="a row has tag, value, label, style; a quantity with fields "
+                                                             "has a value per field")
+        q = {**common, "values": [row["value"] for row in rows], "tags": tags}
+        if any("label" in row for row in rows):
+            q["labels"] = labels
+        if any("style" in row for row in rows):
+            q["styles"] = styles
+        if "fixed" in table:
+            fixed[name] = table["fixed"]
+        return {name: q}, fixed, False
+    # a compound quantity: one quantity per field, swept together; the first names the points
+    if not isinstance(fields, dict) or not fields:
+        raise HeimdallError("fields is a table: { field = \"<vocabulary word>\" or { tool = \"key\" } }", where=f"{where}.fields")
+    out: dict[str, dict] = {}
+    for n, (field_name, binding) in enumerate(fields.items()):
+        missing = [i for i, row in enumerate(rows, start=1) if field_name not in row]
+        if missing:
+            raise HeimdallError(f"point {missing[0]} has no {field_name}", where=f"{where}.points", hint="a compound point sets every field")
+        if isinstance(binding, str):
+            qname, q = binding, {}                                          # a vocabulary word: its own name binds it
+        elif isinstance(binding, dict):
+            qname, q = (name if n == 0 else f"{name}_{field_name}"), {"key": binding}
+        else:
+            raise HeimdallError(f"field {field_name} is bound by a vocabulary word or {{ tool = \"key\" }}", where=f"{where}.fields")
+        q.update({k: v for k, v in common.items() if k in ("description", "exclude")})
+        q.update({"values": [row[field_name] for row in rows], "tags": tags})
+        if n == 0:
+            q["labels"] = labels
+            if any("style" in row for row in rows):
+                q["styles"] = styles
+        else:
+            q["silent"] = True
+        if qname in out:
+            raise HeimdallError(f"two fields bind {qname}", where=f"{where}.fields")
+        out[qname] = q
+        if "fixed" in table:
+            fixed[qname] = table["fixed"]
+    return out, fixed, True
+
+
+def _compounds(tables: list[dict], compound: dict[str, list[str]]) -> None:
+    """A compound quantity's name where a configuration (or [errand]) uses it: in vary its fields, swept together;
+    in fixed each field; in plot_points and combine its lead field (the one that names the points)."""
+    def swept(entries):
+        if not isinstance(entries, list):
+            return entries
+        result = []
+        for entry in entries:
+            if isinstance(entry, str) and entry in compound:
+                result.append(list(compound[entry]))
+            elif isinstance(entry, list):
+                result.append([m for e in entry for m in (compound.get(e, [e]) if isinstance(e, str) else [e])])
+            elif isinstance(entry, dict) and isinstance(entry.get("points"), list):   # listed points (V154): each field
+                result.append({**entry, "points": [{f: ref for k, ref in row.items() for f in compound.get(k, [k])}
+                                                   if isinstance(row, dict) else row for row in entry["points"]]})
+            else:
+                result.append(entry)
+        return result
+    for table in tables:
+        if "vary" in table:
+            table["vary"] = swept(table["vary"])
+        if isinstance(table.get("fixed"), dict):
+            table["fixed"] = {f: v for k, v in table["fixed"].items() for f in compound.get(k, [k])}
+        for key in ("plot_points", "combine"):
+            if isinstance(table.get(key), list):
+                table[key] = [compound[n][0] if n in compound else n for n in table[key]]
 
 
 def seed_parts(seed: str | int) -> tuple[str, int | None]:
@@ -105,7 +322,7 @@ class Configuration:
     parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's
     swept: bool = True                                  # run by [errand].sweep_runs (V38)
     title: str = ""                                     # the `run NN - <title> -` header of a sweep
-    run_folder: str = ""                                # <A>/<run_folder>/…: [errand.cfgs.<cfg>].name, else [errand].name (V46)
+    run_folder: str = ""                                # <A>/<run_folder>/…: [cfgs.<cfg>].name, else [errand].name (V46)
     seed: str | int = "identity"                        # [cfgs.<cfg>].seed (V39): "identity", "random", "manual" (a
                                                         # swept quantity's seeds), or every point's seed
     origins: dict = field(default_factory=dict)         # key → where its value came from (--show-config, V56)
@@ -143,10 +360,10 @@ class Errand:
     sweep_runs: bool = False                            # `heimdall run` executes every swept configuration (V38)
     sweep_list: list = field(default_factory=list)      # sweep_runs = ["a", "b"]: these, in this order (V79)
     sets: list = field(default_factory=list)            # the -D overrides it was loaded with (V77: provenance)
-    included: dict = field(default_factory=dict)        # "<section>.<name>" → the [config].import file it came from
-    presets: list = field(default_factory=lambda: list(DEFAULT_PRESETS))   # [config].presets, resolved ([]: false)
+    included: dict = field(default_factory=dict)        # "<section>.<name>" → the [file].import file it came from
+    presets: list = field(default_factory=lambda: list(DEFAULT_PRESETS))   # [file].presets, resolved ([]: false)
     imported: list = field(default_factory=list)        # the files it imports, every level (a record's snapshot copies them)
-    meta: dict = field(default_factory=dict)            # [config.meta]: descriptive; versions warned about (V97)
+    meta: dict = field(default_factory=dict)            # [file.meta]: descriptive; versions warned about (V97)
     families: dict = field(default_factory=dict)        # v3: a configuration with several event counts → its configurations
     stats: dict = field(default_factory=dict)           # [stats] (V168): what the statistics measure, over the pages
     ranking: dict = field(default_factory=dict)         # [ranking]: how the statistics become each point's loss
@@ -193,29 +410,24 @@ class Errand:
 
 # ── checking ───────────────────────────────────────────────────────────────────────────────────
 
-#: [errand.cfgs.<cfg>]: the configurations.
+#: [cfgs.<cfg>]: the configurations.
 CFGS = "cfgs"
 
 
-def _layers(errand: dict, where: str) -> dict[str, list[tuple[str, dict]]]:
-    """Each configuration's layers, most specific first (V56): its own table ([errand.cfgs.<cfg>], V98), the
-    ones it `extends`, in turn. [errand] (V99) and the schema's defaults come after, in `inherited`."""
-    tables = errand.get(CFGS, {})
-    for key, table in tables.items():
-        if not isinstance(table, dict):
-            raise HeimdallError("a configuration is a table", where=f"{where}: [errand.{CFGS}.{key}]")
+def _layers(tables: dict[str, dict], where: str) -> dict[str, list[tuple[str, dict]]]:
+    """Each configuration's layers, most specific first (V56): its own table ([cfgs.<cfg>], V98), the ones it
+    `extends`, in turn. [errand] (V99) and the schema's defaults come after, in `inherited`."""
     out = {}
     for key, table in tables.items():
-        schema.check(table, "configuration", f"{where}: [errand.{CFGS}.{key}]")
-        chain, seen, parent = [(f"[errand.{CFGS}.{key}]", table)], {key}, table.get("extends")
+        chain, seen, parent = [(f"[{CFGS}.{key}]", table)], {key}, table.get("extends")
         while parent:
             if parent not in tables:
                 raise HeimdallError(f"extends names '{parent}', which is not a configuration", where=f"{where}: {chain[-1][0]}.extends",
                                hint=did_you_mean(parent, tables) or f"configurations: {', '.join(tables)}")
             if parent in seen:
-                raise HeimdallError(f"extends goes round in a circle: {' → '.join([*seen, parent])}", where=f"{where}: [errand.{CFGS}.{key}].extends")
+                raise HeimdallError(f"extends goes round in a circle: {' → '.join([*seen, parent])}", where=f"{where}: [{CFGS}.{key}].extends")
             seen.add(parent)
-            chain.append((f"[errand.{CFGS}.{parent}]", tables[parent]))
+            chain.append((f"[{CFGS}.{parent}]", tables[parent]))
             parent = tables[parent].get("extends")
         out[key] = chain
     return out
@@ -245,7 +457,7 @@ def _generate_cards(entries, where: str, tools: dict) -> list[str]:
 
 
 def _inferred(groups: list[list[str]], tools: dict, keep: dict, base: dict, quantities: dict) -> dict:
-    """A v3 configuration's [prelim] (runner/v3.py): an output of its chain read by a tool of the same group
+    """A configuration's [prelim]: an output of its chain read by a tool of the same group
     is a FIFO; read only later, a file in the point's folder when its producer says keep = false (else a
     product, as any output); [errand] commands as written. "@<quantity>" stands for each tool it may choose."""
     def members(entry: str) -> list[str]:
@@ -492,8 +704,8 @@ def _literal(text: str):
 
 
 def apply_sets(raw: dict, sets: list[str]) -> None:
-    """`-D static.energies=18x275`, `-D errand.cfgs.pdf.threads=4`: override one value (dotted keys);
-    a v3 file's in its own names, before it is read as v2: `-D errand.events=100`, `-D cfgs.pdf.vary=[]`."""
+    """`-D cfgs.pdf.threads=4`, `-D errand.events=100`, `-D cfgs.pdf.vary=[]`: override one value (dotted keys,
+    the file's own names), before the file is read."""
     for item in sets:
         key, sep, value = item.partition("=")
         if not sep or not key:
@@ -510,16 +722,14 @@ def apply_sets(raw: dict, sets: list[str]) -> None:
 # ── loading ────────────────────────────────────────────────────────────────────────────────────
 
 def _read(path: Path) -> dict:
-    """An errand file's tables, a v3 file's as v2's (runner/v3.py)."""
+    """An errand file's tables, as written."""
     return _form(_toml(path), path)
 
 
 def _form(raw: dict, path: Path) -> dict:
-    """An errand file's tables as the parser reads them (runner/v3.py). A file with an [errand] and none of v3's
-    tables is refused; one with no [errand] (a file another imports) is read as it is."""
-    if v3.has_v3_tables(raw):
-        return v3.translate(raw, str(path))
-    if "errand" in raw:
+    """An errand file's tables, as written: a file with an [errand] that is not an errand file of this Heimdall is
+    refused; one with no [errand] (a file another imports, a preset) is read as it is."""
+    if "errand" in raw and not is_errand_file(raw):
         raise HeimdallError("not an errand file of this Heimdall: it has no [file], [cfgs] or [errand] chain",
                             where=str(path), hint="docs: errand-file")
     return raw
@@ -548,28 +758,17 @@ ENTRIES = ("quantities", "tools")
 
 
 def _over(base: dict, over: dict) -> dict:
-    """`over`'s tables laid over `base`'s (V56): whole entries for quantities and tools, but a v3 file's
-    merge key by key (doc:errand-file: a tool's one key changed, a quantity's fixed given); [errand]'s keys one by one;
-    tables deep. The v3 mark is the file's
-    own (the last one laid: the file being run)."""
-    out = {k: v for k, v in base.items() if k != v3.MARK}
-    if over.get(v3.MARK):
-        out[v3.MARK] = True
+    """`over`'s tables laid over `base`'s (V56): quantities and tools key by key (doc:errand-file: a tool's one key
+    changed, a quantity's fixed given), configurations whole, [errand]'s keys one by one, tables deep."""
+    out = dict(base)
     for section, value in over.items():
-        if section == v3.MARK:
-            continue
-        if section in ENTRIES and over.get(v3.MARK) and isinstance(value, dict):    # v3: key by key
+        if section in ENTRIES and isinstance(value, dict):
             below = dict(out.get(section, {}))
             for tag, table in value.items():
                 below[tag] = _deep(below[tag], table) if isinstance(below.get(tag), dict) and isinstance(table, dict) else table
             out[section] = below
-        elif section in ENTRIES and isinstance(value, dict):
+        elif section in ("errand", CFGS) and isinstance(value, dict):  # [errand] keys one by one, configurations whole
             out[section] = {**out.get(section, {}), **value}
-        elif section == "errand" and isinstance(value, dict):          # [errand] keys one by one, configurations whole
-            below = out.get(section, {})
-            out[section] = {**below, **value}
-            if isinstance(below.get(CFGS), dict) and isinstance(value.get(CFGS), dict):
-                out[section][CFGS] = {**below[CFGS], **value[CFGS]}
         elif isinstance(value, dict) and isinstance(out.get(section), dict):
             out[section] = _deep(out[section], value)
         else:
@@ -610,9 +809,9 @@ DEFAULT_PRESETS = [PRESET + "default"]
 
 
 def presets_of(raw: dict, path: Path) -> list[str]:
-    """[config].presets: absent (or true) the default preset, false none, a list those, in order."""
-    given = raw.get("config", {}).get("presets", True)
-    where = f"{path}: [config].presets"
+    """[file].presets: absent (or true) the default preset, false none, a list those, in order."""
+    given = raw.get("file", {}).get("presets", True)
+    where = f"{path}: [file].presets"
     if given is True:
         return list(DEFAULT_PRESETS)
     if given is False:
@@ -672,7 +871,7 @@ def laid(tables: dict, names: list[str], assignment: str, where: str) -> tuple[d
     for name in names:
         source = _import_path(name, assignment, where)
         part = _read(source)
-        other = sorted(set(part) - set(PRESET_TABLES) - {v3.MARK})
+        other = sorted(set(part) - set(PRESET_TABLES))
         if other:
             raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         part = {t: part[t] for t in tables if isinstance(part.get(t), dict)}
@@ -741,7 +940,7 @@ def _only(part: dict, keys: list, source: Path, where: str, said: list | None = 
         parts = _parts(dotted, where)
         if not _has(part, parts):
             raise HeimdallError(f"only names '{written}', which {source.name} has not", where=where,
-                           hint=_nearest(part, parts) or f"its sections: {', '.join(k for k in part if k != v3.MARK)}")
+                           hint=_nearest(part, parts) or f"its sections: {', '.join(part)}")
         value, target = part, out
         for name in parts[:-1]:
             value = value[name]
@@ -783,66 +982,66 @@ def _rebased(raw: dict, assignment: str, folder: Path) -> dict:
         return str(resolve(value, root, assignment=assignment, folder=folder))
 
     def marked(table: str) -> dict[str, str]:
-        return {k: e["path"] for k, e in schema.spec().get(table, {}).items() if "path" in e}
+        return {k: e["path"] for k, e in schema.keys(table).items() if "path" in e}
 
     out = {**raw}
+    tool = marked("v3.tools")
     if isinstance(raw.get("tools"), dict):
-        out["tools"] = {tag: {k: fixed(v, marked("tool")[k]) if k in marked("tool") else v for k, v in table.items()}
+        out["tools"] = {tag: {k: fixed(v, tool[k]) if k in tool else v for k, v in table.items()}
                         if isinstance(table, dict) else table for tag, table in raw["tools"].items()}
-    for section in ("plot", "config"):
+    for section, table in (("plot", "plot"), ("file", "v3.file")):
         if isinstance(raw.get(section), dict):
-            out[section] = {k: fixed(v, marked(section)[k]) if k in marked(section) else v for k, v in raw[section].items()}
+            out[section] = {k: fixed(v, marked(table)[k]) if k in marked(table) else v for k, v in raw[section].items()}
     return out
 
 
 def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) -> tuple[dict, dict, list]:
-    """[config].import = ["common", "Other/run"]: the run starts from those files' tables, in order, and its
-    own win (V56, V93); the file being run's presets ([config].presets, the default preset when it names none)
+    """[file].import = ["common", "Other/run"]: the run starts from those files' tables, in order, and its
+    own win (V56, V93); the file being run's presets ([file].presets, the default preset when it names none)
     come before its imports, an imported file's own are not read. Each imported file is read the same way first, so imports nest (V94), depth-first;
     a circle is refused. Returns the merged tables, which file gave each quantity, tool and configuration
     ("b.toml" or, through b, "b.toml ← c.toml") and which preset gave each key of [stats], [ranking], [report]
     and [plot] the file has not ("heimdall:default"), and every imported file's (assignment, name)."""
-    own = _as_list(raw.get("config", {}).get("import"))
+    own = _as_list(raw.get("file", {}).get("import"))
     presets = presets_of(raw, path) if len(chain) == 1 else []      # the file being run's alone: one layer
     names = presets + own
     if not names:
-        if raw.get("config", {}).get("drop"):
-            raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [config].drop")
+        if raw.get("file", {}).get("drop"):
+            raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [file].drop")
         return raw, {}, []
-    where = f"{path}: [config].import"
+    where = f"{path}: [file].import"
     merged: dict = {}
     origins: dict[str, str] = {}
     located: list = []
-    named = v3.v2_path if raw.get(v3.MARK) else (lambda dotted: dotted)    # a v3 file names keys in its own names
     gave: dict[str, str] = {}                    # "<table>.<key>" a preset gave → the preset
     for number, entry in enumerate(names):
-        at = f"{path}: [config].presets" if number < len(presets) else where
+        at = f"{path}: [file].presets" if number < len(presets) else where
         name, said = _entry(entry, at)
-        only = None if said is None else [named(k) for k in said]
+        only = None if said is None else list(said)
         source = _import_path(name, assignment, at, path.parent)
         if source.resolve() in chain:
             circle = " → ".join(p.name for p in (*chain, source.resolve()))
             raise HeimdallError(f"imports go round in a circle: {circle}", where=where)
         part = _read(source)
         if isinstance(name, str) and name.startswith(PRESET):
-            other = sorted(set(part) - set(PRESET_TABLES) - {v3.MARK})
+            other = sorted(set(part) - set(PRESET_TABLES))
             if other:
                 raise HeimdallError(f"a preset holds [{'], ['.join(PRESET_TABLES)}] alone, not [{other[0]}]", where=f"{source} ({name})")
         theirs = _assignment_of(source, part, assignment)
         part, inner, deeper = _imports(part, source, theirs, (*chain, source.resolve()))
         if only is not None:                     # V101: a file's vars come with whatever is taken of it
-            given = part.get("config", {}).get("vars")
+            given = part.get("file", {}).get("vars")
             part = _only(part, only, source, where, said)
             if given:
-                part = {**part, "config": {**part.get("config", {}), "vars": given}}
+                part = {**part, "file": {**part.get("file", {}), "vars": given}}
         if theirs != assignment or source.resolve().parent != path.resolve().parent:
             part = _rebased(part, theirs, source.parent)
         if "name" in part.get("errand", {}):
             located.append((part["errand"].get("assignment", theirs), part["errand"]["name"], source))
         located += deeper
-        part = {**part, "config": {k: v for k, v in part.get("config", {}).items() if k not in ("import", "drop", "presets")}}
-        if not part["config"]:
-            del part["config"]
+        part = {**part, "file": {k: v for k, v in part.get("file", {}).items() if k not in ("import", "drop", "presets")}}
+        if not part["file"]:
+            del part["file"]
         for key in [f"{s}.{k}" for s in ENTRIES for k in part.get(s, {})] + _run_entries(part):
             origins[key] = f"{source.name} ← {inner[key]}" if key in inner else source.name
         for key in [f"{t}.{k}" for t in PRESET_TABLES if isinstance(part.get(t), dict) for k in part[t]]:
@@ -851,10 +1050,10 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
             else:
                 gave.pop(key, None)
         merged = _over(merged, part)
-    for dotted in map(named, _as_list(raw.get("config", {}).get("drop"))):   # V95: out of what came in, before this file
-        parts = _parts(dotted, f"{path}: [config].drop")
+    for dotted in _as_list(raw.get("file", {}).get("drop")):   # V95: out of what came in, before this file
+        parts = _parts(dotted, f"{path}: [file].drop")
         if not _has(merged, parts):
-            raise HeimdallError(f"drop names '{dotted}', which no import gave", where=f"{path}: [config].drop",
+            raise HeimdallError(f"drop names '{dotted}', which no import gave", where=f"{path}: [file].drop",
                            hint=_nearest(merged, parts) or "drop removes what an import brought in")
         merged = _without(merged, parts)
         origins = {k: v for k, v in origins.items() if k != dotted and not k.startswith(dotted + ".")}
@@ -870,18 +1069,18 @@ def _imports(raw: dict, path: Path, assignment: str, chain: tuple[Path, ...]) ->
 
 
 def _run_entries(raw: dict) -> list[str]:
-    """The tables of [errand] an import gives whole: run.cfgs.<cfg>."""
-    return [f"errand.{CFGS}.{k}" for k in raw.get("errand", {}).get(CFGS, {})]
+    """The tables an import gives whole: cfgs.<cfg>."""
+    return [f"{CFGS}.{k}" for k in raw.get(CFGS, {})]
 
 
 def _with_imports(raw: dict, path: Path) -> tuple[dict, dict, list]:
     """The file being run, its imports laid under it (V94). Its location is its own: it sets [errand].name
     and assignment itself (that no folder of it is an imported run's is load's to check, V100)."""
     own = raw.get("errand", {})
-    if not _as_list(raw.get("config", {}).get("import")):
+    if not _as_list(raw.get("file", {}).get("import")):
         if not presets_of(raw, path):
-            if raw.get("config", {}).get("drop"):
-                raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [config].drop")
+            if raw.get("file", {}).get("drop"):
+                raise HeimdallError("drop removes what an import brought in, and this file imports nothing", where=f"{path}: [file].drop")
             return raw, {}, []
         merged, origins, _ = _imports(raw, path, own.get("assignment", ""), (path.resolve(),))
         return merged, origins, []
@@ -900,9 +1099,9 @@ def _imported_files(raw: dict, path: Path, assignment: str, chain: tuple[Path, .
     _imports' own list holds only the imported runs."""
     out: list[Path] = []
     chain = chain or (path.resolve(),)
-    for entry in _as_list(raw.get("config", {}).get("import")):
-        name, _ = _entry(entry, f"{path}: [config].import")
-        source = _import_path(name, assignment, f"{path}: [config].import", path.parent)
+    for entry in _as_list(raw.get("file", {}).get("import")):
+        name, _ = _entry(entry, f"{path}: [file].import")
+        source = _import_path(name, assignment, f"{path}: [file].import", path.parent)
         if source.resolve() in chain or source.resolve() in out:
             continue
         out.append(source.resolve())
@@ -964,9 +1163,9 @@ def _shared_folders(errand, imported: list[Path]) -> None:
             continue
         for folder in sorted(f for f in mine if any(_clash(f, t) for t in theirs)):
             other = next(theirs[t] for t in theirs if _clash(folder, t))
-            raise HeimdallError(f"[errand.cfgs.{mine[folder]}] and {source.name}'s [errand.cfgs.{other}] would both write "
+            raise HeimdallError(f"[cfgs.{mine[folder]}] and {source.name}'s [cfgs.{other}] would both write "
                            f"{folder}", where=f"{errand.path}: [errand]",
-                           hint="give one of them another serial, label or name: a folder belongs to one configuration")
+                           hint="give one of them another serial, folder or name: a folder belongs to one configuration")
 
 
 #: A var cited in an errand file's text (V96); a page text's {q:…}/{opt:…} placeholders are the plot stage's.
@@ -978,14 +1177,14 @@ def _toml_text(value) -> str:
 
 
 def with_vars(raw: dict, path: Path) -> dict:
-    """[config.vars] (V96): `{var:name}` in any string of the file replaced, after the imports and --set,
+    """[file.vars] (V96): `{var:name}` in any string of the file replaced, after the imports and --set,
     before anything is checked, so an identity sees only the result. A string that is one var takes the
     var's value as it is (a number stays a number); inside a longer string a var must be a scalar. An
     imported file's {var:…} takes this file's value, so a shared file may be written with parameters."""
-    found = raw.get("config", {}).get("vars", {})
-    where = f"{path}: [config.vars]"
+    found = raw.get("file", {}).get("vars", {})
+    where = f"{path}: [file.vars]"
     if not isinstance(found, dict):
-        raise HeimdallError("[config.vars] is a table: name = value", where=where)
+        raise HeimdallError("[file.vars] is a table: name = value", where=where)
     for name, value in found.items():
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
             raise HeimdallError(f"a var's name is a word (letters, digits, _), not '{name}'", where=where)
@@ -994,8 +1193,8 @@ def with_vars(raw: dict, path: Path) -> dict:
 
     def lookup(name: str, at: str):
         if name not in found:
-            raise HeimdallError(f"{{var:{name}}} is not in [config.vars]", where=f"{path}: {at}",
-                           hint=did_you_mean(name, list(found)) or (f"vars: {', '.join(found)}" if found else "declare it in [config.vars]"))
+            raise HeimdallError(f"{{var:{name}}} is not in [file.vars]", where=f"{path}: {at}",
+                           hint=did_you_mean(name, list(found)) or (f"vars: {', '.join(found)}" if found else "declare it in [file.vars]"))
         return found[name]
 
     def walk(value, at: str):
@@ -1015,9 +1214,9 @@ def with_vars(raw: dict, path: Path) -> dict:
             return [walk(v, at) for v in value]
         return value
 
-    out = {section: walk(value, section) for section, value in raw.items() if section != "config"}
-    if "config" in raw:
-        out["config"] = {k: (v if k == "vars" else walk(v, f"config.{k}")) for k, v in raw["config"].items()}
+    out = {section: walk(value, section) for section, value in raw.items() if section != "file"}
+    if "file" in raw:
+        out["file"] = {k: (v if k == "vars" else walk(v, f"file.{k}")) for k, v in raw["file"].items()}
     return out
 
 
@@ -1028,7 +1227,10 @@ OWN_TABLES = ("vars", "data")
 def _own_of(raw: dict, key: str | None) -> dict:
     """A configuration's own vars and data (V179), through the configurations it extends: vars merged (its
     own win), data the nearest."""
-    cfgs = raw.get("errand", {}).get("cfgs", {}) if isinstance(raw.get("errand"), dict) else {}
+    cfgs = raw.get(CFGS, {}) if isinstance(raw.get(CFGS), dict) else {}
+    if key not in cfgs:                                 # one of a family: <name>_<count> reads <name>'s
+        key = next((n for n, t in cfgs.items() if isinstance(t, dict) and isinstance(t.get("events"), list)
+                    and key in {f"{n}_{count_name(c)}" for c in t["events"]}), key)
     chain, seen = [], set()
     while isinstance(cfgs.get(key), dict) and key not in seen:
         seen.add(key)
@@ -1044,12 +1246,12 @@ def _own_of(raw: dict, key: str | None) -> dict:
 
 
 def _with_own(raw: dict, own: dict) -> dict:
-    """The file as one configuration reads it (V179): its vars over [config.vars], its data for [plot].data."""
+    """The file as one configuration reads it (V179): its vars over [file.vars], its data for [plot].data."""
     if not own:
         return raw
-    out = {**raw, "config": {**raw.get("config", {})}}
+    out = {**raw, "file": {**raw.get("file", {})}}
     if "vars" in own:
-        out["config"]["vars"] = {**raw.get("config", {}).get("vars", {}), **own["vars"]}
+        out["file"]["vars"] = {**raw.get("file", {}).get("vars", {}), **own["vars"]}
     if "data" in own:
         out["plot"] = {**raw.get("plot", {}), "data": own["data"]}
     return out
@@ -1160,49 +1362,23 @@ def _check_used(errand: Errand) -> None:
                        hint="give it fixed = \"<tag>\", vary it in a configuration (vary = [...]), or remove it")
 
 
-def _marks(raw: dict) -> tuple[dict, dict, dict, dict]:
-    """runner/v3.py's private keys out of the tables (copied): each tool's keep, each quantity's silence, each
-    configuration's family."""
-    raw = dict(raw)
-    raw.pop(v3.MARK, None)
-    keep, silent, families = {}, {}, {}
-    if isinstance(raw.get("tools"), dict):
-        keep = {t: tb[v3.KEEP] for t, tb in raw["tools"].items() if isinstance(tb, dict) and v3.KEEP in tb}
-        raw["tools"] = {t: ({k: v for k, v in tb.items() if k != v3.KEEP} if isinstance(tb, dict) else tb)
-                        for t, tb in raw["tools"].items()}
-    if isinstance(raw.get("quantities"), dict):
-        silent = {q for q, tb in raw["quantities"].items() if isinstance(tb, dict) and tb.get(v3.SILENT)}
-        raw["quantities"] = {q: ({k: v for k, v in tb.items() if k != v3.SILENT} if isinstance(tb, dict) else tb)
-                             for q, tb in raw["quantities"].items()}
-    errand = raw.get("errand")
-    if isinstance(errand, dict) and isinstance(errand.get(CFGS), dict):
-        cfgs = {}
-        for key, tb in errand[CFGS].items():
-            if isinstance(tb, dict) and v3.FAMILY in tb:
-                families.setdefault(tb[v3.FAMILY], []).append(key)
-                tb = {k: v for k, v in tb.items() if k != v3.FAMILY}
-            cfgs[key] = tb
-        raw["errand"] = {**errand, CFGS: cfgs}
-    return raw, keep, silent, families
-
-
 def parse(raw: dict, path: Path) -> Errand:
+    """An errand file's tables (its imports, vars and -D applied) read into the model: each table by its reader,
+    checked by the schema's view of it as written, and nothing kept of the file's form but `raw` itself."""
     where = str(path)
-    raw, keep, silent, families = _marks(raw)
-    sections = schema.sections()
     for key in raw:
-        if key not in sections:
-            raise HeimdallError(f"unknown section [{key}]", where=where,
-                           hint=did_you_mean(key, sections) or f"sections: {', '.join(sections)}")
+        if key not in TABLES:
+            raise HeimdallError(f"unknown table [{key}]", where=where, hint=did_you_mean(key, TABLES) or ", ".join(TABLES))
 
-    file_config = raw.get("config", {})
-    schema.check(file_config, "config", f"{where}: [config]")
-    check_meta(file_config.get("meta", {}), f"{where}: [config.meta]")
+    file_config = raw.get("file", {})
+    schema.check(file_config, "v3.file", f"{where}: [file]")
+    check_meta(file_config.get("meta", {}), f"{where}: [file.meta]")
 
-    errand = raw.get("errand")
-    if not isinstance(errand, dict):
+    if not isinstance(raw.get("errand"), dict):
         raise HeimdallError("missing [errand]", where=where, hint="every errand file has [errand] name, assignment, configuration")
-    schema.check(errand, "errand", f"{where}: [errand]")
+    errand = copy.deepcopy(_read_errand(raw["errand"], f"{where}: [errand]"))
+    cfgs, families = _read_cfgs(raw.get(CFGS, {}), where)
+    cfgs = copy.deepcopy(cfgs)
     sweep_on = errand.get("sweep_runs") is True or (isinstance(errand.get("sweep_runs"), list) and bool(errand["sweep_runs"]))
     for required in ("assignment",) + (() if sweep_on else ("configuration",)):
         if required not in errand:
@@ -1213,14 +1389,30 @@ def parse(raw: dict, path: Path) -> Errand:
         raise HeimdallError(f"[errand].assignment is '{assignment}' but the file is in configs/{path.parent.name}/",
                        where=f"{where}: [errand].assignment", hint="they must match")
 
-    prelim = raw.get("prelim", {})
-    schema.check(prelim, "prelim", f"{where}: [prelim]")
+    prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
+    schema.check(prelim, "prelim", f"{where}: [errand].commands")
+
+    read: dict[str, dict] = {}
+    fixed: dict = {}
+    compound: dict[str, list[str]] = {}                 # a compound quantity → its fields' quantities, lead first
+    for name, table in raw.get("quantities", {}).items():
+        made, given, compounded = _read_quantity(name, table, f"{where}: [quantities.{name}]")
+        if compounded:
+            compound[name] = list(made)
+        for qname, q in made.items():
+            if qname in read:
+                raise HeimdallError(f"two quantities make '{qname}' (a field binds a word another quantity is)",
+                               where=f"{where}: [quantities.{name}]")
+            read[qname] = q
+        fixed.update(given)
+    if compound:
+        _compounds([errand, *cfgs.values()], compound)
 
     quantities: dict[str, Quantity] = {}
-    for name, table in raw.get("quantities", {}).items():
+    for name, table in read.items():
         at = f"{where}: [quantities.{name}]"
-        if not isinstance(table, dict):
-            raise HeimdallError("a quantity is a table", where=at)
+        table = dict(table)
+        silent = table.pop("silent", False)
         schema.check(table, "quantity", at)
         if "values" not in table or not table["values"]:
             raise HeimdallError("a quantity needs values", where=at)
@@ -1243,7 +1435,7 @@ def parse(raw: dict, path: Path) -> Errand:
                                     shape=table.get("shape", ""),
                                     target=_as_list(table.get("target")), format=table.get("format", ""),
                                     description=table.get("description", ""), exclude=sorted(set(exclude)),
-                                    silent=name in silent)
+                                    silent=silent)
         check_shapes(quantity, at)                                          # V58: the vocabulary's shape
         no_tlatex(quantity.labels, f"{at}.labels")
         quantities[name] = quantity
@@ -1253,11 +1445,13 @@ def parse(raw: dict, path: Path) -> Errand:
         at = f"{where}: [tools.{tag}]"
         if not isinstance(table, dict):
             raise HeimdallError("a tool is a table", where=at)
-        extras = schema.check(table, "tool", at, extra=True)
-        if "tool" not in table:
-            raise HeimdallError("a tool table needs tool = \"<tool folder>\" (heimdall tools lists them)", where=at)
-        tools[tag] = Tool(tag=tag, uses=table["tool"], card=_as_list(table.get("baseconfig")),
-                          input=_as_list(table.get("input")), output=_as_list(table.get("output_file")),
+        for key in table:                                # a key the table had in v2, not a tool's own option
+            if key in V2_TOOL_KEYS:
+                raise HeimdallError(f"unknown key '{key}'", where=at, hint=did_you_mean(key, schema.keys("v3.tools"))
+                                    or f"known keys: {', '.join(schema.keys('v3.tools'))}")
+        extras = schema.check(table, "v3.tools", at, extra=True)
+        tools[tag] = Tool(tag=tag, uses=table.get("uses", tag), card=_as_list(table.get("card")),
+                          input=_as_list(table.get("input")), output=_as_list(table.get("output")),
                           timeout=float(table.get("timeout", 0)), stall_after=float(table.get("stall_after", 0)),
                           status=table.get("status", ""), executable=table.get("executable", ""),
                           arguments=list(table.get("arguments", [])), consumes=list(table.get("consumes", [])),
@@ -1266,6 +1460,7 @@ def parse(raw: dict, path: Path) -> Errand:
                           settings=dict(table.get("settings", {})), cores=int(table.get("cores", 0)),
                           filters=table.get("filters", ""),
                           extra=extras)
+    keep = {tag: table["keep"] for tag, table in raw.get("tools", {}).items() if "keep" in table}
 
     outputs = {name for tool in tools.values() for name in tool.output}
     for tag, tool in tools.items():                    # an input that names its producer reads its output (v3)
@@ -1281,39 +1476,33 @@ def parse(raw: dict, path: Path) -> Errand:
                 resolved.append(name)
         tool.input = resolved
 
-    static = raw.get("static", {})
-    if not isinstance(static, dict):
-        raise HeimdallError("[static] is a table of quantity = value", where=where)
-    for name in static:
-        if name not in quantities:
-            raise HeimdallError(f"[static] sets '{name}', which is not a [quantities.<q>] table",
-                           where=f"{where}: [static]", hint=did_you_mean(name, quantities))
+    static = fixed                                      # each quantity's own fixed point
 
     cluster = raw.get("cluster", {})
     check_cluster(cluster, f"{where}: [cluster]")
 
     configurations: dict[str, Configuration] = {}
-    for key, chain in _layers(errand, where).items():
+    for key, chain in _layers(cfgs, where).items():
         table = chain[0][1]
-        at = f"{where}: [errand.{CFGS}.{key}]"
+        at = f"{where}: [{CFGS}.{key}]"
         origins: dict[str, str] = {}
 
         def inherited(name: str, fallback=None):
             """The most specific layer's value (V56): own, extended, then [errand] (V99); a
             "default" in a layer is the next one's (V55); else the schema's default."""
             layers = chain
-            if name in schema.keys("errand"):
+            if name in schema.keys("v3.errand"):
                 layers = [*layers, ("[errand]", errand)]
             for origin, layer in layers:
                 if name in layer and layer[name] != DEFAULT:
                     origins[name] = origin
                     return layer[name]
             origins[name] = "default"
-            value = schema.default("configuration", name, schema.default("errand", name))
+            value = schema.default("v3.cfgs", name, schema.default("v3.errand", name))
             return fallback if value is None else value
 
         def merged(name: str, base: dict) -> dict:
-            """A table merged through the layers, parent first ([static], [prelim])."""
+            """A table merged through the layers, parent first (fixed, cluster)."""
             out = dict(base)
             for origin, layer in reversed(chain):
                 if isinstance(layer.get(name), dict):
@@ -1321,11 +1510,11 @@ def parse(raw: dict, path: Path) -> Errand:
                     origins[name] = origin
             return out
 
-        tools_entries = inherited("tools")
+        tools_entries = inherited("chain")
         if tools_entries is None:
-            raise HeimdallError("a configuration needs tools = [...]", where=at,
+            raise HeimdallError("a configuration needs chain = [...]", where=at,
                            hint="here, in the configuration it extends, or in [errand]")
-        sweeps = _sweeps(inherited("sweeps", []), f"{at}.sweeps", quantities)
+        sweeps = _sweeps(inherited("vary", []), f"{at}.vary", quantities)
         swept = {n for entry in sweeps for n in (entry if isinstance(entry, list) else [entry])}
         plot_points = inherited("plot_points", [])
         for name in plot_points:
@@ -1346,36 +1535,32 @@ def parse(raw: dict, path: Path) -> Errand:
             if name in plot_points:
                 raise HeimdallError(f"'{name}' is both combined and a page axis (plot_points)", where=f"{at}.combine",
                                hint="a combined quantity's points become one curve: it cannot also make pages")
-        local_static = merged("static", {})
+        local_static = merged("fixed", {})
         for name in local_static:
             if name not in quantities:
-                raise HeimdallError(f"static sets '{name}', which is not a [quantities.<q>] table", where=f"{at}.static",
+                raise HeimdallError(f"fixed sets '{name}', which is not a [quantities.<q>] table", where=f"{at}.fixed",
                                hint=did_you_mean(name, quantities))
         for _, layer in chain:
-            if isinstance(layer.get("prelim"), dict):
-                schema.check(layer["prelim"], "prelim", f"{at}.prelim")
             if "cluster" in layer:
                 check_cluster(layer["cluster"], f"{at}.cluster")
-        event_count = inherited("event_count")
+        event_count = inherited("events")
         if event_count is None:
-            raise HeimdallError("no event_count: set it here or in [errand]", where=at)
+            raise HeimdallError("no events: set it here or in [errand]", where=at)
         static_values = {k: v for k, v in _deep(static, local_static).items() if v != DEFAULT}   # top-level "default": unset
         if tag := inherited("tag", ""):                                  # "": none, over [errand]'s
-            origin = origins["tag"].replace(f"[errand.{CFGS}.", "[cfgs.")
-            check_tag(tag, f"{where}: {origin}.tag")
+            check_tag(tag, f"{where}: {origins['tag']}.tag")
         serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
         configurations[key] = Configuration(
-            key=key, folder=table.get("label") or key, serial=serial, serial_mode=serial_mode,         # V45
+            key=key, folder=table.get("folder") or key, serial=serial, serial_mode=serial_mode,        # V45
             serial_auto=serial is None,
             run_folder=inherited("name") or errand.get("name", ""),                                  # V46
             swept=table.get("swept", True), title=table.get("title", key),
-            seed=seed if (seed := inherited("seed_type")) != "manual" or inherited("manual_seed") is None
-            else inherited("manual_seed"),
+            seed=inherited("seed"),
             description=inherited("description", ""), events=int(event_count),
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",
             vary=sweeps, plot_points=list(plot_points), combine=list(combine),
-            chain=(groups := _groups(tools_entries, f"{at}.tools", tools)),
+            chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
             post=_groups(inherited("post", []), f"{at}.post", tools),
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),
             generate_cards=_generate_cards(inherited("generate_cards", []), f"{at}.generate_cards", tools),
@@ -1384,7 +1569,7 @@ def parse(raw: dict, path: Path) -> Errand:
             origins=origins, cluster=merged("cluster", cluster), stages=frozenset(inherited("stages")),
             draw=inherited("draw"), library=inherited("library", False),
             inference={"keep": keep, "base": prelim}, own=_own_of(raw, key), tag=tag)
-        check_selectors(configurations[key], quantities, tools, f"{at}.tools")
+        check_selectors(configurations[key], quantities, tools, f"{at}.chain")
 
     a_cfg = "[cfgs.<name>]"
     if isinstance(errand.get("sweep_runs"), list):         # V79: the members, in order
@@ -1405,14 +1590,12 @@ def parse(raw: dict, path: Path) -> Errand:
                        hint=did_you_mean(errand["configuration"], configurations)
                        or f"configurations: {', '.join(configurations) or '(none)'}")
 
-    plot = raw.get("plot", {})
+    plot, stats, ranking = ({k: v for k, v in raw.get(t, {}).items() if v != DEFAULT} for t in ("plot", "stats", "ranking"))
     if "legend" in plot:
         raise HeimdallError("[plot].legend is now part of the style", where=f"{where}: [plot].legend",
                        hint=f'[plot.style] legend.position = "{plot["legend"]}" (or in the root_style file)')
     check_plot(plot, f"{where}: [plot]")
-    stats = raw.get("stats", {})
     check_stats(stats, f"{where}: [stats]")
-    ranking = raw.get("ranking", {})
     check_ranking(ranking, f"{where}: [ranking]")
     if "report" in raw:                                    # V209: what its folders' reports show
         check_report(raw["report"], f"{where}: [report]", run_toml=True)

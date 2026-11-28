@@ -25,8 +25,8 @@ def test_the_base_config_parses(scratch):
 
 
 def test_c1_an_unknown_key_suggests_the_right_one(scratch):
-    error = fails(raw(errand__cfgs__one__sweps=["pdf"]), scratch, "unknown key 'sweps'")
-    assert "sweeps" in error.hint
+    error = fails(raw(errand__cfgs__one__varyy=["pdf"]), scratch, "unknown key 'varyy'")
+    assert "vary" in error.hint
 
 
 def test_the_names_before_i112_are_unknown(scratch):
@@ -92,7 +92,7 @@ def test_a_section_standings_is_an_unknown_section(scratch):
 
 
 def test_c1_an_unknown_section(scratch):
-    error = fails(raw(tool={"x": {}}), scratch, r"unknown section \[tool\]")
+    error = fails(raw(tool={"x": {}}), scratch, r"unknown table \[tool\]")
     assert "tools" in error.hint
 
 
@@ -293,7 +293,7 @@ def _retired(case, scratch):
     ("{repo}", r"unknown placeholder \{repo\}"),
     ("formerly", r"unknown key \[tool\].formerly"),
     ("export key", "unknown key 'pythia_cmnd' for a exec tool"),
-    ("[master]", r"unknown section \[master\]"),
+    ("[master]", r"unknown table \[master\]"),
     ("explain score", "score"),
 ])
 def test_a_retired_form_is_an_ordinary_error(scratch, case, message):

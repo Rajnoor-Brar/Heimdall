@@ -54,7 +54,7 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 | **assignment** | a folder of `configs/`, `<A>`: errand files and cards, with its `modules/<A>/`, `results/<A>/`, `records/<A>/` |
 | **errand** | one TOML under `configs/<A>/`, `<E>.toml`, with `[errand]` |
 | **configuration** | a named recipe in an errand (`[cfgs.<name>]`): what it varies and fixes, its chain, events, threads |
-| **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<label>`. `<A>/<E>/<R>` is its address |
+| **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<folder>`. `<A>/<E>/<R>` is its address |
 | **job** | one `heimdall run`: it makes or resumes Runs |
 | **quantity** | a named value that can be varied or fixed (`[quantities.<q>]`) |
 | **point** | one combination of varied values: one chain of processes, one folder |

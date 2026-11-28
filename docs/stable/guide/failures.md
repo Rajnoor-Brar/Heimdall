@@ -31,7 +31,7 @@ More to look at: `--plan` shows exact argv and cards; `--journal` writes every e
 | `base config not found` | the card is not beside the errand file naming it; write `./path` for elsewhere |
 | `$HEIMDALL_APPS/App_Pythia.exe is not built` | `heimdall build --framework` |
 | `not inside a work dir` | `cd` into one, or `heimdall setup <dir>` |
-| `unknown key 'event_count'` (or another key, table or section) | the file names a key its table does not have: the hint guesses a near one or lists the known keys ([keys](../../reference/keys.md)) |
+| `unknown key 'evnets'` (or another key, table or section) | the file names a key its table does not have: the hint guesses a near one or lists the known keys ([keys](../../reference/keys.md)) |
 | `inputs changed since configuration: heimdall run … configures it again` | a point's cards or binaries changed between acceptance and its start (cause `changed`, no tool blamed): run the command again |
 | `'X' is set twice in one card` | one key in two lines of a card its tool reads in any order: keep one |
 | `… made from other inputs; running would overwrite them` | your configuration changed under a serial you set: bump it, or `--rerun` |

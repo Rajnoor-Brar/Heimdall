@@ -34,6 +34,11 @@ V2_TOOL_KEYS = frozenset({"tool", "baseconfig", "output_file"})
 TABLES = schema.sections()
 
 
+def unknown_table(key: str, where: str) -> HeimdallError:
+    """A top-level table no errand file has (V402: a retired one too), with at most a closeness guess."""
+    return HeimdallError(f"unknown table [{key}]", where=where, hint=did_you_mean(key, TABLES) or ", ".join(TABLES))
+
+
 def is_errand_file(raw: dict) -> bool:
     """An errand file of this Heimdall: [file], [cfgs], or an [errand] with a chain."""
     errand = raw.get("errand")
@@ -730,10 +735,14 @@ def _read(path: Path) -> dict:
 
 def _form(raw: dict, path: Path) -> dict:
     """An errand file's tables, as written: a file with an [errand] that is not an errand file of this Heimdall is
-    refused; one with no [errand] (a file another imports, a preset) is read as it is."""
+    refused; one with no [errand] (a file another imports, a preset) is read as it is. A table no errand file has is
+    refused where it is written, in this file or the one it imports."""
     if "errand" in raw and not is_errand_file(raw):
         raise HeimdallError("not an errand file of this Heimdall: it has no [file], [cfgs] or [errand] chain",
                             where=str(path), hint="docs: errand-file")
+    for key in raw:
+        if key not in TABLES:
+            raise unknown_table(key, str(path))
     return raw
 
 
@@ -1370,7 +1379,7 @@ def parse(raw: dict, path: Path) -> Errand:
     where = str(path)
     for key in raw:
         if key not in TABLES:
-            raise HeimdallError(f"unknown table [{key}]", where=where, hint=did_you_mean(key, TABLES) or ", ".join(TABLES))
+            raise unknown_table(key, where)
 
     file_config = raw.get("file", {})
     schema.check(file_config, "file", f"{where}: [file]")

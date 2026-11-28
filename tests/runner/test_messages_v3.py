@@ -42,3 +42,11 @@ def test_an_error_names_the_files_key(scratch, old, new):
     assert key in schema.keys(TABLE[table]), (table, key, error.where)
     for text in (str(error), error.where or "", error.hint or ""):
         assert not GONE.search(text), text
+
+
+def test_a_table_no_errand_file_has_is_refused_where_it_is_written(scratch):
+    """An imported file's [prelim] is refused in that file (V402: as any unknown table), not in the one importing it."""
+    (scratch / "common.toml").write_text('[prelim]\nfifo = ["events.hepmc"]\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"unknown table \[prelim\]") as caught:
+        config.load(written(scratch, '[file]\nimport = ["common"]\n\n' + V3))
+    assert caught.value.where.endswith("common.toml") and "is now" not in caught.value.hint

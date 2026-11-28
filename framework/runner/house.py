@@ -33,10 +33,6 @@ TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quan
 #: A schema table as the file writes it, in a key's title.
 TITLES = {"cfg": "[cfgs.<name>]", "quantity": "[quantities.<q>]", "point": "[quantities.<q>].points[]", "tool": "[tools.<tag>]",
           "figure": "[plot.figures.<f>]", "data": "[plot.data]", "across_from": "[plot.across_from]"}
-#: A table's name before the errand file took its names: what it is now.
-OLD_TABLES = {"config": ("[config] is now [file]", "file"), "configuration": ("a configuration is [cfgs.<name>]", "cfgs"),
-              "static": ("[static] is each quantity's fixed, or a configuration's fixed = { quantity = \"tag\" }", "quantities.fixed"),
-              "prelim": ("[prelim] is gone: [errand].commands, and the FIFOs and files are inferred", "errand.commands")}
 
 
 # ── heimdall ls ─────────────────────────────────────────────────────────────────────────────────────
@@ -237,7 +233,7 @@ def _ranking_lines(name: str) -> list[str]:
 
 
 def _special(key: str) -> list[str] | None:
-    """What explain answers beyond a key of the schema: a table, an old table's name, a tool folder's option, a
+    """What explain answers beyond a key of the schema: a table, a tool folder's option, a
     style key, a report's recipe, machine.toml, [static]."""
     from . import tools as toolsmod
     word = key.strip("[]")
@@ -255,13 +251,6 @@ def _special(key: str) -> list[str] | None:
         if rows:
             return [f"style{'.' + at if at else ''}: a page's style (src/Apps/Paint/base.toml), set in [plot.style], a figure's style or a style file",
                     *(f"  {d:30} {knowledge.plain(c)[:80]}" for d, c in rows), "  (heimdall explain style.<key> for one in full)"]
-    first = word.split(".")[0].split("]")[0]
-    if first == "run":                                                   # the old names
-        raise HeimdallError(f"[run] is now [errand]: {key}",
-                       hint="heimdall explain errand" + word.removeprefix("run").replace("]", "").replace(".project", ".assignment"))
-    if first in OLD_TABLES or word.startswith("errand.cfgs"):
-        said, now = OLD_TABLES.get(first, ("a configuration is [cfgs.<name>], not [errand.cfgs.<name>]", "cfgs"))
-        raise HeimdallError(f"{said}: {key}", hint=f"heimdall explain {now}")
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
         return _ranking_lines(word.removeprefix("ranking").lstrip("."))
     table = TABLES.get(word)

@@ -166,7 +166,7 @@ def plan_combined(errand, configuration, master: dict, plans: list) -> list[tool
         raise HeimdallError(f"[tools.{MERGE_TAG}] is the name combine uses for its merges", where=where,
                        hint="rename that table")
     combined = set(configuration.combine)
-    kept = [name for entry in configuration.sweeps for name in (entry if isinstance(entry, list) else [entry])
+    kept = [name for entry in configuration.vary for name in (entry if isinstance(entry, list) else [entry])
             if name not in combined]
     groups: dict[tuple, list] = {}
     for p in plans:

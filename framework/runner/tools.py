@@ -933,7 +933,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
                     for t in fragment_tags(v) if t in errand.tools]
     builtin = {name: _builtin_value(errand, name, values[name]) for name in qmod.BUILTIN if name in values}   # V56
     configured = {t for t in rendered_tags if folder_of(errand.tools[t]).get("tool", "config_file")}
-    together = {n: list(entry) for entry in configuration.sweeps if isinstance(entry, list) for n in entry}   # V180
+    together = {n: list(entry) for entry in configuration.vary if isinstance(entry, list) for n in entry}   # V180
     consumers = qmod.consumer_table(errand, master, [n for n in values if n not in selectors and n not in builtin],
                                     rendered_tags, alternatives, configured, frozenset(point.choice), point.name,
                                     together)

@@ -87,7 +87,7 @@ class Configuration:
     description: str
     events: int                                     # [cfgs.<cfg>].events, one count (a list made a family)
     threads: int
-    sweeps: list                                    # entries: str | list[str]
+    vary: list                                      # [cfgs.<cfg>].vary: entries str | list[str]
     plot_points: list[str]
     tools: list[list[str]]                          # groups
     post: list[list[str]]
@@ -1143,7 +1143,7 @@ def _check_used(errand: Errand) -> None:
     by would change nothing: refused, with the fix."""
     used: set[str] = set()
     for configuration in errand.configurations.values():
-        used |= {n for entry in configuration.sweeps for n in (entry if isinstance(entry, list) else [entry])}
+        used |= {n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry])}
         used |= set(configuration.static)
         used |= {m[1:] for groups in (configuration.tools, configuration.pre, configuration.post)
                  for group in groups for m in group if m.startswith("@")}
@@ -1368,7 +1368,7 @@ def parse(raw: dict, path: Path) -> Errand:
             description=inherited("description", ""), events=int(event_count),
             threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
             parallelism_auto=inherited("parallelism") == "auto",
-            sweeps=sweeps, plot_points=list(plot_points), combine=list(combine),
+            vary=sweeps, plot_points=list(plot_points), combine=list(combine),
             tools=(groups := _groups(tools_entries, f"{at}.tools", tools)),
             post=_groups(inherited("post", []), f"{at}.post", tools),
             pre=_groups(inherited("pre", []), f"{at}.pre", tools),

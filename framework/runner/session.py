@@ -1067,7 +1067,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
                   "event_count": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                   "swept": configuration.swept, "seed_type": seed,
-                  "sweeps": configuration.sweeps, "plot_points": configuration.plot_points,
+                  "sweeps": configuration.vary, "plot_points": configuration.plot_points,
                   "combine": configuration.combine, "tools": configuration.tools, "pre": configuration.pre,
                   "post": configuration.post, "generate_cards": configuration.generate_cards,
                   "prelim": configuration.prelim, "cluster": configuration.cluster}

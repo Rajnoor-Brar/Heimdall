@@ -386,7 +386,7 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
     mine = f'[file]\nimport = [{{ from = "{common}", only = ["cfgs.pdf", "tools", "quantities", "errand.chain"] }}]\n\n' \
            '[errand]\nassignment = "Demo"\nname = "taker"\nconfiguration = "pdf"\nevents = 10\n'
     errand = load(scratch, mine, "taker.toml")
-    assert list(errand.configurations) == ["pdf"] and errand.configuration("pdf").sweeps == ["pdf"]
+    assert list(errand.configurations) == ["pdf"] and errand.configuration("pdf").vary == ["pdf"]
     dropping = f'[file]\nimport = ["{common}"]\ndrop = ["cfgs.single"]\n\n[errand]\nassignment = "Demo"\nname = "dropper"\nconfiguration = "pdf"\n'
     assert "single" not in load(scratch, dropping, "dropper.toml").configurations
     with pytest.raises(HeimdallError, match="drop names"):

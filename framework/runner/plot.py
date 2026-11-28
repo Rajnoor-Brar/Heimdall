@@ -664,7 +664,7 @@ def recorded(errand, configuration) -> list[Member]:
     if not configuration.combine:
         return out
     combined = set(configuration.combine)                # post.plan_combined's groups, named as it names them
-    kept = [n for entry in configuration.sweeps for n in (entry if isinstance(entry, list) else [entry]) if n not in combined]
+    kept = [n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry]) if n not in combined]
     groups: dict[tuple, list] = {}
     for m in out:
         groups.setdefault(tuple(m.point.choice.get(n, -1) for n in kept), []).append(m)

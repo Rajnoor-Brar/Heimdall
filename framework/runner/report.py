@@ -573,7 +573,7 @@ def _point_tools(folder: Path) -> dict[str, dict] | None:
 
 def _label(source: Source, member) -> str:
     """A point's label as its curve's: its varied quantities' labels, as plain text; else its name."""
-    names = [q for entry in source.doc.configuration.sweeps for q in (entry if isinstance(entry, list) else [entry])]
+    names = [q for entry in source.doc.configuration.vary for q in (entry if isinstance(entry, list) else [entry])]
     parts = [plain(label_of(source.doc.quantities[q], member.values[q])) for q in names
              if q in source.doc.quantities and q in member.values]
     return ", ".join(p for p in parts if p) or member.point.name
@@ -843,7 +843,7 @@ NAMED = 8
 
 
 def _varied(doc) -> list[str]:
-    return [q for entry in doc.configuration.sweeps for q in (entry if isinstance(entry, list) else [entry])]
+    return [q for entry in doc.configuration.vary for q in (entry if isinstance(entry, list) else [entry])]
 
 
 def _values_of(doc, name: str, value) -> str:

@@ -50,7 +50,7 @@ class DocConfiguration:
     """A configuration as a drawing reads it: its key, label, axes and fixed values."""
     key: str
     label: str
-    sweeps: list
+    vary: list
     plot_points: list
     combine: list
     static: dict                  # quantity → "#N" (sweep.select's), the fixed values; the document writes the tag
@@ -146,7 +146,7 @@ def rekey(results: Path, keys: dict[str, str]) -> int:
 
 def _sweeps(configuration) -> list:
     out = []
-    for entry in configuration.sweeps:
+    for entry in configuration.vary:
         if isinstance(entry, Listed):
             out.append({"listed": list(entry), "rows": [dict(row) for row in entry.rows]})
         else:
@@ -408,7 +408,7 @@ def known(errand, configuration, members: list) -> dict:
     from .quantities import static_values
     from .record import config_name, run_labels, run_tag
     names = {q for m in members for q in (*m.values, *m.point.choice)}      # a combined group's: its choice alone
-    names |= {q for e in configuration.sweeps for q in ([e] if isinstance(e, str) else e)}   # every axis, combined too
+    names |= {q for e in configuration.vary for q in ([e] if isinstance(e, str) else e)}   # every axis, combined too
     static = static_values(errand, configuration) if hasattr(configuration, "tools") else {}
     from .paths import heimdall_root
     from .record import git_state

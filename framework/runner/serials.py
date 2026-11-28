@@ -65,7 +65,7 @@ def _tool_part(errand, tag: str) -> dict:
 
 
 def _swept(configuration) -> list[str]:
-    return [name for entry in configuration.sweeps for name in (entry if isinstance(entry, list) else [entry])]
+    return [name for entry in configuration.vary for name in (entry if isinstance(entry, list) else [entry])]
 
 
 def baseline_parts(errand, configuration) -> dict:

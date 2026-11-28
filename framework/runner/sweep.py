@@ -49,7 +49,7 @@ class Listed(list):
 
 
 def axes(configuration) -> list[list[str]]:
-    return [entry if isinstance(entry, list) else [entry] for entry in configuration.sweeps]
+    return [entry if isinstance(entry, list) else [entry] for entry in configuration.vary]
 
 
 def split_axes(configuration) -> tuple[list, list]:

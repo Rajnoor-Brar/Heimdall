@@ -91,7 +91,7 @@ def test_untagged_runs_are_as_they_were(scratch):
     assert all(set(m.point.choice) == {"pdf", "@events"} for m in members)
     assert set(members[0].values) == {"generator", "pdf", "@run", "@events", "@configuration"}
     assert doc.source["shadowed"] == {"01_one__MSTW08lo": "02_one__MSTW08lo", "01_one__NNPDF23lo": "02_one__NNPDF23lo"}
-    assert doc.configuration.sweeps == [["pdf"], ["@events"]]
+    assert doc.configuration.vary == [["pdf"], ["@events"]]
     assert cells(doc, members, {"curves": {"pdf": "all"}}) == {"": ["02_one__MSTW08lo", "02_one__NNPDF23lo"]}
 
 
@@ -139,7 +139,7 @@ def test_an_ignored_quantity_is_no_axis(scratch):
     assert cells(doc, members, table) == {"MSTW08lo": ["01_one__py8_MSTW08lo", "02_one__hw7_MSTW08lo"],
                                           "NNPDF23lo": ["01_one__py8_NNPDF23lo", "02_one__hw7_NNPDF23lo"]}
     assert all("generator" not in m.point.choice for m in members) and [m.values["generator"] for m in members] == [0, 0, 1, 1]
-    assert ["generator"] not in doc.configuration.sweeps
+    assert ["generator"] not in doc.configuration.vary
 
 
 def test_an_ignored_quantity_leaves_what_makes_two_points_the_same(scratch):

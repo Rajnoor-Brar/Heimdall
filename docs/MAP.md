@@ -111,8 +111,8 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB)
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB)
-- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB)
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB)
+- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB) ⟵ live: live-queue-asks
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB) ⟵ live: live-queue-asks
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (8 KB)
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (2 KB)
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (5 KB)
@@ -138,3 +138,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
+
+## live
+
+- [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)

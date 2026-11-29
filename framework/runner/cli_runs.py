@@ -55,8 +55,10 @@ def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool
                             hint=f"heimdall runs --cancel {stopped.id}")
     pid = hello["pid"]
     held = jobqueue.followers_of(stopped.id) if stopped is not None and hold else []
-    for follower in held:                                   # asked before the signal: none takes its turn meanwhile
-        jobqueue.ask_hold(follower)
+    with runs.queue_lock():                                 # asked before the signal: none takes its turn meanwhile
+        jobqueue.refuse_pending(f.id for f in held)         # a refused hold stops nothing
+        for follower in held:
+            jobqueue.ask(follower.id, "hold", locked=True)
     os.kill(pid, signal.SIGINT)
     what = f"{Path(hello.get('config', '')).stem} · {', '.join(hello.get('configurations', []))}"
     print(f"stopping pid {pid}: {what} (a first stop lets its points end cleanly, a second kills its tools at once; "

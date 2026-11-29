@@ -126,13 +126,14 @@ def queue_run(request, errand, configured: list) -> int:
                 raise HeimdallError(f"{shown}'s queue has no live head: it would start at once", hint="run it now: leave --queued-to out")
         else:
             last, behind = jobqueue.last_of(target.id), []
+        jobqueue.refuse_pending(behind)                     # before the commit: a refusal leaves nothing configured
         argv = _with_option(_with_option(_with_option(list(request.argv), "--queued-to", last), "--detach", None),
                             "--priority", None)
         configuremod.commit(configured, [{**configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
                                                                          configured=configured),
                                           "argv": argv, **jobqueue.queued_fields(last)}], write=writes_snapshot(request))
         for waiter in behind:                               # after the new entry: the run that was next waits for this one
-            runs.ask_queue(waiter, "behind", to=run_id)
+            jobqueue.ask(waiter, "behind", locked=True, to=run_id)
     if first:
         shown = f"{last}, first in {shown}'s queue" + (f" (before {', '.join(behind)})" if behind else "")
     elif last != target.id:
@@ -164,6 +165,15 @@ def never_began(run_id: str, proc, code: int | None) -> None:
         runs.finish(run_id, code or 1, "its worker never began", queued=False)
 
 
+def _cancel_own(run_id: str) -> None:
+    """A run this command queued and that must not run, asked to cancel; an ask already pending (a user's, within the
+    poll) is left to apply, and the worker is then ended by its caller as any that does not leave."""
+    try:
+        jobqueue.ask(run_id, "cancel")
+    except HeimdallError as e:
+        print(e.message, file=sys.stderr)
+
+
 def begun(proc, run_id: str, log: Path, ready, *, queued: bool) -> int | None:
     """None once a spawned worker has taken its entry over (`ready(entry)`: its pid there); else, once it has ended by itself or
     runs.BEGIN_WAIT seconds have gone by, its log's tail said and an exit code. A worker still there is ended, never left
@@ -177,7 +187,7 @@ def begun(proc, run_id: str, log: Path, ready, *, queued: bool) -> int | None:
     code = proc.poll()
     if code is None:
         if queued:
-            runs.ask_queue(run_id, "cancel")
+            _cancel_own(run_id)
             try:
                 proc.wait(2 * runs.QUEUE_POLL + 1)
             except subprocess.TimeoutExpired:
@@ -212,6 +222,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
                 raise HeimdallError("the queue has no live head: the sweep would start at once", hint="run it now: leave --queued-to out")
         elif after:
             after = jobqueue.last_of(after)
+        jobqueue.refuse_pending(behind)                     # before the commit: a refusal leaves nothing configured
         fields, argvs, logs, before, queue = [], [], [], after, None
         for each in configured:
             each.id = runs.new_id()
@@ -231,7 +242,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
             before = each.id
         configuremod.commit(configured, fields, write=writes_snapshot(request))
         for waiter in behind:
-            runs.ask_queue(waiter, "behind", to=before)
+            jobqueue.ask(waiter, "behind", locked=True, to=before)
     chain: list[tuple[str, object, Path, str]] = []
     for n, each in enumerate(configured):
         queued = after is not None or n > 0
@@ -240,7 +251,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
                         and (e.queued or not q), queued=queued)
         if failed is not None:                          # it never began: the ones queued so far are cancelled
             for queued_id, *_ in chain[1:] if after is None else chain:
-                runs.ask_queue(queued_id, "cancel")
+                _cancel_own(queued_id)
             for rest in configured[n + 1:]:             # and those not started: never begun
                 runs.finish(rest.id, 2, "not run: a run before it in the sweep never began", queued=False)
             if chain and after is None:

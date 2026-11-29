@@ -1,6 +1,7 @@
 """The job queue's rules (rank 3; doc:run-queue): a queued run's worker waiting its turn, and the asks that another
 process writes to it. A waiting run's entry has one writer, its worker: `heimdall runs --dispatch` and `--cancel`
-write an ask file (runs.queue_file) that the worker reads every runs.QUEUE_POLL seconds. The commands that resolve
+write an ask file (runs.queue_file, through `ask`, which never replaces a pending one) that the worker reads every
+runs.QUEUE_POLL seconds. The commands that resolve
 a JOB and print stay in cli (queue_run, queue_sweep, dispatch_run, cancel_run)."""
 
 from __future__ import annotations
@@ -11,22 +12,25 @@ from . import runs
 from .errors import HeimdallError
 
 
-def ask_dispatch(entry: runs.RunEntry) -> None:
-    """A queued or held run asked to start now, heading a queue of its own (wait_turn applies it)."""
-    if not runs.ask_queue(entry.id, "dispatch"):
-        raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
+def ask(run_id: str, word: str, *, locked: bool = False, **extra) -> None:
+    """The one writer of a waiter's ask (runs.QUEUE_ASKS: dispatch, cancel, hold, behind `to=ID`; wait_turn applies
+    it), under runs.queue_lock unless the caller holds it already (`locked`). A pending ask is never replaced: one not
+    yet applied refuses the new one (refuse_pending), so a cancel is never lost to a later behind (V441)."""
+    if not locked:
+        with runs.queue_lock():
+            return ask(run_id, word, locked=True, **extra)
+    refuse_pending([run_id])
+    if not runs.ask_queue(run_id, word, **extra):
+        raise HeimdallError(f"{runs.queue_file(run_id)} cannot be written")
 
 
-def ask_cancel(entry: runs.RunEntry) -> None:
-    """A queued or held run asked to leave its queue unrun (wait_turn applies it)."""
-    if not runs.ask_queue(entry.id, "cancel"):
-        raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
-
-
-def ask_hold(entry: runs.RunEntry) -> None:
-    """A queued run asked to wait until it is dispatched, whatever its predecessor does (wait_turn applies it)."""
-    if not runs.ask_queue(entry.id, "hold"):
-        raise HeimdallError(f"{runs.queue_file(entry.id)} cannot be written")
+def refuse_pending(run_ids) -> None:
+    """Refused while any of `run_ids` holds an ask its worker has not yet applied: it reads it within runs.QUEUE_POLL.
+    Called under runs.queue_lock by each writer before it changes anything."""
+    for run_id in run_ids:
+        if (asked := runs.queue_asked(run_id)) is not None:
+            raise HeimdallError(f"{run_id} is still taking an ask ({asked['ask']}): an ask never replaces a pending one",
+                                where=str(runs.queue_file(run_id)), hint=f"try again in {runs.QUEUE_POLL:g} s")
 
 
 def followers_of(job_id: str) -> list[runs.RunEntry]:
@@ -82,8 +86,7 @@ def prioritise(entry: runs.RunEntry) -> list[str]:
         asks = [(entry.id, head)] + [(i, entry.id) for i in ids if to[i] == head and i != entry.id] \
             + [(i, to[entry.id]) for i in ids if to[i] == entry.id]
         for who, there in asks:
-            if not runs.ask_queue(who, "behind", to=there):
-                raise HeimdallError(f"{runs.queue_file(who)} cannot be written")
+            ask(who, "behind", locked=True, to=there)
     to.update(asks)
     return _order(head, to, ids)
 

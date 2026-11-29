@@ -259,6 +259,9 @@ def test_dispatch_and_cancel_ask_the_waiter_and_refuse_what_is_not_queued(capsys
     assert runs.queue_asked(me)["ask"] == "dispatch" and "starts now" in capsys.readouterr().out
     assert cli.main(["runs", "--forget", me]) == 2
     assert f"hint:  heimdall runs --cancel {me}" in capsys.readouterr().err
+    assert cli.main(["runs", "--cancel", me]) == 2                    # the dispatch not yet applied: never replaced
+    assert "still taking an ask (dispatch)" in capsys.readouterr().err
+    runs.used_up(me, runs.queue_asked(me))                            # its worker applies it
     assert cli.main(["runs", "--cancel", me]) == 0
     assert runs.queue_asked(me)["ask"] == "cancel" and f"is now behind {before}" in capsys.readouterr().out
     assert cli.main(["runs", "--dispatch", before]) == 2
@@ -632,3 +635,91 @@ def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses
     assert cli.main(["stop", "id:" + first, "--no-wait"]) == 2 and len(events) == 1
     err = capsys.readouterr().err
     assert "a queued job is cancelled, not stopped" in err and "hint:  heimdall runs --cancel " in err
+
+
+# ── V441: an ask never replaces a pending one ───────────────────────────────────────────────────────────
+
+def pending_cancel() -> tuple[str, str, str]:
+    """A running head, `waiter` queued behind it with a cancel its worker has not yet read, and its ask file's text."""
+    head, waiter = runs.new_id(), runs.new_id()
+    runs.begin(head, {})
+    runs.begin(waiter, {"queue": head, "queued_to": head, "queued": True})
+    jobqueue.ask(waiter, "cancel")
+    return head, waiter, runs.queue_file(waiter).read_text(encoding="utf-8")
+
+
+def test_a_pending_cancel_refuses_each_ask_and_leaves_its_file_as_it_was():
+    head, waiter, text = pending_cancel()
+    for word, extra in (("dispatch", {}), ("hold", {}), ("behind", {"to": head}), ("cancel", {})):
+        with pytest.raises(cli.HeimdallError, match="still taking an ask \\(cancel\\)") as e:
+            jobqueue.ask(waiter, word, **extra)
+        assert e.value.hint == f"try again in {runs.QUEUE_POLL:g} s" and waiter in e.value.message
+        assert runs.queue_file(waiter).read_text(encoding="utf-8") == text
+
+
+def test_with_no_ask_pending_each_word_is_written():
+    head = runs.new_id()
+    for word, extra in (("dispatch", {}), ("hold", {}), ("behind", {"to": head}), ("cancel", {})):
+        waiter = runs.new_id()
+        jobqueue.ask(waiter, word, **extra)
+        assert runs.queue_asked(waiter)["ask"] == word and runs.queue_asked(waiter).get("to") == extra.get("to")
+    with runs.queue_lock():                                        # a caller holding the lock writes with locked=True
+        jobqueue.ask(runs.new_id(), "hold", locked=True)
+
+
+def test_a_pending_cancel_refuses_dispatch_cancel_and_prioritise_at_the_command_line(capsys):
+    head, waiter, text = pending_cancel()
+    for argv in (["runs", "--dispatch", f"id:{waiter}"], ["runs", "--cancel", f"id:{waiter}"]):
+        assert cli.main(argv) == 2
+        assert "still taking an ask (cancel)" in capsys.readouterr().err
+    other = runs.new_id()
+    runs.begin(other, {"queue": head, "queued_to": waiter, "queued": True})
+    assert cli.main(["runs", "--prioritise", f"id:{other}"]) == 2
+    assert "still taking an ask" in capsys.readouterr().err
+    assert runs.queue_file(waiter).read_text(encoding="utf-8") == text and runs.queue_asked(other) is None
+
+
+def test_a_priority_queueing_behind_a_pending_cancel_is_refused_before_anything_is_configured(monkeypatch, capsys,
+                                                                                               queued_file):
+    """Review E's D1: head running, X queued with a cancel pending; Y --priority would ask X behind Y, over the cancel."""
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
+    head, waiter, text = pending_cancel()
+    spawned = []
+    monkeypatch.setattr(runs, "spawn", lambda *a: spawned.append(a))
+    before = {e.id for e in runs.entries()}
+    assert cli.main(["run", queued_file("false"), "single", "--queued-to", f"id:{head}", "--priority"]) == 2
+    assert "still taking an ask (cancel)" in capsys.readouterr().err
+    assert not spawned and {e.id for e in runs.entries()} == before
+    assert runs.queue_file(waiter).read_text(encoding="utf-8") == text
+
+
+def test_a_priority_sweep_behind_a_pending_cancel_is_refused_before_anything_is_configured(monkeypatch, capsys):
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
+    head, waiter, text = pending_cancel()
+    sweep_of(monkeypatch, ["single", "pdf"])
+    spawned = chained_spawn(monkeypatch)
+    before = {e.id for e in runs.entries()}
+    assert cli.main(["run", "Demo/jets", "--queued-to", f"id:{head}", "--priority"]) == 2
+    assert "still taking an ask (cancel)" in capsys.readouterr().err
+    assert not spawned and {e.id for e in runs.entries()} == before
+    assert runs.queue_file(waiter).read_text(encoding="utf-8") == text
+
+
+def test_stop_hold_over_a_pending_cancel_is_refused_and_signals_nothing(capsys, monkeypatch):
+    head, waiter, text = pending_cancel()
+    hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": head}
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None: [("heimdall-watch-x", hello)])
+    sent: list = []
+    real = os.kill
+    monkeypatch.setattr(cli.os, "kill", lambda pid, sig: sent.append(sig) if sig else real(pid, sig))
+    assert cli.main(["runs", "-s", "id:" + head, "--hold", "--no-wait"]) == 2
+    assert "still taking an ask (cancel)" in capsys.readouterr().err
+    assert not sent and runs.queue_file(waiter).read_text(encoding="utf-8") == text
+
+
+def test_the_ask_file_has_one_writer():
+    """runs.ask_queue is the file's low-level writer; only jobqueue.ask calls it, so every ask is guarded."""
+    root = Path(jobqueue.__file__).resolve().parent
+    callers = [p.name for p in root.rglob("*.py") for line in p.read_text(encoding="utf-8").splitlines()
+               if "ask_queue(" in line and not line.lstrip().startswith("def ")]
+    assert callers == ["jobqueue.py"]

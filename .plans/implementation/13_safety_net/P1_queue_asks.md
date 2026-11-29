@@ -11,6 +11,7 @@ Live doc: `docs/live/queue-asks.md` (`affects: run-queue`, `issue: I-186`). It h
 - **Check:** `python -m pytest -q tests/integration/test_detached_runs.py -k cancel_then_priority`, which fails before P1.2.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `d5c3cec`: the waiter is SIGSTOPped while the asks are written, so the race review E hit by chance is held open (the poll cannot apply the cancel first). On `2f1f1f4` it failed: `assert (0 == 2)`, the priority run printed `first in … (before <x>)`. The test file's `entries()` now skips `.queue.json` (an ask is no entry), which the test's reads needed.
 
 ## P1.2 One guarded ask writer (M)
 - **Acceptance:**
@@ -29,6 +30,7 @@ Live doc: `docs/live/queue-asks.md` (`affects: run-queue`, `issue: I-186`). It h
   - with no ask pending, each writes.
 - **Blocked by:** P1.1.
 - **Log:**
+  - 2026-11-29, `6aebafa`: `jobqueue.ask(run_id, word, *, locked=False, **extra)` and `refuse_pending(ids)`; an id, not an entry, since most callers hold ids (Implementation_Notes). Check: 255 passed; P1.1's check passed (3 with the queue tests); the fast runner suite 2919 passed, 11 skipped. `test_dispatch_and_cancel_…` asserted a cancel over a pending dispatch: it now asserts the refusal, then the cancel once the dispatch is used up. `begun` and a failed sweep cancel through `_cancel_own`, which says a pending ask rather than raise, so the worker is still ended.
 
 ## P1.3 The live doc and the queue page's claim (XS)
 - **Acceptance:**
@@ -38,3 +40,4 @@ Live doc: `docs/live/queue-asks.md` (`affects: run-queue`, `issue: I-186`). It h
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P1.2.
 - **Log:**
+  - 2026-11-29, `6aebafa` (with P1.2, its doc in the same commit): `docs/live/queue-asks.md`, V441; `heimdall build --framework docs`, `test_docs` 583 passed. Code cites V441, not I-186 (`test_no_code_cites_a_page_by_its_old_place`).

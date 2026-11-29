@@ -10,3 +10,4 @@
 - **Seam:** `test_docs`.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-29, `2f1f1f4`: six entries out, a pointer line to `git show 85ce241:.plans/Notes.md` in their place; Issues' three references to the removed records (its lines 7 and 20) re-pointed to git. `test_docs`: 579 passed.

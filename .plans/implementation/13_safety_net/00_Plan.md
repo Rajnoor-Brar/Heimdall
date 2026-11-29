@@ -158,8 +158,8 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 
 | Phase | Status | Commits |
 |---|---|---|
-| P0 | not started | |
-| P1 | not started | |
+| P0 | done | `2f1f1f4` |
+| P1 | done | `d5c3cec`, `6aebafa` |
 | P2 | not started | |
 | P3 | not started | |
 | P4 | not started | |

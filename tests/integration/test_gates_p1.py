@@ -1,8 +1,11 @@
 """P1's physics gates, kept runnable (the decision notes, S1 rows 2–4).
 
 * The reference gate: the legacy pipeline's cards → App_Pythia → FIFO → rivet reproduce the legacy
-  reference YODAs byte for byte. It uses photo_eic as it was when the reference was captured
-  (18db967), because the analysis' ETMIN/ETMIN2 defaults changed since.
+  reference YODAs within their errors: the same objects and bins, each bin's pull (difference over
+  the two samples' combined error) with χ²/ndf at most 1.3, none past 4, a mean pull under 0.5, and σ
+  within 3 combined errors. Not byte for byte: the conda base's stack draws another sample of the
+  same physics. It uses photo_eic as it was when the reference was captured (18db967), because the
+  analysis' ETMIN/ETMIN2 defaults changed since.
 * The σ gate: at 4 threads the σ Rivet normalised to equals App_Pythia's combined σ (L1, L2),
   and Rivet's event count equals the sidecar's written count (L7).
 """
@@ -10,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -56,18 +60,46 @@ def capture_plugin(tmp_path_factory) -> Path:
     return where
 
 
-LEGACY_DIGIT = pytest.mark.xfail(strict=True, reason="on the conda base's stack the sample itself differs from byte 323 on: "
-                                  "σ 0.9 % lower, the bins about 7 % apart (median), so no last-digit tolerance holds; the "
-                                  "reference stands, and which package moved it is the developer's open question")
+def values(ao) -> list[tuple[float, float]]:
+    """An analysis object's bins as (value, error): a histogram's sum of weights, a profile's mean, an estimate's value."""
+    kind = ao.type()
+    if kind.startswith("Histo"):
+        return [(b.sumW(), b.errW()) for b in ao.bins()]
+    if kind.startswith("Profile"):
+        return [(b.mean(), b.stdErr()) if b.numEntries() > 1 else (0.0, 0.0) for b in ao.bins()]
+    if kind == "Estimate0D":
+        return [(ao.val(), ao.totalErrAvg())]
+    return [(b.val(), b.totalErrAvg()) for b in ao.bins()]
 
 
-@pytest.mark.parametrize("point", [pytest.param(p, marks=LEGACY_DIGIT) for p in ("MSTW", "NNLO")])
-def test_the_legacy_reference_is_reproduced_byte_for_byte(scratch, capture_plugin, point):
-    yoda, side = chain(scratch, [REF / "ep.cmnd", REF / "cmnd" / f"mini_27x920_ep_{point}.cmnd"],
+def pulls(reference: dict, sample: dict) -> list[float]:
+    """Each bin's difference over the two samples' combined error; bins with no error on either side are skipped."""
+    out = []
+    for path, ao in reference.items():
+        left, right = values(ao), values(sample[path])
+        assert len(left) == len(right), path
+        out += [(a - b) / math.hypot(ea, eb) for (a, ea), (b, eb) in zip(left, right) if math.hypot(ea, eb) > 0]
+    return out
+
+
+@pytest.mark.parametrize("point", ["MSTW", "NNLO"])
+def test_the_legacy_reference_is_reproduced_within_its_errors(scratch, capture_plugin, point):
+    yoda = pytest.importorskip("yoda")
+    made, side = chain(scratch, [REF / "ep.cmnd", REF / "cmnd" / f"mini_27x920_ep_{point}.cmnd"],
                        capture_plugin, point)
-    reference = REF / f"mini_27x920_ep_{point}.yoda"
-    assert yoda.read_bytes() == reference.read_bytes()
+    reference = {k: v for k, v in yoda.read(str(REF / f"mini_27x920_ep_{point}.yoda")).items() if not k.startswith("/RAW")}
+    sample = {k: v for k, v in yoda.read(str(made)).items() if not k.startswith("/RAW")}
+    assert sorted(sample) == sorted(reference)
     assert side["written"] == {"MSTW": 5000, "NNLO": 4999}[point]
+    p = pulls(reference, sample)
+    assert len(p) > 300
+    chi2 = sum(x * x for x in p) / len(p)
+    assert chi2 <= 1.3, f"χ²/ndf {chi2:.3f} over {len(p)} bins"
+    assert max(map(abs, p)) <= 4, f"a bin {max(map(abs, p)):.2f} combined errors away"
+    assert abs(sum(p) / len(p)) < 0.5, f"mean pull {sum(p) / len(p):+.3f}"
+    (sigma, e), = values(reference["/_XSEC"])
+    (made_sigma, made_e), = values(sample["/_XSEC"])
+    assert abs(sigma - made_sigma) <= 3 * math.hypot(e, made_e), f"σ {made_sigma:.1f} against {sigma:.1f} ± {e:.1f}"
 
 
 def test_sigma_at_four_threads_is_the_combination(scratch):

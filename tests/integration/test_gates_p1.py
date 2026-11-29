@@ -56,8 +56,9 @@ def capture_plugin(tmp_path_factory) -> Path:
     return where
 
 
-LEGACY_DIGIT = pytest.mark.xfail(strict=True, reason="the conda base's stack writes byte 323 of the YODA differently; "
-                                  "the reference stands, and whether to accept the digit is the developer's open decision")
+LEGACY_DIGIT = pytest.mark.xfail(strict=True, reason="on the conda base's stack the sample itself differs from byte 323 on: "
+                                  "σ 0.9 % lower, the bins about 7 % apart (median), so no last-digit tolerance holds; the "
+                                  "reference stands, and which package moved it is the developer's open question")
 
 
 @pytest.mark.parametrize("point", [pytest.param(p, marks=LEGACY_DIGIT) for p in ("MSTW", "NNLO")])

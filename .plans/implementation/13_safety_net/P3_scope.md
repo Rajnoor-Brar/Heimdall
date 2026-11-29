@@ -15,6 +15,7 @@ Live doc: `docs/live/test-scope.md` (`affects: testing, live-runs`, `issues: I-1
   - one with this registry is.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `69e5d3e`, `dca0dac`: the greeting's `registry`; `live_runs` compares it resolved. The seam test (two real hubs, one made with HEIMDALL_RUNS elsewhere) failed on the old code (`KeyError: 'registry'`). `test_detached_runs`' `--jobs` test reads the listing's first block as [1] now. Check: 231 passed; `-m slow test_detached_runs.py` 14 passed. No user run was live on the machine during the slow run, so the real case was the unit test's real hub only. The phase suite then found an import cycle (`events → runs → events`, the lazy import of `runs.folder`): the folder moved to `paths.runs_folder`, which `runs.folder` returns (`dca0dac`).
 
 ## P3.2 Every subprocess read is UTF-8 (S)
 - **Acceptance:**
@@ -26,6 +27,7 @@ Live doc: `docs/live/test-scope.md` (`affects: testing, live-runs`, `issues: I-1
 - **Seam:** the AST walk.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `3bd77d5`: the AST walk found one, `runs.started_at`'s `ps` (`runs.py:248`); the plan's other five carry `encoding=` on their next line. The walk failed before the fix, passed after. I-170's locale cause not looked for.
 
 ## P3.3 The shell tests run on a conda root (S)
 - **Acceptance:**
@@ -38,3 +40,4 @@ Live doc: `docs/live/test-scope.md` (`affects: testing, live-runs`, `issues: I-1
 - **Seam:** the tests themselves.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `b26b0c1`: `support.needs_env()` (`python_env()`: base or venv); `a_machine` links the root's `base/` on a conda root, `a_base_machine` copies a `pyvenv.cfg` only where there is one. `test_gjallarhorn_loads_…` asserted the pinned `HEIMDALL_INSTALL`; the block names the shadow machine, whose `stack` it loads: it now asserts `<machine>/stack` (never run here before). The pixi test asserts no `pixi install`, `pixi run`, `pixi.toml`; `paths` import dropped. Check: 121 passed, only zsh and ksh skipped (was 11). Phase suite: 2954 passed, 3 skipped (jsonschema, zsh, ksh).

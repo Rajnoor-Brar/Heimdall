@@ -161,7 +161,7 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 | P0 | done | `2f1f1f4` |
 | P1 | done | `d5c3cec`, `6aebafa` |
 | P2 | done | `eee3634`, `df0723b`, `0277753`, `69ba9c4` |
-| P3 | not started | |
+| P3 | done | `69e5d3e`, `3bd77d5`, `dca0dac`, `b26b0c1` |
 | P4 | not started | |
 | P5 | not started | |
 | P6 | not started | |

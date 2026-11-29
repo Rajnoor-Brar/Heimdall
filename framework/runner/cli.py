@@ -13,6 +13,7 @@ stopped or paused, else 1 if any failed (or could not be planned at its turn), e
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import shutil
 import subprocess
@@ -434,3 +435,23 @@ def _main(argv: list[str]) -> int:
     except KeyboardInterrupt:                                      # Ctrl-C before a run catches it (V181)
         print("heimdall: stopped", file=sys.stderr)
         return 6
+    except OSError as error:                                       # a full disk is said, not traced (V442)
+        if error.errno not in (errno.ENOSPC, errno.EDQUOT):
+            raise
+        print(full_disk(error).render(), file=sys.stderr)
+        return 2
+
+
+def full_disk(error: OSError) -> HeimdallError:
+    """An ENOSPC or EDQUOT as one error: the file it could not write, its folder, and what that filesystem has free."""
+    name = error.filename
+    folder = Path(name).parent if name else None
+    measured = folder
+    while measured is not None and not measured.exists() and measured != measured.parent:
+        measured = measured.parent
+    try:
+        free = f"{shutil.disk_usage(measured or Path.cwd()).free / 1e9:.2f} GB free there"
+    except OSError:
+        free = "its free space unknown"
+    return HeimdallError("no space left on the device" + (f": could not write {name}" if name else ""),
+                         where=str(folder) if folder else None, hint=f"{free}: clear space and run again")

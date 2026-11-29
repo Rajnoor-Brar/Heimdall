@@ -326,7 +326,7 @@ def recipe(current: str, typed: list[str], command: str) -> tuple[list[str], str
     """A report recipe (`<A>/<E>.toml`) or a source under results/."""
     if _is_path(current):
         return [], "files:" + PATTERNS["errand"]
-    from .report import recipes
+    from .report_sources import recipes
     return _levels(recipes() + _tree(_results(), 2) + _tree(_results(), 3), current)
 
 

@@ -267,7 +267,7 @@ def test_a_sync_mends_a_from_in_error(scratch):
 
 def test_a_report_says_each_runs_ignored_value(scratch):
     """A set's sub-header names what [from].ignore left out, each run's one value: the label, then its runs."""
-    from runner import report
+    from runner import report_plan, report_sources
     where = folder_of("ignored")
     a_run(where, "01_one", mark="py", generator=[0], swept=True)
     a_run(where, "02_one", mark="py2", generator=[0], swept=True)
@@ -275,7 +275,7 @@ def test_a_report_says_each_runs_ignored_value(scratch):
     doc, _, members = together(where, ignore=["generator"])
     assert doc.source["ignored"] == {"01_one": {"generator": "py8"}, "02_one": {"generator": "py8"},
                                      "03_one": {"generator": "hw7"}}
-    head = report.set_head(report.Source("Demo/ignored", where, doc, members), "totality")
+    head = report_plan.set_head(report_sources.Source("Demo/ignored", where, doc, members), "totality")
     assert ("Ignored", ["generator: Pythia 8 (01_one, 02_one) · Herwig 7 (03_one)"]) in head.facts
 
 

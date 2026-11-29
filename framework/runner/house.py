@@ -127,8 +127,8 @@ def ls(assignment: str | None = None) -> list[str]:
             config = row["config"]
             lines.append(f"{config}   run {row['run']}" + ("   sweep_runs" if row["sweep_runs"] else ""))
         lines.append(f"  {'*' if row['runs'] else ' '} {row['configuration']:16s} {row['about']}")
-    from . import report as reportmod
-    found = reportmod.recipes(assignment)                  # V207: the reports' recipes
+    from . import report_sources
+    found = report_sources.recipes(assignment)                  # V207: the reports' recipes
     if found:
         lines.append("reports: " + ", ".join(found) + "   (heimdall report <recipe>.toml <source>)")
     return lines

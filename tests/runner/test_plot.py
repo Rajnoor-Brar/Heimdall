@@ -940,19 +940,19 @@ def made_doc(path: Path):
 
 @pytest.fixture
 def reports(monkeypatch, tmp_path):
-    """report.planned and report.build stubbed with their real signatures: what was asked, and a plan of the real type."""
-    from runner import report
+    """report_plan.planned and report.build stubbed with their real signatures: what was asked, and a plan of the real type."""
+    from runner import report, report_plan
     asked = []
 
     def planned(first, rest, out=None):
         asked.append(("planned", first, rest))
-        return report.Plan(name=first, title="", subtitle="", sources=[], sections=[],
+        return report_plan.Plan(name=first, title="", subtitle="", sources=[], sections=[],
                            out=tmp_path / "reports" / "A" / "E" / "01_r")
 
     def build(plan, say=print):
         asked.append(("build",))
         return []
-    monkeypatch.setattr(report, "planned", planned)
+    monkeypatch.setattr(report_plan, "planned", planned)
     monkeypatch.setattr(report, "build", build)
     return asked
 

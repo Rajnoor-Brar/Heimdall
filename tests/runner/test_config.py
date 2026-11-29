@@ -83,11 +83,11 @@ def test_an_old_key_is_an_unknown_key(old, tables, scratch):
 
 
 def test_a_section_standings_is_an_unknown_section(scratch):
-    from runner import report
+    from runner import report, report_sources
     recipe = scratch / "report.toml"
     recipe.write_text('[report]\nsection = [{ title = "a", stats = ["standings"] }]\n', encoding="utf-8")
     with pytest.raises(HeimdallError) as caught:
-        report.load_recipe(recipe)
+        report_sources.load_recipe(recipe)
     assert "standings" in caught.value.message and "is now" not in caught.value.message
 
 

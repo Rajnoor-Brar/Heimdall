@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import report, statstable
+from runner import report, report_place, report_plan, report_sources, statstable
 from runner.errors import HeimdallError
 from stats import table
 
@@ -121,9 +121,9 @@ def recipe(trees, name: str, text: str) -> Path:
     return path
 
 
-def built(name: str, rest: list[str]) -> tuple[report.Plan, list[str]]:
+def built(name: str, rest: list[str]) -> tuple[report_plan.Plan, list[str]]:
     said: list[str] = []
-    plan = report.planned(name, rest)
+    plan = report_plan.planned(name, rest)
     report.build(plan, said.append)
     return plan, said
 
@@ -154,7 +154,7 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
     assert (out / "stats" / "summaries" / "P_validation_01_pdf__totality.html").is_file()
     assert 'href="stats/summaries/P_validation_01_pdf__totality.html"' in page
     body = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[1]
-    assert report.METHOD_TITLE == statstable.bars().METHOD                        # one title, the summary's and the report's
+    assert report_plan.METHOD_TITLE == statstable.bars().METHOD                        # one title, the summary's and the report's
     method = body[body.index(r"\section*{How the numbers are made}"):]
     ranked = method[method.index(r"\hdStatSection{How points are ranked}"):]      # from the leaderboard's record
     assert r"\hdPara{Gates: off (default). No page is rejected outright" in ranked and "cells: flat (table)." in ranked
@@ -184,14 +184,14 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality" / "statistics.csv")
     csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality" / "statistics.csv"
     keys = ["leaderboard", "chi2_ndf:ranking", "area:ranking"]
-    whole = bars.summary_model(rows, "here", report._ranked(csv_path, rows))
+    whole = bars.summary_model(rows, "here", report_place._ranked(csv_path, rows))
     assert not any(s.key == "chi2_ndf" for s in whole.sections)                   # [ranking].detail is off
-    document, missing = report.chosen(bars.summary_model(rows, "here", report._ranked(csv_path, rows), report.detail_of(keys)), keys)
+    document, missing = report_place.chosen(bars.summary_model(rows, "here", report_place._ranked(csv_path, rows), report_place.detail_of(keys)), keys)
     assert [s.key for s in document.sections] == ["leaderboard", "chi2_ndf"] and missing == ["area:ranking"]
     assert [i.key for i in document.sections[1].items] == ["chi2_ndf-ranking", "chi2_ndf-ranking-made"]     # with its "Made by"
-    assert report.detail_of(["leaderboard", "chi2_ndf:table", "category:trend", "log_ratio_roughness:crossed"]) == ["chi2_ndf", "log_ratio_roughness"]
-    headline, _ = report.chosen(whole, report.HEADLINE)
-    order = {k.replace("category:", "category-"): i for i, k in enumerate(report.HEADLINE)}
+    assert report_place.detail_of(["leaderboard", "chi2_ndf:table", "category:trend", "log_ratio_roughness:crossed"]) == ["chi2_ndf", "log_ratio_roughness"]
+    headline, _ = report_place.chosen(whole, report_sources.HEADLINE)
+    order = {k.replace("category:", "category-"): i for i, k in enumerate(report_sources.HEADLINE)}
     keys = [s.key for s in headline.sections]
     assert keys[0] == "leaderboard" and keys == sorted(keys, key=order.__getitem__)    # the default report's order
     recipe(trees, "numbers", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Leaderboard"\n'
@@ -257,7 +257,7 @@ def test_a_compare_figures_pages_are_copied_from_its_run(trees):
 
 
 def test_a_report_is_never_built_into_results(trees):
-    plan = report.planned("P/validation/01_pdf", [], trees / "results" / "P" / "here")
+    plan = report_plan.planned("P/validation/01_pdf", [], trees / "results" / "P" / "here")
     with pytest.raises(HeimdallError, match="never built into results"):
         report.build(plan, print)
 
@@ -345,7 +345,7 @@ def test_the_reports_preamble_is_the_one_every_typeset_document_shares(trees):
     built("P/look.toml", [])
     tex = (trees / "reports" / "P" / "validation" / "01_pdf" / "report.tex").read_text(encoding="utf-8")
     preamble = tex.split(r"\begin{document}")[0]
-    typeset = report._typeset()
+    typeset = report_plan._typeset()
     title = re.search(r"\\fancyhead\[L\]\{\\hdHeadFont (.*)\}\n", preamble).group(1)
     assert preamble.startswith(typeset.preamble("serif", "#d62728", 10.5, title))
     assert r"\usepackage[hidelinks,bookmarksdepth=2]{hyperref}" in typeset.PREAMBLE and not hasattr(report, "PREAMBLE")
@@ -361,7 +361,7 @@ def test_each_density_builds_the_report_with_its_lengths(trees, level):
     plan, _ = built("P/dense.toml", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf"
     preamble = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[0]
-    typeset = report._typeset()
+    typeset = report_plan._typeset()
     lengths = typeset.density_of(level)
     title = re.search(r"\\fancyhead\[L\]\{\\hdHeadFont (.*)\}\n", preamble).group(1)
     assert preamble.startswith(typeset.preamble("sans", "#2a78d6", None, title, level))
@@ -378,10 +378,10 @@ def test_a_reports_size_and_columns_win_over_its_density(trees):
     plan, _ = built("P/dense.toml", [])
     preamble = (trees / "reports" / "P" / "validation" / "01_pdf" / "report.tex").read_text(encoding="utf-8")
     assert r"\@setfontsize\normalsize{10}{12.5}" in preamble and r"\hdSize{7}{" in preamble   # compact's stretch and table
-    spacious = report._typeset().density_of("spacious")
-    assert plan.look.columns == 1 and report.look_of({"density": "spacious"}) == report.Look(
+    spacious = report_plan._typeset().density_of("spacious")
+    assert plan.look.columns == 1 and report_plan.look_of({"density": "spacious"}) == report_plan.Look(
         size=spacious["body"], columns=spacious["columns"], density="spacious")
-    assert report.look_of({}) == report.Look()                                     # normal: as the report was
+    assert report_plan.look_of({}) == report_plan.Look()                                     # normal: as the report was
 
 SCATTER ="""BEGIN YODA_SCATTER2D_V2 /ZEUS/{obj}
 Path: /ZEUS/{obj}
@@ -409,7 +409,7 @@ def test_a_figure_has_its_curves_bins_beside_it(trees):
     _, said = built("P/validation/01_pdf", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf" / "figures" / "02_Pages_totality"
     rows = list(csv.reader(open(out / "001_01_pdf_18x275_d01-x01-y01.csv", encoding="utf-8")))
-    assert rows == [list(report.FIGURE_COLUMNS), ["A", "PDF A", "1", "2", "10", "1", "1"], ["A", "PDF A", "2", "3", "20", "2", "3"],
+    assert rows == [list(report_place.FIGURE_COLUMNS), ["A", "PDF A", "1", "2", "10", "1", "1"], ["A", "PDF A", "2", "3", "20", "2", "3"],
                     ["B", "PDF B", "1", "2", "11", "1", "1"], ["B", "PDF B", "2", "3", "22", "2", "3"]]
     assert said[0].startswith("report: 4 figure(s) (1 with their data, a CSV each), ")
     assert not (out / "002_01_pdf_18x275_d02-x01-y01.csv").exists()               # no page document: no data

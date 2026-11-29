@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, paths, report, tools
+from runner import cli, paths, report, report_place, report_plan, tools
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))
@@ -74,7 +74,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     errand, configuration, plans, address = folder
     here = plans[0].folders
     before = tree(here.results, here.record)
-    plan = report.planned(address, [])
+    plan = report_plan.planned(address, [])
     (drawing,) = plan.drawings
     assert drawing.sets == {"totality": "not drawn there", "by_pdf": "not drawn there"}
     assert drawing.measured == {"totality": "not measured there"}
@@ -83,11 +83,11 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert tree(here.results, here.record) == before, "the source was written"
     assert f"report: drawing {address}: pages of totality (not drawn there), by_pdf (not drawn there); " \
            "numbers of totality (not measured there)" in said
-    root = report.drawings_root(plan)
+    root = report_plan.drawings_root(plan)
     assert root == paths.cache_root() / errand.assignment / "reports" / Path(address).relative_to(errand.assignment) / ".drawn"
-    drawn = root / report.slug(address) / "results"
+    drawn = root / report_plan.slug(address) / "results"
     assert (drawn / "plots" / "totality" / "root" / "em" / "d01-x01-y01.pdf").is_file()       # pdf and png, for the report
-    assert (drawn / "statistics" / "totality" / "statistics.csv").is_file() and (root / report.slug(address) / "drawn.key").is_file()
+    assert (drawn / "statistics" / "totality" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
     assert [s.title for s in plan.sections] == ["Leaderboard", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
@@ -95,11 +95,11 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     assert len(shown) == 34 + 4 and "02_Pages_totality/001_one_em_d01-x01-y01.pdf" in shown        # 34 pages, by_pdf's 4
     assert list((out / "stats" / "01_Leaderboard").glob("*.csv")) and not list((out / "stats").rglob("*.pdf"))   # typeset
     rows = list(csv.reader(open(out / "figures" / "02_Pages_totality" / "001_one_em_d01-x01-y01.csv", encoding="utf-8")))
-    assert rows[0] == list(report.FIGURE_COLUMNS) and {r[0] for r in rows[1:]} >= {p.point.name for p in plans if p.point.name.startswith("em_")}
+    assert rows[0] == list(report_place.FIGURE_COLUMNS) and {r[0] for r in rows[1:]} >= {p.point.name for p in plans if p.point.name.startswith("em_")}
     words = text_of(out / "report.pdf")
     assert "Drawn for this report" in words and "Leaderboard" in words
     again: list[str] = []
-    report.build(report.planned(address, []), again.append)
+    report.build(report_plan.planned(address, []), again.append)
     assert not any(line.startswith("report: drawing") for line in again), again
     assert "0 file(s) copied" in again[0] and again[0].endswith("0 drawn") and "report.pdf unchanged" in again[1]
     assert tree(here.results, here.record) == before
@@ -142,7 +142,7 @@ set = "mine"
 pages = ["*"]
 plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" }, objects = ["d02-*"] } } }
 """, encoding="utf-8")
-    plan = report.planned(str(recipe), [address])
+    plan = report_plan.planned(str(recipe), [address])
     own, area, mine = plan.drawings
     assert own.sets == {"totality": "drawn there as PNG alone"} and not own.measured
     assert area.look == {"curves": {"normalise": "area"}} and set(area.sets) == set(area.measured) == {"totality"}
@@ -150,7 +150,7 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     said: list[str] = []
     report.build(plan, said.append)
     assert tree(here.results, here.record) == before, "the source was written"
-    root = report.drawings_root(plan)
+    root = report_plan.drawings_root(plan)
     page = tomllib.loads((area.folder / "work" / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["normalise"] == "area"
     rows = list(csv.DictReader(open(area.results / "statistics" / "totality" / "statistics.csv", encoding="utf-8")))
@@ -232,7 +232,7 @@ def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is
         return out
 
     monkeypatch.setattr(plot, "_paint", failing)
-    plan = report.planned(address, [])
+    plan = report_plan.planned(address, [])
     report.build(plan, lambda line: None)
     figures = {(f.set, f.page): f for s in plan.sections for g in s.grids for f in g.figures}
     rescued = figures[("totality", "em/d01-x01-y01")]
@@ -244,6 +244,6 @@ def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is
     assert "ep/d01-x01-y01: not drawn (Paint did not read it" in words.replace("/ ", "/")
     page = (plan.out / "index.html").read_text(encoding="utf-8")
     assert f"{address} · totality · em/d01-x01-y01: drawn by mpl: Paint failed on this page" in page
-    listed = report.listing(report.planned(address, []))
+    listed = report_plan.listing(report_plan.planned(address, []))
     assert f"      {address} · totality · em/d01-x01-y01: drawn by mpl: Paint failed on this page" in listed
     assert any(line.strip().startswith(f"{address} · totality · ep/d01-x01-y01: not drawn") for line in listed)

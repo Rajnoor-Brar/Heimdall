@@ -24,13 +24,10 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from . import cluster as clustermod
-from . import config as configmod
-from . import configure as configuremod
-from . import stages as stagesmod
-from . import execute, house, jobqueue, library, measure, paths, plot, plotdoc, progress, record, runs, serials, statstable, tools
-from . import doctor as doctormod
-from . import setup as setupmod
+from . import (
+    cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, execute, house,
+    jobqueue, library, measure, paths, plot, plotdoc, progress, record, runs, serials, setup as setupmod,
+    stages as stagesmod, statstable, tools)
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session
@@ -682,6 +679,7 @@ def cmd_report(args) -> int:
     """`heimdall report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
     folder's report.toml, else the default), resolved into sections of figures and statistics and built where
     results/ has them; --list says them, --init writes a recipe once."""
+    from . import report_plan, report_sources
     from . import report as reportmod
     from .paths import configs_root
     if args.init:
@@ -692,9 +690,9 @@ def cmd_report(args) -> int:
         target = configs_root() / name
         if target.exists():
             raise HeimdallError(f"{target} is there already", hint="--init writes a recipe once: edit it, or name another")
-        (source, *_) = reportmod.sources([args.init], "--init")
+        (source, *_) = report_sources.sources([args.init], "--init")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(reportmod.starter(name, source), encoding="utf-8")
+        target.write_text(report_plan.starter(name, source), encoding="utf-8")
         print(f"report: wrote {target}")
         return 0
     first, rest = (args.names[0], args.names[1:]) if args.names else (None, [])
@@ -708,9 +706,9 @@ def cmd_report(args) -> int:
             failed += on_document(doc, target, configuration, members, progress.Reporter(print), names - {"report"})
         if failed or "report" not in names:
             return 1 if failed else 0
-    plan = reportmod.planned(first, rest, Path(args.output).resolve() if args.output else None)
+    plan = report_plan.planned(first, rest, Path(args.output).resolve() if args.output else None)
     if args.plan:
-        for line in reportmod.listing(plan):
+        for line in report_plan.listing(plan):
             print(line)
         return 0
     reportmod.build(plan)
@@ -1134,10 +1132,10 @@ def cmd_check(args) -> int:
             failed += 1
             print(f"FAIL  {name}")
             print("      " + error.render().replace("\n", "\n      "))
-    from . import report as reportmod
-    for name in (reportmod.recipes() if not args.configs else ()) or ():   # V207: a report's recipe, its keys
+    from . import report_sources
+    for name in (report_sources.recipes() if not args.configs else ()) or ():   # V207: a report's recipe, its keys
         try:
-            recipe = reportmod.load_recipe(configs_root() / name)
+            recipe = report_sources.load_recipe(configs_root() / name)
             print(f"ok    {name}: a report, {len(recipe.get('section', []))} section(s)")
         except HeimdallError as error:
             failed += 1

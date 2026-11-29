@@ -326,11 +326,11 @@ def write_documents(errand, configuration, members: list, say=print) -> tuple[Pa
 
 
 def _write_recipe(errand, target: Path, say) -> None:
-    from . import report as reportmod
+    from . import report_sources
     try:
-        reportmod.write_recipe(errand, target)
+        report_sources.write_recipe(errand, target)
     except (HeimdallError, OSError) as error:
-        say(f"report: {target.with_name(reportmod.RECIPE)} not written: {getattr(error, 'message', error)}")
+        say(f"report: {target.with_name(report_sources.RECIPE)} not written: {getattr(error, 'message', error)}")
 
 
 #: The drawing locks this process holds: a drawing inside another of the same folder (a report after its pages) is the same one.
@@ -386,10 +386,11 @@ def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -
     if narrowed:
         say(f"report: skipped, the drawing was narrowed ({narrowed})")
         return 0
+    from . import report_plan, report_sources
     from . import report as reportmod
     try:
-        plan = reportmod.planned(str(target.parent), [])
-    except reportmod.NoSections:
+        plan = report_plan.planned(str(target.parent), [])
+    except report_sources.NoSections:
         say("report: no report recipe; [report] or a preset gives one")
         return 0
     except Exception as error:

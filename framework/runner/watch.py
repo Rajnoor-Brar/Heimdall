@@ -252,12 +252,12 @@ class LiveView(PlainView):
 
            done → results/Demo/validation/default/MSTW08lo
 
-        point 4/4: PDF4LHC21 · 01:03:17
+        point 4/4 · 01:03:17 · PDF4LHC21
               pythia   generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M 2,812/s 49:11
               rivet.12 analysing  ⠸                        1.70M
                  ↳ WARN unvalidated analysis
 
-    A heading is one width for every point of a run (its longest point name, the time right-aligned) and the tools'
+    A heading is one width for every point of a run (the time HH:MM:SS, its longest point name last) and the tools'
     columns line up across points; a blank line parts two running points."""
 
     SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
@@ -339,17 +339,18 @@ class LiveView(PlainView):
     #: Below this many rows for points, the frame shows only the summary and the keys.
     FEWEST = 4
 
-    #: A running point's time: right-aligned in this many cells, so the hours' digits take no column of their own.
-    CLOCK = 8
     #: A tool's row sits this far in, under its point's number.
     INDENT = 6
 
     def _heading(self, part: _Point, now: float) -> str:
-        """`point  34/2520: <name> ·    38:05`: the number padded to the total's digits, the name to the run's longest
-        point name, the time right-aligned, so every point's heading is one width and its columns line up."""
+        """`point   34/2520 · 00:38:05 · <name>`: the number padded to the total's digits, the time always HH:MM:SS, the
+        name last, padded to the run's longest point name, so every point's heading is one width."""
         from rich.markup import escape
-        name = f"[bold]{escape(part.name)}[/bold]{' ' * (part.width - len(part.name))}" if part.name else ""
-        return f"{part.prefix.replace('── ', '')}{name} · {clock(now - part.started):>{self.CLOCK}}"
+        hours, rest = divmod(int(max(0.0, now - part.started)), 3600)
+        took = f"{hours:02d}:{rest // 60:02d}:{rest % 60:02d}"
+        what = part.prefix.replace("── ", "").rstrip(": ")
+        name = f" · [bold]{escape(part.name)}[/bold]{' ' * (part.width - len(part.name))}" if part.name else ""
+        return f"{what} · {took}{name}"
 
     def _slowest(self, part: _Point):
         """The running tool furthest from its end (the least done of its total; one with no total after those with),

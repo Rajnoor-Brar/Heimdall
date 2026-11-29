@@ -984,7 +984,7 @@ def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and
 
 def test_points_that_do_not_fit_in_full_are_stacked_the_longest_running_first_without_blank_lines():
     rows = rendered(4, height=13)
-    assert [row.split(" · ")[0] for row in rows[2:8:3]] == ["point 4/4: pdf_03", "point 3/4: pdf_02"]
+    assert [row.rstrip() for row in rows[2:8:3]] == ["point 4/4 · 00:04:00 · pdf_03", "point 3/4 · 00:03:00 · pdf_02"]
     assert rows[3].startswith("      pythia generating") and rows[4].startswith("      rivet  analysing")
     assert rows[8] == "… and 2 more" and rows[-1] == KEYS_HINT and len(rows) == 11
 
@@ -994,18 +994,17 @@ def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
     blocks = []
     for n in range(1, 5):
         bar = "╸" if n > 2 else " "
-        blocks += [f"point {n}/4: pdf_0{n - 1} ·    0{n}:00",
+        blocks += [f"point {n}/4 · 00:0{n}:00 · pdf_0{n - 1}",
                    f"      pythia generating {bar}                        {n}000/100.0k  ",
                    f"      rivet  analysing  {bar}                        {n}000/100.0k  ", ""]
     assert rows == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", *blocks, KEYS_HINT]
 
 
-def test_every_heading_is_one_width_the_name_padded_to_the_runs_longest_and_the_time_right_aligned():
+def test_every_heading_is_one_width_its_number_then_its_time_then_its_name():
     rows = rendered(2, height=60, names=["a_pt05", "PDF4LHC21_resolved_pt30"], name_width=30)
-    headings = [row for row in rows if row.startswith("point ")]
-    assert headings == [f"point 1/2: {'a_pt05':<30} ·    01:00", f"point 2/2: {'PDF4LHC21_resolved_pt30':<30} ·    02:00"]
-    from runner.watch import clock
-    assert f"{clock(3 * 3600 + 5):>8}" == "03:00:05" and len(f"{clock(65):>8}") == 8
+    headings = [row.rstrip() for row in rows if row.startswith("point ")]
+    assert headings == ["point 1/2 · 00:01:00 · a_pt05", "point 2/2 · 00:02:00 · PDF4LHC21_resolved_pt30"]
+    assert len({len(row) for row in rows if row.startswith("point ")}) == 1
 
 
 def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed():

@@ -21,41 +21,85 @@ RUNNER = REPO / "framework" / "runner"
 ENV = REPO / "framework" / "tools"
 
 
-def runner_imports(path: Path) -> set[str]:
-    """Runner modules imported by a file, at any depth (deferred imports count too)."""
-    found: set[str] = set()
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.ImportFrom):
-            module = node.module or ""
-            if node.level == 1 and module:                       # from .x import y
-                found.add(module.split(".")[0])
-            elif node.level == 1:                                # from . import x
-                found.update(alias.name for alias in node.names)
-            elif module == "runner" or module.startswith("runner."):
-                parts = module.split(".")
-                found.update(parts[1:2] or [alias.name for alias in node.names])
-        elif isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.startswith("runner."):
-                    found.add(alias.name.split(".")[1])
+def runner_modules(root: Path = RUNNER) -> dict[str, Path]:
+    """Every runner module by its dotted name under `root` (`report`, or `draw.report_tex` in a subpackage); a
+    subpackage's `__init__.py` is its package's name."""
+    found = {}
+    for path in sorted(root.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        parts = list(path.relative_to(root).with_suffix("").parts)
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+        if parts:
+            found[".".join(parts)] = path
     return found
 
 
+def runner_imports(path: Path, root: Path = RUNNER) -> set[str]:
+    """Runner modules imported by a file, at any depth (deferred imports count too), by dotted name: a relative
+    import resolved against the file's package, the longest prefix that is a module kept."""
+    modules = runner_modules(root)
+    inside = path.is_relative_to(root)
+    package = list(path.relative_to(root).parent.parts) if inside else []
+
+    def known(dotted: list[str]) -> str | None:
+        for end in range(len(dotted), 0, -1):
+            if ".".join(dotted[:end]) in modules:
+                return ".".join(dotted[:end])
+        return None
+
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom):
+            module = (node.module or "").split(".") if node.module else []
+            if node.level:
+                if not inside:
+                    continue
+                base = package[:len(package) - (node.level - 1)] if node.level > 1 else package
+            elif module[:1] == ["runner"]:
+                base, module = [], module[1:]
+            else:
+                continue
+            for alias in node.names:                             # a submodule named by the import, else its module
+                whole = base + module + [alias.name]
+                name = ".".join(whole) if ".".join(whole) in modules else known(base + module)
+                if name:
+                    found.add(name)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.startswith("runner."):
+                    name = known(alias.name.split(".")[1:])
+                    if name:
+                        found.add(name)
+    return found
+
+
+def test_a_subpackage_module_needs_a_rank(tmp_path):
+    """The helpers read a subpackage: its modules by dotted name, a relative import resolved against its package."""
+    root = tmp_path / "runner"
+    (root / "zz").mkdir(parents=True)
+    (root / "__init__.py").write_text("", encoding="utf-8")
+    (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "zz" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "zz" / "m.py").write_text("from ..a import x\n", encoding="utf-8")
+    assert set(runner_modules(root)) == {"a", "zz", "zz.m"}
+    assert runner_imports(root / "zz" / "m.py", root) == {"a"}
+
+
 def test_every_runner_module_has_a_rank():
-    modules = {p.stem for p in RUNNER.glob("*.py") if p.stem != "__init__"}
+    modules = set(runner_modules())
     assert modules <= set(RANKS), f"give these a rank in RANKS: {sorted(modules - set(RANKS))}"
 
 
 def test_no_module_imports_upward():
     violations = []
-    for path in sorted(RUNNER.glob("*.py")):
-        if path.stem == "__init__":
-            continue
+    for name, path in runner_modules().items():
         for target in runner_imports(path):
             if target not in RANKS:
-                violations.append(f"{path.stem} imports unknown runner module {target}")
-            elif RANKS[target] > RANKS[path.stem]:
-                violations.append(f"{path.stem} (rank {RANKS[path.stem]}) imports {target} (rank {RANKS[target]})")
+                violations.append(f"{name} imports unknown runner module {target}")
+            elif RANKS[target] > RANKS[name]:
+                violations.append(f"{name} (rank {RANKS[name]}) imports {target} (rank {RANKS[target]})")
     assert not violations, "\n".join(violations)
 
 
@@ -78,7 +122,7 @@ def test_plugins_import_only_the_allowed_modules():
 
 
 def test_there_are_no_import_cycles():
-    graph = {p.stem: runner_imports(p) & set(RANKS) for p in RUNNER.glob("*.py") if p.stem != "__init__"}
+    graph = {name: runner_imports(path) & set(RANKS) for name, path in runner_modules().items()}
     state: dict[str, int] = {}
 
     def visit(node: str, trail: list[str]) -> None:
@@ -108,8 +152,8 @@ def test_the_core_names_no_tool():
     tool folder, or a provider, in a string (a dict key, a comparison, an argv): the rule is a gate."""
     names = {p.parent.name for p in ENV.glob("*/tool.toml")} | {p.parent.name for p in ENV.glob("*/provider.py")}
     found = []
-    for path in sorted(RUNNER.glob("*.py")):
-        if path.stem in PLOT_DOMAIN:
+    for name, path in runner_modules().items():
+        if name in PLOT_DOMAIN:
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -117,7 +161,7 @@ def test_the_core_names_no_tool():
                 hit = {n for n in names if node.value == n or node.value.startswith(n + "_") or f"{n}_" in node.value
                        or (n in words and len(node.value) < 40 and not node.value.startswith(("\"", " ")))}
                 if hit and node.value not in CONTRACT_WORDS and "\n" not in node.value:
-                    found.append(f"{path.stem}:{node.lineno}: {node.value!r}")
+                    found.append(f"{name}:{node.lineno}: {node.value!r}")
     assert not found, "tool names in the core:\n  " + "\n  ".join(found)
 
 

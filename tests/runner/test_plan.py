@@ -353,3 +353,23 @@ def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
                            "and beam_p (energies, part 0)")
     assert "  by_beam/e18: 2 curve(s): E_p = 275; E_p = 100" in lines
     assert "  by_beam/p100: 2 curve(s): E_e = 18; E_e = 5" in lines
+
+
+def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):
+    """`heimdall plot --plan` of a Run parses base.toml (and each house style.toml) once, however often it asks."""
+    import tomllib
+    from runner import cli, plot_style
+    from runner.paths import heimdall_root
+    from test_derived_axes import a_document
+    target = a_document({}, energies=[{"tag": "a", "value": [275, 18]}, {"tag": "b", "value": [100, 18]}], bare=False,
+                        yodas=True)
+    plot_style._parsed_style.cache_clear()
+    parsed, loads = [], tomllib.loads
+    monkeypatch.setattr(plot_style.tomllib, "loads", lambda text, **k: parsed.append(text) or loads(text, **k))
+    asked = []
+    real = plot_style.base_style
+    monkeypatch.setattr(plot_style, "base_style", lambda: asked.append(1) or real())
+    cli._main(["plot", str(target.parent), "--plan"])
+    capsys.readouterr()
+    text = (heimdall_root() / "src" / "Apps" / "Paint" / "base.toml").read_text(encoding="utf-8")
+    assert len(asked) > 1 and parsed.count(text) == 1, (len(asked), parsed.count(text))

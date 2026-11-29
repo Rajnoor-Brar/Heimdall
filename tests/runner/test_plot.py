@@ -1249,3 +1249,22 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
         found.append((errand, target, SimpleNamespace(key=key), ["m"]))
     assert stages.draw_compares(found, lambda line: None) == 0
     assert len(drawn) == 1
+
+
+def test_base_style_is_parsed_once_a_change(tmp_path, monkeypatch):
+    """base.toml is parsed once, and again when its text changes; each caller gets its own copy."""
+    import shutil
+    import tomllib
+    from runner.paths import heimdall_root
+    copy = tmp_path / "src" / "Apps" / "Paint" / "base.toml"
+    copy.parent.mkdir(parents=True)
+    shutil.copy(heimdall_root() / "src" / "Apps" / "Paint" / "base.toml", copy)
+    monkeypatch.setattr(plot_style, "heimdall_root", lambda: tmp_path)
+    plot_style._parsed_style.cache_clear()
+    parsed, loads = [], tomllib.loads
+    monkeypatch.setattr(plot_style.tomllib, "loads", lambda text, **k: parsed.append(1) or loads(text, **k))
+    first = plot_style.base_style()
+    first.clear()                                                      # a caller's change is its own
+    assert plot_style.base_style() and len(parsed) == 1
+    copy.write_text(copy.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")   # at once: one mtime tick
+    assert plot_style.base_style() and len(parsed) == 2

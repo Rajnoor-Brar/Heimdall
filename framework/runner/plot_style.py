@@ -4,6 +4,8 @@ figure's, each checked against base.toml's keys and types; the palettes, markers
 
 from __future__ import annotations
 
+import copy
+import functools
 import tomllib
 from pathlib import Path
 
@@ -19,11 +21,27 @@ from .sweep_sets import resolve as filter_values
 
 # ── the style: src/Apps/Paint/base.toml and the layers over it ─────────────────────────────
 
+def _read_style(path: Path, checked: bool = False) -> dict:
+    """A style file parsed (and with `checked`, its keys checked) once a content: the file is read each time, which is
+    cheap, and parsed again only when it changed. Keyed by the text, not the mtime, whose tick of a few ms lets two
+    writes share one. The table is shared: callers hand out a copy."""
+    return _parsed_style(str(path), path.read_text(encoding="utf-8"), checked)
+
+
+@functools.cache
+def _parsed_style(where: str, text: str, checked: bool) -> dict:
+    """`_read_style`'s cache. A failure is not kept."""
+    layer = tomllib.loads(text)
+    if checked:
+        check_style(layer, where)
+    return layer
+
+
 def base_style() -> dict:
     """src/Apps/Paint/base.toml: every style key, with its default. Paint reads the same file."""
     path = heimdall_root() / "src" / "Apps" / "Paint" / "base.toml"
     try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
+        return copy.deepcopy(_read_style(path))
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise HeimdallError(f"cannot read the base style: {error}", where=str(path)) from None
 
@@ -272,11 +290,9 @@ def house_style() -> dict:
     for path in (himinbjorg() / "style.toml", *([find_work() / "style.toml"] if find_work() else [])):
         if path.is_file():
             try:
-                layer = tomllib.loads(path.read_text(encoding="utf-8"))
+                layers.append(copy.deepcopy(_read_style(path, checked=True)))
             except tomllib.TOMLDecodeError as error:
                 raise HeimdallError(f"cannot parse the style file: {error}", where=str(path)) from None
-            check_style(layer, str(path))
-            layers.append(layer)
     return merge_style(*layers)
 
 

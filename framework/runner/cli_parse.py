@@ -5,6 +5,7 @@ handler: `cli.HANDLERS` holds them."""
 from __future__ import annotations
 
 import argparse
+import functools
 
 from . import paths, runs, session_jobs, session_plan
 from . import config as configmod
@@ -550,8 +551,10 @@ NOT_PREFERENCES = {
 }
 
 
+@functools.cache
 def _options() -> dict[str, dict[str, argparse.Action]]:
-    """Each FLAGGED command's options by their names (dest), --plain beside them (every command has it)."""
+    """Each FLAGGED command's options by their names (dest), --plain beside them (every command has it). Built once a
+    process, as the parser does not change in one; its callers only read it."""
     commands = _described(parser())
     plain = argparse.Namespace(dest="plain", option_strings=["--plain"], default=False, nargs=0, type=None,
                                const=True, help="plain lines")

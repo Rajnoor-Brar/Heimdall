@@ -5,6 +5,7 @@
 #   make                        every app, and Herwig's repository
 #   make src/<X>.exe            compile one source; the output lands where the convention says
 #   make tests                  build the C++ tests       make test   build and run them, then pytest
+#   make check                  ruff, mypy, the import layers, then the fast suite: no build (the dev venv, env/devtools.sh)
 #   make clean                  remove the apps and the build's intermediates (never the stack's builds)
 #
 # Conventions, into the loaded stack's part of Himinbjorg (gjallarhorn.sh sets HEIMDALL_APPS and
@@ -20,6 +21,7 @@ HEIMDALL ?= $(CURDIR)
 APPS     := $(or $(HEIMDALL_APPS),$(error load Heimdall's environment first (source gjallarhorn.sh): HEIMDALL_APPS is not set))
 FORGE    := $(or $(HEIMDALL_FORGE),$(error load Heimdall's environment first (source gjallarhorn.sh): HEIMDALL_FORGE is not set))
 MK       := $(FORGE)/make
+DEVTOOLS := $(HEIMDALL_MACHINE)/devtools
 
 out_of   = $(strip \
   $(if $(filter src/App_%.cc,$(1)),$(APPS)/$(basename $(notdir $(1))).exe,\
@@ -54,7 +56,7 @@ $(APPS)/Herwig/HerwigDefaults.rpo: $(HERWIG)
 ALL += $(APPS)/Herwig/HerwigDefaults.rpo
 endif
 
-.PHONY: all tests test test-slow clean configure list schema docs registry
+.PHONY: all tests test test-slow check clean configure list schema docs registry
 all: $(ALL)
 tests: $(TESTS)
 test: all tests
@@ -62,6 +64,12 @@ test: all tests
 	python3 -m pytest -q -m "not slow"
 test-slow: all
 	python3 -m pytest -q -m slow
+check:                          # the static checks and the fast suite, with the dev venv's tools; never `make all` (V446)
+	@test -x "$(DEVTOOLS)/bin/ruff" || { echo "make the dev venv: env/devtools.sh"; exit 2; }
+	"$(DEVTOOLS)/bin/ruff" check framework
+	"$(DEVTOOLS)/bin/mypy"
+	"$(DEVTOOLS)/bin/python" -m pytest -q tests/runner/test_imports.py
+	"$(DEVTOOLS)/bin/python" -m pytest -q -m "not slow"
 configure:
 	env/flags.sh $(FLAGS_MK)
 list:

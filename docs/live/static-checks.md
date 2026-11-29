@@ -14,6 +14,7 @@ issue: I-13
 - **Enforced:** ruff's `E9` (syntax) and `F` (pyflakes: unused imports and names, undefined names, redefinitions). `devtools/bin/ruff check framework` passes.
 - **Reported only,** not enforced, with their counts in `framework/` on 2026-11-29: `B` 87, `UP` 22, `SIM` 26, `RUF` 314. `ruff check framework --select B` (and so on) lists them.
 - **mypy** checks `runs.py`, `record.py` and `identity.py` as Python 3.11, missing imports ignored, untyped bodies checked. `devtools/bin/mypy` passes.
+- `make check` runs, in order and stopping at the first failure: ruff, mypy, the import layers (`tests/runner/test_imports.py`), then the fast suite, each from `$HEIMDALL_MACHINE/devtools/bin/`. It builds nothing (never `make all`), and with no dev venv it says "make the dev venv: env/devtools.sh" and exits 2. Run it light: `taskset -c 0-5 nice -n 10 make check`.
 - The suites still run on the base's `python`. `"$HEIMDALL_MACHINE/devtools/bin/python" -m pytest …` runs them with jsonschema and xdist besides.
 
 ## No longer holds

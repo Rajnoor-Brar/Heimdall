@@ -28,7 +28,7 @@ from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root
 
 DEFAULT = "default"
-NATIVE = "native"           # a page key: what the drawing tool does by itself (v2: [plot]'s own "default")
+NATIVE = "native"           # a page key's value: what the drawing tool does by itself
 TYPES = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": list, "table": dict}
 NAMES = {"int": "an integer", "float": "a number", "str": "a string", "bool": "true or false", "list": "a list",
          "table": "a table"}

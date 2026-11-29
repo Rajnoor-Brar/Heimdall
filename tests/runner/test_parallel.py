@@ -8,6 +8,7 @@ import io
 import json
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +18,7 @@ from runner.errors import HeimdallError
 from runner.events import Bus, Journal
 from runner.execute import PointResult, Stopper
 from runner.sweep import Point
+from runner.tools_point import PointPlan
 from runner.watch import PlainView
 
 from helpers import parse, plan, raw
@@ -38,14 +40,15 @@ def test_parallelism_changes_neither_identity_nor_seeds(scratch):
 
 
 def fake_plans(n: int):
-    return [SimpleNamespace(point=Point(index=i + 1, name=f"p{i + 1}")) for i in range(n)]
+    return [PointPlan(point=Point(index=i + 1, name=f"p{i + 1}"), values={}, out=Path(), res=Path(), prelim={}, groups=[],
+                      rendered={}, interfaces={}, consumers={}) for i in range(n)]
 
 
 def test_the_scheduler_keeps_k_points_running_in_order(monkeypatch):
     live, peak, started = [0], [0], []
     lock = threading.Lock()
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
         with lock:
             live[0] += 1
             peak[0] = max(peak[0], live[0])
@@ -67,7 +70,7 @@ def test_the_scheduler_keeps_k_points_running_in_order(monkeypatch):
 def test_a_stop_starts_nothing_more(monkeypatch):
     stopper, started = Stopper(), []
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
         started.append(plan.point.name)
         time.sleep(0.05)
         stopper.requested = True                                     # Ctrl-C while the first ones run
@@ -175,7 +178,7 @@ def _watched_points(monkeypatch, seconds: float = 0.25):
     state = {"live": 0, "peak": 0, "log": []}
     lock = threading.Lock()
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
         with lock:
             state["live"] += 1
             state["peak"] = max(state["peak"], state["live"])

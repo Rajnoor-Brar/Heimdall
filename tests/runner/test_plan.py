@@ -349,8 +349,8 @@ def test_plot_plan_names_a_sets_derived_axes_and_their_sources_once():
     head = next((line for line in lines if line.startswith("set by_beam")), str(lines))     # all of them, when it is not
     assert head.startswith("set by_beam ([plot]): 4 page cell(s), 8 curve(s), from [plot.derived] beam_e (energies, part 1) "
                            "and beam_p (energies, part 0)")
-    assert "  by_beam/e18: 2 curve(s): E_p = 275; E_p = 100" in lines
-    assert "  by_beam/p100: 2 curve(s): E_e = 18; E_e = 5" in lines
+    assert "  by_beam/e18: 2 curve(s): E_p = 100; E_p = 275" in lines      # a list of pages: curves by value
+    assert "  by_beam/p100: 2 curve(s): E_e = 5; E_e = 18" in lines
 
 
 def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):

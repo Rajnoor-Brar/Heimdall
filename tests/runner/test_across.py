@@ -385,3 +385,54 @@ def test_a_label_named_like_a_quantity_is_refused(scratch):
     a_run(where, "02_one")
     with pytest.raises(HeimdallError, match="label 'pdf' is also a quantity"):
         together(where)
+
+
+#: What load_across gave for the seam test's Runs at the commit before it was cut into stages, written in by hand.
+SEAM = {'members': [('02_one__MSTW08lo',
+                     {'pdf': 0, '@events': 0, '@mark': 0, '@shower': 0},
+                     {'generator': 0, 'pdf': 0, '@run': 1, '@configuration': 0, '@events': 0, '@mark': 0, '@shower': 0}),
+                    ('02_one__NNPDF23lo',
+                     {'pdf': 1, '@events': 0, '@mark': 0, '@shower': 0},
+                     {'generator': 0, 'pdf': 1, '@run': 1, '@configuration': 0, '@events': 0, '@mark': 0, '@shower': 0}),
+                    ('03_two__py8_MSTW08lo',
+                     {'pdf': 0, 'generator': 0, '@events': 0, '@mark': 1, '@shower': 1},
+                     {'generator': 0, 'pdf': 0, '@run': 2, '@configuration': 0, '@events': 0, '@mark': 1, '@shower': 1}),
+                    ('03_two__py8_NNPDF23lo',
+                     {'pdf': 1, 'generator': 0, '@events': 0, '@mark': 1, '@shower': 1},
+                     {'generator': 0, 'pdf': 1, '@run': 2, '@configuration': 0, '@events': 0, '@mark': 1, '@shower': 1}),
+                    ('03_two__hw7_MSTW08lo',
+                     {'pdf': 0, 'generator': 1, '@events': 0, '@mark': 1, '@shower': 1},
+                     {'generator': 1, 'pdf': 0, '@run': 2, '@configuration': 0, '@events': 0, '@mark': 1, '@shower': 1}),
+                    ('03_two__hw7_NNPDF23lo',
+                     {'pdf': 1, 'generator': 1, '@events': 0, '@mark': 1, '@shower': 1},
+                     {'generator': 1, 'pdf': 1, '@run': 2, '@configuration': 0, '@events': 0, '@mark': 1, '@shower': 1}),
+                    ('04_events__n1000',
+                     {'@events': 0, '@mark': 2, '@shower': 1},
+                     {'pdf': 1, 'generator': 2, '@run': 3, '@configuration': 0, '@events': 0, '@mark': 2, '@shower': 1}),
+                    ('04_events__n10000',
+                     {'@events': 1, '@mark': 2, '@shower': 1},
+                     {'pdf': 1, 'generator': 2, '@run': 3, '@configuration': 0, '@events': 1, '@mark': 2, '@shower': 1})],
+        'quantities': {'generator': ['py8', 'hw7', 'unset'],
+                       'pdf': ['MSTW08lo', 'NNPDF23lo'],
+                       '@run': ['01_one', '02_one', '03_two', '04_events'],
+                       '@events': ['1k', '10k'],
+                       '@configuration': ['one'],
+                       '@mark': ['lo', 'nlo', 'unmarked'],
+                       '@shower': ['new', 'unlabelled']},
+        'vary': [['pdf'], ['@events'], ['@mark'], ['@shower'], ['generator']],
+        'shadowed': {'01_one__MSTW08lo': '02_one__MSTW08lo', '01_one__NNPDF23lo': '02_one__NNPDF23lo'}}
+
+
+def test_an_across_documents_members_and_quantities_are_as_they_were(scratch):
+    """A load across Runs of two marks, a label, an events sweep and a rerun: its members' names, choices and values, and
+    its quantities' tags, as `load_across` gave them before it was cut into stages."""
+    where = folder_of("seam")
+    a_run(where, "01_one", mark="lo", labels={"shower": "new"})
+    a_run(where, "02_one", mark="lo", labels={"shower": "new"})
+    a_run(where, "03_two", mark="nlo", generator=[0, 1], swept=True)
+    an_events_run(where, "04_events", [1000, 10000], pdf=1, generator=None)
+    doc, configuration, members = together(where)
+    shown = {"members": [(m.point.name, m.point.choice, m.values) for m in members],
+             "quantities": {name: q.tags for name, q in doc.quantities.items()},
+             "vary": configuration.vary, "shadowed": doc.source["shadowed"]}
+    assert shown == SEAM

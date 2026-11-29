@@ -35,8 +35,8 @@ from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
 from .plot_data import Member, data_source, yoda_of
-from .plot_style import style_file
 from .plot_figures import DEFAULT
+from .plot_style import style_file
 from .sweep import Listed, Point
 from .record import FORMAT, check_format
 from .tools import RunFolders
@@ -762,6 +762,28 @@ def write_across(errand) -> tuple[Path | None, bool]:
     return target, True
 
 
+@dataclass
+class _Across:
+    """What the stages of `load_across` share: the document's own tables, the Runs loaded, then what each stage
+    adds (their counts, the quantities across them, the Runs' marks and labels), each field set once."""
+    path: Path
+    source: dict
+    prefer: str
+    ignored: list
+    loaded: list                                             # (run name, doc, configuration, members), by folder
+    usual: dict = field(default_factory=dict)                # a run's event count: what its members ran with
+    tags: dict = field(default_factory=dict)                 # a quantity → (tag, label, value, style) across the Runs
+    lacking: dict = field(default_factory=dict)              # a quantity some Run never names: its tag there, "unset"
+    counts: list = field(default_factory=list)
+    configurations: list = field(default_factory=list)
+    run_marks: dict = field(default_factory=dict)
+    marked: list = field(default_factory=list)
+    run_labels: dict = field(default_factory=dict)
+    label_keys: list = field(default_factory=list)
+    label_values: dict = field(default_factory=dict)
+    quantities: dict = field(default_factory=dict)
+
+
 def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple[Doc, DocConfiguration, list[Member]]:
     """The Name level (V169): every run's plot document beside it ([from].runs, globs of their folders), their
     members together, each named <R>__<point>, its quantities' indices by tag across the runs, with the
@@ -771,8 +793,29 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     (every value's tag, the event count, the mark and the labels the same) is the later run's with prefer = "last" (said), both with "all".
     [from].ignore (V224): quantities (or @events) that are no axis: out of every member's choice and of what makes
     two points the same, kept in its values; each holds one value within a run."""
+    across = _runs_loaded(path, data)
+    _values_across(across)
+    _quantities_across(across)
+    assignment = across.source.get("assignment") or across.loaded[0][1].assignment
+    errand = across.source.get("errand") or across.loaded[0][1].name
+    folder = path.parent
+    rel = folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else Path(assignment) / errand
+    folders = into or RunFolders(assignment, records_root() / rel, folder,
+                                 cache_root() / assignment / "plots" / Path(*rel.parts[1:]) / "_across")
+    members, swept, shadowed, kept = _members_across(across, folders)
+    configuration = DocConfiguration(ACROSS, errand, [[q] for q in swept], [], [], {}, None, f"{errand}: its runs together")
+    tables, gave = with_presets(data, across.source, path)
+    doc = Doc(path, assignment, errand, tables["plot"], tables["stats"], across.quantities, configuration,
+              {**across.source, "shadowed": shadowed, **({"ignored": kept} if kept else {})}, ranking=tables["ranking"],
+              included=gave, left={f"{run_name}__{name}": why for run_name, run_doc, _, _ in across.loaded
+                                   for name, why in run_doc.left.items()})
+    with_derived(doc, members)
+    return doc, configuration, members
+
+
+def _runs_loaded(path: Path, data: dict) -> _Across:
+    """Stage 1: the document's [source] checked, and the Runs [from].runs names loaded, each from its plot document."""
     import fnmatch
-    from dataclasses import replace
     source, wanted = dict(data.get("source", {})), dict(data.get("from", {}))
     check_source(source, path)
     globs, prefer = list(wanted.get("runs", FROM_DEFAULT["runs"])), wanted.get("prefer", FROM_DEFAULT["prefer"])
@@ -782,49 +825,62 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     if not runs:
         raise HeimdallError(f"no Run beside {path} has a plot document", where=f"{path}: [from].runs",
                        hint="runs = [\"04_*\", …] names them")
-    loaded = [(d.name, *load(d / FILE)) for d in runs]
-    usual = {}                                               # a run's event count: what its members ran with
+    return _Across(path, source, prefer, ignored, [(d.name, *load(d / FILE)) for d in runs])
+
+
+def _values_across(across: _Across) -> None:
+    """Stage 2: each Run's usual event count, every quantity's values across the Runs (a Run that never names one
+    gives it "unset"), [from].ignore checked (V224), and the event counts."""
+    loaded = across.loaded
     for run_name, doc, _, own in loaded:
         seen_counts = [n for n in (_member_events(doc, m) for m in own) if n]
-        usual[run_name] = max(set(seen_counts), key=seen_counts.count) if seen_counts else 0
-    tags: dict[str, list] = {}
+        across.usual[run_name] = max(set(seen_counts), key=seen_counts.count) if seen_counts else 0
     for _, doc, _, _ in loaded:
         for name, q in doc.quantities.items():
-            have = tags.setdefault(name, [])
+            have = across.tags.setdefault(name, [])
             for i in range(len(q.values)):
                 tag = q.tags[i] if q.tags else str(q.values[i])
                 if tag not in [t for t, *_ in have]:
                     have.append((tag, q.labels[i] if q.labels else tag, q.values[i], q.styles[i] if q.styles else {}))
-    lacking: dict[str, str] = {}                             # a quantity some Run never names: its tag there, "unset"
-    for name, have in tags.items():
+    for name, have in across.tags.items():
         if any(name not in m.values for _, _, _, own in loaded for m in own):
             blank = UNSET
             while blank in [t for t, *_ in have]:            # a value tagged "unset" keeps its name
                 blank += "_"
             have.append((blank, UNSET_LABEL, blank, {}))
-            lacking[name] = blank
-    for name in ignored:                                     # V224: a quantity of the runs, or @events
-        if name != "@events" and name not in tags:
-            allowed = [*tags, "@events"]
-            raise HeimdallError(f"[from].ignore names '{name}', which is no quantity of the Runs", where=f"{path}: [from].ignore",
-                           hint=did_you_mean(name, allowed) or f"it takes: {', '.join(allowed)}")
-    counts = sorted({n for run_name, doc, _, own in loaded for n in
-                     [_member_events(doc, m) or usual[run_name] for m in own] if n})
-    configurations = list(dict.fromkeys(conf.key for _, _, conf, _ in loaded))
+            across.lacking[name] = blank
+    for name in across.ignored:                              # V224: a quantity of the runs, or @events
+        if name != "@events" and name not in across.tags:
+            allowed = [*across.tags, "@events"]
+            raise HeimdallError(f"[from].ignore names '{name}', which is no quantity of the Runs",
+                                where=f"{across.path}: [from].ignore",
+                                hint=did_you_mean(name, allowed) or f"it takes: {', '.join(allowed)}")
+    across.counts = sorted({n for run_name, doc, _, own in loaded for n in
+                            [_member_events(doc, m) or across.usual[run_name] for m in own] if n})
+
+
+def _quantities_across(across: _Across) -> None:
+    """Stage 3: the Runs' marks and labels, and the quantities across them: each of theirs by tag, then @run,
+    @events, @configuration, @mark (when a Run is marked) and each label's @key."""
+    loaded, folder = across.loaded, across.path.parent
+    across.configurations = configurations = list(dict.fromkeys(conf.key for _, _, conf, _ in loaded))
     labels = {conf.key: conf.folder for _, _, conf, _ in loaded}
     records = records_root() / folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else None
-    run_marks = {run_name: _mark_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
-    marked = list(dict.fromkeys(run_marks.values())) if any(run_marks.values()) else []
-    run_labels_ = {run_name: _labels_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
-    label_keys = sorted({k for found in run_labels_.values() for k in found})
-    for key in label_keys:                                   # `@shower` is an axis beside the quantities: not a quantity's name
-        if key in tags:
-            raise HeimdallError(f"a Run's label '{key}' is also a quantity of the Runs", where=str(path),
+    across.run_marks = run_marks = {run_name: _mark_of(doc, records / run_name if records else None)
+                                    for run_name, doc, _, _ in loaded}
+    across.marked = marked = list(dict.fromkeys(run_marks.values())) if any(run_marks.values()) else []
+    across.run_labels = {run_name: _labels_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
+    across.label_keys = sorted({k for found in across.run_labels.values() for k in found})
+    for key in across.label_keys:                            # `@shower` is an axis beside the quantities: not a quantity's name
+        if key in across.tags:
+            raise HeimdallError(f"a Run's label '{key}' is also a quantity of the Runs", where=str(across.path),
                                 hint=f"heimdall mark RUN {key}= removes the label, or give the label another name")
-    label_values = {k: list(dict.fromkeys(found.get(k, "") for found in run_labels_.values())) for k in label_keys}
-    quantities = {name: Quantity(name, [v for _, _, v, _ in have], tags=[t for t, *_ in have], labels=[l for _, l, _, _ in have],
-                                 styles=[s for *_, s in have] if any(s for *_, s in have) else [])
-                  for name, have in tags.items()}
+    across.label_values = {k: list(dict.fromkeys(found.get(k, "") for found in across.run_labels.values()))
+                           for k in across.label_keys}
+    counts, quantities = across.counts, across.quantities
+    quantities.update({name: Quantity(name, [v for _, _, v, _ in have], tags=[t for t, *_ in have],
+                                      labels=[l for _, l, _, _ in have], styles=[s for *_, s in have] if any(s for *_, s in have) else [])
+                       for name, have in across.tags.items()})
     quantities["@run"] = Quantity("@run", [r for r, *_ in loaded], tags=[r for r, *_ in loaded],
                                   labels=[run_label(r, run_marks[r]) for r, *_ in loaded])
     quantities["@events"] = Quantity("@events", counts, tags=[count_tag(n) for n in counts],
@@ -837,55 +893,36 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
             blank += "_"
         quantities["@mark"] = Quantity("@mark", marked, tags=[t or blank for t in marked],
                                        labels=[t or blank for t in marked])
-    for key, found in label_values.items():                  # a Run without the label: "–"
+    for key, found in across.label_values.items():           # a Run without the label: "–"
         blank = NO_LABEL
         while blank in found:
             blank += "_"
         quantities[f"@{key}"] = Quantity(f"@{key}", found, tags=[v or blank for v in found], labels=[v or "–" for v in found])
-    assignment = source.get("assignment") or loaded[0][1].assignment
-    errand = source.get("errand") or loaded[0][1].name
-    rel = folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else Path(assignment) / errand
-    folders = into or RunFolders(assignment, records_root() / rel, folder,
-                                 cache_root() / assignment / "plots" / Path(*rel.parts[1:]) / "_across")
+
+
+def _members_across(across: _Across, folders: RunFolders) -> tuple[list[Member], list[str], dict, dict]:
+    """Stage 4: the members, each `<R>__<point>` with its values and choice by tag across the Runs; a point two Runs
+    have alike is the later one's with prefer = "last". (members, the swept quantities, the shadowed points, each
+    Run's ignored quantities' one value.)"""
     members, seen, shadowed = [], {}, {}
     kept: dict[str, dict[str, str]] = {}                     # each run's ignored quantities' one value
     swept: list[str] = []
-    for number, (run_name, doc, conf, own) in enumerate(loaded):
+    quantities, ignored = across.quantities, across.ignored
+    for number, (run_name, doc, conf, own) in enumerate(across.loaded):
         index = {q: {(qq.tags[i] if qq.tags else str(qq.values[i])): i for i in range(len(qq.values))}
                  for q, qq in quantities.items()}
         held: dict[str, list] = {q: [] for q in ignored}     # what each ignored quantity holds in this run
         for m in own:
-            def moved(choice: dict) -> dict:
-                out = {}
-                for q, i in choice.items():
-                    original = doc.quantities[q]
-                    tag = original.tags[i] if original.tags else str(original.values[i])
-                    out[q] = index[q][tag]
-                return out
-            events = _member_events(doc, m) or usual[run_name]
-            absent = {q: index[q][tag] for q, tag in lacking.items() if q not in m.values}      # never named in this Run
-            attributes = {"@run": number, "@configuration": configurations.index(conf.key),
-                          **({"@events": counts.index(events)} if events else {}),
-                          **({"@mark": marked.index(run_marks[run_name])} if marked else {}),
-                          **{f"@{k}": label_values[k].index(run_labels_[run_name].get(k, "")) for k in label_keys}}
-            values = {**moved(m.values), **absent, **attributes}
-            choice = {**{q: i for q, i in moved(m.point.choice).items() if q not in ignored},
-                      **{q: attributes[q] for q in ("@events", "@mark", *(f"@{k}" for k in label_keys)) if q in attributes and q not in ignored}}
+            member, key = _member_across(across, number, run_name, doc, conf, m, index, folders)
             for q in ignored:
-                if q in values and quantities[q].tags[values[q]] not in held[q]:
-                    held[q].append(quantities[q].tags[values[q]])
-            swept += [q for q in choice if q not in swept]
-            point = replace(m.point, name=f"{run_name}__{m.point.name}", choice=choice)
-            member = replace(m, point=point, values=values, folders=folders,
-                             context={**m.context, "run": run_label(run_name, run_marks[run_name])})
-            key = (tuple(sorted((q, quantities[q].tags[i]) for q, i in values.items() if not q.startswith("@") and q not in ignored)),
-                   events if "@events" not in ignored else None, run_marks[run_name],
-                   tuple(sorted(run_labels_[run_name].items())))
+                if q in member.values and quantities[q].tags[member.values[q]] not in held[q]:
+                    held[q].append(quantities[q].tags[member.values[q]])
+            swept += [q for q in member.point.choice if q not in swept]
             complete = member.recorded is not None and member.recorded == member.identity
-            if prefer == "last" and key in seen:
+            if across.prefer == "last" and key in seen:
                 earlier, was_complete = seen[key]
                 if complete or not was_complete:              # a later run's point, when it is there to draw
-                    shadowed[earlier.point.name] = point.name
+                    shadowed[earlier.point.name] = member.point.name
                     members = [x for x in members if x is not earlier]
                 else:
                     continue
@@ -894,18 +931,42 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
         for q, found in held.items():
             if len(found) > 1:
                 raise HeimdallError(f"[from].ignore names {q}, which takes {len(found)} values in the Run {run_name}: "
-                               f"{', '.join(found)}", where=f"{path}: [from].ignore",
+                               f"{', '.join(found)}", where=f"{across.path}: [from].ignore",
                                hint=f"an ignored quantity holds one value in each Run: draw {q} as an axis (leave it out "
                                     "of ignore), or leave the Run out (runs = [\"<its folder's glob>\", …])")
         if ignored:
             kept[run_name] = {q: found[0] for q, found in held.items() if found}
-    configuration = DocConfiguration(ACROSS, errand, [[q] for q in swept], [], [], {}, None, f"{errand}: its runs together")
-    tables, gave = with_presets(data, source, path)
-    doc = Doc(path, assignment, errand, tables["plot"], tables["stats"], quantities, configuration,
-              {**source, "shadowed": shadowed, **({"ignored": kept} if kept else {})}, ranking=tables["ranking"], included=gave,
-              left={f"{run_name}__{name}": why for run_name, run_doc, _, _ in loaded for name, why in run_doc.left.items()})
-    with_derived(doc, members)
-    return doc, configuration, members
+    return members, swept, shadowed, kept
+
+
+def _member_across(across: _Across, number: int, run_name: str, doc, conf, m, index: dict, folders: RunFolders):
+    """One Run's member made a member across the Runs, and what makes two points the same: (member, key)."""
+    from dataclasses import replace
+    ignored, quantities, marked, label_keys = across.ignored, across.quantities, across.marked, across.label_keys
+
+    def moved(choice: dict) -> dict:
+        out = {}
+        for q, i in choice.items():
+            original = doc.quantities[q]
+            tag = original.tags[i] if original.tags else str(original.values[i])
+            out[q] = index[q][tag]
+        return out
+    events = _member_events(doc, m) or across.usual[run_name]
+    absent = {q: index[q][tag] for q, tag in across.lacking.items() if q not in m.values}      # never named in this Run
+    attributes = {"@run": number, "@configuration": across.configurations.index(conf.key),
+                  **({"@events": across.counts.index(events)} if events else {}),
+                  **({"@mark": marked.index(across.run_marks[run_name])} if marked else {}),
+                  **{f"@{k}": across.label_values[k].index(across.run_labels[run_name].get(k, "")) for k in label_keys}}
+    values = {**moved(m.values), **absent, **attributes}
+    choice = {**{q: i for q, i in moved(m.point.choice).items() if q not in ignored},
+              **{q: attributes[q] for q in ("@events", "@mark", *(f"@{k}" for k in label_keys)) if q in attributes and q not in ignored}}
+    point = replace(m.point, name=f"{run_name}__{m.point.name}", choice=choice)
+    member = replace(m, point=point, values=values, folders=folders,
+                     context={**m.context, "run": run_label(run_name, across.run_marks[run_name])})
+    key = (tuple(sorted((q, quantities[q].tags[i]) for q, i in values.items() if not q.startswith("@") and q not in ignored)),
+           events if "@events" not in ignored else None, across.run_marks[run_name],
+           tuple(sorted(across.run_labels[run_name].items())))
+    return member, key
 
 
 def _mark_of(doc: Doc, record: Path | None) -> str:

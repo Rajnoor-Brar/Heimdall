@@ -1,0 +1,6 @@
+# The dev tools (V446): a venv of their own on the base's Python, ~/Himinbjorg/devtools, made by env/devtools.sh.
+# The base and its lock are not touched; the venv sees the base's packages (--system-site-packages), pytest among them.
+ruff==0.17.6
+mypy==2.4.1
+pytest-xdist==3.8.0
+jsonschema==4.26.0

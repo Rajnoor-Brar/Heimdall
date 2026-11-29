@@ -508,8 +508,12 @@ GRID = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 
 def test_a_pages_list_makes_each_filters_cells_in_turn_labelled_by_what_varies():
     cells, said = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_p": "all"}]}, energies=GRID)
     assert list(cells) == ["e18", "e5", "p275", "p100"] and not said
-    assert cells["e18"] == (["18x275_MSTW08lo", "18x100_MSTW08lo"], ["beam_p"])      # curves left out: by what varies
-    assert cells["p100"] == (["18x100_MSTW08lo", "5x100_MSTW08lo"], ["beam_e"])
+    assert cells["e18"] == (["18x100_MSTW08lo", "18x275_MSTW08lo"], ["beam_p"])      # curves left out: by what varies,
+    assert cells["p100"] == (["5x100_MSTW08lo", "18x100_MSTW08lo"], ["beam_e"])      # in its values' order, not the points'
+    one, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": {"beam_e": "all"}}, energies=GRID)
+    assert one["e18"][0] == ["18x275_MSTW08lo", "18x100_MSTW08lo"]                  # a filter of pages: point order, as before
+    listed, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}]}, energies=GRID)
+    assert listed["e18"][0] == ["18x100_MSTW08lo", "18x275_MSTW08lo"]               # a list of one filter: by value
     twice, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_e": "e5"}]}, energies=GRID)
     assert list(twice) == ["e18", "e5"]                                              # a cell is made once
     with pytest.raises(HeimdallError, match="a list of pages is of filters"):

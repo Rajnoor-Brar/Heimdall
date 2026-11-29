@@ -48,7 +48,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB) ⟵ live: live-mpl-backend, live-plot-style-keys
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (5 KB) ⟵ live: live-plot-style-keys, live-schema-walk
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-plot-style-keys, live-vocabulary
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-pages-list-order, live-plot-style-keys, live-vocabulary
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB) ⟵ live: live-stages, live-vocabulary
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (4 KB) ⟵ live: live-mpl-backend, live-plot-style-keys, live-plot-tree
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
@@ -145,6 +145,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-library-twins](live/library-twins.md): Two points of one run that share a library entry run it once; the others wait for it and come from the library. (1 KB)
 - [live-live-view](live/live-view.md): The live view fits its terminal; late watchers get a snapshot and grids; one run.jsonl a run, compacted when clean; Ctrl-C leaves, s stops. (11 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
+- [live-pages-list-order](live/pages-list-order.md): On a list of pages with curves left out, a page's curves sort by the values of the axes that label them. (2 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, output.background and aspect, each axis's ticks, grid, scale, palettes. (10 KB)
 - [live-plot-tree](live/plot-tree.md): Round 09: [plot] is one tree by object, the look's keys in its tables at base.toml's paths; [plot.style] is gone; one spelling rule for keys. (5 KB)
 - [live-ranking-broken](live/ranking-broken.md): A point whose integrity cost is past bad is broken, and leaves the marginals with gates on or off; its count stands beside the vetoed. (2 KB)

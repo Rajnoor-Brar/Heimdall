@@ -594,13 +594,24 @@ def derived_shown(quantities: dict, axes: list, named, varies) -> list:
     return out
 
 
-def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values_of, looked=()) -> tuple[list[Cell], list[str]]:
+def value_order(quantity, index) -> tuple:
+    """Where a curve sorts by `quantity`: by its value when the quantity's values are all numbers (E_e 5, 9, 10, 18),
+    else by the value's place in the quantity; a curve without the quantity last."""
+    numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in quantity.values)
+    if index is None or not 0 <= index < len(quantity.values):
+        return (1, 0)
+    return (0, quantity.values[index] if numbers else index)
+
+
+def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values_of, looked=(),
+              by_value: bool = False) -> tuple[list[Cell], list[str]]:
     """A V163 set's page cells from these members (in point order), and what the plot stage says of them.
     The members are those that match `points` (if any), `pages` and one of `curves` (none: every member);
     a cell per combination of the page axes present, in the order written (\"all\": the quantity's); its
     curves each curve filter in turn, by the order its values are written (its first key outermost), then
-    point order; a member two filters match is drawn once. A swept quantity neither names, taking several
-    values, pages too (a page per value; said), but with `pages = "none"` (V178) it joins the curves: nothing
+    point order; a member two filters match is drawn once; with no `curves`, point order, but a list of pages
+    (`by_value`) sorts each page's curves by the axes that label them (`value_order`). A swept quantity neither
+    names, taking several values, pages too (a page per value; said), but with `pages = "none"` (V178) it joins the curves: nothing
     pages. `reference` moves the curve it matches first. The look:
     `look`'s colour axis takes `palette` by the value's place in the set (the same on every page), its line
     axis CURVE_LINES; with no look, two varying curve axes, one with at most 4 values: that one the line. A
@@ -609,10 +620,11 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
         cells, notes = [], []
         for group in spec.page_groups:
             found, said = set_cells(errand, members, replace(spec, pages=group, page_groups=[]), palette,
-                                    values=values, looked=looked)
+                                    values=values, looked=looked, by_value=True)
             cells += [c for c in found if c.key not in {k.key for k in cells}]
             notes += [n for n in said if n not in notes]
         return cells, notes
+    by_value = by_value or bool(spec.page_groups)    # a list of one filter, too
     where = spec.where
     picked = list(members)
     if spec.selectors:
@@ -692,6 +704,10 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
     missed = []
     for key in keys:
         mine = cells[key]
+        differ = [q for q in curve_axes if varies(q, mine)] or [q for q in curve_axes if varies(q, picked)] or curve_axes
+        differ = derived_shown(quantities, differ, derived_named, lambda q: varies(q, mine))
+        if by_value and not curves:                   # a pages list's page: its curves by the values that label them
+            mine = sorted(mine, key=lambda m: tuple(value_order(quantities[q], values(m).get(q)) for q in differ))
         if reference:
             first = next((m for m in mine if matches(m, reference)), None)
             if first is None:
@@ -700,8 +716,6 @@ def set_cells(errand, members: list, spec: SetSpec, palette=(), *, values=values
                 mine = [first] + [m for m in mine if m is not first]
         name = "_".join(tag_of(quantities[q], i) for q, i in zip(page_axes, key) if i != -1)
         text = ", ".join(label_of(quantities[q], i) for q, i in zip(page_axes, key) if i != -1)
-        differ = [q for q in curve_axes if varies(q, mine)] or [q for q in curve_axes if varies(q, picked)] or curve_axes
-        differ = derived_shown(quantities, differ, derived_named, lambda q: varies(q, mine))
         looks = {}
         for m in mine:
             style = {}

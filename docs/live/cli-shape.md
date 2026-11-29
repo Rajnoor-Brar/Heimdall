@@ -27,7 +27,7 @@ affects: everyday, tools-overview, glossary
 
 ## No longer holds
 
-- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
+- `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option, answered as any unknown word is (no table of moved commands, round 12) (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
 
 ## Decisions
 

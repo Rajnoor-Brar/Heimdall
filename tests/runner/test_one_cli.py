@@ -29,6 +29,15 @@ def test_an_unknown_command_gets_the_nearest():
     assert done.returncode == 2 and "no command 'rn'" in done.stderr and "did you mean 'run'" in done.stderr
 
 
+@pytest.mark.parametrize("gone", ["doctor", "make"])
+def test_a_removed_command_is_an_unknown_one(gone):
+    """Scorched earth: no table remembers a removed command's new place; it gets what any unknown word gets."""
+    assert not hasattr(cli_parse, "MOVED")
+    with pytest.raises(HeimdallError) as caught:
+        cli_parse.parse([gone])
+    assert caught.value.message == f"no command '{gone}'" and "stack doctor" not in str(caught.value.hint)
+
+
 def test_every_command_has_a_description_and_heimdall_help_shows_it(capsys):
     top = cli_parse.parser()
     commands = cli_parse._described(top)
@@ -123,11 +132,7 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
 
 def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
     """`heimdall stack doctor` and `stack status` are the stack's checks, `heimdall build --framework docs` the
-    docs' build: `doctor`, `make` and `status --stack` are gone."""
-    for gone, hint in (("doctor", "heimdall stack doctor"), ("make", "heimdall build")):
-        with pytest.raises(HeimdallError) as refused:
-            cli_parse.parse([gone])
-        assert refused.value.hint.startswith(hint)
+    docs' build: `doctor`, `make` and `status --stack` are gone (test_a_removed_command_is_an_unknown_one)."""
     with pytest.raises(SystemExit):
         cli_parse.parse(["status", "--stack"])
     seen = {}

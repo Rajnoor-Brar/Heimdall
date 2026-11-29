@@ -475,10 +475,7 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-#: Commands whose arguments go on as they are: to make, to the stack's builder, to the shell function.
-MOVED = {"doctor": "heimdall stack doctor checks the stack", "make": "heimdall build makes any goal"}
-
-
+#: Commands whose arguments go on as they are: to the stack's builder, to the shell function.
 PASSED_ON = ("stack", "refresh", "quit", "cd")
 
 
@@ -509,7 +506,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if argv[0] not in commands.choices:
         if argv[0].startswith("-"):
             return top.parse_args(argv)
-        raise HeimdallError(f"no command '{argv[0]}'", hint=MOVED.get(argv[0]) or did_you_mean(argv[0], commands.choices)
+        raise HeimdallError(f"no command '{argv[0]}'", hint=did_you_mean(argv[0], commands.choices)
                             or "heimdall help lists them")
     if argv[0] == "bifrost":                                       # -c, -b, -b@<toolkit> (runner/bifrost.py)
         from .bifrost import flags

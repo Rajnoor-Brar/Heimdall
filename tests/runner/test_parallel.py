@@ -12,7 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from runner import execute, record
+from runner import execute
+from runner import identity
 from runner.errors import HeimdallError
 from runner.events import Bus, Journal
 from runner.execute import PointResult, Stopper
@@ -33,8 +34,8 @@ def test_parallelism_is_read_from_run_and_the_configuration(scratch):
 def test_parallelism_changes_neither_identity_nor_seeds(scratch):
     _, _, one = plan(raw(errand__threads=2), scratch)
     _, _, four = plan(raw(errand__threads=2, errand__parallelism=4), scratch)
-    assert record.identity(one) == record.identity(four)
-    assert record.seed_basis(one) == record.seed_basis(four)
+    assert identity.identity(one) == identity.identity(four)
+    assert identity.seed_basis(one) == identity.seed_basis(four)
 
 
 def fake_plans(n: int):

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 
 from runner import execute, quantities, record, sweep, tools
+from runner import identity
 from runner.tools import Step
 
 from helpers import parse, plan, raw
@@ -55,7 +56,7 @@ def _plans(data, scratch, configuration):
     plans = []
     for point in sweep.points(errand, conf):
         p = tools.plan_point(errand, conf, point, master)
-        p.identity = record.identity(p)
+        p.identity = identity.identity(p)
         plans.append(p)
     record.assign_seeds(plans)
     return plans
@@ -71,5 +72,5 @@ def test_seeds_follow_the_generator_not_the_rest_of_the_chain(scratch):
     [one], [two] = _plans(data, scratch, "one"), _plans(data, scratch, "two")
     assert one.identity != two.identity and one.seed == two.seed
     swept = _plans(data, scratch, "sweep")                       # one generator setup, two points
-    assert record.seed_basis(swept[0]) == record.seed_basis(swept[1])
+    assert identity.seed_basis(swept[0]) == identity.seed_basis(swept[1])
     assert abs(swept[0].seed - swept[1].seed) >= swept[0].threads

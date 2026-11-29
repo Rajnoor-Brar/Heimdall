@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from runner import library, paths, record
+from runner import library, paths
+from runner import identity
 
 from helpers import plans_of
 
@@ -51,5 +52,5 @@ def test_a_changed_card_line_changes_the_key(scratch):
 def test_the_key_is_the_identity(scratch):
     *_, plans = plans_of("Demo/jets", "pdf")
     plan = plans[0]
-    assert len(library.key(plan)) == 64 and library.key(plan) == plan.identity == record.identity(plan)
+    assert len(library.key(plan)) == 64 and library.key(plan) == plan.identity == identity.identity(plan)
     assert not any(line.startswith("!") for line in plan.rendered["pythia"].identity_parts["card"])

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from runner import config, record, sweep, tools
+from runner import identity
 from runner.errors import HeimdallError
 
 from helpers import plan, plans_of, raw, parse_at
@@ -40,8 +41,8 @@ def test_every_eic_configuration_plans_and_its_seed_blocks_are_disjoint():
         spans = sorted((p.seed, p.seed + p.threads) for p in plans)
         assert all(a_end <= b_start for (_, a_end), (b_start, _) in zip(spans, spans[1:])), key
         for p in plans:
-            basis = record.seed_basis(p)
-            if len(plans) == len({record.seed_basis(q) for q in plans}):   # no clash moved it
+            basis = identity.seed_basis(p)
+            if len(plans) == len({identity.seed_basis(q) for q in plans}):   # no clash moved it
                 assert by_basis.setdefault(basis, p.seed) == p.seed, key
             blocks.append((p.seed, p.seed + p.threads, basis))
     shared = {k: v for k, v in by_basis.items() if sum(1 for *_, b in blocks if b == k) > 1}
@@ -116,7 +117,7 @@ def test_a_bare_lhapdf_set_name_is_written_with_its_prefix_for_pythia(scratch):
     _, _, bare = plan(one_pdf("MSTW2008lo68cl"), scratch)
     _, _, prefixed = plan(one_pdf("LHAPDF6:MSTW2008lo68cl"), scratch)
     assert "PDF:pSet = LHAPDF6:MSTW2008lo68cl" in bare.writes[bare.rendered["pythia"].card_combined].splitlines()
-    assert record.identity(bare) == record.identity(prefixed)
+    assert identity.identity(bare) == identity.identity(prefixed)
 
 
 def test_sherpa_and_herwig_take_the_set_s_name():
@@ -136,7 +137,7 @@ def test_an_override_equal_to_the_base_card_does_not_change_the_identity(scratch
     _, _, without = plan(raw(quantities__pt0ref=same), scratch)
     _, _, redundant = plan(raw(quantities__pt0ref=same, static={"pt0ref": "pt32"}), scratch)
     _, _, real = plan(raw(quantities__pt0ref=same, static={"pt0ref": "pt34"}), scratch)
-    ids = [record.identity(p) for p in (without, redundant, real)]
+    ids = [identity.identity(p) for p in (without, redundant, real)]
     assert ids[0] == ids[1] != ids[2]
     assert "MultipartonInteractions:pT0Ref = 3.2" in redundant.writes[redundant.rendered["pythia"].card_point]
 

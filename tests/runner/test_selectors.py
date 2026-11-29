@@ -91,10 +91,10 @@ def test_a_compound_s_fields_are_read_one_a_generator(scratch):
     assert sorted(by) == ["p1_off", "p1_on", "p2_off", "p2_on"]
     assert [m.tag for m in by["p1_on"].consumers["mpi"]] == ["first"] and by["p1_on"].consumers["mpi_b"] == []
     assert [m.tag for m in by["p2_off"].consumers["mpi_b"]] == ["other"] and by["p2_off"].consumers["mpi"] == []
-    from runner import record
+    from runner import identity
     for planned in by.values():
         tools.finalise(planned, 12345)
-    assert len({record.identity(by[n]) for n in by}) == 4                     # each differs by the switch
+    assert len({identity.identity(by[n]) for n in by}) == 4                     # each differs by the switch
     assert "PartonLevel:MPI = off" in card_of(by["p1_off"], "first") and "PartonLevel:ISR = on" in card_of(by["p2_on"], "other")
 
 

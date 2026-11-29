@@ -24,7 +24,8 @@ from pathlib import Path
 
 from .errors import HeimdallError
 from .paths import disk_size, human_size, records_root, results_root
-from .record import identity_parts, now, write_atomic
+from .record import now, write_atomic
+from .identity import identity_parts
 from .sweep import tag_of
 from .tools import PointPlan
 

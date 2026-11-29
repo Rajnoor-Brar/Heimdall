@@ -24,8 +24,8 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    execute, house, jobqueue, library, paths, plot, plot_checks, plot_figures, plotdoc, post, progress, record, runs,
-    schema, serials, sweep, tools)
+    execute, house, identity, jobqueue, library, paths, plot, plot_checks, plot_figures, plotdoc, post, progress, record,
+    runs, schema, serials, sweep, tools)
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from .paths import records_root
@@ -111,7 +111,7 @@ def _planned_points(errand, configuration, master, points):
     plans = []
     for point in points:
         plan = tools.plan_point(errand, configuration, point, master, pre=pre_plan)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         if (configuration.library and not library.own_folder(plan)) or library.linked(plan):
             # the points library (points-library P4), but for a folder of the Run's own; or an adopted Run's point
             plan.library = library.key(plan)

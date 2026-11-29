@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from runner import post, quantities, record, sweep, tools
+from runner import identity
 from runner.errors import HeimdallError
 
 from helpers import parse, raw
@@ -27,7 +28,7 @@ def build(data, scratch):
     plans = []
     for point in sweep.points(errand, conf):
         plan = tools.plan_point(errand, conf, point, master)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         plans.append(plan)
     record.assign_seeds(plans)
     for plan in plans:

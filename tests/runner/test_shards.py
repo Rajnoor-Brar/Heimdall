@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from runner import plot_data, record
+from runner import identity
 from runner.errors import HeimdallError
 
 from helpers import plan, raw
@@ -46,8 +47,8 @@ def test_the_shards_are_technical_and_the_product_is_the_tables(scratch):
 def test_sharding_does_not_move_the_seeds(scratch):
     _, _, one = plan(raw(errand__threads=4), scratch)
     _, _, four = plan(sharded(4, errand__threads=4), scratch)
-    assert record.seed_basis(one) == record.seed_basis(four)                 # the same events, dealt differently
-    assert record.identity(one) != record.identity(four)                     # but not the same point: it reruns
+    assert identity.seed_basis(one) == identity.seed_basis(four)                 # the same events, dealt differently
+    assert identity.identity(one) != identity.identity(four)                     # but not the same point: it reruns
 
 
 @pytest.mark.parametrize("radius", [{"target": "rivet/photo_eic", "key": "R"},        # jets's radius

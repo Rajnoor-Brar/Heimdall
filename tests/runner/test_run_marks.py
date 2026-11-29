@@ -11,7 +11,7 @@ import tomllib
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, config, config_model, house, record, runs, tools
+from runner import cli, config, config_model, house, identity, record, runs, tools
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -87,14 +87,14 @@ def test_the_words_before_marks_are_refused(scratch, capsys):
 
 
 def test_a_mark_moves_no_identity(scratch):
-    """record.identity hashes what decides a result: a mark is none of it."""
+    """identity.identity hashes what decides a result: a mark is none of it."""
     from runner import quantities, sweep
 
     def identities(data):
         errand = parse(data, scratch)
         conf = errand.pick("one")
         master = quantities.load_master(errand.assignment, errand.master_toml)
-        return [record.identity(tools.plan_point(errand, conf, p, master)) for p in sweep.points(errand, conf)]
+        return [identity.identity(tools.plan_point(errand, conf, p, master)) for p in sweep.points(errand, conf)]
 
     assert identities(raw(errand__cfgs__one__mark="nlo")) == identities(raw())
 

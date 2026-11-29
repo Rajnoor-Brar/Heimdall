@@ -15,7 +15,8 @@ import pytest
 
 
 from runner import session
-from runner import cli, record
+from runner import cli
+from runner import identity
 from runner.errors import HeimdallError
 from runner.watch import PlainView, follow_file
 
@@ -72,8 +73,8 @@ def test_a_configuration_may_still_be_named_sweep(scratch):
 def test_a_sweep_changes_neither_identity_nor_seeds(scratch):
     _, _, alone = plan(raw(), scratch)
     _, _, swept = plan(raw(errand__sweep_runs=True, errand__cfgs__two={"tools": [["pythia", "rivet"]]}), scratch)
-    assert record.identity(alone) == record.identity(swept)
-    assert record.seed_basis(alone) == record.seed_basis(swept)
+    assert identity.identity(alone) == identity.identity(swept)
+    assert identity.seed_basis(alone) == identity.seed_basis(swept)
 
 
 # ── the loop in cli.cmd_run, with each run faked ───────────────────────────────────────────────

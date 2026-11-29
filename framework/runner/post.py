@@ -23,6 +23,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import execute, progress, record, schema, tools
+from . import identity
 from .config_model import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
@@ -42,8 +43,8 @@ def _plan_stage(errand, configuration, master: dict, point: Point, groups: list,
     plan = tools.plan_point(errand, stage, point, master, post={"manifest": manifest, "products": products})
     if upstream is not None:
         plan.upstream = upstream
-    plan.identity = record.identity(plan)
-    tools.finalise(plan, record.seed_of(plan.identity, plan.threads, plan.seed_range))
+    plan.identity = identity.identity(plan)
+    tools.finalise(plan, identity.seed_of(plan.identity, plan.threads, plan.seed_range))
     return plan
 
 

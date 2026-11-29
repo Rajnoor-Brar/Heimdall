@@ -1,20 +1,20 @@
 ---
 id: identity
 summary: what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity
-code: framework/runner/record.py, framework/runner/tools.py, framework/tools/pythia/tool.toml
+code: framework/runner/identity.py, framework/runner/record.py, framework/runner/tools.py, framework/tools/pythia/tool.toml
 ---
 
 # Identity and seeds
 
 ## Identity
 
-A point's identity is a sha256 (`record.identity`) over what decides its result (`record.identity_parts`):
+A point's identity is a sha256 (`identity.identity`) over what decides its result (`identity.identity_parts`):
 
 | Part | Holds |
 |---|---|
 | `threads`, `events`, `groups`, `prelim` | the point's size and the shape of its chain |
 | `tools` | for each rendered tool, below |
-| `seeds` | the seed rule: `"generator"`, `["manual", seed]` or `"random"` (`record.seed_rule`) |
+| `seeds` | the seed rule: `"generator"`, `["manual", seed]` or `"random"` (`identity.seed_rule`) |
 | `upstream` | post stages: the identities of what they read |
 | `products` | what a context file was asked to give |
 
@@ -44,7 +44,7 @@ An entry is `records/<A>/library/<key16>/` (`.complete` holding the key, `identi
 
 ## Seeds
 
-Seeds follow the generator, not the point (V22). The **seed basis** (`record.seed_basis`) hashes the tools with `produces_events`, without their `argv`, plus threads and events. A detector simulation or analysis downstream does not move it, so one generator set-up gives the same events in any configuration, and a chain's point and an integrated program's compare bin for bin. `tests/runner/test_sweeps.py` pins this.
+Seeds follow the generator, not the point (V22). The **seed basis** (`identity.seed_basis`) hashes the tools with `produces_events`, without their `argv`, plus threads and events. A detector simulation or analysis downstream does not move it, so one generator set-up gives the same events in any configuration, and a chain's point and an integrated program's compare bin for bin. `tests/runner/test_sweeps.py` pins this.
 
 `base = lo + int(basis[:12], 16) mod (hi − lo + 1 − threads)`, and threads use `base … base + threads − 1`. `[lo, hi]` is the point's `seed_range`, from its seeded tools' `[card] seed_range`.
 
@@ -64,6 +64,6 @@ With manual seeds, two points of one generator set-up whose blocks overlap witho
 
 Anything in a point's identity reruns the points it touches, which costs generations: ask first ([invariants](../../rules/invariants.md)), and say so in the commit. Changing the seed basis moves every point's seeds.
 
-`tests/golden/identity_parts.json` keeps `record.identity_parts` of every point of every fixture config (a point a line, keyed `<A>/<E>|<configuration>|<point>`), and `tests/runner/test_identity_golden.py` plans them all and compares, naming the point and the first key that differs. Binaries are masked (`exe_sha256`, and the `files_sha256` entries under `/build/`) so a rebuilt app does not fail it. Any change to what an identity hashes fails it; the file changes only with the developer's word and is never regenerated to pass. The parts of the Herwig, MadGraph and Sherpa fixture points hold an absolute path into the cache, so those identities depend on where the cache is (unlike the `{work}` and `{apps}` paths); the golden file masks it, and fixing it would be an identity change.
+`tests/golden/identity_parts.json` keeps `identity.identity_parts` of every point of every fixture config (a point a line, keyed `<A>/<E>|<configuration>|<point>`), and `tests/runner/test_identity_golden.py` plans them all and compares, naming the point and the first key that differs. Binaries are masked (`exe_sha256`, and the `files_sha256` entries under `/build/`) so a rebuilt app does not fail it. Any change to what an identity hashes fails it; the file changes only with the developer's word and is never regenerated to pass. The parts of the Herwig, MadGraph and Sherpa fixture points hold an absolute path into the cache, so those identities depend on where the cache is (unlike the `{work}` and `{apps}` paths); the golden file masks it, and fixing it would be an identity change.
 
 Why: [decisions](../design/decisions/identity.md).

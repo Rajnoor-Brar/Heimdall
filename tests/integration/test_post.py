@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from runner import execute, post, quantities, record, sweep, tools
+from runner import identity
 from runner.errors import HeimdallError
 from runner.events import Bus
 from runner.watch import PlainView
@@ -52,7 +53,7 @@ def stage(scratch, name="poststage", **changes):
     plans = []
     for point in sweep.points(errand, configuration):
         plan = tools.plan_point(errand, configuration, point, master)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         plans.append(plan)
     shutil.rmtree(plans[0].folders.results, ignore_errors=True)
     shutil.rmtree(plans[0].folders.record, ignore_errors=True)
@@ -162,7 +163,7 @@ def pre_stage(scratch, marker="first"):
     pre = post.plan_pre(errand, configuration, master, points)
     plans = [tools.plan_point(errand, configuration, point, master, pre=pre) for point in points]
     for plan in plans:
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
     return errand, configuration, pre, plans
 
 

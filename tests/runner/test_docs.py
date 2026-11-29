@@ -130,7 +130,8 @@ def test_a_live_doc_affects_pages_that_exist():
 
 
 def test_the_rank_table_is_the_runners():
-    rows = {m: int(r) for r, m in re.findall(r"^\| (\d) \| `(\w+)\.py` \|", BY_ID["runner"].body, re.M)}
+    rows = {m: int(r) for r, cell in re.findall(r"^\| (\d) \| ((?:`\w+\.py`(?:, )?)+) \|", BY_ID["runner"].body, re.M)
+            for m in re.findall(r"`(\w+)\.py`", cell)}          # a row may name a family of modules, cut from one file
     assert rows == RANKS
 
 

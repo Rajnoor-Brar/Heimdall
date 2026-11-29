@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 
 from runner import (
-    labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable, sweep,
-    tools)
+    identity, labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
+    sweep, tools)
 
 from support import BUILD, apps  # noqa: E402
 
@@ -94,7 +94,7 @@ def completed(errand, configuration) -> list:
     plans = []
     for point in sweep.points(errand, configuration):
         plan = tools.plan_point(errand, configuration, point, master)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         plans.append(plan)
     for plan in plans:
         shutil.rmtree(plan.res, ignore_errors=True)
@@ -487,7 +487,7 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     plans = []
     for point in sweep.points(errand, configuration):
         plan = tools.plan_point(errand, configuration, point, master)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         plans.append(plan)
     for plan, r in zip(plans, ("0.4", "0.7")):
         shutil.rmtree(plan.res, ignore_errors=True)

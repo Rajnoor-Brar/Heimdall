@@ -11,7 +11,7 @@ RANKS = {
     "config": 1, "config_model": 1, "config_chain": 1, "config_imports": 1, "config_check": 1, "request": 1,
     "quantities": 1, "sweep": 1, "labels": 1, "events": 1, "workdirs": 1, "runs": 1, "knowledge": 1, "progress": 1,
     "derived": 1,
-    "tools": 2,
+    "tools": 2, "identity": 2,
     "execute": 3, "status": 3, "record": 3, "library": 3, "jobqueue": 3, "results": 3, "serials": 3,
     "watch": 4, "plot": 4, "plot_figures": 4, "plot_style": 4, "plot_data": 4, "plot_checks": 4, "plot_pages": 4,
     "overlay": 4, "measure": 4, "plotdoc": 4, "statstable": 4, "rankcmd": 4, "report": 4, "report_sources": 4,

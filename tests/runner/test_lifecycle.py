@@ -11,6 +11,7 @@ import pytest
 
 from runner import session
 from runner import cli, execute, house, record
+from runner import identity
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from runner.paths import cache_root, records_root, results_root
@@ -165,7 +166,7 @@ def test_moving_the_himinbjorg_and_the_work_dir_changes_no_fingerprint(trees, mo
     paths.reset()
     try:
         there = identities()
-        parts = json.dumps(record.identity_parts(planned("Demo/jets", "single").every[0]))
+        parts = json.dumps(identity.identity_parts(planned("Demo/jets", "single").every[0]))
     finally:
         paths.reset()
     assert there == here

@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from runner import config, house, quantities, record, sweep, tools
+from runner import config, house, quantities, sweep, tools
+from runner import identity
 
 GOLDEN = Path(__file__).resolve().parents[1] / "golden" / "identity_parts.json"
 BINARY = "<binary>"
@@ -45,7 +46,7 @@ def collect() -> dict[str, dict]:
         for key, conf in errand.configurations.items():
             for point in sweep.points(errand, conf):
                 plan = tools.plan_point(errand, conf, point, master)
-                parts = json.loads(json.dumps(record.identity_parts(plan), sort_keys=True, default=str))
+                parts = json.loads(json.dumps(identity.identity_parts(plan), sort_keys=True, default=str))
                 out[f"{name}|{key}|{plan.point.name}"] = _masked(parts, scratch=str(SCRATCH))
     return out
 

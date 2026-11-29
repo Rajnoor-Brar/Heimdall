@@ -7,6 +7,7 @@ import argparse
 import pytest
 
 from runner import cli, record
+from runner import identity
 
 from helpers import plan, raw, file_text
 
@@ -21,7 +22,7 @@ def own_output(scratch, monkeypatch):
 def completed(data, scratch):
     """Plan the point and record it complete, as execute.run_point does at the end."""
     _, _, p = plan(data, scratch)
-    p.identity = record.identity(p)
+    p.identity = identity.identity(p)
     p.out.mkdir(parents=True, exist_ok=True)
     record.write_identity(p)
     record.write_atomic(record.complete_marker(p), p.identity + "\n")
@@ -40,7 +41,7 @@ def test_the_identity_is_the_hash_of_its_recorded_parts(scratch):
 def test_why_names_what_changed(scratch):
     completed(raw(), scratch)
     _, _, again = plan(raw(errand__event_count=20, tools__rivet__analyses=["photo_eic:R=0.4"]), scratch)
-    again.identity = record.identity(again)
+    again.identity = identity.identity(again)
     lines = record.why(again)
     assert "events: 10 → 20" in lines
     assert any(l.startswith("tools.rivet.analyses: ") and "R=0.4" in l for l in lines)
@@ -49,7 +50,7 @@ def test_why_names_what_changed(scratch):
 
 def test_why_without_a_record(scratch):
     _, _, p = plan(raw(), scratch)
-    p.identity = record.identity(p)
+    p.identity = identity.identity(p)
     assert "never run" in record.why(p)[0]
 
 

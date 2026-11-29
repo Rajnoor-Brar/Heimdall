@@ -10,7 +10,7 @@ Each of these comes from something that went wrong, or from the developer's word
 ## Ask first
 
 - **Rebuilding `App_Pythia`, `App_yd2rt`, a module program or a Rivet plugin.** A binary's hash is in every identity that ran it, so every such point reruns. Paint is plot-only and safe. See [identity](../stable/internals/identity.md).
-- **Changing what an identity or seed hashes:** `record.identity_parts`, `record.seed_basis`, what a tool folder puts in its parts. Every point it touches reruns, which costs generations.
+- **Changing what an identity or seed hashes:** `identity.identity_parts`, `identity.seed_basis`, what a tool folder puts in its parts. Every point it touches reruns, which costs generations.
 - **A download.** Name its file, source and size before fetching.
 - **Writing into a work dir** that is not a test's scratch. Work dirs hold the developer's studies.
 - **Pushing.** Never without being asked.

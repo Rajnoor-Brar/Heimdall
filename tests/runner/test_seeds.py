@@ -10,6 +10,7 @@ import re
 import pytest
 
 from runner import quantities, record, sweep, tools
+from runner import identity
 from runner.errors import HeimdallError
 
 from helpers import parse, raw
@@ -24,7 +25,7 @@ def build(data, scratch, configuration=None):
     plans = []
     for point in sweep.points(errand, conf):
         plan = tools.plan_point(errand, conf, point, master)
-        plan.identity = record.identity(plan)
+        plan.identity = identity.identity(plan)
         plans.append(plan)
     record.assign_seeds(plans)
     for plan in plans:
@@ -58,10 +59,10 @@ def test_the_default_rule_is_what_every_identity_said_before(scratch):
     """No complete point reruns because V39 exists: the default rule is still "generator", and an
     unused manual_seed changes nothing."""
     plain, = build(raw(errand__threads=4), scratch)
-    assert record.seed_rule(plain) == "generator"
+    assert identity.seed_rule(plain) == "generator"
     unused, = build(raw(errand__threads=4, errand__manual_seed=12345, errand__seed_type="identity"), scratch)
     assert (unused.identity, unused.seed) == (plain.identity, plain.seed)
-    assert plain.seed == record.seed_of(record.seed_basis(plain), 4)
+    assert plain.seed == identity.seed_of(identity.seed_basis(plain), 4)
 
 
 def test_one_manual_point_is_exactly_its_seed(scratch):
@@ -100,7 +101,7 @@ def test_the_manual_seed_is_in_the_identity(scratch):
     b, = build(raw(errand__seed_type="manual", errand__manual_seed=12), scratch)
     c, = build(raw(errand__seed_type="manual", errand__manual_seed=11, errand__cfgs__one__threads=1), scratch)
     assert a.identity != b.identity and a.identity == c.identity
-    assert record.seed_rule(a) == ["manual", 11]
+    assert identity.seed_rule(a) == ["manual", 11]
 
 
 @pytest.mark.parametrize("changes, message", [
@@ -120,7 +121,7 @@ def test_random_seeds_are_drawn_again_and_disjoint(scratch):
     assert [p.seed for p in first] != [p.seed for p in second]
     blocks = sorted((p.seed, p.seed + 4) for p in first)
     assert all(a[1] <= b[0] for a, b in zip(blocks, blocks[1:]))
-    assert record.seed_rule(first[0]) == "random" and not first[0].seed_kept
+    assert identity.seed_rule(first[0]) == "random" and not first[0].seed_kept
     assert "(random: drawn again by each run)" in tools.describe(first[0], parse(data, scratch))[0]
 
 
@@ -148,7 +149,7 @@ def test_stages_keep_the_identity_rule(scratch):
     errand = parse(data, scratch)
     conf = errand.pick(None)
     groups = post.plan_combined(errand, conf, quantities.load_master(errand.assignment, errand.master_toml), build(data, scratch))
-    assert groups and all(g.seed_type == "identity" and record.seed_rule(g) == "generator" for g in groups)
+    assert groups and all(g.seed_type == "identity" and identity.seed_rule(g) == "generator" for g in groups)
 
 
 def test_a_manual_seed_past_the_generators_range_is_refused_when_planned(scratch):

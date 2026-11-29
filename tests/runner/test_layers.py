@@ -248,7 +248,8 @@ def test_a_file_that_imports_has_its_own_location(scratch):
 def test_another_projects_file_brings_its_cards_and_plans_the_same(scratch, monkeypatch):
     """V94: `<Project>/<name>`; its bare card paths stay its project's, so its points keep their identities."""
     import shutil
-    from runner import quantities, record, sweep, tools
+    from runner import quantities, sweep, tools
+    from runner import identity as identitymod
     from runner.paths import configs_root
     fixtures = configs_root()
     root = scratch / "configs"
@@ -264,7 +265,7 @@ def test_another_projects_file_brings_its_cards_and_plans_the_same(scratch, monk
         errand = config.load(name)
         conf = errand.pick(None)
         plan = tools.plan_point(errand, conf, sweep.points(errand, conf)[0], quantities.load_master(errand.assignment, errand.master_toml))
-        return errand, record.identity(plan)
+        return errand, identitymod.identity(plan)
 
     theirs, mine = identity("Other/other"), identity("Demo/mine")
     assert mine[0].tools["pythia"].card == [str(root / "Other" / "ep.cmnd")]
@@ -278,7 +279,8 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
     errand file in configs/Demo/sub/ finds its card and its import there, and an imported file of another
     folder keeps its own cards; the points plan as the fixture's do, so no identity moves."""
     import shutil
-    from runner import quantities, record, sweep, tools
+    from runner import quantities, sweep, tools
+    from runner import identity as identitymod
     from runner.paths import configs_root
     fixtures = configs_root()
     root = scratch / "configs"
@@ -300,7 +302,7 @@ def test_bare_names_are_beside_the_file_naming_them(scratch, monkeypatch):
 
     def identity(errand):
         conf = errand.pick(None)
-        return record.identity(tools.plan_point(errand, conf, sweep.points(errand, conf)[0],
+        return identitymod.identity(tools.plan_point(errand, conf, sweep.points(errand, conf)[0],
                                                 quantities.load_master(errand.assignment, errand.master_toml, errand.folder)))
     monkeypatch.setenv("HEIMDALL_CONFIGS", str(fixtures))
     fixture = config.load(str(sub / "mine.toml"))

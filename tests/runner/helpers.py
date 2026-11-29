@@ -6,6 +6,7 @@ import copy
 from pathlib import Path
 
 from runner import config, config_model, quantities, record, sweep, tools
+from runner import identity
 
 BASE = {
     "errand": {"name": "t", "assignment": "Demo", "configuration": "one", "event_count": 10, "threads": 1,
@@ -148,7 +149,7 @@ def plans_of(name: str, configuration: str | None = None, sets=()):
     points = sweep.points(errand, conf)
     out = [tools.plan_point(errand, conf, point, master) for point in points]
     for p in out:
-        p.identity = record.identity(p)
+        p.identity = identity.identity(p)
     record.assign_seeds(out)
     return errand, conf, points, out
 

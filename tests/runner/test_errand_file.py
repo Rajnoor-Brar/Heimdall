@@ -293,7 +293,6 @@ def test_the_editor_schema_takes_the_fixture_and_catches_a_typo():
 
 def _planned(path: str, key: str, sets=(), rerun: bool = False):
     import argparse
-    from runner import cli
     return session_plan.build_plans(RunRequest(config=path, overrides=tuple(sets), rerun=rerun), key)
 
 
@@ -319,7 +318,7 @@ def _complete(planned) -> None:
 
 def _ran(planned) -> None:
     """A run's records: its points complete, and its config/ with what it was given (its baseline)."""
-    from runner import cli, configure, record_snapshot
+    from runner import configure, record_snapshot
     _complete(planned)
     record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every, configure.given_stages(planned))
 
@@ -347,7 +346,6 @@ def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_ow
     """doc:errand-file: a serial the file sets keeps its folder, and a changed configuration is refused there, with
     the bump as the hint; --rerun says to overwrite."""
     import argparse
-    from runner import cli
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "kept"\nserial  = 3'), "kept.toml")
     _complete(_planned(path, "pdf"))
     same = _planned(path, "pdf")

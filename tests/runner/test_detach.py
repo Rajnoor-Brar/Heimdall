@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, configure, execute, session, session_plan, session_queue, session_signals
+from runner import cli, cli_parse, configure, execute, session, session_plan, session_queue, session_signals
 from runner import config as configmod
 
 
@@ -63,7 +63,7 @@ def test_ctrl_c_before_a_run_catches_it_exits_6(monkeypatch, capsys):
 
 def test_the_command_line_is_kept_as_typed():
     """V181: what the user typed, --plain included: a worker's own command line."""
-    args = cli.parse(["run", "jets", "--plain", "pdf", "--points", "1"])
+    args = cli_parse.parse(["run", "jets", "--plain", "pdf", "--points", "1"])
     assert args.argv == ["run", "jets", "--plain", "pdf", "--points", "1"] and args.plain
 
 
@@ -167,7 +167,7 @@ def test_detach_refuses_what_runs_nothing(capsys):
 
 def test_the_worker_flag_is_hidden():
     from runner import docs
-    assert "--worker" not in cli.parser()._subparsers._group_actions[0].choices["run"].format_help()
+    assert "--worker" not in cli_parse.parser()._subparsers._group_actions[0].choices["run"].format_help()
     assert "--worker" not in docs.commands_page() and "==SUPPRESS==" not in docs.commands_page()
 
 
@@ -376,7 +376,7 @@ def test_the_runs_own_view_takes_p_too(fake, keys, pauses, interrupts, monkeypat
     """the run's own terminal view (its worker followed) pauses on p, and its hint names it."""
     proc = fake()
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: proc)
-    args = RunRequest.of(cli.parse(["run", "Demo/jets", "single", "--plain"]))
+    args = RunRequest.of(cli_parse.parse(["run", "Demo/jets", "single", "--plain"]))
     errand = configmod.load(args.config)
 
     def configured():                        # configured as `heimdall run` does it, before its worker

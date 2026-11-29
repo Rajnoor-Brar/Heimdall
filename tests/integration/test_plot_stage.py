@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from runner import (
-    identity, labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
+    cli_parse, cli_plot, identity, labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
     sweep, tools)
 
 from support import BUILD, apps  # noqa: E402
@@ -730,7 +730,7 @@ def test_a_metric_figure_ranks_the_points(stage):
 def test_a_run_draws_from_its_plot_document(stage):
     """The plot stage writes results/<run>/plot.toml, what the run knows and its [plot], and draws from it alone:
     the same pages as from the plans; and report.toml beside it, the default report for its sets (V209)."""
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     said = []
     assert staged(errand, configuration, plans, said.append) == 0, said
@@ -756,7 +756,7 @@ def test_a_run_draws_from_its_plot_document(stage):
 
 def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
     """What the user chose is written once and kept: a hand edit is drawn, and a run with another [plot] says so."""
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None)
     target = plans[0].folders.results / "plot.toml"
@@ -770,7 +770,7 @@ def test_the_document_keeps_its_plot_and_says_when_the_config_differs(stage):
 
 def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
     """<run>/ alone redraws: its plot.toml and points/, no records/ beside it (complete as the document says)."""
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None)
     away = scratch / "away" / "01"
@@ -786,7 +786,7 @@ def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
 def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
     """V167: a run's document holds the totality set (here plot_points' pages, the pdf curves) before the config's
     sets; [plot].draw (from [errand].draw) or --sets picks which are drawn."""
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     shown = replace(errand, plot={**errand.plot, "sets": [BY_PDF]})
     assert staged(shown, replace(configuration, draw=["by_pdf"]), plans, lambda line: None) == 0
@@ -812,7 +812,6 @@ def test_statistics_alone_draw_no_page(stage):
     """`draw = False`: the pages' numbers only (Paint --ranges-only on documents of their own), into
     statistics/<set>/; no page drawn, the drawing's documents untouched."""
     import csv
-    from runner import cli
     errand, configuration, plans = stage
     said = []
     assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
@@ -828,7 +827,6 @@ def test_a_stats_table_measures_otherwise_than_the_pages_draw(stage):
     """[stats] normalise = "area" and reference = "curves": the drawn pages as [plot] says, the numbers of shapes
     against each page's first curve, in a pass of their own."""
     import csv
-    from runner import cli
     errand, configuration, plans = stage
     shown = replace(errand, stats={"normalise": "area", "reference": "curves", "objects": ["d01-*", "d02-*"]})
     said = []
@@ -862,19 +860,19 @@ def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(sta
 
 def test_heimdall_stats_measures_a_runs_document(stage, capsys):
     """`heimdall stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
-    from runner import cli
+    from runner import cli_parse, cli_plot
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
     assert not plans[0].folders.statistics.exists()
     folder = str(plans[0].folders.results)
-    assert cli.cmd_stats(cli.parse(["stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
     assert "set totality: measured (never measured)" in capsys.readouterr().out
-    assert cli.cmd_stats(cli.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert "stats: statistics of 68 curve(s), 1 set(s)" in capsys.readouterr().out
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
-    assert cli.cmd_stats(cli.parse(["stats", folder, "--plan"])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
     assert "set totality: kept (measured " in capsys.readouterr().out
-    assert cli.cmd_stats(cli.parse(["stats", folder])) == 0
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert "unchanged since" in capsys.readouterr().out
 
 
@@ -884,7 +882,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     byte for byte, and one line says since when; a member's YODA changed measures it again, and so does --restat
     (with the stats stage alone too), whatever its stamp says."""
     import hashlib
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     assert staged(errand, configuration, plans, lambda line: None) == 0
     numbers, target = plans[0].folders.statistics, plans[0].folders.results / "plot.toml"
@@ -896,9 +894,9 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     def heimdall_plot(**flags) -> str:
         capsys.readouterr()
         given = {"stages": "plot,stats", "restat": False, **flags}
-        args = cli.parse(["plot", str(plans[0].folders.results), "--stages", given["stages"],
+        args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", given["stages"],
                           *(["--restat"] if given["restat"] else [])])
-        assert cli.cmd_plot(args) == 0
+        assert cli_plot.cmd_plot(args) == 0
         return capsys.readouterr().out
 
     before = sums()
@@ -925,7 +923,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend.metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""
     import hashlib
-    from runner import cli
+    from runner import cli, cli_parse, cli_plot
     errand, configuration, plans = stage
     shown = replace(errand, plot={**errand.plot, "legend": {"metric": "chi2_ndf"}})
     assert staged(shown, configuration, plans, lambda line: None) == 0
@@ -940,8 +938,8 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     for png in pages:
         png.unlink()
     capsys.readouterr()
-    args = cli.parse(["plot", str(plans[0].folders.results)])
-    assert cli.cmd_plot(args) == 0
+    args = cli_parse.parse(["plot", str(plans[0].folders.results)])
+    assert cli_plot.cmd_plot(args) == 0
     out = capsys.readouterr().out
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality" / "root").rglob("*.png")) == pages   # every page drawn
@@ -951,7 +949,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])            # the legend's number, as before
     args.restat = True
     with pytest.raises(cli.HeimdallError, match="this job's stages have no stats"):
-        cli.cmd_plot(args)
+        cli_plot.cmd_plot(args)
 
 
 def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_for_byte(stage):
@@ -959,7 +957,7 @@ def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_
     made before left as it was. With the default preset its [stats] is the preset's, not the config's own: the
     numbers come from the drawing, in no pass of their own."""
     import hashlib
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     bare = replace(errand, presets=[])
     said = []
@@ -989,7 +987,7 @@ def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_
 def test_the_runs_of_a_run_toml_draw_together(stage):
     """[plot.across]: results/<P>/<name>/plot.toml, the runs' members together with @events, @run and
     @configuration; a set by event count draws each run's points on one page."""
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     two = replace(configuration, key="two", folder="Second", events=20)
     errand.configurations["two"] = two
@@ -1016,7 +1014,7 @@ def test_the_runs_together_by_their_marks(stage):
     """V224: a run marked, @mark pages a set that does not name it and labels the curves of one that does; the mark
     cleared, the page documents are byte for byte those of the runs never marked."""
     import hashlib
-    from runner import cli, plotdoc
+    from runner import plotdoc
     errand, configuration, plans = stage
     two = replace(configuration, key="two", folder="Second", events=20)
     errand.configurations["two"] = two
@@ -1366,7 +1364,6 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)
-    from runner import cli
     assert staged(errand, configuration, plans, lambda line: None, names=("plot",)) == 0
     pages, plots = plans[0].folders.pages, plans[0].folders.plots
 

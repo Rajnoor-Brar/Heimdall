@@ -153,7 +153,7 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     messages); the folder's diagnose.py reads the same cards into one plain Pythia, which says why."""
     from runner.request import RunRequest
     from dataclasses import replace
-    from runner import cli, execute, session_plan
+    from runner import execute, session_plan
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     bad = scratch / "bad.cmnd"

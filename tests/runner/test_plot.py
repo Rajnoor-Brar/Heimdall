@@ -879,24 +879,23 @@ def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder
     child = held_by_another_process(run)
     try:
         with pytest.raises(HeimdallError) as refused:
-            with cli.drawing(run / "plot.toml"):
+            with stages.drawing(run / "plot.toml"):
                 pass
         assert f"is being drawn by pid {child.pid}" in refused.value.message
         assert refused.value.hint == f"heimdall stop pid:{child.pid}"
     finally:
         child.kill()
         child.wait()
-    with cli.drawing(run / "plot.toml"):                                       # the kernel let it go with its process
+    with stages.drawing(run / "plot.toml"):                                       # the kernel let it go with its process
         held = json.loads((run / ".drawing.lock").read_text(encoding="utf-8"))
         import os
         assert held["pid"] == os.getpid() and "since" in held
-        with cli.drawing(run / "plot.toml"):                                   # within one drawing: the same one
+        with stages.drawing(run / "plot.toml"):                                   # within one drawing: the same one
             pass
 
 
 def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
-    from runner import cli, house, runs
-    from runner import house_status
+    from runner import cli, house, house_status, runs
     run = scratch / "results" / "A" / "E" / "02_r"
     child = held_by_another_process(run)
     try:
@@ -904,7 +903,7 @@ def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
         listed = house_status.live_entries(runs.entries(), house_status.live_runs())
         number = next(n for n, (e, _) in enumerate(listed, 1) if e.pid == child.pid)
         with pytest.raises(HeimdallError) as refused:
-            with cli.drawing(run / "plot.toml"):
+            with stages.drawing(run / "plot.toml"):
                 pass
         assert f"is being drawn by [{number}] (pid {child.pid})" in refused.value.message
         assert refused.value.hint == f"heimdall watch {number} follows it"
@@ -959,7 +958,7 @@ def reports(monkeypatch, tmp_path):
 
 
 def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_narrowed(tmp_path, reports, monkeypatch):
-    from runner import cli, report
+    from runner import cli_plot, report
     target = tmp_path / "results" / "A" / "E" / "01_r" / "plot.toml"
     said = []
     assert stages.report_after(made_doc(target), target, said.append, narrowed=None, failed=0) == 0
@@ -971,9 +970,9 @@ def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_
     assert stages.report_after(made_doc(target), target, said.append, narrowed="--sets", failed=0) == 0
     assert said[-1] == "report: skipped, the drawing was narrowed (--sets)" and reports == []
     import argparse
-    assert cli.narrowed_by(argparse.Namespace(draw_sets="a", points=None)) == "--sets"
-    assert cli.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2")) == "--points"
-    assert cli.narrowed_by(argparse.Namespace()) is None
+    assert cli_plot.narrowed_by(argparse.Namespace(draw_sets="a", points=None)) == "--sets"
+    assert cli_plot.narrowed_by(argparse.Namespace(draw_sets=None, points="1,2")) == "--points"
+    assert cli_plot.narrowed_by(argparse.Namespace()) is None
 
 
 def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):

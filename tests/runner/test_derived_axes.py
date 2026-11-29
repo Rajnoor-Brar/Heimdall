@@ -11,7 +11,7 @@ import tomllib
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, plotdoc
+from runner import cli_plot, plotdoc
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 from runner.paths import results_root
@@ -106,7 +106,7 @@ def test_a_config_s_derived_axis_is_checked_at_plan_time_and_keep_style_carries_
                                         plot={"derived": derived, "sets": {"by_beam1": {"pages": {"beam1": "all"}}}})),
                       encoding="utf-8")
     args = argparse.Namespace(targets=["Demo/derived/01_one"], with_file=str(config), plan=False)
-    assert cli.keep_styles(args) == 0
+    assert cli_plot.keep_styles(args) == 0
     assert "left" not in capsys.readouterr().out
     assert tomllib.loads(target.read_text(encoding="utf-8"))["plot"]["derived"] == derived
     doc, _, _ = plotdoc.load(target)

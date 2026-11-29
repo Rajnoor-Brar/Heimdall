@@ -9,8 +9,7 @@ import shutil
 import pytest
 
 
-from runner import cli, execute, identity, record, session, session_plan
-from runner import house_status
+from runner import execute, house_status, identity, record, session, session_plan
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from runner.paths import cache_root, records_root, results_root

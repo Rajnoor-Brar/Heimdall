@@ -6,8 +6,7 @@ import argparse
 
 import pytest
 
-from runner import cli, record
-from runner import identity
+from runner import cli_parse, cli_plot, identity, record
 
 from helpers import plan, raw, file_text
 
@@ -55,11 +54,11 @@ def test_why_without_a_record(scratch):
 
 
 def test_check_plans_every_configuration_and_fails_with_2(scratch, capsys):
-    ok = cli.parse(["check", "Demo/jets", "Demo/validation"])
-    assert cli.cmd_check(ok) == 0
+    ok = cli_parse.parse(["check", "Demo/jets", "Demo/validation"])
+    assert cli_plot.cmd_check(ok) == 0
     bad = scratch / "bad.toml"
     bad.write_text(file_text(raw(errand__cfgs__one__sweeps=["pfd"])), encoding="utf-8")
-    assert cli.cmd_check(cli.parse(["check", str(bad)])) == 2
+    assert cli_plot.cmd_check(cli_parse.parse(["check", str(bad)])) == 2
     out = capsys.readouterr().out
     assert "ok    Demo/jets: 13 configuration(s)" in out and "FAIL  " + str(bad) in out
 

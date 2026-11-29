@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, identity, session, session_plan, session_queue
+from runner import cli, cli_parse, identity, session, session_plan, session_queue
 from runner.errors import HeimdallError
 from runner.watch import PlainView, follow_file
 
@@ -87,7 +87,7 @@ def sweep_file(scratch, monkeypatch):
 
 
 def args_for(path: Path, configuration: str | None = None, points: str | None = None):
-    return cli.parse(["run", str(path), *([configuration] if configuration else []), "--plain", "--journal",
+    return cli_parse.parse(["run", str(path), *([configuration] if configuration else []), "--plain", "--journal",
                       *(["--points", points] if points else [])])
 
 

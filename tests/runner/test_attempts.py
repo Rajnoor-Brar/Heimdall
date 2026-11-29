@@ -14,7 +14,7 @@ from dataclasses import replace
 import pytest
 
 
-from runner import cli, execute, house_status, record, runs_recorder, session_plan
+from runner import execute, house_status, record, runs_recorder, session_plan
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState

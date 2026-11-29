@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, cluster, paths, record, record_snapshot, session_plan, sweep
+from runner import cli, cli_parse, cluster, paths, record, record_snapshot, session_plan, sweep
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -422,4 +422,4 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     made = (work.root / "results" / "P" / "c" / RUN / "points" / "b" / "x.txt").read_text(encoding="utf-8")
     assert "222" not in made and "2" in made, made                                    # the value submitted
     with pytest.raises(HeimdallError, match="name the Run"):
-        cli.opened(cli.parse(["run", "P/c"]), as_configured=True)
+        cli.opened(cli_parse.parse(["run", "P/c"]), as_configured=True)

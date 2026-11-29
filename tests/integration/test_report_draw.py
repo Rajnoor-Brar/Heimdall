@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, paths, report, report_place, report_plan, tools_point
+from runner import paths, report, report_place, report_plan, tools_point
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))

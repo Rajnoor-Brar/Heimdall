@@ -14,6 +14,7 @@ import pytest
 
 from runner import (
     cli, library, measure, paths, plot, plot_checks, plot_data, record, record_snapshot, session, session_plan, stages)
+from runner import cli_parse, cli_plot
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -52,7 +53,7 @@ def recorded_run(name: str, key: str, sets=()):
 
 def documented(p) -> None:
     """A recorded configuration's plot document, written as a run writes it."""
-    cli.write_documents(p.errand, p.configuration, plot_data.recorded(p.errand, p.configuration))
+    stages.write_documents(p.errand, p.configuration, plot_data.recorded(p.errand, p.configuration))
 
 
 def snapshot_part(folder, pattern="*") -> list[str]:
@@ -188,10 +189,10 @@ def test_heimdall_plot_takes_a_run_or_an_errand_to_its_documents(trees, capsys):
     from runner import plotdoc
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    (target,) = cli.plot_documents([rel])
+    (target,) = cli_plot.plot_documents([rel])
     assert target == p.every[0].folders.results / plotdoc.FILE and "from its snapshot" in capsys.readouterr().err
     assert plotdoc.find(rel) == target and plotdoc.find(str(p.every[0].folders.results)) == target
-    assert target in cli.plot_documents(["Demo/jets"])
+    assert target in cli_plot.plot_documents(["Demo/jets"])
     doc, kept, members = plotdoc.load(target)
     assert kept.key == "pdf" and len(members) == len(p.every) and plot_data.drawable(members)[0] == members
 
@@ -208,17 +209,17 @@ def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "titles": {"top_center": "mine"}}, {})
     members = tomllib.loads(target.read_text(encoding="utf-8"))["members"]
     capsys.readouterr()
-    args = cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
-    assert cli.keep_styles(args) == 0
+    args = cli_parse.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
+    assert cli_plot.keep_styles(args) == 0
     assert f"would keep {rel}: [plot].titles" in capsys.readouterr().out and plotdoc.load(target)[0].plot["titles"] == {"top_center": "mine"}
     args.plan = False
-    assert cli.keep_styles(args) == 0 and "titles" not in plotdoc.load(target)[0].plot
+    assert cli_plot.keep_styles(args) == 0 and "titles" not in plotdoc.load(target)[0].plot
     assert tomllib.loads(target.read_text(encoding="utf-8"))["members"] == members
     capsys.readouterr()
-    assert cli.keep_styles(cli.parse(["plot", "Demo/jets", "--with", "Demo/jets", "--keep", "style"])) == 0
+    assert cli_plot.keep_styles(cli_parse.parse(["plot", "Demo/jets", "--with", "Demo/jets", "--keep", "style"])) == 0
     assert f"same    {rel}" in capsys.readouterr().out
     with pytest.raises(cli.HeimdallError, match="--keep style keeps a --with file's style"):
-        cli.cmd_plot(cli.parse(["plot", rel, "--keep", "style"]))
+        cli_plot.cmd_plot(cli_parse.parse(["plot", rel, "--keep", "style"]))
 
 
 def test_style_sync_takes_the_configs_ranking(trees, capsys):
@@ -233,11 +234,11 @@ def test_style_sync_takes_the_configs_ranking(trees, capsys):
                          ranking={"over_pages": "linear"})                    # its own tables, as a sync writes them
     assert plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}          # its own; the preset's under it
     capsys.readouterr()
-    args = cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
-    assert cli.keep_styles(args) == 0
+    args = cli_parse.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style", "--plan"])
+    assert cli_plot.keep_styles(args) == 0
     assert f"would keep {rel}: [ranking]" in capsys.readouterr().out and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {"over_pages": "linear"}
     args.plan = False
-    assert cli.keep_styles(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
+    assert cli_plot.keep_styles(args) == 0 and plotdoc.ranking_chosen(plotdoc.load(target)[0]) == {}
 
 
 def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(trees, monkeypatch, tmp_path):
@@ -296,7 +297,7 @@ def test_a_sync_keeps_a_runs_own_totality(trees, capsys):
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     data["axes"]["plot_points"] = ["pdf"]                       # as if it had run with other plot_points
     target.write_text(tomli_w.dumps(data), encoding="utf-8")
-    assert cli.keep_styles(cli.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style"])) == 0
+    assert cli_plot.keep_styles(cli_parse.parse(["plot", rel, "--with", "Demo/jets", "--keep", "style"])) == 0
     doc, kept, members = plotdoc.load(target)
     assert "titles" not in doc.plot and doc.plot["sets"]["totality"] == sweep_sets.totality(kept, members) == {"pages": {"pdf": "all"}}
 
@@ -371,7 +372,7 @@ def test_a_document_loaded_into_other_folders_reads_its_own_and_draws_there(tree
     from runner.tools_point import RunFolders
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    (target,) = cli.plot_documents([rel])
+    (target,) = cli_plot.plot_documents([rel])
     elsewhere = RunFolders("Demo", trees / "away" / "records", trees / "away" / "results", trees / "away" / "cache")
     _, _, own = plotdoc.load(target)
     _, _, moved = plotdoc.load(target, folders=elsewhere)
@@ -400,12 +401,12 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     monkeypatch.setattr(measure, "measure", measured)
     monkeypatch.setattr(plot_checks, "check_texts", lambda doc, members: None)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
-    args = cli.parse(["plot", rel])
-    assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in stages._DRAWING
+    args = cli_parse.parse(["plot", rel])
+    assert cli_plot.cmd_plot(args) == 0 and drawn == [True] and target.parent not in stages._DRAWING
     child = held_by_another_process(target.parent)
     try:
         with pytest.raises(HeimdallError, match=f"is being drawn by pid {child.pid}"):
-            cli.cmd_plot(args)
+            cli_plot.cmd_plot(args)
     finally:
         child.kill()
         child.wait()
@@ -491,9 +492,9 @@ def test_points_filters_every_set_and_sets_points_is_a_set_in_its_order(trees, c
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     documented(p)
     capsys.readouterr()
-    assert cli.plot_here(cli.parse(["plot", rel, "--sets", "points=3,1", "--plan"]), print, None) == 0
+    assert cli_plot.plot_here(cli_parse.parse(["plot", rel, "--sets", "points=3,1", "--plan"]), print, None) == 0
     shown = capsys.readouterr().out
     assert "set points ([plot]): 2 curve(s): NNPDF23nlo; MSTW08lo" in shown and "set totality ([plot]): not drawn" in shown
-    assert cli.cmd_plot(cli.parse(["plot", rel, "--points", "1,2", "--plan"])) == 0       # through the command
+    assert cli_plot.cmd_plot(cli_parse.parse(["plot", rel, "--points", "1,2", "--plan"])) == 0       # through the command
     shown = capsys.readouterr().out
     assert "2 of 2 point(s) complete" in shown and "totality: 2 curve(s): MSTW 2008 LO; NNPDF 2.3 QCD+QED LO" in shown

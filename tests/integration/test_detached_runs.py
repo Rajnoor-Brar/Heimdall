@@ -326,7 +326,7 @@ needs_paint = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
 def drawable(where):
     """A Run whose points are complete (test_plot_stage's legacy mini YODAs) and whose plot document is written, nothing
     drawn: (scratch, the environment with this process's roots, which the Run is under, its <A>/<E>/<R>)."""
-    from runner import cli, tools_point
+    from runner import tools_point
     scratch, environment = where
     data = raw(errand__name="plotjob", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},

@@ -140,7 +140,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
     cause card, before any tool runs, and the other points run."""
     from runner.request import RunRequest
-    from runner import cards, cli, execute, record, session_plan
+    from runner import cards, execute, record, session_plan
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
     from test_plan import GRID
     from test_errand_file import V3, written

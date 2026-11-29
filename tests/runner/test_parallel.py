@@ -12,8 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from runner import execute
-from runner import identity
+from runner import execute, identity
 from runner.errors import HeimdallError
 from runner.events import Bus, Journal
 from runner.execute import PointResult, Stopper
@@ -146,7 +145,6 @@ def test_a_prepare_entry_is_filled_by_one_point_at_a_time(scratch):
 def test_auto_parallelism_is_the_cores_over_a_points_cores(scratch, monkeypatch):
     """V75: "auto" is os.cpu_count() // the costliest point's cores, at least 1."""
     import os
-    from runner import cli
     monkeypatch.setattr(os, "cpu_count", lambda: 24)
     _, conf, p = plan(raw(errand__threads=6, errand__parallelism="auto"), scratch)
     assert conf.parallelism_auto and execute.auto_parallelism([p]) == 24 // execute.cores(p)

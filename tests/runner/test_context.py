@@ -110,7 +110,6 @@ def test_a_tool_of_ones_own_names_its_program_and_package(work):
 
 
 def test_an_unknown_product_or_table_is_named(work):
-    from runner import cli
     text = (work / "configs" / "P" / "c.toml").read_text(encoding="utf-8")
     (work / "configs" / "P" / "c.toml").write_text(text.replace('generate_cards = ["spare"]', 'generate_cards = ["spare:run"]'),
                                                    encoding="utf-8")

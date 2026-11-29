@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from runner import cli, rankcmd
+from runner import cli_parse, cli_plot, rankcmd
 from runner.errors import HeimdallError
 from stats import table
 
@@ -140,9 +140,9 @@ def test_sets_picks_the_sets_named_and_a_missing_one_is_refused(results):
     shutil.copytree(results / "A/E/R1/statistics/totality", results / "A/E/R1/statistics/pdfs")
     assert [t.set for t in rankcmd.tables_of("A/E/R1", "totality", False)] == ["totality"]
     assert [t.set for t in rankcmd.tables_of("A/E/R1", "pdfs,totality", False)] == ["pdfs", "totality"]
-    assert cli.parse(["rank", "A/E/R1", "--sets", "pdfs,totality"]).draw_sets == "pdfs,totality"
+    assert cli_parse.parse(["rank", "A/E/R1", "--sets", "pdfs,totality"]).draw_sets == "pdfs,totality"
     with pytest.raises(SystemExit):
-        cli.parse(["rank", "A/E/R1", "--set", "totality"])
+        cli_parse.parse(["rank", "A/E/R1", "--set", "totality"])
     with pytest.raises(HeimdallError, match="no statistics in A/E/R1 for nope"):
         rankcmd.tables_of("A/E/R1", "nope", False)
     with pytest.raises(HeimdallError, match="no results folder"):
@@ -157,7 +157,7 @@ def test_the_target_across_reads_the_errands_own_folder(results, capsys):
     assert rankcmd.run(args("A/E/across")) == 0
     assert "A/E · totality" in capsys.readouterr().out
     with pytest.raises(SystemExit):
-        cli.parse(["rank", "A/E", "--across"])
+        cli_parse.parse(["rank", "A/E", "--across"])
 
 
 def test_a_table_scored_with_its_own_settings_keeps_them_and_by_overlays(results):
@@ -176,18 +176,18 @@ def test_an_infinite_loss_prints_as_infinity_not_a_crash(results, capsys):
 
 
 def test_the_parser_takes_rank_and_plot_stages():
-    p = cli.parser()
+    p = cli_parse.parser()
     got = p.parse_args(["rank", "A/E/across", "--sets", "totality", "--by", "generator", "--baseline", "pdf=a", "--json"])
     assert (got.target, got.draw_sets, got.by, got.baseline, got.json) == ("A/E/across", "totality", "generator", "pdf=a", True)
     assert p.parse_args(["plot", "A/E/R1", "--stages", "stats"]).stages == "stats"
 
 
 def test_restat_is_a_mode_and_needs_the_stats_stage():
-    got = cli.parser().parse_args(["plot", "A/E/R1", "--restat"])
-    assert got.restat is True and cli.parser().parse_args(["plot", "A/E/R1"]).restat is False
-    assert cli.NOT_PREFERENCES["restat"][0].startswith("a mode")
+    got = cli_parse.parser().parse_args(["plot", "A/E/R1", "--restat"])
+    assert got.restat is True and cli_parse.parser().parse_args(["plot", "A/E/R1"]).restat is False
+    assert cli_parse.NOT_PREFERENCES["restat"][0].startswith("a mode")
     with pytest.raises(HeimdallError, match="this job's stages have no stats"):
-        cli.document_stages(got)
+        cli_plot.document_stages(got)
 
 
 def test_a_vetoed_point_is_last_with_its_reason_and_the_json_holds_the_record(results, capsys):
@@ -298,7 +298,7 @@ def test_head_to_head_all_adds_the_matches_and_the_record_names_the_flag(results
 
 
 def test_the_parser_takes_the_flags_that_reach_the_engine():
-    p = cli.parser()
+    p = cli_parse.parser()
     got = p.parse_args(["rank", "A/E/R", "--trim", "0.1", "--head-to-head", "all", "--detail", "--method"])
     assert (got.trim, got.head_to_head, got.detail, got.method) == (0.1, "all", True, True)
     assert rankcmd.flags_of(got) == {"trim": 0.1, "head_to_head": "all", "detail": True}

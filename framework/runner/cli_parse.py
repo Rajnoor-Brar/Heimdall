@@ -1,0 +1,681 @@
+"""The command line read (rank 5): `parser`, every command's arguments and their help; `parse`, with a worker's own argv
+and the shell verbs passed on; and the [heimdall] table's flags (`heimdall_flags`, `config_flags`). It binds no
+handler: `cli.HANDLERS` holds them."""
+
+from __future__ import annotations
+
+import argparse
+
+from . import paths, runs, session_jobs, session_plan
+from . import config as configmod
+from . import stages as stagesmod
+from .errors import HeimdallError, did_you_mean
+
+
+def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) -> None:
+    """What `log` and `show` take alike: a record's `target`, then (`own` adds them) the command's own options, then `--full`
+    and `--attempt`."""
+    parser.add_argument("target", metavar="AER[/POINT[/TOOL]]", help=target_help)
+    if own is not None:
+        own(parser)
+    parser.add_argument("--full", action="store_true", help="the whole logs (a job with --logs) instead of the digests")
+    parser.add_argument("--attempt", type=int, metavar="N", help="an earlier attempt's logs, from the point's history/")
+
+
+JOB_HELP = f"a job: {session_jobs.JOB_FORMS}, as heimdall runs lists them"
+
+
+#: The words of a target (G3), said once: AER one Run, AE an errand's Runs, AE|AER either.
+AER_HELP = "a Run, <A>/<E>/<R> (its folder NN_<label>)"
+
+
+AE_HELP = "<A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own"
+
+
+TARGETS_HELP = f"{AER_HELP}; or {AE_HELP}"
+
+
+POINTS_HELP = "only these points: tags, indices, names, globs or quantity=tag, comma-separated"
+
+
+WATCH_FILE_HELP = "follow a Run's run.jsonl, or a --journal job's status.jsonl, instead"
+
+
+STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start"
+
+
+STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
+
+
+def job_ref(text: str) -> str:
+    """The argparse type of every option naming a job (JOB): its form checked, else refused with the forms."""
+    text = text.strip()
+    if not session_plan.job_form(text):
+        raise argparse.ArgumentTypeError(f"'{text}' names no job: {session_jobs.RUN_FORMS}")
+    return text
+
+
+#: `--stages` of plot and stats: a plot document's own stages, the command's one by default.
+DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in place of {own} alone: plot, stats, report "
+                        "(comma-separated)")
+
+
+#: The words each command's --keep takes (paths.KEEP_WORDS are a run's; style is plot's own).
+KEEPS = {"run": ("logs", "journal", "work", "cache"), "cluster": ("logs", "journal", "work", "cache"),
+         "plot": ("cache", "style"), "stats": ("cache",)}
+
+
+KEEP_HELP = ("also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and "
+             "cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style "
+             "(--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep")
+
+
+def add_keep(parser) -> None:
+    """--keep WHAT, the one keep, on run, plot, stats and cluster (KEEPS says the words each takes)."""
+    parser.add_argument("--keep", action="append", default=[], metavar="WHAT", help=KEEP_HELP)
+
+
+OVERRIDES_HELP = "override one value for this command (repeatable), in the file's own names: -D errand.events=100"
+
+
+def add_overrides(parser) -> None:
+    """-D/--define KEY=VALUE, the one override, on every command that reads an errand file."""
+    parser.add_argument("-D", "--define", metavar="KEY=VALUE", action="append", default=[], dest="overrides",
+                        help=OVERRIDES_HELP)
+
+
+def parser() -> argparse.ArgumentParser:
+    top = argparse.ArgumentParser(prog="heimdall", description="Heimdall: plan, run, draw and record studies (docs/README.md). "
+                                                       "`heimdall help <command>` for one command.")
+    top.add_argument("--plain", action="store_true", help="plain lines: no live view, no colour, no links (any command, anywhere)")
+    commands = top.add_subparsers(dest="command", required=True, metavar="<command>")
+
+    run = commands.add_parser("run", help="plan and run a configuration")
+    run.add_argument("config", help="configs/<A>/<E>[.toml], ./path from the work dir, or a record "
+                                    "<A>/<E>/<R> (what it ran with: its snapshot)")
+    run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")
+    run.add_argument("--plan", action="store_true", help="say what it would do: the plan; run nothing")
+    run.add_argument("--why", action="store_true",
+                     help="for each point that would run, what changed since it last completed; run nothing")
+    run.add_argument("--show-config", action="store_true",
+                     help="print each configuration's resolved values and where each came from; run nothing")
+    run.add_argument("--card", metavar="TOOL", help="with --plan: that tool's card for the first point, each line with "
+                                                   "where its value comes from")
+    run.add_argument("--points", metavar="SEL", help=POINTS_HELP)
+    run.add_argument("--detach", action="store_true",
+                     help="start the job in the background and return: heimdall watch follows it, heimdall stop stops it "
+                          "(on a terminal, a job started without it leaves on d too)")
+    run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
+    run.add_argument("--queued-to", metavar="JOB", type=job_ref,
+                     help=f"queue the run in another's queue ({JOB_HELP}), in its last place: it starts, detached, when "
+                          "the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until "
+                          "heimdall runs --dispatch)")
+    run.add_argument("--priority", action="store_true",
+                     help="with --queued-to: in that queue's first place, behind its head (the job that was there "
+                          "is then behind this one)")
+    run.add_argument("--configured", metavar="ID", help=argparse.SUPPRESS)    # its entry begun at acceptance
+    run.add_argument("--overwrite", action="store_true",
+                     help="answers the question a Run with other points asks: overwrite it (its points the config has "
+                          "not removed, the config's new ones appended)")
+    run.add_argument("--new-serial", action="store_true",
+                     help="answers the question a Run with other points asks: a new serial, that Run untouched")
+    run.add_argument("--serial-seen", metavar="SHA", help=argparse.SUPPRESS)  # the points its Run held, as configured
+    run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
+    run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
+    add_overrides(run)
+    run.add_argument("--mark", metavar="NAME",
+                     help="mark each Run this job makes or resumes (over the one it has and its "
+                          "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")
+    run.add_argument("--rerun", action="store_true", help="ignore skip-unchanged; under a serial the file sets, "
+                                                          "overwrite points made from other inputs")
+    run.add_argument("--rerun-since", type=float, metavar="TIME", dest="rerun_since",
+                     help=argparse.SUPPRESS)     # a resumed --rerun job: what completed before TIME runs again
+    run.add_argument("--stages", metavar="LIST",
+                     help=f"these stages, in their order, in place of the configuration's [errand] stages: {stagesmod.NAMED} "
+                          "(comma-separated; skip-unchanged, --rerun to run one again)")
+    run.add_argument("--restat", action="store_true",
+                     help="the stats stage measures every set again, even one whose inputs are unchanged")
+    run.add_argument("--wait", action="store_true",
+                     help="a point another session is running: wait for it (default: skip it, naming who runs it)")
+    run.add_argument("--journal", action="store_true",
+                     help="also write every status event to records/…/status.jsonl (for heimdall watch --file and replay)")
+    run.add_argument("--logs", action="store_true",
+                     help="keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept)")
+    add_keep(run)
+
+    draw = commands.add_parser("plot", help="draw Runs' pages from their plot documents")
+    draw.add_argument("targets", nargs="+", metavar="AE|AER",
+                      help="a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a "
+                           "folder holding a plot.toml")
+    draw.add_argument("--with", metavar="FILE", dest="with_file",
+                      help="this file's style for the drawing: an errand file's [plot], [stats] and [ranking] as a run of "
+                           "the document's configuration writes them, or a plot file's [plot] (configs/<A>/<E>, ./… or /…)")
+    draw.add_argument("--sets", metavar="NAMES", dest="draw_sets",
+                      help="draw these sets only (comma-separated; default: the document's [plot].draw, else every set); "
+                           "points=SEL, last, is a set of those points, in SEL's order, in the folder points/")
+    draw.add_argument("--points", metavar="SEL", help=POINTS_HELP)
+    draw.add_argument("--plan", action="store_true",
+                      help="say each set's page cells and their curves, from the complete points; draw nothing; "
+                           "with --keep style: what would change, written nowhere")
+    draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
+    draw.add_argument("--restat", action="store_true", dest="restat",
+                      help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
+                      help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+    add_keep(draw)
+    draw.add_argument("--detach", action="store_true",
+                      help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
+                           "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
+    draw.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a plot job's own process
+
+    measuring = commands.add_parser("stats", help="measure Runs' statistics from their plot documents, drawing no page")
+    measuring.add_argument("targets", nargs="+", metavar="AE|AER",
+                           help="a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a "
+                                "folder holding a plot.toml")
+    measuring.add_argument("--sets", metavar="NAMES", dest="draw_sets",
+                           help="measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set)")
+    measuring.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="stats"))
+    measuring.add_argument("--restat", action="store_true",
+                           help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
+    measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
+                           help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+    measuring.add_argument("--detach", action="store_true",
+                           help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
+    add_keep(measuring)
+    measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
+
+    ranks = commands.add_parser("rank", allow_abbrev=False,   # --set is no --sets
+                                 help="a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing")
+    ranks.add_argument("target", metavar="AE|AER", help=f"{TARGETS_HELP}: for <A>/<E>, a row for each of its Runs (their "
+                                                        "loss over the pages they share)")
+    ranks.add_argument("--sets", metavar="NAMES", dest="draw_sets", help="these sets' statistics only (comma-separated; "
+                       "default: every set found)")
+    ranks.add_argument("--by", metavar="QUANTITIES", help="marginals by these quantities (comma-separated), over the table's own [ranking].by")
+    ranks.add_argument("--baseline", metavar="q=tag",
+                       help="deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own")
+    ranks.add_argument("--trim", metavar="ALPHA", type=float, help="the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim")
+    ranks.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
+                       help="play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
+    ranks.add_argument("--detail", action="store_true", help="each point's metric values too ([ranking].detail)")
+    ranks.add_argument("--method", action="store_true", help="each table's whole record of how its numbers were made, and no table")
+    ranks.add_argument("--json", action="store_true", help="the same numbers as JSON")
+
+    overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files through Paint, with no errand file")
+    overlay.add_argument("files", nargs="+", metavar="FILE", help="YODA (.yoda, .yoda.gz) or ROOT files")
+    overlay.add_argument("-o", "--output", help="where the pages go (default results/plots/<first file>)")
+    overlay.add_argument("--labels", help="legend labels, comma-separated, one per file")
+    overlay.add_argument("--objects", nargs="+", default=[], metavar="GLOB", help="only these YODA paths")
+    overlay.add_argument("--formats", default="pdf,png", help="pdf, png, svg, eps (default pdf,png)")
+    overlay.add_argument("--ratio", action="store_true", help="a ratio panel against the first curve")
+    overlay.add_argument("--style", metavar="FILE", help="a style file over src/Apps/Paint/base.toml")
+
+    reported = commands.add_parser("report", help="a quick report of Runs' pages and numbers, built only when asked into "
+                                                  "reports/, where results/ has its sources (a folder's: its report.toml)")
+    reported.add_argument("names", nargs="*", metavar="RECIPE.toml|SOURCE",
+                          help="sources alone: one folder's report.toml (else the default report), or the default over several: "
+                               "<A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml "
+                               "under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), "
+                               "then its sources, which replace its [report].from")
+    reported.add_argument("--plan", action="store_true",
+                          help="say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written")
+    reported.add_argument("--init", metavar="SOURCE", help="write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and "
+                                                           "pages, listed")
+    reported.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="report"))
+    reported.add_argument("-o", "--output", metavar="DIR", help="build into DIR (default: its recipe's [report].output, "
+                                                                "else reports/<A>/<E>/<R>/ as results/ has its sources)")
+    reported.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
+                          help="its statistics play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all)")
+
+    listing = commands.add_parser("ls", help="every config and its configurations")
+    listing.add_argument("assignment", nargs="?", help="only this assignment's errand files")
+    listing.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
+
+    explain = commands.add_parser("explain", help="a key of an errand file: its type, default and meaning (the schema's)")
+    explain.add_argument("key", help="e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses")
+
+    commands.add_parser("context", help="what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more")
+
+    documents = commands.add_parser("docs", help="the docs as one searchable page: settings, pages by reader, their graph")
+    documents.add_argument("--drift", action="store_true", help="instead: pages whose code changed since the docs were last "
+                                                                "crystallised, with no live doc naming them")
+    documents.add_argument("--no-open", action="store_true", help="build it and print where, without opening a browser")
+
+    state = commands.add_parser("status", help="each configuration's points: complete, stale, running, failed or stopped "
+                                                "(when, and why), incomplete or to run; its events, seeds and tools")
+    state.add_argument("config", nargs="?", metavar="CONFIG|AER", help=f"one errand file, or {AER_HELP} (default: every errand file)")
+    state.add_argument("configuration", nargs="?", help="one configuration of it")
+    add_overrides(state)
+    state.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
+
+    again = commands.add_parser("reproduce", help="run a finished point again, from its provenance, beside it")
+    again.add_argument("provenance", help="records/…/<point>/provenance.json")
+    again.add_argument("--anyway", action="store_true", help="run it even though the setup changed since")
+
+    clean = commands.add_parser("clean", help="remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)")
+    clean.add_argument("config", nargs="?", help="one config (default: every config, and the unused caches)")
+    clean.add_argument("--plan", action="store_true", help="say what it would do: what it would remove; remove nothing")
+    add_overrides(clean)
+    clean.add_argument("--yes", action="store_true", help="delete without asking")
+    clean.add_argument("--records", action="store_true",
+                       help="also the records no plan has (provenance, identities, completion): asked for even with --yes")
+
+    check = commands.add_parser("check", help="check errand files: every configuration loaded, validated and planned")
+    check.add_argument("configs", nargs="*", metavar="CONFIG",
+                       help="configs to check (default: every configs/<A>/*.toml with an [errand])")
+    add_overrides(check)
+
+    watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")
+    watch.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
+                       help=f"the running job to watch ({JOB_HELP}; default: the latest job)")
+    watch.add_argument("--file", metavar="EVENTS.JSONL", help=WATCH_FILE_HELP)
+
+    listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
+                                 help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
+                                      "the latest jobs, with --week or --month jobs of the last 7 or 28 days")
+    run_limits = listed.add_mutually_exclusive_group()
+    for limit in (5, 10, 20, 50):
+        run_limits.add_argument(f"--{limit}", dest="limit", action="store_const", const=limit,
+                                help=f"show the latest {limit} jobs, including ended ones")
+    run_limits.add_argument("--week", dest="days", action="store_const", const=7,
+                            help="show all jobs from the last 7 days")
+    run_limits.add_argument("--month", dest="days", action="store_const", const=28,
+                            help="show all jobs from the last 28 days")
+    run_limits.add_argument("-w", "--watch", nargs="?", const=True, type=job_ref, metavar="JOB",   # True: none named
+                            help="attach the live view to a running job (default: the latest job); with --file, a file's "
+                                 "events instead")
+    run_limits.add_argument("-s", "--stop", nargs="?", const=True, type=job_ref, metavar="JOB",
+                            help="stop a running job as s in its view does (default: your only running job in this work dir): its "
+                                 "points end cleanly, a rerun resumes; a second stop kills its tools at once")
+    run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
+                            help="resume a paused job: its own command again, detached, in its work dir and "
+                                 "checkout (its complete points skipped)")
+    run_limits.add_argument("--forget", metavar="JOB", type=job_ref,
+                            help="drop a paused job from the current list (its entry is kept)")
+    run_limits.add_argument("--cancel", metavar="JOB", type=job_ref,
+                            help="end a queued or held job unrun: it leaves its queue, and the job behind it is "
+                                 "then behind the one it was behind")
+    run_limits.add_argument("--dispatch", metavar="JOB", type=job_ref,
+                            help="start a queued or held job now, before its turn: it heads a queue of its own, the jobs "
+                                 "behind it following it")
+    run_limits.add_argument("--prioritise", metavar="JOB", type=job_ref,
+                            help="move a queued or held job to its queue's first place, behind its "
+                                 "head: the jobs it passes are then behind it")
+    run_limits.add_argument("--again", metavar="JOB", type=job_ref,
+                            help="run a failed, stopped or lost run's own command again, detached, from its records' "
+                                 "config snapshot (its complete points skipped); not a running or paused one")
+    run_limits.add_argument("--resume-queue", metavar="JOB", type=job_ref,
+                            help="relaunch the lost jobs of this job's queue, in their places, each behind the "
+                                 "one before it, each from its Run's config/: what was configured")
+    run_limits.add_argument("-i", "--index", metavar="JOB", type=job_ref,
+                            help="a job's block, and on a terminal a prompt of what "
+                                 "to do with it: watch, stop, resume, run again, forget (the word typed to confirm)")
+    run_limits.add_argument("--jobs", nargs=2, metavar=("JOB", "M"),
+                            help="change a running job's points at once to M, while it runs (never stops a running "
+                                 "point; lowering waits for them to end)")
+    listed.add_argument("--file", metavar="EVENTS.JSONL", help="with -w: " + WATCH_FILE_HELP)
+    listed.add_argument("--hold", action="store_true", help="with -s: " + STOP_HOLD_HELP)
+    listed.add_argument("--no-wait", action="store_true", help="with -s: " + STOP_NO_WAIT_HELP)
+    listed.add_argument("--state", metavar="S[,S]", help="only the runs at these stages or in these states (live: every stage): "
+                        + ", ".join(runs.STAGES + runs.STATES))
+    listed.add_argument("--plots", action="store_true",
+                        help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
+    listed.add_argument("--json", action="store_true", help="the listed runs as JSON: one object per run, keyed by the columns")
+
+    marked = commands.add_parser("mark", help="a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them")
+    marked.add_argument("target", metavar="AER", help=f"{AER_HELP}, or a path under records/ or results/")
+    marked.add_argument("words", nargs="*", metavar="WORD", help="a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), "
+                                                                 "or key=value: a label an across page can draw as @key (key= removes it)")
+    marked.add_argument("--clear", action="store_true", help="remove its mark and labels")
+
+    logged = commands.add_parser("log", help="a record's own account, a point's attempts and logs, or a tool's log")
+    record_options(logged, "a record, <A>/<E>/<R>, then a point and a tool, or a path under records/", own=lambda p: (
+        p.add_argument("--run", type=int, metavar="N", help="the Nth run before the last (1: the one before), from the "
+                                                            "record's log/, which keeps [run] log.runs of them")))
+
+    shown = commands.add_parser("show", help="what a Run, a point or a tool did, read from its record: identity, seed, tools, "
+                                              "cross section, products, attempts")
+    record_options(shown, "a Run, <A>/<E>/<R>, then a point and a tool, or a path under records/", own=lambda p: (
+        p.add_argument("--parts", action="store_true", help="a point's identity parts too (what its identity hashes)"),
+        p.add_argument("--json", action="store_true", help="the view as JSON"),
+        p.add_argument("--log", action="store_true", help="the logs, as heimdall log prints them (--full and --attempt imply it)")))
+
+    pool = commands.add_parser("library", help="the points library: list its points, verify them, prune the unlinked, adopt a Run's points")
+    pool.add_argument("action", choices=["list", "verify", "prune", "adopt"],
+                      help="list: its points and who links them; verify: complete for their keys, links resolve (reports only); "
+                           "prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes)")
+    pool.add_argument("scope", nargs="?", default="", metavar="A|AER",
+                      help="an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R>")
+    pool.add_argument("--yes", action="store_true", help="prune and adopt: do it (without it they only say what they would do)")
+    pool.add_argument("--plan", action="store_true", help="prune and adopt: say what they would do (the default); do nothing")
+    pool.add_argument("--duplicates", action="store_true", help="prune: also the <name>.adopted-duplicate folders adopt kept")
+    pool.add_argument("--json", action="store_true", help="list: the entries as JSON, one object per entry")
+
+    compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, and each "
+                                                 "point's identity parts, tool by tool")
+    compared.add_argument("first", metavar="AER", help=AER_HELP)
+    compared.add_argument("second", metavar="AER", help="the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone")
+    compared.add_argument("--points", metavar="SEL", help="these points only (names or globs, comma-separated)")
+    compared.add_argument("--full", action="store_true", help="every line of a file's or a point's difference")
+    compared.add_argument("--json", action="store_true", help="the same as JSON")
+
+    stop = commands.add_parser("stop", help="heimdall runs -s [JOB]: stop a running job as s in its view does: its points end "
+                                            "cleanly, a rerun resumes (a second stop kills its tools at once)")
+    stop.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
+                      help=f"the running job to stop ({JOB_HELP}; default: your only running job in this work dir)")
+    stop.add_argument("--no-wait", action="store_true", help=STOP_NO_WAIT_HELP)
+    stop.add_argument("--hold", action="store_true", help=STOP_HOLD_HELP)
+
+    batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
+    batch.add_argument("config", help="the errand file, as heimdall run names it")
+    batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
+    batch.add_argument("--points", metavar="SEL", help=POINTS_HELP)
+    add_overrides(batch)
+    add_keep(batch)
+    batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
+    what = batch.add_mutually_exclusive_group()
+    what.add_argument("--plan", action="store_true", help="say what it would do: write the job scripts and print the sbatch lines; submit nothing")
+    what.add_argument("--status", action="store_true", help="the latest submission: each point's state (sacct, squeue)")
+    what.add_argument("--cancel", action="store_true", help="scancel the latest submission's jobs")
+
+    make = commands.add_parser("setup", help="make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)")
+    make.add_argument("dir", help="the work dir's folder: new, empty, or a work dir to complete")
+    make.add_argument("--assignment", metavar="A", help="also configs/<A>/ with a starter errand file and card, and modules/<A>/")
+    make.add_argument("--git", nargs="?", const="yes", choices=["yes", "new"],
+                      help="commit what was added (only that), in the git repository the folder is in, or a new one "
+                           "when it is in none; --git=new: a repository of its own even inside another")
+    make.add_argument("--adopt", action="store_true", help="make a work dir of a folder that has files but no heimdall.toml")
+    make.add_argument("--name", help="the work dir's name in heimdall.toml (default: the folder's)")
+    make.add_argument("--example", metavar="NAME", help="also a working example assignment to run first: jets "
+                                                        "(the guide's Demo assignment: Pythia → Rivet → pages against ZEUS data)")
+    make.add_argument("--refresh", action="store_true",
+                      help="bring the framework's own files (Makefile, README/HEIMDALL.md, CLAUDE.md, .vscode, the "
+                           ".gitignore block) up to today's template, as a diff; never the user's files")
+    make.add_argument("--yes", action="store_true", help="with --refresh: write without asking")
+
+
+    folders_ = commands.add_parser("tools", help="every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's",
+                                   description="Each tool folder by name, nearest first: a work dir's tools/<name>/, the "
+                                               "Himinbjorg's tools/<name>/, Heimdall's framework/tools/<name>/. A nearer "
+                                               "folder replaces a farther one, or, with extends = \"<name>\" in its "
+                                               "tool.toml, is laid over it. `heimdall tools <name>`: one folder in full; "
+                                               "`heimdall tools new <name> --from <tool>`: a folder in this work dir's tools/.")
+    folders_.add_argument("what", nargs="*", metavar="NAME | new NAME", help="a folder to show, or new and a folder to make")
+    folders_.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
+    folders_.add_argument("--package", action="append", default=[], metavar="RECIPE",
+                          help="heimdall tools new: a recipe the tool runs ([tool] packages; again for more)")
+    folders_.add_argument("--runs", default="", metavar="COMMAND", help="heimdall tools new: its program ([tool] executable)")
+    folders_.add_argument("--from", dest="source", help="heimdall tools new: the folder it starts from (exec, module: a copy; "
+                                                        "any other: extends it)")
+
+    build = commands.add_parser("build", help="compile the work dir's module programs and Rivet plugins (make all)")
+    build.add_argument("targets", nargs="*", help="make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so")
+    build.add_argument("--framework", action="store_true", help="Heimdall's apps instead (framework/Apps/)")
+    build.add_argument("--tests", action="store_true", help="with --framework: the C++ tests too")
+    build.add_argument("--clean", action="store_true", help="empty the build first")
+    build.add_argument("--configure", action="store_true", help="probe the toolchain again (rewrite flags.mk)")
+    build.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel jobs (default: every core)")
+    build.add_argument("--plan", action="store_true", help="say what it would do: what make would do (make -n); build nothing")
+
+    commands.add_parser("stack", help="this machine's stack: heimdall stack build|list|status|doctor [options]", add_help=False)
+
+    helping = commands.add_parser("help", help="a command's help: heimdall help <command>")
+    helping.add_argument("topic", nargs="?", metavar="command")
+
+    for verb, what in (("refresh", "reload this shell's environment"), ("quit", "leave this shell's environment"),
+                       ("cd", "cd to a work dir's folder: heimdall cd ASSIGNMENT [configs|modules|results|records|logs]")):
+        commands.add_parser(verb, help=f"{what} (gjallarhorn.sh's shell function)", add_help=False)
+
+    known = commands.add_parser("recognise", help="record work dirs by title, in Himinbjorg's workdirs.toml "
+                                                  "(gjallarhorn <title> goes to one)",
+                                description="A work dir (or a folder inside one) is recorded under its title, its "
+                                            "heimdall.toml's [work] name or else its folder's name; any other folder is "
+                                            "searched for work dirs, 4 folders deep, and each is recorded.")
+    known.add_argument("path", nargs="?", help="a work dir, or a folder to search below (default: here)")
+    known.add_argument("--as", dest="title", metavar="TITLE", help="record the work dir under this title instead")
+    asked = known.add_mutually_exclusive_group()
+    asked.add_argument("--list", action="store_true", help="every title, its path, and whether it is still a work dir")
+    asked.add_argument("--forget", metavar="TITLE", help="take a title out of the record")
+    asked.add_argument("--path", dest="path_of", metavar="TITLE", help="print the work dir of TITLE (gjallarhorn asks this)")
+
+    bridge = commands.add_parser("bifrost", help="the environment's packages (conda-forge; -python: PyPI), added, "
+                                                 "dropped or shown; --shell: gjallarhorn's block in ~/.bashrc and ~/.zshrc",
+                                 description="Added packages are recorded in Himinbjorg's machine.toml "
+                                             "([settings] base_packages, base_pypi) and the base is made again (pixi). "
+                                             "Also the program `bifrost`.")
+    bridge.add_argument("packages", nargs="*", metavar="PACKAGE",
+                        help='conda-forge packages ("gsl=2.8", "gsl 2.8.*"), or PyPI ones with -python')
+    bridge.add_argument("-python", "--python", action="store_true", help="PyPI packages, by their pip names")
+    bridge.add_argument("--drop", action="store_true", help="take the packages out")
+    bridge.add_argument("--shell", choices=("install", "remove"),
+                        help="write (or take out) gjallarhorn and bifrost in ~/.bashrc and ~/.zshrc")
+    bridge.add_argument("--conda", action="store_true",
+                        help="-c, -conda: the tools (recipes) ready-made from conda-forge, what they need too")
+    bridge.add_argument("--build", action="store_true",
+                        help="-b, -build: the tools built here from their recipes; -b@<toolkit>: with its changes")
+    bridge.add_argument("--toolkit", metavar="KIT", help=argparse.SUPPRESS)
+    bridge.add_argument("--yes", action="store_true", help="switch without asking (it reruns points and rebuilds)")
+
+    images = commands.add_parser("image", help="Apptainer images of Heimdall and a Himinbjorg: list them, or build one",
+                                 description="An image holds a clean copy of this Heimdall and a Himinbjorg built "
+                                             "inside it; it lives in Himinbjorg's images/. The runtime is the "
+                                             "system's (apptainer, or singularity). gjallarhorn --image <name> [title] "
+                                             "runs a shell in one; [cluster] image runs heimdall cluster's jobs in one.")
+    images.add_argument("action", nargs="?", choices=("list", "build"), default="list")
+    images.add_argument("settings", nargs="*", metavar="KEY=VALUE",
+                        help="build: packages=@kit (default @primary), cores=N, root_cores=N")
+    images.add_argument("--name", default="", help="build: the image's name (default: the toolkit's)")
+    images.add_argument("--dirty", action="store_true", help="build: take uncommitted changes as they are")
+
+    where = commands.add_parser("where", help="which Heimdall and which work dir this shell sees")
+    which = where.add_mutually_exclusive_group()
+    which.add_argument("--heimdall", action="store_const", const="heimdall", dest="which", help="only Heimdall's folder")
+    which.add_argument("--work", action="store_const", const="work", dest="which", help="only the work dir (exit 2 outside one)")
+    return top
+
+
+#: Commands whose arguments go on as they are: to make, to the stack's builder, to the shell function.
+MOVED = {"doctor": "heimdall stack doctor checks the stack", "make": "heimdall build makes any goal"}
+
+
+PASSED_ON = ("stack", "refresh", "quit", "cd")
+
+
+def _described(top: argparse.ArgumentParser) -> argparse._SubParsersAction:
+    """Each command's description is its help, said in full (`heimdall run --help`, `heimdall help run`)."""
+    commands = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
+    helps = {a.dest: a.help for a in commands._choices_actions}
+    for name, sub_parser in commands.choices.items():
+        if not sub_parser.description and helps.get(name):
+            sub_parser.description = helps[name][:1].upper() + helps[name][1:] + "."
+    return commands
+
+
+def parse(argv: list[str]) -> argparse.Namespace:
+    """The command line, with options and positionals in any order (`heimdall run jets --plain pdf`, V54):
+    argparse's intermixed parsing does not take subcommands, so the subcommand's own parser reads the rest.
+    `--plain` may come anywhere, for any command; an unknown command gets the nearest."""
+    top = parser()
+    commands = _described(top)
+    typed = list(argv)                                             # as typed: a worker's own (V181)
+    plain = "--plain" in argv
+    argv = [a for a in argv if a != "--plain"]
+    if not argv or argv[0] in ("-h", "--help"):
+        top.print_help()
+        raise SystemExit(0)
+    if argv[0] in PASSED_ON:
+        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain)
+    if argv[0] not in commands.choices:
+        if argv[0].startswith("-"):
+            return top.parse_args(argv)
+        raise HeimdallError(f"no command '{argv[0]}'", hint=MOVED.get(argv[0]) or did_you_mean(argv[0], commands.choices)
+                            or "heimdall help lists them")
+    if argv[0] == "bifrost":                                       # -c, -b, -b@<toolkit> (runner/bifrost.py)
+        from .bifrost import flags
+        argv = [argv[0], *flags(argv[1:])]
+    args = commands.choices[argv[0]].parse_intermixed_args(argv[1:])
+    args.command = argv[0]
+    args.plain = plain                                             # taken out of argv above: no subparser sees it
+    args.argv = typed
+    return args
+
+
+#: The commands whose flags an errand file's [heimdall] gives (V188): those that read one config.
+FLAGGED = ("run", "plot", "cluster", "status", "watch", "stop")
+
+
+#: Options a file never sets: what it would name of itself, or change of itself (its own text does that).
+UNFLAGGED = {"overrides", "worker", "configured", "as_configured", "serial_seen", "sweep_member", "help"}
+
+
+#: What [heimdall] may set (the user, 2026-10-25): switches that say how you like a command to run, and keep.
+PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "queued_to", "priority")
+
+
+#: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
+#: selection one run's choice, and the study's own settings are [errand]'s keys.
+NOT_PREFERENCES = {
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel",
+                     "no_wait", "hold", "restat", "json"), ("a mode: what this one command does", "type it on the command line")),
+    **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
+                    ("a target: what this one command acts on", "type it on the command line")),
+    **dict.fromkeys(("points", "draw_sets", "stages"),
+                    ("a selection: a part of the run, chosen when it is run",
+                     "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
+    "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
+    "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
+    "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
+    **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
+                                                  "type it on the command line, or answer the question")),
+}
+
+
+def _options() -> dict[str, dict[str, argparse.Action]]:
+    """Each FLAGGED command's options by their names (dest), --plain beside them (every command has it)."""
+    commands = _described(parser())
+    plain = argparse.Namespace(dest="plain", option_strings=["--plain"], default=False, nargs=0, type=None,
+                               const=True, help="plain lines")
+    out = {}
+    for command in FLAGGED:
+        actions = {}
+        for a in commands.choices[command]._actions:
+            if a.option_strings and a.dest not in UNFLAGGED and a.help != argparse.SUPPRESS:
+                for typed in a.option_strings:              # by the option as typed (sets, no-plot), its dest too
+                    if typed.startswith("--"):
+                        actions[typed[2:].replace("-", "_")] = a
+                actions.setdefault(a.dest, a)
+        out[command] = {**actions, "plain": actions.get("plain", plain)}
+    return out
+
+
+def _flag_value(action, value, where: str):
+    """A [heimdall] value as its option takes it: true/false for a switch, a list for one given many times or
+    taking several, else a string (an int for a number)."""
+    switch = action.nargs == 0
+    many = isinstance(action, argparse._AppendAction) or action.nargs in ("*", "+")
+    name = action.option_strings[-1]
+    if action.dest == "queued_to" and value is False:      # not queued: a relaunch's, or a -D for this once
+        return False
+    if switch:
+        if not isinstance(value, bool):
+            raise HeimdallError(f"{where}: {name} is a switch: true or false", where=where)
+        return value if action.const is not False else not value
+    if many:
+        items = value if isinstance(value, list) else [value]
+        if not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in items):
+            raise HeimdallError(f"{where}: {name} takes values: a list of them", where=where)
+        return [str(v) for v in items]
+    if action.type is int:
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise HeimdallError(f"{where}: {name} takes a whole number", where=where)
+        return value
+    if isinstance(value, (bool, dict, list)):
+        raise HeimdallError(f"{where}: {name} takes one value", where=where)
+    return str(value)
+
+
+def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[str, tuple]:
+    """[heimdall] checked (V188, V190): a key there is an option of a command that reads a config, for every such
+    command that has it; [heimdall.<command>] keys that command's own, over those. Only PREFERENCES are taken;
+    any other option is refused with why (NOT_PREFERENCES). For `command`: its option name → (value, the option
+    as typed). `heimdall check` checks every command's."""
+    options = _options()
+    def dest_of(key: str, known, at: str) -> str:
+        """A key is its option's name in snake_case (`queued_to`, `rerun_since`): a dashed one is refused, naming that."""
+        if "-" in key and key.replace("-", "_") in known:
+            raise HeimdallError(f"{at} {key}: a [heimdall] key is written in snake_case", where=where,
+                                hint=f"did you mean '{key.replace('-', '_')}'?")
+        return key
+
+    def refused(key: str, dest: str, at: str) -> None:
+        """A known option that is not a preference: said, with why (V190)."""
+        if dest not in PREFERENCES:
+            what, hint = NOT_PREFERENCES.get(dest, ("not a preference", "type it on the command line"))
+            raise HeimdallError(f"{at} {key}: {what}, which a file does not set", where=where,
+                           hint=f"{hint}; [heimdall] takes {', '.join(PREFERENCES)}")
+    every = {d for o in options.values() for d in o}
+    mine: dict[str, tuple] = {}
+    for key, value in table.items():
+        if isinstance(value, dict):
+            if key not in FLAGGED:
+                raise HeimdallError(f"[heimdall.{key}]: no such command reads a config", where=where,
+                               hint=did_you_mean(key, FLAGGED) or f"the commands: {', '.join(FLAGGED)}")
+            continue
+        dest = dest_of(key, every, "[heimdall]")
+        if dest not in every:
+            raise HeimdallError(f"[heimdall] {key}: no command that reads a config has that option", where=where,
+                           hint=did_you_mean(dest, sorted(every)) or "a command's options: heimdall help <command>")
+        refused(key, next(o[dest].dest for o in options.values() if dest in o), "[heimdall]")
+        for name, actions in options.items():
+            if dest in actions:
+                value_ = _flag_value(actions[dest], value, f"{where}.{key}")
+                if name == command:
+                    mine[actions[dest].dest] = (value_, actions[dest].option_strings[-1])
+    for name, sub in ((k, v) for k, v in table.items() if isinstance(v, dict)):
+        for key, value in sub.items():
+            dest = dest_of(key, options[name], f"[heimdall.{name}]")
+            if dest not in options[name]:
+                raise HeimdallError(f"[heimdall.{name}] {key}: heimdall {name} has no such option", where=where,
+                               hint=did_you_mean(dest, list(options[name])) or f"heimdall help {name}")
+            refused(key, options[name][dest].dest, f"[heimdall.{name}]")
+            value_ = _flag_value(options[name][dest], value, f"{where}.{name}.{key}")
+            if name == command:
+                mine[options[name][dest].dest] = (value_, options[name][dest].option_strings[-1])
+    return mine
+
+
+def config_flags(args) -> list[str]:
+    """An errand file's [heimdall] (V188) for the command reading it: each option the command line left unset takes
+    the file's value (the command line always wins). The options it set, as they would be typed."""
+    values = vars(args)                  # one function for each FLAGGED command: their parsers' options differ
+    name = values.get("config")
+    targets = args.command in ("plot", "stats") and values.get("targets")
+    if targets:                                                                  # an AE's, or a file named as one
+        first = targets[0].rstrip("/")
+        name = first if first.endswith(".toml") else "/".join(first.split("/")[:2])
+    if args.command not in FLAGGED or not isinstance(name, str) or not name:
+        return []
+    try:
+        path = paths.config_file(name)
+    except HeimdallError:
+        return []
+    if path.suffix != ".toml" or not path.is_file():
+        return []
+    table = configmod.heimdall_table(name, sets=values.get("overrides") or [])
+    if not table:
+        return []
+    options = {a.dest: a for a in _options()[args.command].values()}
+    given = []
+    for dest, (value, typed) in heimdall_flags(table, f"{path}: [heimdall]", args.command).items():
+        action = options[dest]
+        if dest == "queued_to" and values.get("worker"):      # read once, by the command typed: a worker
+            continue                                                    # waits for the id its argv names, or none
+        if values.get(dest, action.default) not in (action.default, None, []):   # the command line said
+            continue
+        if values.get(dest) == value:
+            continue
+        setattr(args, dest, value)
+        args.from_file = {*values.get("from_file", ()), dest}
+        given.append(typed if value is True else f"{typed} {' '.join(map(str, value))}" if isinstance(value, list)
+                     else "" if value is False else f"{typed} {value}")
+    return [g for g in given if g]

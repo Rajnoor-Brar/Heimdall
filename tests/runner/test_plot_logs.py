@@ -9,8 +9,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, plot, plot_data, session_plan
-from runner import house_clean
+from runner import house_clean, plot, plot_data, session_plan
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 

@@ -10,7 +10,7 @@ import shutil
 import pytest
 import tomli_w
 
-from runner import cli, diffcmd
+from runner import cli_parse, cli_plot, diffcmd
 from runner.errors import HeimdallError
 from runner.paths import records_root
 
@@ -137,11 +137,11 @@ def test_a_run_without_a_snapshot_is_refused_naming_it():
 def test_the_lines_say_what_differs_and_the_cli_prints_them_or_json(capsys):
     make_run("01_a", errand={"errand": {"events": 1}}, points={"p": parts()})
     make_run("02_b", errand={"errand": {"events": 2}}, points={"p": parts(events=9)})
-    args = cli.parser().parse_args(["diff", "Demo/t/01_a", "02_b", "--points", "p", "--json"])
+    args = cli_parse.parser().parse_args(["diff", "Demo/t/01_a", "02_b", "--points", "p", "--json"])
     assert args.command == "diff" and args.points == "p" and args.json and not args.full
-    assert cli.cmd_diff(args) == 0
+    assert cli_plot.cmd_diff(args) == 0
     assert json.loads(capsys.readouterr().out)["points"]["p"] == ["events: 1000 → 9"]
-    assert cli.cmd_diff(cli.parser().parse_args(["diff", "Demo/t/01_a", "02_b"])) == 0
+    assert cli_plot.cmd_diff(cli_parse.parser().parse_args(["diff", "Demo/t/01_a", "02_b"])) == 0
     text = capsys.readouterr().out
     assert "Demo/t/01_a  →  Demo/t/02_b" in text and "errand.events: 1 → 2" in text and "points that differ (1 of 1 both have):" in text
 

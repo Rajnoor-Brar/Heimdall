@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import bifrost, cli, paths
+from runner import bifrost, cli_parse, paths
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -123,9 +123,9 @@ def test_the_state_shows_the_base_what_was_added_and_the_shell(root):
 
 
 def test_bifrost_is_a_program_and_a_command():
-    args = cli.parse(["bifrost", "-python", "iminuit", "--drop"])
+    args = cli_parse.parse(["bifrost", "-python", "iminuit", "--drop"])
     assert (args.command, args.packages, args.python, args.drop, args.shell) == ("bifrost", ["iminuit"], True, True, None)
-    assert cli.parse(["bifrost", "--shell", "remove"]).shell == "remove"
+    assert cli_parse.parse(["bifrost", "--shell", "remove"]).shell == "remove"
     program = REPO / "framework" / "bin" / "bifrost"
     assert os.access(program, os.X_OK)
     done = subprocess.run([str(program), "--help"], capture_output=True, text=True, encoding="utf-8", timeout=60)
@@ -171,7 +171,7 @@ def test_the_flags_become_options():
         "--build", "--toolkit", "lab", "rivet", "--build", "--build", "--toolkit", "key4hep-src"]
     with pytest.raises(HeimdallError, match="a toolkit goes with -b"):
         bifrost.flags(["-c@lab"])
-    args = cli.parse(["bifrost", "-b@lab", "rivet", "--yes"])
+    args = cli_parse.parse(["bifrost", "-b@lab", "rivet", "--yes"])
     assert (args.build, args.toolkit, args.packages, args.yes) == (True, "lab", ["rivet"], True)
 
 

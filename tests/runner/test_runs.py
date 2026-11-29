@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, house_status, runs, runs_recorder, session_jobs, session_queue
+from runner import cli, cli_parse, cli_runs, house_status, runs, runs_recorder, session_jobs, session_queue
 from runner.events import Hub
 
 
@@ -729,7 +729,7 @@ def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, opt
 
     monkeypatch.setattr(session_jobs, "run_ref", recorded)
     monkeypatch.setattr(session_queue, "run_ref", recorded)
-    monkeypatch.setattr(cli, "relaunch_entry", lambda entry, ref, resuming, *a, **k: 0)
+    monkeypatch.setattr(cli_runs, "relaunch_entry", lambda entry, ref, resuming, *a, **k: 0)
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: subprocess.Popen(["true"]))
     typed = {"number": "1", "pid": f"pid:{os.getpid()}", "id": "id:" + target[-4:]}[form]
     argv = (["run", "Demo/jets", "single", "--queued-to", typed] if option == "--queued-to" else
@@ -780,25 +780,25 @@ REFUSED = [("running", "cancel", "heimdall stop pid:"), ("running", "forget", "h
 def _command(verb: str):
     """The command a verb is, called as `heimdall runs` calls it (`-s` and `-w` resolve their job by job_at)."""
     return {"cancel": session_jobs.cancel_run, "forget": session_jobs.forget_run, "dispatch": session_jobs.dispatch_run,
-            "prioritise": session_jobs.prioritise_run, "again": cli.again_run,
-            "stop": lambda ref: cli.job_at(ref, "stopped"), "watch": lambda ref: cli.job_at(ref, "watched")}[verb]
+            "prioritise": session_jobs.prioritise_run, "again": cli_runs.again_run,
+            "stop": lambda ref: cli_runs.job_at(ref, "stopped"), "watch": lambda ref: cli_runs.job_at(ref, "watched")}[verb]
 
 
 @pytest.mark.parametrize("state", list(OFFERED))
 def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_its_command(state, monkeypatch):
     run_id = _in_state(state)
     entry, shown, number = session_jobs.run_ref(run_id)
-    keys = cli.offered(entry, shown, number)
+    keys = cli_runs.offered(entry, shown, number)
     assert keys == [*OFFERED[state], "q"]
     called = []
     for name in ("watch_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
                  "forget_run", "again_run"):
-        monkeypatch.setattr(session_jobs if hasattr(session_jobs, name) else cli, name,
+        monkeypatch.setattr(session_jobs if hasattr(session_jobs, name) else cli_runs, name,
                             lambda *a, name=name, **k: called.append(name) or 0)
-    monkeypatch.setattr(cli, "_found", lambda *a: (entry, ("heimdall-watch-x", {})))     # the job and its socket
+    monkeypatch.setattr(cli_runs, "_found", lambda *a: (entry, ("heimdall-watch-x", {})))     # the job and its socket
     want = {"w": "watch_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
             "p": "prioritise_run", "r": "resume_run", "f": "forget_run", "a": "again_run"}
-    for key, verb, word, handler in cli.VERBS[cli.prompt_state(entry, shown, number)]:
+    for key, verb, word, handler in cli_runs.VERBS[cli_runs.prompt_state(entry, shown, number)]:
         called.clear()
         assert handler(entry, number, True, lambda text: "2") == 0
         assert called[-1] == want[key], (state, key)
@@ -808,7 +808,7 @@ def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_i
 def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
     run_id = _in_state(state)
     entry, shown, number = session_jobs.run_ref(run_id)
-    assert VERB_KEYS[verb] not in cli.offered(entry, shown, number)
+    assert VERB_KEYS[verb] not in cli_runs.offered(entry, shown, number)
     with pytest.raises(cli.HeimdallError) as refused:
         _command(verb)(run_id)
     if hint:
@@ -822,11 +822,11 @@ def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
 ])
 def test_the_alias_watch_and_stop_call_what_runs_w_and_runs_s_call(monkeypatch, alias, form):
     calls = []
-    monkeypatch.setattr(cli, "watch_named", lambda *a: calls.append(("watch_named", a)) or 0)
-    monkeypatch.setattr(cli, "stop_named", lambda *a: calls.append(("stop_named", a)) or 0)
+    monkeypatch.setattr(cli_runs, "watch_named", lambda *a: calls.append(("watch_named", a)) or 0)
+    monkeypatch.setattr(cli_runs, "stop_named", lambda *a: calls.append(("stop_named", a)) or 0)
     assert cli.main(alias) == 0 and cli.main(form) == 0
     assert len(calls) == 2 and calls[0] == calls[1], calls
-    commands = cli.parser()._subparsers._group_actions[0]
+    commands = cli_parse.parser()._subparsers._group_actions[0]
     said = {c.dest: c.help for c in commands._choices_actions}
     assert said[alias[0]].startswith(f"heimdall runs -{alias[0][0]} [JOB]: ")
 
@@ -847,7 +847,7 @@ def test_stop_job_refuses_what_is_unreachable_each_in_its_one_text_and_signals_n
     signalled = []
     monkeypatch.setattr(cli.os, "kill", lambda pid, sig: signalled.append(sig))
     with pytest.raises(cli.HeimdallError) as refused:
-        cli.stop_job(entry, ("heimdall-watch-x", hello), False, False)
+        cli_runs.stop_job(entry, ("heimdall-watch-x", hello), False, False)
     assert said in refused.value.message and signalled == []
 
 

@@ -8,11 +8,9 @@ import argparse
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, house, record, session_plan
-from runner import house_clean
-from runner import house_status
-from runner import house_explain
-from runner import house_render
+from runner import (
+    cli, cli_house, cli_parse, cli_plot, house, house_clean, house_explain, house_render, house_status, record,
+    session_plan)
 from runner.errors import HeimdallError
 
 
@@ -59,12 +57,12 @@ def test_explain_takes_errand_and_run_is_no_table():
 def test_explain_speaks_the_files_names(capsys):
     """`heimdall explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
     (V402: a retired name meets the ordinary error)."""
-    from runner import cli
+    from runner import cli, cli_house, cli_parse
     for key, title in (("cfgs.vary", "[cfgs.<name>].vary"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
         assert cli.main(["explain", key]) == 0
         assert capsys.readouterr().out.splitlines()[0] == title
     with pytest.raises(HeimdallError, match="no key 'errand.event_count'") as caught:
-        cli.cmd_explain(cli.parse(["explain", "errand.event_count"]))
+        cli_house.cmd_explain(cli_parse.parse(["explain", "errand.event_count"]))
     assert caught.value.hint.startswith("did you mean 'errand.events'")
     with pytest.raises(HeimdallError, match="no key 'cfgs.sweeps'"):
         house_explain.explain("cfgs.sweeps")
@@ -126,23 +124,23 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
 def test_clean_asks_unless_told(trees, monkeypatch, capsys):
     p = planned("Demo/jets", "single")
     (p.every[0].out.parent / "oldtag").mkdir(parents=True)
-    args = cli.parse(["clean", "Demo/jets"])
+    args = cli_parse.parse(["clean", "Demo/jets"])
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     with pytest.raises(HeimdallError, match="not deleted"):
-        cli.cmd_clean(args)
+        cli_house.cmd_clean(args)
     assert (p.every[0].out.parent / "oldtag").exists()
     args.plan = True
-    assert cli.cmd_clean(args) == 0 and "(--plan)" in capsys.readouterr().out
+    assert cli_house.cmd_clean(args) == 0 and "(--plan)" in capsys.readouterr().out
     args.plan, args.yes = False, True
-    assert cli.cmd_clean(args) == 0 and not (p.every[0].out.parent / "oldtag").exists()
+    assert cli_house.cmd_clean(args) == 0 and not (p.every[0].out.parent / "oldtag").exists()
 
 
 def test_plot_takes_a_run_and_overlay_takes_files():
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
-        cli.cmd_plot(cli.parse(["plot", "a.yoda"]))
+        cli_plot.cmd_plot(cli_parse.parse(["plot", "a.yoda"]))
     assert "heimdall overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a YODA or ROOT file"):
-        cli.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
+        cli_plot.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
                                            formats="png", ratio=False, style=None))
 
 
@@ -175,7 +173,7 @@ def test_reproduce_refuses_a_setup_that_changed(trees, capsys):
         "config_file": str(p.errand.path), "configuration": "single", "point": point.point.name, "run": "jets",
         "project": "Demo", "identity": "0" * 64, "seed": 1, "sets": [], "format": 2}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="not reproduced"):
-        cli.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
+        cli_house.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
     assert "changed since it ran" in capsys.readouterr().out
 
 
@@ -189,7 +187,7 @@ def test_reproduce_refuses_a_provenance_of_a_newer_format(trees):
         "format": record.FORMAT + 1, "config_file": str(p.errand.path), "configuration": "single",
         "point": point.point.name, "run": "jets", "project": "Demo", "identity": "0" * 64, "seed": 1, "sets": []}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="reads up to"):
-        cli.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
+        cli_house.cmd_reproduce(argparse.Namespace(provenance=str(record.record_dir(point)), anyway=False, plain=True))
 
 
 def test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label(scratch, monkeypatch, capsys):

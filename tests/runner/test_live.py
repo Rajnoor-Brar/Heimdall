@@ -18,6 +18,7 @@ import pytest
 from runner import (
     cli, execute, house_render, house_status, paths, record, record_snapshot, runs, runs_recorder, session,
     session_plan, session_queue, session_signals)
+from runner import cli_runs
 
 
 def entry(started: float, **fields) -> str:
@@ -126,7 +127,7 @@ def test_watch_follows_the_nth_live_run(capsys, mixed, monkeypatch):
         yield hello
         yield {"k": "log", "msg": "from the run"}
 
-    monkeypatch.setattr(cli, "connect", connect)
+    monkeypatch.setattr(cli_runs, "connect", connect)
     assert cli.main(["runs", "-w", "3", "--plain"]) == 0
     assert connected == [name]
 
@@ -470,7 +471,7 @@ def test_watch_and_stop_reach_a_job_by_every_form_and_ask_the_watch_sockets_once
         connected.append(where)
         yield hello
 
-    monkeypatch.setattr(cli, "connect", connect)
+    monkeypatch.setattr(cli_runs, "connect", connect)
     for typed in ("3", f"pid:{os.getpid()}", f"p:{os.getpid()}", "id:" + mixed["running"][-6:]):
         assert cli.main(["watch", typed, "--plain"]) == 0, typed
         assert cli.main(["runs", "-w", typed, "--plain"]) == 0, typed
@@ -573,30 +574,30 @@ def test_i_prints_the_block_off_a_terminal_and_names_the_keys_that_fit(capsys, m
     assert cli.main(["runs", "-i", "2"]) == 0                       # not a terminal: the block alone
     out = capsys.readouterr().out
     assert out.startswith("run\n[2] ") and "paused" in out and "heimdall runs --resume 2" in out and "type " not in out
-    assert cli.act_on("3", {}, key_reader=lambda: "q") == 0
+    assert cli_runs.act_on("3", {}, key_reader=lambda: "q") == 0
     assert "w watch · s stop · j set jobs · q leave" in capsys.readouterr().out
-    assert cli.act_on("2", {}, key_reader=lambda: "q") == 0
+    assert cli_runs.act_on("2", {}, key_reader=lambda: "q") == 0
     assert "r resume · f forget · q leave" in capsys.readouterr().out
-    assert cli.act_on(failed_run, {}, key_reader=lambda: "q") == 0
+    assert cli_runs.act_on(failed_run, {}, key_reader=lambda: "q") == 0
     assert "a run again · q leave" in capsys.readouterr().out
-    assert cli.act_on(mixed["done"], {}, key_reader=lambda: "q") == 0
+    assert cli_runs.act_on(mixed["done"], {}, key_reader=lambda: "q") == 0
     assert "nothing to do with a run that is done" in capsys.readouterr().out
 
 
 def test_an_action_needs_its_word_typed_and_anything_else_cancels(capsys, mixed, failed_run, monkeypatch):
     asked = []
-    assert cli.act_on("2", {}, key_reader=lambda: "f", line_reader=lambda text: asked.append(text) or "yes") == 0
+    assert cli_runs.act_on("2", {}, key_reader=lambda: "f", line_reader=lambda text: asked.append(text) or "yes") == 0
     assert asked == ["type forget to forget it (anything else cancels): "]
     assert "cancelled: forget not done" in capsys.readouterr().out and runs.paused(runs.entry(mixed["pause"]))
-    assert cli.act_on("2", {}, key_reader=lambda: "f", line_reader=lambda text: "forget") == 0
+    assert cli_runs.act_on("2", {}, key_reader=lambda: "f", line_reader=lambda text: "forget") == 0
     assert "forgotten: [2]" in capsys.readouterr().out and not runs.paused(runs.entry(mixed["pause"]))
-    assert cli.act_on("2", {}, key_reader=lambda: "x") == 0                                 # a key that does not fit
+    assert cli_runs.act_on("2", {}, key_reader=lambda: "x") == 0                                 # a key that does not fit
     assert "'x' is not one of: w s j q" in capsys.readouterr().out       # [2] is now the running one
     launched = []
     monkeypatch.setattr(runs, "relaunch", lambda command, cwd, env: launched.append(command) or subprocess.CompletedProcess(command, 0))
-    assert cli.act_on(failed_run, {}, key_reader=lambda: "a", line_reader=lambda text: "run again") == 0
+    assert cli_runs.act_on(failed_run, {}, key_reader=lambda: "a", line_reader=lambda text: "run again") == 0
     assert launched == [] and "cancelled: run again not done" in capsys.readouterr().out
-    assert cli.act_on(failed_run, {}, key_reader=lambda: "a", line_reader=lambda text: "again") == 0
+    assert cli_runs.act_on(failed_run, {}, key_reader=lambda: "a", line_reader=lambda text: "again") == 0
     assert len(launched) == 1
 
 
@@ -605,14 +606,14 @@ def test_the_stop_and_resume_keys_do_what_the_commands_do(capsys, mixed, monkeyp
     monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None:
                         [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     stopped, resumed = [], []
-    monkeypatch.setattr(cli, "stop_job", lambda entry, found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)
-    monkeypatch.setattr(cli, "resume_run", lambda index: resumed.append(index) or 0)
-    assert cli.act_on("3", {}, key_reader=lambda: "s", line_reader=lambda text: "stop") == 0
-    assert cli.act_on("2", {}, key_reader=lambda: "r", line_reader=lambda text: "resume") == 0
+    monkeypatch.setattr(cli_runs, "stop_job", lambda entry, found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)
+    monkeypatch.setattr(cli_runs, "resume_run", lambda index: resumed.append(index) or 0)
+    assert cli_runs.act_on("3", {}, key_reader=lambda: "s", line_reader=lambda text: "stop") == 0
+    assert cli_runs.act_on("2", {}, key_reader=lambda: "r", line_reader=lambda text: "resume") == 0
     assert (stopped, resumed) == ([(mixed["running"], False, True)], [2])
     watched = []
-    monkeypatch.setattr(cli, "watch_job", lambda found, plain, keyed: watched.append(found[1]["id"]) or 0)
-    assert cli.act_on("3", {}, key_reader=lambda: "w") == 0                                 # watching asks for no word
+    monkeypatch.setattr(cli_runs, "watch_job", lambda found, plain, keyed: watched.append(found[1]["id"]) or 0)
+    assert cli_runs.act_on("3", {}, key_reader=lambda: "w") == 0                                 # watching asks for no word
     assert watched == [mixed["running"]]
 
 
@@ -719,9 +720,9 @@ def test_jobs_is_refused_for_what_is_not_a_running_job_here(capsys, mixed, goes)
 
 
 def test_the_j_key_asks_for_a_number_and_does_what_jobs_does(capsys, mixed, goes):
-    assert cli.act_on("3", {}, key_reader=lambda: "j", line_reader=lambda text: "x") == 0
+    assert cli_runs.act_on("3", {}, key_reader=lambda: "j", line_reader=lambda text: "x") == 0
     assert "cancelled: 'x' is no number" in capsys.readouterr().out and goes == []
-    assert cli.act_on("3", {}, key_reader=lambda: "j", line_reader=lambda text: "3") == 0
+    assert cli_runs.act_on("3", {}, key_reader=lambda: "j", line_reader=lambda text: "3") == 0
     assert runs.read_control(mixed["running"])["parallelism"] == 3 and len(goes) == 1
 
 

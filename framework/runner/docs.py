@@ -11,7 +11,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from . import cli, knowledge, schema
+from . import cli, cli_parse, knowledge, schema
 from .paths import heimdall_root
 
 
@@ -202,7 +202,7 @@ def settings_page(name: str) -> str:
 
 
 def commands_page() -> str:
-    top = cli.parser()
+    top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
     helps = {a.dest: a.help for a in sub._choices_actions}
     out = _head("commands", "every heimdall command and its arguments", "framework/runner/cli.py")
@@ -233,7 +233,7 @@ def context_page() -> str:
     errand = re.search(r"```toml\n.*?```", pages["errand-file"].body, re.S).group(0)
     wanted = re.sub(r"\]\([^)]*\)", "]", pages["everyday"].body.split("## What to write", 1)[1].split("\n\nA whole file", 1)[0]).strip()
     wanted = re.sub(r" \| \[[^\]]*\] \|$", " |", wanted.replace("| To | Write | See |", "| To | Write |").replace("|---|---|---|", "|---|---|"), flags=re.M)
-    top = cli.parser()
+    top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
     rows = [f"- `heimdall {a.dest}`: {_cell(knowledge.plain(a.help or ''))}" for a in sub._choices_actions if a.help != argparse.SUPPRESS]
     out = _head("context", "what an AI working in a work dir needs first; heimdall context prints it", "framework/runner/docs.py")

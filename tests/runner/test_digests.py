@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, execute, execute_prelim, paths, record, session_plan
+from runner import execute, execute_prelim, paths, record, session_plan
 from runner.errors import HeimdallError
 from runner.events import Bus
 from runner.status import Reader, ToolState

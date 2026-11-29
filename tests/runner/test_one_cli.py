@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli
+from runner import cli, cli_parse, cli_plot
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,8 +30,8 @@ def test_an_unknown_command_gets_the_nearest():
 
 
 def test_every_command_has_a_description_and_heimdall_help_shows_it(capsys):
-    top = cli.parser()
-    commands = cli._described(top)
+    top = cli_parse.parser()
+    commands = cli_parse._described(top)
     assert all(p.description for p in commands.choices.values())
     assert cli.main(["help", "run"]) == 0 and "Plan and run a configuration." in capsys.readouterr().out
     assert cli.main(["help", "stack"]) == 0 and "heimdall stack build" in capsys.readouterr().out
@@ -43,7 +43,7 @@ def test_build_parses_its_own_options():
     done = run("build", "-j")
     assert done.returncode == 2 and "-j" in done.stderr and "expected one argument" in done.stderr
     with pytest.raises(HeimdallError, match=r"--tests builds Heimdall's C\+\+ tests"):
-        cli.cmd_build(cli.parse(["build", "--tests"]))
+        cli.cmd_build(cli_parse.parse(["build", "--tests"]))
     assert "--framework" in run("build", "--help").stdout
 
 
@@ -53,11 +53,11 @@ def test_the_shell_verbs_say_to_source_setup():
 
 
 def test_plain_and_plan_anywhere():
-    args = cli.parse(["--plain", "run", "Demo/jets", "--plan", "pdf"])
+    args = cli_parse.parse(["--plain", "run", "Demo/jets", "--plan", "pdf"])
     assert args.plain and args.plan and args.configuration == "pdf"
-    assert cli.parse(["status", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
-    assert cli.parse(["check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
-    assert cli.parse(["clean", "-D", "errand.events=10", "--plan"]).overrides == ["errand.events=10"]
+    assert cli_parse.parse(["status", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
+    assert cli_parse.parse(["check", "-D", "errand.events=10"]).overrides == ["errand.events=10"]
+    assert cli_parse.parse(["clean", "-D", "errand.events=10", "--plan"]).overrides == ["errand.events=10"]
 
 
 def test_check_plans_what_the_set_run_would(capsys):
@@ -81,26 +81,26 @@ def test_record_ids_in_messages_follow_their_explanation():
 
 
 def test_d_is_the_one_override_on_every_command_that_reads_an_errand_file():
-    """-D/--define KEY=VALUE, declared once (cli.add_overrides); --set is unknown."""
+    """-D/--define KEY=VALUE, declared once (cli_parse.add_overrides); --set is unknown."""
     import pytest
     for argv in (["run", "X"], ["status", "X"], ["clean", "X"], ["check", "X"], ["cluster", "X"]):
-        assert cli.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
+        assert cli_parse.parse([*argv, "-D", "a=b", "--define", "c=d"]).overrides == ["a=b", "c=d"]
         with pytest.raises(SystemExit):
-            cli.parse([*argv, "--set", "a=b"])
+            cli_parse.parse([*argv, "--set", "a=b"])
 
 
 def test_keep_is_one_flag_whose_words_are_each_commands_own_and_plain_is_global():
-    """--keep WHAT, declared once (cli.add_keep): a word another command takes is refused naming it; --plain parses
+    """--keep WHAT, declared once (cli_parse.add_keep): a word another command takes is refused naming it; --plain parses
     anywhere, though only the top parser declares it."""
     import pytest
     from runner.errors import HeimdallError
-    assert cli.kept_words(cli.parse(["run", "X", "--keep", "logs,work"])) == {"logs", "work"}
-    assert cli.parse(["run", "X", "--plain"]).plain and cli.parse(["runs", "--plain"]).plain
+    assert cli_plot.kept_words(cli_parse.parse(["run", "X", "--keep", "logs,work"])) == {"logs", "work"}
+    assert cli_parse.parse(["run", "X", "--plain"]).plain and cli_parse.parse(["runs", "--plain"]).plain
     with pytest.raises(HeimdallError, match="--keep style is plot's"):
-        cli._ask_keep(cli.parse(["run", "X", "--keep", "style"]))
+        cli._ask_keep(cli_parse.parse(["run", "X", "--keep", "style"]))
     with pytest.raises(HeimdallError, match="--keep work is run and cluster's"):
-        cli._ask_keep(cli.parse(["plot", "A/E/R", "--keep", "work"]))
-    cli._ask_keep(cli.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep
+        cli._ask_keep(cli_parse.parse(["plot", "A/E/R", "--keep", "work"]))
+    cli._ask_keep(cli_parse.parse(["plot", "A/E/R", "--with", "A/E", "--keep", "style"]))   # style: plot's, no run keep
     assert "style" not in cli.paths.keep()
 
 
@@ -110,10 +110,10 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     import pytest
     for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["library", "prune"], ["cluster", "X"],
                  ["build"], ["plot", "A/E/R"], ["stats", "A/E/R"]):
-        assert cli.parse([*argv, "--plan"]).plan is True
+        assert cli_parse.parse([*argv, "--plan"]).plan is True
         with pytest.raises(SystemExit):
-            cli.parse([*argv, "--dry-run"])
-    commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
+            cli_parse.parse([*argv, "--dry-run"])
+    commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     having = lambda option: {name for name, sub in commands.items()
                              if any(option in a.option_strings for a in sub._actions)}
     assert having("--yes") == {"clean", "library", "setup", "bifrost"}
@@ -126,13 +126,13 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
     docs' build: `doctor`, `make` and `status --stack` are gone."""
     for gone, hint in (("doctor", "heimdall stack doctor"), ("make", "heimdall build")):
         with pytest.raises(HeimdallError) as refused:
-            cli.parse([gone])
+            cli_parse.parse([gone])
         assert refused.value.hint.startswith(hint)
     with pytest.raises(SystemExit):
-        cli.parse(["status", "--stack"])
+        cli_parse.parse(["status", "--stack"])
     seen = {}
     monkeypatch.setattr(cli.doctormod, "main", lambda **kw: seen.update(kw) or 0)
-    assert cli.cmd_stack(cli.parse(["stack", "doctor", "--quick"])) == 0
+    assert cli.cmd_stack(cli_parse.parse(["stack", "doctor", "--quick"])) == 0
     assert seen == {"quick": True, "record_it": False, "show_matrix": False}
 
     class Exec(Exception):
@@ -143,7 +143,7 @@ def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
     monkeypatch.setattr(cli.os, "execvp", execvp)
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/make")
     with pytest.raises(Exec) as done:
-        cli.cmd_build(cli.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
+        cli.cmd_build(cli_parse.parse(["build", "--framework", "docs", "--plan", "-j", "2"]))
     argv = done.value.args[0]
     assert argv[:2] == ["make", "-C"] and argv[3:] == ["--no-print-directory", "-j", "2", "-n", "docs"]
 
@@ -152,28 +152,28 @@ def test_a_run_request_is_read_once_and_frozen():
     """RunRequest.of reads the parsed command line once; the request is frozen, hashable, and varied by replace."""
     import dataclasses
     from runner.request import RunRequest
-    request = RunRequest.of(cli.parse(["run", "X", "-D", "a=b", "--rerun"]))
+    request = RunRequest.of(cli_parse.parse(["run", "X", "-D", "a=b", "--rerun"]))
     assert request.overrides == ("a=b",) and request.rerun is True and request.command == "run"
     assert hash(request) == hash(dataclasses.replace(request))
     with pytest.raises(dataclasses.FrozenInstanceError):
         request.rerun = False
-    assert RunRequest.of(cli.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
-    clustered = RunRequest.of(cli.parse(["cluster", "X", "--points", "1"]))       # cluster's parser: no --why
+    assert RunRequest.of(cli_parse.parse(["run", "X", "--rerun-since", "12.5"])).rerun == 12.5
+    clustered = RunRequest.of(cli_parse.parse(["cluster", "X", "--points", "1"]))       # cluster's parser: no --why
     assert clustered.points == "1" and clustered.why is False and clustered.command == "cluster"
 
 
 def test_the_command_set():
     """The audit's 30 commands and the aliases watch and stop; the shell verbs aside. Each has its handler in
     HANDLERS, by its name, and _main calls it: no branch a command, and the parser binds none."""
-    commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
+    commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
         "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "mark",
         "library", "clean", "check", "ls", "explain", "help", "context", "docs", "where", "setup", "tools", "build",
         "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop"}
     assert set(cli.HANDLERS) == set(commands) and all(map(callable, cli.HANDLERS.values()))
     assert not any(sub.get_default("handler") for sub in commands.values())
-    assert cli.HANDLERS[cli.parse(["run", "X"]).command] is cli.cmd_run
-    assert cli.HANDLERS[cli.parse(["stack", "doctor"]).command] is cli.cmd_stack
-    assert cli.HANDLERS[cli.parse(["refresh"]).command] is cli.cmd_shell_verb                # passed on, unparsed
+    assert cli.HANDLERS[cli_parse.parse(["run", "X"]).command] is cli.cmd_run
+    assert cli.HANDLERS[cli_parse.parse(["stack", "doctor"]).command] is cli.cmd_stack
+    assert cli.HANDLERS[cli_parse.parse(["refresh"]).command] is cli.cmd_shell_verb                # passed on, unparsed
     source = (REPO / "framework" / "runner" / "cli.py").read_text(encoding="utf-8")
     assert source.count("if args.command") < 5 and source.count("getattr(args") < 10

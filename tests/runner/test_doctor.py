@@ -108,8 +108,8 @@ def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
 
 def test_stack_status_takes_json_with_a_key_per_column(capsys):
     import json
-    from runner import cli
-    assert cli.cmd_stack(cli.parse(["stack", "status", "--json"])) == 0
+    from runner import cli, cli_parse
+    assert cli.cmd_stack(cli_parse.parse(["stack", "status", "--json"])) == 0
     rows = json.loads(capsys.readouterr().out)
     assert rows and all(set(r) == {k for k, _ in doctor.STACK_COLUMNS} for r in rows)
     assert {r["package"] for r in rows} == {r["package"] for r in doctor.stack_rows()}

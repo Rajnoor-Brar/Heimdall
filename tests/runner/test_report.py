@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, report, report_html, report_place, report_plan, report_sources, report_tex, stages
+from runner import (
+    cli_parse, cli_plot, report, report_html, report_place, report_plan, report_sources, report_tex, stages)
 from runner.errors import HeimdallError
 
 DOCUMENT = """[source]
@@ -490,17 +491,17 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
 
 
 def test_plan_writes_nothing_and_init_writes_a_recipe_once(trees, capsys):
-    args = cli.parse(["report", "P/validation/01_pdf", "--plan"])
-    assert cli.cmd_report(args) == 0
+    args = cli_parse.parse(["report", "P/validation/01_pdf", "--plan"])
+    assert cli_plot.cmd_report(args) == 0
     said = capsys.readouterr().out
     assert said.startswith("report P/validation/01_pdf → ") and "1 Leaderboard: statistics of P/validation/01_pdf" in said
     assert "2 of 2 point(s), 10M events" in said and not (trees / "reports").exists()
-    made = cli.parse(["report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
-    assert cli.cmd_report(made) == 0 and (trees / "configs" / "P" / "weekly.toml").is_file()
+    made = cli_parse.parse(["report", "P/weekly.toml", "--init", "P/validation/01_pdf"])
+    assert cli_plot.cmd_report(made) == 0 and (trees / "configs" / "P" / "weekly.toml").is_file()
     with pytest.raises(HeimdallError, match="there already"):
-        cli.cmd_report(made)
+        cli_plot.cmd_report(made)
     with pytest.raises(HeimdallError, match="name it, <A>/<E>.toml"):
-        cli.cmd_report(cli.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
+        cli_plot.cmd_report(cli_parse.parse(["report", "P/weekly", "--init", "P/validation/01_pdf"]))
     plan = report_plan.planned("P/weekly.toml", [])
     assert [s.title for s in plan.sections] == ["Leaderboard", "totality"] and plan.sources[0].address == "P/validation/01_pdf"
     assert report_sources.recipes("P") == ["P/weekly.toml"]

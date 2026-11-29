@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, execute, record, runs, session, session_plan, session_signals
+from runner import cli, cli_parse, execute, record, runs, session, session_plan, session_signals
 
 POINT = """#!/bin/sh
 # $1: the exec tool's config file; $2: the point's value of q
@@ -100,7 +100,7 @@ def run(path: Path) -> int:
 
 
 def plans_of(path: Path):
-    return session_plan.build_plans(RunRequest.of(cli.parse(["run", str(path)])), "c").plans
+    return session_plan.build_plans(RunRequest.of(cli_parse.parse(["run", str(path)])), "c").plans
 
 
 def test_a_pause_lets_the_running_points_end_and_starts_no_more(errand, capsys):

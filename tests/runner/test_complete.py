@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, complete, house, house_status, paths, runs
+from runner import cli, cli_parse, complete, house, house_status, paths, runs
 from runner.paths import records_root, results_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 def ask(*words: str) -> tuple[list[str], str]:
     """What TAB gives after `heimdall WORDS…`: the last word is the one being typed ("" for a new word)."""
-    return complete.complete(cli.parser(), len(words), list(words))
+    return complete.complete(cli_parse.parser(), len(words), list(words))
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_an_option_given_is_not_offered_again_unless_it_adds():
 def test_every_argument_of_every_command_has_a_kind_or_is_free_text():
     """A new command or option cannot go uncompleted unnoticed."""
     missing = []
-    for name, sub in complete._commands(cli.parser()).items():
+    for name, sub in complete._commands(cli_parse.parser()).items():
         if name in complete.REST:
             continue
         options, positionals = complete.parts_of(sub)
@@ -236,7 +236,7 @@ def test_completion_writes_nothing_and_says_nothing_as_a_program(tree, registry)
 
 
 def test_each_kind_answers_within_150_ms_once_python_is_up(tree, registry):
-    parser = cli.parser()
+    parser = cli_parse.parser()
     for words in CASES:
         started = time.perf_counter()
         complete.complete(parser, len(words), list(words))

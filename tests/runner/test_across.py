@@ -11,7 +11,7 @@ import shutil
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, plotdoc, sweep, sweep_sets
+from runner import cli_plot, plotdoc, sweep, sweep_sets
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 from runner.paths import results_root
@@ -206,11 +206,11 @@ def test_plot_across_from_is_checked_and_written_into_from(scratch):
     config = scratch / "synced.toml"
     args = argparse.Namespace(targets=[str(target.parent)], with_file=str(config), plan=False)
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across})), encoding="utf-8")
-    assert cli.keep_styles(args) == 0                    # no table: [from] kept
+    assert cli_plot.keep_styles(args) == 0                    # no table: [from] kept
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["ignore"] == ["generator"]
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across, "across_from": {"prefer": "all"}})),
                       encoding="utf-8")
-    assert cli.keep_styles(args) == 0
+    assert cli_plot.keep_styles(args) == 0
     text = target.read_text(encoding="utf-8")
     assert tomllib.loads(text)["from"] == {"runs": ["*"], "prefer": "all"} and text.startswith(plotdoc.ACROSS_HEADER)
 
@@ -260,7 +260,7 @@ def test_a_sync_mends_a_from_in_error(scratch):
     config.write_text(file_text(raw(errand__cfgs__one__sweeps=["pdf"], plot={"across": across, "across_from": {"prefer": "all"}})),
                       encoding="utf-8")
     args = argparse.Namespace(targets=[str(target.parent)], with_file=str(config), plan=False)
-    assert cli.keep_styles(args) == 0
+    assert cli_plot.keep_styles(args) == 0
     assert tomllib.loads(target.read_text(encoding="utf-8"))["from"]["prefer"] == "all"
     plotdoc.load(target)
 

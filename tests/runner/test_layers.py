@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, config, config_check, config_imports, session
+from runner import config, config_check, config_imports, session
 from runner.errors import HeimdallError
 
 from helpers import parse, plan, raw, file_text

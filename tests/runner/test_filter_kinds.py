@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, execute, record, session_plan, tools, tools_folders
+from runner import execute, record, session_plan, tools, tools_folders
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState

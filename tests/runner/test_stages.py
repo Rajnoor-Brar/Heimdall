@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from runner.request import RunRequest
-from runner import execute, runs_recorder, session_plan, stages
+from runner import cli_parse, cli_plot, execute, runs_recorder, session_plan, stages
 
 
 @dataclass
@@ -103,64 +103,61 @@ def results(scratch, monkeypatch):
 
 
 def test_stats_is_a_command_of_targets(results):
-    from runner import cli
-    args = cli.parse(["stats", "Demo/jets/01_pdf", "Demo/jets", "--sets", "a,b", "--restat"])
+    args = cli_parse.parse(["stats", "Demo/jets/01_pdf", "Demo/jets", "--sets", "a,b", "--restat"])
     assert (args.command, args.targets, args.draw_sets, args.restat) == ("stats", ["Demo/jets/01_pdf", "Demo/jets"], "a,b", True)
 
 
 def test_each_target_form_names_its_documents(results):
-    from runner import cli
+    from runner import cli_plot
     run, other, own = (results / f / "plot.toml" for f in ("Demo/jets/01_pdf", "Demo/jets/02_energies", "Demo/jets"))
-    assert cli.plot_documents(["Demo/jets/01_pdf"]) == [run]
-    assert cli.plot_documents(["Demo/jets"]) == [run, other]                       # each of its Runs, in serial order
-    assert cli.plot_documents(["Demo/jets/across"]) == [own]
-    assert cli.plot_documents([str(run.parent)]) == [run.resolve()]                # a folder holding a plot.toml
-    assert cli.plot_documents(["Demo/jets/02_energies", "Demo/jets"]) == [other, run]   # each once, in order named
+    assert cli_plot.plot_documents(["Demo/jets/01_pdf"]) == [run]
+    assert cli_plot.plot_documents(["Demo/jets"]) == [run, other]                       # each of its Runs, in serial order
+    assert cli_plot.plot_documents(["Demo/jets/across"]) == [own]
+    assert cli_plot.plot_documents([str(run.parent)]) == [run.resolve()]                # a folder holding a plot.toml
+    assert cli_plot.plot_documents(["Demo/jets/02_energies", "Demo/jets"]) == [other, run]   # each once, in order named
 
 
 def test_a_target_that_is_no_run_is_refused_with_the_way_on(results):
-    from runner import cli
     from runner.errors import HeimdallError
     with pytest.raises(HeimdallError, match="Demo/none has no Runs under results/") as caught:
-        cli.plot_documents(["Demo/none"])
+        cli_plot.plot_documents(["Demo/none"])
     assert caught.value.hint == "heimdall run Demo/none makes one"
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
-        cli.plot_documents(["points/a/jets.yoda"])
+        cli_plot.plot_documents(["points/a/jets.yoda"])
     assert "heimdall overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a Run"):
-        cli.plot_documents(["Demo"])
+        cli_plot.plot_documents(["Demo"])
 
 
 # ── --stages on run, plot and stats ───────────────────────────────────────────────────────────────
 
 def test_each_command_runs_its_own_stage_unless_stages_names_others(results):
-    from runner import cli
     from runner.errors import HeimdallError
-    assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf"])) == {"plot"}
-    assert cli.document_stages(cli.parse(["stats", "Demo/jets/01_pdf"])) == {"stats"}
-    assert cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--stages", "stats,plot"])) == {"plot", "stats"}
-    assert cli.document_stages(cli.parse(["report", "Demo/jets/01_pdf"])) == {"report"}
-    assert cli.document_stages(cli.parse(["report", "Demo/jets/01_pdf", "--stages", "plot,stats,report"])) == \
+    assert cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf"])) == {"plot"}
+    assert cli_plot.document_stages(cli_parse.parse(["stats", "Demo/jets/01_pdf"])) == {"stats"}
+    assert cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf", "--stages", "stats,plot"])) == {"plot", "stats"}
+    assert cli_plot.document_stages(cli_parse.parse(["report", "Demo/jets/01_pdf"])) == {"report"}
+    assert cli_plot.document_stages(cli_parse.parse(["report", "Demo/jets/01_pdf", "--stages", "plot,stats,report"])) == \
         {"plot", "stats", "report"}
-    assert session_plan.stages_of(RunRequest.of(cli.parse(["run", "Demo/jets"]))) == stages.DEFAULT
-    assert session_plan.stages_of(RunRequest.of(cli.parse(["run", "Demo/jets", "--stages", "post"]))) == {"post"}
+    assert session_plan.stages_of(RunRequest.of(cli_parse.parse(["run", "Demo/jets"]))) == stages.DEFAULT
+    assert session_plan.stages_of(RunRequest.of(cli_parse.parse(["run", "Demo/jets", "--stages", "post"]))) == {"post"}
     with pytest.raises(HeimdallError, match="points is not a stage of a plot document"):
-        cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--stages", "points"]))
+        cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf", "--stages", "points"]))
     with pytest.raises(HeimdallError, match="this job's stages have no stats"):
-        cli.document_stages(cli.parse(["plot", "Demo/jets/01_pdf", "--restat"]))
+        cli_plot.document_stages(cli_parse.parse(["plot", "Demo/jets/01_pdf", "--restat"]))
     for gone in ("--only", "--no-plot", "--no-stats"):
         with pytest.raises(SystemExit):
-            cli.parse(["run", "Demo/jets", gone, *(["post"] if gone == "--only" else [])])
+            cli_parse.parse(["run", "Demo/jets", gone, *(["post"] if gone == "--only" else [])])
     for gone in ("--stats-only", "--no-stats", "--replot"):
         with pytest.raises(SystemExit):
-            cli.parse(["plot", "Demo/jets/01_pdf", gone])
+            cli_parse.parse(["plot", "Demo/jets/01_pdf", gone])
 
 
 def test_an_old_jobs_command_line_that_no_longer_parses_is_refused_untranslated():
-    from runner import cli
+    from runner import cli_runs
     from runner.errors import HeimdallError
     with pytest.raises(HeimdallError, match=r"job \[1\] r1 was started by an older Heimdall: its command line no longer "
                                             r"parses \(unrecognized arguments: --no-plot\)") as caught:
-        cli.unparsed(["run", "Demo/jets", "--no-plot"], "[1] r1")
+        cli_runs.unparsed(["run", "Demo/jets", "--no-plot"], "[1] r1")
     assert caught.value.hint == "run it anew: heimdall run Demo/jets"
-    cli.unparsed(["run", "Demo/jets", "--stages", "post"], "[1] r1")
+    cli_runs.unparsed(["run", "Demo/jets", "--stages", "post"], "[1] r1")

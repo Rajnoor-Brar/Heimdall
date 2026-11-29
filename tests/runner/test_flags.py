@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import cli
+from runner import cli_parse
 from runner.errors import HeimdallError
 
 FILE = """[file]
@@ -34,8 +34,8 @@ def written(tmp_path, text: str, name: str = "f.toml") -> str:
 
 
 def flagged(argv: list[str]):
-    args = cli.parse(argv)
-    return args, cli.config_flags(args)
+    args = cli_parse.parse(argv)
+    return args, cli_parse.config_flags(args)
 
 
 def test_a_file_gives_the_command_its_preferences_and_the_command_line_wins(tmp_path):
@@ -58,9 +58,9 @@ def test_an_import_gives_its_flags_the_file_its_own_over_them(tmp_path):
 
 def test_every_option_is_a_preference_or_says_why_it_is_not():
     """Each option of a command that reads a config is a preference a file may set, or has its reason."""
-    dests = {action.dest for options in cli._options().values() for action in options.values()}
-    assert set(cli.PREFERENCES) <= dests
-    assert not dests - set(cli.PREFERENCES) - set(cli.NOT_PREFERENCES)
+    dests = {action.dest for options in cli_parse._options().values() for action in options.values()}
+    assert set(cli_parse.PREFERENCES) <= dests
+    assert not dests - set(cli_parse.PREFERENCES) - set(cli_parse.NOT_PREFERENCES)
 
 
 @pytest.mark.parametrize("table, message", [

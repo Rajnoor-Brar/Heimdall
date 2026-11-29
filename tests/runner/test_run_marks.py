@@ -11,7 +11,7 @@ import tomllib
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, config, config_model, house_status, identity, record, record_snapshot, runs, tools
+from runner import cli, cli_parse, config, config_model, house_status, identity, record, record_snapshot, runs, tools
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -75,9 +75,9 @@ def test_the_words_before_marks_are_refused(scratch, capsys):
         with pytest.raises(HeimdallError, match="tag"):
             parse(raw(**old), scratch)
     with pytest.raises(SystemExit):
-        cli.parser().parse_args(["run", "x.toml", "--tag", "lo"])
+        cli_parse.parser().parse_args(["run", "x.toml", "--tag", "lo"])
     with pytest.raises(SystemExit):
-        cli.parser().parse_args(["tag", "Demo/x/01_one"])
+        cli_parse.parser().parse_args(["tag", "Demo/x/01_one"])
     for path in ("errand.mark", "cfg.mark"):
         assert cli.main(["explain", path]) == 0
     capsys.readouterr()

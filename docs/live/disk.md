@@ -26,6 +26,7 @@ issue: I-198, I-199
 
 - **V443** A free-space floor, `[disk] free_gb`, default 1 GB, refuses a run or a drawing before it writes: a part-written run on a full disk costs more than a refusal. It is the machine's (one disk, one setting), not a work dir's.
 - **V444** A set's stamp goes out first and in last, and each of its files is written whole: `measure` keeps a set by its stamp, so a stamp left over a torn pair would keep it.
+- **Off the plan** (round 13's implementer, awaiting the developer's yes): the floor is checked in `configure.commit` itself, which every run path reaches first, and in `cmd_plot` and `cmd_stats`, so a plain drawing is refused too; `recipes/build_stack.py`'s `MACHINE_TABLES` takes `disk`, since the stack build refuses a table it does not know; and the stamp is unlinked explicitly, so the order holds where `plot._clear` leaves a set's folder.
 
 ## Stable pages need
 

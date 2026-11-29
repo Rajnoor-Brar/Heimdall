@@ -1,18 +1,49 @@
 # Implementation: the wrap-up's rounds
 
-The design plan is [13_wrap_up](../design_plans/13_wrap_up/00_Plan.md), approved 2026-11-29 with its gate Q1–Q20. Each round is written at its pickup, decision-complete from that gate, and reviewed by another session before its close. One round runs at a time.
+The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/` at round 13's close, on the developer's order; it is in git at the close's parent (`.plans/design_plans/13_wrap_up/00_Plan.md`). What still binds the rounds below is here. Each round is written at its pickup, decision-complete from the gate, and reviewed before its close. One round runs at a time.
 
-| Round | Folder | Status |
+| Round | Issues | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| 13 safety net | I-186, I-164, I-170, I-178, I-129, I-77, I-124, I-183, I-196, I-198, I-199, I-13, I-76 | L | dev tools (Q5) | closed 2026-11-30 ([Notes](../Notes.md)); I-178 open |
+| 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) | not written |
+| 15 session and CLI | I-187, I-188, I-189, I-190, I-197, I-132, I-184, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 | M | none | not written |
+| 16 ranking | I-192, I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none | not written |
+| 17 plot model | I-195, I-200's Paint parts, I-44, I-133, I-162, I-185, I-168 | L | Paint rebuild for I-162 and I-185 (plot-only, safe by the invariants) | not written |
+| 18 packages | I-50, I-51, I-52 | L | none | not written |
+| 19 stack | I-55, I-56, I-58, I-59, I-60, I-61, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) | not written |
+| 20 roots | I-75, I-86 (with the fake runtime) | M | none | not written |
+| 21 runs and assignments | | | | not written; from [14_config_forms](../design_plans/14_config_forms/00_Plan.md), approved 2026-11-30 |
+| 22 library modes | | | | not written |
+| 23 one grammar | | | | not written |
+| 24 names and identity | | | | not written |
+
+## The gate's answers that still bind (2026-11-29)
+
+Every answer took the recommendation.
+
+| Q | Asked | Answer |
 |---|---|---|
-| 13 safety net | [13_safety_net](13_safety_net/00_Plan.md) | built 2026-11-29 to 30, awaiting review: P5.3 blocked, one older slow failure (its Implementation_Issues.md) |
-| 14 retirements and nits | | not written |
-| 15 session and CLI | | not written |
-| 16 ranking | | not written |
-| 17 plot model | | not written |
-| 18 packages | | not written |
-| 19 stack | | not written |
-| 20 roots | | not written |
-| 21 runs and assignments | | not written; from [14_config_forms](../design_plans/14_config_forms/00_Plan.md), approved 2026-11-30 |
-| 22 library modes | | not written |
-| 23 one grammar | | not written |
-| 24 names and identity | | not written |
+| Q1 | ideas | build I-141, I-142, I-105's `--plan` wording, I-177 in round 15; I-175, I-176 dropped; the other ideas stay ideas |
+| Q2 | reviews | each round is reviewed by a fresh session from a brief in its folder, unless the developer orders otherwise |
+| Q6 | digests | versioned: an old-version stamp reads as current, so nothing rebuilds until rebuilt for another reason |
+| Q7 | downloads | both: `forge/downloads/` renamed to `~/Himinbjorg/downloads/` (the old place read for a release); Geant4's data through the downloader from the files on disk |
+| Q8 | MadGraph | I-66 in round 19, its download named first, built detached and light |
+| Q9 | scoring | I-136's rules all accepted as decision notes; `area` kept |
+| Q10 | reference | a cell's reference is its object's path plus its file's sha256, a column of a format-4 table; the label rule kept for older tables |
+| Q11 | thresholds | "bad" is the 95th percentile of a metric for a true curve under its own errors, by toys; the target in the registry's `why` |
+| Q12 | merges | the `merge` post tool retired, `plotmerge` → `bundle`, the `merged` figure a set; old names refused with the new one in the hint |
+| Q13 | `only`'s log | kept in `records/<A>/<E>/<R>/` as built; a decision note in round 14 |
+| Q14 | bar formats | both kept; parallel bar graphs, one figure a layout, fonts once; PNGs byte for byte |
+| Q15 | work dir 2 | yes, in round 14: the card backed up, its `= 0` line deleted, every configuration `--plan`ned |
+| Q17 | compares | once a job: a queued sweep's last member draws it; `plot-stage.md:50` corrected (I-189) |
+| Q19 | `cluster --plan` | writes nothing; prints each script and the sbatch lines (I-187) |
+| Q20 | an old `tag` file | refused when read, and `tag` as a label key, naming the file; no work dir holds one (I-194) |
+
+**The second gate's assumptions that stand** (correct any): a queue lock per user (I-197); below a row's width the live view drops the bar, then the rate, and never wraps (I-190); a style bound has one source both backends and `check` read (I-195).
+
+**Assumptions for every round:** nothing is pushed; nothing rebuilds App_Pythia, App_yd2rt, a module program or a Rivet plugin, or changes what an identity or seed hashes (Paint may be rebuilt in round 17); `tests/reference/` is unchanged; no work dir is written but work dir 2's card (Q15); each round runs with implementation autonomy and stops at its end for its review; a stale claim in an issue is corrected at its round; builds and suites go light, a long build detached.
+
+## Not a round's
+
+- **The developer's hands:** I-07 (detach, watch, ssh, `--resume-queue` after a real reboot), I-131 (TAB completion on the lab PC and the cluster), I-88's GL viewers; I-82 (the Mac), I-85 (a real Apptainer image), I-87 (a real Slurm); I-180, I-181, I-182 (work dirs 1 and 2); Notes' list of scratch and backups to delete.
+- **Waiting, by decision:** I-135 with the next identity change; I-80 on I-82; I-95 and I-96 change the identity, so they stay ideas; I-103 and I-104 are physics set-ups the developer chooses.

@@ -25,6 +25,7 @@ issue: I-13
 ## Decisions
 
 - **V446** The dev tools live in `~/Himinbjorg/devtools/`, apart from the base: a base rebuilt or relocked never carries them, and they never move a package the stack was built against.
+- **Off the plan** (round 13's implementer, awaiting the developer's yes): the two 3.12-only f-strings are rewritten to parse on 3.11, the same strings, rather than ruff's target raised; `record.py` reads `plan.folders` through `_folders`, a `cast` that checks nothing, and `runs.alive` returns None for a missing pid, as its caught `TypeError` did; and `make check` runs pytest on the dev venv's Python, so the jsonschema test runs in it.
 
 ## Stable pages need
 

@@ -22,6 +22,7 @@ issue: I-186
 ## Decisions
 
 - **V441** A queue ask never replaces a pending one: the writer is refused, try again after the poll. A second slot would change the ask file's format, and a 5 s retry is cheap; `prioritise` already refused so.
+- **Off the plan** (round 13's implementer, awaiting the developer's yes): `jobqueue.ask` takes a run's id, not its entry, since every caller holds ids only; and a cancel a command writes for its own never-begun run says a pending ask instead of raising, so the worker is still ended.
 
 ## Stable pages need
 

@@ -22,6 +22,7 @@ issue: I-129, I-170, I-77
 ## Decisions
 
 - **V445** A watch socket counts for the registry its greeting names: abstract sockets have no folder to scope them, and the registry is what a test already scopes (`HEIMDALL_RUNS`).
+- **Off the plan** (round 13's implementer, awaiting the developer's yes): the registry's folder is `paths.runs_folder()`, so `events` names it without importing `runs` (`test_imports` refuses the cycle); and `live_runs` compares registries resolved.
 
 ## Stable pages need
 

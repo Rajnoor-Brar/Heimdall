@@ -4,7 +4,7 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the wrap-up's rounds 13 to 20, in its [design plan](design_plans/13_wrap_up/00_Plan.md)'s order; each issue's round is there. **Order of phases:** 2 safety net (I-13, I-76, I-77, I-129, I-138, I-164, I-170, I-178, I-183) → 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172, I-184) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-162, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-87, I-81.
+**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, closed 2026-11-30 (its record in [Notes](Notes.md)). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172, I-184) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-162, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-87, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -24,7 +24,7 @@ Built 2026-11-07 and never read by the developer. Yours: read one real Run's `st
 **Cause:** `ranking._flat` (`stats/ranking.py:655`) compares each cell's (object, `reference` label); the label is "data" or the first curve's, not which histogram. **A user sees:** cells measured against different data under one label (two beams, two energies) ranked as one order, a point's rank saying more of its cell than of itself, and the record saying "the same reference", untrue. `test_plot_stage.py`'s em and ep cells are a case. **Urgency:** medium: a multi-beam study gets a wrong order silently. **Size:** a proper plan: the reference's identity (its path, or a hash of its bins) as a table column (`stats/table.py`), a format-4 table and sidecar, today's label rule kept for older tables and said in the record. **Done when:** two cells with different data under one label are banded, and the record says why.
 
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
-Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). The fast suite deselects it. **Done when:** the pair is rerun until it fails, the two dicts diffed, the cause fixed and the deselection gone.
+Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). Since round 13 the fast suite from the root holds it (I-164's answer), and it has not failed since: round 13 (P5.3) ran it 5 times in its file and 5 times with `tests/runner`, then the root suite twice, and its review once more, all passing. **Done when:** it fails again and the two dicts are diffed and the cause fixed; or, after rounds 14 to 16 with no failure, it is closed as not reproduced.
 
 ### I-154 An errand's Run row counts its vetoed points · P3 · open
 **Cause:** `rankcmd.runs_of` (`runner/rankcmd.py`, its `good` list) takes every point with a finite loss, vetoed or not, for the Run's loss and its best. **A user sees:** with `gates = true` only, `rank` over an errand's Runs can name a vetoed point a Run's "best" and average vetoed losses in, while the leaderboard calls it vetoed. **Urgency:** low: gates on and an errand-level `rank`. **Size:** quick fix and one decision: the best is the rank-1 point, the loss over passing points, the vetoed counted beside. **Done when:** a vetoed point is never a Run's best.
@@ -45,9 +45,6 @@ The study's own: 16 errand files (round 03); three plot documents refused for `b
 ### I-182 Work dir 1's round 09 backup was partial · P3 · held
 Round 09's seam overwrote the backup; it was rebuilt for 408 of 415 files and is deleted with the other backups (2026-11-29, G19). The 7 not recovered (two configurations, two snapshot configs, three plot documents) are listed in `forge/rewrites/09/workdir-1-unrecovered.txt`. **Done when:** the developer accepts them as written, or restores them from the study's own git.
 
-### I-183 A rewrite of a work dir checks for live runs · P2 · open
-Round 09 wrote a work dir under a live run; no `forge/rewrites/<round>/rewrite.py` checks. Review A and C (2026-11-29): `forge/rewrites/03/rewrite.py` no longer runs (`ImportError: migrate`), and its text pass rewrites a file of merge-conflict markers and prose inside a `"""` string; `09/rewrite.py` lets a second `--dry-run` empty `before-<n>.json`, so `--verify` then passes on 0 files; its `--files` writes in place, with no backup and no live-run check (I-180 names it). **Done when:** `work.md`'s rewrite procedure says a write first reads `heimdall runs` and refuses a work dir with a live run in it, refuses a file no TOML parser reads, backs up whatever it writes (`--files` too), never lets a later dry run overwrite an earlier record, a seam never shares a path with a real backup, and a dry run calls no command whose `--plan` writes (I-187).
-
 ### I-184 `status.jsonl`: one file a run · P3 · open
 `--journal`'s `status.jsonl` is appended run after run, and `watch --file` scans it for its last run; `run.jsonl` is one file a run already, with its window (round 02). **Done when:** `status.jsonl` follows `run.jsonl`, and the roughly ten tests that read it are moved.
 
@@ -56,10 +53,7 @@ Round 09 wrote a work dir under a live run; no `forge/rewrites/<round>/rewrite.p
 
 ## From the reviews of rounds 01–12 (2026-11-29)
 
-Each proven by its review, with the proof in its verdict (reviews of 2026-11-29, in git at the close of the wrap-up's reviews (`.plans/design_plans/13_wrap_up/reviews/<X>_verdict.md`)). Its round is the wrap-up plan's.
-
-### I-186 A queue ask overwrites a pending one: a cancelled job runs · P1 · open
-`runs.ask_queue` replaces a waiter's `<id>.queue.json` whole; `queue_run` and `queue_sweep` with `--priority` (`session_queue.py:135`, `:234`) and `stop --hold` (`cli_runs.py:59`) write it without looking, where only `jobqueue.prioritise` refuses a pending ask (`jobqueue.py:76-79`). Review E ran it: `runs --cancel` said the job leaves unrun, a `--priority` ask came within the 5 s poll, and the job ran, `verdict done`. **Done when:** no writer replaces a pending ask (it is refused, or the asks are kept in order), and a test with real workers cancels then prioritises.
+Each proven by its review, with the proof in its verdict (reviews of 2026-11-29, in git at the close of the wrap-up's reviews (`.plans/design_plans/13_wrap_up/reviews/<X>_verdict.md`)). Its round is in [the implementation index](implementation/00_Index.md).
 
 ### I-187 `--plan` writes: `cluster`, `report --init`; `clean --plan --yes` taken · P2 · open
 Against V434. `cluster.submit` (`cluster.py:250-319`) makes `records/<A>/<E>/<R>/cluster/<stamp>/` and its scripts under `--plan`, which also moves the next Run's number; `cmd_report`'s `--init` branch (`cli_plot.py:56-67`) writes the recipe before `--plan` is read; `cmd_clean` (`cli_house.py:156`) never refuses `--plan` with `--yes`, as `library` does. **Decided (2026-11-29):** `cluster --plan` writes nothing and prints each script's text with the sbatch lines. **Done when:** so, and a test runs every command's `--plan` under a read-only work dir.
@@ -92,22 +86,8 @@ A member worker keeps `compares=True` (`stages.py:52`, `:163-164`), so once all 
 ### I-195 The runner takes style values Paint refuses · P3 · open
 `check_style` (`plot_style.py:80`) bounds only the alphas, `axes.symlog_linear` and `output.aspect`; Paint's `readStyle` (`Style.hh:281`, `:315-317`) refuses `frame_width` ≤ 0, `dpi` or `size` ≤ 0, `ratio.heights` ≤ 0 and `ratio.gap` < 0, so such a configuration passes `check` and `--plan` and fails at its drawing, in both backends. Paint's message still names `page` (now `output`). **Done when:** the bounds have one source both read, refused at `check`.
 
-### I-196 What no test pins · P2 · open
-- An identity's hash and a seed's value: the golden file pins `identity_parts` only, not `identity()`'s dump and sha256, nor `seed_basis` or `seed_of` (review D; a change to either passes every test).
-- `jobqueue.wait_turn`'s exits "the entry is gone" (`:172-174`) and "left the queue and was its head" (`:185-187`): either made `continue` hangs a queued run, and the fast suite passes.
-- `test_plot.py:1234-1249` (round 04) fakes the errand, figure and configurations with `SimpleNamespace`, against the fakes invariant.
-- `test_gates_p1.values`' histogram and profile branches meet no object of the references (all `Estimate`).
-
-**Done when:** each has a test that fails when it breaks; the fakes are the real types; the dead branches go.
-
 ### I-197 The registry on a shared or killed Himinbjorg · P3 · open
-`runs.queue_lock` (`runs.py:590`) is one `<runs>/.queue.lock` the first user owns, so a second user's `--queued-to` raises `PermissionError`; queues never cross users, so a lock a user is enough. `runs._write` (`:268`) leaves `<id>.json.<pid>.<tid>.tmp` when killed mid-write, and `prune` (`:418-440`) never removes one; `_write` is `record.write_atomic`'s body again. `jobqueue.ask_dispatch`, `ask_cancel`, `ask_hold` differ in one word. **Done when:** a lock a user, `prune` takes old `.tmp` files, one atomic writer, one ask writer.
-
-### I-198 A full disk is a traceback, and nothing checks free space · P2 · open
-On 2026-11-29 a full `/` made `heimdall plot <A>/<E>/<R>` die in `stages.drawing` (`open(folder / ".drawing.lock", "a+")`, `stages.py:352`) with three chained `OSError: [Errno 28]` tracebacks. Nothing in `framework/runner/` checks free space (`statvfs`, `disk_usage`: none). **Done when:** `ENOSPC` anywhere is said as one line naming the path and the free space, exit non-zero; a run or a drawing refuses to begin below a floor (`machine.toml`, default 1 GB) and says what it needs.
-
-### I-199 Writes past `write_atomic` · P3 · open
-`plotdoc.write_across` (`:752`) writes the across document in place; `stats/table.py:134`, `:139` write `statistics.csv` and its sidecar one after the other (a kill between leaves a csv `table.sidecar` refuses as format 1); `cluster.py:269, 280, 286` the scripts; `measure.py:83` a set's stamp (harmless: a torn stamp mismatches). **Done when:** each is written whole, the csv and sidecar as one.
+`runs.queue_lock` (`runs.py:590`) is one `<runs>/.queue.lock` the first user owns, so a second user's `--queued-to` raises `PermissionError`; queues never cross users, so a lock a user is enough. `runs._write` (`:268`) leaves `<id>.json.<pid>.<tid>.tmp` when killed mid-write, and `prune` (`:418-440`) never removes one; `_write` is `record.write_atomic`'s body again. Round 13's review (2026-11-30): a hub's greeting names its registry unresolved (`events.py`'s `"registry": str(runs_folder())`) and `house_status.live_runs` resolves it in the reader's own working directory, so a relative `HEIMDALL_RUNS` in two processes with different working directories matches the wrong registry or none. The one ask writer is round 13's (`jobqueue.ask`, V441). **Done when:** a lock a user, `prune` takes old `.tmp` files, one atomic writer, the greeting's registry written resolved.
 
 ### I-200 The reviews' dead and duplicated code · P3 · open
 - **Dead:** `swept` (`config.py:388` reads a key the schema refuses, so `Configuration.swept`, `config.py:446-448`, `config_model.py:359, 368` and `--show-config`'s `swept: True` are dead); `plot_style.without_look`; Paint's integer branch of `curves.palette` (`Style.hh:249`); `complete.CD_DIRS`; `config_check.CLUSTER_JOB_KEYS`; read by tests only: `knowledge.PAGE_CAP`, `ROW_CAP`, `CONTEXT_CAP`, `plotdoc.KNOWN`, `report_sources.HEADLINE`.
@@ -122,30 +102,12 @@ On 2026-11-29 a full `/` made `heimdall plot <A>/<E>/<R>` die in `stages.drawing
 ### I-07 Task L's checks by hand · P1 · open
 By hand on the lab PC: a run, `d`, close the terminal; `heimdall runs`, `watch` (`q`), `runs` again; the same over ssh. And after a real reboot, `heimdall runs --resume-queue` on a sweep's queue: its test fakes the relaunch, so a sweep member's own command (`--sweep-member KEY --queued-to ID --detach`) has never run. **Done when:** the verdict shows in each, and the requeued sweep finishes in order.
 
-### I-13 Static checks · P2 · open
-No `pyproject.toml`, ruff or mypy. **Done when:** ruff (report-only, then enforcing) and mypy on new modules, first `runs.py` (`RunEntry`, `RunState`) and `record.py`, where a wrong key costs most, and `make check` = ruff + import layers + fast suite.
-
-### I-129 Tests that list live runs see the machine's own · P2 · open
-`heimdall runs` finds a run by its watch socket, which no test directory scopes, so a run of the user's that is live on the machine is `[1]` in a test's listing. `test_detached_runs.py` now finds its own block by its pid; `test_cluster.py:298` and the first listing of `test_detached_runs.py` read the whole listing. **Done when:** the sockets a test's runs open and read are the test's own (a root variable `conftest` sets), or each such test names its run by pid, and none depends on the machine being idle.
-
 ### I-135 Fixture identities hash an absolute cache path · P2 · decided
 `{prepared}`, a prepare step's absolute `.cache/` path, is in the argv of `sherpa`, `herwig` and `madgraph` (`framework/tools/*/tool.toml`), so it is in their identities: a moved work dir or another checkout reruns every such point, and two clones' library entries never pool. The library key is the identity, so the key cannot drop it alone. **Decided (2026-11-29):** nothing now; `{prepared}` hashes as a token with the next identity change that reruns these points anyway. **Done when:** that change lands, and the golden file says so.
 
 ### I-76 Tests independent of their order · P2 · open
-Every test shares one scratch work dir whose records accumulate. **Done when:** a writing test has its own copy, and `pytest -n` works.
+Round 13 gave each xdist worker a scratch root of its own (`forge/scratch/xdist-<id>/`, `docs/live/suites.md`), and `-n 4` over `tests/runner -m 'not slow'` went from 17 and 32 failures to none in the round's two runs. Its review (2026-11-30) ran it four times: three passed (2978 passed, 2 skipped), one had 3 failures, `test_status.py::test_a_hub_names_itself_by_its_pid_and_says_who_it_is` among them (the other two names were lost to a `tail`). That test asserts its first hub takes `heimdall-watch-<pid>`, so a hub an earlier test in the same worker left open would break it; which test leaves one was not found. **Done when:** `-n 4` passes ten runs in a row.
 
-### I-77 Tests a conda-base root skips · P3 · open
-Seven shell tests know only a venv. `test_v3`'s schema test needs `jsonschema`. `test_the_old_way_is_apt_and_a_venv` fails on a conda root, as it asserts "pixi" appears nowhere and the path holds it. The old-way test is skipped on a conda root until the base is decided. **Done when:** they run on the base, or go with I-80.
-
-### I-124 Figure paths no test covers · P3 · open
-`derive.scan_value`'s `integral`, `mean`, `entries`; `projection-y`; a sheet's error paths. **Done when:** each has a test.
-
-
-### I-164 `tests/integration`'s unmarked tests run in no round's suite · P2 · open
-A round's fast suite is `tests/runner -m 'not slow'` and its full suite `-m slow`, so the unmarked tests of `tests/integration` (154, 61 of them `test_plot_stage.py`'s) run in neither. A stale golden from round 05b and two of round 08's faults passed every round's checks and were found only when they were run on 2026-11-15. **Done when:** `work.md`'s round end names a suite that holds them (the fast suite from the repo's root, about 25 min more), or they are marked.
-
-### I-170 Python's locale can be ASCII partway through a test session · P3 · open
-In `tests/runner tests/integration -m "not slow"`, `test_the_summary_is_scored_by_category` failed decoding `pdftotext`'s output (`'ANSI_X3.4-1968' codec`), and in another joint run five summaries failed on `pdfinfo`'s `·`. Each passes alone. Nothing in Heimdall sets the locale; the cause was not found. Every call rounds 05a and 05b added reads UTF-8 explicitly, but `plot._paint` (`plot.py:1762`) still reads Paint's output in the locale's encoding. **Done when:** the cause is found, or every subprocess Heimdall reads passes `encoding="utf-8"`.
 ## Retirements
 
 ### I-25 Retire what is left for retired names · P2 · open
@@ -161,6 +123,9 @@ Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename ta
 `workdirs.toml`, `.stamps/` carry no version. **Done when:** a `format` key, a reader kept per change, and a backup beside itself before a rewrite.
 
 ## Session and CLI
+
+### I-202 `p` at a live drawing gets no answer · P2 · open
+`tests/integration/test_detached_runs.py::test_p_at_a_live_drawing_pauses_nothing_and_says_so` times out waiting for "a drawing has nothing to resume" after `p`. It fails alone, every time: in round 13's slow suite (2026-11-30), twice alone, at the round's base `85ce241` and at `0d1d5f3` (the commit that brought `NOTHING_TO_RESUME` into `session_queue.py`, a file split, so the history before it was not bisected), and in the review's slow suite. In the pty the follower's hint is "d or Ctrl-C: leave it drawing · s: stop it", the drawing goes on to "34 of 34 page(s) drawn", and no line answers the `p`; `follow_worker`'s `on_key` (`session_queue.py:347`) would say it under `drawing_only`. So either the key never reaches `on_key` while a drawing is followed, or its line is drawn over. **Done when:** the cause is found, the test passes in the slow suite, and nothing in it is weakened.
 
 ### I-132 TAB completion goes silent after `=` or `:` · P2 · open
 `env/complete.bash` passes `COMP_WORDS`, which bash splits at `COMP_WORDBREAKS` (`=` and `:` among them). So `heimdall run Demo/jets --set a=b <TAB>` reaches `complete.py` as `--set a = b` and offers nothing, where unsplit it offers all 13 configurations, and `runs --state=ru<TAB>` offers nothing (seen 2026-11-09 by `heimdall __complete` on the fixture work dir). The tests set `COMP_WORDS` unsplit, so they never meet it. **Done when:** the words are rebuilt from `COMP_LINE` and `COMP_POINT` (or `_get_comp_words_by_ref -n =:` where bash-completion is loaded), and a test drives bash with a split line.
@@ -256,7 +221,7 @@ It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row 
 `mpirun -n N` in the prepare step, in no identity.
 
 ### I-88 The conda base's phase 3 · P3 · open
-**Done when:** physics compared against the old stack; a tracked multi-platform lock; a bootstrap for Python < 3.11; ROOT's and Geant4's GL viewers opened once.
+Round 13's review: `recipes/devtools.txt` pins the four dev tools, not the nine packages they pull in (attrs, referencing, rpds-py and others; P6.1's log named 13 wheels), so another machine's dev venv may differ. **Done when:** physics compared against the old stack; a tracked multi-platform lock, the dev venv's whole set pinned with it; a bootstrap for Python < 3.11; ROOT's and Geant4's GL viewers opened once.
 
 ## Roots and machine
 

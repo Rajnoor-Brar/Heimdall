@@ -8,7 +8,6 @@ knows about a tool comes from its folder (`tools_folders`); this module never na
 
 from __future__ import annotations
 
-import os
 import tomllib
 from dataclasses import replace
 from pathlib import Path

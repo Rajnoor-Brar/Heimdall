@@ -825,9 +825,9 @@ def _values_across(across: _Across) -> None:
     """Stage 2: each Run's usual event count, every quantity's values across the Runs (a Run that never names one
     gives it "unset"), [from].ignore checked (V224), and the event counts."""
     loaded = across.loaded
-    for run_name, doc, _, own in loaded:
+    for run, doc, _, own in loaded:
         seen_counts = [n for n in (_member_events(doc, m) for m in own) if n]
-        across.usual[run_name] = max(set(seen_counts), key=seen_counts.count) if seen_counts else 0
+        across.usual[run] = max(set(seen_counts), key=seen_counts.count) if seen_counts else 0
     for _, doc, _, _ in loaded:
         for name, q in doc.quantities.items():
             have = across.tags.setdefault(name, [])
@@ -901,12 +901,12 @@ def _members_across(across: _Across, folders: RunFolders) -> tuple[list[Member],
     kept: dict[str, dict[str, str]] = {}                     # each run's ignored quantities' one value
     swept: list[str] = []
     quantities, ignored = across.quantities, across.ignored
-    for number, (run_name, doc, conf, own) in enumerate(across.loaded):
+    for number, (run, doc, conf, own) in enumerate(across.loaded):
         index = {q: {(qq.tags[i] if qq.tags else str(qq.values[i])): i for i in range(len(qq.values))}
                  for q, qq in quantities.items()}
         held: dict[str, list] = {q: [] for q in ignored}     # what each ignored quantity holds in this run
         for m in own:
-            member, key = _member_across(across, number, run_name, doc, conf, m, index, folders)
+            member, key = _member_across(across, number, run, doc, conf, m, index, folders)
             for q in ignored:
                 if q in member.values and quantities[q].tags[member.values[q]] not in held[q]:
                     held[q].append(quantities[q].tags[member.values[q]])
@@ -923,12 +923,12 @@ def _members_across(across: _Across, folders: RunFolders) -> tuple[list[Member],
             members.append(member)
         for q, found in held.items():
             if len(found) > 1:
-                raise HeimdallError(f"[from].ignore names {q}, which takes {len(found)} values in the Run {run_name}: "
+                raise HeimdallError(f"[from].ignore names {q}, which takes {len(found)} values in the Run {run}: "
                                f"{', '.join(found)}", where=f"{across.path}: [from].ignore",
                                hint=f"an ignored quantity holds one value in each Run: draw {q} as an axis (leave it out "
                                     "of ignore), or leave the Run out (runs = [\"<its folder's glob>\", …])")
         if ignored:
-            kept[run_name] = {q: found[0] for q, found in held.items() if found}
+            kept[run] = {q: found[0] for q, found in held.items() if found}
     return members, swept, shadowed, kept
 
 

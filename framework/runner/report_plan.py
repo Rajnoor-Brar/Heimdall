@@ -9,7 +9,6 @@ several runs' where their addresses meet; `-o` or the recipe's `output` says oth
 
 from __future__ import annotations
 
-import csv
 import dataclasses
 import fnmatch
 import hashlib

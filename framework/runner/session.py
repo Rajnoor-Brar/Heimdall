@@ -18,7 +18,7 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    execute, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, tools, tools_check,
+    execute, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError

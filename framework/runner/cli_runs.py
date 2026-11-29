@@ -71,7 +71,7 @@ def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool
         while not runs.ended(pid):
             time.sleep(0.25)
     except KeyboardInterrupt:
-        print(f"no longer waiting; it is still stopping (heimdall runs)")
+        print("no longer waiting; it is still stopping (heimdall runs)")
         return 0
     entry = runs.entry(hello["id"]) if hello.get("id") else None
     print(f"stopped: {runs.state(entry)}" if entry else "it has ended")
@@ -161,7 +161,6 @@ def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
 def unparsed(command: list[str], named: str) -> None:
     """A job's recorded command line read by today's parser: one that no longer parses (an older Heimdall's flags) is
     refused, never translated."""
-    import contextlib
     import io
     said = io.StringIO()
     try:

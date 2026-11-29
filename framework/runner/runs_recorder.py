@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from .runs import _entry_dict, _write, folder, state
+from .runs import _entry_dict, _write, folder
 
 
 class Recorder:

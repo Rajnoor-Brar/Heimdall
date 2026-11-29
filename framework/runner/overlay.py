@@ -28,7 +28,6 @@ def is_plot_file(path: str) -> bool:
 def _root_curves(path: Path, label: str | None) -> list[tuple[str, Path, dict[str, tuple[str, str | None]]]]:
     """The curves a ROOT file holds: one per point of a merged sweep (its paths tree has a point
     column), else one. Each: (label, file, {yoda path: (object, raw object or None)})."""
-    import json
 
     import uproot
     with uproot.open(path) as file:

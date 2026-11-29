@@ -22,7 +22,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import (
-    cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, house, paths, runs,
+    cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     serials, setup as setupmod, statstable)
 from . import house_render, house_status, record_snapshot, tools_packages
 from .errors import HeimdallError, did_you_mean

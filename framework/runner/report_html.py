@@ -86,7 +86,7 @@ def _index(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None,
             if isinstance(grid, Typeset):
                 link = lambda path: (f'<a href="{html.escape(path.relative_to(out).as_posix(), quote=True)}">'   # noqa: E731
                                      f"{html.escape(path.name)}</a>")
-                said = [f"<p>Typeset in <a href=\"report.pdf\">report.pdf</a>"
+                said = ["<p>Typeset in <a href=\"report.pdf\">report.pdf</a>"
                         + (f"; as one page: {link(grid.page)}" if grid.page else "") + ".</p>",
                         "<p>Its numbers: " + ", ".join(link(p) for p in grid.data) + "</p>"]
                 blocks.append(viewer.Shown(f"s{number:02d}-{k:03d}", f"{shown_text(section.title)}: {shown_text(grid.title)}", [],

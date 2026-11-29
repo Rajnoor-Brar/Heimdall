@@ -25,7 +25,6 @@ def live_runs(config: str | None = None, configuration: str | None = None, pid: 
     """The runs this user has going on this machine, as their watch sockets answer (V182): (name, greeting),
     newest first; only those of this process's registry (V445: a greeting's `registry`; one with none, an older
     Heimdall's, counts only for the default registry), of `config` (its path), naming `configuration`, of process `pid`."""
-    import os
     found = []
     here = runs.folder().resolve()
     default = here == (himinbjorg() / "runs").resolve()
@@ -191,7 +190,6 @@ COUNT_STYLE = palettes.load().terminal["count"]
 
 def wants_colour(stream, plain: bool = False) -> bool:
     """Colour for a listing: a terminal, not asked for plain, no NO_COLOR (set and not empty) and no dumb TERM."""
-    import os
     return bool(getattr(stream, "isatty", lambda: False)()) and not plain and not os.environ.get("NO_COLOR") \
         and os.environ.get("TERM") != "dumb"
 

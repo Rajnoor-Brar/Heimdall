@@ -37,7 +37,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import tools, tools_point
+from . import tools_point
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError

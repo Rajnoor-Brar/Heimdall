@@ -9,7 +9,7 @@ from __future__ import annotations
 import tomllib
 
 from . import config as configmod
-from . import config_chain, config_imports, tools
+from . import config_chain, config_imports
 from .errors import HeimdallError
 from .paths import configs_root
 

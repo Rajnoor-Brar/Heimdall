@@ -11,7 +11,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from . import cli, cli_parse, knowledge, schema
+from . import cli_parse, knowledge, schema
 from .paths import heimdall_root
 
 

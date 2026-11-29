@@ -9,7 +9,6 @@ plan report_plan's, the placing report_place's, and its LaTeX and HTML report_te
 
 from __future__ import annotations
 
-import html
 import json
 import re
 import shutil
@@ -24,7 +23,7 @@ from .errors import HeimdallError
 from .paths import apps_dir, heimdall_root, results_root
 from .sweep_sets import TOTALITY, named_sets, totality
 from .tools_point import RunFolders
-from .report_sources import labels, looked
+from .report_sources import looked
 from .report_plan import FALLEN, Plan, _drawing_name, _fell, _key, _section, drawings_root
 from .report_place import BUILT, LEFTOVERS, _Build, _layout, _place, _sha, _stat
 from .report_tex import _tex

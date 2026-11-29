@@ -364,7 +364,6 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
 
     scatters = [c["scatter"] for c in curves] + ([reference["scatter"]] if reference else [])
     sx, sy = _scale(doc, style, "x"), _scale(doc, style, "y")
-    logx = sx == "log"
     logy = sy == "log" and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
     (xlo, xhi), y_given = yb.axis_limits(page)
     if xlo is None:

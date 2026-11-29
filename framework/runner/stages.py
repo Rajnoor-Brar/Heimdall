@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
-    execute, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools, tools_point)
+    execute, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools_point)
 from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
@@ -157,7 +157,7 @@ def _document(ctx: Context) -> tuple | None:
 
 def run_plot(ctx: Context) -> Outcome:
     p = ctx.planned
-    errand, configuration = p.errand, p.configuration
+    errand = p.errand
     found = _document(ctx)
     pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
     if found and ctx.compares:

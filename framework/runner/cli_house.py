@@ -220,7 +220,6 @@ def cmd_reproduce(args) -> int:
     each product compared with the original's. The setup must still be the one that ran (the identity
     the provenance records), else it says what changed (--why) and stops, unless --anyway. A random
     seed is the recorded one; any other seed follows from the identity, as it did."""
-    import hashlib
     path = Path(args.provenance)
     if path.is_dir():
         path = path / "provenance.json"

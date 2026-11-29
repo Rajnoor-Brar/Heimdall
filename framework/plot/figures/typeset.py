@@ -401,8 +401,8 @@ PROSE_MATH = (("|log10 r|", r"$|\log_{10} r|$"), ("log10 x", r"$\log_{10} x$"), 
 
 def prose(text: str, tex) -> str:
     """A note's text for a paragraph: its symbols as math, the rest escaped."""
-    for word, math in PROSE_MATH:
-        text = text.replace(word, math)
+    for word, latex in PROSE_MATH:
+        text = text.replace(word, latex)
     return tex(text)
 
 

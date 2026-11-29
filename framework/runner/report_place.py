@@ -16,12 +16,12 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import plot_data, plotdoc, plugins, record, statstable
+from . import plot_data, plotdoc, plugins, statstable
 from .errors import HeimdallError
 from .paths import heimdall_root
 from .report_plan import (
     Bars, Drawing, Figure, Given, Part, Plan, Section, SetHead, _cell, _key, _typeset, cell_label, slug)
-from .report_sources import _matches, labels, natural
+from .report_sources import _matches, natural
 
 
 # ── the build ──────────────────────────────────────────────────────────────────────────────────

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 
 from . import schema
 from .errors import HeimdallError, did_you_mean
-from .sweep import Listed, Point, axes, group_key, label_of, pages, split_axes, tag_of
+from .sweep import Listed, Point, axes, group_key, label_of, split_axes, tag_of
 
 
 # ── page sets (V159): pages of chosen points, whatever the plot axes; V163: of axes, as products ─────────

@@ -1,6 +1,6 @@
 # Wrap-up: every open issue to built, decided, dropped or the developer's hands
 
-Stage 2, the design plan. Source: the developer's request of 2026-11-29: "other than pushing commits, let wrap up other things, everything". Every issue in [Issues.md](../../Issues.md) and every entry of [Notes.md](../../Notes.md) is read and given a home below. **Approval:** not yet.
+Stage 2, the design plan. Source: the developer's request of 2026-11-29: "other than pushing commits, let wrap up other things, everything". Every issue in [Issues.md](../../Issues.md) and every entry of [Notes.md](../../Notes.md) is read and given a home below. **Approved 2026-11-29** by the developer in chat ("yes"), with the gate's answers below.
 
 ## What "wrapped up" can mean here
 
@@ -39,7 +39,7 @@ Each round is a stage-3 folder `.plans/implementation/<NN_slug>/`. It is written
 | 19 stack | I-55, I-56, I-58, I-59, I-60, I-61, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) |
 | 20 roots | I-75, I-86 (with the fake runtime) | M | none |
 
-I-138's sweeps go to the reviews (Q3). I-179's reviews run before round 13 (Q2): they review code every later round builds on.
+I-138's sweeps go to the reviews (Q3). I-179's reviews run before round 13 (Q2), from the briefs in [reviews/](reviews/README.md): they review code every later round builds on.
 
 ## The developer's hands (no round does these)
 
@@ -110,5 +110,5 @@ Asked and answered 2026-11-29. Every answer took the recommendation.
 | Round | Status |
 |---|---|
 | gate | answered 2026-11-29 |
-| approval | waiting |
-| reviews of 01–12 | not started |
+| approval | 2026-11-29 |
+| reviews of 01–12 | briefs written ([reviews/](reviews/README.md)); A–E not started |

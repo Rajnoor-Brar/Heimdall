@@ -197,6 +197,22 @@ def test_heimdall_plot_takes_a_run_or_an_errand_to_its_documents(trees, capsys):
     assert kept.key == "pdf" and len(members) == len(p.every) and plot_data.drawable(members)[0] == members
 
 
+def test_plot_plan_on_a_run_without_a_document_writes_nothing(trees, capsys):
+    """--plan draws nothing and writes nothing: a Run with no plot document says the document it would write, and its
+    results/ folder is left as it was (round 08's dry run wrote 42 files this way)."""
+    from runner import plotdoc
+    p = recorded_run("Demo/jets", "pdf")
+    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
+    results = p.every[0].folders.results
+    before = sorted(results.rglob("*")) if results.exists() else []
+    assert cli_plot.plot_documents([rel], plan=True) == []
+    assert cli.main(["plot", rel, "--plan", "--plain"]) == 0
+    assert (sorted(results.rglob("*")) if results.exists() else []) == before
+    assert not (results / plotdoc.FILE).exists()
+    err = capsys.readouterr().err
+    assert f"would write {results / plotdoc.FILE}" in err and "wrote" not in err.replace("would write", "")
+
+
 def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
     """V166: `heimdall plot <A>/<E>/<R> --with CONFIG --keep style`: the document's [plot] becomes the config's, what
     the run knows untouched; --plan writes nothing; <A>/<E> keeps it in each of its Runs."""

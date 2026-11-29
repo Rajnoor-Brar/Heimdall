@@ -120,7 +120,7 @@ def keep_styles(args) -> int:
     it is; a document FILE cannot style is left, and said. With --plan, what would change, written nowhere. The
     documents left (then nothing is drawn)."""
     left = 0
-    for target in plot_documents(args.targets):
+    for target in plot_documents(args.targets, plan=args.plan):
         new = plotdoc.restyled(target, args.with_file)
         shown = shown_target(target)
         if new.left:
@@ -138,8 +138,9 @@ def keep_styles(args) -> int:
 
 
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: those its targets name."""
-    return plot_documents(args.targets)
+    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: those its targets name (with --plan,
+    those there already: a missing one is said, not written)."""
+    return plot_documents(args.targets, plan=bool(getattr(args, "plan", False)))
 
 
 def plot_configured(args) -> list[Path]:
@@ -407,18 +408,19 @@ def cmd_rank(args) -> int:
 TARGETS = "<A>/<E>/<R>, <A>/<E> or <A>/<E>/across"
 
 
-def plot_documents(targets: list[str]) -> list[Path]:
+def plot_documents(targets: list[str], *, plan: bool = False) -> list[Path]:
     """The plot documents the targets name, in order, each once. A target is an AER `<A>/<E>/<R>` (that Run's
     results/<A>/<E>/<R>/plot.toml, written from its snapshot when it has none), an AE `<A>/<E>` (each of its Runs', in
     serial order), `<A>/<E>/across` (the errand's own, results/<A>/<E>/plot.toml, written from its [plot.across] when
-    there is none), or a folder holding a plot.toml (`./…`, `/…`), a path into records/ or results/ too."""
+    there is none), or a folder holding a plot.toml (`./…`, `/…`), a path into records/ or results/ too. `plan`
+    (--plan): a document not there is said as one it would write, and left out; nothing is written."""
     out: list[Path] = []
     for given in targets:
-        out += [d for d in _documents_named(given) if d not in out]
+        out += [d for d in _documents_named(given, plan) if d is not None and d not in out]
     return out
 
 
-def _documents_named(given: str) -> list[Path]:
+def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     name = given.rstrip("/")
     if name.endswith((".yoda", ".yoda.gz", ".root")):
         raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
@@ -433,20 +435,20 @@ def _documents_named(given: str) -> list[Path]:
         name = str(record_.relative_to(records_root()))
     parts = name.split("/")
     if len(parts) == 3 and parts[2] == plotdoc.ACROSS:
-        return [_across_document("/".join(parts[:2]))]
+        return [_across_document("/".join(parts[:2]), plan)]
     if len(parts) == 3 and all(parts):
-        return [_run_document(name)]
+        return [_run_document(name, plan)]
     if len(parts) == 2 and all(parts):
         runs_ = sorted({p.parent.name for p in (results_root() / name).glob(f"*/{plotdoc.FILE}")}
                        | {p.parent.parent.name for p in (records_root() / name).glob(f"*/config/{record_snapshot.SNAPSHOT}")})
         if not runs_:
             raise HeimdallError(f"{name} has no Runs under results/", hint=f"heimdall run {name} makes one")
-        return [_run_document(f"{name}/{r}") for r in runs_]
+        return [_run_document(f"{name}/{r}", plan) for r in runs_]
     raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}")
 
 
-def _run_document(aer: str) -> Path:
-    """An AER's plot document, written from the Run's snapshot when it has none."""
+def _run_document(aer: str, plan: bool = False) -> Path | None:
+    """An AER's plot document, written from the Run's snapshot when it has none (`plan`: said, not written: None)."""
     target = results_root() / aer / plotdoc.FILE
     if target.is_file():
         return target
@@ -454,20 +456,28 @@ def _run_document(aer: str) -> Path:
     if not folder.is_dir() and not target.parent.is_dir():
         raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall ls {aer.rsplit('/', 1)[0]}")
     record_snapshot.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
+    if plan:
+        print(f"plot: would write {target} and its report.toml, from its snapshot and its points.json: "
+              f"--plan plans its sets once it is written (heimdall plot {aer})", file=sys.stderr)
+        return None
     errand, configuration = _record_config(folder)
     target, _ = write_documents(errand, configuration, plot_data.recorded(errand, configuration))
     print(f"plot: wrote {target}, from its snapshot and its points.json", file=sys.stderr)
     return target
 
 
-def _across_document(ae: str) -> Path:
+def _across_document(ae: str, plan: bool = False) -> Path | None:
     """An errand's own document, results/<A>/<E>/plot.toml (V169), written from its errand file's [plot.across] when it
-    has none."""
+    has none (`plan`: said, not written: None)."""
     target = plotdoc.across_path(*ae.split("/"))
     if target.is_file():
         return target
     errand = configmod.load(ae)
-    target, written = plotdoc.write_across(errand)
+    if plan and (errand.plot or {}).get(plotdoc.ACROSS):
+        print(f"plot: would write {target}, from {ae}'s [plot.across]: --plan plans its sets once it is written "
+              f"(heimdall plot {ae}/{plotdoc.ACROSS})", file=sys.stderr)
+        return None
+    target, written = (None, False) if plan else plotdoc.write_across(errand)
     if target is None:
         raise HeimdallError(f"{errand.path} has no [plot.across] sets: nothing to draw its Runs together",
                             hint="[plot.across.<set>] pages = { … }, curves = { \"@events\" = \"all\", … }: docs/stable/guide/plots-across.md")

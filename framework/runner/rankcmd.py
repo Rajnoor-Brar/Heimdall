@@ -269,7 +269,7 @@ def lines_of(report: dict) -> list[str]:
         rows = [[v["value"], _times(v["effect"]) + (f" ({v['mark']})" if v["mark"] else ""), _num(v["effect_se"], 2),
                  "best" if v["same_as_best"] and v["vs_best"] == 0 else SHORT[ranking.SAME_AS_BEST] if v["same_as_best"]
                  else f"{_times(v['vs_best'])} ± {_num(v['vs_best_se'], 2)}", _times(v["level"]).lstrip("×"), str(v["n"]), f"{v['g']} + {v['g']}",
-                 str(v["vetoed"]), str(v["unmatched"])] for v in m["values"]]
+                 f"{v['vetoed']}, {v['broken']}", str(v["unmatched"])] for v in m["values"]]
         out += [f"By {m['quantity']}: {m['headline']}",
                 *_grid([m["quantity"], *(_header(h, ascii) for h in ranking.MARGINAL_HEADERS)], rows)]
         out += ([f"  {ranking.separated(m['strata'])}: {m['confounded']}"] if m["confounded"] else []) + _made(m["made_by"]) + [""]

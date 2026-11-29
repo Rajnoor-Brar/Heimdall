@@ -402,7 +402,7 @@ def _said(value) -> str:
 #: characters), each (words, glyph): ↓0 lower and never below 0, a loss or a cost; ↓ lower, a ratio.
 BOARD_HEADERS = (("loss", "↓0"), ("worst page (highest loss)", ""), ("its loss", "↓0"))
 MARGINAL_HEADERS = (("× vs peers", "↓"), ("± standard error", ""), ("× vs best value", "↓"), ("typical loss", "↓0"),
-                    ("peer groups", ""), ("set aside each end", ""), ("vetoed", ""), ("groups with no peer", ""))
+                    ("peer groups", ""), ("set aside each end", ""), ("vetoed, broken", ""), ("groups with no peer", ""))
 SAME_AS_BEST = "same as best (within 2 SE)"         # a marginal's value no further from the best than its noise
 
 
@@ -886,6 +886,12 @@ def matched_pages(rows: list[dict], want: str | None) -> list[str]:
 # in `values`, so it never enters one.
 
 DELTA = 0.01            # a point's log loss is ln(δ + L): finite for a point within good everywhere
+BROKEN = 1.0            # an integrity cost above this, past its bad threshold, makes a point broken (thresholds cost)
+
+
+def is_broken(p, st: Settings) -> bool:
+    """Whether a point is broken: under the thresholds cost, its integrity category's cost over its pages is past bad."""
+    return st.cost == "thresholds" and p.categories.get("integrity", 0.0) > BROKEN
 
 
 @dataclass(frozen=True)
@@ -894,6 +900,7 @@ class MarginalRow:
     n: int                  # matched strata this value has a loss in
     g: int                  # trimmed from each end
     vetoed: int             # the slice's vetoed points, out of every number
+    broken: int             # the slice's broken points (integrity past bad, not vetoed), out of every number too
     unmatched: int          # strata of the slice where no other value survives
     effect: float           # E_v, in ln: the trimmed mean of ℓ(p) − ℓ̄(stratum); NaN when n = 0
     effect_se: float
@@ -952,10 +959,12 @@ def _shown_ratio(x: float) -> str:
 def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tuple]:
     """For each quantity in `settings.by` (every varied one when it names none, in the order met), a row a value: its matched
     effect E (the trimmed mean of ℓ(p) − ℓ̄(stratum) over the slice's points whose stratum holds another value), its level M
-    (the trimmed mean of ℓ over the slice) and the paired test against the best row; vetoed points are out and counted.
-    ℓ = ln(δ + L), a stratum a point's values on the other varied quantities. (the Marginals, the record's Marginals stage)."""
+    (the trimmed mean of ℓ over the slice) and the paired test against the best row; vetoed and broken points are out and
+    counted. ℓ = ln(δ + L), a stratum a point's values on the other varied quantities. (the Marginals, the record's
+    Marginals stage)."""
     alpha, least = settings.trim, settings.trim_min
     known = [p for p in points if p.point in values and p.loss == p.loss]
+    broken = {id(p) for p in known if not p.vetoed and is_broken(p, settings)}
     every = varied(values, {p.point for p in known})
     names = list(settings.by) or list(every)
     for quantity in names:
@@ -966,7 +975,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
     for quantity in names:
         others = tuple(q for q in every if q != quantity)
         stratum = {p.point: tuple(str(values[p.point].get(q)) for q in others) for p in known}
-        alive = [p for p in known if not p.vetoed]
+        alive = [p for p in known if not p.vetoed and id(p) not in broken]
         members: dict = {}
         for p in alive:
             members.setdefault(stratum[p.point], []).append(p)
@@ -975,7 +984,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
         rows = []
         for value in every[quantity]:
             mine = [p for p in known if str(values[p.point].get(quantity)) == value]
-            slice_ = [p for p in mine if not p.vetoed]
+            slice_ = [p for p in mine if not p.vetoed and id(p) not in broken]
             cells: dict = {}
             for p in slice_:
                 cells.setdefault(stratum[p.point], []).append(_ell(p.loss))
@@ -987,13 +996,15 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
                 if alpha and 3 <= counted < least:
                     floored.setdefault((quantity, value), []).append(
                         f"not trimmed: {counted} {what}, fewer than trim_min = {least}")
-            vetoed = len(mine) - len(slice_)
+            gone = len(mine) - len(slice_)
+            fell = sum(1 for p in mine if id(p) in broken)
             n = effect.n
             if n == 0:
-                mark = (f"every point vetoed ({vetoed} of {len(mine)})" if mine and not slice_ else "no peer group holds another value")
+                why = "vetoed or broken" if fell and gone > fell else "broken" if fell else "vetoed"
+                mark = (f"every point {why} ({gone} of {len(mine)})" if mine and not slice_ else "no peer group holds another value")
             else:
                 mark = "one peer group" if n == 1 else "n = 2: not robust" if n == 2 else ""
-            rows.append(dict(value=value, n=n, g=effect.g, vetoed=vetoed, unmatched=len(cells) - len(matched),
+            rows.append(dict(value=value, n=n, g=effect.g, vetoed=gone - fell, broken=fell, unmatched=len(cells) - len(matched),
                              effect=effect.mean, effect_se=effect.se, level=level.mean, mark=mark))
         matched_any = any(r["n"] for r in rows)
         key = "effect" if matched_any else "level"
@@ -1012,7 +1023,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
             same = d.se == d.se and abs(d.mean) <= 2 * d.se
             done.append(MarginalRow(**r, vs_best=d.mean, vs_best_se=d.se, same_as_best=same))
         confounded = "" if matched_any else "; ".join(_confounded(quantity, every, values, {p.point for p in known}))
-        out.append(Marginal(quantity, tuple(done), others, _headline(quantity, done, key), confounded))
+        out.append(Marginal(quantity, tuple(done), others, _headline(quantity, done, key, sum(r.broken for r in done)), confounded))
     return out, _marginals_stage(settings, out, floored)
 
 
@@ -1029,20 +1040,22 @@ def key_metrics(result: "Ranking", values: dict, marginal: "Marginal", names) ->
     return out
 
 
-def _headline(quantity: str, rows: list, key: str) -> str:
-    """A quantity's headline: the best value, its ratio to the next, the peer groups it holds, and those indistinguishable from it."""
+def _headline(quantity: str, rows: list, key: str, broken: int = 0) -> str:
+    """A quantity's headline: the best value, its ratio to the next, the peer groups it holds, those indistinguishable from it,
+    and how many broken points it leaves out."""
     ranked = [r for r in rows if getattr(r, key) == getattr(r, key)]
+    left = f"; {broken} broken point{'s' if broken != 1 else ''} left out (integrity past bad)" if broken else ""
     if not ranked:
-        return f"{quantity}: no value has a loss that is not vetoed"
+        return f"{quantity}: no value has a loss that is not vetoed or broken" if broken else f"{quantity}: no value has a loss that is not vetoed"
     best = ranked[0]
     if len(ranked) == 1:
-        return f"{quantity}: {best.value} alone has a loss"
+        return f"{quantity}: {best.value} alone has a loss" + left
     nxt = ranked[1]
     against = -nxt.vs_best if key == "effect" else best.level - nxt.level
     line = f"{quantity}: {best.value}, {_shown_ratio(against)} against {nxt.value}"
     line += f", {best.n} peer groups" if key == "effect" else ", by level alone: no peer group holds two values"
     same = [r.value for r in ranked[1:] if r.same_as_best]
-    return line + (f"; indistinguishable from the best: {', '.join(same)}" if same else "")
+    return line + (f"; indistinguishable from the best: {', '.join(same)}" if same else "") + left
 
 
 def _marginals_stage(settings: Settings, found: list, floored: dict | None = None) -> tuple:
@@ -1071,6 +1084,12 @@ def _marginals_stage(settings: Settings, found: list, floored: dict | None = Non
                     "values some will pass by chance.", lead="Against the best value"),
              Choice("vetoed", "out", "default", "A vetoed point is in no marginal, and no peer group's mean; each row counts "
                     "how many of its own were.", lead="Vetoed points: out"),
+             Choice("broken", "out" if settings.cost == "thresholds" else "none counted", "default",
+                    (f"A point whose integrity cost is past bad (above {BROKEN:g}, a cost's value at its bad threshold, over "
+                     "its pages) is broken: gates on or off, it is in no marginal and no peer group's mean, so its noise hides "
+                     "no real effect. The leaderboard still ranks it; each row counts how many of its own were.")
+                    if settings.cost == "thresholds" else
+                    f"cost = \"{settings.cost}\" has no bad threshold, so no point is counted broken.", lead="Broken points: out"),
              Choice("key metrics", "median of medians", "default",
                     "the median over this value's points of each point's median over its pages; a plain level, not matched "
                     "against peers as the marginal above is")]
@@ -1078,7 +1097,7 @@ def _marginals_stage(settings: Settings, found: list, floored: dict | None = Non
         stage.append(Choice(f"strata of {m.quantity}", list(m.strata) or ["none"], "table",
                             (f"Points equal in {', '.join(m.strata)}. " if m.strata else "No other quantity varies. ")
                             + "; ".join(f"{r.value}: {r.n} group{'s' if r.n != 1 else ''}, {r.g} set aside each end, "
-                                        f"{r.vetoed} vetoed, {r.unmatched} with no peer"
+                                        f"{r.vetoed} vetoed, {r.broken} broken, {r.unmatched} with no peer"
                                         + "".join(f", {said}" for said in (floored or {}).get((m.quantity, r.value), []))
                                         for r in m.rows) + ".", lead=f"Peer groups of {m.quantity}"))
     return tuple(stage)

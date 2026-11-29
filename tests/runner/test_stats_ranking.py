@@ -435,6 +435,32 @@ def test_a_slice_half_vetoed_counts_its_vetoed_and_a_stratum_left_with_one_value
     assert rows_of(allout, "pdf")["p2"].mark == "every point vetoed (4 of 4)"
 
 
+def test_a_broken_point_is_out_of_the_marginals_with_gates_off_and_said():
+    """Gates off, a broken point (its integrity cost past bad, 1) stays on the leaderboard but leaves the marginals as a
+    vetoed one does, counted as broken: its noise hid a real 1.3× effect, read as indistinguishable."""
+    import random
+    rng = random.Random(3)
+    points, values = [], {}
+    for g in [f"g{i}" for i in range(6)] + [f"k{i}" for i in range(4)]:
+        base = rng.uniform(0.5, 3.0)
+        for a in ("a", "b"):
+            broken = g.startswith("k")
+            loss = 12 * math.exp(rng.gauss(0, 1.0)) if broken else (0.01 + base) * (1.3 if a == "b" else 1.0) - 0.01
+            points.append(ranking.PointLoss(cell="c", point=f"{a}_{g}", loss=loss,
+                                            categories={"integrity": 2.0 if broken else 0.1, "accuracy": 1.0}))
+            values[f"{a}_{g}"] = {"pdf": a, "gen": g}
+    found, stage = ranking.marginals(points, values, ONE)
+    pdf = rows_of(found, "pdf")
+    assert not pdf["b"].same_as_best and pdf["b"].vs_best == pytest.approx(math.log(1.3))
+    assert (pdf["a"].broken, pdf["b"].broken, pdf["a"].vetoed, pdf["a"].n) == (4, 4, 0, 6)
+    headline = next(m.headline for m in found if m.quantity == "pdf")
+    assert "indistinguishable" not in headline and "8 broken points left out" in headline
+    assert next(c for c in stage if c.name == "broken").value == "out"
+    assert "4 broken" in next(c.note for c in stage if c.name == "strata of pdf")
+    surprisal = ranking.settings_of({"metrics": ["chi2_ndf"], "cost": "surprisal"})
+    assert all(r.broken == 0 for r in rows_of(ranking.marginals(points, values, surprisal)[0], "pdf").values())
+
+
 def test_a_value_whose_only_survivor_is_in_the_easy_stratum_has_the_best_level_and_not_the_best_effect():
     """The confounded case: g1 is the easy generator. qed's g2 point is vetoed, so its level is its g1 point alone and looks best;
     its effect compares that point with g1's own mean, where it is the worse."""
@@ -476,7 +502,7 @@ def test_the_trim_is_a_setting_and_the_record_holds_the_marginals_stage():
     assert lines[1] == "Trimming ([ranking]). α = 0: nothing is set aside, the plain mean; its standard error."
     assert any(l.startswith("Against the best value (default).") and "some will pass by chance" in l for l in lines)
     assert any(l.startswith("Peer groups of pdf (table). Points equal in gen. p1: 6 groups, 0 set aside each end, 0 vetoed, "
-                            "0 with no peer") for l in lines)
+                            "0 broken, 0 with no peer") for l in lines)
     assert next(c for c in stage if c.name == "strata of pdf").value == ["gen"]                  # the record keeps its value
     with pytest.raises(HeimdallError, match="trim"):
         ranking.settings_of({"trim": 0.5})

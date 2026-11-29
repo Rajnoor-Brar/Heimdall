@@ -85,7 +85,7 @@ def test_the_terminal_says_the_summarys_column_words_shortened_only_to_fit_80_ch
     assert [h.strip() for h in board.split("  ") if h.strip()][:4] == ["point", "loss ↓0", "worst page", "its loss ↓0"]
     at = next(i for i, l in enumerate(lines) if l.startswith("By generator: "))
     assert [h.strip() for h in lines[at + 1].split("  ") if h.strip()] == \
-        ["generator", "× vs peers ↓", "± SE", "× vs best ↓", "typical loss ↓0", "peer groups", "set aside", "vetoed", "no peer"]
+        ["generator", "× vs peers ↓", "± SE", "× vs best ↓", "typical loss ↓0", "peer groups", "set aside", "vetoed, broken", "no peer"]
     assert len(lines[lines.index("Leaderboard:") + 1]) <= 80                 # the long worst page's header would pass it
     assert "same as best" in lines[at + 4] and "within 2 SE" not in lines[at + 4]
 

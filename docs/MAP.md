@@ -54,7 +54,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB) ⟵ live: live-mpl-backend, live-plot-tree, live-stages
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB) ⟵ live: live-vocabulary
+- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB) ⟵ live: live-ranking-broken, live-vocabulary
 - [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-stages
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
@@ -147,6 +147,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, output.background and aspect, each axis's ticks, grid, scale, palettes. (10 KB)
 - [live-plot-tree](live/plot-tree.md): Round 09: [plot] is one tree by object, the look's keys in its tables at base.toml's paths; [plot.style] is gone; one spelling rule for keys. (5 KB)
+- [live-ranking-broken](live/ranking-broken.md): A point whose integrity cost is past bad is broken, and leaves the marginals with gates on or off; its count stands beside the vetoed. (2 KB)
 - [live-schema-walk](live/schema-walk.md): One walk of the schema checks every table of an errand file and a plot document because it is there; figure classes are data. (5 KB)
 - [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (7 KB)
 - [live-stages](live/stages.md): A job is seven stages walked in order, each a unit with one outcome; the plot stage draws, and the stats stage measures. (10 KB)

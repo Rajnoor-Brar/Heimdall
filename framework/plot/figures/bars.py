@@ -792,7 +792,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
                 f"{_times(r.vs_best)} ± {r.vs_best_se:.2f}" if _finite(r.vs_best) and _finite(r.vs_best_se) else _times(r.vs_best)
             styled.append([(_times(r.effect) + (f" ({r.mark})" if r.mark else ""), *shade), (f"{r.effect_se:.2f}" if _finite(r.effect_se) else "–", SURFACE, INK),
                            (against, *shade), (f"{math.exp(r.level):.2f}" if _finite(r.level) else "–", SURFACE, INK),
-                           (str(r.n), SURFACE, INK), (f"{r.g} + {r.g}", SURFACE, INK), (str(r.vetoed), SURFACE, INK),
+                           (str(r.n), SURFACE, INK), (f"{r.g} + {r.g}", SURFACE, INK), (f"{r.vetoed}, {r.broken}", SURFACE, INK),
                            (str(r.unmatched), SURFACE, INK)])
         key = f"marginal-{marginal.quantity}"
         if marginal.confounded:

@@ -343,7 +343,7 @@ def drawing(target: Path):
     `.drawing.lock` there, taken at once or refused naming its holder, `[N]` when it is a live run's worker. The file holds
     one JSON line naming the last holder; the lock itself ends with its process, so a crash leaves nothing stale."""
     import fcntl
-    from . import house
+    from . import house_status
     folder = target.parent
     if folder in _DRAWING:
         yield
@@ -360,7 +360,7 @@ def drawing(target: Path):
                 held = {}
             pid = held.get("pid")
             shown = folder.relative_to(results_root().parent) if folder.is_relative_to(results_root().parent) else folder
-            listed = house.live_entries(runs.entries(), house.live_runs())
+            listed = house_status.live_entries(runs.entries(), house_status.live_runs())
             number = next((n for n, (e, _) in enumerate(listed, 1) if pid and e.pid == pid), None)
             raise HeimdallError(f"{shown} is being drawn by " + (f"[{number}] (pid {pid})" if number else f"pid {pid}"),
                                 hint=f"heimdall watch {number} follows it" if number else f"heimdall stop pid:{pid}") from None

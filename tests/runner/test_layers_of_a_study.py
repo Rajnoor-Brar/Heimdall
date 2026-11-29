@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from runner import house, labels, paths, plot, plot_figures, plot_style, quantities, tools
+from runner import labels, paths, plot, plot_figures, plot_style, quantities, tools
+from runner import house_explain
 from runner.errors import HeimdallError
 from support import REPO
 
@@ -48,7 +49,7 @@ def test_a_folder_declares_a_quantity_and_it_binds_without_a_key(roots):
     paths.reset()
     entry = quantities.vocabulary()["window"]
     assert entry["shape"] == ["float", "float"] and entry["declared"].endswith("tools/fit/quantities.toml")
-    shown = "\n".join(house.explain("window"))
+    shown = "\n".join(house_explain.explain("window"))
     assert "declared by" in shown and "the fit window" in shown and "fit {'key': 'window'" in shown
     assert "window" not in quantities.shipped_vocabulary()                        # Heimdall's stays Heimdall's
 

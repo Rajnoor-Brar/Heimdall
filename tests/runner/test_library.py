@@ -11,7 +11,9 @@ import os
 import pytest
 
 
-from runner import cli, house, library, record, results, session
+from runner import cli, library, record, results, session
+from runner import house_clean
+from runner import house_status
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -120,10 +122,10 @@ def test_every_reader_passes_through_a_linked_point(trees):
     (plan.res / "x.yoda").write_text("BEGIN YODA_HISTO1D_V2 /A\nEND YODA_HISTO1D_V2\n", encoding="utf-8")
     manifest = record.points_manifest(p.every, p.errand, p.configuration)
     record.write_atomic(p.every[0].folders.manifest, json.dumps(manifest))
-    assert house.status([p], {})[0].endswith(f"1 complete, {len(p.every) - 1} to run")         # status
-    shown = house.show_data(plan.folders.record, plan.point.name)                              # show
+    assert house_status.status([p], {})[0].endswith(f"1 complete, {len(p.every) - 1} to run")         # status
+    shown = house_status.show_data(plan.folders.record, plan.point.name)                              # show
     assert shown["state"] == "complete" and shown["products"] == ["jets.root", "jets.yoda"]
-    assert house.point_log(plan.folders.record, plan.point.name)[0].startswith(f"{plan.point.name}:")          # log
+    assert house_status.point_log(plan.folders.record, plan.point.name)[0].startswith(f"{plan.point.name}:")          # log
     loaded = {pt.name: pt for pt in results.load("Demo/jets", "pdf")}[plan.point.name]         # results.load
     assert loaded.complete and loaded.identity == plan.library
     from runner import plot_data
@@ -286,10 +288,10 @@ def test_clean_removes_a_runs_link_into_the_library_and_never_the_entry(lib_conf
     library.link(plan)
     # a Run that no longer plans its second point: its link is a target of `clean --records`, its entry is not
     narrower = dataclasses.replace(p, every=[plan], plans=[plan])
-    outs, _ = house.clean_targets([narrower], False, records=True)
+    outs, _ = house_clean.clean_targets([narrower], False, records=True)
     link = gone.folders.points / gone.point.name
     assert link in outs and plan.folders.points / plan.point.name not in outs
-    house.remove(outs)
+    house_clean.remove(outs)
     assert not link.exists() and not link.is_symlink()
     assert gone.folders.library_entry(gone.library).is_dir() and (plan.folders.library_entry(plan.library) / "provenance.json").is_file()
 

@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from runner import house, schema
+from runner import schema
+from runner import house_explain
 from runner.errors import HeimdallError
 
 #: Old path → new path: `plot.` a key of [plot] (or of its old [plot.style]), `figure.` a figure's.
@@ -122,14 +123,14 @@ def known(path: str) -> bool:
 
 @pytest.mark.parametrize("old, new", OLD_TO_NEW.items(), ids=list(OLD_TO_NEW))
 def test_each_new_path_is_explained_and_known_and_the_old_refused(old, new):
-    assert house.explain(explained(new)), new
+    assert house_explain.explain(explained(new)), new
     assert known(new), new
     if old in TABLE_NOW:                       # its name is a table of the tree now: a value there is no key
         assert schema.keys("plot")[old.rsplit(".", 1)[1]]["type"] == "table"
         return
     assert not known(old), old
     with pytest.raises(HeimdallError):
-        house.explain(explained(old))
+        house_explain.explain(explained(old))
 
 
 def test_no_two_old_paths_share_a_new_one():
@@ -146,4 +147,4 @@ def test_a_figure_moves_as_plot_does():
 def test_the_style_table_is_gone():
     assert not known("plot.style") and not known("figure.style")
     with pytest.raises(HeimdallError):
-        house.explain("plot.style")
+        house_explain.explain("plot.style")

@@ -11,7 +11,8 @@ import tomllib
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, config, config_model, house, identity, record, runs, tools
+from runner import cli, config, config_model, identity, record, runs, tools
+from runner import house_status
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -215,7 +216,7 @@ def test_runs_and_status_show_the_mark(configs, capsys):
                                  "configurations": ["one", "two"], "configuration_serials": {"one": 2},
                                  "configuration_tags": {"one": "nlo"}, "started": 1.0, "finished": 2.0,
                                  "code": 0, "pid": 1, "host": runs.host()})
-    lines = house.runs_listing([entry], [], {}, now=3.0, limit=5)
+    lines = house_status.runs_listing([entry], [], {}, now=3.0, limit=5)
     assert "    Demo/t · 02_one [nlo], two" in lines
     path = study(configs, "status", errand__cfgs__one__mark="lo")
     assert run(path, "--rerun") == 0

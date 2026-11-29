@@ -12,7 +12,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import house, library, paths, record, runs, tools_point
+from . import library, paths, record, runs, tools_point
+from . import house_status
 from .errors import HeimdallError
 from .request import RunRequest
 
@@ -132,7 +133,7 @@ def remove_points(folders, names: list[str]) -> list[str]:
 
 def number_of(run_id: str | None) -> int | None:
     """A run's [N] in `heimdall runs`, None when it is not listed there."""
-    listed = house.live_entries(runs.entries(), house.live_runs())
+    listed = house_status.live_entries(runs.entries(), house_status.live_runs())
     return next((n for n, (entry, _) in enumerate(listed, 1) if entry.id == run_id), None)
 
 

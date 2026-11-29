@@ -28,6 +28,10 @@ from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, execute, house,
     jobqueue, library, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record,
     runs, serials, setup as setupmod, stages as stagesmod, statstable, tools)
+from . import house_clean
+from . import house_status
+from . import house_explain
+from . import house_render
 from . import tools_packages, tools_point
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
@@ -561,8 +565,8 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
     work = find_work()
     if work is None:
         raise HeimdallError("stop which job? outside a work dir, name it", hint="heimdall stop JOB (heimdall runs lists them)")
-    here = house.runs_here(work)
-    found = [(n, h) for n, h in house.live_runs() if h in here]
+    here = house_status.runs_here(work)
+    found = [(n, h) for n, h in house_status.live_runs() if h in here]
     if not found:
         cluster = next((e for e in runs.entries() if e.cluster and runs.state_of(e).word == "submitted"), None)
         raise HeimdallError("no running job to stop in this work dir",
@@ -577,7 +581,7 @@ def stop_named(job: str | None, hold: bool = False, wait: bool = True) -> int:
 
 
 def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool) -> int:
-    """A resolved running job, its entry (None: a socket without one) and its watch socket (house.live_runs' (name,
+    """A resolved running job, its entry (None: a socket without one) and its watch socket (house_status.live_runs' (name,
     hello)), asked to stop (SIGINT); `hold`: the jobs queued after it held first; `wait`: waited for until it ends
     (Ctrl-C leaves the waiting). The watch sockets are not asked again."""
     _, hello = found
@@ -1194,14 +1198,14 @@ def cmd_runs(args) -> int:
         return set_jobs(job, int(count))
     if args.index is not None:
         return act_on(args.index, titles, plain=args.plain)
-    states = house.check_states(args.state) if args.state else None
-    color = house.wants_colour(sys.stdout, args.plain)
+    states = house_status.check_states(args.state) if args.state else None
+    color = house_status.wants_colour(sys.stdout, args.plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
     if args.json:
-        print(house.render(house.runs_rows(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
-                                           states=states, plots=args.plots), house.RUNS_COLUMNS, as_json=True))
+        print(house_render.render(house_status.runs_rows(runs.entries(), house_status.live_runs(), titles, limit=args.limit, days=args.days,
+                                           states=states, plots=args.plots), house_status.RUNS_COLUMNS, as_json=True))
         return 0
-    for line in house.runs_listing(runs.entries(), house.live_runs(), titles, limit=args.limit, days=args.days,
+    for line in house_status.runs_listing(runs.entries(), house_status.live_runs(), titles, limit=args.limit, days=args.days,
                                    states=states, color=color, width=width, plots=args.plots):
         print(line)
     return 0
@@ -1211,7 +1215,7 @@ def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
     """A running job named by a JOB (run_ref), to be watched or stopped: its entry and its watch socket, (name, hello),
     from one answer of the watch sockets. A paused job, a cluster submission, a queued one and one no longer running
     are refused, each saying what to do."""
-    live = house.live_runs()
+    live = house_status.live_runs()
     entry, state, number = session_jobs.run_ref(ref, live)
     shown = f"[{number}] {entry.id}" if number else entry.id
     if verb == "stopped":
@@ -1354,7 +1358,7 @@ def again_run(ref: str | int) -> int:
     if runs.paused(entry):
         raise HeimdallError(f"{shown} is paused, not finished: heimdall runs --resume {number or ''}".rstrip(),
                             hint="a pause continues from its records; --again is for a run that ended")
-    if house._going(entry, state) or entry.finished is None and state.word != "lost":
+    if house_status._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
                             hint=f"heimdall watch {number} follows it" if number else "heimdall runs shows the current list")
     return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=not entry.drawing)
@@ -1370,8 +1374,8 @@ def resume_queue(ref: str | int) -> int:
     session_jobs.refuse_newer(entry)
     queue = entry.queue_id or entry.id
     members = runs.queue_of(runs.entries(), queue)
-    by_pid = {hello.get("pid"): hello for _, hello in house.live_runs()}
-    states = house._states(members, by_pid)
+    by_pid = {hello.get("pid"): hello for _, hello in house_status.live_runs()}
+    states = house_status._states(members, by_pid)
     lost = [e for e, state in states if state.word == "lost" and not state.resumed]
     if not lost:
         raise HeimdallError("nothing in this queue was lost", hint="heimdall runs --state lost lists what a reboot left")
@@ -1389,7 +1393,7 @@ def resume_queue(ref: str | int) -> int:
             tail = e.id
         elif state.word == "lost" and state.resumed:           # an earlier call relaunched it: the run waits for that
             again = runs.entry(e.resumed_by)
-            if again is not None and house._states([again], by_pid)[0][1].word in ("live", "queued", "held"):
+            if again is not None and house_status._states([again], by_pid)[0][1].word in ("live", "queued", "held"):
                 tail = again.id
         elif e in lost:
             recorded = _snapshotted(e)
@@ -1454,7 +1458,7 @@ def prompt_state(entry: runs.RunEntry, state: runs.RunState, number: int | None)
         return "queued"
     if number and runs.paused(entry):
         return "paused"
-    if not house._going(entry, state) and (entry.finished is not None or state.word == "lost") \
+    if not house_status._going(entry, state) and (entry.finished is not None or state.word == "lost") \
             and state.word in ("failed", "stopped", "lost"):
         return "ended"
     return "none"
@@ -1477,9 +1481,9 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     read; one that changes something asks for its word typed, and anything else cancels."""
     entry, state, number = session_jobs.run_ref(ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
-    color = house.wants_colour(sys.stdout, plain)
+    color = house_status.wants_colour(sys.stdout, plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
-    for line in house.runs_listing(runs.entries(), house.live_runs(), titles, color=color, width=width, only=entry):
+    for line in house_status.runs_listing(runs.entries(), house_status.live_runs(), titles, color=color, width=width, only=entry):
         print(line)
     session_jobs.refuse_newer(entry)
     row = {key: (verb, word, handler) for key, verb, word, handler in VERBS[prompt_state(entry, state, number)]}
@@ -1580,7 +1584,7 @@ def cmd_log(args) -> int:
     """`heimdall log RECORD[/POINT[/TOOL]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
     (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
     logs; --attempt N: an earlier attempt's, from its history/); a tool's log."""
-    record_dir, point, tag = house.log_target(args.target)
+    record_dir, point, tag = house_status.log_target(args.target)
     if point is None:
         if args.full or args.attempt is not None:
             raise HeimdallError("--full and --attempt are a point's: name one", hint=f"heimdall log {args.target}/<point>")
@@ -1619,22 +1623,22 @@ def cmd_log(args) -> int:
     if getattr(args, "run", None) is not None:                     # log's --run; show has none
         raise HeimdallError("--run is a record's: a point's attempts are --attempt N", hint=f"heimdall log {args.target} --attempt N")
     full = args.full or args.target.endswith(".full.log")              # a whole log named by its path
-    for line in house.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
+    for line in house_status.point_log(record_dir, point, tag, full=full, attempt=args.attempt):
         print(line)
     return 0
 
 
 def cmd_show(args) -> int:
-    """`heimdall show RECORD[/POINT[/TOOL]]` (names P2): the views of house.show_data, read-only; `--log`, `--full` and
+    """`heimdall show RECORD[/POINT[/TOOL]]` (names P2): the views of house_status.show_data, read-only; `--log`, `--full` and
     `--attempt` are `heimdall log`'s output."""
     if args.log or args.full or args.attempt is not None:
         return cmd_log(args)
-    record_dir, point, tag = house.log_target(args.target)
-    data = house.show_data(record_dir, point, tag, parts=args.parts)
+    record_dir, point, tag = house_status.log_target(args.target)
+    data = house_status.show_data(record_dir, point, tag, parts=args.parts)
     if args.json:
         print(json.dumps(data, indent=1, sort_keys=True))
     else:
-        for line in house.show_lines(data):
+        for line in house_status.show_lines(data):
             print(line)
     return 0
 
@@ -1645,11 +1649,11 @@ def cmd_mark(args) -> int:
     target, path = args.target, Path(args.target).expanduser().resolve()
     if path.is_relative_to(results_root()) and len(rel := path.relative_to(results_root()).parts) > 3:
         target = str(results_root().joinpath(*rel[:3]))       # into the folder (its plot.toml, plots/): the folder
-    folder, point, _ = house.log_target(target)
+    folder, point, _ = house_status.log_target(target)
     if point is not None:
         raise HeimdallError(f"'{args.target}' names a point: a mark is a configuration folder's",
                             hint=f"heimdall mark {folder.relative_to(records_root())} [NAME]")
-    for line in house.mark_lines(folder, args.words, args.clear):
+    for line in house_status.mark_lines(folder, args.words, args.clear):
         print(line)
     return 0
 
@@ -1666,7 +1670,7 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
         return follow_file(path, plain=plain)
     if job:
         return watch_job(job_at(job, "watched")[1], plain, keyed)
-    found = house.live_runs()
+    found = house_status.live_runs()
     if not found:
         last = next((e for e in runs.entries() if e.kind == "run" and e.finished is not None), None)
         ended = (f"; the last ({last.id}) ended {runs.state(last)}" + (f", its log {last.log}" if last.log else "")
@@ -1678,7 +1682,7 @@ def watch_named(job: str | None, file: str | None = None, plain: bool = False, k
 
 
 def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
-    """A found job (house.live_runs' (name, hello)) followed: its events, or (`keyed`, a live terminal) its view with
+    """A found job (house_status.live_runs' (name, hello)) followed: its events, or (`keyed`, a live terminal) its view with
     its keys (d or Ctrl-C detaches, p pauses, s or q stops)."""
     name, hello = found
     where = hello.get("address") or name
@@ -1741,9 +1745,9 @@ def cmd_status(args) -> int:
     names = [args.config] if args.config else house.config_names()
     planned, failed = _planned_all(names, args.configuration, args.overrides)
     if args.json:                                       # what failed to plan: on stderr, the JSON alone on stdout
-        print(house.render(house.status_rows(planned, house.running_configs()), house.STATUS_COLUMNS, as_json=True))
+        print(house_render.render(house_status.status_rows(planned, house_status.running_configs()), house_status.STATUS_COLUMNS, as_json=True))
     else:
-        for line in house.status(planned, house.running_configs()):
+        for line in house_status.status(planned, house_status.running_configs()):
             print(line)
     for line in failed:
         print(f"not planned: {line}", file=sys.stderr if args.json else sys.stdout)
@@ -1754,7 +1758,7 @@ def cmd_clean(args) -> int:
     """`heimdall clean [CONFIG] [--plan] [--yes]` (V74): the output folders no plan uses, `.partial`
     leftovers and (with no config) unused run folders and prepare caches. It lists them first, and asks
     on a terminal (or needs --yes); results/ is never cleaned but for `.partial` leftovers."""
-    if (going := house.runs_here(paths.work_root())):        # V182: this work dir's, this user's
+    if (going := house_status.runs_here(paths.work_root())):        # V182: this work dir's, this user's
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                        hint="clean when it has ended (heimdall runs lists it, heimdall watch shows it)")
     names = [args.config] if args.config else house.config_names()
@@ -1767,12 +1771,12 @@ def cmd_clean(args) -> int:
     if failed:
         raise HeimdallError(failed[0])
     records = args.records
-    targets, kept = house.clean_targets(planned, everything=not args.config, records=records)
+    targets, kept = house_clean.clean_targets(planned, everything=not args.config, records=records)
     for path in targets:
         print(f"remove  {path}")
     for path in kept:
         print(f"kept    {path}   (results are yours: remove by hand if you mean to)")
-    if not args.config and (older := [f for f in house.older_serials(planned) if (f / "logs").is_dir()]):
+    if not args.config and (older := [f for f in house_clean.older_serials(planned) if (f / "logs").is_dir()]):
         print(f"kept    logs of {len(older)} older Run(s) of planned configurations")
     if not targets:
         print("nothing to clean")
@@ -1794,7 +1798,7 @@ def cmd_clean(args) -> int:
         if input(f"remove these {len(targets)}? [y/N] ").strip().lower() not in ("y", "yes"):
             print("nothing removed")
             return 0
-    freed = house.remove(targets)
+    freed = house_clean.remove(targets)
     print(f"removed {len(targets)}, {freed / 1e6:.1f} MB freed")
     return 0
 
@@ -1815,11 +1819,11 @@ def cmd_library(args) -> int:
             raise HeimdallError("adopt names the Run: heimdall library adopt <A>/<E>/<R>", hint="heimdall runs lists them")
         if args.duplicates:
             raise HeimdallError("--duplicates is prune's")
-    if args.action in ("prune", "adopt") and args.yes and (going := house.runs_here(work_root())):
+    if args.action in ("prune", "adopt") and args.yes and (going := house_status.runs_here(work_root())):
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                             hint="change the library when it has ended (heimdall runs lists it)")
     if args.action == "list" and args.json:
-        print(house.render(library.list_rows(args.scope), library.LIST_COLUMNS, as_json=True))
+        print(house_render.render(library.list_rows(args.scope), library.LIST_COLUMNS, as_json=True))
         return 0
     if args.action == "list":
         lines = library.list_lines(args.scope)
@@ -2287,7 +2291,7 @@ def cmd_stack(args) -> int:
             return 0
         if "--json" in rest:
             from .doctor import STACK_COLUMNS, stack_rows
-            print(house.render(stack_rows(), STACK_COLUMNS, as_json=True))
+            print(house_render.render(stack_rows(), STACK_COLUMNS, as_json=True))
             return 0
         for line in stack_status():
             print(line)
@@ -2356,14 +2360,14 @@ def cmd_tools(args) -> int:
         for line in tools_folders.folder_lines(args.what[0]):
             print(line)
         return 0
-    print(house.render(tools_folders.folder_rows(), tools_folders.FOLDER_COLUMNS, as_json=args.json,
-                       plain=not house.wants_colour(sys.stdout, args.plain)))
+    print(house_render.render(tools_folders.folder_rows(), tools_folders.FOLDER_COLUMNS, as_json=args.json,
+                       plain=not house_status.wants_colour(sys.stdout, args.plain)))
     return 0
 
 
 def cmd_ls(args) -> int:
     if args.json:
-        print(house.render(house.ls_rows(args.assignment), house.LS_COLUMNS, as_json=True))
+        print(house_render.render(house.ls_rows(args.assignment), house.LS_COLUMNS, as_json=True))
         return 0
     for line in house.ls(args.assignment):
         print(line)
@@ -2371,7 +2375,7 @@ def cmd_ls(args) -> int:
 
 
 def cmd_explain(args) -> int:
-    for line in house.explain(args.key):
+    for line in house_explain.explain(args.key):
         print(line)
     return 0
 

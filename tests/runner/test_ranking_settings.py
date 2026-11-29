@@ -8,7 +8,8 @@ import re
 import pytest
 
 from helpers import raw, parse_at
-from runner import house, schema
+from runner import schema
+from runner import house_explain
 from runner.errors import HeimdallError
 from runner.sweep import set_entries
 
@@ -76,17 +77,17 @@ def test_a_set_may_carry_its_own_ranking_and_a_figure_its_weight():
 
 
 def test_explain_ranking_lists_the_keys_the_metrics_by_category_and_the_means():
-    lines = "\n".join(house.explain("ranking"))
+    lines = "\n".join(house_explain.explain("ranking"))
     for word in ("[ranking]", "thresholds", "metrics, statistical compatibility", "metrics, local defects", "chi2_ndf", "(default)", "wasserstein", "trimmed"):
         assert word in lines, word
 
 
 def test_explain_one_metric_or_mean_in_full():
-    tilt = "\n".join(house.explain("ranking.tilt"))
+    tilt = "\n".join(house_explain.explain("ranking.tilt"))
     assert "good 0.03, bad 0.25" in tilt and "because" in tilt and "by default" in tilt
-    trimmed = "\n".join(house.explain("ranking.trimmed"))
+    trimmed = "\n".join(house_explain.explain("ranking.trimmed"))
     assert "guard" in trimmed and "approximate" in trimmed and "alpha" in trimmed
-    assert "[ranking].over_pages" in "\n".join(house.explain("ranking.over_pages"))
+    assert "[ranking].over_pages" in "\n".join(house_explain.explain("ranking.over_pages"))
 
 
 def test_trim_min_is_a_whole_number_its_default_five_and_its_source_kept():

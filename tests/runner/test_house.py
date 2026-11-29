@@ -9,6 +9,10 @@ import pytest
 
 from runner.request import RunRequest
 from runner import cli, house, record, session_plan
+from runner import house_clean
+from runner import house_status
+from runner import house_explain
+from runner import house_render
 from runner.errors import HeimdallError
 
 
@@ -42,14 +46,14 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
     ("tools.rivet.analyses", "kind     list, required"), ("plot.output.dpi", "default  300"),
     ("machine.toml", "[cluster]"), ("report", "report.section.pages"), ("fixed", "[quantities.<q>].fixed")])  # every table and name
 def test_explain_reads_the_schema(key, shown):
-    assert any(shown in line for line in house.explain(key))
+    assert any(shown in line for line in house_explain.explain(key))
 
 
 def test_explain_takes_errand_and_run_is_no_table():
     """`heimdall explain errand.events`; `[run]` meets the ordinary error (V402: no "is now")."""
-    assert any("every configuration's event count" in line for line in house.explain("errand.events"))
+    assert any("every configuration's event count" in line for line in house_explain.explain("errand.events"))
     with pytest.raises(HeimdallError, match=r"no key '\[run\]'"):
-        house.explain("[run]")
+        house_explain.explain("[run]")
 
 
 def test_explain_speaks_the_files_names(capsys):
@@ -63,12 +67,12 @@ def test_explain_speaks_the_files_names(capsys):
         cli.cmd_explain(cli.parse(["explain", "errand.event_count"]))
     assert caught.value.hint.startswith("did you mean 'errand.events'")
     with pytest.raises(HeimdallError, match="no key 'cfgs.sweeps'"):
-        house.explain("cfgs.sweeps")
+        house_explain.explain("cfgs.sweeps")
 
 
 def test_explain_suggests_a_near_key():
     with pytest.raises(HeimdallError) as error:
-        house.explain("plot.axes.y.guter")
+        house_explain.explain("plot.axes.y.guter")
     assert "plot.axes.y.gutter" in error.value.hint
 
 
@@ -79,12 +83,12 @@ def test_status_says_what_each_point_is(trees):
     (second.out / "cards").mkdir()                                      # begun, not done
     record.record_dir(third).mkdir(parents=True)
     record.complete_marker(third).write_text("an older identity\n", encoding="utf-8")     # complete once, since changed
-    lines = house.status([p], {})
+    lines = house_status.status([p], {})
     assert lines[0].startswith("jets · pdf (Demo/jets/01_pdf): 1 stale, 1 incomplete, 2 to run")
     states = {line.split()[0]: line[27:37].strip() for line in lines[1:]}     # "  <name:24> <state:10> …"
     assert states[first.point.name] == "to run" and states[second.point.name] == "incomplete"
     assert states[third.point.name] == "stale"
-    assert house.status([p], {str(p.errand.path): ["pdf"]})[0].endswith("[running]")
+    assert house_status.status([p], {str(p.errand.path): ["pdf"]})[0].endswith("[running]")
 
 
 def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
@@ -103,18 +107,18 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
     orphan_record = point.folders.points / "oldtag"                    # a point's records no plan has
     orphan_record.mkdir(parents=True)
     (point.folders.record / "cluster" / "20261013-1200").mkdir(parents=True)
-    targets, kept = house.clean_targets([p], everything=False)
+    targets, kept = house_clean.clean_targets([p], everything=False)
     assert set(targets) == {base_out / "oldtag", point.res / "jets.partial.yoda"}       # records/: never by default
-    with_records, _ = house.clean_targets([p], everything=False, records=True)
+    with_records, _ = house_clean.clean_targets([p], everything=False, records=True)
     assert set(with_records) == set(targets) | {orphan_record}                          # never cluster/
     assert kept == [base_res / "oldtag"]
     from test_library import counts_of, recorded
     report, events = recorded("clean")
-    everything, _ = house.clean_targets([p], everything=True, report=report)
+    everything, _ = house_clean.clean_targets([p], everything=True, report=report)
     assert counts_of(events, "scan") == (1, 1)                                         # by Run folder: one planned
     assert old_run / "logs" in everything and old_run / "points" not in everything     # another run's logs only
     assert (point.res / "jets.yoda") not in everything
-    house.remove(targets)
+    house_clean.remove(targets)
     assert not (base_out / "oldtag").exists() and (point.res / "jets.yoda").read_text(encoding="utf-8") == "kept"
     assert (base_res / "oldtag").exists() and point.folders.pages.exists()
 
@@ -200,18 +204,18 @@ def test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label(scra
     gone = older.with_name("01_other")
     for run in (older, gone):
         (run / "logs" / "a").mkdir(parents=True)
-    assert house.older_serials([now]) == [older]
-    targets, _ = house.clean_targets([now], everything=True)
+    assert house_clean.older_serials([now]) == [older]
+    targets, _ = house_clean.clean_targets([now], everything=True)
     assert gone / "logs" in targets and older / "logs" not in targets
 
 
 def test_render_is_a_table_or_json_with_a_key_per_column():
     rows = [{"a": "x", "b": float("nan"), "c": ["p", "q"]}, {"a": "longer", "b": 2.5, "c": {"k": 1}}]
     columns = [("a", "A"), ("b", "B"), ("c", "C")]
-    shown = house.render(rows, columns, as_json=False)
+    shown = house_render.render(rows, columns, as_json=False)
     assert shown.splitlines() == ["A      B   C", "x      nan p, q", "longer 2.5 k (1)"]
     import json
-    assert json.loads(house.render(rows, columns, as_json=True)) == [{"a": "x", "b": None, "c": ["p", "q"]},
+    assert json.loads(house_render.render(rows, columns, as_json=True)) == [{"a": "x", "b": None, "c": ["p", "q"]},
                                                                     {"a": "longer", "b": 2.5, "c": {"k": 1}}]
 
 
@@ -224,7 +228,7 @@ def test_ls_and_status_take_json_with_a_key_per_column(trees, capsys):
     assert any(r["config"] == "Demo/jets" and r["configuration"] == "pdf" for r in rows)
     assert cli.main(["status", "Demo/jets", "pdf", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert rows and all(set(r) == {k for k, _ in house.STATUS_COLUMNS} for r in rows)
+    assert rows and all(set(r) == {k for k, _ in house_status.STATUS_COLUMNS} for r in rows)
     assert {r["state"] for r in rows} == {"to run"} and all(r["configuration"] == "pdf" for r in rows)
 
 

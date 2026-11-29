@@ -265,7 +265,8 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
 
 
 def _retired(case, scratch):
-    from runner import house, paths, plotdoc, tools_cards, tools_folders
+    from runner import paths, plotdoc, tools_cards, tools_folders
+    from runner import house_explain
     if case == "plot.overlay":
         config_check.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
     elif case == "backend yoda":
@@ -283,7 +284,7 @@ def _retired(case, scratch):
     elif case == "[master]":
         parse({**raw(), "master": {"master_toml": "m.toml"}}, scratch)
     elif case == "explain score":
-        house.explain("score")
+        house_explain.explain("score")
 
 
 @pytest.mark.parametrize("case, message", [

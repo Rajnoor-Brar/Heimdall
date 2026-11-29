@@ -14,7 +14,8 @@ from dataclasses import replace
 import pytest
 
 
-from runner import cli, execute, house, record, runs, session_plan
+from runner import cli, execute, record, runs, session_plan
+from runner import house_status
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -89,7 +90,7 @@ def test_a_failed_tool_leaves_an_attempt_with_its_cause_and_a_rerun_appends_the_
     assert [a["n"] for a in record.attempts(plan)] == [1, 2]
     state, last = record.state_of(plan)
     assert state == "failed" and last["n"] == 2
-    line = next(l for l in house.status([p], {}) if l.strip().startswith(plan.point.name))
+    line = next(l for l in house_status.status([p], {}) if l.strip().startswith(plan.point.name))
     assert " failed " in line and line.endswith(f"{tag} failed (exit code 3)")
 
 
@@ -144,7 +145,7 @@ def test_points_json_holds_each_points_state_and_the_runs_constants(trees):
     assert "pythia" in constants["tools"] and rivet["analyses"] == ["photo_eic"]
     assert constants["points"] == {"failed": 1} and "heimdall" in constants["git"] and constants["host"]
     assert all(len(sha) == 64 for sha in constants["base_cards"].values())
-    shown = house.status([p], {})
+    shown = house_status.status([p], {})
     assert shown[1].startswith(f"   {p.configuration.events:,} events · ") and shown[2].startswith("   tools: pythia")
 
 

@@ -380,9 +380,9 @@ def test_a_document_loaded_into_other_folders_reads_its_own_and_draws_there(tree
 
 
 def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_draws_it(trees, capsys, monkeypatch):
-    from runner import house, plotdoc
+    from runner import house_status, plotdoc
     from test_plot import held_by_another_process
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     p = recorded_run("Demo/jets", "pdf")
     documented(p)
     target = p.every[0].folders.results / plotdoc.FILE

@@ -53,11 +53,11 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 4 | `cluster.py` | `heimdall cluster`: [cluster] in its layers, the Slurm scripts (a pre job, a points array, a finish job, each a `heimdall run --stages …`), `sbatch` and the dependencies, `jobs.toml`, `--status` (`sacct`, `squeue`), `--cancel` |
 | 5 | `cli.py` | `argparse`: the parser, `RunRequest.of`, each command's handler, and printing; a run's handler hands its request to `session` |
 | 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py` | the run's orchestration, from a `RunRequest`: the plan and the refusals (`build_plans`), `run_command` (`run_one`), its signals, a worker of its own (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
-| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (rank 5: the lock reads `house`; never imports `cli`) |
+| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (rank 5: the lock reads `house_status`; never imports `cli`) |
 | 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
 | 5 | `diffcmd.py` | `heimdall diff`: two Runs of one Errand from their records, read only |
-| 5 | `house.py` | `ls`, `explain`, `status`, `clean` |
+| 5 | `house.py`, `house_render.py`, `house_explain.py`, `house_status.py`, `house_clean.py` | `ls`; the terminal's colours; `explain`; what a Run is and was (`status`, `runs`' listing, `show`, `log`, `mark`'s lines); `clean` |
 | 5 | `docs.py` | `heimdall build --framework docs`: the generated pages (`docs/reference/`, `docs/client/CONTEXT.md`, `docs/MAP.md`) from the schema, base.toml, settings.toml, the tool folders and the CLI |
 | 5 | `doctor.py` | `heimdall stack doctor`: every installed package's checks (its recipe's `[[verify]]`, through `recipes/verify.py`), the scan for libraries that no longer resolve, Heimdall's own rows |
 | 5 | `bifrost.py` | `bifrost` (also `heimdall bifrost`): the environment's packages, conda-forge's (`base_packages`) and PyPI's (`base_pypi`) |

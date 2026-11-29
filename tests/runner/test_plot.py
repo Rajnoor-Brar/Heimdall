@@ -873,8 +873,8 @@ def held_by_another_process(folder: Path):
 
 def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder_leaves_no_lock(scratch, monkeypatch):
     import json
-    from runner import cli, house
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    from runner import cli, house, house_status
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     run = scratch / "results" / "A" / "E" / "01_r"
     child = held_by_another_process(run)
     try:
@@ -896,11 +896,12 @@ def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder
 
 def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
     from runner import cli, house, runs
+    from runner import house_status
     run = scratch / "results" / "A" / "E" / "02_r"
     child = held_by_another_process(run)
     try:
-        monkeypatch.setattr(house, "live_runs", lambda *a, **k: [("h", {"pid": child.pid, "started": 1.0})])
-        listed = house.live_entries(runs.entries(), house.live_runs())
+        monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [("h", {"pid": child.pid, "started": 1.0})])
+        listed = house_status.live_entries(runs.entries(), house_status.live_runs())
         number = next(n for n, (e, _) in enumerate(listed, 1) if e.pid == child.pid)
         with pytest.raises(HeimdallError) as refused:
             with cli.drawing(run / "plot.toml"):

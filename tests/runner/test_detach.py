@@ -73,7 +73,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from runner import house, runs, watch
+from runner import house, house_status, runs, watch
 from runner.errors import HeimdallError
 
 FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
@@ -408,7 +408,7 @@ def test_keys_set_cbreak_and_put_the_terminal_back():
 
 
 def test_watch_with_no_run_names_the_last_one(capsys, monkeypatch):
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])        # no job of the machine's own is live here
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])        # no job of the machine's own is live here
     run_id = runs.new_id()
     runs.begin(run_id, {"config": "/w/configs/P/a.toml", "configurations": ["one"], "log": "/l/a.log"})
     runs.finish(run_id, 0)

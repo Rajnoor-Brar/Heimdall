@@ -8,6 +8,7 @@ import signal
 import time
 
 from runner import house, jobqueue, paths, record, runs
+from runner import house_status
 
 
 def entry(run_id: str, **fields) -> runs.RunEntry:
@@ -40,7 +41,7 @@ def test_runs_lists_a_queue_with_its_places_and_what_each_waits_for():
     a = entry("20261108-120000-pp-aaaa", queue="20261108-120000-pp-aaaa", started=1.0)
     b = entry("20261108-120001-pp-bbbb", queue=a.id, queued_to=a.id, queued=True, started=2.0)
     c = entry("20261108-120002-pp-cccc", queue=a.id, queued_to=b.id, queued=True, held=True, started=3.0)
-    lines = house.runs_listing([a, b, c], [], {}, now=time.time())
+    lines = house_status.runs_listing([a, b, c], [], {}, now=time.time())
     blocks = "\n".join(lines).split("\n\n")
     assert len(blocks) == 3
     for n, (block, state) in enumerate(zip(blocks, ("running · NULL/NULL", "queued · behind [1] …aaaa · NULL/NULL",
@@ -49,11 +50,11 @@ def test_runs_lists_a_queue_with_its_places_and_what_each_waits_for():
         assert f" | queue …aaaa {n} of 3 | P/a" in first, first             # the place on the first line, before the config
         assert f"    {state}" in block.splitlines() and "queue …aaaa" not in block.split(first, 1)[1], block
     width = max(len(line) for line in lines if line.startswith("[")) - 1          # one short: the config's end goes
-    cut = [line for line in house.runs_listing([a, b, c], [], {}, now=time.time(), width=width) if line.startswith("[")]
+    cut = [line for line in house_status.runs_listing([a, b, c], [], {}, now=time.time(), width=width) if line.startswith("[")]
     assert all(line.endswith(" | P…") and " | queue …aaaa " in line for line in cut), cut     # the config is cut first
     assert f"pid {os.getpid()} : heimdall runs --dispatch 2 · heimdall runs --cancel 2" in blocks[1]
-    assert house.live_entries([a, b, c], []) and len(house.live_entries([a, b, c], [])) == 3
-    tinted = "\n".join(house.runs_listing([a, b, c], [], {}, now=time.time(), color=True))
+    assert house_status.live_entries([a, b, c], []) and len(house_status.live_entries([a, b, c], [])) == 3
+    tinted = "\n".join(house_status.runs_listing([a, b, c], [], {}, now=time.time(), color=True))
     assert "\x1b[34mqueued\x1b[0m" in tinted and "\x1b[93mheld\x1b[0m" in tinted
 
 
@@ -208,7 +209,7 @@ def test_again_does_not_queue_a_relaunch():
 
 
 def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_before(monkeypatch, capsys, scratch):
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     monkeypatch.delenv(runs.RESUMES_VAR, raising=False)
     work = scratch / "work"
     work.mkdir()
@@ -452,7 +453,7 @@ def queued_file():
 
 
 def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monkeypatch, capsys, queued_file):
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     before = runs.new_id()
     runs.begin(before, {})
     spawned, ids = [], []
@@ -479,7 +480,7 @@ def test_queued_to_in_the_file_queues_and_one_naming_no_live_run_is_refused(monk
 
 
 def test_a_look_passes_over_queued_to_in_the_file_and_refuses_a_typed_one(monkeypatch, capsys, queued_file):
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     spawned = []
     monkeypatch.setattr(runs, "spawn", lambda argv, run_id, log: spawned.append(argv) or subprocess.Popen(["true"]))
     name = queued_file("1")
@@ -557,7 +558,7 @@ def test_a_behind_ask_moves_a_waiter_and_is_used_up(quick):
 def test_priority_puts_a_queued_job_next_after_its_queues_head(monkeypatch, capsys, queued_file):
     """Q3.3: A running, B and C queued behind it; D queued to C with --priority waits for A, and B is asked to wait
     for D: A, D, B, C."""
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     a, b, c = runs.new_id(), runs.new_id(), runs.new_id()
     runs.begin(a, {})
     runs.begin(b, {"queue": a, "queued_to": a, "queued": True})
@@ -619,7 +620,7 @@ def test_stop_hold_asks_each_follower_to_hold_before_it_signals_and_stop_refuses
     runs.begin(first, {"queue": head, "queued_to": head, "queued": True})
     runs.begin(second, {"queue": head, "queued_to": first, "queued": True})
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": head}
-    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None: [("heimdall-watch-x", hello)])
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None: [("heimdall-watch-x", hello)])
     events: list = []
     real = os.kill                                                 # signal 0, a liveness look, goes through; no other is sent
     monkeypatch.setattr(cli.os, "kill", lambda pid, sig: events.append(("kill", pid, sig, runs.queue_asked(first)))

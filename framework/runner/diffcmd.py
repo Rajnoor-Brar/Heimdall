@@ -25,7 +25,7 @@ LINES = 12
 
 def resolve(first: str, second: str) -> tuple[Path, Path]:
     """The two records: `<A>/<E>/<R1>` and `<A>/<E>/<R2>` (or a bare `<R2>` beside the first)."""
-    from .house import log_target
+    from .house_status import log_target
     one, _, _ = log_target(first)
     if "/" not in second.strip("/") and not Path(second).exists():
         second = f"{one.parent.relative_to(records_root())}/{second}"

@@ -16,6 +16,8 @@ import pytest
 
 
 from runner import cli, execute, house, paths, record, runs, session, session_plan, session_queue, session_signals
+from runner import house_status
+from runner import house_render
 
 
 def entry(started: float, **fields) -> str:
@@ -45,7 +47,7 @@ def snapshot(run_id: str, attempt: str, config_name: str = "P/b") -> Path:
 @pytest.fixture
 def no_sockets(monkeypatch):
     """No watch socket answers: the live runs are the registry's alone."""
-    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None: [])
 
 
 @pytest.fixture
@@ -94,7 +96,7 @@ def test_runs_lists_the_live_ones_indexed_in_the_order_they_began(capsys, mixed)
         assert mixed[gone] not in out
     assert "    paused · " in out and "    heimdall runs --resume 2 · heimdall runs --forget 2" in out
     assert out.count("    running · ") == 3
-    listed = [e.id for e, _ in house.live_entries(runs.entries(), [])]
+    listed = [e.id for e, _ in house_status.live_entries(runs.entries(), [])]
     assert listed == [mixed["again"], mixed["pause"], mixed["running"], mixed["old"]]   # what -i and --resume take
 
 
@@ -115,7 +117,7 @@ def test_no_live_runs(capsys, no_sockets):
 def test_watch_follows_the_nth_live_run(capsys, mixed, monkeypatch):
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"]}
     name = f"heimdall-watch-{os.getpid()}-1"
-    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None:
                         [(name, hello)] if pid in (None, os.getpid()) else [])
     connected = []
 
@@ -218,7 +220,7 @@ def test_forget_drops_a_pause_and_keeps_its_entry(capsys, mixed):
     assert "is running, not paused" in capsys.readouterr().err
     assert cli.main(["runs", "--forget", "2"]) == 0
     assert (runs.folder() / f"{mixed['pause']}.json").is_file() and runs.entry(mixed["pause"]).forgotten
-    listed = [e.id for e, _ in house.live_entries(runs.entries(), [])]
+    listed = [e.id for e, _ in house_status.live_entries(runs.entries(), [])]
     assert listed == [mixed["again"], mixed["running"], mixed["old"]]
 
 
@@ -281,25 +283,24 @@ def test_a_resume_that_never_runs_leaves_its_pause_live(capsys, mixed, monkeypat
 def test_a_listing_is_plain_without_a_terminal_or_with_plain_or_no_color(capsys, mixed, monkeypatch):
     assert cli.main(["runs"]) == 0
     assert "\x1b[" not in capsys.readouterr().out                 # not a terminal: plain
-    monkeypatch.setattr(house, "wants_colour", house.wants_colour)
     class Tty:
         isatty = staticmethod(lambda: True)
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setenv("TERM", "xterm")
-    assert house.wants_colour(Tty())
-    assert not house.wants_colour(Tty(), plain=True)
+    assert house_status.wants_colour(Tty())
+    assert not house_status.wants_colour(Tty(), plain=True)
     monkeypatch.setenv("NO_COLOR", "1")
-    assert not house.wants_colour(Tty())
+    assert not house_status.wants_colour(Tty())
     monkeypatch.setenv("NO_COLOR", "")                             # set and empty: colour stays (no-color.org)
-    assert house.wants_colour(Tty())
+    assert house_status.wants_colour(Tty())
     monkeypatch.delenv("NO_COLOR")
     monkeypatch.setenv("TERM", "dumb")
-    assert not house.wants_colour(Tty())
+    assert not house_status.wants_colour(Tty())
 
 
 def test_a_coloured_listing_carries_its_codes_and_says_the_same_words(mixed):
-    plain = house.runs_listing(runs.entries(), [], {}, now=time.time())
-    tinted = house.runs_listing(runs.entries(), [], {}, now=time.time(), color=True)
+    plain = house_status.runs_listing(runs.entries(), [], {}, now=time.time())
+    tinted = house_status.runs_listing(runs.entries(), [], {}, now=time.time(), color=True)
     strip = lambda line: __import__("re").sub(r"\x1b\[[0-9;]*m", "", line)          # noqa: E731
     assert [strip(line) for line in tinted] == plain
     out = "\n".join(tinted)
@@ -314,13 +315,13 @@ def test_each_state_has_its_colour_and_a_finished_one_its_again():
              "configurations": ["c"]}
     end = time.strftime("%H:%M", time.localtime(10.0))
     for verdict, code in (("failed", "31"), ("stopped", "35"), ("done", "32")):
-        lines = house.runs_listing([runs.RunEntry.parse({**entry, "verdict": verdict})], [], {}, now=20.0, limit=5, color=True)
+        lines = house_status.runs_listing([runs.RunEntry.parse({**entry, "verdict": verdict})], [], {}, now=20.0, limit=5, color=True)
         assert f"\x1b[{code}m{verdict}\x1b[0m" in "\n".join(lines)
         assert lines[2].endswith(f" · \x1b[{code}m{verdict} {end}\x1b[0m")    # its end, in its state's colour
         again = "heimdall runs --again 20261026-120000-pp-abcd"
         assert (again in "\n".join(lines)) == (verdict != "done")
-    assert house.paint("x", "grey", True) == "\x1b[90mx\x1b[0m" and house.paint("x", "grey", False) == "x"
-    assert set(house.STATE_STYLE) == set(runs.STAGES + runs.STATES) - {"live"}    # every word shown its colour
+    assert house_render.paint("x", "grey", True) == "\x1b[90mx\x1b[0m" and house_render.paint("x", "grey", False) == "x"
+    assert set(house_status.STATE_STYLE) == set(runs.STAGES + runs.STATES) - {"live"}    # every word shown its colour
 
 
 def test_state_keeps_the_runs_in_those_states_and_an_unknown_one_is_refused(capsys, mixed):
@@ -347,12 +348,12 @@ def test_a_live_run_shows_its_stage_and_its_steps_count_and_is_typed_by_it(capsy
                 points_completed=12, points_total=12, active_parallel_points=0, counts={"done": 12, "failed": 0})
     job = entry(time.time() - 60, name="j", kind="plot", stage="reporting",
                 step={"name": "report", "done": 31, "total": 31, "phase": "pass 1 of 2"})
-    lines = house.runs_listing(runs.entries(), [], {})
+    lines = house_status.runs_listing(runs.entries(), [], {})
     status = [line.strip() for line in lines if line.startswith("    ") and line.split()[0] in runs.STAGES + runs.STATES]
     assert "plotting · stats 12/120 · 12/12 · 12 done, 0 failed" in status
     assert "reporting · report pass 1 of 2" in status                         # no points: no count of them
     assert not any("ongoing" in line for line in status if not line.startswith("running"))
-    tinted = "\n".join(house.runs_listing(runs.entries(), [], {}, color=True))
+    tinted = "\n".join(house_status.runs_listing(runs.entries(), [], {}, color=True))
     assert "\x1b[36mplotting\x1b[0m" in tinted and "\x1b[36mreporting\x1b[0m" in tinted   # cyan, as Functional §6
     by_state = {}
     for typed in ("plotting", "reporting", "running", "live", "running,paused"):
@@ -411,9 +412,9 @@ def test_the_first_line_is_cut_to_the_width_and_never_loses_its_index():
     entry = runs.RunEntry.parse({"id": "20261026-120000-pp-abcd", "kind": "run", "started": 0.0, "config": "/w/configs/Demo/a_long_name.toml",
                                  "configurations": ["one", "two", "three"], "work": "/w", "pid": os.getpid(),
                                  "pstart": runs.started_at(os.getpid()), "host": runs.host()})
-    (head, *_), = [house.runs_listing([entry], [], {"/w": "A study with a title"}, now=5.0, width=30)[1:2]]
+    (head, *_), = [house_status.runs_listing([entry], [], {"/w": "A study with a title"}, now=5.0, width=30)[1:2]]
     assert len(head) == 30 and head.startswith("[1] ") and head.endswith("…")
-    colored = house.runs_listing([entry], [], {}, now=5.0, width=30, color=True)[1]
+    colored = house_status.runs_listing([entry], [], {}, now=5.0, width=30, color=True)[1]
     assert colored.startswith("\x1b[1m[1]\x1b[0m ")
 
 
@@ -427,7 +428,7 @@ def test_a_run_records_its_parallelism_and_its_failures_as_it_goes(monkeypatch):
     recorder.event({"k": "point", "point": "a", "state": "failed", "cause": "x", "msg": "m"})
     got = runs.entry(run_id)
     assert (got.parallelism, got.points_failed, got.points_completed) == (4, 1, 1)
-    lines = house.runs_listing([runs.RunEntry.parse({**got.as_dict(), "kind": "run", "started": 1.0, "config": "/w/configs/P/a.toml",
+    lines = house_status.runs_listing([runs.RunEntry.parse({**got.as_dict(), "kind": "run", "started": 1.0, "config": "/w/configs/P/a.toml",
                                                      "work": "/w", "pid": os.getpid(), "pstart": runs.started_at(os.getpid()),
                                                      "host": runs.host()})], [], {}, now=5.0)
     assert lines[4] == "    running · 0 ongoing · 1/3 (1 failed)"
@@ -442,7 +443,7 @@ def test_stop_stops_the_nth_live_run_and_refuses_a_pause(capsys, mixed, monkeypa
         assert cli.main(["runs", flag]) == 2
         assert f"{flag} goes with -s" in capsys.readouterr().err
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
-    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None:
                         [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     signalled = []
     real = os.kill
@@ -458,11 +459,11 @@ def test_watch_and_stop_reach_a_job_by_every_form_and_ask_the_watch_sockets_once
     name = f"heimdall-watch-{os.getpid()}-1"
     asked = []
 
-    def live_runs(config=None, configuration=None, pid=None):     # house.live_runs' shape: (name, greeting), newest first
+    def live_runs(config=None, configuration=None, pid=None):     # house_status.live_runs' shape: (name, greeting), newest first
         asked.append((config, configuration, pid))
         return [(name, hello)] if pid in (None, os.getpid()) else []
 
-    monkeypatch.setattr(house, "live_runs", live_runs)
+    monkeypatch.setattr(house_status, "live_runs", live_runs)
     connected = []
 
     def connect(where: str, timeout: float = 2.0):
@@ -489,11 +490,11 @@ def test_watch_and_stop_reach_a_job_by_every_form_and_ask_the_watch_sockets_once
 def test_the_log_is_a_link_only_with_colour_and_its_text_is_the_same():
     entry = runs.RunEntry.parse({"id": "20261026-120000-pp-abcd", "kind": "run", "started": 0.0, "finished": 10.0, "verdict": "done",
                                  "config": "/w/configs/P/a.toml", "configurations": ["c"], "host": "lab", "log": "/runs/a b.log"})
-    plain = house.runs_listing([entry], [], {}, now=20.0, limit=5)
+    plain = house_status.runs_listing([entry], [], {}, now=20.0, limit=5)
     assert plain[-1] == "    log /runs/a b.log" and not any("\x1b" in line for line in plain)
-    tinted = house.runs_listing([entry], [], {}, now=20.0, limit=5, color=True)
+    tinted = house_status.runs_listing([entry], [], {}, now=20.0, limit=5, color=True)
     assert tinted[-1] == "    log \x1b]8;;file://lab/runs/a%20b.log\x1b\\\x1b[2m/runs/a b.log\x1b[0m\x1b]8;;\x1b\\"
-    assert house.link("x", "h", "relative", True) == "x" and house.link("x", "h", "/p", False) == "x"
+    assert house_status.link("x", "h", "relative", True) == "x" and house_status.link("x", "h", "/p", False) == "x"
 
 
 @pytest.fixture
@@ -601,7 +602,7 @@ def test_an_action_needs_its_word_typed_and_anything_else_cancels(capsys, mixed,
 
 def test_the_stop_and_resume_keys_do_what_the_commands_do(capsys, mixed, monkeypatch):
     hello = {"k": "hello", "pid": os.getpid(), "config": "/w/configs/P/a.toml", "configurations": ["c"], "id": mixed["running"]}
-    monkeypatch.setattr(house, "live_runs", lambda config=None, configuration=None, pid=None:
+    monkeypatch.setattr(house_status, "live_runs", lambda config=None, configuration=None, pid=None:
                         [("heimdall-watch-x", hello)] if pid in (None, os.getpid()) else [])
     stopped, resumed = [], []
     monkeypatch.setattr(cli, "stop_job", lambda entry, found, hold, wait: stopped.append((found[1]["id"], hold, wait)) or 0)

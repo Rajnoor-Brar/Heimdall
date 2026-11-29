@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, house, plot, plot_data, session_plan
+from runner import cli, plot, plot_data, session_plan
+from runner import house_clean
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -83,7 +84,7 @@ def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypat
         monkeypatch.setenv(var, str(scratch / name))
     p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     assert plot_data.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot_data.logs_of([]) is None
-    assert "plot" in house.KEEP_NAMES
+    assert "plot" in house_clean.KEEP_NAMES
 
 
 def test_a_batch_is_counted_page_by_page_while_paint_runs(scratch):

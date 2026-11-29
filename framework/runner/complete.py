@@ -364,7 +364,7 @@ def directory(current: str, typed: list[str], command: str) -> tuple[list[str], 
 def schema_key(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
     """A schema table, then `<table>.<key>`; [plot]'s by their path in its tree (`plot.axes.y.range`)."""
     from . import schema
-    from .house import TABLES, plot_paths
+    from .house_explain import TABLES, plot_paths
     if "." not in current:
         return _with([t + "." for t in TABLES], current), "nospace"
     table, _, _ = current.partition(".")
@@ -401,16 +401,16 @@ def _registry():
 def _run_forms(current: str, ids: list[str]) -> tuple[list[str], str]:
     """A run's name in its forms (cli.run_ref): nothing or digits, the live numbers and the prefixes `id:` and `pid:`;
     after `id:`, the ids; after `pid:` or `p:`, the live workers' pids; text with a letter or a dash, the ids."""
-    from . import house
+    from . import house_status
     head, colon, rest = current.partition(":")
     if colon and head == "id":
         return _with(["id:" + i for i in ids], current), "plain"
     if colon and head in ("pid", "p"):
-        live = house.live_entries(_registry(), house.live_runs())
+        live = house_status.live_entries(_registry(), house_status.live_runs())
         return _with([f"{head}:{e.pid}" for e, _ in live if e.pid and _going(e)], current), "plain"
     if current and not current.isdigit():
         return _with(ids, current), "plain"
-    live = house.live_entries(_registry(), house.live_runs())
+    live = house_status.live_entries(_registry(), house_status.live_runs())
     found = _with([str(n) for n in range(1, len(live) + 1)], current)
     return (found, "plain") if current else (found + ["id:", "pid:"], "nospace")
 

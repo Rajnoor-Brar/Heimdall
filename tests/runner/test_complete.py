@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, complete, house, paths, runs
+from runner import cli, complete, house, house_status, paths, runs
 from runner.paths import records_root, results_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -166,7 +166,7 @@ def test_names_of_the_schema_the_tools_and_the_commands():
 
 
 def test_runs_complete_by_id_and_by_pid_and_never_prune_the_registry(registry, monkeypatch):
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])        # the machine's own live runs are not numbered
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])        # the machine's own live runs are not numbered
     running, done, lost = registry
     before = sorted(p.name for p in runs.folder().iterdir())
     everyone = sorted([running, done, lost])

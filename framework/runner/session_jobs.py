@@ -6,7 +6,8 @@ from __future__ import annotations
 import re
 import time
 
-from . import house, jobqueue, runs
+from . import jobqueue, runs
+from . import house_status
 from .errors import HeimdallError
 from .session_plan import job_form
 
@@ -51,11 +52,11 @@ def refuse_unreachable(entry: runs.RunEntry | None, shown: str, hello: dict | No
 
 
 def live_at(index: int, live: list | None = None) -> tuple[runs.RunEntry, runs.RunState]:
-    """The job [index] of the current list, `heimdall runs` (house.live_entries: the same list, made again now, over
+    """The job [index] of the current list, `heimdall runs` (house_status.live_entries: the same list, made again now, over
     `live`, the watch sockets' answer, asked here when not given), or refused, naming the list's runs."""
-    listed = house.live_entries(runs.entries(), house.live_runs() if live is None else live)
+    listed = house_status.live_entries(runs.entries(), house_status.live_runs() if live is None else live)
     if not 1 <= index <= len(listed):
-        there = "; ".join(house.live_line(n, e, s) for n, (e, s) in enumerate(listed, 1))
+        there = "; ".join(house_status.live_line(n, e, s) for n, (e, s) in enumerate(listed, 1))
         raise HeimdallError(f"no run [{index}] in the current list: " + (f"it holds {len(listed)}" if listed else "it is empty"),
                             hint=f"the current list: {there}" if listed else "heimdall runs --5 lists the latest, of any state")
     return listed[index - 1]
@@ -65,9 +66,9 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
     """A job named by its form alone (job_form, doc:run-queue), never by its size or by what is live: digits are the
     live [N] of `heimdall runs`; `pid:N` or `p:N` the live run of that worker; `id:<t>`, or text holding a letter or a
     dash, the run whose id is <t> or ends in it. Anything else is refused with the forms. `live`: the watch sockets'
-    answer (house.live_runs), asked once here when not given. (entry, state, its live number or None)."""
+    answer (house_status.live_runs), asked once here when not given. (entry, state, its live number or None)."""
     text = str(ref).strip()
-    live = house.live_runs() if live is None else live
+    live = house_status.live_runs() if live is None else live
     if re.fullmatch(r"\d+", text):
         try:
             entry, state = live_at(int(text), live)
@@ -81,7 +82,7 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
         return entry, state, int(text)
     pid = re.fullmatch(r"(?:pid|p):(\d+)", text)
     if pid:
-        listed = house.live_entries(runs.entries(), live)
+        listed = house_status.live_entries(runs.entries(), live)
         found = [(n, e, s) for n, (e, s) in enumerate(listed, 1) if e.pid == int(pid[1])]
         if not found:
             raise HeimdallError(f"no run of pid {pid[1]} in the current list",
@@ -104,8 +105,8 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
                             hint="name more of it" if found else "its id as heimdall runs --week shows it, or its live [N]")
     entry = found[0]
     by_pid = {hello.get("pid"): hello for _, hello in live}
-    numbers = {id(e): n for n, (e, _) in enumerate(house.live_entries(entries, live), 1)}
-    return entry, house._states([entry], by_pid)[0][1], numbers.get(id(entry))
+    numbers = {id(e): n for n, (e, _) in enumerate(house_status.live_entries(entries, live), 1)}
+    return entry, house_status._states([entry], by_pid)[0][1], numbers.get(id(entry))
 
 
 def cancel_run(ref: str | int) -> int:

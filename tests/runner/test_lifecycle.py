@@ -9,7 +9,8 @@ import shutil
 import pytest
 
 
-from runner import cli, execute, house, identity, record, session, session_plan
+from runner import cli, execute, identity, record, session, session_plan
+from runner import house_status
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from runner.paths import cache_root, records_root, results_root
@@ -53,7 +54,7 @@ def test_deleting_logs_and_cache_reruns_nothing(trees):
     shutil.rmtree(cache_root())
     again = planned("Demo/jets", "pdf", OWN)
     assert all(record.is_complete(plan) for plan in again.every)
-    assert house.status([again], {})[0].endswith(f"{len(again.every)} complete")
+    assert house_status.status([again], {})[0].endswith(f"{len(again.every)} complete")
 
 
 def test_a_point_another_session_runs_is_skipped_naming_it(trees):
@@ -74,7 +75,7 @@ def test_a_point_another_session_runs_is_skipped_naming_it(trees):
         assert result.held and not result.ok and not result.stopped
         assert heard[-1]["state"] == "skipped" and "running in another session (pid" in heard[-1]["msg"]
         assert not plan.res.exists() and not (plan.out / "cards").exists()    # nothing written twice
-        line = next(l for l in house.status([p], {}) if l.strip().startswith(plan.point.name))
+        line = next(l for l in house_status.status([p], {}) if l.strip().startswith(plan.point.name))
         assert "running" in line and "pid" in line
     finally:
         lock.release()

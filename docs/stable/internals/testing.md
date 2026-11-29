@@ -33,7 +33,7 @@ Use the `scratch` fixture for files. A test needing its own work dir makes one t
 - Tests that prove a refusal still refuses (a FIFO into Delphes, an undeclared option).
 - A test that needs a tool skips cleanly when it is not on `PATH`.
 - A test that proves a fix fails on the old code first. A test names no issue and no plan: what a mark waits for is said in words.
-- A test of signals sets the disposition it needs (a pytest started under `nohup` ignores SIGHUP), and a test that numbers or stops live runs fakes `house.live_runs` to none, so a real run of the user's is never signalled.
+- A test of signals sets the disposition it needs (a pytest started under `nohup` ignores SIGHUP), and a test that numbers or stops live runs fakes `house_status.live_runs` to none, so a real run of the user's is never signalled.
 - **L26** A test whose fakes have another type than the real thing hides bugs: Sherpa, Whizard and MadGraph sweeps crashed while their tests passed.
 - **L17** Reading a YODA resets `LC_ALL` to `C`, and `make` runs in an ASCII locale: name the encoding everywhere.
 

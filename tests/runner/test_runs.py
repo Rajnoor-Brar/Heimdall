@@ -13,6 +13,7 @@ import pytest
 
 
 from runner import cli, house, runs, session, session_jobs, session_queue
+from runner import house_status
 from runner.events import Hub
 
 
@@ -153,7 +154,7 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
     runs.finish(done, 0)
     hub = Hub({"config": "/w/configs/P/b.toml", "configurations": ["two"], "work": "/w"}, name=f"heimdall-watch-{os.getpid()}-9")
     monkeypatch.setattr(runs, "entries", lambda: [runs.entry(done)])
-    monkeypatch.setattr(house, "live_runs", lambda: [(hub.name, hub.greeting)])
+    monkeypatch.setattr(house_status, "live_runs", lambda: [(hub.name, hub.greeting)])
     try:
         assert cli.main(["runs"]) == 0
     finally:
@@ -178,7 +179,7 @@ def test_heimdall_runs_count_flags_show_latest_entries_oldest_first(capsys, monk
             runs.finish(run_id, 0)
         ids.append(run_id)
     monkeypatch.setattr(runs, "entries", lambda: [runs.entry(run_id) for run_id in ids])
-    monkeypatch.setattr(house, "live_runs", lambda: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda: [])
 
     try:
         assert cli.main(["runs", flag]) == 0
@@ -215,7 +216,7 @@ def test_heimdall_runs_uses_title_and_configuration_serial_columns():
         "parallelism": 4,
         "log": "/runs/20261030-084424-pp-exphep-e17e.log",
     })
-    lines = house.runs_listing([entry], [], {"/w": "A study"}, now=entry.started + 5101)
+    lines = house_status.runs_listing([entry], [], {"/w": "A study"}, now=entry.started + 5101)
     entry_host = entry.host
     assert lines[1:] == [f"[1] {entry_host} | A study | Demo/jets",          # the config as run, no [configurations]
                          f"    {time.strftime('%m-%d %H:%M', time.localtime(entry.started))} · 1h 25m",
@@ -367,7 +368,7 @@ def test_runs_recorder_captures_runner_assigned_output_serial():
 def test_heimdall_runs_historical_entry_uses_null_counts_without_active_count():
     entry = runs.RunEntry.parse({"id": "20261026-120000-pp-abcd", "kind": "run", "started": 0.0, "finished": 10.0,
                                  "verdict": "done", "config": "/w/configs/eic/zeus.toml", "configurations": ["generator_pdf"]})
-    lines = house.runs_listing([entry], [], {}, now=20.0, limit=5)
+    lines = house_status.runs_listing([entry], [], {}, now=20.0, limit=5)
     when = time.strftime("%m-%d %H:%M", time.localtime(0))
     assert lines[2] == f"    {when} · 0m · done {time.strftime('%H:%M', time.localtime(10))}"   # how and when it ended
     assert lines[4] == "    done · NULL/NULL"                          # nothing recorded: no "at once"
@@ -383,13 +384,13 @@ def test_a_listed_config_is_relative_to_here_and_cut_from_its_start(tmp_path, mo
                                  "config": str(snapshot), "work": "/elsewhere",
                                  "records": [str(tmp_path / "records/Demo/jets/01_a"), str(tmp_path / "records/Demo/jets/02_b"),
                                              str(tmp_path / "records/Demo/library/0123456789abcdef")]})
-    lines = house.runs_listing([entry], [], {}, now=20.0, limit=5)
+    lines = house_status.runs_listing([entry], [], {}, now=20.0, limit=5)
     shown = lines[1].rsplit(" | ", 1)[1]
-    assert len(shown) == house.CONFIG_WIDTH and shown.startswith("…") and shown.endswith("config/Demo/jets.toml")
+    assert len(shown) == house_status.CONFIG_WIDTH and shown.startswith("…") and shown.endswith("config/Demo/jets.toml")
     assert "records/Demo/jets/01_a/config/Demo/jets.toml".endswith(shown[1:])
     assert lines[3] == "    Demo/jets · 01_a, 02_b; Demo/library · 1 entry"
     entry = replace(entry, records=None)                       # none recorded: the snapshot's record names it
-    assert house.runs_listing([entry], [], {}, now=20.0, limit=5)[3] == "    Demo/jets · 01_a"
+    assert house_status.runs_listing([entry], [], {}, now=20.0, limit=5)[3] == "    Demo/jets · 01_a"
 
 
 @pytest.mark.parametrize(("flag", "days", "expected"), [
@@ -406,7 +407,7 @@ def test_heimdall_runs_period_flags_show_all_states_in_the_period(capsys, monkey
                                             "verdict": "failed" if label == "day6" else "done", "config": f"/w/configs/P/{label}.toml",
                                             "work": "/w"}))
     monkeypatch.setattr(runs, "entries", lambda: entries)
-    monkeypatch.setattr(house, "live_runs", lambda: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda: [])
 
     assert cli.main(["runs", flag]) == 0
     out = capsys.readouterr().out.splitlines()
@@ -427,11 +428,11 @@ def test_heimdall_runs_period_and_count_flags_are_mutually_exclusive(capsys):
 def test_clean_waits_only_for_a_run_of_its_own_work_dir(monkeypatch):
     """V182: another work dir's run (the user's study, going for hours) does not hold clean back."""
     from runner.paths import work_root
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [("x", {"pid": 1, "work": "/elsewhere", "config": "/elsewhere/c.toml"}),
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [("x", {"pid": 1, "work": "/elsewhere", "config": "/elsewhere/c.toml"}),
                                                                ("y", {"pid": 2, "config": "/old/run/c.toml"})])
-    assert house.runs_here(work_root()) == []
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [("z", {"pid": 3, "config": str(work_root() / "configs/P/c.toml")})])
-    assert [h["pid"] for h in house.runs_here(work_root())] == [3]
+    assert house_status.runs_here(work_root()) == []
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [("z", {"pid": 3, "config": str(work_root() / "configs/P/c.toml")})])
+    assert [h["pid"] for h in house_status.runs_here(work_root())] == [3]
 
 
 def test_a_run_records_itself(scratch):
@@ -576,7 +577,7 @@ def test_a_plot_jobs_command_is_drawn_again_whole():
 def test_an_entry_of_a_newer_heimdall_is_listed_and_never_acted_on(capsys, monkeypatch):
     """Written with version 3, read by a Heimdall that knows version 2: it is in the listing, marked, and every action on it
     (stop, resume, again, dispatch, forget, jobs, the prompt's keys) is refused with the same words."""
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])      # no real job of the machine's is numbered or signalled
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])      # no real job of the machine's is numbered or signalled
     run_id = runs.new_id()
     runs.begin(run_id, {"v": 3, "config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w", "argv": ["run", "P/a"],
                         "queued": True, "queue": run_id, "queued_to": "x", "checkout": "/c", "records": ["/r"]})
@@ -640,13 +641,13 @@ def test_a_history_list_is_ordered_by_when_each_run_ended_and_a_lost_one_by_its_
     os.utime(log, (day + 4 * 3600, day + 4 * 3600))
     lost = runs.RunEntry.parse({**base, **runs.here(), "id": "20261109-100000-pp-cccc", "started": day + 2 * 3600, "pid": 2 ** 22 + 7,
                                 "pstart": 1.0, "log": str(log)})
-    lines = house.runs_listing([long_one, short_one, lost], [], {}, now=day + 7 * 3600, limit=5)
+    lines = house_status.runs_listing([long_one, short_one, lost], [], {}, now=day + 7 * 3600, limit=5)
     heads = [line.split()[0] for line in lines if line.startswith("20261109-")]
     assert heads == [short_one.id, lost.id, long_one.id]                   # by their ends: 10:00, ~12:00, 14:00
     times = [line for line in lines if line.startswith("    11-09 ")]
     assert times == ["    11-09 09:00 · 1h 00m · failed 10:00", "    11-09 10:00 · 2h 00m · lost ~12:00",
                      "    11-09 08:00 · 6h 00m · done 14:00"]
-    latest = house.runs_listing([long_one, short_one, lost], [], {}, now=day + 7 * 3600, limit=1)
+    latest = house_status.runs_listing([long_one, short_one, lost], [], {}, now=day + 7 * 3600, limit=1)
     assert [line.split()[0] for line in latest if line.startswith("20261109-")] == [long_one.id]   # the latest to end
 
 
@@ -659,11 +660,11 @@ def test_a_lost_run_without_a_log_ends_at_its_entrys_last_write_never_now(tmp_pa
     lost = runs.entry(run_id)
     done = runs.RunEntry.parse({**base, "id": "20261109-090000-pp-bbbb", "started": day + 1800, "finished": day + 2 * 3600,
                                 "verdict": "done"})
-    lines = house.runs_listing([lost, done], [], {}, now=day + 30 * 86400, limit=5)
+    lines = house_status.runs_listing([lost, done], [], {}, now=day + 30 * 86400, limit=5)
     assert [line.split()[0] for line in lines if line.startswith("20261109-")] == [run_id, done.id]   # not last: not now
     assert "    11-09 08:00 · 1h 00m · lost ~09:00" in lines
     (runs.folder() / f"{run_id}.json").unlink()
-    assert house.ended_at(lost, runs.RunState("lost")) == (day, True)        # nothing left of it: its start
+    assert house_status.ended_at(lost, runs.RunState("lost")) == (day, True)        # nothing left of it: its start
 
 
 def test_a_run_is_named_by_its_form_alone(monkeypatch):
@@ -671,7 +672,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     with a letter or a dash an id, whole or its tail, never a substring; any other text is refused with the forms."""
     now = time.time()
     workers = [("h1", {"pid": 2 ** 22 + 11, "started": now + 5}), ("h2", {"pid": 2 ** 22 + 12, "started": now + 6})]
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: list(workers))
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: list(workers))
     first = "20261114-093000-lab-5322"
     runs.begin(first, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w", "started": now + 1})
     paused = "20261114-093100-lab-e17e"
@@ -681,7 +682,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
     for twin in ("20261114-093200-lab-0e17", "20261114-093300-lab-1e17"):
         runs.begin(twin, {"config": "/w/configs/P/c.toml", "work": "/w", "pid": 2 ** 22 + 14})
         runs.update(twin, finished=now + 4, code=0, verdict="done")
-    listed = [e.id for e, _ in house.live_entries(runs.entries(), house.live_runs())]
+    listed = [e.id for e, _ in house_status.live_entries(runs.entries(), house_status.live_runs())]
     assert len(listed) == 4 and listed[0] == first
     for typed in ("1", " 1 ", "id:5322", "lab-5322", first, "id:" + first):
         assert session_jobs.run_ref(typed)[0].id == first, typed
@@ -716,7 +717,7 @@ def test_a_run_is_named_by_its_form_alone(monkeypatch):
 def test_every_option_that_names_a_run_takes_every_form(monkeypatch, capsys, option, form):
     """`runs --resume/--forget/--dispatch/--again/--resume-queue/-i/-w/-s/--jobs` and `run --queued-to` reach the same
     run by its [N], its worker's pid and its id's tail, through the one resolver."""
-    monkeypatch.setattr(house, "live_runs", lambda *a, **k: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     target = runs.new_id()
     runs.begin(target, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "work": "/w"})
     reached = []
@@ -862,8 +863,8 @@ def test_heimdall_runs_json_has_a_key_per_column(capsys, monkeypatch):
         runs.finish(run_id, 1 if i == 1 else 0)
         ids.append(run_id)
     monkeypatch.setattr(runs, "entries", lambda: [runs.entry(run_id) for run_id in ids])
-    monkeypatch.setattr(house, "live_runs", lambda: [])
+    monkeypatch.setattr(house_status, "live_runs", lambda: [])
     assert cli.main(["runs", "--5", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert [r["id"] for r in rows] == ids and all(set(r) == {k for k, _ in house.RUNS_COLUMNS} for r in rows)
+    assert [r["id"] for r in rows] == ids and all(set(r) == {k for k, _ in house_status.RUNS_COLUMNS} for r in rows)
     assert [r["state"].split()[0] for r in rows] == ["done", "failed", "done"] and rows[0]["config"] == "/w/configs/P/run0.toml"

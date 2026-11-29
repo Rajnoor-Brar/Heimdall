@@ -76,7 +76,7 @@ STACK_COLUMNS = [("package", "package"), ("version", "release"), ("how", "state"
 def stack_status() -> list[str]:
     """`heimdall stack status`: every recipe installed in the loaded stack (its release, its state, its
     folder), then the libraries a module may require (env/stack.toml) with their versions."""
-    from .house import render
+    from .house_render import render
     bs = builder()
     _, packages, c = loaded(bs)
     out = [f"the stack: {c['inst']}" + (f" (@{c['stack']}, C++{c['cxx_std']})" if c["stack"] else ""),

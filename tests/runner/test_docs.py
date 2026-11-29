@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 
 from runner import (
-    RANKS, config, config_model, docs, house, knowledge, plot, plot_figures, plot_style, schema, tools, tools_folders)
+    RANKS, config, config_model, docs, knowledge, plot, plot_figures, plot_style, schema, tools, tools_folders)
+from runner import house_explain
 from runner.paths import configs_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -204,7 +205,7 @@ def test_explain_answers_every_setting():
         at = prefix.get(row["table"]) or row["table"].split(":")[0].strip("[]").split(".")[-1]
         for key in row["keys"]:
             try:
-                assert house.explain(f"{at}.{key['key']}")
+                assert house_explain.explain(f"{at}.{key['key']}")
             except Exception as error:
                 silent.append(f"{at}.{key['key']}: {str(error)[:60]}")
     assert not silent, "explain has no answer:\n  " + "\n  ".join(silent)

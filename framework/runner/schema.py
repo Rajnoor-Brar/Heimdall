@@ -70,7 +70,7 @@ CLASSES = "figure_classes"
 @dataclass(frozen=True)
 class FigureClass:
     """One table of framework/schema/figure_classes.toml: what a figure of the class takes, needs and refuses
-    (config.check_figure applies them), and its `--plan` line."""
+    (config_check.check_figure applies them), and its `--plan` line."""
     name: str
     plan: str
     pages_by: str = "sets"
@@ -165,7 +165,7 @@ def style_keys() -> tuple[str, ...]:
 @functools.cache
 def look_keys(table: str) -> dict[str, dict]:
     """base.toml's look keys directly in its table `table` ("axes.x": scale, ticks), each an entry the walk knows:
-    its value is plot.check_style's to check, with base.toml's comment for its doc."""
+    its value is plot_style.check_style's to check, with base.toml's comment for its doc."""
     prefix = f"{table}."
     return {name[len(prefix):]: {"type": "look", "look": name, "doc": about, "default": value}
             for name, value, about in style_entries() if name.startswith(prefix) and "." not in name[len(prefix):]}
@@ -391,7 +391,7 @@ def check(values: dict, table: str, where: str, *, subtables: bool = False, extr
 
 def check_value(key: str, value, entry: dict, where: str) -> None:
     if entry.get("look"):
-        return                                             # a look key: plot.check_style checks it against base.toml
+        return                                       # a look key: plot_style.check_style checks it against base.toml
     kinds = entry["type"]
     if value == DEFAULT and entry.get("default_ok") or value == NATIVE and entry.get("native_ok"):
         return

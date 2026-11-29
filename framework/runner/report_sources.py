@@ -78,7 +78,7 @@ class Source:
     address: str                 # <A>/<E>/<R> (or <A>/<E>) under results/, else its path
     folder: Path
     doc: object                  # plotdoc.Doc
-    members: list                # plot.Member
+    members: list                # plot_checks.Member
 
     @property
     def assignment(self) -> str:

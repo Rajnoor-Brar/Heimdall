@@ -1,6 +1,6 @@
 """Derived axes, [plot.derived] (doc:plots-sets): a plot-time quantity cut from the parts of another
 quantity's list values. `axes` builds them from a [plot] and the quantities it is drawn with; plotdoc.with_derived
-adds them to a loaded document, plot.validate refuses a bad one before anything is planned."""
+adds them to a loaded document, plot_checks.validate refuses a bad one before anything is planned."""
 
 from __future__ import annotations
 

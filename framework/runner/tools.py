@@ -109,7 +109,7 @@ def context_text(plan: PointPlan) -> str:
 
 def _resolve_chain(errand, configuration, point) -> list[list[str]]:
     """Groups with `@quantity` entries replaced by the point's value of that quantity: a tool tag, or a piece of
-    chain spliced in (V19, V153; config.resolve_chain)."""
+    chain spliced in (V19, V153; config_chain.resolve_chain)."""
     def choose(name: str):
         if name not in point.choice and name not in configuration.fixed:
             raise HeimdallError(f"'@{name}' needs {name} varied or fixed", where=schema.key_path("cfgs", configuration.key, "chain"))

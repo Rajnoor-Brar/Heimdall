@@ -41,7 +41,7 @@ def _hash(parts: dict) -> str:
 
 def key(plan: PointPlan) -> str:
     """The points library's key for a point: the sha256 of `parts` (64 hex digits; an entry's folder is its first 16),
-    which is its identity (`record.identity`)."""
+    which is its identity (`identity.identity`)."""
     return _hash(parts(plan))
 
 

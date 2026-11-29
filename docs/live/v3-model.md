@@ -16,7 +16,7 @@ affects: errand-file, data-model, identity, glossary
 - A top-level table no errand file has (`[prelim]`, `[static]`) is refused in the file that writes it, an imported one too, with at most a closeness guess.
 - `Errand.raw` holds the file's tables after imports, vars and `-D`. `--show-config` and each configuration's `origins` name the file's keys and places: `events`, `chain`, `vary`, `folder`, `seed`; `[cfgs.<name>]`.
 - The model's fields hold one key's value under that key's name:
-  - `Configuration`: `folder`, `events`, `vary`, `chain`, `fixed`, `seed` (`"identity"`, `"random"`, `"manual"` for a swept quantity's seeds, or an integer from 1; `config.seed_parts` gives a plan its `seed_type` and `manual_seed`);
+  - `Configuration`: `folder`, `events`, `vary`, `chain`, `fixed`, `seed` (`"identity"`, `"random"`, `"manual"` for a swept quantity's seeds, or an integer from 1; `config_model.seed_parts` gives a plan its `seed_type` and `manual_seed`);
   - `Errand`: `configuration` (`[errand].configuration`) and `fixed`; the method that finds a configuration by name, else the file's, is `Errand.pick(name)`;
   - `Tool`: `uses` (the table's name when not written), `card`, `output`;
   - `plotdoc.DocConfiguration` renames with `Configuration`: `folder`, `vary`, `fixed`.

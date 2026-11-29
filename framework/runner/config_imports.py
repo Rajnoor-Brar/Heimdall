@@ -406,7 +406,7 @@ def _imported_files(raw: dict, path: Path, assignment: str, chain: tuple[Path, .
 
 
 def _folder_list(errand) -> list[tuple[str, str]]:
-    """Each configuration's folder, <A>/<E>/<NN_><label> (as tools.run_dir makes it; NN_ literally
+    """Each configuration's folder, <A>/<E>/<NN_><label> (as tools_point.run_dir makes it; NN_ literally
     when the runner numbers it), with its key."""
     out = []
     for key, c in errand.configurations.items():

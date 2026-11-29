@@ -23,7 +23,7 @@ TEXT_KEYS = ("labels", "legend.header", "axes.x.label", "axes.y.label", "data.le
 def check_meta(meta: dict, where: str) -> None:
     """[config.meta] (V97): free keys for people; `versions` names packages of env/stack.toml, each
     with the version (a string) the file was run with. A misspelt package is refused, or its warning
-    would never come; a version that differs is only a warning (tools.meta_notes), never a refusal."""
+    would never come; a version that differs is only a warning (tools_packages.meta_notes), never a refusal."""
     versions = meta.get("versions", {})
     if not isinstance(versions, dict):
         raise HeimdallError("[config.meta].versions is a table: package = \"version\"", where=f"{where}.versions",
@@ -293,7 +293,7 @@ def check_plot(plot: dict, where: str) -> None:
 
 def plot_rules(plot: dict, where: str) -> None:
     """[plot]'s rules beyond its keys: its texts, sets, looks and each figure's class. What needs the style (base.toml),
-    the objects or a backend is plot.validate's and plot.pages'."""
+    the objects or a backend is plot_checks.validate's and plot.pages'."""
     _plot_texts(plot, where)
     if plot.get("sets") and plot["sets"] != schema.DEFAULT:                 # V159, V163: their shapes, when read
         set_entries(plot["sets"], f"{where}.sets")

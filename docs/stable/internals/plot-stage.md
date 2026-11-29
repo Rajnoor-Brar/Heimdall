@@ -6,7 +6,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 
 # The plot stage inside
 
-`plot.draw(errand, configuration, plans, say, fallback)` is the plot stage: a run's after its post stage, `run --stages plot`'s, and `heimdall plot`'s. It draws pages and measures nothing; the stats stage (`measure.measure`) measures after it, in a Paint pass of its own (`--ranges-only`), and compare figures are drawn once a job (`plot.draw_compares`, after the job's last document). Its input is the points whose record is complete (`plot.drawable`): a plan whose `.complete` is there (any identity: one other than the plan's is drawn as recorded, and named) and whose YODA is on disk. `heimdall plot RECORD` gives it `plot.Member`s instead (`plot.recorded`): points.json read with the snapshot's run; nothing is planned.
+`plot.draw(errand, configuration, plans, say, fallback)` is the plot stage: a run's after its post stage, `run --stages plot`'s, and `heimdall plot`'s. It draws pages and measures nothing; the stats stage (`measure.measure`) measures after it, in a Paint pass of its own (`--ranges-only`), and compare figures are drawn once a job (`plot.draw_compares`, after the job's last document). Its input is the points whose record is complete (`plot.drawable`): a plan whose `.complete` is there (any identity: one other than the plan's is drawn as recorded, and named) and whose YODA is on disk. `heimdall plot RECORD` gives it `plot_checks.Member`s instead (`plot.recorded`): points.json read with the snapshot's run; nothing is planned.
 
 ## Around a drawing
 
@@ -31,7 +31,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 1. **Figures.** `plot.figures(run)` reads `[plot.figures.<key>]` into `Figure`s in file order; the implicit figure is `_pages`' own. A figure carries every `page = true` key it sets; `override_of` and `chosen` resolve a key, most specific first, `"default"` keeping the value below.
 2. **Members.** A page builder works on plans keyed by `point.name`, each with a YODA. Some classes build stand-in plans (`dataclasses.replace`), each YODA made once per change of its inputs, stamped by a sha256:
    - **derived** (`point_yodas`, `derive.py`): each point's YODA with `/FIGURES/<name>` appended;
-   - **merged** (`_merged`): per value of the kept axes, members merged by `tools.merge_files`;
+   - **merged** (`_merged`): per value of the kept axes, members merged by `tools_cards.merge_files`;
    - **scan** (`_scanned`, `derive.scan_value`): a Scatter2D per value of the other curve axes;
    - **compare** (`compare_pages`): every compared configuration's members, gaining a `@configuration` axis. Another errand file's members carry their own run in `context["run"]`.
 3. **The sweep in one file** (`merge`): every member's YODA merged by `App_yd2rt --merge`, a directory per member, raw entries and `points.json`, at `.cache/<A>/plots/<E>/<R>/<cfg>.root`. Rebuilt only when a member's YODA changed. Reference data are converted once into `.cache/<A>/datasets/`.

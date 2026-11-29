@@ -163,7 +163,7 @@ class Member:
     a plan gives a page, read from the configuration's points.json and the point's records."""
     point: object                      # sweep.Point: its name and choice
     values: dict                       # each active quantity's value index, swept or fixed
-    folders: object                    # tools.RunFolders
+    folders: object                    # tools_point.RunFolders
     yoda: Path | None                  # its YODA product
     texts: dict = field(default_factory=dict)       # what its tools' folders give page texts ({opt:…})
     context: dict = field(default_factory=dict)

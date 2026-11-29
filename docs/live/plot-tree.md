@@ -19,10 +19,10 @@ affects: errand-file, plots, plots-style, outputs
   - `[plot.ratio]`: `show` (was `[plot] ratio`), and the look's heights, range, limits, divisions, decimals and gap;
   - `[plot.legend]`: `header`, `metric` (were `legend_header`, `legend_metric`), and the look's position, inset, spacing, symbol and gap;
   - `[plot.heat]`: `map`.
-- A **look key** is a key `src/Apps/Paint/base.toml` holds at the same path; base.toml's tables are the tree's (`output`, `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`). The walk knows them from base.toml (`schema.look_keys`), and `plot.check_style` checks their values. A style file (`style_file`, a `style.toml`) holds look keys alone, in the same tables.
+- A **look key** is a key `src/Apps/Paint/base.toml` holds at the same path; base.toml's tables are the tree's (`output`, `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`). The walk knows them from base.toml (`schema.look_keys`), and `plot_style.check_style` checks their values. A style file (`style_file`, a `style.toml`) holds look keys alone, in the same tables.
 - A set and a figure take the same tables, laid over `[plot]`'s key by key (`plot.layered`; each end of a range on its own). What concerns the whole Run is `[plot]`'s alone: `backend`, `objects`, `style_file`, `output.formats`, `data`'s `file`, `map` and `legend`. A figure's `style` table is gone: `[plot.figures.f.axes.y] scale = "log"`.
 - `axes.x.label` and `axes.y.label` (were a figure's `x_label`, `y_label`) are page keys: `[plot]` and a set may set them too.
-- The look is laid in Paint's order: the machine's and the work dir's `style.toml`, `[plot].style_file`'s file, `[plot]`'s look keys, a set's, a figure's (`plot.look_of`, `plot.lay_under`).
+- The look is laid in Paint's order: the machine's and the work dir's `style.toml`, `[plot].style_file`'s file, `[plot]`'s look keys, a set's, a figure's (`plot.look_of`, `plot_style.lay_under`).
 - Paint's page document is its own and stays flat (`x_range`, `y_gutter`, `ratio`, `legend_header`, `fill_between`): `plot.page_settings` writes it from the tree. Its `[style]` holds the look at the tree's paths, which `Style.hh` reads.
 - `heimdall explain plot.<path>` answers a path of the tree, look keys too, and refuses any other with the nearest paths. An old path is refused as unknown; no table of old names is kept in `framework/` (`tests/runner/test_plot_tree.py`).
 - A look key in the wrong table is sent to its own: `'errors' belongs in [plot.curves]`.

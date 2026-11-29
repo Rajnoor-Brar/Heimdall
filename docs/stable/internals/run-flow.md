@@ -19,10 +19,10 @@ A `heimdall run` is configured in the command typed and executed after (`runner/
 
 1. **Load** (`config.load`): the file and its imports, `-D` applied to the raw table, then checked against the schema: sections, keys, types, figure rules, sweeps, `plot_points`, tool lists.
 2. **Expand** (`sweep.points`): the grid of the axes, names from tags, unique names; `--points` picks.
-3. **Plan the pre stage** (`post.plan_pre`), then **every point** (`tools.plan_point`): its chain with each `@<quantity>` replaced (`config.resolve_chain`); the active quantities and consumers, each value in its tool's spelling; the interfaces and connection rules; each tool's card, config, prepare key and argv; the context file.
-4. **Identity, then seeds**: [identity](identity.md). Then `tools.finalise` writes seed lines into the cards.
-5. **Cards checked** (`[checks] card`, Pythia's `App_PythiaCheck`) for a covering set of points only (`tools.covering_points`: the fewest, chosen greedily, whose values hold every value of every swept quantity, V329), so a line one value writes is refused before anything runs. Every other point has `PointPlan.card_checked = False` (kept in its `config/<point>/point.toml`, no identity part) and its cards are read at its start (`execute._run_point`): a rejected line fails that point alone, cause `card`, naming the line and its source.
-6. **Plot checks** (`plot.validate`, `check_texts`, `check_figures`), then the combined and post plans.
+3. **Plan the pre stage** (`post.plan_pre`), then **every point** (`tools.plan_point`): its chain with each `@<quantity>` replaced (`config_chain.resolve_chain`); the active quantities and consumers, each value in its tool's spelling; the interfaces and connection rules; each tool's card, config, prepare key and argv; the context file.
+4. **Identity, then seeds**: [identity](identity.md). Then `tools_argv.finalise` writes seed lines into the cards.
+5. **Cards checked** (`[checks] card`, Pythia's `App_PythiaCheck`) for a covering set of points only (`tools_check.covering_points`: the fewest, chosen greedily, whose values hold every value of every swept quantity, V329), so a line one value writes is refused before anything runs. Every other point has `PointPlan.card_checked = False` (kept in its `config/<point>/point.toml`, no identity part) and its cards are read at its start (`execute._run_point`): a rejected line fails that point alone, cause `card`, naming the line and its source.
+6. **Plot checks** (`plot_checks.validate`, `check_texts`, `check_figures`), then the combined and post plans.
 
 With `--plan` it stops here. **Running** (`cli.run_one`): the Run's `config/` (if acceptance has not written it) → `post.run_pre` → `execute.run_points` → `points.json` → `post.run_combined` → `post.run` → `plot.draw`. A pre failure stops everything; the post stage runs only when every point is complete, because a merge or fit over a subset would look like the whole.
 

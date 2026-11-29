@@ -59,7 +59,7 @@ Add the name to `[plot.backend]`'s choices. A new metric or mean is an entry in 
 A class is a way to choose members and objects. Drawing stays one path, so a new class gets ratios, bands, data, styles, placeholders and every backend for free.
 
 1. **Schema:** a table in `framework/schema/figure_classes.toml` (its rules, their messages' words and its `--plan` line; the file's header names the fields); `[figure.class]`'s choices are that file's tables. Any key of its own goes in `run.toml` as `[figure.<key>]`, listed in `schema.FIGURE_OWN`. Regenerate.
-2. **Rules:** what can be refused when the file is read is its table's data, applied by `config.check_figure`; what needs the configuration is `plot.check_figures`'.
+2. **Rules:** what can be refused when the file is read is its table's data, applied by `config_check.check_figure`; what needs the configuration is `plot_checks.check_figures`'.
 3. **`Figure`:** a field per key, read in `plot.figures`; `plot.by_class(errand)["<class>"]` gives a drawing its figures of the class.
 4. **Members:** a function returning `(members, yodas)`, each made once per change of inputs. Arithmetic on YODA objects belongs in `framework/plot/figures/`, so the runner stays standard library.
 5. **Pages:** in `plot.pages` (or `plot.draw`), merge members and call `_pages` as a `defined` figure.

@@ -14,7 +14,7 @@ doc:plots. It holds two kinds of table:
 
 So a drawing needs this file and the folder's points/ alone: no errand file, snapshot, tool folder or stack.
 `load` gives what plot.py reads of a run, a configuration and its members (Doc, DocConfiguration,
-plot.Member), so the page code is the same for a drawing from a document as it was from a plan.
+plot_checks.Member), so the page code is the same for a drawing from a document as it was from a plan.
 """
 
 from __future__ import annotations

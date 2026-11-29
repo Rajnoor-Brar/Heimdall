@@ -269,7 +269,7 @@ def results_root() -> Path:
 
 
 def records_root() -> Path:
-    """What runs recorded, a folder per configuration (V157, tools.RunFolders): its points' provenance,
+    """What runs recorded, a folder per configuration (V157, tools_point.RunFolders): its points' provenance,
     identity and .complete (`points/`, precious), their working folders (`logs/`: cards, configs,
     logs, FIFOs, scratch files; safe to delete), the page documents (`plots/`), the run's snapshot
     (`config/`), points.json and cluster submissions. $HEIMDALL_RECORDS (tests set it) or <work>/records;

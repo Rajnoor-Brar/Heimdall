@@ -1901,7 +1901,7 @@ def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
     own = [canonical(fill(plan.context["curve_label"]))] if plan.context.get("curve_label") else []
     known = {**(getattr(plan, "values", None) or {}), **plan.point.choice}   # a fixed quantity's value too
     serial = plan.context.get("run", "").partition("·")[0] if plan.context.get("run", "").count("·") else ""
-    labels = [canonical(fill(f"{serial}·{label}" if serial and g[0] == "@tag" else label))      # across: a Run is always named
+    labels = [canonical(fill(f"{serial}·{label}" if serial and g[0] == "@mark" else label))      # across: a Run is always named
               for g in curve_groups if g[0] in errand.quantities and g[0] in known
               for label in group_labels(errand.quantities, g, known)]
     return ", ".join(own + labels) or _errand_shown(errand)

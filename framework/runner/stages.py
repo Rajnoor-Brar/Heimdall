@@ -240,7 +240,7 @@ def code_of(ctx: Context, outcomes: list[Outcome]) -> int:
 
 # ── the run's records ────────────────────────────────────────────────────────────────────────────
 
-def started(planned, stopper: execute.Stopper, tag: str | None, title_line: str, title: str, known: dict) -> dict:
+def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str, title: str, known: dict) -> dict:
     """The `run started` event's fields."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     return {"k": "run", "state": "started", "points": len(plans), "title": title,
@@ -250,7 +250,7 @@ def started(planned, stopper: execute.Stopper, tag: str | None, title_line: str,
             "record": str(records_root() / tools.run_dir(errand, configuration)),    # the registry's (V182)
             **({"library": [str(p.folders.library_entry(p.library)) for p in plans if p.library]}
                if configuration.library == "only" else {}),
-            **({"tag": tag} if tag else {}),
+            **({"tag": mark} if mark else {}),     # an event keeps its key: the Run's mark
             **({"header": title_line} if title_line else {}), **({"constants": known} if known else {})}
 
 

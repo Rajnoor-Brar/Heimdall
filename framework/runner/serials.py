@@ -32,7 +32,7 @@ from .paths import SNAPSHOT, config_name
 from .tools import executable_of, folder_of, resolve as resolve_path, run_folders, serials_taken, sha256_file
 
 # a tool table's keys that say how it runs, not what it is given: never in a baseline
-RUNTIME = ("tag", "timeout", "stall_after", "status", "cores")
+RUNTIME = ("mark", "timeout", "stall_after", "status", "cores")
 #: A tool's fields under the names the Runs on disk hold them by: a baseline is compared with theirs.
 STORED = {"uses": "tool", "output": "output_file"}
 

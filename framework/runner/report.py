@@ -163,7 +163,7 @@ class Source:
         yodas = [m.yoda.stat().st_mtime for m in complete if m.yoda is not None and m.yoda.is_file()]
         drawn = [p.stat().st_mtime for set_ in self.sets() for p in (self.folder / "plots" / set_).rglob("*.p[dn][fg]")]
         return {"address": self.address, "config": given.get("config", ""), "configuration": given.get("configuration", ""),
-                "tag": str(given.get("tag", "") or ""),
+                "mark": str(given.get("mark", "") or ""),
                 "heimdall": str(given.get("heimdall", ""))[:12], "written": str(given.get("written", "")),
                 "points": len(self.members), "complete": len(complete),
                 "incomplete": [m.point.name for m in self.members if m not in complete],
@@ -1247,7 +1247,7 @@ def listing(plan: Plan) -> list[str]:
              f"about {plan.pages()} page(s) of figures" + (f"; from {plan.recipe}" if plan.recipe else "; the default")]
     for source in plan.sources:
         f = source.facts()
-        lines.append(f"  source {f['address']}: {f['configuration'] or source.doc.name}" + (f" [{f['tag']}]" if f["tag"] else "")
+        lines.append(f"  source {f['address']}: {f['configuration'] or source.doc.name}" + (f" [{f['mark']}]" if f["mark"] else "")
                      + f", {f['complete']} of {f['points']} point(s)"
                      + (f", {f['events']} events" if f["events"] else "") + f", against {f['against']}"
                      + (", its points newer than its pages" if f["stale"] else ""))
@@ -1937,7 +1937,7 @@ def _front(plan: Plan) -> list[str]:
         lines.append(f"\\hdMuted{{{number}}} & \\texttt{{{_breakable(f['address'])}}}"
                      + (f"\\newline{{\\hdSmall\\color{{hdmuted}} {tex(drawn)}}}" if drawn else "")
                      + f" & {_breakable(f['configuration'] or source.doc.name)}"
-                     + (f"\\newline{{\\hdSmall\\color{{hdmuted}} tag {tex(f['tag'])}}}" if f["tag"] else "")
+                     + (f"\\newline{{\\hdSmall\\color{{hdmuted}} mark {tex(f['mark'])}}}" if f["mark"] else "")
                      + f" & {f['complete']}/{f['points']}"
                      + f" & {tex(f['events'] or '?')} & {tex(f['against'])}\\\\")
         if f["incomplete"]:
@@ -2248,8 +2248,8 @@ def _index(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None,
         f = source.facts()
         links = [f'<a href="{STATS}/summaries/{html.escape(n, quote=True)}">{html.escape(n.split("__", 1)[1][:-5])}</a>'
                  for n in summaries if n.startswith(slug(source.address) + "__")]
-        tagged = f" [{html.escape(f['tag'])}]" if f["tag"] else ""
-        rows.append(f"<tr><td><code>{html.escape(f['address'])}</code></td><td>{html.escape(f['configuration'])}{tagged}</td>"
+        marked = f" [{html.escape(f['mark'])}]" if f["mark"] else ""
+        rows.append(f"<tr><td><code>{html.escape(f['address'])}</code></td><td>{html.escape(f['configuration'])}{marked}</td>"
                     f"<td>{f['complete']}/{f['points']}</td><td>{html.escape(f['events'])}</td><td>{html.escape(f['against'])}</td>"
                     f"<td>{' · '.join(links)}</td></tr>")
     front = ('    <header><h2>Sources</h2><span class="more"><a href="report.pdf">report.pdf</a></span></header>\n'

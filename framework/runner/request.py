@@ -23,7 +23,7 @@ class RunRequest:
     card: str | None = None
     restat: bool = False
     wait: bool = False
-    tag: str | None = None
+    mark: str | None = None
     detach: bool = False
     queued_to: str | None = None
     priority: bool = False

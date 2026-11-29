@@ -19,7 +19,7 @@ doc:identity, doc:provenance.
     seed its provenance.json records.
 * A point is complete when records/…/<point>/.complete holds its identity. It is written last,
   after the count checks, so a half-written point is never skipped.
-* A configuration folder may have a tag (V223), records/<A>/<E>/<R>/tag: a name for people, never in an identity.
+* A configuration folder may have a mark (V223), records/<A>/<E>/<R>/mark: a name for people, never in an identity.
 * Each attempt at a point ends with a line in its records' attempts.jsonl (V200): when, with what identity
   and cards, its verdict and cause, and each tool's exit, stall, warnings, errors and what it reported. A
   record without the file (it ran before V200) has no cause to give.
@@ -872,14 +872,14 @@ def _point_given(errand, plan: PointPlan) -> dict:
             "card_checked": plan.card_checked, "values": values, "writes": writes, "given": given}
 
 
-#: A configuration folder's tag (V223): records/<A>/<E>/<R>/tag, one line, the source of truth; its plot document's
-#: [source].tag is written from it. No file, no tag.
-TAG_FILE = "tag"
+#: A configuration folder's mark (V223): records/<A>/<E>/<R>/mark, the source of truth; its plot document's
+#: [source].mark is written from it. No file, no mark.
+MARK_FILE = "mark"
 
 
 #: A label's key: what an across axis `@<key>` is called (lower case, so a quantity's name never collides by case alone).
 LABEL_KEY = re.compile(r"[a-z][a-z0-9_]{0,29}")
-#: Keys an across page already has as attributes of its own (`tag` is the Run's tag, a label like the rest).
+#: Keys an across page already has as attributes of its own (`mark` is the Run's mark, a label like the rest).
 RESERVED_LABELS = ("run", "events", "configuration")
 
 
@@ -894,69 +894,68 @@ def check_label_key(key, where: str | None = None) -> str:
 
 
 def read_labels(record: Path) -> dict[str, str] | None:
-    """A Run's labels, `tag` among them, from records/<A>/<E>/<R>/tag: None when the Run has never had any. The file is TOML
-    (`format = 1`, `[labels]`); an older one is one line, the tag (`tag = <line>`), and an empty one a tag `heimdall tag --clear`
-    took, which reads as `tag = ""` (so its configuration's `tag` key does not give it again)."""
-    from .config import check_tag
-    where = str(record / TAG_FILE)
+    """A Run's labels, `mark` among them, from records/<A>/<E>/<R>/mark: None when the Run has never had any. The file is
+    TOML (`format = 1`, `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
+    its configuration's `mark` key does not give it again)."""
+    from .config import check_mark
+    where = str(record / MARK_FILE)
     try:
-        text = (record / TAG_FILE).read_text(encoding="utf-8")
+        text = (record / MARK_FILE).read_text(encoding="utf-8")
     except OSError:
         return None
-    if "=" not in text:                                       # a tag has no `=`: the one-line file of before
-        line = text.strip()
-        return {"tag": check_tag(line.splitlines()[0].strip(), where) if line else ""}
+    if not text.strip():
+        return {"mark": ""}
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
-        raise HeimdallError(f"the tag file cannot be read: {error}", where=where,
-                            hint="heimdall tag RUN --clear writes it again") from None
+        raise HeimdallError(f"the mark file cannot be read: {error}", where=where,
+                            hint="heimdall mark RUN --clear writes it again") from None
     check_format(data, where)
     labels = data.get("labels", {})
     if not isinstance(labels, dict):
-        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall tag RUN --clear writes it again")
+        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall mark RUN --clear writes it again")
     out = {}
     for key, value in labels.items():
-        if key != "tag":
+        if key != "mark":
             check_label_key(key, where)
-        out[key] = value if key == "tag" and value == "" else config_tag(value, where)
+        out[key] = value if key == "mark" and value == "" else check_mark(value, where)
     return out
 
 
-def config_tag(value, where: str) -> str:
-    from .config import check_tag
-    return check_tag(value, where)
+def checked_label(value, where: str) -> str:
+    from .config import check_mark
+    return check_mark(value, where)
 
 
-def run_tag(record: Path) -> str | None:
-    """The tag of the configuration folder whose record is `record`: None when it has never had one, "" when
-    `heimdall tag --clear` took it (so its configuration's `tag` key does not give it again)."""
+def run_mark(record: Path) -> str | None:
+    """The mark of the configuration folder whose record is `record`: None when it has never had one, "" when
+    `heimdall mark --clear` took it (so its configuration's `mark` key does not give it again)."""
     labels = read_labels(record)
-    return None if labels is None else labels.get("tag")
+    return None if labels is None else labels.get("mark")
 
 
 def run_labels(record: Path) -> dict[str, str]:
-    """A Run's labels other than its tag."""
-    return {k: v for k, v in (read_labels(record) or {}).items() if k != "tag"}
+    """A Run's labels other than its mark."""
+    return {k: v for k, v in (read_labels(record) or {}).items() if k != "mark"}
 
 
 def write_labels(record: Path, labels: dict[str, str] | None) -> None:
-    """A folder's labels written into its record (None: the file removed). A `tag` of "" is kept (cleared, as above); the
-    plot document is the caller's."""
+    """A folder's labels written into its record (None: the file removed). A `mark` of "" is kept (cleared, as above);
+    the plot document is the caller's."""
     if labels is None:
-        (record / TAG_FILE).unlink(missing_ok=True)
+        (record / MARK_FILE).unlink(missing_ok=True)
         return
     import tomli_w
-    ordered = {k: labels[k] for k in sorted(labels, key=lambda k: (k != "tag", k))}
-    write_atomic(record / TAG_FILE, tomli_w.dumps({"format": FORMAT, "labels": ordered}))
+    ordered = {k: labels[k] for k in sorted(labels, key=lambda k: (k != "mark", k))}
+    write_atomic(record / MARK_FILE, tomli_w.dumps({"format": FORMAT, "labels": ordered}))
 
 
-def write_run_tag(record: Path, tag: str | None, cleared: bool = False) -> None:
-    """A folder's tag written into its record, its other labels kept (None: the tag removed; `cleared`: kept as none).
-    The plot document is the caller's."""
-    labels = {k: v for k, v in (read_labels(record) or {}).items() if k != "tag"}
-    if tag or cleared:
-        labels["tag"] = tag or ""
+def write_run_mark(record: Path, mark: str | None, cleared: bool = False) -> None:
+    """A folder's mark written into its record, its other labels kept (None: the mark removed; `cleared`: kept as
+    none). The plot document is the caller's."""
+    labels = {k: v for k, v in (read_labels(record) or {}).items() if k != "mark"}
+    if mark or cleared:
+        labels["mark"] = mark or ""
     write_labels(record, labels or None)
 
 

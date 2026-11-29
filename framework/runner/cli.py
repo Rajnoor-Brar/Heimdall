@@ -110,7 +110,7 @@ def parser() -> argparse.ArgumentParser:
                      help="for each point that would run, what changed since it last completed; run nothing")
     run.add_argument("--show-config", action="store_true",
                      help="print each configuration's resolved values and where each came from; run nothing")
-    run.add_argument("--card", metavar="TAG", help="with --plan: that tool's card for the first point, each line with "
+    run.add_argument("--card", metavar="TOOL", help="with --plan: that tool's card for the first point, each line with "
                                                    "where its value comes from")
     run.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     run.add_argument("--detach", action="store_true",
@@ -134,9 +134,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     add_overrides(run)
-    run.add_argument("--tag", metavar="NAME",
-                     help="tag each Run this job makes or resumes (over the one it has and its "
-                          "configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40")
+    run.add_argument("--mark", metavar="NAME",
+                     help="mark each Run this job makes or resumes (over the one it has and its "
+                          "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")
     run.add_argument("--rerun", action="store_true", help="ignore skip-unchanged; under a serial the file sets, "
                                                           "overwrite points made from other inputs")
     run.add_argument("--rerun-since", type=float, metavar="TIME", dest="rerun_since",
@@ -333,11 +333,11 @@ def parser() -> argparse.ArgumentParser:
                         help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
     listed.add_argument("--json", action="store_true", help="the listed runs as JSON: one object per run, keyed by the columns")
 
-    tagged = commands.add_parser("tag", help="a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them")
-    tagged.add_argument("target", metavar="AER", help=f"{AER_HELP}, or a path under records/ or results/")
-    tagged.add_argument("words", nargs="*", metavar="WORD", help="a tag to give it (a letter or digit, then letters, digits, . _ + -, at most 40), "
+    marked = commands.add_parser("mark", help="a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them")
+    marked.add_argument("target", metavar="AER", help=f"{AER_HELP}, or a path under records/ or results/")
+    marked.add_argument("words", nargs="*", metavar="WORD", help="a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), "
                                                                  "or key=value: a label an across page can draw as @key (key= removes it)")
-    tagged.add_argument("--clear", action="store_true", help="remove its tag and labels")
+    marked.add_argument("--clear", action="store_true", help="remove its mark and labels")
 
     logged = commands.add_parser("log", help="a record's own account, a point's attempts and logs, or a tool's log")
     record_options(logged, "a record, <A>/<E>/<R>, then a point and a tool, or a path under records/", own=lambda p: (
@@ -1578,7 +1578,7 @@ def compact_line(event: dict) -> str:
 
 
 def cmd_log(args) -> int:
-    """`heimdall log RECORD[/POINT[/TAG]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
+    """`heimdall log RECORD[/POINT[/TOOL]] [--run N] [--full] [--attempt N]` (V202): a record's own account, its run.jsonl
     (its last run; --run N, the Nth before it, from log/), as the plain view prints it; a point's attempts and its tools' digests (--full: their whole
     logs; --attempt N: an earlier attempt's, from its history/); a tool's log."""
     record_dir, point, tag = house.log_target(args.target)
@@ -1626,7 +1626,7 @@ def cmd_log(args) -> int:
 
 
 def cmd_show(args) -> int:
-    """`heimdall show RECORD[/POINT[/TAG]]` (names P2): the views of house.show_data, read-only; `--log`, `--full` and
+    """`heimdall show RECORD[/POINT[/TOOL]]` (names P2): the views of house.show_data, read-only; `--log`, `--full` and
     `--attempt` are `heimdall log`'s output."""
     if args.log or args.full or args.attempt is not None:
         return cmd_log(args)
@@ -1640,17 +1640,17 @@ def cmd_show(args) -> int:
     return 0
 
 
-def cmd_tag(args) -> int:
-    """`heimdall tag RECORD [NAME] [--clear]` (V223): a configuration folder's tag shown, set or removed, in its
-    record (the source of truth) and its plot document's [source].tag."""
+def cmd_mark(args) -> int:
+    """`heimdall mark RECORD [NAME] [--clear]` (V223): a configuration folder's mark shown, set or removed, in its
+    record (the source of truth) and its plot document's [source].mark."""
     target, path = args.target, Path(args.target).expanduser().resolve()
     if path.is_relative_to(results_root()) and len(rel := path.relative_to(results_root()).parts) > 3:
         target = str(results_root().joinpath(*rel[:3]))       # into the folder (its plot.toml, plots/): the folder
     folder, point, _ = house.log_target(target)
     if point is not None:
-        raise HeimdallError(f"'{args.target}' names a point: a tag is a configuration folder's",
-                            hint=f"heimdall tag {folder.relative_to(records_root())} [NAME]")
-    for line in house.tag_lines(folder, args.words, args.clear):
+        raise HeimdallError(f"'{args.target}' names a point: a mark is a configuration folder's",
+                            hint=f"heimdall mark {folder.relative_to(records_root())} [NAME]")
+    for line in house.mark_lines(folder, args.words, args.clear):
         print(line)
     return 0
 
@@ -2002,7 +2002,7 @@ NOT_PREFERENCES = {
     **dict.fromkeys(("points", "draw_sets", "stages"),
                     ("a selection: a part of the run, chosen when it is run",
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
-    "tag": ("the study's own setting", "a configuration's tag key, or [errand] tag = \"...\""),
+    "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
@@ -2395,7 +2395,7 @@ def cmd_watch(args) -> int:
 HANDLERS = {
     "run": cmd_run, "plot": cmd_plot, "stats": cmd_stats, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
     "diff": cmd_diff, "runs": cmd_runs, "cluster": cmd_cluster, "status": cmd_status, "show": cmd_show, "log": cmd_log,
-    "tag": cmd_tag, "library": cmd_library, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
+    "mark": cmd_mark, "library": cmd_library, "clean": cmd_clean, "check": cmd_check, "ls": cmd_ls, "explain": cmd_explain,
     "help": cmd_help, "context": cmd_context, "docs": cmd_docs, "where": cmd_where, "setup": cmd_setup, "tools": cmd_tools,
     "build": cmd_build, "stack": cmd_stack, "image": cmd_image, "bifrost": cmd_bifrost, "recognise": cmd_recognise,
     "reproduce": cmd_reproduce, "watch": cmd_watch, "stop": cmd_stop,

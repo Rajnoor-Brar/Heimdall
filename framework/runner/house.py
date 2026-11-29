@@ -25,7 +25,7 @@ from . import runs
 from .events import greeting, hubs
 from .paths import cache_root, configs_root, disk_size, find_work, human_size, records_root, results_root
 from .record import (cause_text, constants, constants_lines, held_by, holder, provenance_file, read_labels, record_dir,
-                     run_tag, state_of, write_run_tag)
+                     run_mark, state_of, write_run_mark)
 
 #: A table as `heimdall explain` takes it (the file's name) → its schema table.
 TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quantity", "tools": "tool", "plot": "plot",
@@ -858,56 +858,56 @@ def log_target(target: str) -> tuple[Path, str | None, str | None]:
     return record, (rest[0] if rest else None), tag
 
 
-def tag_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
-    """`heimdall tag RECORD [WORD …] [--clear]` (V223): the folder's tag and labels, or them set or removed, in its record
-    (records/<A>/<E>/<R>/tag, the source of truth) and, when the folder has one, its plot document's [source]. A word
-    `key=value` sets that label, `key=` removes it, and a bare word is the tag (`tag=<word>`); `--clear` removes all, and a
-    tag that stays cleared, so its configuration's `tag` key does not give it again."""
-    from .config import check_tag
-    from .plotdoc import path_of, write_tag
+def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
+    """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
+    (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
+    `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
+    mark that stays cleared, so its configuration's `mark` key does not give it again."""
+    from .config import check_mark
+    from .plotdoc import path_of, write_mark
     from .record import check_label_key, read_labels, write_labels
     rel = record.relative_to(records_root())
     words = list(words or [])
     if clear and words:
-        raise HeimdallError("a tag to give and --clear: one or the other", hint=f"heimdall tag {rel} --clear")
+        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall mark {rel} --clear")
     had = read_labels(record)
     shown = {k: v for k, v in (had or {}).items() if v}
     if not words and not clear:
-        return [f"{rel}: " + ", ".join(f"{k}={v}" if k != "tag" else str(v) for k, v in shown.items()) if shown else f"{rel} has no tag"]
+        return [f"{rel}: " + ", ".join(f"{k}={v}" if k != "mark" else str(v) for k, v in shown.items()) if shown else f"{rel} has no mark"]
     labels = dict(had or {})
     said = []
     for word in words:
         key, equals, value = word.partition("=")
-        if not equals:                                       # a bare word: the tag
-            was = labels.get("tag")
-            labels["tag"] = check_tag(word, "heimdall tag WORD")
-            said.append(f"tagged {word}" + (f" (was {was})" if was and was != word else ""))
+        if not equals:                                       # a bare word: the mark
+            was = labels.get("mark")
+            labels["mark"] = check_mark(word, "heimdall mark WORD")
+            said.append(f"marked {word}" + (f" (was {was})" if was and was != word else ""))
             continue
-        if key != "tag":
-            check_label_key(key, f"heimdall tag {word}")
+        if key != "mark":
+            check_label_key(key, f"heimdall mark {word}")
         if value:
-            labels[key] = check_tag(value, f"heimdall tag {word}")
+            labels[key] = check_mark(value, f"heimdall mark {word}")
             said.append(f"{key} = {value}")
         else:
             labels.pop(key, None)
             said.append(f"{key} removed")
-        if key == "tag" and not value:
-            labels["tag"] = ""
+        if key == "mark" and not value:
+            labels["mark"] = ""
     if clear:
-        labels = {"tag": ""}
+        labels = {"mark": ""}
     write_labels(record, labels)
     document = path_of(results_root() / rel)
     if document.is_file():
-        write_tag(document, labels.get("tag"), {k: v for k, v in labels.items() if k != "tag"})
+        write_mark(document, labels.get("mark"), {k: v for k, v in labels.items() if k != "mark"})
     if clear:
-        gone = [f"its tag {shown['tag']}" if k == "tag" else f"{k}={v}" for k, v in shown.items()]
-        return [f"{rel}: " + ", ".join(gone) + " removed" if shown else f"{rel} has no tag"]
+        gone = [f"its mark {shown['mark']}" if k == "mark" else f"{k}={v}" for k, v in shown.items()]
+        return [f"{rel}: " + ", ".join(gone) + " removed" if shown else f"{rel} has no mark"]
     return [f"{rel}: " + ", ".join(said)]
 
 
 def point_log(record: Path, point: str, tag: str | None = None, full: bool = False,
               attempt: int | None = None) -> list[str]:
-    """`heimdall log RECORD/POINT[/TAG]` (V202): a point's attempts (when, verdict, why), then each of its tools'
+    """`heimdall log RECORD/POINT[/TOOL]` (V202): a point's attempts (when, verdict, why), then each of its tools'
     digests (`full`: their whole logs), the latest attempt's or (`attempt`) an earlier one's from its history/;
     with `tag`, that tool's alone."""
     logs, rows = record / "logs" / point, []
@@ -986,7 +986,7 @@ def _sigma(rows: list[dict]) -> tuple[list | None, str]:
 
 
 def show_data(record: Path, point: str | None = None, tag: str | None = None, parts: bool = False) -> dict:
-    """`heimdall show RECORD[/POINT[/TAG]]` (names P2): what a Run, a point or a tool did, read from the record alone
+    """`heimdall show RECORD[/POINT[/TOOL]]` (names P2): what a Run, a point or a tool did, read from the record alone
     (points.json, the points' identity.json, provenance.json and attempts.jsonl, and their logs), nothing run or checked.
     The Run's view lists its points; a point's has its identity, seed, tools, σ and products (`parts`: the identity's own
     parts); a tool's is its provenance entry and the end of its log."""
@@ -1006,8 +1006,8 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
                     found[folder.name] = {"state": rows[-1].get("verdict", "?") if rows else "?", "attempts": len(rows),
                                           "events": None, "seed": None}
         consts = table.get("constants") or {}
-        return {"view": "run", "record": rel, "tag": labels.get("tag") or "",
-                "labels": {k: v for k, v in labels.items() if k != "tag" and v},
+        return {"view": "run", "record": rel, "mark": labels.get("mark") or "",
+                "labels": {k: v for k, v in labels.items() if k != "mark" and v},
                 "errand": table.get("run"), "configuration": table.get("configuration"), "config_file": table.get("config_file"),
                 "events": consts.get("events"), "threads": consts.get("threads"), "seeds": consts.get("seeds"),
                 "parallelism": consts.get("parallelism"), "points": found,
@@ -1057,7 +1057,7 @@ def show_lines(data: dict) -> list[str]:
     """show_data's view as the plain text `heimdall show` prints."""
     rel = data["record"]
     if data["view"] == "run":
-        head = f"{rel}" + (f"  [{data['tag']}]" if data["tag"] else "")
+        head = f"{rel}" + (f"  [{data['mark']}]" if data["mark"] else "")
         out = [head]
         out += [f"  {k} = {v}" for k, v in data["labels"].items()]
         out.append(f"  errand {data['errand'] or '–'} · configuration {data['configuration'] or '–'}"
@@ -1124,8 +1124,8 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         states = [state for state, _ in found]
         live = p.configuration.key in running.get(str(p.errand.path), [])
         counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s))
-        tag = run_tag(tools.run_folders(p.errand, p.configuration).record)         # V223
-        lines.append(f"{configmod.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{tag}]' if tag else ''} "
+        mark = run_mark(tools.run_folders(p.errand, p.configuration).record)        # V223
+        lines.append(f"{configmod.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
                      f"({tools.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column
@@ -1153,7 +1153,7 @@ def _stage_rows(stages: list, found: list) -> list[dict]:
 
 
 #: `heimdall status --json`'s keys: a row a stage of each configuration (its pre stage, points, combined groups, post).
-STATUS_COLUMNS = [("config", "config"), ("configuration", "configuration"), ("run", "run"), ("tag", "tag"),
+STATUS_COLUMNS = [("config", "config"), ("configuration", "configuration"), ("run", "run"), ("mark", "mark"),
                   ("running", "running"), ("point", "point"), ("state", "state"), ("when", "when"), ("size", "size"),
                   ("why", "why")]
 
@@ -1165,7 +1165,7 @@ def status_rows(planned: list, running: dict[str, list[str]]) -> list[dict]:
         stages = [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]
         folder = tools.run_folders(p.errand, p.configuration).record
         named = {"config": str(p.errand.path), "configuration": p.configuration.key,
-                 "run": str(tools.run_dir(p.errand, p.configuration)), "tag": run_tag(folder),
+                 "run": str(tools.run_dir(p.errand, p.configuration)), "mark": run_mark(folder),
                  "running": p.configuration.key in running.get(str(p.errand.path), [])}
         rows += [{**named, **row} for row in _stage_rows(stages, [state_of(s) for s in stages])]
     return rows

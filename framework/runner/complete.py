@@ -36,7 +36,7 @@ KINDS = {
     ("check", "configs"): "errand_file",
     ("ls", "assignment"): "assignment", ("setup", "assignment"): "assignment",
     ("show", "target"): "deep", ("log", "target"): "deep",
-    ("tag", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
+    ("mark", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
     ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir",
     ("library", "scope"): "scope",
@@ -52,7 +52,7 @@ KINDS = {
 
 #: Arguments of free text or of a number: nothing completes them.
 FREE = {
-    ("run", "card"), ("run", "points"), ("run", "worker"), ("run", "sweep_member"), ("run", "overrides"), ("run", "tag"),
+    ("run", "card"), ("run", "points"), ("run", "worker"), ("run", "sweep_member"), ("run", "overrides"), ("run", "mark"),
     ("run", "rerun_since"), ("run", "stages"), ("run", "keep"),
     ("plot", "draw_sets"), ("plot", "points"), ("plot", "keep"), ("plot", "stages"),
     ("stats", "draw_sets"), ("stats", "stages"), ("report", "stages"),
@@ -64,7 +64,7 @@ FREE = {
     ("cluster", "keep"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "name"), ("setup", "example"),
-    ("tag", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
+    ("mark", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
     ("image", "settings"), ("image", "name"),
     ("recognise", "title"), ("recognise", "forget"), ("recognise", "path_of"),

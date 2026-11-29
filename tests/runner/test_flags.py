@@ -75,7 +75,7 @@ def test_every_option_is_a_preference_or_says_why_it_is_not():
     ('[heimdall.run]\npoints = "1"\n', "a selection"),
     ('[heimdall]\nsets = "totality"\n', "a selection"),
     ('[heimdall.run]\nno_plot = true\n', "heimdall run has no such option"),
-    ('[heimdall.run]\ntag = "x"\n', r"the study's own setting"),
+    ('[heimdall.run]\nmark = "x"\n', r"the study's own setting"),
 ])
 def test_what_heimdall_refuses(tmp_path, table, message):
     path = written(tmp_path, f'[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n{table}')
@@ -84,10 +84,10 @@ def test_what_heimdall_refuses(tmp_path, table, message):
 
 
 def test_the_study_s_own_settings_point_to_run(tmp_path):
-    path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\ntag = "x"\n')
+    path = written(tmp_path, '[file]\n\n[errand]\nname = "f"\nassignment = "Demo"\n\n[heimdall]\nmark = "x"\n')
     with pytest.raises(HeimdallError) as caught:
         flagged(["run", path])
-    assert "a configuration's tag key" in caught.value.hint
+    assert "a configuration's mark key" in caught.value.hint
 
 
 def test_queued_to_is_a_preference_false_is_none_and_the_command_line_wins(tmp_path):

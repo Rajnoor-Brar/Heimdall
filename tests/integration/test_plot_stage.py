@@ -1010,9 +1010,9 @@ def test_the_runs_of_a_run_toml_draw_together(stage):
     assert (plans[0].folders.results.parent / "statistics" / "by_events" / "statistics.csv").is_file()
 
 
-def test_the_runs_together_by_their_tags(stage):
-    """V224: a run tagged, @tag pages a set that does not name it and labels the curves of one that does; the tag
-    cleared, the page documents are byte for byte those of the runs never tagged."""
+def test_the_runs_together_by_their_marks(stage):
+    """V224: a run marked, @mark pages a set that does not name it and labels the curves of one that does; the mark
+    cleared, the page documents are byte for byte those of the runs never marked."""
     import hashlib
     from runner import cli, plotdoc
     errand, configuration, plans = stage
@@ -1034,18 +1034,18 @@ def test_the_runs_together_by_their_tags(stage):
 
     never = drawn()
     assert "plain/em_10/d01-x01-y01.toml" in never
-    plotdoc.write_tag(second, "nlo")
-    tagged = drawn()
-    assert "plain/em_10_untagged/d01-x01-y01.toml" in tagged and "plain/em_20_nlo/d01-x01-y01.toml" in tagged
-    by_tag = {"by_tag": {"pages": {"lepton": "all"}, "curves": {"@tag": "all", "@events": "all", "pdf": "NNPDF23lo"}}}
-    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "sets": by_tag}, {})
+    plotdoc.write_mark(second, "nlo")
+    marked = drawn()
+    assert "plain/em_10_unmarked/d01-x01-y01.toml" in marked and "plain/em_20_nlo/d01-x01-y01.toml" in marked
+    by_mark = {"by_mark": {"pages": {"lepton": "all"}, "curves": {"@mark": "all", "@events": "all", "pdf": "NNPDF23lo"}}}
+    plotdoc.write_chosen(target, {**plotdoc.load(target)[0].plot, "sets": by_mark}, {})
     doc, kept, members = plotdoc.load(target)
     assert painted(doc, kept, members, lambda line: None) == 0
-    page = tomllib.loads((members[0].folders.pages / "by_tag" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
-    assert [c["label"] for c in page["curve"]] == ["nlo, 20 events", "untagged, 10 events"]      # in folder order
-    plotdoc.write_tag(second, None)
+    page = tomllib.loads((members[0].folders.pages / "by_mark" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
+    assert [c["label"] for c in page["curve"]] == ["nlo, 20 events", "unmarked, 10 events"]      # in folder order
+    plotdoc.write_mark(second, None)
     plotdoc.write_chosen(target, {**doc.plot, "sets": shown.plot["across"]}, {})
-    assert drawn() == never                                  # nothing left of the tagged pages either
+    assert drawn() == never                                  # nothing left of the marked pages either
 
 
 def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):

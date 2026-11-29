@@ -215,18 +215,19 @@ def seed_parts(seed: str | int) -> tuple[str, int | None]:
     """A configuration's seed as a plan's two words: its seed type, and the seed an integer gives every point."""
     return ("manual", seed) if isinstance(seed, int) else (seed, None)
 DEFAULT = schema.DEFAULT
-#: A run's tag (V223): a short name that tells its configuration folder apart, never part of an identity.
-TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,39}")              # it names folders: never . or ..
+#: A Run's mark (V223): a short name that tells its configuration folder apart, never part of an identity. A label's
+#: value is written the same way.
+MARK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,39}")             # it names folders: never . or ..
 
 
-def check_tag(tag, where: str | None = None) -> str:
-    """A tag as given (`--tag`, a configuration's `tag`, `heimdall tag`) or read back: a letter or digit, then
-    letters, digits, `.`, `_`, `+` and `-`, 40 at most; anything else refused, naming the rule."""
-    if not isinstance(tag, str) or not TAG.fullmatch(tag):
-        raise HeimdallError(f"the tag {tag!r} is not a tag: a letter or digit, then letters, digits, '.', '_', '+' "
+def check_mark(mark, where: str | None = None) -> str:
+    """A mark as given (`--mark`, a configuration's `mark`, `heimdall mark`) or read back, or a label's value: a letter
+    or digit, then letters, digits, `.`, `_`, `+` and `-`, 40 at most; anything else refused, naming the rule."""
+    if not isinstance(mark, str) or not MARK.fullmatch(mark):
+        raise HeimdallError(f"{mark!r} is not a mark: a letter or digit, then letters, digits, '.', '_', '+' "
                             "and '-', at most 40",
                             where=where, hint="e.g. nlo, run2.v1, pdf+scale")
-    return tag
+    return mark
 
 
 @dataclass(slots=True)
@@ -307,7 +308,7 @@ class Configuration:
     serial_removal: list = field(default_factory=list)  # the points an o removes from that Run, at acceptance
     inference: dict | None = None                       # v3: what infers a resolved chain's interfaces per point (V153)
     own: dict = field(default_factory=dict)             # V179: its own vars and data (OWN_TABLES), over the file's
-    tag: str = ""                                       # its folder's tag when a run gives none and it has none (V223)
+    mark: str = ""                                      # its folder's mark when a run gives none and it has none (V223)
 
 
 @dataclass(slots=True)
@@ -1525,8 +1526,8 @@ def parse(raw: dict, path: Path) -> Errand:
         if events is None:
             raise HeimdallError("no events: set it here or in [errand]", where=at)
         static_values = {k: v for k, v in _deep(static, local_static).items() if v != DEFAULT}   # top-level "default": unset
-        if tag := inherited("tag", ""):                                  # "": none, over [errand]'s
-            check_tag(tag, f"{where}: {origins['tag']}.tag")
+        if mark := inherited("mark", ""):                                # "": none, over [errand]'s
+            check_mark(mark, f"{where}: {origins['mark']}.mark")
         serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
         configurations[key] = Configuration(
             key=key, folder=table.get("folder") or key, serial=serial, serial_mode=serial_mode,        # V45
@@ -1546,7 +1547,7 @@ def parse(raw: dict, path: Path) -> Errand:
             prelim=_inferred(groups, tools, keep, prelim, quantities),           # from the chain
             origins=origins, cluster=merged("cluster", cluster), stages=frozenset(inherited("stages")),
             draw=inherited("draw"), library=inherited("library", False),
-            inference={"keep": keep, "base": prelim}, own=_own_of(raw, key), tag=tag)
+            inference={"keep": keep, "base": prelim}, own=_own_of(raw, key), mark=mark)
         check_selectors(configurations[key], quantities, tools, f"{at}.chain")
 
     a_cfg = "[cfgs.<name>]"

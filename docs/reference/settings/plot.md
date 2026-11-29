@@ -61,7 +61,7 @@ The pages' cells, instead of the `plot_points` grid. An entry is a selector, a l
 |---|---|---|
 | table | — | — |
 
-Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`
+Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`
 
 ## `across_from`
 
@@ -550,7 +550,7 @@ The Runs drawn together, by globs of their folders beside the document (`["04_*"
 |---|---|---|
 | string | `"last"` | `"last"`, `"all"` |
 
-A point two Runs have (every quantity's tag, the event count and the Run's tag the same, the ignored quantities aside): `"last"` draws it from the later Run that completed it, and says so; `"all"` keeps both. Runs of different tags never stand for each other.
+A point two Runs have (every quantity's tag, the event count and the Run's mark and labels the same, the ignored quantities aside): `"last"` draws it from the later Run that completed it, and says so; `"all"` keeps both. Runs of different marks never stand for each other.
 
 ### `ignore`
 
@@ -558,7 +558,7 @@ A point two Runs have (every quantity's tag, the event count and the Run's tag t
 |---|---|---|
 | list of strings | — | — |
 
-Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = "last"` the later stands for both, unless their tags differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused.
+Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = "last"` the later stands for both, unless their marks differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused.
 
 # `[stats]`
 

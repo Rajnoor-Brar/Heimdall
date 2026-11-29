@@ -253,7 +253,7 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
     with pytest.raises(HeimdallError, match=r"the configurations go to 2 errand folders \(scan_a, scan_b\): name the errand "
                                             r"with \[errand\] name for plot <A>/<E>/across"):
         plotdoc.write_across(parse(raw(errand__name=None, errand__cfgs=two,
-                                       plot={"across": {"by_tag": {"curves": {"@tag": "all"}}}}), scratch))
+                                       plot={"across": {"by_mark": {"curves": {"@mark": "all"}}}}), scratch))
     shared = {k: {**v, "name": "scan"} for k, v in two.items()}
     assert parse(raw(errand__name=None, errand__cfgs=shared), scratch).name == "scan"
     assert parse(raw(errand__cfgs=two), scratch).name == "t"                       # named: as before

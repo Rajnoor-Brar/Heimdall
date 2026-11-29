@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`tag`](#tag) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`vary`](#vary) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`vary`](#vary) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -151,13 +151,13 @@ The sets the plot and stats stages draw and measure, written as the Run's docume
 
 What the errand is for.
 
-## `tag`
+## `mark`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | — | — |
 
-Default for configurations: a short name kept with the Run (its record's `tag` file and its plot document's `[source].tag`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: tagging reruns nothing. `heimdall run … --tag NAME` gives one for a job; a Run that has a tag keeps it (`heimdall tag` changes it); `""` is none. A configuration inherits it from `[errand]`.
+Default for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall mark` changes it); `""` is none. A configuration inherits it from `[errand]`.
 
 ## `sweep_runs`
 
@@ -249,7 +249,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`tag`](#tag-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`vary`](#vary-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`vary`](#vary-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -301,13 +301,13 @@ The header line of the Run under `[errand].sweep_runs`: `run 02 - <title> -`
 
 What the configuration is for.
 
-## `tag`
+## `mark`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | — | — |
 
-The tag a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--tag` gives another or the Run already has one: a Run keeps its tag when it is run again, and `heimdall tag <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
+The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
 
 ## `events`
 
@@ -535,7 +535,7 @@ A compound quantity: `{ <field> = <its binding> }`, each field a quantity of its
 
 ## A row of `points`
 
-[`tag`](#tag-2) · [`value`](#value) · [`label`](#label) · [`style`](#style)
+[`tag`](#tag) · [`value`](#value) · [`label`](#label) · [`style`](#style)
 
 ### `tag`
 

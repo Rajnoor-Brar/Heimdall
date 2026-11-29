@@ -192,7 +192,7 @@ def _print_stage(title: str, stage, errand) -> None:
     print(f"  results {stage.res}   ({'complete' if record.is_complete(stage) else 'to run'})")
 
 
-def run_title(errand, configuration, plans, tag: str | None = None) -> str:
+def run_title(errand, configuration, plans, mark: str | None = None) -> str:
     """A run's title, two lines (the user's form, 2026-10-26):
 
         zeus_validation · 12  ·  generator_pdf [nlo]
@@ -203,7 +203,7 @@ def run_title(errand, configuration, plans, tag: str | None = None) -> str:
     serial = re.match(r"(\d+)_", tools.run_dir(errand, configuration).name)
     own = configmod.run_name(errand, configuration)
     head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
-    head += f" [{tag}]" if tag else ""
+    head += f" [{mark}]" if mark else ""
     return (f"{head}\n   - {len(plans)} point(s), {configuration.events} events, {configuration.threads} threads"
             + parallel_note(configuration, plans))
 
@@ -241,11 +241,11 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
-def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), tag=(None, ""), rerun=False) -> None:
+def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False) -> None:
     print(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
-    if tag[0]:
-        print(f"tag: {tag[0]} ({tag[1]})")
+    if mark[0]:
+        print(f"mark: {mark[0]} ({mark[1]})")
     if crowded(configuration, plans):
         print(f"note: {crowded(configuration, plans)}")
     for note in notes_of(plans):
@@ -432,29 +432,29 @@ def stage_list(given: str) -> frozenset[str]:
     return frozenset(named)
 
 
-def run_tag(request, errand, configuration) -> tuple[str | None, str]:
-    """A run's tag (V223) and where it comes from: --tag, else the one its folder's record has (a folder run again
-    keeps what heimdall tag gave it), else its configuration's `tag` key; (None, "") for none."""
-    if request.tag:
-        return request.tag, "--tag"
-    if (kept := record.run_tag(tools.run_folders(errand, configuration).record)) is not None:
-        return kept or None, "its folder's"                    # "": cleared by heimdall tag, the key no more
-    if configuration.tag:
-        origin = configuration.origins.get("tag", "the configuration")
-        return configuration.tag, origin.replace(f"[errand.{configmod.CFGS}.", "[cfgs.")
+def run_mark(request, errand, configuration) -> tuple[str | None, str]:
+    """A run's mark (V223) and where it comes from: --mark, else the one its folder's record has (a folder run again
+    keeps what heimdall mark gave it), else its configuration's `mark` key; (None, "") for none."""
+    if request.mark:
+        return request.mark, "--mark"
+    if (kept := record.run_mark(tools.run_folders(errand, configuration).record)) is not None:
+        return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
+    if configuration.mark:
+        origin = configuration.origins.get("mark", "the configuration")
+        return configuration.mark, origin.replace(f"[errand.{configmod.CFGS}.", "[cfgs.")
     return None, ""
 
 
-def give_tag(request, errand, configuration) -> str | None:
-    """The run's tag written into its folder's record (records/<A>/<E>/<R>/tag), the plot document's [source].tag
-    being written from it; nothing for an untagged run."""
-    tag, _ = run_tag(request, errand, configuration)
+def give_mark(request, errand, configuration) -> str | None:
+    """The run's mark written into its folder's record (records/<A>/<E>/<R>/mark), the plot document's [source].mark
+    being written from it; nothing for an unmarked run."""
+    mark, _ = run_mark(request, errand, configuration)
     folders = tools.run_folders(errand, configuration)
-    if tag and tag != record.run_tag(folders.record):
-        record.write_run_tag(folders.record, tag)
+    if mark and mark != record.run_mark(folders.record):
+        record.write_run_mark(folders.record, mark)
         if (document := plotdoc.path_of(folders.results)).is_file():
-            plotdoc.write_tag(document, tag, record.run_labels(folders.record))       # drawn across before its plot stage: the new tag
-    return tag
+            plotdoc.write_mark(document, mark, record.run_labels(folders.record))      # drawn across before its plot stage: the new mark
+    return mark
 
 
 def run_command(request: RunRequest) -> int:
@@ -465,8 +465,8 @@ def run_command(request: RunRequest) -> int:
         catch_control(stopper)              # a --jobs likewise: never SIGUSR2's
     if worker and request.configured:        # execution: from what configuration wrote
         request = from_configured(request)
-    if request.tag is not None:              # refused here, before a worker is started
-        configmod.check_tag(request.tag, "--tag")
+    if request.mark is not None:             # refused here, before a worker is started
+        configmod.check_mark(request.mark, "--mark")
     errand = configmod.load(request.config, sets=request.overrides)
     keys = errand.runs(request.configuration)
     if request.sweep_member:                 # one configuration of a sweep's chain (queue_sweep)
@@ -1055,7 +1055,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
         configuration = errand.configurations[key]
         lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "folder": configuration.folder,
-                  "title": configuration.title, "description": configuration.description, "tag": configuration.tag,
+                  "title": configuration.title, "description": configuration.description, "mark": configuration.mark,
                   "events": configuration.events, "threads": configuration.threads,
                   "parallelism": "auto" if configuration.parallelism_auto else configuration.parallelism,
                   "swept": configuration.swept, "seed": configuration.seed,
@@ -1182,7 +1182,7 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
         if bus is not None:
             bus.say(said)
         return 6
-    tag = give_tag(request, errand, configuration)
+    mark = give_mark(request, errand, configuration)
     bus = bus if bus is not None else Bus()
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
@@ -1194,7 +1194,7 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
     with stagesmod.listening(ctx, _listeners(request, planned, bus, ctx.tally), following):
         if number > 1:
             bus.say("")
-        bus.emit("", "", stagesmod.started(planned, stopper, tag, title_line, run_title(errand, configuration, plans, tag),
+        bus.emit("", "", stagesmod.started(planned, stopper, mark, title_line, run_title(errand, configuration, plans, mark),
                                         ctx.known))
         _say_notes(bus, errand, configuration, plans)
         if dropped := stagesmod.record_run(ctx, given_stages(planned)):
@@ -1230,10 +1230,10 @@ def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str
                 print(line)
             return 0
         print_plan(errand, configuration, plans, planned.post, planned.pre, planned.combined,
-                   tag=run_tag(request, errand, configuration),
+                   mark=run_mark(request, errand, configuration),
                    rerun=request.rerun is True and "points" in stages_of(request, configuration))
         return 0
-    give_tag(request, errand, configuration)
+    give_mark(request, errand, configuration)
     return 1 if draw_run(errand, configuration, planned.combined or every, print,
                          narrowed="--points" if request.points else None) else 0
 

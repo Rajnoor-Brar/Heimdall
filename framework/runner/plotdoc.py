@@ -157,7 +157,7 @@ def _sweeps(configuration) -> list:
 #: The tables of a document that get a header of their own (V173): everything below one of these is written
 #: inline under it, as an errand file is written by hand ("*": any key). The document's order: members last.
 #: The keys of [source]: what `made` and `document` write.
-SOURCE_KEYS = ("format", "config", "configuration", "label", "title", "errand", "assignment", "folder", "serial", "tag",
+SOURCE_KEYS = ("format", "config", "configuration", "label", "title", "errand", "assignment", "folder", "serial", "mark",
                "labels", "from", "heimdall", "presets", "written", "level")
 
 
@@ -407,7 +407,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
 def known(errand, configuration, members: list) -> dict:
     """The tables a run rewrites: [source], [axes], [quantities], [members]."""
     from .quantities import static_values
-    from .record import config_name, run_labels, run_tag
+    from .record import config_name, run_labels, run_mark
     names = {q for m in members for q in (*m.values, *m.point.choice)}      # a combined group's: its choice alone
     names |= {q for e in configuration.vary for q in ([e] if isinstance(e, str) else e)}   # every axis, combined too
     static = static_values(errand, configuration) if hasattr(configuration, "chain") else {}   # a Configuration, not a drawing's
@@ -415,7 +415,7 @@ def known(errand, configuration, members: list) -> dict:
     from .record import git_state
     revision = git_state(heimdall_root()).get("revision", "")
     results = members[0].folders.results if members else None
-    tag = run_tag(members[0].folders.record) if members else None             # V223: the record's, the truth
+    mark = run_mark(members[0].folders.record) if members else None            # V223: the record's, the truth
     labels = run_labels(members[0].folders.record) if members else {}
     return {
         "source": {"format": FORMAT, "config": config_name(errand) if hasattr(errand, "imported") else errand.source.get("config", ""),
@@ -424,7 +424,7 @@ def known(errand, configuration, members: list) -> dict:
                    "errand": run_name(errand, configuration), "assignment": errand.assignment,
                    "folder": str(results.relative_to(results_root())) if results and results.is_relative_to(results_root()) else "",
                    **({"serial": configuration.serial} if configuration.serial is not None else {}),
-                   **({"tag": tag} if tag else {}),
+                   **({"mark": mark} if mark else {}),
                    **({"labels": labels} if labels else {}),
                    **({"heimdall": revision} if revision else {}),
                    "presets": presets_written(errand),
@@ -496,9 +496,9 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
     partial.replace(target)
 
 
-def write_tag(target: Path, tag: str | None, labels: dict | None = None) -> None:
-    """A document's [source].tag and [source].labels set from its record's (None, {}: removed), the rest left as it is
-    (`heimdall tag`)."""
+def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> None:
+    """A document's [source].mark and [source].labels set from its record's (None, {}: removed), the rest left as it is
+    (`heimdall mark`)."""
     import tomllib
     try:
         data = tomllib.loads(target.read_text(encoding="utf-8"))
@@ -506,10 +506,10 @@ def write_tag(target: Path, tag: str | None, labels: dict | None = None) -> None
         raise HeimdallError(f"the plot document cannot be read: {error}", where=str(target),
                             hint="fix it, or remove it: the next run writes it again from the config") from None
     source = data.setdefault("source", {})
-    source.pop("tag", None)
+    source.pop("mark", None)
     source.pop("labels", None)
-    if tag:
-        source["tag"] = tag
+    if mark:
+        source["mark"] = mark
     if labels:
         source["labels"] = dict(labels)
     partial = target.with_name(target.name + ".partial")
@@ -668,19 +668,19 @@ ACROSS = "across"
 FROM = "across_from"
 #: [from]'s keys when the config gives none (V169).
 FROM_DEFAULT = {"runs": ["*"], "prefer": "last"}
-#: An untagged run's @tag among tagged ones: its label (its value is "").
-UNTAGGED = "untagged"
+#: An unmarked run's @mark among marked ones: its label (its value is "").
+UNMARKED = "unmarked"
 NO_LABEL = "unlabelled"            # a Run without a label among Runs with it: its tag there (its label "–")
 UNSET = "unset"                    # a quantity a Run never names: its tag there, never guessed (across-axes)
 UNSET_LABEL = "not set"
 
 
-def run_label(folder: str, tag: str = "") -> str:
-    """How a Run is named where Runs meet: `NN·<its tag, else its folder's label>` (03·nlo, 04·pdfs), its serial the folder's
-    leading digits (one with none is named by its tag or folder alone). Always shown, so a Run added later changes no label."""
+def run_label(folder: str, mark: str = "") -> str:
+    """How a Run is named where Runs meet: `NN·<its mark, else its folder's label>` (03·nlo, 04·pdfs), its serial the folder's
+    leading digits (one with none is named by its mark or folder alone). Always shown, so a Run added later changes no label."""
     found = re.match(r"(\d+)[_.-]?(.*)$", folder)
     serial, rest = (found.group(1), found.group(2)) if found else ("", folder)
-    return f"{serial}·{tag or rest or folder}" if serial else (tag or folder)
+    return f"{serial}·{mark or rest or folder}" if serial else (mark or folder)
 ACROSS_HEADER = ("# The runs of an errand file together: their members, drawn into this folder's plots/<set>/ and\n"
                  "# statistics/<set>/. [from] says which runs (globs of their folders) and which point a duplicate is;\n"
                  "# [plot] and [stats] are yours (from the config's [plot] and its [plot.across] sets, by a run or --keep style).\n\n")
@@ -762,9 +762,9 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     """The Name level (V169): every run's plot document beside it ([from].runs, globs of their folders), their
     members together, each named <R>__<point>, its quantities' indices by tag across the runs, with the
     attributes @run (its folder), @events (its event count, a tag like 10M), @configuration and, when a run is
-    tagged, @tag (its [source].tag; "" for an untagged one, labelled untagged; V224); @events and @tag count as
-    axes (pages and labels may follow them), the others are named to be used. A point two runs of one tag have
-    (every tag and the event count the same) is the later run's with prefer = "last" (said), both with "all".
+    marked, @mark (its [source].mark; "" for an unmarked one, labelled unmarked; V224); @events and @mark count as
+    axes (pages and labels may follow them), the others are named to be used. A point two runs have alike
+    (every value's tag, the event count, the mark and the labels the same) is the later run's with prefer = "last" (said), both with "all".
     [from].ignore (V224): quantities (or @events) that are no axis: out of every member's choice and of what makes
     two points the same, kept in its values; each holds one value within a run."""
     import fnmatch
@@ -809,30 +809,30 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     configurations = list(dict.fromkeys(conf.key for _, _, conf, _ in loaded))
     labels = {conf.key: conf.folder for _, _, conf, _ in loaded}
     records = records_root() / folder.relative_to(results_root()) if folder.is_relative_to(results_root()) else None
-    run_tags = {run_name: _tag_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
-    tagged = list(dict.fromkeys(run_tags.values())) if any(run_tags.values()) else []
+    run_marks = {run_name: _mark_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
+    marked = list(dict.fromkeys(run_marks.values())) if any(run_marks.values()) else []
     run_labels_ = {run_name: _labels_of(doc, records / run_name if records else None) for run_name, doc, _, _ in loaded}
     label_keys = sorted({k for found in run_labels_.values() for k in found})
     for key in label_keys:                                   # `@shower` is an axis beside the quantities: not a quantity's name
         if key in tags:
             raise HeimdallError(f"a Run's label '{key}' is also a quantity of the Runs", where=str(path),
-                                hint=f"heimdall tag RUN {key}= removes the label, or give the label another name")
+                                hint=f"heimdall mark RUN {key}= removes the label, or give the label another name")
     label_values = {k: list(dict.fromkeys(found.get(k, "") for found in run_labels_.values())) for k in label_keys}
     quantities = {name: Quantity(name, [v for _, _, v, _ in have], tags=[t for t, *_ in have], labels=[l for _, l, _, _ in have],
                                  styles=[s for *_, s in have] if any(s for *_, s in have) else [])
                   for name, have in tags.items()}
     quantities["@run"] = Quantity("@run", [r for r, *_ in loaded], tags=[r for r, *_ in loaded],
-                                  labels=[run_label(r, run_tags[r]) for r, *_ in loaded])
+                                  labels=[run_label(r, run_marks[r]) for r, *_ in loaded])
     quantities["@events"] = Quantity("@events", counts, tags=[count_tag(n) for n in counts],
                                      labels=[f"{count_tag(n)} events" for n in counts])
     quantities["@configuration"] = Quantity("@configuration", configurations, tags=configurations,
                                             labels=[labels[k] for k in configurations])
-    if tagged:                                               # V224: only when a run is tagged
-        blank = UNTAGGED
-        while blank in tagged:                               # a run tagged "untagged" keeps its name
+    if marked:                                               # V224: only when a run is marked
+        blank = UNMARKED
+        while blank in marked:                               # a run marked "unmarked" keeps its name
             blank += "_"
-        quantities["@tag"] = Quantity("@tag", tagged, tags=[t or blank for t in tagged],
-                                      labels=[t or blank for t in tagged])
+        quantities["@mark"] = Quantity("@mark", marked, tags=[t or blank for t in marked],
+                                       labels=[t or blank for t in marked])
     for key, found in label_values.items():                  # a Run without the label: "–"
         blank = NO_LABEL
         while blank in found:
@@ -862,20 +862,20 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
             absent = {q: index[q][tag] for q, tag in lacking.items() if q not in m.values}      # never named in this Run
             attributes = {"@run": number, "@configuration": configurations.index(conf.key),
                           **({"@events": counts.index(events)} if events else {}),
-                          **({"@tag": tagged.index(run_tags[run_name])} if tagged else {}),
+                          **({"@mark": marked.index(run_marks[run_name])} if marked else {}),
                           **{f"@{k}": label_values[k].index(run_labels_[run_name].get(k, "")) for k in label_keys}}
             values = {**moved(m.values), **absent, **attributes}
             choice = {**{q: i for q, i in moved(m.point.choice).items() if q not in ignored},
-                      **{q: attributes[q] for q in ("@events", "@tag", *(f"@{k}" for k in label_keys)) if q in attributes and q not in ignored}}
+                      **{q: attributes[q] for q in ("@events", "@mark", *(f"@{k}" for k in label_keys)) if q in attributes and q not in ignored}}
             for q in ignored:
                 if q in values and quantities[q].tags[values[q]] not in held[q]:
                     held[q].append(quantities[q].tags[values[q]])
             swept += [q for q in choice if q not in swept]
             point = replace(m.point, name=f"{run_name}__{m.point.name}", choice=choice)
             member = replace(m, point=point, values=values, folders=folders,
-                             context={**m.context, "run": run_label(run_name, run_tags[run_name])})
+                             context={**m.context, "run": run_label(run_name, run_marks[run_name])})
             key = (tuple(sorted((q, quantities[q].tags[i]) for q, i in values.items() if not q.startswith("@") and q not in ignored)),
-                   events if "@events" not in ignored else None, run_tags[run_name],
+                   events if "@events" not in ignored else None, run_marks[run_name],
                    tuple(sorted(run_labels_[run_name].items())))
             complete = member.recorded is not None and member.recorded == member.identity
             if prefer == "last" and key in seen:
@@ -904,25 +904,25 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
     return doc, configuration, members
 
 
-def _tag_of(doc: Doc, record: Path | None) -> str:
-    """A run's tag across runs: its record's, the truth, when the record is there (a tag given since its plot
-    stage last wrote the document); else its document's [source].tag (a copied results/); checked either way."""
-    from .config import check_tag
-    from .record import run_tag
-    if record is not None and record.is_dir() and (kept := run_tag(record)) is not None:
+def _mark_of(doc: Doc, record: Path | None) -> str:
+    """A run's mark across runs: its record's, the truth, when the record is there (a mark given since its plot
+    stage last wrote the document); else its document's [source].mark (a copied results/); checked either way."""
+    from .config import check_mark
+    from .record import run_mark
+    if record is not None and record.is_dir() and (kept := run_mark(record)) is not None:
         return kept
-    tag = doc.source.get("tag")
-    return check_tag(str(tag), f"{doc.path}: [source].tag") if tag else ""
+    mark = doc.source.get("mark")
+    return check_mark(str(mark), f"{doc.path}: [source].mark") if mark else ""
 
 
 def _labels_of(doc: Doc, record: Path | None) -> dict[str, str]:
-    """A run's labels other than its tag, as `_tag_of` has its tag: its record's, else its document's [source].labels."""
-    from .record import TAG_FILE, check_label_key, config_tag, run_labels
-    if record is not None and (record / TAG_FILE).is_file():
+    """A run's labels other than its mark, as `_mark_of` has its mark: its record's, else its document's [source].labels."""
+    from .record import MARK_FILE, check_label_key, checked_label, run_labels
+    if record is not None and (record / MARK_FILE).is_file():
         return run_labels(record)
     given = doc.source.get("labels") or {}
     where = f"{doc.path}: [source].labels"
-    return {check_label_key(k, where): config_tag(str(v), where) for k, v in given.items()}
+    return {check_label_key(k, where): checked_label(str(v), where) for k, v in given.items()}
 
 
 def _member_events(doc: Doc, member: Member) -> int:

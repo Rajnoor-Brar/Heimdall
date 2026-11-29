@@ -31,7 +31,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a run to start when another ends | `--queued-to N` (or `[heimdall.run] queued-to` in the file); a queued run starts early with `runs --dispatch`, or leaves with `--forget` ([the queue](../internals/run-queue.md)) |
 | a queue a reboot lost | `heimdall runs --resume-queue N` |
 | a drawing in the background | `heimdall plot <A>/<E>/<R> --detach`; on a terminal, `d` while it draws |
-| a name for a Run | `--tag nlo`, a configuration's `tag`, or later `heimdall tag <A>/<E>/<R> nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
+| a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall mark <A>/<E>/<R> nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
 | a desktop notification at the end | `[errand] notify = "desktop"` |
 | a point faster | `shards = K` on Rivet; more Pythia threads alone do not help |
 | many points faster | `parallelism = K` or `"auto"` |

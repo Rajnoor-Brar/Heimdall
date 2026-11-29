@@ -182,15 +182,15 @@ notes = """\
 type = "str"
 doc  = "what the errand is for"
 
-[errand.tag]
+[errand.mark]
 type    = "str"
 inherit = true
-doc     = "the tag each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)"
+doc     = "the mark each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)"
 notes = """\
-  default for configurations: a short name kept with the Run (its record's `tag` file and its plot \
-  document's `[source].tag`), which `heimdall runs`, `heimdall status` and a report show beside it. Never \
-  part of a point's identity: tagging reruns nothing. `heimdall run … --tag NAME` gives one for a job; a \
-  Run that has a tag keeps it (`heimdall tag` changes it); `\"\"` is none"""
+  default for configurations: a short name kept with the Run (its record's `mark` file and its plot \
+  document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never \
+  part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a \
+  Run that has a mark keeps it (`heimdall mark` changes it); `\"\"` is none"""
 
 [errand.sweep_runs]
 type    = "bool|list"
@@ -310,13 +310,13 @@ notes = """\
 type = "str"
 doc  = "what the configuration is for"
 
-[cfg.tag]
+[cfg.mark]
 type = "str"
-doc  = "this configuration's Run's tag when a job gives none and it has none (else [errand]'s); \"\": none"
+doc  = "this configuration's Run's mark when a job gives none and it has none (else [errand]'s); \"\": none"
 notes = """\
-  the tag a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, \
-  `-`; at most 40), unless `--tag` gives another or the Run already has one: a Run keeps its tag when it \
-  is run again, and `heimdall tag <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. \
+  the mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, \
+  `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it \
+  is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. \
   Never part of a point's identity"""
 
 [cfg.events]
@@ -709,11 +709,11 @@ notes = """\
 
 [plot.across]
 type = "table"
-doc  = "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities"
+doc  = "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities"
 notes = """\
   sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with \
   more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, \
-  when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each \
+  when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each \
   page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into \
   `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`"""
 
@@ -1369,11 +1369,11 @@ notes = """\
 type    = "str"
 choices = ["last", "all"]
 default = "last"
-doc     = "a point two Runs of one tag have: drawn from the later (last) or from both (all)"
+doc     = "a point two Runs of one mark have: drawn from the later (last) or from both (all)"
 notes = """\
-  a point two Runs have (every quantity's tag, the event count and the Run's tag the same, the ignored \
+  a point two Runs have (every quantity's tag, the event count and the Run's mark and labels the same, the ignored \
   quantities aside): `\"last\"` draws it from the later Run that completed it, and says so; `\"all\"` keeps \
-  both. Runs of different tags never stand for each other"""
+  both. Runs of different marks never stand for each other"""
 
 [across_from.ignore]
 type  = "list"
@@ -1382,7 +1382,7 @@ doc   = "quantities (or \"@events\") that are no axis across the Runs: one value
 notes = """\
   quantities of the Runs (or `\"@events\"`) that are no axis across them: an ignored quantity never pages \
   a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = \"last\"` the \
-  later stands for both, unless their tags differ). It must hold one value within each Run, else the \
+  later stands for both, unless their marks differ). It must hold one value within each Run, else the \
   drawing is refused, naming the Run and its values; its value stays each point's, so a page text that \
   cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused"""
 

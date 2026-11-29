@@ -20,7 +20,7 @@ plan and run a configuration
 | `--plan` | say what it would do: the plan; run nothing |
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
 | `--show-config` | print each configuration's resolved values and where each came from; run nothing |
-| `--card TAG` | with --plan: that tool's card for the first point, each line with where its value comes from |
+| `--card TOOL` | with --plan: that tool's card for the first point, each line with where its value comes from |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
 | `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until heimdall runs --dispatch) |
@@ -28,7 +28,7 @@ plan and run a configuration
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--tag NAME` | tag each Run this job makes or resumes (over the one it has and its configuration's tag): a letter or digit, then letters, digits, . _ + -, at most 40 |
+| `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
@@ -222,15 +222,15 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
 | `--json` | the listed runs as JSON: one object per run, keyed by the columns |
 
-## `heimdall tag`
+## `heimdall mark`
 
-a Run's tag and labels: show them, set them (word, or key=value; key= removes), or --clear them
+a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
 
 | Argument | Meaning |
 |---|---|
 | `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>), or a path under records/ or results/ |
-| `WORD…` | a tag to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |
-| `--clear` | remove its tag and labels |
+| `WORD…` | a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |
+| `--clear` | remove its mark and labels |
 
 ## `heimdall log`
 

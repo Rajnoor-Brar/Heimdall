@@ -143,8 +143,8 @@
      "description": "what the errand is for",
      "type": "string"
     },
-    "tag": {
-     "description": "the tag each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)\n\ndefault for configurations: a short name kept with the Run (its record's `tag` file and its plot document's `[source].tag`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: tagging reruns nothing. `heimdall run … --tag NAME` gives one for a job; a Run that has a tag keeps it (`heimdall tag` changes it); `\"\"` is none",
+    "mark": {
+     "description": "the mark each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)\n\ndefault for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall mark` changes it); `\"\"` is none",
      "type": "string"
     },
     "sweep_runs": {
@@ -267,8 +267,8 @@
       "description": "what the configuration is for",
       "type": "string"
      },
-     "tag": {
-      "description": "this configuration's Run's tag when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe tag a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--tag` gives another or the Run already has one: a Run keeps its tag when it is run again, and `heimdall tag <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
+     "mark": {
+      "description": "this configuration's Run's mark when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
       "type": "string"
      },
      "events": {
@@ -1995,7 +1995,7 @@
      "type": "object"
     },
     "across": {
-     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+     "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
      "type": "object"
     },
     "across_from": {
@@ -2012,7 +2012,7 @@
        ]
       },
       "prefer": {
-       "description": "a point two Runs of one tag have: drawn from the later (last) or from both (all)\n\na point two Runs have (every quantity's tag, the event count and the Run's tag the same, the ignored quantities aside): `\"last\"` draws it from the later Run that completed it, and says so; `\"all\"` keeps both. Runs of different tags never stand for each other",
+       "description": "a point two Runs of one mark have: drawn from the later (last) or from both (all)\n\na point two Runs have (every quantity's tag, the event count and the Run's mark and labels the same, the ignored quantities aside): `\"last\"` draws it from the later Run that completed it, and says so; `\"all\"` keeps both. Runs of different marks never stand for each other",
        "type": "string",
        "enum": [
         "last",
@@ -2021,7 +2021,7 @@
        "default": "last"
       },
       "ignore": {
-       "description": "quantities (or \"@events\") that are no axis across the Runs: one value within each Run\n\nquantities of the Runs (or `\"@events\"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = \"last\"` the later stands for both, unless their tags differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused",
+       "description": "quantities (or \"@events\") that are no axis across the Runs: one value within each Run\n\nquantities of the Runs (or `\"@events\"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = \"last\"` the later stands for both, unless their marks differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused",
        "type": "array",
        "items": {
         "type": "string"
@@ -3975,7 +3975,7 @@
           "type": "object"
          },
          "across": {
-          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @tag and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is tagged, `@tag` (each Run's tag; an untagged Run's labelled `untagged`). `@events` and `@tag` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
+          "description": "the errand's sets across its Runs, [plot.across.<set>]: drawn at results/<A>/<E>/, by @run, @events, @configuration, @mark and the quantities\n\nsets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run's points, with more axes: `@events` (each Run's event count, tags like `10M`), `@run` (its folder), `@configuration` and, when a Run is marked, `@mark` (each Run's mark; an unmarked Run's labelled `unmarked`). `@events` and `@mark` each page a set that does not name it. Kept in `results/<A>/<E>/plot.toml`, drawn by `heimdall plot <A>/<E>/across` into `results/<A>/<E>/plots/<set>/` and `statistics/<set>/`; which Runs, and how, is `[plot.across_from]`",
           "type": "object"
          },
          "across_from": {
@@ -3992,7 +3992,7 @@
             ]
            },
            "prefer": {
-            "description": "a point two Runs of one tag have: drawn from the later (last) or from both (all)\n\na point two Runs have (every quantity's tag, the event count and the Run's tag the same, the ignored quantities aside): `\"last\"` draws it from the later Run that completed it, and says so; `\"all\"` keeps both. Runs of different tags never stand for each other",
+            "description": "a point two Runs of one mark have: drawn from the later (last) or from both (all)\n\na point two Runs have (every quantity's tag, the event count and the Run's mark and labels the same, the ignored quantities aside): `\"last\"` draws it from the later Run that completed it, and says so; `\"all\"` keeps both. Runs of different marks never stand for each other",
             "type": "string",
             "enum": [
              "last",
@@ -4001,7 +4001,7 @@
             "default": "last"
            },
            "ignore": {
-            "description": "quantities (or \"@events\") that are no axis across the Runs: one value within each Run\n\nquantities of the Runs (or `\"@events\"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = \"last\"` the later stands for both, unless their tags differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused",
+            "description": "quantities (or \"@events\") that are no axis across the Runs: one value within each Run\n\nquantities of the Runs (or `\"@events\"`) that are no axis across them: an ignored quantity never pages a set or tells its curves apart, and never keeps two Runs' points apart (with `prefer = \"last\"` the later stands for both, unless their marks differ). It must hold one value within each Run, else the drawing is refused, naming the Run and its values; its value stays each point's, so a page text that cites it (`{q:generator}`) shows it when the page's curves share it. A name no Run has is refused",
             "type": "array",
             "items": {
              "type": "string"

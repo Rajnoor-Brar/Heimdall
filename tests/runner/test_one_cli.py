@@ -167,7 +167,7 @@ def test_the_command_set():
     and _main calls it: no branch a command."""
     commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
-        "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "tag",
+        "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "mark",
         "library", "clean", "check", "ls", "explain", "help", "context", "docs", "where", "setup", "tools", "build",
         "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop"}
     for name, sub in commands.items():

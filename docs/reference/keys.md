@@ -27,7 +27,7 @@ errand.library | true or false or string | true
 errand.stages | list of strings | ["pre", "points", "combine", "post", "plot", "stats"]
 errand.draw | list of strings | -
 errand.description | string | -
-errand.tag | string | -
+errand.mark | string | -
 errand.sweep_runs | true or false or list of strings | false
 errand.notify | string | "none"
 errand.chain | list | -
@@ -45,7 +45,7 @@ cfgs.<name>.name | string | -
 cfgs.<name>.folder | string | -
 cfgs.<name>.title | string | -
 cfgs.<name>.description | string | -
-cfgs.<name>.tag | string | -
+cfgs.<name>.mark | string | -
 cfgs.<name>.events | integer or list of integers | -
 cfgs.<name>.threads | integer | -
 cfgs.<name>.parallelism | integer or string | -

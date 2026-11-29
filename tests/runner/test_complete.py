@@ -138,7 +138,7 @@ def test_a_record_deep_goes_from_a_run_to_a_point_to_a_tool(tree):
 
 
 def test_a_record_a_result_and_a_scope(tree):
-    assert ask("tag", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/02_second"]
+    assert ask("mark", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/02_second"]
     assert ask("diff", "Demo/jets/01_first", "02")[0] == ["02_second"]                  # the bare Run of the first one's Errand
     assert "Demo/jets/02_second" in ask("diff", "Demo/jets/01_first", "Demo/jets/0")[0]
     assert ask("rank", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/03_results_only"]

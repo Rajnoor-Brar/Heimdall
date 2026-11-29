@@ -1,10 +1,10 @@
 # Issues
 
-Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rules/work.md), whose pipeline ends every round here and in [Notes](Notes.md). Rebuilt 2026-11-02, each checked against the code; round 1's leftovers merged 2026-11-09.
+Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rules/work.md), whose pipeline ends every round here and in [Notes](Notes.md). Rebuilt 2026-11-02, each checked against the code; round 1's leftovers merged 2026-11-09; the restructure rounds' 2026-11-29, re-checked at `176de36`.
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the developer's reads (I-136, and Notes' off-plan decisions); the yes or no of I-163 before any `make`; the Grand Ranking's I-157 (the marginals with gates off); then plan one dialect (I-20, I-21), the snapshot question first. **Order of phases:** 2 safety net (I-13, I-76, I-77, I-129, I-135, I-138, I-164, I-170) → 3 one dialect (I-20, I-21, I-91) → 4 retirements (I-25, I-26, I-28, I-29, I-30, I-68) → 5 session and CLI (I-35–37, I-70, I-71, I-100, I-101, I-131, I-132, I-134, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41–48, I-97, I-99, I-133, I-161, I-162, I-169, I-171) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). The safety net matters before any change to identity or records. Round 1 (2026-11-09) and its review: [Notes](Notes.md). Parked: I-80, I-82, I-83, I-85, I-87, I-81.
+**Next:** the restructure rounds' reviews (I-179); the developer's reads (I-136, I-130); the Grand Ranking's planned pieces (I-155, I-156, I-154). **Order of phases:** 2 safety net (I-13, I-76, I-77, I-129, I-138, I-164, I-170, I-178, I-183) → 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172, I-184) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-162, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: [Notes](Notes.md). Parked: I-80, I-82, I-85, I-87, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -12,9 +12,6 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 ### I-150 Update work dir 2's cards for final configs · P3 · held
 Work dir 2's Lambda card (its copy of the Decay fixture's card) sets `HeavyIon:SigFitNGen` twice (`= 200`, then `= 0`), which a `free` folder now refuses at `--plan` (V269). The developer chose 200 for the Decay fixture and left work dir 2 for later (2026-11-09). It has no records, so nothing is remade. **Done when:** on the developer's order, the card is backed up and its `= 0` line deleted, and `heimdall run … --plan` of its configurations plans.
-
-### I-122 Commit the migrated work dirs · P2 · held
-The names' migration (`[errand]`, `heimdall.toml`) is applied uncommitted in two work dirs. They are the developer's. `heimdall migrate --plot-docs --apply` (plot documents by tag) waits on the same yes. **Done when:** the developer has reviewed and committed them, or says otherwise.
 
 ### I-130 The points library on a real work dir · P2 · decision
 `adopt` ran on 2026-11-09 over a real work dir's 42 Runs (886 entries; its 274 duplicates were byte-identical, same seed, and pruned): `verify` clean, every Run's `status` and drawable points the same as before ([identity](../docs/stable/internals/identity.md)). A first try that day broke `plot` and the Run numbering and was reverted from its snapshot; the fixes are V263, V267. Left: `library = "only"` keeps a Run's `logs/` and `run.jsonl` in `records/<A>/<E>/<R>/` (the plan said no folder). **Done when:** the developer has confirmed where an `"only"` Run's log lives.
@@ -29,11 +26,8 @@ Built 2026-11-07 and never read by the developer. Yours: read one real Run's `st
 ### I-155 A flat leaderboard judges "the same reference" by its label · P2 · decision
 **Cause:** `ranking._flat` (`stats/ranking.py:655`) compares each cell's (object, `reference` label); the label is "data" or the first curve's, not which histogram. **A user sees:** cells measured against different data under one label (two beams, two energies) ranked as one order, a point's rank saying more of its cell than of itself, and the record saying "the same reference", untrue. `test_plot_stage.py`'s em and ep cells are a case. **Urgency:** medium: a multi-beam study gets a wrong order silently. **Size:** a proper plan: the reference's identity (its path, or a hash of its bins) as a table column (`stats/table.py`), a format-4 table and sidecar, today's label rule kept for older tables and said in the record. **Done when:** two cells with different data under one label are banded, and the record says why.
 
-### I-153 "tag" names three things · P3 · built (round 10, 2026-11-29: `65c84b8`, `1c3abf7`), for review
-**Cause:** a Run's label (`heimdall tag`, `plotdoc.py:881`, `cli.py:2612`); a schema key, a curve's or merge entry's name `tag = "pdf1"` (`sweep.py:248`, `:468`, `:839`, `plot.py:716`); and in set filters a quantity's value, `"quantity=tag"`, `"!tag"` (`sweep.py:363`, `:496`, `:128`). `rank` says value. **A user sees:** `rank --baseline` asks `quantity=value` where `[plot].sets` and `--points` say `quantity=tag` for the same thing; "a set's points are … tags" reads as Run tags. **Urgency:** low: wording only. **Size:** light planning: messages are a quick sweep to "value"; the `tag` key is schema, so its rename would be an alias, a refusal and `migrate`, like the Grand Ranking's. Decide first whether the key keeps its name. **Done when:** one word one meaning in messages, and the key decided.
-
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
-Seen twice: in round 09's full suite (as `…_by_their_tags`) and in round 10's fast suite (2026-11-29, 3119 passed, this one failed), while `tests/integration/test_plot_stage.py` alone passes, 63 of 63, and the test alone passes. So an earlier file leaves state it reads: a scratch root, a plot document or the across document of `Demo`. The failure's text was not kept (the suite's output was cut to its tail). **Done when:** the test passes after the whole fast suite, its cause named.
+Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). The fast suite deselects it. **Done when:** the pair is rerun until it fails, the two dicts diffed, the cause fixed and the deselection gone.
 
 ### I-154 An errand's Run row counts its vetoed points · P3 · open
 **Cause:** `rankcmd.runs_of` (`runner/rankcmd.py`, its `good` list) takes every point with a finite loss, vetoed or not, for the Run's loss and its best. **A user sees:** with `gates = true` only, `rank` over an errand's Runs can name a vetoed point a Run's "best" and average vetoed losses in, while the leaderboard calls it vetoed. **Urgency:** low: gates on and an errand-level `rank`. **Size:** quick fix and one decision: the best is the rank-1 point, the loss over passing points, the vetoed counted beside. **Done when:** a vetoed point is never a Run's best.
@@ -50,6 +44,27 @@ V254's thresholds were kept by the Grand Ranking. On B1–B4 every ordinary poin
 
 ### I-165 Points of one physics in one Run are skipped when run in parallel · P2 · decision
 With `library = true` the default (round 09), two points that differ in name only (a quantity no tool reads into a card) have one library key. Run at once, the second finds the entry's lock taken and is skipped as `running in another session`, so the run ends `1 done, 1 failed, 2 skipped` where each point did run (seen in `test_gates_parallel.py`'s `chk` errand before its pin). A later configuration of a sweep finds the entry complete and runs nothing. The four scratch errands that test parallel points are pinned to `library = false`. A study's points of one Run normally differ in their cards. **Yours:** a point of this Run whose key another point of the same Run holds waits on the entry and counts as from the library, or stays skipped. **Done when:** decided, and the run's end line counts such a point as what it is.
+### I-179 The restructure rounds' reviews · P1 · open
+Rounds 01 to 11 (2026-11-23 to 29) were closed without stage 4 (developer's word, 2026-11-29). Each is built and verified by its own checks; none was reviewed by another session. Their plans, logs and ledgers are in git at `b0459bc` (`.plans/implementation/<round>/`). **Done when:** a session that did not implement reviews each round's commits against its plan, the riskiest first (03 scorched earth, 06 v3 model, 09 plot tree, 11 code health), and files each proven defect here.
+
+### I-180 Work dir 2's conflicts · P3 · held
+Work dir 2 (a git repository, `workdirs.toml`'s second since 2026-11-29) had uncommitted changes in its `Makefile` and three configurations when round 03 rewrote it; three files stay unreadable (round 03's P1 log, git `b0459bc`). One configuration, restored in round 09 from its backup, keeps its old non-look keys and fails `heimdall check`. **Done when:** the developer resolves the conflicts in their own git, then `forge/rewrites/03/rewrite.py --files …`, round 04's and `forge/rewrites/09/rewrite.py --files …` are run on those files alone.
+
+### I-181 Work dir 1's files that fail `heimdall check` · P3 · held
+The study's own: 16 errand files (round 03); three plot documents refused for `backend = "yoda"` and a `color` key; `configs/legacy/*` (v2, `[prelim]`, imported by v3 files); 7 comment lines naming old options; a missing import. Seen again by round 04's `--verify` (2026-11-29, `forge/rewrites/04/verify.txt`): 47 configurations in an untracked assignment folder name another assignment in `[errand].assignment`, 12 name a pdf that is no value of `[quantities.pdf]`, 8 a missing import. **Done when:** the developer fixes or deletes them; they are not Heimdall's to change.
+
+### I-182 Work dir 1's round 09 backup was partial · P3 · held
+Round 09's seam overwrote the backup; it was rebuilt for 408 of 415 files and is deleted with the other backups (2026-11-29, G19). The 7 not recovered (two configurations, two snapshot configs, three plot documents) are listed in `forge/rewrites/09/workdir-1-unrecovered.txt`. **Done when:** the developer accepts them as written, or restores them from the study's own git.
+
+### I-183 A rewrite of a work dir checks for live runs · P2 · open
+Round 09 wrote a work dir under a live run; no `forge/rewrites/<round>/rewrite.py` checks. **Done when:** `work.md`'s rewrite procedure says a write first reads `heimdall runs` and refuses a work dir with a live run in it, a seam never shares a path with a real backup, and a dry run calls no command whose `--plan` writes.
+
+### I-184 `status.jsonl`: one file a run · P3 · open
+`--journal`'s `status.jsonl` is appended run after run, and `watch --file` scans it for its last run; `run.jsonl` is one file a run already, with its window (round 02). **Done when:** `status.jsonl` follows `run.jsonl`, and the roughly ten tests that read it are moved.
+
+### I-185 Secondary axes in both backends · P3 · open
+`axes.secondary = { x = "<expr>" }`, drawn by matplotlib's `secondary_xaxis(functions=…)` and Paint's `TGaxis` (Q5.3 of the restructure audit; round 08's Postponed). **Done when:** both backends draw it, with tests in both.
+
 ## Safety net
 
 ### I-07 Task L's checks by hand · P1 · open
@@ -61,8 +76,8 @@ No `pyproject.toml`, ruff or mypy. **Done when:** ruff (report-only, then enforc
 ### I-129 Tests that list live runs see the machine's own · P2 · open
 `heimdall runs` finds a run by its watch socket, which no test directory scopes, so a run of the user's that is live on the machine is `[1]` in a test's listing. `test_detached_runs.py` now finds its own block by its pid; `test_cluster.py:298` and the first listing of `test_detached_runs.py` read the whole listing. **Done when:** the sockets a test's runs open and read are the test's own (a root variable `conftest` sets), or each such test names its run by pid, and none depends on the machine being idle.
 
-### I-135 Fixture identities hash an absolute cache path · P2 · decision
-The Herwig, MadGraph and Sherpa fixtures' identities include a `.cache/…` absolute path, so a moved work dir or another checkout reruns every such point, and two clones' library entries never pool. Identity is ask-first. Yours: strip the path from the identity (every such point reruns once), from the library key only (nothing reruns), or leave it. **Done when:** decided, and the golden file says so.
+### I-135 Fixture identities hash an absolute cache path · P2 · decided
+`{prepared}`, a prepare step's absolute `.cache/` path, is in the argv of `sherpa`, `herwig` and `madgraph` (`framework/tools/*/tool.toml`), so it is in their identities: a moved work dir or another checkout reruns every such point, and two clones' library entries never pool. The library key is the identity, so the key cannot drop it alone. **Decided (2026-11-29):** nothing now; `{prepared}` hashes as a token with the next identity change that reruns these points anyway. **Done when:** that change lands, and the golden file says so.
 
 ### I-138 Sweeps the 2026-11-08 audit left · P3 · open
 Each run from the checkout; the audit's text is in git at `7bed373` (`.plans/audits/2026-11-08-code/`). **Dead:** single-use helpers, unreached branches and keywords (`run_one`, `_cmd_run`, `plot._pages`), tool folders no test runs, shell functions, `src/` flags, methods per class. **Duplicated:** copied bodies, flags that mean the same, choices listed in help and code, numbers both Paint and `stats/` compute. **Structure:** the import graph, `tools.py`'s and `plot.py`'s cohesion. **Design:** keys read then ignored, silent fallbacks, stale module caches, writes past `write_atomic`. **Oversights:** free disk before a run, kill -9 per write path, two users on one Himinbjorg, clocks and time zones, 10⁴ points and 50 queued configurations. **Tests:** mutation of `wait_turn`, `library.key`, `library.link`; loosened asserts; fakes' types; `--durations`. **Process:** every open issue against the code; round 1's crystallise step 4 for the pages it did not touch. **Done when:** each is run and its findings are issues, or dropped with why.
@@ -88,30 +103,13 @@ A round's fast suite is `tests/runner -m 'not slow'` and its full suite `-m slow
 
 ### I-170 Python's locale can be ASCII partway through a test session · P3 · open
 In `tests/runner tests/integration -m "not slow"`, `test_the_summary_is_scored_by_category` failed decoding `pdftotext`'s output (`'ANSI_X3.4-1968' codec`), and in another joint run five summaries failed on `pdfinfo`'s `·`. Each passes alone. Nothing in Heimdall sets the locale; the cause was not found. Every call rounds 05a and 05b added reads UTF-8 explicitly, but `plot._paint` (`plot.py:1762`) still reads Paint's output in the locale's encoding. **Done when:** the cause is found, or every subprocess Heimdall reads passes `encoding="utf-8"`.
-## One dialect
-
-### I-20 Drop v2 errand files · P1 · decided
-The 11 fixture configs migrated once; a converter kept outside the package for a while. **Done when:** a v2 file is refused with its way on.
-
-### I-21 v3 as the form and the model · P1 · blocked on I-20
-v3 is translated into v2 tables; the rename table is written many times; errors speak v2 to a v3 user. Fixtures to v3, the model in v3's names with `identity_parts` mapping to frozen keys, then delete `v3.py`, v2 branches, `run.schema.json`, the rename tables. Its plan settles first: every older Run's snapshot (`records/…/<R>/config/`) is a v2 file that `plot`, `status`, `runs --resume` and `--again` read, so a loader refusing v2 breaks old records unless a snapshot-only v2 reader stays, records are migrated (a write into work dirs), or old records are refused with a way on. Rides with it: a v3 file without `[file]`, `[cfgs]` or a chain is read as v2 (`v3.is_v3`); all 11 fixtures are v2; `migrate.py`'s one-shot migrations, each to check by a read-only dry run over the real work dirs; `config.parse` (261 lines) split after. **Done when:** the identity golden file is unchanged, and messages use the file's own names.
-
-### I-91 `hep` and `setup.sh` in the frozen fixture · P3 · blocked on I-21
-**Done when:** the fixture's Makefile error, config comments, `modules/Decay/README.md` and its old doc cites (`docs/02_…`, `04 §9`) use today's names and `doc:` ids, changed with I-21's migration. `test_docs.py` exempts the fixture until then.
-
 ## Retirements
 
-### I-25 Retire migrations and guards for retired names · P1 · blocked on I-21
-`migrate --layout` dry runs over both real work dirs ran 2026-11-09: one moved nothing; the other wanted to move today's `statistics/` and an Errand's across folders into `points/`, now fixed (V264), after which it moves nothing. Delete: `migrate.py` (after `adopt_points` has moved to `runner/library.py`, round 1 P3); legacy probes and `check_retired()`; `paths.RETIRED`, `HEKIT_*`, `{repo}`, `[tool] formerly`, `tools.EXPORT`; `[file].master`; `machine.py adopt`; `recipes/build_by_hand.txt` (drifted: 404s, no base); the shell's `quit`, `heimdall_status`, `heimdall_stash`, `heimdall_forge`, `heimdall_stack`; `strict=False`. **Done when:** gone, with refusals naming the new form.
-
-### I-26 One table of retired names · P2 · blocked on I-25
-`retired.py`: `{old: (new, since)}`, read by the schema check, CLI and shell. Seven sites refuse today, each in its own words: `paths.RETIRED`, `config.RETIRED_BACKENDS`, `tools.EXPORT`, `{repo}`, `[run]`, `v3.refuse_old_names`, and the `stats` and `deck` stubs. Heimdall has no releases, so "for a release" never ends: yours, a date or rule for each row (30 days, the next tag). **Done when:** it replaces the ad-hoc refusals, each row has its date, and `heimdall --help` lists no command that only refuses. The Grand Ranking's `metrics.ALIASES` and `config.renamed`'s table (`[score]`, its keys, `purpose:`, `standings`, `heimdall score`) join it.
-
-### I-28 Record files with a format version · P2 · decision
-`format = 1` and `heimdall records upgrade` are done ([provenance](../docs/stable/internals/provenance.md)); `upgrade` stamps files and leaves layout moves to `migrate --layout`, short of this done-when. The developer accepts that (the issue leaves) or keeps it open. `points.json`, `provenance.json`, `identity.json`, `plot.toml` carry none; layouts are recognised by heuristics. **Done when:** `format = N` in each, and one `heimdall records upgrade` (dry run first) does the migrate jobs.
+### I-25 Retire what is left for retired names · P2 · open
+Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename tables and `[file].master`. Left: `recipes/machine.py`'s adopt; `recipes/build_by_hand.txt` (drifted: 404s, no base); the shell's `heimdall_status`, `heimdall_stash`, `heimdall_forge`, `heimdall_stack` (`env/heimdall_env.sh:199`, "kept for a release"); `strict=False`. **Done when:** gone.
 
 ### I-29 Leftover names and stale hints · P3 · open
-`plot.BACKENDS`, `tools.ENV`; hints naming `heimdall plot FILE` rather than `overlay`; wrappers `objects_of`, `raws_of`, `_sha`, `base_of`; `{repo}` in the recipes. **Done when:** gone.
+`plot.BACKENDS` beside `report_sources.BACKENDS`; `tools.ENV` (the shipped tool folders, under a name that reads as the environment); wrappers `plot_data.objects_of`, `raws_of`, two `_sha` (`plot_data.py`, `report_place.py`); `{repo}` in `recipes/build_stack.py:136`. **Done when:** gone or named for what they are.
 
 ### I-30 Mark unproven toolkits · P3 · open
 `proven = [...]` in a toolkit file after a recorded build; `--toolkits` shows "unproven". **Done when:** listing says so.
@@ -121,21 +119,6 @@ v3 is translated into v2 tables; the rename table is written many times; errors 
 
 ## Session and CLI
 
-### I-35 `RunRequest` and a session module · P1 · blocked on I-25
-`cli.py` (2,887 lines) holds orchestration, two sweep executors, 62 `getattr(args…)`; internal callers forge `argparse.Namespace`s (11), so a new option read in planning breaks them. The audit of 2026-11-08 found a frozen `RunRequest` buildable from `args` today, without waiting for I-25. **Done when:** `session.plan`, `session.run` with one executor; `cli` parses, dispatches and prints.
-
-### I-36 `heimdall plan` · P2 · decided
-`plan CONFIG [CFG] [--why|--config|--card TAG] [--points] [--json]`, replacing `run --plan` and kin; old spellings refused for a release. With I-145, it says what a run will cost. **Done when:** so.
-
-### I-37 `--json` · P2 · blocked on I-35
-**Done when:** `plan`, `status`, `runs`, `ls`, `library list`, `tools`, `stack status` have it from one renderer (`show`, `diff`, `score` have it already).
-
-### I-70 One stage selector, one keep flag, one `--plain` · P2 · blocked on I-35
-**Done when:** `--stages` selects (`--no-plot` an alias), `--keep WORDS` is the flag (`--logs`, `--journal` shorthands), `--plain` global.
-
-### I-71 Fewer commands for one job · P2 · open
-**Done when:** `doctor` and `status --stack` → `stack doctor`, `stack status`; `make` → `build TARGET`; `image` → `stack image`; `main()` dispatches from a table.
-
 ### I-132 TAB completion goes silent after `=` or `:` · P2 · open
 `env/complete.bash` passes `COMP_WORDS`, which bash splits at `COMP_WORDBREAKS` (`=` and `:` among them). So `heimdall run Demo/jets --set a=b <TAB>` reaches `complete.py` as `--set a = b` and offers nothing, where unsplit it offers all 13 configurations, and `runs --state=ru<TAB>` offers nothing (seen 2026-11-09 by `heimdall __complete` on the fixture work dir). The tests set `COMP_WORDS` unsplit, so they never meet it. **Done when:** the words are rebuilt from `COMP_LINE` and `COMP_POINT` (or `_get_comp_words_by_ref -n =:` where bash-completion is loaded), and a test drives bash with a split line.
 
@@ -143,13 +126,13 @@ v3 is translated into v2 tables; the rename table is written many times; errors 
 With `--detach` or a terminal, a sweep is N workers and N entries; with `--plain`, a pipe, cron or a worker, one process and one entry. So `runs`, `--resume`, `--dispatch` and the logs behave differently for one command. Yours: one model (`--plain` queues too, followed in turn), or the difference said in `heimdall run --help`. **Done when:** so.
 
 ### I-139 Round 1's review nits · P3 · open
-`cli.resume_queue` reads `house._states`, private across modules; `complete.NAMES` is module state rewritten on every call; `:files:` with an empty pattern lists folders twice (`compgen -d`, then `-f`, which lists them too). **Done when:** each is gone.
+`house_status._states` is read across modules (`session_jobs.py:109`, `cli_runs.py:295`); `complete.NAMES` is module state rewritten on every call; `:files:` with an empty pattern lists folders twice (`compgen -d`, then `-f`). **Done when:** each is gone.
 
 ### I-131 TAB completion, by hand · P2 · open
 Tested by a driver and 22 tests, not in a terminal on a real work dir, nor under a cluster login node's bash (its `compopt` is unchecked: bash before 4 gets no `nospace`). **Done when:** TAB after `heimdall `, `heimdall run `, `heimdall plot Demo/…/` and `heimdall runs --resume-queue ` answers in the lab PC's shell and on the cluster's, or a note says which bash lacks what.
 
 ### I-160 Command forms in the agent's context · P3 · open
-`heimdall context` lists each command by its help sentence, with no arguments, and lists three retired commands (`stats`, `score`, `deck`). Wanted, and set aside by the developer on 2026-11-13: each live command in its minimal working form and most likely use; the dry form first for one that writes or costs (`run … --plan`, `clean --dry-run`); retired commands left out. A form written by hand drifts, so the forms should sit beside `cli.parser()` with a test that parses each. Two arguments have no help text (`help [command]`, `image [action]`). After the run-reference rule, which changes `watch` and `stop`. The design and the drafted forms: the audit's file 08, in git at the close's parent (`.plans/Audit/08_Context_Command_Forms.md`). **Done when:** every live command has a form in `heimdall context`, a test parses every form, and `CONTEXT.md` stays under 16 KB.
+`heimdall context` lists each command by its help sentence, with no arguments (the retired ones are gone since round 03). Wanted, and set aside by the developer on 2026-11-13: each live command in its minimal working form and most likely use; the dry form first for one that writes or costs (`run … --plan`, `clean --plan`). A form written by hand drifts, so the forms should sit beside `cli.parser()` with a test that parses each. Two arguments have no help text (`help [command]`, `image [action]`). After the run-reference rule, which changes `watch` and `stop`. The design and the drafted forms: the audit's file 08, in git at the close's parent (`.plans/Audit/08_Context_Command_Forms.md`). **Done when:** every live command has a form in `heimdall context`, a test parses every form, and `CONTEXT.md` stays under 16 KB.
 
 
 ### I-166 A worker can run two versions of the code · P2 · open
@@ -165,33 +148,20 @@ Measured 2026-11-15 at a load of 23–24, warm: `heimdall where` 324–341 ms, `
 ### I-41 Sets as the one grouping; retire `plot_points` · P2 · decided
 `[cfgs.x] plot = [...]` and `totality` carry what it said; a file with it is refused with the set that says the same. **Done when:** so.
 
-### I-42 Figure classes as a table · P2 · open
-Classes are dispatched by `kind ==` loops, and `check_plot` hand-codes rules. Also `_pages`' near-duplicate loops, five stamp-and-rebuild sites, `figures(run)` parsed repeatedly; `plot._pages` (272 lines, 150 branches) and `plotdoc.load_across` (143, 112), which every drawing passes, want their stages named. **Done when:** a `[figure_class.<c>]` schema table, one dispatcher, one `_cached` helper.
-
 ### I-44 One HTML index writer · P3 · open
 Five writers today: `plot.write_index`, `write_sets_index`, `report._index`, `figures/webpage.py`, `viewer.py`. **Done when:** one page helper, one `<!DOCTYPE` in framework Python.
-
-### I-46 Compare figures: their own stage · P2 · open
-Drawn as a side effect of each configuration's stage, up to N times, not on plot documents. **Done when:** drawn once, in its own step.
-
-### I-47 Paint's PDF line widths · P3 · open
-About twice too thick; not measured lately. **Done when:** measured and fixed, or closed.
 
 ### I-133 Five ways to merge points · P2 · decision
 `combine` (recorded, rivet-merge `-e`), the `merge` post tool (rivet-merge of every point), `plotmerge` (every point in one file, merging nothing), the `merged` figure, and a set's `merge` and `band`. Proposed: a set's `merge` is the one merge at drawing time, the `merged` figure becomes a set (with I-41), `combine` stays the recorded merge. Yours: is there a use of the `merge` post tool `combine` does not cover; is `plotmerge` renamed `bundle`. **Done when:** a decision note names one mechanism a job, the rest front ends or gone.
 
 ### I-48 Known plot limits · P3 · idea
-Heat maps Paint-only; scan x must be numeric; sheets have no shared title or legend.
+A scan's x must be numeric; sheets have no shared title or legend. (Heat maps are drawn by both backends since round 08.)
 
-
-### I-161 A plot document's `[plot]` is never checked against the schema · P2 · open
-`plot.validate` (`plot.py:168`) checks what `[plot]` needs beyond the schema, and leaves the schema to `config.check_plot`, which a config's load runs and a plot document's does not. So a key at the wrong level is ignored without a word: a real study's document wrote `errors = "band"` under `[plot]`, where it is `[plot.style] curves.errors`, and drew bars (seen 2026-11-15). **Done when:** a document's `[plot]` is checked as a config's is, and an unknown key is refused naming where it belongs.
-
-### I-162 Paint and mpl disagree in two places · P3 · open
-mpl draws no `curves.errors = "band"` (`backend.toml` has no such key), so a band in Paint is bars in mpl. Beside an out-right legend, Paint places `top_right` and `top_center` by the style's right margin (`Draw.hh`, `edgeRight = st.right + sideRoom`), over the legend's column, where mpl anchors them to the frame; placing Paint's by the frame changes every such page. Both were found by round 07 and are older than it. **Done when:** each draws alike in both backends, or the difference is said in the style's reference.
+### I-162 Paint places a top title beside an out-right legend by its margin · P3 · open
+Beside an out-right legend, Paint places `top_right` and `top_center` by the style's right margin (`src/Apps/Paint/Draw.hh`, `sideRoom`), over the legend's column, where mpl anchors them to the frame; placing Paint's by the frame changes every such page. (mpl draws `curves.errors = "band"` since round 08.) **Done when:** both place it alike, or the difference is said in the style's reference.
 
 ### I-168 The bar graphs are 86 % of a statistics pass · P2 · open
-Profiled 2026-11-15 on a copy of a real study's Run (288 points, 492 pages with statistics, under load): `--stats-only` 334–368 s, of it `bars.page` 317 s and the summary 48 s; Paint 1.7–2.9 s, the metrics 0.9–1.2 s, the ranking 0.1 s. matplotlib is 65 % of all self time: each page builds and clears about 11 axes and looks up a font about 1500 times. So a statistics store saves under 1 s a drawing and is not worth building (the audit's idea, decided by the profile). The fixes, by measured saving: the bar graphs in parallel processes (about 250 s at 4 workers, the scaling unmeasured); one figure reused per layout (about 35 s); one format, PDF or PNG, not both (20–35 s, a change a user sees: yours); fonts looked up once (about 15 s). The summary is LaTeX's since round 05a and has not been measured again. The profile and its copy are in `~/Himinbjorg/forge/scratch/stats-profile/`; the profile's text in git at the close's parent. **Done when:** each fix is built or declined, each with its PNGs byte for byte and its time measured.
+Profiled 2026-11-15 on a copy of a real study's Run (288 points, 492 pages with statistics, under load): `--stats-only` 334–368 s, of it `bars.page` 317 s and the summary 48 s; Paint 1.7–2.9 s, the metrics 0.9–1.2 s, the ranking 0.1 s. matplotlib is 65 % of all self time: each page builds and clears about 11 axes and looks up a font about 1500 times. So a statistics store saves under 1 s a drawing and is not worth building. The fixes, by measured saving: the bar graphs in parallel processes (about 250 s at 4 workers, the scaling unmeasured); one figure reused per layout (about 35 s); one format, PDF or PNG, not both (20–35 s, a change a user sees: yours); fonts looked up once (about 15 s). `plot/figures/bars.py` (1040 lines) is the one entry of `tests/runner/test_sizes.py`'s `LEFT`: a plugin loaded by its path, its tests reaching its private names; its cut rides with this rework. The profile and its copy are in `~/Himinbjorg/forge/scratch/stats-profile/`. **Done when:** each fix is built or declined, each with its PNGs byte for byte and its time measured, and `bars.py` is off `LEFT`.
 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
@@ -201,7 +171,7 @@ A `pages` entry that leaves out `curves` orders a page's curves as the points co
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided
-God modules: `cli.py` (3600 lines, eight jobs), `house.py` (listing, show, ls, status), `report.py` (2443), `plot.py`, `tools.py`, `config.py`, and `record.py`, whose identity and seeds (ask first) should sit apart and frozen. 14 tests patch `cli.<name>`: re-point them to the owner as each moves. After the split, only numpy, yoda, matplotlib and `stats` import lazily. **Done when:** `core/`, `stack/`, `config/`, `plan/`, `run/`, `draw/`, `session/`, `machine/`, `cli/`, moved one at a time, `test_imports` by package.
+Round 11 made every runner file one job, named the families each package takes (`docs/live/code-health.md`) and made the rank check read dotted names. Left: the moves, one at a time: `core/`, `stack/`, `config/`, `plan/`, `run/`, `draw/`, `session/`, `machine/`, `cli/`. `record.py`'s identity is apart already (`identity.py`). After the split, only numpy, yoda, matplotlib and `stats` import lazily. **Done when:** moved, `test_imports` by package.
 
 ### I-51 The plugin loader for tool folders only · P2 · blocked on I-50
 `bars.py`, backends, `build_stack.py` load as plugins though `tomli_w` is imported anyway. **Done when:** imported normally, the dependency set pinned by a test.
@@ -223,8 +193,8 @@ Four say what a package is. **Done when:** recipes gain `flags`, `version`; `hei
 ### I-58 Which checkout built `apps/` · P2 · open
 **Done when:** `apps/.source` records checkout, revision, `src/` digest; `run` and `doctor` warn on a mismatch.
 
-### I-59 `doctor --record` into Himinbjorg · P3 · decided
-It writes into the checkout, and `recipes/support/`'s one row is a removed system's. **Done when:** `~/Himinbjorg/support.toml`, `--publish` copies it, the old row dropped or dated.
+### I-59 `stack doctor --record` into Himinbjorg · P3 · decided
+It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row is a removed system's. **Done when:** `~/Himinbjorg/support.toml`, `--publish` copies it, the old row dropped or dated.
 
 ### I-60 Download progress · P3 · open
 **Done when:** bytes, rate and ETA live; a line per file when plain; pixi's too.
@@ -267,9 +237,6 @@ Stays here (decided); check the icon bank's Vecteezy licence before any public r
 ### I-82 The Mac on the conda base · P2 · held
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.
 
-### I-83 The lab PC's reinstall · P3 · decision
-Postponed 2026-10-15; the stack was rebuilt in place. Confirm if still wanted.
-
 ### I-85 A real Apptainer image · P2 · held
 Fake runtime only; `apptainer` is now on this machine. Name downloads first. **Done when:** built and run.
 
@@ -291,7 +258,7 @@ Also whether `flock` (`PointLock`, the library, the prepare cache) holds across 
 - **I-102** Products that identify themselves; a SQLite index of provenance.
 - **I-103** Physics set-ups: an ep Delphes card (ATLAS's finds a jet in 0.9 % of events), Herwig photoproduction, a Geant4 module.
 - **I-104** A tool's private dependencies (BeAGLE): `private = [...]`, set aside 2026-10-15.
-- **I-105** Leftovers: `migrate --stamp`; HTCondor and PBS; "F8 `--more`", undescribed: confirm or drop; `--plan`'s "note: folder 01" wording is cryptic.
+- **I-105** Leftovers: HTCondor and PBS; "F8 `--more`", undescribed: confirm or drop; `--plan`'s "note: folder 01" wording is cryptic.
 - **I-140** One ask channel to a running worker: `runs/<id>.ask.json` and one signal for every non-destructive ask (jobs, dispatch, forget, pause), where today stop, pause and jobs are signals and dispatch a file polled every 5 s; then a two-way watch socket could carry the same asks.
 - **I-141** One wait helper, `runs.wait_for(predicate, every, deadline)`, for the ten polling loops that wait on the registry.
 - **I-142** `heimdall docs --drift` flags a code cite of a superseded `V<n>`.

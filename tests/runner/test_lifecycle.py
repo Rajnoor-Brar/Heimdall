@@ -9,9 +9,7 @@ import shutil
 import pytest
 
 
-from runner import session
-from runner import cli, execute, house, record
-from runner import identity
+from runner import cli, execute, house, identity, record, session, session_plan
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from runner.paths import cache_root, records_root, results_root
@@ -25,7 +23,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+    return session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
 
 
 OWN = ["errand.library=false"]                   # the points in the Run's own folders, not pooled

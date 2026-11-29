@@ -17,8 +17,9 @@ RANKS = {
     "watch": 4, "plot": 4, "plot_figures": 4, "plot_style": 4, "plot_data": 4, "plot_checks": 4, "plot_pages": 4,
     "overlay": 4, "measure": 4, "plotdoc": 4, "statstable": 4, "rankcmd": 4, "report": 4, "report_sources": 4,
     "report_plan": 4, "report_place": 4, "report_tex": 4, "report_html": 4, "post": 4, "cluster": 4,
-    "cli": 5, "session": 5, "stages": 5, "configure": 5, "complete": 5, "house": 5, "diffcmd": 5, "docs": 5,
-    "setup": 5, "doctor": 5, "bifrost": 5,
+    "cli": 5, "session": 5, "session_plan": 5, "session_jobs": 5, "session_signals": 5, "session_queue": 5,
+    "stages": 5, "configure": 5, "complete": 5, "house": 5, "diffcmd": 5, "docs": 5, "setup": 5, "doctor": 5,
+    "bifrost": 5,
 }
 
 PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "labels", "hepfiles", "palettes"}

@@ -11,8 +11,7 @@ from dataclasses import replace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, execute, paths, record
-from runner import session
+from runner import cli, execute, paths, record, session_plan
 from runner.errors import HeimdallError
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -52,7 +51,7 @@ def test_a_short_output_is_kept_whole(scratch):
 
 
 def fake(script: str, configuration: str = "single"):
-    p = session.build_plans(RunRequest(config="Demo/jets"), configuration)
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), configuration)
     plan = p.every[0]
     step = plan.groups[0][0]
     plan.groups = [[replace(step, argv=["/bin/bash", "-c", script], inputs=[], outputs=[], products=[], count_check=None,
@@ -86,7 +85,7 @@ def test_an_old_records_first_rotation_takes_the_next_free_number(trees):
 
 
 def sherpa_plan():
-    p = session.build_plans(RunRequest(config="Demo/sherpa"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/sherpa"), "single")
     plan = p.every[0]
     step = next(s for s in plan.rendered.values() if s.prepare_dir is not None)
     return p, plan, step

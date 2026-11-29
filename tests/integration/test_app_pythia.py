@@ -153,8 +153,7 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     messages); the folder's diagnose.py reads the same cards into one plain Pythia, which says why."""
     from runner.request import RunRequest
     from dataclasses import replace
-    from runner import cli, execute
-    from runner import session
+    from runner import cli, execute, session_plan
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     bad = scratch / "bad.cmnd"
@@ -162,7 +161,7 @@ def test_a_failed_init_is_asked_again_and_pythias_own_reason_quoted(scratch, mon
     events = scratch / "events.hepmc"
     done = run("--threads", 1, "--events", 10, events, bad, cwd=scratch)
     assert done.returncode == 3 and "vanishing" not in done.stdout + done.stderr
-    p = session.build_plans(RunRequest(config="Demo/jets"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     plan = p.every[0]
     step = replace(plan.rendered["pythia"], argv=[str(APP), "--threads", "1", str(events), str(bad)], outputs=[])
     plan.out.mkdir(parents=True, exist_ok=True)

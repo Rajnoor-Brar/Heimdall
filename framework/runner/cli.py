@@ -31,7 +31,7 @@ from . import (
 from . import tools_packages, tools_point
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
-from . import session
+from . import session, session_jobs, session_plan, session_queue
 from .paths import cache_root, find_work, records_root, results_root
 from .events import Bus, Hub, connect
 from .watch import PlainView, follow_events, follow_file, view
@@ -48,7 +48,7 @@ def record_options(parser: argparse.ArgumentParser, target_help: str, own=None) 
     parser.add_argument("--attempt", type=int, metavar="N", help="an earlier attempt's logs, from the point's history/")
 
 
-JOB_HELP = f"a job: {session.JOB_FORMS}, as heimdall runs lists them"
+JOB_HELP = f"a job: {session_jobs.JOB_FORMS}, as heimdall runs lists them"
 #: The words of a target (G3), said once: AER one Run, AE an errand's Runs, AE|AER either.
 AER_HELP = "a Run, <A>/<E>/<R> (its folder NN_<label>)"
 AE_HELP = "<A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own"
@@ -62,8 +62,8 @@ STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
 def job_ref(text: str) -> str:
     """The argparse type of every option naming a job (JOB): its form checked, else refused with the forms."""
     text = text.strip()
-    if not session.job_form(text):
-        raise argparse.ArgumentTypeError(f"'{text}' names no job: {session.RUN_FORMS}")
+    if not session_plan.job_form(text):
+        raise argparse.ArgumentTypeError(f"'{text}' names no job: {session_jobs.RUN_FORMS}")
     return text
 
 
@@ -581,7 +581,7 @@ def stop_job(stopped: runs.RunEntry | None, found: tuple, hold: bool, wait: bool
     hello)), asked to stop (SIGINT); `hold`: the jobs queued after it held first; `wait`: waited for until it ends
     (Ctrl-C leaves the waiting). The watch sockets are not asked again."""
     _, hello = found
-    session.refuse_unreachable(stopped, stopped.id if stopped is not None else f"pid {hello.get('pid')}", hello)
+    session_jobs.refuse_unreachable(stopped, stopped.id if stopped is not None else f"pid {hello.get('pid')}", hello)
     if stopped is not None and runs.state_of(stopped).word in ("queued", "held"):
         raise HeimdallError(f"{stopped.id} is {runs.state_of(stopped).word}: a queued job is cancelled, not stopped",
                             hint=f"heimdall runs --cancel {stopped.id}")
@@ -622,9 +622,9 @@ def cmd_cluster(args) -> int:
     whole = replace(RunRequest.of(args), stages=None)     # planned as configured: every stage
 
     def plan(given, key: str, alone: bool):
-        planned = session.build_plans(whole, key, ask=submits and not args.plan)
+        planned = session_plan.build_plans(whole, key, ask=submits and not args.plan)
         if submits:                                     # every refusal before anything is written or submitted
-            session.refuse_overwrites(planned, whole)
+            session_plan.refuse_overwrites(planned, whole)
             clustermod.refusals(planned, args)
         return planned
 
@@ -646,7 +646,7 @@ def cmd_cluster(args) -> int:
         elif args.cancel:
             code = max(code, clustermod.cancel(planned[key]))
         else:
-            for note in session.notes_of(planned[key].plans):
+            for note in session_plan.notes_of(planned[key].plans):
                 print(f"note: {note}")
             for warning in tools_packages.meta_notes(errand):
                 print(f"warning: {warning}")
@@ -732,7 +732,7 @@ def cmd_plot(args) -> int:
         return plot_worker(args, worker)
     if keeping and keep_styles(args):
         return 1
-    if not args.plan and (args.detach or session.live(args)):
+    if not args.plan and (args.detach or session_queue.live(args)):
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
         return plot_job(args, targets, attach=not args.detach)
     if document_stages(args) == {"stats"}:
@@ -861,15 +861,15 @@ def plot_job(args, targets: list[Path], *, attach: bool) -> int:
     proc = runs.spawn(list(args.argv), run_id, log)
     what = f"plot {fields['config']}"
     if not attach:
-        failed = session.begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
+        failed = session_queue.begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
         if failed is not None:
             return failed
         print(f"drawing in the background: {fields['config']} (pid {proc.pid}, {run_id})")
-        session.say_left(proc, log, what)
+        session_queue.say_left(proc, log, what)
         return 0
-    outcome, code = session.follow_worker(proc, run_id, log, what, args.plain, drawing_only=True)
+    outcome, code = session_queue.follow_worker(proc, run_id, log, what, args.plain, drawing_only=True)
     if outcome == "ended":
-        session.never_began(run_id, proc, code)
+        session_queue.never_began(run_id, proc, code)
     return code
 
 
@@ -877,7 +877,7 @@ def plot_worker(args, worker: str) -> int:
     """A plot job's own process: its entry taken over, its drawing on a bus a watcher and the run log hear (a stage a
     section, its steps rows), its end in its entry. Stopped (Ctrl-C, heimdall stop, SIGTERM), it ends after the batch it
     is in and names the sets it cleared and did not finish, and the command that draws them."""
-    session.worker_signals()
+    session_queue.worker_signals()
     targets = plot_targets(args)
     opened = runs.log_of(worker)
     fields = plot_fields(args, targets, log=str(opened) if opened else None)
@@ -962,7 +962,7 @@ def document_stages(args) -> frozenset[str]:
     """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
     stage a plot document has not, or --restat with no stats among them, is refused."""
     given = args.stages
-    names = session.stage_list(given) if given is not None else frozenset([args.command])
+    names = session_plan.stage_list(given) if given is not None else frozenset([args.command])
     for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
         raise HeimdallError(f"--stages: {stage} is not a stage of a plot document: plot, stats and report are",
                             hint=f"heimdall run <A>/<E> --stages {stage} runs it")
@@ -991,7 +991,7 @@ def cmd_stats(args) -> int:
         raise HeimdallError("--detach starts a measuring in the background, and --plan measures nothing", hint="leave --detach out")
     if worker:
         return plot_worker(args, worker)
-    if not args.plan and (args.detach or session.live(args)):
+    if not args.plan and (args.detach or session_queue.live(args)):
         return plot_job(args, plot_configured(args), attach=not args.detach)
     return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))
 
@@ -1121,7 +1121,7 @@ def cmd_check(args) -> int:
             heimdall_flags(configmod.heimdall_table(name, sets=sets), f"{errand.path}: [heimdall]")   # V188
             points = 0
             for key in errand.configurations:
-                planned = session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+                planned = session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
             for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
@@ -1165,19 +1165,19 @@ def cmd_runs(args) -> int:
             raise HeimdallError(f"{flag} goes with -{needs[0]}", hint=f"heimdall runs -{needs[0]} {flag}"
                                 + (" EVENTS.JSONL" if given == "file" else " JOB"))
     if args.watch is not None:
-        return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session.live(args))
+        return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session_queue.live(args))
     if args.stop is not None:
         return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
     if args.resume is not None:
         return resume_run(args.resume)
     if args.forget is not None:
-        return session.forget_run(args.forget)
+        return session_jobs.forget_run(args.forget)
     if args.cancel is not None:
-        return session.cancel_run(args.cancel)
+        return session_jobs.cancel_run(args.cancel)
     if args.dispatch is not None:
-        return session.dispatch_run(args.dispatch)
+        return session_jobs.dispatch_run(args.dispatch)
     if args.prioritise is not None:
-        return session.prioritise_run(args.prioritise)
+        return session_jobs.prioritise_run(args.prioritise)
     if args.again is not None:
         return again_run(args.again)
     if args.resume_queue is not None:
@@ -1212,14 +1212,14 @@ def job_at(ref: str | int, verb: str) -> tuple[runs.RunEntry, tuple]:
     from one answer of the watch sockets. A paused job, a cluster submission, a queued one and one no longer running
     are refused, each saying what to do."""
     live = house.live_runs()
-    entry, state, number = session.run_ref(ref, live)
+    entry, state, number = session_jobs.run_ref(ref, live)
     shown = f"[{number}] {entry.id}" if number else entry.id
     if verb == "stopped":
-        session.refuse_newer(entry)
+        session_jobs.refuse_newer(entry)
     if runs.paused(entry):
         raise HeimdallError(f"{shown} is paused: heimdall runs --resume {number or 'id:' + entry.id}",
                             hint=f"a paused job has nothing to be {verb} until it is resumed")
-    session.refuse_unreachable(entry, shown, act=verb == "stopped", signal_it=verb == "stopped")
+    session_jobs.refuse_unreachable(entry, shown, act=verb == "stopped", signal_it=verb == "stopped")
     if state.word in ("queued", "held"):
         if verb == "stopped":
             raise HeimdallError(f"{shown} is {state.word}: a queued job is cancelled, not stopped",
@@ -1330,10 +1330,10 @@ def _file_queues(name: str, configs: Path) -> bool:
 
 def resume_run(ref: str | int) -> int:
     """`heimdall runs --resume RUN`: a paused job resumed (relaunch_entry); a paused job is live, so any form names it."""
-    entry, state, number = session.run_ref(ref)
-    session.refuse_newer(entry)
+    entry, state, number = session_jobs.run_ref(ref)
+    session_jobs.refuse_newer(entry)
     if entry.drawing:
-        raise HeimdallError(session.NOTHING_TO_RESUME.format(entry.id), hint="its pages are drawn again from the records, whole")
+        raise HeimdallError(session_queue.NOTHING_TO_RESUME.format(entry.id), hint="its pages are drawn again from the records, whole")
     if not runs.paused(entry) or number is None:
         shown = f"[{number}]" if number else entry.id
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
@@ -1345,8 +1345,8 @@ def resume_run(ref: str | int) -> int:
 def again_run(ref: str | int) -> int:
     """`heimdall runs --again ID|N`: a failed, stopped or lost run's own command again (relaunch_entry); refused, with
     its state, for a run that goes or is paused (heimdall runs --resume), and a cluster submission's."""
-    entry, state, number = session.run_ref(ref)
-    session.refuse_newer(entry)
+    entry, state, number = session_jobs.run_ref(ref)
+    session_jobs.refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
     if entry.cluster:
         raise HeimdallError(f"{shown} is a cluster submission: heimdall cluster submits it again",
@@ -1366,8 +1366,8 @@ def resume_queue(ref: str | int) -> int:
     execute or not; only one accepted before config/ was recorded at acceptance (none named, or no snapshot there) from
     its own argv against today's `configs/`. Each is queued to the nearest earlier run that is live after this (a relaunched one, or an original
     still running, queued or held), or starts at once. Done, failed, stopped, paused and forgotten runs are left alone."""
-    entry, _, _ = session.run_ref(ref)
-    session.refuse_newer(entry)
+    entry, _, _ = session_jobs.run_ref(ref)
+    session_jobs.refuse_newer(entry)
     queue = entry.queue_id or entry.id
     members = runs.queue_of(runs.entries(), queue)
     by_pid = {hello.get("pid"): hello for _, hello in house.live_runs()}
@@ -1376,7 +1376,7 @@ def resume_queue(ref: str | int) -> int:
     if not lost:
         raise HeimdallError("nothing in this queue was lost", hint="heimdall runs --state lost lists what a reboot left")
     for e in lost:
-        session.refuse_newer(e)
+        session_jobs.refuse_newer(e)
         if e.cluster:
             raise HeimdallError(f"{e.id} is a cluster submission: heimdall cluster submits it again",
                                 hint="heimdall runs names its heimdall cluster … --status")
@@ -1426,16 +1426,16 @@ def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_read
 #: (None: none asked) and its handler, called as handler(entry, number, plain, line_reader). The keys offered, their
 #: words and what each does are this table's alone.
 VERBS = {
-    "running": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session.live(None))),
+    "running": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session_queue.live(None))),
                 ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True)),
                 ("j", "set jobs", None, _jobs_typed)),
-    "drawing": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session.live(None))),
+    "drawing": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session_queue.live(None))),
                 ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True))),
-    "queued": (("c", "cancel", "cancel", lambda e, n, plain, _: session.cancel_run(n or e.id)),
-               ("d", "dispatch", "dispatch", lambda e, n, plain, _: session.dispatch_run(e.id)),
-               ("p", "prioritise", "prioritise", lambda e, n, plain, _: session.prioritise_run(e.id))),
+    "queued": (("c", "cancel", "cancel", lambda e, n, plain, _: session_jobs.cancel_run(n or e.id)),
+               ("d", "dispatch", "dispatch", lambda e, n, plain, _: session_jobs.dispatch_run(e.id)),
+               ("p", "prioritise", "prioritise", lambda e, n, plain, _: session_jobs.prioritise_run(e.id))),
     "paused": (("r", "resume", "resume", lambda e, n, plain, _: resume_run(n or e.id)),
-               ("f", "forget", "forget", lambda e, n, plain, _: session.forget_run(n or e.id))),
+               ("f", "forget", "forget", lambda e, n, plain, _: session_jobs.forget_run(n or e.id))),
     "ended": (("a", "run again", "again", lambda e, n, plain, _: again_run(e.id)),),
     "none": (),
 }
@@ -1475,13 +1475,13 @@ def read_key() -> str:
 def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_reader=None) -> int:
     """`heimdall runs -i N|ID`: the run's block; on a terminal (or with readers given) the keys that fit it (VERBS), one
     read; one that changes something asks for its word typed, and anything else cancels."""
-    entry, state, number = session.run_ref(ref)
+    entry, state, number = session_jobs.run_ref(ref)
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     color = house.wants_colour(sys.stdout, plain)
     width = shutil.get_terminal_size((80, 24)).columns if sys.stdout.isatty() else None
     for line in house.runs_listing(runs.entries(), house.live_runs(), titles, color=color, width=width, only=entry):
         print(line)
-    session.refuse_newer(entry)
+    session_jobs.refuse_newer(entry)
     row = {key: (verb, word, handler) for key, verb, word, handler in VERBS[prompt_state(entry, state, number)]}
     if key_reader is None and not tty:
         return 0
@@ -1509,9 +1509,9 @@ def set_jobs(ref: str | int, count: int) -> int:
     stops none; the identity is untouched. Refused for a cluster submission, a run that is not running here (a container's PID namespace, a
     pause, an ended run; the registry lists this user's runs alone, so another uid's is none) and a count below 1; a note when M of its costliest points want more cores than
     the machine has."""
-    entry, state, number = session.run_ref(ref)
+    entry, state, number = session_jobs.run_ref(ref)
     shown = f"[{number}]" if number else entry.id
-    session.refuse_unreachable(entry, shown)
+    session_jobs.refuse_unreachable(entry, shown)
     if count < 1 or count > execute.Stopper.CEILING:
         raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
     if entry.drawing:
@@ -1695,16 +1695,16 @@ def watch_job(found: tuple, plain: bool, keyed: bool) -> int:
         if key not in "sSqQpP":
             return None
         pause = key in "pP"
-        if session.other_namespace(hello.get("pidns")):
-            shown.say(f"not {'paused' if pause else 'stopped'}: pid {hello['pid']} {session.OTHER_NAMESPACE}; "
+        if session_jobs.other_namespace(hello.get("pidns")):
+            shown.say(f"not {'paused' if pause else 'stopped'}: pid {hello['pid']} {session_jobs.OTHER_NAMESPACE}; "
                       f"{'pause' if pause else 'stop'} it from where it runs")
         elif pause and hello.get("kind") in runs.DRAWINGS:
-            shown.say(session.NOTHING_TO_RESUME.format(hello.get("id") or f"pid:{hello['pid']}"))
+            shown.say(session_queue.NOTHING_TO_RESUME.format(hello.get("id") or f"pid:{hello['pid']}"))
         elif pause:                                         # once a pause, twice a force pause
             if stopping:
                 shown.say("already stopping: a stop is not made a pause")
             else:
-                session.pause_key(hello["pid"], shown, pausing, "s: stop the run · d or Ctrl-C: detach")
+                session_queue.pause_key(hello["pid"], shown, pausing, "s: stop the run · d or Ctrl-C: detach")
         elif stopping:                                      # a second s is no hard stop: that is asked for by name
             shown.say(f"already stopping; heimdall stop pid:{hello['pid']} asks again: a hard stop, its tools killed at once")
         else:
@@ -1729,7 +1729,7 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
         try:
             errand = configmod.load(name, sets=list(sets))
             for key in ([configuration] if configuration else list(errand.configurations)):
-                planned.append(session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key))
+                planned.append(session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key))
         except HeimdallError as error:
             failed.append(f"{name}: {error.message}")
     return planned, failed
@@ -1874,7 +1874,7 @@ def cmd_reproduce(args) -> int:
     for line in record.revision_changes(record_.get("git", {})):    # the code may differ, though the setup does not
         print(f"warning: {line}", file=sys.stderr)
     given = list(record_.get("sets", []))                     # the -D overrides it ran with
-    planned = session.build_plans(RunRequest(config=config_file, overrides=tuple(given)), key)
+    planned = session_plan.build_plans(RunRequest(config=config_file, overrides=tuple(given)), key)
     plan = next((p for p in planned.every if p.point.name == name), None)
     if plan is None:
         raise HeimdallError(f"configuration '{key}' has no point '{name}' any more", where=config_file)
@@ -2387,7 +2387,7 @@ def cmd_stop(args) -> int:
 
 
 def cmd_watch(args) -> int:
-    return watch_named(args.job, args.file, args.plain, session.live(args))
+    return watch_named(args.job, args.file, args.plain, session_queue.live(args))
 
 
 #: Each command's handler: parser() gives it to its subparser (`args.handler`), and _main calls it.

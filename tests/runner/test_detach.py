@@ -10,8 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, configure, execute
-from runner import session
+from runner import cli, configure, execute, session, session_plan, session_queue, session_signals
 from runner import config as configmod
 
 
@@ -33,10 +32,10 @@ def test_the_first_signal_stops_cleanly_the_second_hard(handlers, monkeypatch):
     """V181: Ctrl-C, SIGTERM or SIGHUP: the first asks the points to end cleanly, the second for a hard stop (the
     tools killed at once); SIGHUP (the terminal gone) also sends the output to /dev/null."""
     quiet = []
-    monkeypatch.setattr(session, "_quiet", lambda: quiet.append(True))
+    monkeypatch.setattr(session_signals, "_quiet", lambda: quiet.append(True))
     signal.signal(signal.SIGHUP, signal.SIG_DFL)        # a pytest started under nohup or a detached shell ignores it, and is not caught
     stopper = execute.Stopper()
-    previous = session.catch_signals(stopper)
+    previous = session_signals.catch_signals(stopper)
     assert set(previous) == {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
     _signalled(signal.SIGTERM)
     assert stopper.requested and not stopper.hard
@@ -48,7 +47,7 @@ def test_an_ignored_sighup_stays_ignored(handlers):
     """nohup heimdall run …: the run began with SIGHUP ignored, and a closed terminal does not stop it."""
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     stopper = execute.Stopper()
-    assert signal.SIGHUP not in session.catch_signals(stopper)
+    assert signal.SIGHUP not in session_signals.catch_signals(stopper)
     _signalled(signal.SIGHUP)
     assert not stopper.requested and signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
 
@@ -137,14 +136,14 @@ def test_a_live_run_is_a_terminal_in_its_foreground(monkeypatch):
     in a Slurm job, and not with HEIMDALL_DETACH=never."""
     monkeypatch.setattr(os, "tcgetpgrp", lambda fd: os.getpgrp())
     plain = SimpleNamespace(plain=False, worker=None)
-    assert session.live(plain, Tty(), Tty(), {})
-    assert not session.live(plain, Tty(False), Tty(), {}) and not session.live(plain, Tty(), Tty(False), {})
-    assert not session.live(SimpleNamespace(plain=True, worker=None), Tty(), Tty(), {})
-    assert not session.live(SimpleNamespace(plain=False, worker="x"), Tty(), Tty(), {})
+    assert session_queue.live(plain, Tty(), Tty(), {})
+    assert not session_queue.live(plain, Tty(False), Tty(), {}) and not session_queue.live(plain, Tty(), Tty(False), {})
+    assert not session_queue.live(SimpleNamespace(plain=True, worker=None), Tty(), Tty(), {})
+    assert not session_queue.live(SimpleNamespace(plain=False, worker="x"), Tty(), Tty(), {})
     for environ in ({"HEIMDALL_DETACH": "never"}, {"SLURM_JOB_ID": "1"}, {runs.CLUSTER_VAR: "s"}):
-        assert not session.live(plain, Tty(), Tty(), environ)
+        assert not session_queue.live(plain, Tty(), Tty(), environ)
     monkeypatch.setattr(os, "tcgetpgrp", lambda fd: os.getpgrp() + 1)            # `heimdall run … &`
-    assert not session.live(plain, Tty(), Tty(), {})
+    assert not session_queue.live(plain, Tty(), Tty(), {})
 
 
 def test_a_worker_is_the_command_again_in_a_session_of_its_own(monkeypatch, tmp_path):
@@ -231,6 +230,7 @@ def keys(monkeypatch):
         def __exit__(self, *exc):
             return None
     monkeypatch.setattr(session, "live", lambda args, *a, **k: True)
+    monkeypatch.setattr(session_queue, "live", lambda args, *a, **k: True)
     monkeypatch.setattr(watch, "Keys", Keys)
     yield write
     os.close(read)
@@ -301,14 +301,14 @@ def test_ctrl_c_leaves_a_followed_run_running_and_s_stops_it(fake, keys, interru
     the hard stop."""
     proc = fake()
     os.write(keys, b"\x03")
-    assert session.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("detached", 0)
+    assert session_queue.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("detached", 0)
     assert proc.poll() is None and interrupts == [] and "left running: a run" in capsys.readouterr().out
     os.write(keys, b"s")
-    assert session.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("ended", 6)
+    assert session_queue.follow_worker(proc, "id", tmp_path / "w.log", "a run", plain=True) == ("ended", 6)
     assert interrupts == [proc.pid] and "stopping: each point ends cleanly (s again: a hard stop)" in capsys.readouterr().out
     again = fake()
     os.write(keys, b"ss")
-    assert session.follow_worker(again, "id", tmp_path / "w.log", "a run", plain=True)[0] == "ended"
+    assert session_queue.follow_worker(again, "id", tmp_path / "w.log", "a run", plain=True)[0] == "ended"
     assert "stopping hard: the tools are killed (s again: at once)" in capsys.readouterr().out
 
 
@@ -380,15 +380,15 @@ def test_the_runs_own_view_takes_p_too(fake, keys, pauses, interrupts, monkeypat
     errand = configmod.load(args.config)
 
     def configured():                        # configured as `heimdall run` does it, before its worker
-        return configure.configure(args, errand, ["single"], plan=session.configured_plan)
+        return configure.configure(args, errand, ["single"], plan=session_plan.configured_plan)
     os.write(keys, b"pd")
-    assert session.background(args, errand, configured(), attach=True) == 0 and proc.poll() is None
+    assert session_queue.background(args, errand, configured(), attach=True) == 0 and proc.poll() is None
     out = capsys.readouterr().out
     assert "p: pause it" in out and "running point" in out and "p again discards them" in out and "left running" in out
     assert pauses == [proc.pid] and interrupts == []
     time.sleep(0.5)                          # the first SIGUSR1 handled: two pending at once are one
     os.write(keys, b"pp")
-    assert session.background(args, errand, configured(), attach=True) == 6
+    assert session_queue.background(args, errand, configured(), attach=True) == 6
     assert pauses == [proc.pid] * 3
 
 

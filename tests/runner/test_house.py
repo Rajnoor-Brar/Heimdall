@@ -8,7 +8,7 @@ import argparse
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, house, record, session
+from runner import cli, house, record, session_plan
 from runner.errors import HeimdallError
 
 
@@ -21,7 +21,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str):
-    return session.build_plans(RunRequest(config=name), key)
+    return session_plan.build_plans(RunRequest(config=name), key)
 
 
 def test_ls_lists_every_configuration_and_marks_what_runs():

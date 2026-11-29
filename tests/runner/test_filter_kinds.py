@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, execute, record, session, tools, tools_folders
+from runner import cli, execute, record, session_plan, tools, tools_folders
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -77,7 +77,7 @@ def test_pythias_error_statistics_are_a_counts_table_and_its_errors_reasons():
 
 
 def test_a_folders_rules_read_its_output_whatever_its_status(scratch):
-    p = session.build_plans(RunRequest(config="Demo/jets"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     pythia = p.every[0].rendered["pythia"]
     assert pythia.status == "standard" and pythia.filters == rules("pythia")
     assert {"exits", "card", "quote"} <= set(tools_folders.folders()["pythia"].spec["diagnose"])
@@ -91,7 +91,7 @@ def trees(scratch, monkeypatch):
 
 
 def test_a_failure_quotes_its_reason_and_diagnose_asks_the_tool_again(trees):
-    p = session.build_plans(RunRequest(config="Demo/jets"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     plan = p.every[0]
     step = plan.groups[0][0]
     folder = replace(step.folder, spec={**step.folder.spec, "diagnose": {
@@ -115,7 +115,7 @@ def test_a_failure_quotes_its_reason_and_diagnose_asks_the_tool_again(trees):
 
 
 def test_diagnose_runs_its_program_in_place_of_the_executable(trees):
-    p = session.build_plans(RunRequest(config="Demo/jets"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     plan = p.every[0]
     step = plan.rendered["pythia"]
     script = 'for last; do :; done; echo "said: $(basename {exe}) $# $(cat "$last")"'

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, house, plot, plot_data, session
+from runner import cli, house, plot, plot_data, session_plan
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -81,7 +81,7 @@ def test_a_failed_conversion_names_its_log(scratch, logs, monkeypatch):
 def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypatch):
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
-    p = session.build_plans(RunRequest(config="Demo/jets"), "single")
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), "single")
     assert plot_data.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot_data.logs_of([]) is None
     assert "plot" in house.KEEP_NAMES
 

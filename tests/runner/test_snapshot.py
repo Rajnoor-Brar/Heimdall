@@ -12,7 +12,7 @@ import tomllib
 import pytest
 
 
-from runner import cli, library, measure, paths, plot, plot_checks, plot_data, record, session, stages
+from runner import cli, library, measure, paths, plot, plot_checks, plot_data, record, session, session_plan, stages
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -27,7 +27,7 @@ def trees(scratch, monkeypatch):
 
 
 def planned(name: str, key: str, sets=()):
-    return session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
+    return session_plan.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
 
 
 def finished(plan) -> None:

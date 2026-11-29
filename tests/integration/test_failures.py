@@ -19,8 +19,7 @@ from pathlib import Path
 import pytest
 
 import support
-from support import v3
-from support import beside
+from support import beside, v3
 
 from support import apps, heimdall
 
@@ -141,15 +140,14 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
     cause card, before any tool runs, and the other points run."""
     from runner.request import RunRequest
-    from runner import cards, cli, execute, record
-    from runner import session
+    from runner import cards, cli, execute, record, session_plan
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
     from test_plan import GRID
     from test_errand_file import V3, written
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
-    p = session.build_plans(RunRequest(config=path), "grid")
+    p = session_plan.build_plans(RunRequest(config=path), "grid")
     bad = next(q for q in p.every if not q.card_checked)
     step = bad.rendered["pythia"]
     rules = step.folder.spec.get("card", {})

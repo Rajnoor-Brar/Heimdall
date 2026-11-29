@@ -14,8 +14,7 @@ from dataclasses import replace
 import pytest
 
 
-from runner import session
-from runner import cli, execute, house, record, runs
+from runner import cli, execute, house, record, runs, session_plan
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -33,7 +32,7 @@ def trees(scratch, monkeypatch):
 
 def fake(script: str, *, stall_after: float = 300.0, standard: bool = False, configuration: str = "single"):
     """The configuration's first point, its chain one tool: `script`, run by bash, filtered by RULES."""
-    p = session.build_plans(RunRequest(config="Demo/jets"), configuration)
+    p = session_plan.build_plans(RunRequest(config="Demo/jets"), configuration)
     plan = p.every[0]
     step = plan.groups[0][0]
     plan.groups = [[replace(step, argv=["/bin/bash", "-c", script], inputs=[], outputs=[], products=[], count_check=None,

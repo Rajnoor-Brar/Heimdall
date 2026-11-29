@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, execute, hepfiles, session, tools, tools_check
+from runner import cli, execute, hepfiles, session_plan, tools, tools_check
 from runner.events import Bus
 from runner.status import Reader, ToolState, clean, clean_text
 
@@ -132,7 +132,7 @@ def test_the_live_view_keeps_a_messages_brackets():
 
 def test_a_runs_title_is_its_name_serial_and_configuration_then_its_size():
     errand, configuration, _, _ = plans_of("Demo/sherpa", "single")
-    title = session.run_title(errand, configuration, plans("Demo/sherpa", "single"))
+    title = session_plan.run_title(errand, configuration, plans("Demo/sherpa", "single"))
     assert title.split("\n") == ["sherpa · 04  ·  single", "   - 1 point(s), 5000 events, 1 threads"]
 
 

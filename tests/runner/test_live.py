@@ -15,8 +15,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli, execute, house, paths, record, runs
+from runner import cli, execute, house, paths, record, runs, session, session_plan, session_queue, session_signals
 
 
 def entry(started: float, **fields) -> str:
@@ -644,16 +643,16 @@ def test_a_request_applied_changes_the_cap_the_entry_and_tells_the_views(monkeyp
     recorder = runs.Recorder(run_id)
     recorder.event({"k": "run", "state": "started", "points": 4, "parallelism": 1, "cores": 2})
     assert runs.entry(run_id).parallelism == 1 and runs.entry(run_id).point_cores == 2
-    session.apply_control(stopper, run_id, bus, recorder)                 # nothing asked: a note, nothing changed
+    session_signals.apply_control(stopper, run_id, bus, recorder)                 # nothing asked: a note, nothing changed
     assert stopper.parallelism is None and "ignored: there is no" in heard[-1]["msg"]
     runs.write_control(run_id, 3, by=42)
-    session.apply_control(stopper, run_id, bus, recorder)
+    session_signals.apply_control(stopper, run_id, bus, recorder)
     assert stopper.cap(1) == 3 and runs.entry(run_id).parallelism == 3
     assert heard[-1] == {"k": "parallelism", "from": 1, "to": 3, "by": 42, "point": "", "tool": ""} or \
         {k: heard[-1][k] for k in ("k", "from", "to", "by")} == {"k": "parallelism", "from": 1, "to": 3, "by": 42}
     assert State().apply(heard[-1]) == [("say", "   3 points at once now (was 1)")]
     runs.write_control(run_id, 10 ** 6)
-    session.apply_control(stopper, run_id, bus, recorder)
+    session_signals.apply_control(stopper, run_id, bus, recorder)
     assert stopper.cap(1) == 3 and "more than the 256" in heard[-1]["msg"]       # refused: the cap stays
 
 
@@ -666,8 +665,8 @@ def test_sigusr2_makes_a_worker_read_its_request_on_a_thread_of_its_own(monkeypa
     stopper = execute.Stopper()
     previous = signal.getsignal(signal.SIGUSR2)
     try:
-        session.catch_control(stopper)
-        session.control_thread(stopper, run_id, bus, None)
+        session_signals.catch_control(stopper)
+        session_signals.control_thread(stopper, run_id, bus, None)
         runs.write_control(run_id, 2)
         os.kill(os.getpid(), signal.SIGUSR2)
         deadline = time.time() + 5
@@ -762,11 +761,14 @@ def test_a_refusal_is_said_before_any_worker_on_every_path(how, monkeypatch, cap
     runs.begin(before, {})
     known = {e.id for e in runs.entries()}
     monkeypatch.setattr(session, "live", lambda args: how == "terminal")
+    monkeypatch.setattr(session_queue, "live", lambda args: how == "terminal")
     argv = {"terminal": [], "detach": ["--detach"], "queued": ["--queued-to", before], "sweep": ["--detach"]}[how]
     if how == "sweep":                                   # a sweep refuses for its one configuration with no post
         sweep_of(monkeypatch, ["single", "pdf"])
-        monkeypatch.setattr(session, "refusals", lambda args, planned, alone=True: (_ for _ in ()).throw(
-            cli.HeimdallError("refused")) if planned.configuration.key == "pdf" else None)
+        refused = lambda args, planned, alone=True: (_ for _ in ()).throw(
+            cli.HeimdallError("refused")) if planned.configuration.key == "pdf" else None
+        monkeypatch.setattr(session, "refusals", refused)
+        monkeypatch.setattr(session_plan, "refusals", refused)
     assert cli.main(["run", "Demo/jets", *([] if how == "sweep" else ["single"]), "--stages", "post", *argv]) == 2
     assert not spawned and {e.id for e in runs.entries()} == known
     err = capsys.readouterr().err

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import pytest
 
-from runner import config, config_model, quantities, session, sweep, tools
+from runner import config, config_model, quantities, session_plan, sweep, tools
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from helpers import plans_of
@@ -294,7 +294,7 @@ def test_the_editor_schema_takes_the_fixture_and_catches_a_typo():
 def _planned(path: str, key: str, sets=(), rerun: bool = False):
     import argparse
     from runner import cli
-    return session.build_plans(RunRequest(config=path, overrides=tuple(sets), rerun=rerun), key)
+    return session_plan.build_plans(RunRequest(config=path, overrides=tuple(sets), rerun=rerun), key)
 
 
 @pytest.fixture
@@ -351,14 +351,14 @@ def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_ow
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "kept"\nserial  = 3'), "kept.toml")
     _complete(_planned(path, "pdf"))
     same = _planned(path, "pdf")
-    assert same.configuration.serial == 3 and not same.configuration.serial_auto and session.overwrites(same) == []
+    assert same.configuration.serial == 3 and not same.configuration.serial_auto and session_plan.overwrites(same) == []
     changed = _planned(path, "pdf", sets=["errand.events=20"])
     with pytest.raises(HeimdallError, match="would overwrite them") as error:
-        session.refuse_overwrites(changed, RunRequest(config='', rerun=False))
+        session_plan.refuse_overwrites(changed, RunRequest(config='', rerun=False))
     assert "serial = 4" in error.value.hint and "--rerun" in error.value.hint and "[errand]" in error.value.where
-    session.refuse_overwrites(changed, RunRequest(config='', rerun=True))
-    session.refuse_overwrites(changed, RunRequest(config='', rerun=False), frozenset({"post", "plot"}))   # no point runs
-    session.print_plan(changed.errand, changed.configuration, changed.plans, pre_plan=changed.pre)
+    session_plan.refuse_overwrites(changed, RunRequest(config='', rerun=True))
+    session_plan.refuse_overwrites(changed, RunRequest(config='', rerun=False), frozenset({"post", "plot"}))   # no point runs
+    session_plan.print_plan(changed.errand, changed.configuration, changed.plans, pre_plan=changed.pre)
     assert "running refuses to overwrite them (serial = 4, or --rerun)" in capsys.readouterr().out
 
 

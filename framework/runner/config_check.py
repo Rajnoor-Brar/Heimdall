@@ -132,6 +132,10 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
         if (not isinstance(pair, list) or len(pair) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in pair)
                 or pair[0] == pair[1]):
             raise HeimdallError(f"thresholds of '{name}' are [good, bad], two different numbers", where=f"{where}.thresholds.{name}", hint=f"got {pair!r}")
+        m = metrics.REGISTRY[name]
+        if m.polarity != "descriptor" and not m._edge(pair[0]) < m._edge(pair[1]):   # NaN edges (a log scale at 0 or below) too
+            raise HeimdallError(f"thresholds of '{name}' are reversed: good is past bad for {metrics.shown_name(m)}",
+                                where=f"{where}.thresholds.{name}", hint=f"got {pair!r}; [good, bad] is {[pair[1], pair[0]]!r}?")
     for glob, weight in (ranking.get("weights") or {}).items():
         if isinstance(weight, bool) or not isinstance(weight, (int, float)) or weight < 0:
             raise HeimdallError(f"the weight of '{glob}' is a number of zero or more", where=f"{where}.weights.{glob}", hint=f"got {weight!r}")

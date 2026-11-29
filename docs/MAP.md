@@ -54,7 +54,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB) ⟵ live: live-mpl-backend, live-plot-tree, live-stages
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB) ⟵ live: live-ranking-broken, live-vocabulary
+- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB) ⟵ live: live-ranking-broken, live-thresholds-order, live-vocabulary
 - [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-stages
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
@@ -152,5 +152,6 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (7 KB)
 - [live-stages](live/stages.md): A job is seven stages walked in order, each a unit with one outcome; the plot stage draws, and the stats stage measures. (10 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)
+- [live-thresholds-order](live/thresholds-order.md): A [ranking].thresholds pair whose good is past its bad for the metric's polarity is refused when the file is read. (1 KB)
 - [live-v3-model](live/v3-model.md): The model speaks the errand file's words: config.parse reads the file as written, and nothing translates it to v2. (6 KB)
 - [live-vocabulary](live/vocabulary.md): Round 10: one word, one meaning; a Run's tag is its mark, a tool table's tag its name; the glossary rows for the crystallise. (4 KB)

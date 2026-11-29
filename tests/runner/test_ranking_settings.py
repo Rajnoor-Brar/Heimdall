@@ -30,6 +30,11 @@ def test_ranking_is_a_section_with_its_keys(scratch):
     ({"thresholds": {"log_yield_ratio": [0.1]}}, r"\[good, bad\]"),
     ({"thresholds": {"log_yield_ratio": [0.1, 0.1]}}, r"\[good, bad\]"),
     ({"thresholds": {"zzz": [0.1, 0.2]}}, "no metric 'zzz'"),
+    ({"thresholds": {"chi2_ndf": [5.0, 1.5]}}, "reversed: good is past bad for Lower the Better"),
+    ({"thresholds": {"n_eff": [100.0, 1000.0]}}, "reversed: good is past bad for Higher the Better"),
+    ({"thresholds": {"n_eff": [0.0, 100.0]}}, "reversed"),
+    ({"thresholds": {"yield_ratio": [0.065, 0.009]}}, "reversed: good is past bad for Target One"),
+    ({"thresholds": {"pull_autocorr": [0.8, 0.35]}}, "reversed: good is past bad for Target Zero"),
     ({"weights": {"d01-*": "heavy"}}, "a number of zero or more"),
     ({"over_pages": "rmss"}, "no mean 'rmss'"),
     ({"cost": "zscore"}, "must be one of"),
@@ -47,6 +52,11 @@ def test_ranking_is_a_section_with_its_keys(scratch):
 def test_a_bad_ranking_is_refused_with_a_hint(scratch, bad, message):
     with pytest.raises(HeimdallError, match=message):
         parse_at(raw(ranking=bad), scratch / "t.toml")
+
+
+def test_thresholds_in_their_polarity_s_order_are_taken(scratch):
+    pairs = {"chi2_ndf": [1.5, 5.0], "n_eff": [1000.0, 100.0], "yield_ratio": [0.01, 0.1], "pull_autocorr": [0.3, 0.9]}
+    assert parse_at(raw(ranking={"thresholds": pairs}), scratch / "t.toml").ranking == {"thresholds": pairs}
 
 
 def test_a_mistyped_metric_gets_a_hint(scratch):

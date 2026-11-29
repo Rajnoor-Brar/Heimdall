@@ -1,4 +1,5 @@
-"""A run's plot document (V165): results/<A>/<E>/<R>/plot.toml, what every drawing reads (rank 4).
+"""One job: a plot document written and read, one Run's and the Runs' together (rank 4), V165:
+results/<A>/<E>/<R>/plot.toml, what every drawing reads.
 
 doc:plots. It holds two kinds of table:
 

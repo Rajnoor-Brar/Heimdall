@@ -6,6 +6,7 @@ summary: how code here is written; rules that hold across modules and are not vi
 # Code
 
 - **The runner is one flat package, by ranks.** A module imports only from its own rank or a lower one (`RANKS`, `runner/__init__.py`), enforced by `tests/runner/test_imports.py`.
+- **A file is one job.** Over 800 lines, its docstring opens "One job:" and says it; a file that holds several is cut into a family of modules, one job each, each named in its row of [the runner's page](../stable/internals/runner.md) (`tests/runner/test_sizes.py`).
 - **The runner core never names a tool.** What it knows about a tool lives in that tool's folder.
 - **Standard library in the runner.** Plugins import only `PLUGINS_MAY_IMPORT`.
 - **One error type:** `HeimdallError(message, where=…, hint=…)`. `where` is a file and key, a point or a path; `hint` says what to do, with `did_you_mean` for names. A message that only restates the failure is not enough.

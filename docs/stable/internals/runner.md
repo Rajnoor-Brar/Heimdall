@@ -8,7 +8,7 @@ code: framework/runner/__init__.py, framework/runner, src
 
 One flat package, `framework/runner/`, with a declared rank per module. A module imports only from its own rank or a lower one, and the graph has no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, and a test holds the table below to it. v1's lesson: the half whose layering was written down and checked held; the half that was not had nine cycles.
 
-A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part.
+A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part. A file over 800 lines opens "One job:" and names it, or is in `LEFT` with its reason (`tests/runner/test_sizes.py`).
 
 | Rank | Module | Owns |
 |---|---|---|

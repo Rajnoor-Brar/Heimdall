@@ -1,4 +1,4 @@
-"""framework/plot/mpl/backend.py — `[plot] backend = "mpl"`: the pages drawn with matplotlib, in this process.
+"""One job: a page document drawn with matplotlib, in this process (`[plot] backend = "mpl"`).
 
 doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib from what Paint reads: the page
 document (its labels, titles, log axes, ratio, legend header, and Paint's --dump-ranges) and its style, base.toml

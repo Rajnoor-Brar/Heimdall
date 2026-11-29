@@ -1,4 +1,4 @@
-"""Ranking: rows in, losses out. No files, no drawing.
+"""One job: statistics rows in, each point's loss and rank out. No files, no drawing.
 
 The rows are a statistics table's (stats/table.py): one per curve of a page, with the metric columns. A *point* is a
 curve's `point`, ranked within a page *cell* (points of different cells never meet). A curve on a page is an observation;

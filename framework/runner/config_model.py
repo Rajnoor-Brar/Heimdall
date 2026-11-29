@@ -336,7 +336,7 @@ class Errand:
 
     @property
     def folder(self) -> Path:
-        """Its file's folder: where the bare names it gives (cards, filters, imports, its master, a root_style)
+        """Its file's folder: where the bare names it gives (cards, filters, imports, its master, a style_file)
         are."""
         return Path(self.path).parent
 

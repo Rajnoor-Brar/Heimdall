@@ -10,7 +10,7 @@ doc:plots. It holds two kinds of table:
   or combined group the pages draw: its value indices, its YODA under the folder, the identity it ran with,
   whether it was complete, the texts its tools give);
 * **what the user chooses**, [plot] and [stats]: written once, from the errand file's (resolved: its imports,
-  --set, its style_file laid under [plot]'s look keys, the data file's path made absolute), and then kept. It changes
+  -D, its style_file laid under [plot]'s look keys, the data file's path made absolute), and then kept. It changes
   only by `heimdall plot … --with <config> --keep style` or by hand; a run that finds the config's otherwise says so.
 
 So a drawing needs this file and the folder's points/ alone: no errand file, snapshot, tool folder or stack.

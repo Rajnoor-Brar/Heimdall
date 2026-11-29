@@ -5,12 +5,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from conftest import BASE, SHADOW
 from runner import paths
 
 
 def test_the_himinbjorg_is_the_shadow_in_scratch():
     root = paths.himinbjorg()
-    assert root.parent.name == "scratch" and root.name == "machine"
+    assert root == SHADOW and root.name == "machine"
+    assert BASE.name == "scratch" and BASE in root.parents                  # forge/scratch, or an xdist worker's in it
     assert paths.machine_settings() == {}                                    # the template is all comments
     assert (root / "recipes.toml").is_file()
 

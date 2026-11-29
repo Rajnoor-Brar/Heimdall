@@ -166,4 +166,4 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 | P5 | done, P5.3 blocked (never failed in 5 + 5 runs) | `7c8b36a` |
 | P6 | done | `82e4af7`, `85bc4fe`, `a593c8a`, `87b1077`, `cec6d2d`, `521e0d6` |
 | P7 | done | `722eda2`, `fa8277c` |
-| round end | | fast: · slow: |
+| round end | done 2026-11-30, the slow suite's one failure older than the round (`Implementation_Issues.md`) | fast (root): 3184 passed, 3 skipped, 6 min 42 s · slow: 182 passed, 1 failed, 17 min 29 s |

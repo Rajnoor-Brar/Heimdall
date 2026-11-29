@@ -1,4 +1,4 @@
-"""The v2 runner (doc:runner).
+"""The runner (doc:runner).
 
 One flat package. A module imports only from its own rank or a lower one, with no cycles. `RANKS` is
 the one table of ranks: tests/runner/test_imports.py enforces it, and tests/runner/test_docs.py holds

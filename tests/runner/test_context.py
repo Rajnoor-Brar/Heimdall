@@ -13,7 +13,7 @@ import pytest
 
 from runner import paths, tools, tools_folders
 from runner.errors import HeimdallError
-from support import HEIMDALL, REPO
+from support import HEIMDALL
 
 #: An exec tool that copies the context file it was given (by $HEIMDALL_CONTEXT and by {context}) to its output.
 SCRIPT = ('#!/usr/bin/env python3\nimport os, sys\n'

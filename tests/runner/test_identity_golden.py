@@ -11,10 +11,8 @@ The golden file is never regenerated to make a test pass: `write(path)` below is
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
-import pytest
 
 from runner import config, house, quantities, sweep, tools
 from runner import identity

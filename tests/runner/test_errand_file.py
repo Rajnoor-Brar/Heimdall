@@ -292,7 +292,6 @@ def test_the_editor_schema_takes_the_fixture_and_catches_a_typo():
 # ── serials and "default" (6.3) ────────────────────────────────────────────────────────────────────────
 
 def _planned(path: str, key: str, sets=(), rerun: bool = False):
-    import argparse
     return session_plan.build_plans(RunRequest(config=path, overrides=tuple(sets), rerun=rerun), key)
 
 
@@ -345,7 +344,6 @@ def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own)
 def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_own, capsys):
     """doc:errand-file: a serial the file sets keeps its folder, and a changed configuration is refused there, with
     the bump as the hint; --rerun says to overwrite."""
-    import argparse
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "kept"\nserial  = 3'), "kept.toml")
     _complete(_planned(path, "pdf"))
     same = _planned(path, "pdf")

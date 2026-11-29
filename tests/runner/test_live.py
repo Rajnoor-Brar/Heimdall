@@ -5,7 +5,6 @@ dir, by its checkout's heimdall; `--forget N` drops a pause from the list. The r
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import subprocess

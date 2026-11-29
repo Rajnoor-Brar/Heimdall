@@ -342,7 +342,7 @@ def test_listed_points_are_checked_with_the_file(scratch, rows, sweeps, message)
 
 
 def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
-    from runner import plot, plot_checks, record
+    from runner import plot_checks, record
     rows = [{"gen": "py", "pt0ref": "p30"}, {"gen": "py", "pt0ref": "p34"}, {"gen": "ot"}]
     errand = parse(listed(rows, errand__cfgs__one__plot_points=["gen"]), scratch)
     conf = errand.pick(None)

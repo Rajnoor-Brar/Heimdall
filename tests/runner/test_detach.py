@@ -74,7 +74,6 @@ import sys
 from pathlib import Path
 
 from runner import house_status, runs, watch, watch_reducer
-from runner.errors import HeimdallError
 
 FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
 #: A worker of the real type: a process with a real Hub, which ends its run on SIGINT (exit 6), as a run does, and

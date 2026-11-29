@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, cli_parse, complete, house, house_status, paths, runs
+from runner import cli, cli_parse, complete, house_status, paths, runs
 from runner.paths import records_root, results_root
 
 REPO = Path(__file__).resolve().parents[2]

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import image, paths
+from runner import image
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]

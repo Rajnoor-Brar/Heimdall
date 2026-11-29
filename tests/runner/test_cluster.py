@@ -4,7 +4,6 @@ are. Every test has a work dir of its own, with a custom tool that writes its co
 
 from __future__ import annotations
 
-import argparse
 import json
 import multiprocessing
 import os

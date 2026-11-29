@@ -9,8 +9,6 @@ from pathlib import Path
 import pytest
 
 from runner import paths, plugins
-import functools
-import gzip
 import http.server
 import io
 import tarfile

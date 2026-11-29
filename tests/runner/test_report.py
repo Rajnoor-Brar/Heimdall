@@ -6,7 +6,6 @@ HEIMDALL_CONFIGS and HEIMDALL_REPORTS."""
 
 from __future__ import annotations
 
-import argparse
 import csv
 import os
 import shutil

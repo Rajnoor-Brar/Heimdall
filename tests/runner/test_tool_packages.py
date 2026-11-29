@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from helpers import plan, raw
-from runner import paths, plugins, record, tools, tools_cards, tools_folders, tools_packages
+from runner import plugins, record, tools, tools_cards, tools_folders, tools_packages
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]

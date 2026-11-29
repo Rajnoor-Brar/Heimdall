@@ -186,7 +186,7 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
 def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     """A run's plot stage on its bus: `plotting`, its pages counted as Paint draws them, and `reporting`, its figures
     counted as they are placed, then pass 1 of 2 and pass 2 of 2 around pdflatex; one block a stage."""
-    from runner import events, plotdoc, progress
+    from runner import events, progress
     from runner.watch_reducer import State
     errand, configuration, plans, address = folder
     bus, heard = events.Bus(), []

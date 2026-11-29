@@ -287,7 +287,6 @@ vary = ["pdf", "pt0ref"]
 
 
 def _grid(scratch, text: str):
-    import argparse
     from test_errand_file import V3, written
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + text, "grid.toml")
     return session_plan.build_plans(RunRequest(config=path), "grid")
@@ -316,7 +315,6 @@ def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_i
 def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_marking_a_changed_one(scratch, monkeypatch):
     """Execution plans into the Run configuration chose (`into`): no card read, each point's card_checked as its
     point.toml says, and a point whose identity is not the recorded one marked, not run."""
-    import argparse
     import tomllib
     from runner import record_snapshot, tools, tools_check
     from test_errand_file import V3, written

@@ -873,7 +873,7 @@ def held_by_another_process(folder: Path):
 
 def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder_leaves_no_lock(scratch, monkeypatch):
     import json
-    from runner import cli, house, house_status
+    from runner import cli, house_status
     monkeypatch.setattr(house_status, "live_runs", lambda *a, **k: [])
     run = scratch / "results" / "A" / "E" / "01_r"
     child = held_by_another_process(run)
@@ -895,7 +895,7 @@ def test_a_second_drawing_of_a_run_is_refused_naming_the_first_and_a_dead_holder
 
 
 def test_the_lock_names_a_live_runs_number(scratch, monkeypatch):
-    from runner import cli, house, house_status, runs
+    from runner import cli, house_status, runs
     run = scratch / "results" / "A" / "E" / "02_r"
     child = held_by_another_process(run)
     try:

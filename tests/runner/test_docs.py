@@ -10,8 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import (
-    RANKS, config, config_model, docs, knowledge, plot, plot_figures, plot_style, schema, tools, tools_folders)
+from runner import RANKS, config, config_model, docs, knowledge, plot, plot_style, schema, tools, tools_folders
 from runner import house_explain
 from runner.paths import configs_root
 

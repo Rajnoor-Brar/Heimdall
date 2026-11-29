@@ -1228,11 +1228,13 @@ def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
 def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path, monkeypatch):
     """A sweep of three configurations, each naming one compare figure: stages.draw_compares draws it once, from the
     last document, whatever order the documents come in."""
-    from types import SimpleNamespace
+    from dataclasses import replace
     from runner import stages
     keys = ("one", "two", "three")
-    errand = SimpleNamespace(plot={"figures": {}}, assignment="A", name="E")
-    figure = SimpleNamespace(kind="compare", name="cmp")
+    errand = parse(raw(plot={"backend": "root"}), tmp_path)          # the real types: a fake once hid a TypeError
+    figure = plot_figures.Figure(key="cmp", kind="compare", type="", name="cmp", objects=("d01-*",), labels=(),
+                                 table={}, where="[plot.figures.cmp]", configurations=keys)
+    configuration = errand.pick(None)
     monkeypatch.setattr(plot_figures, "figures", lambda e: [figure])
     monkeypatch.setattr(plot, "compared", lambda e, f: [plot_checks.Compared(k, errand, None, members=["m"]) for k in keys])
     monkeypatch.setattr(plot, "drawable", lambda members: (list(members), []))
@@ -1246,7 +1248,7 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
     for key in keys:
         target = tmp_path / key / "plot.toml"
         target.parent.mkdir()
-        found.append((errand, target, SimpleNamespace(key=key), ["m"]))
+        found.append((errand, target, replace(configuration, key=key), ["m"]))
     assert stages.draw_compares(found, lambda line: None) == 0
     assert len(drawn) == 1
 

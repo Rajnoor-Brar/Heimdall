@@ -61,15 +61,14 @@ def capture_plugin(tmp_path_factory) -> Path:
 
 
 def values(ao) -> list[tuple[float, float]]:
-    """An analysis object's bins as (value, error): a histogram's sum of weights, a profile's mean, an estimate's value."""
+    """An estimate's bins as (value, error). The legacy references hold only estimates (Estimate0D, Estimate1D,
+    BinnedEstimate): any other type is refused, never read by a branch no reference reaches."""
     kind = ao.type()
-    if kind.startswith("Histo"):
-        return [(b.sumW(), b.errW()) for b in ao.bins()]
-    if kind.startswith("Profile"):
-        return [(b.mean(), b.stdErr()) if b.numEntries() > 1 else (0.0, 0.0) for b in ao.bins()]
     if kind == "Estimate0D":
         return [(ao.val(), ao.totalErrAvg())]
-    return [(b.val(), b.totalErrAvg()) for b in ao.bins()]
+    if kind.startswith(("Estimate", "BinnedEstimate")):
+        return [(b.val(), b.totalErrAvg()) for b in ao.bins()]
+    raise TypeError(f"{ao.path()}: a {kind}, no estimate: the legacy gate compares estimates alone")
 
 
 def pulls(reference: dict, sample: dict) -> list[float]:

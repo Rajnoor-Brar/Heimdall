@@ -105,7 +105,7 @@ Exec and module: quantities written into the config.
 |---|---|---|
 | table | — | — |
 
-Exec and module: `[tools.<tag>.config]`, extracted to a file.
+Exec and module: `[tools.<name>.config]`, extracted to a file.
 
 ## `streamable`
 

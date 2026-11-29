@@ -288,7 +288,7 @@ def test_inside_a_group_a_piece_s_tags_join_it(scratch):
     ('["@var", "d"]', '[{ tag = "twice", value = ["e", "d"] }]', "'d' is twice in the chain"),
     ('["@var", "d"]', '[{ tag = "ok", value = "e" }, { tag = "typo", value = ["e", "cc"] }]', "'cc' is not a"),
     ('[["@var"], ["d"]]', '[{ tag = "empty", value = [[]] }]', "holds an empty group"),
-    ('["@var", "d"]', '[{ tag = "num", value = 3 }]', "a selector's value is a tool tag or a list"),
+    ('["@var", "d"]', '[{ tag = "num", value = 3 }]', "a selector's value is a tool's name or a list"),
 ])
 def test_a_piece_that_makes_no_valid_chain_is_refused_with_the_file(scratch, chain, points, message):
     with pytest.raises(HeimdallError, match=message) as refused:

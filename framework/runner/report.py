@@ -1112,8 +1112,8 @@ def _numbers(spec: dict, found: list[Source], set_: str, where: str, drawings: l
                 if csv is None:
                     if spec.get("optional"):
                         continue
-                    raise HeimdallError(f"{source.address}: {set_}, measured for the report, has no numbers", where=where,
-                                   hint=f"no page of it has numbers; the drawing's log: {drawing.logs}")
+                    raise HeimdallError(f"{source.address}: {set_}, measured for the report, has no metrics", where=where,
+                                   hint=f"no page of it has metrics; the drawing's log: {drawing.logs}")
         out.append((source, csv))
     return out
 
@@ -1281,7 +1281,7 @@ def listing(plan: Plan) -> list[str]:
         lines.append(f"  {number} {section.title}: " + "; ".join(what))
         lines += [f"      {line}" for line in under]
     if plan.method and plan.shows_numbers():
-        lines.append(f"  {METHOD_TITLE} (unnumbered): each statistic's formula and meaning, "
+        lines.append(f"  {METHOD_TITLE} (unnumbered): each metric's formula and meaning, "
                      + ("after what was run, before the results" if plan.context == "first" else "last"))
     lines += [f"  left out: {why}" for why in plan.left]
     return lines
@@ -1298,7 +1298,7 @@ def starter(name: str, source: Source) -> str:
              "# size     = 9.5         # the body's pt, 8 to 12", '# accent   = "#2a78d6"   # section numbers, kickers, code\'s keys',
              "# columns  = 2           # a grid's, when its section names none", "# contents = true        # the contents on the front page",
              "# context  = \"first\"     # what was run and How the numbers are made: before the results, or \"last\"",
-             "# method   = true        # How the numbers are made: each statistic's formula and meaning, a paragraph each",
+             "# method   = true        # How the numbers are made: each metric's formula and meaning, a paragraph each",
              "", "# what each tool was given, from the records: the card's lines every point had, then what varied (shown first)",
              "[[report.section]]", 'title = "Tools"', 'tools = ["*"]', '# hide  = ["Random:seed", "RANDOM_SEED"]',
              "optional = true", ""]
@@ -1837,7 +1837,7 @@ def _method(bars, shown: list[Typeset], plan: Plan) -> Prose:
     asked = [p for p in bars.M.CATEGORIES if f"category-{p}" in notes]
     where = "below" if plan.context == "first" else "above"
     lines = [rf"\hdNote{{What each number in the statistics and bar tables {where} is: how a page is compared with its "
-             r"reference, each statistic's formula and what it says, and how points are ranked.}"]
+             r"reference, each metric's formula and what it says, and how points are ranked.}"]
     page = [f"<p>What each number in the statistics and bar tables {where} is.</p>"]
 
     def heading(title: str) -> None:
@@ -2125,7 +2125,7 @@ def _typeset_tex(item: Typeset, out: Path) -> list[str]:
     return [r"\hdKeep{120bp}\phantomsection\addcontentsline{toc}{subsection}{" + tex(item.toc or item.title) + "}",
             rf"\hdBlockTitle{{{_breakable(item.title)}}}{{{tex(item.tagline)}}}",
             *([r"\hdTagline{its numbers: \texttt{" + _breakable(where) + "}"
-                + (r" · each statistic's formula and meaning: \hyperref[hd:method]{" + METHOD_TITLE
+                + (r" · each metric's formula and meaning: \hyperref[hd:method]{" + METHOD_TITLE
                    + r", page~\pageref*{hd:method}}" if item.refer else "") + r"}\vspace{2pt}"] if where else []),
             *item.lines, r"\hdGridGap"]
 

@@ -73,7 +73,7 @@ LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every
 WATCH_DEFAULTS = {"columns": 5}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
-KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tag>.full.log; its digest, <tag>.log, always)",
+KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always)",
               "journal": "every status event (status.jsonl, for heimdall watch --file)",
               "work": "a finished point's whole working folder (scratch files, shards, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}

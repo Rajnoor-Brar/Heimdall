@@ -217,7 +217,7 @@ def mappings(errand, master: dict, name: str, tags: list[str], configured: set =
         return out
     if isinstance(quantity.key, str):
         raise HeimdallError("a string key needs a target", where=f"{errand.path}: [quantities.{name}].key",
-                       hint="write key = { <tool or tag> = \"...\" }, or add target = \"<tag>\"")
+                       hint="write key = { <tool or its table's name> = \"...\" }, or add target = \"<name>\"")
     for tag in tags:
         tool = errand.tools[tag]
         if isinstance(quantity.key, dict) and (tag in quantity.key or tool.uses in quantity.key):

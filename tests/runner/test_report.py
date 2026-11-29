@@ -732,7 +732,7 @@ def test_what_was_run_comes_first_and_how_the_numbers_are_made_after_it(trees):
     plan = report.planned("P/order.toml", [])
     assert [s.title for s in plan.sections] == ["Cards", "Options", "Spectra", "Numbers"] and plan.method
     listed = report.listing(plan)
-    assert "  How the numbers are made (unnumbered): each statistic's formula and meaning, after what was run, " \
+    assert "  How the numbers are made (unnumbered): each metric's formula and meaning, after what was run, " \
            "before the results" in listed and listed[-1].startswith("  How the numbers are made")
     recipe(trees, "last", '[report]\nfrom = ["P/validation/01_pdf"]\ncontext = "last"\nmethod = false\n' + body)
     plan = report.planned("P/last.toml", [])

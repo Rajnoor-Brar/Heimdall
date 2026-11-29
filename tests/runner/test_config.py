@@ -136,7 +136,7 @@ def test_c4_plot_points_must_be_swept(scratch):
 
 
 def test_c5_tools_name_tool_tables(scratch):
-    error = fails(raw(errand__cfgs__one__tools=[["pythia", "rivt"]]), scratch, "not a \\[tools.<tag>\\] table")
+    error = fails(raw(errand__cfgs__one__tools=[["pythia", "rivt"]]), scratch, "not a \\[tools.<name>\\] table")
     assert "rivet" in error.hint
 
 

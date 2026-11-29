@@ -428,7 +428,7 @@ def _generate_cards(entries, where: str, tools: dict) -> list[str]:
     for entry in entries:
         tag = entry.partition(":")[0]
         if tag not in tools:
-            raise HeimdallError(f"generate_cards names '{tag}', which is not a [tools.<tag>] table", where=where,
+            raise HeimdallError(f"generate_cards names '{tag}', which is not a [tools.<name>] table", where=where,
                            hint=did_you_mean(tag, tools))
     return list(dict.fromkeys(entries))
 
@@ -485,11 +485,11 @@ def _groups(entries: list, where: str, tools: dict) -> list[list[str]]:
                 raise HeimdallError("tool groups nest one level only", where=where,
                                hint="write [A, [B, C], D]: an inner list is one group that runs together")
             if not isinstance(member, str):
-                raise HeimdallError(f"a tool entry must be a tool tag, got {member!r}", where=where)
+                raise HeimdallError(f"a tool entry must be a tool's name, got {member!r}", where=where)
             if member.startswith("@"):
                 continue                               # a tool chosen by a quantity (V19): resolved per point
             if member not in tools:
-                raise HeimdallError(f"'{member}' is not a [tools.<tag>] table", where=where,
+                raise HeimdallError(f"'{member}' is not a [tools.<name>] table", where=where,
                                hint=did_you_mean(member, tools) or "define [tools." + member + "]")
         groups.append(list(members))
     return groups
@@ -508,7 +508,7 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
             return [value], where
         if isinstance(value, list):
             return value, where
-        raise HeimdallError(f"@{name} took {value!r}: a selector's value is a tool tag or a list of them (a piece of chain)",
+        raise HeimdallError(f"@{name} took {value!r}: a selector's value is a tool's name or a list of them (a piece of chain)",
                        where=where, hint='value = "pythia", or ["madgraph", "pythia"], or ["a", ["b", "c"]]')
 
     out: list[list[str]] = []
@@ -520,7 +520,7 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
                 members = item if isinstance(item, list) else [item]
                 if any(isinstance(m, list) for m in members):
                     raise HeimdallError(f"@{name}'s value nests a group two deep", where=where,
-                                   hint='a piece of chain is tags and groups of tags: ["A", ["B", "C"]]')
+                                   hint='a piece of chain is tool names and groups of them: ["A", ["B", "C"]]')
                 if not members:
                     raise HeimdallError(f"@{name}'s value holds an empty group", where=where)
                 out.append([(m, where) for m in members])
@@ -544,7 +544,7 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
     for group in out:
         for tag, where in group:
             if not isinstance(tag, str) or tag not in tools:
-                raise HeimdallError(f"'{tag}' is not a [tools.<tag>] table", where=where,
+                raise HeimdallError(f"'{tag}' is not a [tools.<name>] table", where=where,
                                hint=did_you_mean(str(tag), tools) or "a selector's values name tool tables (see C5)")
             if tag in seen:
                 raise HeimdallError(f"'{tag}' is twice in the chain", where=where or seen[tag] or "the chain",
@@ -1759,7 +1759,7 @@ def check_stats_key(key: str, at: str) -> None:
     statistic, _, part = key.partition(":")
     if statistic == "area":
         raise HeimdallError("stats: 'area' is no longer a summary table", where=f"{at}.stats",
-                            hint="its numbers are the area column of statistics.csv")
+                            hint="its metric is the area column of statistics.csv")
     if statistic == "category":
         if part not in metrics.CATEGORIES:
             raise HeimdallError(f"stats: no category '{part}'", where=f"{at}.stats",
@@ -1813,7 +1813,7 @@ def _report_rules(table: dict, where: str, run_toml: bool = False) -> None:
             check_stats_key(key, at)
         if "plot" in section:
             if kinds[0] not in ("pages", "stats", "bars"):
-                raise HeimdallError(f"plot is a pages, stats or bars section's: the [plot] keys its pages or numbers are drawn with, "
+                raise HeimdallError(f"plot is a pages, stats or bars section's: the [plot] keys its pages or metrics are drawn with, "
                                f"not a {kinds[0]} section's", where=f"{at}.plot")
             plot_rules(section["plot"], f"{at}.plot")
         if "hide" in section and "tools" not in section:

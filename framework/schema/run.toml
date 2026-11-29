@@ -24,7 +24,7 @@
 #            generated from doc and notes, `make docs`), shown by `heimdall explain` and the editor too
 #
 # Tables, by the file's names: file, errand, cfg ([cfgs.<name>]), quantity ([quantities.<q>]), point (a row of
-# a quantity's `points`), tool ([tools.<tag>]: the keys every tool table may carry; a folder's [options] add its own),
+# a quantity's `points`), tool ([tools.<name>]: the keys every tool table may carry; a folder's [options] add its own),
 # plot, its tables by object (output, axes, axes_x and axes_y ([plot.axes.x], .y), curves, data, ratio, legend: the
 # runner's keys there, base.toml's the look, [tree.look]), figure ([plot.figures.<figure>]), across_from
 # ([plot.across_from]), stats, ranking, cluster (also a work dir's heimdall.toml [cluster], V114). [report] is
@@ -258,9 +258,9 @@ items   = "str"
 inherit = true
 doc     = "tools not in the chain whose cards and configs go into the point's context file"
 notes = """\
-  tool tables (tags) whose cards and configs are made for the point although they do not run in it, for a \
+  tool tables (names) whose cards and configs are made for the point although they do not run in it, for a \
   program that runs them itself (an integrated program: Pythia and Rivet inside it); and \
-  `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's \
+  `\"<name>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's \
   `process`). The chain's tools are always in the context file, which every tool finds through \
   `HEIMDALL_CONTEXT`"""
 
@@ -392,9 +392,9 @@ type  = "list"
 items = "str"
 doc   = "tools not in the chain whose cards and configs go into the point's context file"
 notes = """\
-  tool tables (tags) whose cards and configs are made for the point although they do not run in it, for a \
+  tool tables (names) whose cards and configs are made for the point although they do not run in it, for a \
   program that runs them itself (an integrated program: Pythia and Rivet inside it); and \
-  `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's \
+  `\"<name>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's \
   `process`). The chain's tools are always in the context file, which every tool finds through \
   `HEIMDALL_CONTEXT`"""
 
@@ -523,7 +523,7 @@ notes = """\
   cycle. A value keeps its look on every page, so a PDF is one colour throughout. With two curve axes, the \
   later one's keys win"""
 
-# ── [tools.<tag>] ─────────────────────────────────────────────────────────────────────────────────
+# ── [tools.<name>] ─────────────────────────────────────────────────────────────────────────────────
 
 [tool.uses]
 type = "str"
@@ -595,9 +595,9 @@ notes = """\
 
 [tool.config]
 type = "table"
-doc  = "custom/module: written to config/<tag>.toml"
+doc  = "custom/module: written to config/<name>.toml"
 notes = """\
-  exec and module: `[tools.<tag>.config]`, extracted to a file"""
+  exec and module: `[tools.<name>.config]`, extracted to a file"""
 
 [tool.streamable]
 type = "bool"
@@ -877,7 +877,7 @@ notes = """\
   the x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end \
   (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page \
   calculates. They only show: the statistics are taken over the calculated range. A heat map and a \
-  statistic figure take them from their own figure alone; a heat map's are kept within its \
+  metric figure take them from their own figure alone; a heat map's are kept within its \
   histogram and widened to whole bins, and a range that misses the histogram is refused"""
 
 [axes_x.gutter]
@@ -1030,7 +1030,7 @@ choices = ["none", "registry"]
 default = "none"
 doc     = "a metric after each curve's legend entry, against the page's reference"
 notes = """\
-  one of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists \
+  one of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists \
   them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; \
   the reference's own entry gets none"""
 
@@ -1059,25 +1059,25 @@ notes = """\
 [stats.normalise]
 type    = "str|bool"
 choices = ["area", false]
-doc     = "as [plot].normalise, for the numbers: \"area\" compares shapes alone"
+doc     = "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone"
 
 [stats.void_empty]
 type = "bool"
-doc  = "as [plot].void_empty, for the numbers"
+doc  = "as [plot.curves].void_empty, for the metrics"
 
 [stats.min_entries]
 type = "int"
 min  = 0
-doc  = "as [plot].min_entries, for the numbers"
+doc  = "as [plot.curves].min_entries, for the metrics"
 
 [stats.auto_range]
 type = "bool"
-doc  = "as [plot].auto_range, for the numbers"
+doc  = "as [plot.axes].auto_range, for the metrics"
 
 [stats.range_pad]
 type = "int"
 min  = 0
-doc  = "as [plot].range_pad, for the numbers"
+doc  = "as [plot.axes].range_pad, for the metrics"
 
 [stats.metrics]
 type  = "list"
@@ -1085,7 +1085,7 @@ items = "str"
 doc   = "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall explain ranking` lists them)"
 notes = """\
   ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in \
-  statistics.json. A metric not in the list is not computed; `[ranking].metrics` scores a metric that is"""
+  statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is"""
 
 [stats.summary]
 type = "table"
@@ -1264,10 +1264,10 @@ notes = """\
 [figure.metric]
 type    = "str"
 choices = ["registry"]
-doc     = "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point"
+doc     = "a metric figure's metric: a statistics table's, or one of the registry, a bin per point"
 notes = """\
-  a metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page \
-  whose x axis is the page's curves by their labels, a bin each, and y that number of each against the \
+  a metric figure's metric, as `statistics.csv` has it: per cell (or set) and object, a page \
+  whose x axis is the page's curves by their labels, a bin each, and y that metric of each against the \
   page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its \
   pages: `<cell>/<name>/<object>`"""
 
@@ -1279,7 +1279,7 @@ doc  = "the weight of this figure's pages in a point's loss (default: 1, or [ran
 [figure.sort]
 type    = "bool"
 default = false
-doc     = "a statistic figure's: its points best first (the smallest number), instead of in curve order"
+doc     = "a metric figure's: its points best first (the smallest number), instead of in curve order"
 
 [figure.op]
 type    = "str"

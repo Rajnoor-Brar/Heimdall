@@ -110,7 +110,7 @@ def test_json_carries_the_same_numbers_and_the_baseline(results, capsys):
 def test_a_filter_is_quantity_value_pairs_or_a_point_name():
     assert rankcmd.parse_filter("generator=py8, pdf=a") == {"generator": "py8", "pdf": "a"}
     assert rankcmd.parse_filter(" py8_a ") == "py8_a"
-    with pytest.raises(HeimdallError, match="not quantity=value"):
+    with pytest.raises(HeimdallError, match="not quantity=tag"):
         rankcmd.parse_filter("generator=py8,pdf")
 
 

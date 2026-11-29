@@ -65,7 +65,7 @@ Its sections, [[report.section]] each, in order: each shows one of pages, compar
 |---|---|---|
 | list of strings | — | — |
 
-The tools whose configurations the default sections (a preset's) show, in their Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none.
+The tools whose configurations the default sections (a preset's) show, in their Tools section: names ([tools.<name>]) or globs; default: every tool given a card or options; [] none.
 
 ## `font`
 
@@ -121,7 +121,7 @@ How tightly the report is set: its body's size, a table's text, the lines and th
 |---|---|---|
 | true or false | `true` | — |
 
-A section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each statistic shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own.
+A section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each metric shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own.
 
 ## `context`
 
@@ -173,7 +173,7 @@ Globs of page names in each source's plots/<set>/<backend>/ (`d01-x01-y01`, `18x
 |---|---|---|
 | string | `"totality"` | — |
 
-The set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; "*" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured.
+The set whose pages or metrics it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; "*" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured.
 
 ### `cells`
 
@@ -245,7 +245,7 @@ The statistics summary's sections, from each source's statistics/<set>/statistic
 |---|---|---|
 | list of strings | — | — |
 
-Globs of page names: each page's bar graph of its curves' numbers, drawn for the report from statistics.csv (else from the numbers measured for it)
+Globs of page names: each page's bar graph of its curves' metrics, drawn for the report from statistics.csv (else from the metrics measured for it)
 
 ### `files`
 
@@ -261,7 +261,7 @@ Your own PDF or PNG files, globs relative to the recipe's folder (`extras/*.png`
 |---|---|---|
 | list of strings | — | — |
 
-Tool tags ([tools.<tag>]) or globs, "*" every tool given a card or options: what each was given, read from each source's records, over its complete points: the card's lines every point had (its baseline), then each point's other lines (a table when they are key = value or key: value lines), and its other options.
+Tool names ([tools.<name>]) or globs, "*" every tool given a card or options: what each was given, read from each source's records, over its complete points: the card's lines every point had (its baseline), then each point's other lines (a table when they are key = value or key: value lines), and its other options.
 
 ### `hide`
 
@@ -277,4 +277,4 @@ A tools section's: globs of varied lines' keys (else of the lines) to leave out 
 |---|---|---|
 | table | — | — |
 
-A pages, stats or bars section's: [plot] keys over each source's own (its sets and figures added, its style laid over), its pages and numbers then drawn for the report into its cache, never into results/.
+A pages, stats or bars section's: [plot] keys over each source's own (its sets and figures added, its style laid over), its pages and metrics then drawn for the report into its cache, never into results/.

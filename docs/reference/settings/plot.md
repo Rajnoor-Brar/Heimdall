@@ -225,7 +225,7 @@ Whole bins kept either side of the filled ones. A figure may override it.
 |---|---|---|
 | list of numbers or strings | — | — |
 
-The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the layer below's end (a figure's `["default", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused. A figure may override it.
+The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the layer below's end (a figure's `["default", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a metric figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused. A figure may override it.
 
 ### `gutter`
 
@@ -406,7 +406,7 @@ The legend's first line, inherited the same way. Children inherit every key thei
 |---|---|---|
 | string | `"none"` | `"none"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-One of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. A figure may override it.
+One of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. A figure may override it.
 
 ## `[plot.figures.<name>]`
 
@@ -450,7 +450,7 @@ Matched against the short name (`d04-x01-y01`), the option-free path or a varian
 |---|---|---|
 | string | — | `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-A metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`
+A metric figure's metric, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that metric of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`
 
 ### `weight`
 
@@ -466,7 +466,7 @@ The weight of this figure's pages in a point's loss (default: 1, or [ranking].we
 |---|---|---|
 | true or false | `false` | — |
 
-A statistic figure's: its points best first (the smallest number), instead of in curve order.
+A metric figure's: its points best first (the smallest number), instead of in curve order.
 
 ### `op`
 
@@ -594,7 +594,7 @@ The objects measured: globs of their short names (d01-*) or YODA paths (default:
 |---|---|---|
 | string or true or false | — | `"area"`, `false` |
 
-As [plot].normalise, for the numbers: "area" compares shapes alone.
+As [plot.curves].normalise, for the metrics: "area" compares shapes alone.
 
 ## `void_empty`
 
@@ -602,7 +602,7 @@ As [plot].normalise, for the numbers: "area" compares shapes alone.
 |---|---|---|
 | true or false | — | — |
 
-As [plot].void_empty, for the numbers.
+As [plot.curves].void_empty, for the metrics.
 
 ## `min_entries`
 
@@ -610,7 +610,7 @@ As [plot].void_empty, for the numbers.
 |---|---|---|
 | integer | — | at least 0 |
 
-As [plot].min_entries, for the numbers.
+As [plot.curves].min_entries, for the metrics.
 
 ## `auto_range`
 
@@ -618,7 +618,7 @@ As [plot].min_entries, for the numbers.
 |---|---|---|
 | true or false | — | — |
 
-As [plot].auto_range, for the numbers.
+As [plot.axes].auto_range, for the metrics.
 
 ## `range_pad`
 
@@ -626,7 +626,7 @@ As [plot].auto_range, for the numbers.
 |---|---|---|
 | integer | — | at least 0 |
 
-As [plot].range_pad, for the numbers.
+As [plot.axes].range_pad, for the metrics.
 
 ## `metrics`
 
@@ -634,7 +634,7 @@ As [plot].range_pad, for the numbers.
 |---|---|---|
 | list of strings | — | — |
 
-Ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` scores a metric that is.
+Ids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is.
 
 ## `summary`
 

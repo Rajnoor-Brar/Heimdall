@@ -29,14 +29,14 @@ class Table:
 
 
 def parse_filter(text: str) -> object:
-    """`--baseline`: `quantity=value[,quantity=value…]` a filter, anything else a point's name."""
+    """`--baseline`: `quantity=tag[,quantity=tag…]` a filter, anything else a point's name."""
     if "=" not in text:
         return text.strip()
     out = {}
     for part in text.split(","):
         key, _, value = part.partition("=")
         if not key.strip() or not value.strip():
-            raise HeimdallError(f"--baseline: '{part}' is not quantity=value", hint="--baseline generator=py8,pdf=NNPDF23lo, or a point's name")
+            raise HeimdallError(f"--baseline: '{part}' is not quantity=tag", hint="--baseline generator=py8,pdf=NNPDF23lo, or a point's name")
         out[key.strip()] = value.strip()
     return out
 

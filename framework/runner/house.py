@@ -31,7 +31,7 @@ from .record import (cause_text, constants, constants_lines, held_by, holder, pr
 TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quantity", "tools": "tool", "plot": "plot",
           "data": "data", "across_from": "across_from", "figures": "figure", "stats": "stats", "cluster": "cluster"}
 #: A schema table as the file writes it, in a key's title.
-TITLES = {"cfg": "[cfgs.<name>]", "quantity": "[quantities.<q>]", "point": "[quantities.<q>].points[]", "tool": "[tools.<tag>]",
+TITLES = {"cfg": "[cfgs.<name>]", "quantity": "[quantities.<q>]", "point": "[quantities.<q>].points[]", "tool": "[tools.<name>]",
           "figure": "[plot.figures.<f>]", "data": "[plot.data]", "across_from": "[plot.across_from]"}
 
 
@@ -161,7 +161,7 @@ def module_settings(key: str) -> list[str]:
             raise HeimdallError(f"{exe.name} reads no setting '{setting}'",
                            hint=did_you_mean(setting, [r["name"] for r in rows]) or ", ".join(r["name"] for r in rows))
         rows = chosen
-    lines = [f"{exe} — the settings it reads ([tools.<tag>.config]; an unknown one is refused)"]
+    lines = [f"{exe} — the settings it reads ([tools.<name>.config]; an unknown one is refused)"]
     width = max((len(r["name"]) for r in rows), default=4)
     for row in rows:
         default = json.dumps(row["default"]) if row["type"] == "str" else row["default"]
@@ -196,7 +196,7 @@ TABLE_TEXT = {
     "errand": "[errand]: the errand's name, assignment and defaults, which every configuration starts from",
     "cfg": "[cfgs.<name>]: one configuration: what it varies, fixes and runs",
     "quantity": "[quantities.<q>]: a quantity: its points, fixed point and bindings",
-    "tool": "[tools.<tag>]: a tool table; its folder's own keys are `heimdall tools <folder>`",
+    "tool": "[tools.<name>]: a tool table; its folder's own keys are `heimdall tools <folder>`",
     "plot": "[plot]: the pages", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
     "across_from": "[plot.across_from]: the runs drawn together and how (the drawing's [from])",
     "cluster": "[cluster]: heimdall cluster's Slurm keys (machine.toml, heimdall.toml, the errand file, a configuration)",

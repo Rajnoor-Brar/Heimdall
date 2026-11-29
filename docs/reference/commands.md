@@ -34,7 +34,7 @@ plan and run a configuration
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every status event to records/…/status.jsonl (for heimdall watch --file and replay) |
-| `--logs` | keep every tool's whole output in records/…/logs/<point>/<tag>.full.log (its digest, <tag>.log, is always kept) |
+| `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
 ## `heimdall plot`
@@ -78,7 +78,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 | `AE\|AER` | a Run, <A>/<E>/<R> (its folder NN_<label>); or <A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own: for <A>/<E>, a row for each of its Runs (their loss over the pages they share) |
 | `--sets NAMES` | these sets' statistics only (comma-separated; default: every set found) |
 | `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
-| `--baseline q=value` | deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own |
+| `--baseline q=tag` | deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own |
 | `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |
 | `--head-to-head PAGE\|all` | play this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--detail` | each point's metric values too ([ranking].detail) |

@@ -198,7 +198,7 @@
      "type": "array"
     },
     "generate_cards": {
-     "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (tags) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
+     "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (names) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<name>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
      "type": "array",
      "items": {
       "type": "string"
@@ -397,7 +397,7 @@
       "type": "array"
      },
      "generate_cards": {
-      "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (tags) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<tag>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
+      "description": "tools not in the chain whose cards and configs go into the point's context file\n\ntool tables (names) whose cards and configs are made for the point although they do not run in it, for a program that runs them itself (an integrated program: Pythia and Rivet inside it); and `\"<name>:<product>\"` for a product made on demand (Herwig's `run`, Sherpa's `results`, MadGraph's `process`). The chain's tools are always in the context file, which every tool finds through `HEIMDALL_CONTEXT`",
       "type": "array",
       "items": {
        "type": "string"
@@ -515,7 +515,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -616,7 +616,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -717,7 +717,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -818,7 +818,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -919,7 +919,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1024,7 +1024,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1125,7 +1125,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1226,7 +1226,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1327,7 +1327,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1436,7 +1436,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1537,7 +1537,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1638,7 +1638,7 @@
        }
       },
       "config": {
-       "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+       "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
        "type": "object"
       },
       "streamable": {
@@ -1744,7 +1744,7 @@
       }
      },
      "config": {
-      "description": "custom/module: written to config/<tag>.toml\n\nexec and module: `[tools.<tag>.config]`, extracted to a file",
+      "description": "custom/module: written to config/<name>.toml\n\nexec and module: `[tools.<name>.config]`, extracted to a file",
       "type": "object"
      },
      "streamable": {
@@ -2313,7 +2313,7 @@
        "additionalProperties": false,
        "properties": {
         "range": {
-         "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+         "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a metric figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
          "type": "array",
          "items": {
           "anyOf": [
@@ -2639,7 +2639,7 @@
        ]
       },
       "metric": {
-       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
        "type": "string",
        "enum": [
         "none",
@@ -2988,7 +2988,7 @@
           "additionalProperties": false,
           "properties": {
            "range": {
-            "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+            "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a metric figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
             "anyOf": [
              {
               "type": "array",
@@ -3337,7 +3337,7 @@
           ]
          },
          "metric": {
-          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
           "anyOf": [
            {
             "type": "string",
@@ -3457,7 +3457,7 @@
         }
        },
        "metric": {
-        "description": "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
+        "description": "a metric figure's metric: a statistics table's, or one of the registry, a bin per point\n\na metric figure's metric, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that metric of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
         "type": "string",
         "enum": [
          "area",
@@ -3499,7 +3499,7 @@
         "minimum": 0
        },
        "sort": {
-        "description": "a statistic figure's: its points best first (the smallest number), instead of in curve order",
+        "description": "a metric figure's: its points best first (the smallest number), instead of in curve order",
         "type": "boolean",
         "default": false
        },
@@ -3591,7 +3591,7 @@
      ]
     },
     "normalise": {
-     "description": "as [plot].normalise, for the numbers: \"area\" compares shapes alone",
+     "description": "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone",
      "type": [
       "string",
       "boolean"
@@ -3602,25 +3602,25 @@
      ]
     },
     "void_empty": {
-     "description": "as [plot].void_empty, for the numbers",
+     "description": "as [plot.curves].void_empty, for the metrics",
      "type": "boolean"
     },
     "min_entries": {
-     "description": "as [plot].min_entries, for the numbers",
+     "description": "as [plot.curves].min_entries, for the metrics",
      "type": "integer",
      "minimum": 0
     },
     "auto_range": {
-     "description": "as [plot].auto_range, for the numbers",
+     "description": "as [plot.axes].auto_range, for the metrics",
      "type": "boolean"
     },
     "range_pad": {
-     "description": "as [plot].range_pad, for the numbers",
+     "description": "as [plot.axes].range_pad, for the metrics",
      "type": "integer",
      "minimum": 0
     },
     "metrics": {
-     "description": "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall explain ranking` lists them)\n\nids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` scores a metric that is",
+     "description": "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall explain ranking` lists them)\n\nids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is",
      "type": "array",
      "items": {
       "type": "string"
@@ -3817,7 +3817,7 @@
         }
        },
        "set": {
-        "description": "the set whose pages or numbers it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured",
+        "description": "the set whose pages or metrics it takes: each source's plots/<set>/ and statistics/<set>/, else drawn for the report; \"*\" the section once for each set the sources draw, in order, `{set}` in its title filled in; a section with `stats` and no set takes the first set measured",
         "type": "string",
         "default": "totality"
        },
@@ -3885,7 +3885,7 @@
         }
        },
        "bars": {
-        "description": "globs of page names: each page's bar graph of its curves' numbers, drawn for the report from statistics.csv (else from the numbers measured for it)",
+        "description": "globs of page names: each page's bar graph of its curves' metrics, drawn for the report from statistics.csv (else from the metrics measured for it)",
         "type": "array",
         "items": {
          "type": "string"
@@ -3899,7 +3899,7 @@
         }
        },
        "tools": {
-        "description": "tool tags ([tools.<tag>]) or globs, \"*\" every tool given a card or options: what each was given, read from each source's records, over its complete points: the card's lines every point had (its baseline), then each point's other lines (a table when they are key = value or key: value lines), and its other options",
+        "description": "tool names ([tools.<name>]) or globs, \"*\" every tool given a card or options: what each was given, read from each source's records, over its complete points: the card's lines every point had (its baseline), then each point's other lines (a table when they are key = value or key: value lines), and its other options",
         "type": "array",
         "items": {
          "type": "string"
@@ -4293,7 +4293,7 @@
             "additionalProperties": false,
             "properties": {
              "range": {
-              "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+              "description": "the x axis limits\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a metric figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
               "type": "array",
               "items": {
                "anyOf": [
@@ -4619,7 +4619,7 @@
             ]
            },
            "metric": {
-            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
             "type": "string",
             "enum": [
              "none",
@@ -4968,7 +4968,7 @@
                "additionalProperties": false,
                "properties": {
                 "range": {
-                 "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a statistic figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
+                 "description": "as [plot.axes.x].range, for these pages\n\nthe x axis limits, `[minimum, maximum]`, each end a number or `\"default\"`: the layer below's end (a figure's `[\"default\", 10]` keeps `[plot]`'s minimum), and in `[plot]` the range the page calculates. They only show: the statistics are taken over the calculated range. A heat map and a metric figure take them from their own figure alone; a heat map's are kept within its histogram and widened to whole bins, and a range that misses the histogram is refused",
                  "anyOf": [
                   {
                    "type": "array",
@@ -5317,7 +5317,7 @@
                ]
               },
               "metric": {
-               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's numbers, or a metric of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
                "anyOf": [
                 {
                  "type": "string",
@@ -5437,7 +5437,7 @@
              }
             },
             "metric": {
-             "description": "a metric figure's number: a statistics table's, or a metric of the registry, a bin per point\n\na metric figure's number, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that number of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
+             "description": "a metric figure's metric: a statistics table's, or one of the registry, a bin per point\n\na metric figure's metric, as `statistics.csv` has it: per cell (or set) and object, a page whose x axis is the page's curves by their labels, a bin each, and y that metric of each against the page's reference (its own reference curve left out), drawn as markers; `area` with its error. Its pages: `<cell>/<name>/<object>`",
              "type": "string",
              "enum": [
               "area",
@@ -5479,7 +5479,7 @@
              "minimum": 0
             },
             "sort": {
-             "description": "a statistic figure's: its points best first (the smallest number), instead of in curve order",
+             "description": "a metric figure's: its points best first (the smallest number), instead of in curve order",
              "type": "boolean",
              "default": false
             },
@@ -5541,7 +5541,7 @@
          }
         },
         "additionalProperties": false,
-        "description": "a pages, stats or bars section's: [plot] keys over each source's own (its sets and figures added, its style laid over), its pages and numbers then drawn for the report into its cache, never into results/"
+        "description": "a pages, stats or bars section's: [plot] keys over each source's own (its sets and figures added, its style laid over), its pages and metrics then drawn for the report into its cache, never into results/"
        }
       },
       "required": [
@@ -5551,7 +5551,7 @@
      }
     },
     "tools": {
-     "description": "the tools whose configurations the default sections (a preset's) show, in their Tools section: tags ([tools.<tag>]) or globs; default: every tool given a card or options; [] none",
+     "description": "the tools whose configurations the default sections (a preset's) show, in their Tools section: names ([tools.<name>]) or globs; default: every tool given a card or options; [] none",
      "type": "array",
      "items": {
       "type": "string"
@@ -5599,7 +5599,7 @@
      "default": "normal"
     },
     "method": {
-     "description": "a section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each statistic shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own",
+     "description": "a section How the numbers are made, whenever the report shows statistics or bar tables: how a page is compared, each metric shown (its formula and what it means, a paragraph each) and how a point's loss is made; the statistics parts then leave those notes out. false: each part keeps its own",
      "type": "boolean",
      "default": true
     },

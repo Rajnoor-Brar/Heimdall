@@ -151,7 +151,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--journal", action="store_true",
                      help="also write every status event to records/…/status.jsonl (for heimdall watch --file and replay)")
     run.add_argument("--logs", action="store_true",
-                     help="keep every tool's whole output in records/…/logs/<point>/<tag>.full.log (its digest, <tag>.log, is always kept)")
+                     help="keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept)")
     add_keep(run)
 
     draw = commands.add_parser("plot", help="draw Runs' pages from their plot documents")
@@ -203,8 +203,8 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("--sets", metavar="NAMES", dest="draw_sets", help="these sets' statistics only (comma-separated; "
                        "default: every set found)")
     ranks.add_argument("--by", metavar="QUANTITIES", help="marginals by these quantities (comma-separated), over the table's own [ranking].by")
-    ranks.add_argument("--baseline", metavar="q=value",
-                       help="deltas against a baseline: quantity=value[,quantity=value…], or a point's name, over the table's own")
+    ranks.add_argument("--baseline", metavar="q=tag",
+                       help="deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own")
     ranks.add_argument("--trim", metavar="ALPHA", type=float, help="the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim")
     ranks.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                        help="play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
@@ -1027,7 +1027,7 @@ def cmd_diff(args) -> int:
 
 
 def cmd_rank(args) -> int:
-    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=tag] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`: the leaderboard, marginals and baselines read from the statistics already measured; see
     rankcmd."""
     from . import rankcmd

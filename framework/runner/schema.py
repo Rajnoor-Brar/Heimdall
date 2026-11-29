@@ -128,7 +128,7 @@ def registry_choices() -> list[str]:
 
 #: How a table is named in an error that sends a key to it.
 HOMES = {"file": "[file]", "errand": "[errand] (or a configuration)", "cfg": "a configuration ([cfgs.<name>])",
-         "quantity": "[quantities.<q>]", "point": "a row of [quantities.<q>].points", "tool": "[tools.<tag>]",
+         "quantity": "[quantities.<q>]", "point": "a row of [quantities.<q>].points", "tool": "[tools.<name>]",
          "plot": "[plot]", "output": "[plot.output]", "axes": "[plot.axes]", "axes_x": "[plot.axes.x]",
          "axes_y": "[plot.axes.y]", "curves": "[plot.curves]", "data": "[plot.data]", "ratio": "[plot.ratio]",
          "legend": "[plot.legend]", "figure": "a figure ([plot.figures.<f>])", "across_from": "[plot.across_from]",

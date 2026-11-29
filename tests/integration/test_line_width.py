@@ -47,7 +47,7 @@ def widths(pdf: Path) -> set[float]:
 def test_a_curves_width_is_its_points(sources, backend, dpi):
     """At curves.width = 1 and 3 the PDF strokes with that width (to 5 %), whatever the PNG's dpi: the widths the
     3 pt page has and the 1 pt page lacks are all 3 pt, and the 1 pt page has a 1 pt stroke."""
-    one, three = (widths(draw_pdf(sources, backend, {"curves.width": w, "page.dpi": dpi}, f"{backend}_{dpi}_w{w}"))
+    one, three = (widths(draw_pdf(sources, backend, {"curves.width": w, "output.dpi": dpi}, f"{backend}_{dpi}_w{w}"))
                   for w in (1.0, 3.0))
     new = three - one
     assert new, f"{backend}: no stroke width moved with curves.width ({sorted(one)} → {sorted(three)})"

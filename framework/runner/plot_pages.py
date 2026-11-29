@@ -7,9 +7,10 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
-import tomli_w
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+import tomli_w
 
 from . import hepfiles, plugins, schema
 from .errors import HeimdallError
@@ -321,6 +322,43 @@ def _merged(errand, figure: Figure, complete: list, sources: dict, groups: list,
     return members, yodas
 
 
+@dataclass
+class _Paging:
+    """What the stages of `_pages` share: the call's arguments, then what each stage adds (the members' objects, the
+    figures' claims, the texts and looks), each field set once."""
+    errand: object
+    complete: list
+    yodas: dict
+    merged: Path
+    page_groups: list
+    curve_groups: list
+    out_dir: Path
+    plots_dir: Path
+    stats_dir: Path
+    folder: str
+    grouped: bool
+    notes: list | None
+    set_name: str
+    standins: dict
+    labels_from: dict
+    settings: dict = field(default_factory=dict)
+    everyone: list = field(default_factory=list)
+    raws: dict = field(default_factory=dict)
+    variants: dict = field(default_factory=dict)       # member → base path → its full paths
+    two_d: set = field(default_factory=set)            # V87: heat maps, a page per member
+    every: list = field(default_factory=list)          # every object: a figure may name any, drawn alone or not
+    objects: list = field(default_factory=list)        # the objects that get pages
+    claimed: dict = field(default_factory=dict)        # an object → the declared defined figure that takes its pages
+    data: dict = field(default_factory=dict)
+    converted: dict = field(default_factory=dict)      # the reference data's file, converted once, when a page draws it
+    by_page: dict = field(default_factory=dict)
+    style: dict = field(default_factory=dict)
+    base: dict = field(default_factory=dict)
+    known: dict = field(default_factory=dict)
+    where: str = ""
+    palette: list = field(default_factory=list)
+
+
 def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, page_groups: list, curve_groups: list,
            out_dir: Path, plots_dir: Path, stats_dir: Path, *, implicit: bool, folder: str = "",
            labels_from: dict | None = None, grouped: bool = True, notes: list | None = None,
@@ -332,273 +370,326 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
     `notes`: what the sets say (an axis they page by themselves, a reference matching nothing). V164: a page is
     drawn into <plots_dir>/<set>/<backend>/<cell>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""
-    settings = errand.plot
-    variants: dict[str, dict[str, list[str]]] = {}      # member → base path → its full paths
-    standins = standins or {}                              # set-merge: the curves of `merge` entries, drawn by their sets
-    everyone = [*complete, *standins.values()]
-    raws = {plan.point.name: raws_of(yodas[plan.point.name]) for plan in everyone}
-    two_d: set[str] = set()                                # V87: heat maps, a page per member
-    for plan in everyone:
-        for full in objects_of(yodas[plan.point.name]):
-            variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
-        for full in hepfiles.objects_2d(yodas[plan.point.name]):
-            variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
-            two_d.add(base_of(full))
-    objects = list(dict.fromkeys(b for plan in complete for b in variants.get(plan.point.name, {})))     # the points' pages
-    every = list(objects)                                  # a figure may name any object, drawn alone or not
+    p = _Paging(errand, complete, yodas, merged, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
+                grouped, notes, set_name, standins or {}, labels_from or {})
+    pages_of = _read_members(p)
+    _claim(p, declared, pages_of, implicit)
+    _texts(p)
+    _check_types(p, declared)
+    made = [page for cell in _todo(p) for page in _object_pages(p, *cell)]
+    for figure in group(declared)["overlay"]:                      # V51: several objects of a point on one page
+        made += _overlay_pages(p, figure)
+    return made
 
-    def fulls(o):
-        return [f for v in variants.values() for f in v.get(o, [])]
 
-    wanted = settings.get("objects", [])                   # the implicit figure: defined pages of these
+def _read_members(p: _Paging) -> list[str]:
+    """Stage 1: each member's objects (1D, and 2D for heat maps) and raw entries; the points' objects returned."""
+    p.settings = p.errand.plot
+    p.everyone = [*p.complete, *p.standins.values()]              # set-merge: the curves of `merge` entries, by their sets
+    p.raws = {plan.point.name: raws_of(p.yodas[plan.point.name]) for plan in p.everyone}
+    for plan in p.everyone:
+        for full in objects_of(p.yodas[plan.point.name]):
+            p.variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
+        for full in hepfiles.objects_2d(p.yodas[plan.point.name]):
+            p.variants.setdefault(plan.point.name, {}).setdefault(base_of(full), []).append(full)
+            p.two_d.add(base_of(full))
+    objects = list(dict.fromkeys(b for plan in p.complete for b in p.variants.get(plan.point.name, {})))  # the points' pages
+    p.every = list(objects)
+    return objects
+
+
+def _fulls(p: _Paging, o: str) -> list[str]:
+    return [f for v in p.variants.values() for f in v.get(o, [])]
+
+
+def _claim(p: _Paging, declared: list, objects: list[str], implicit: bool) -> None:
+    """Stage 2: the implicit figure's objects ([plot].objects) and those each declared defined figure takes."""
+    wanted = p.settings.get("objects", [])                 # the implicit figure: defined pages of these
     wanted = [] if wanted == DEFAULT else wanted
     if not implicit:
         objects = []
     elif wanted:
-        objects = [o for o in objects if any(fnmatch.fnmatch(o, g) or any(fnmatch.fnmatch(f, g) for f in fulls(o))
+        objects = [o for o in objects if any(fnmatch.fnmatch(o, g) or any(fnmatch.fnmatch(f, g) for f in _fulls(p, o))
                                              for g in wanted)]
         if not objects:
             raise HeimdallError(f"[plot].objects {wanted} match no object of the points' YODAs",
-                           where=f"{errand.path}: [plot].objects")
-    claimed: dict[str, Figure] = {}                        # a declared defined figure takes its objects' pages
-    for figure in group(declared)["defined"]:
-        found = [o for o in every if any(_matches(o, g, fulls(o)) for g in figure.objects)]
+                           where=f"{p.errand.path}: [plot].objects")
+    for figure in group(declared)["defined"]:              # a declared defined figure takes its objects' pages
+        found = [o for o in p.every if any(_matches(o, g, _fulls(p, o)) for g in figure.objects)]
         if not found:
             raise HeimdallError(f"figure '{figure.key}': {list(figure.objects)} match no object of the points' YODAs",
                            where=f"{figure.where}.objects")
         for o in found:
-            if o in claimed:
-                raise HeimdallError(f"figures '{claimed[o].key}' and '{figure.key}' both make the pages of {o}",
+            if o in p.claimed:
+                raise HeimdallError(f"figures '{p.claimed[o].key}' and '{figure.key}' both make the pages of {o}",
                                where=f"{figure.where}.objects",
                                hint="one recipe per page: narrow a glob; what every page shares goes in [plot]")
-            claimed[o] = figure
-    objects = [o for o in every if o in objects or o in claimed]
+            p.claimed[o] = figure
+    p.objects = [o for o in p.every if o in objects or o in p.claimed]
 
+
+def _texts(p: _Paging) -> None:
+    """Stages 3 and 4: the reference data, the members by their page cell, the style, and the texts each member's
+    labels read."""
     # data.use = false (V44): the [plot.data] table stays but is not drawn; a ratio then divides by
     # each page's first curve, the first value of its curve axis. A figure may set it, and band, for its own
-    data = settings.get("data", {})
-    data_file = source = None
+    p.data = p.settings.get("data", {})
+    for plan in p.complete:                                # a member of another run reads its own quantities (V88)
+        key = "_".join(group_tag(_errand_of(p.errand, plan).quantities, g, plan.point.choice) for g in p.page_groups)
+        p.by_page.setdefault(key, []).append(plan)
+    p.style, p.base = errand_style(p.errand), base_style()
+    p.known = {plan.point.name: texts_of(_errand_of(p.errand, plan), plan, ", ".join(
+                   label for g in p.page_groups
+                   for label in group_labels(_errand_of(p.errand, plan).quantities, g, plan.point.choice)))
+               for plan in p.everyone}
+    p.where = f"{p.errand.path}: [plot]"
+    p.palette = palette_of(style_of(p.style, base=p.base).get("curves", {}).get("palette", []))
 
-    def band_of(override, keys=None) -> list:
-        return list(chosen("curves.band", [], [], (override, keys or {}, settings)) or [])
 
-    by_page: dict[str, list] = {}
-    for plan in complete:                                  # a member of another run reads its own quantities (V88)
-        key = "_".join(group_tag(_errand_of(errand, plan).quantities, g, plan.point.choice) for g in page_groups)
-        by_page.setdefault(key, []).append(plan)
+def _band_of(p: _Paging, override, keys=None) -> list:
+    return list(chosen("curves.band", [], [], (override, keys or {}, p.settings)) or [])
 
-    style, base = errand_style(errand), base_style()
-    known = {plan.point.name: texts_of(_errand_of(errand, plan), plan, ", ".join(
-                 label for g in page_groups for label in group_labels(_errand_of(errand, plan).quantities, g, plan.point.choice)))
-             for plan in everyone}
-    where = f"{errand.path}: [plot]"
 
-    def page_fill(plans, cell: str | None = None):
-        texts = {p.point.name: known[p.point.name] if cell is None else {**known[p.point.name], "cell": cell} for p in plans}
-        return filler(list(texts.values()), where)
+def _page_fill(p: _Paging, plans, cell: str | None = None):
+    texts = {q.point.name: p.known[q.point.name] if cell is None else {**p.known[q.point.name], "cell": cell} for q in plans}
+    return filler(list(texts.values()), p.where)
 
-    palette = palette_of(style_of(style, base=base).get("curves", {}).get("palette", []))
 
-    def cells(override) -> list[tuple[str, str, list, str | None, list, dict, dict]]:
-        """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
-        label their curves, the set's page keys, each curve's look by point name): by plot_points (curves by the
-        curve axes; the set `set_name`), or by [plot].sets; each cut by split. A V159 set's or a cut's curves are
-        labelled by the quantities that differ on it; a V163 set's by its curve axes that differ (set_cells)."""
-        tables = (override, settings)
-        wanted = chosen("sets", [], [], tables) if grouped else []
-        if wanted in (DEFAULT, None):
-            wanted = []
-        made = []                                     # (set, key, members, text, labelled or None, keys, looks)
-        drawing = settings.get("draw") if not override.get("sets") else None    # V167: [plot].draw, --sets
-        if wanted:
-            for spec in set_entries(wanted, f"{where}.sets"):
-                if drawing not in (None, DEFAULT) and spec.name not in drawing:
-                    continue
-                if spec.axes:                         # V163: a cell per combination of its page axes
-                    found, said = set_cells(errand, complete, spec, palette_of(merge_style({"curves": {"palette": palette}},
-                                                                                look_of(spec.keys))["curves"]["palette"]),
-                                            looked=set(settings.get("looks") or {}))
-                    if notes is not None:
-                        notes.extend(said)
-                    made += [(spec.name, c.key, [standins[m.point.name] if isinstance(m, Group) else m for m in c.members],
-                              c.text, c.labelled, spec.keys, c.looks) for c in found]
-                    continue
-                picked = []
-                for selector in spec.selectors:
-                    try:
-                        found = chosen_points(errand, complete, selector, f"{where}.sets")
-                    except HeimdallError:                  # its points are not complete (plan time names a typo)
-                        found = []
-                    picked += [m for m in found if m not in picked]
-                name = spec.name
-                if name.startswith("#"):
-                    name = picked[0].point.name if picked else name[1:]
-                if picked:
-                    made.append((name, "", picked, name, None, spec.keys, {}))
-        else:
-            made = [(set_name, key, members, None, curve_groups, {}, {}) for key, members in by_page.items()]
-        cut = []
-        for set_, key, members, text, labelled, keys, looks in made:
-            split = int(chosen("split", 0, 0, (override, keys, settings)) or 0) if grouped else 0
-            if not split:
-                cut.append((set_, key, members, text, labelled, keys, looks, False))
-                continue
-            cut += [(set_, f"{key}-{i}" if key else f"part{i}", members[at:at + split], text, labelled, keys, looks, True)
-                    for i, at in enumerate(range(0, len(members), split), start=1)]
-        every = page_groups + curve_groups
-        out = []
-        for set_, key, members, text, labelled, keys, looks, was_cut in cut:
-            if labelled is None or (was_cut and labelled is curve_groups):
-                differ = [g for g in every if len({group_key(g, m.point.choice) for m in members}) > 1]
-                labelled = differ or every
-            out.append((set_, key, members, text, labelled, keys, looks))
-        return out
+def _curve_fill(p: _Paging, plan):
+    return filler([p.known[plan.point.name]], p.where)
 
-    def located(set_: str, rel: str) -> tuple[str, Path, Path, Path, Path]:
-        """A page's name, document, output (Paint's), its set's folder and statistics folder (V164)."""
-        name = f"{set_}/{rel}" if set_ else rel
-        root = plots_dir / set_ if set_ else plots_dir
-        return name, out_dir / f"{name}.toml", root / "root" / rel, root, stats_dir / set_ if set_ else stats_dir
 
-    def curve_fill(plan):
-        return filler([known[plan.point.name]], where)
+def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, dict, dict]]:
+    """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
+    label their curves, the set's page keys, each curve's look by point name): by plot_points (curves by the
+    curve axes; the set `set_name`), or by [plot].sets; each cut by split. A V159 set's or a cut's curves are
+    labelled by the quantities that differ on it; a V163 set's by its curve axes that differ (set_cells)."""
+    made = _set_cells(p, override)
+    if made is None:
+        made = [(p.set_name, key, members, None, p.curve_groups, {}, {}) for key, members in p.by_page.items()]
+    cut = []
+    for set_, key, members, text, labelled, keys, looks in made:
+        split = int(chosen("split", 0, 0, (override, keys, p.settings)) or 0) if p.grouped else 0
+        if not split:
+            cut.append((set_, key, members, text, labelled, keys, looks, False))
+            continue
+        cut += [(set_, f"{key}-{i}" if key else f"part{i}", members[at:at + split], text, labelled, keys, looks, True)
+                for i, at in enumerate(range(0, len(members), split), start=1)]
+    every = p.page_groups + p.curve_groups
+    out = []
+    for set_, key, members, text, labelled, keys, looks, was_cut in cut:
+        if labelled is None or (was_cut and labelled is p.curve_groups):
+            differ = [g for g in every if len({group_key(g, m.point.choice) for m in members}) > 1]
+            labelled = differ or every
+        out.append((set_, key, members, text, labelled, keys, looks))
+    return out
 
-    def place(key, stem):
-        return "/".join(part for part in (key, folder, stem) if part)
 
-    def written(name, config, output, cell, object_, page, layer, folded, label_of, look_of, override, keys, here, place_,
-                data_entry=None, data_of=None, overlay="", weight=None, between=()) -> Page:
-        """A page's document from its curves (V170: one for the defined and the overlay pages): each curve's file,
-        object, raw entries, label (`label_of`), look (`look_of`) and band; its data; written, and its Page."""
-        set_, rel, root, numbers = place_
-        document = {"page": page, "style": layer, "curve": [
-            {"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
-             **({"raw": f"{plan.point.name}/RAW/{root_name(full)}"} if "/RAW" + full in raws[plan.point.name] else {}),
-             "label": label_of(plan, full, folded_members),
-             **({"style": look} if (look := look_of(plan)) else {}),
-             **({"band": [{"file": str(merged), "object": f"{m.point.name}/{root_name(f)}"} for m, f in folded_members]}
-                if folded_members else {})}
-            for plan, full, folded_members in folded]}
-        if data_entry:
-            document["data"] = data_entry
-        if between:
-            document["fill_between"] = list(between)
-        whole = style_of(layer, base=base)
-        document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
-        # (the scale resolved: the statistics read log x from the page)
-        _check_fills(name, document, whole)
-        config.parent.mkdir(parents=True, exist_ok=True)
-        config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
-        return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
-                    sources=[yodas[plan.point.name] for plan, _, _ in folded], variants=[full for _, full, _ in folded],
-                    bands=[[(yodas[m.point.name], f) for m, f in ms] for _, _, ms in folded], data=data_of,
-                    overrides={k for k, v in {**keys, **override}.items() if v != DEFAULT},
-                    style=style_of(layer, base=base), metric=_metric_of(override, here), overlay=overlay,
-                    set=set_, rel=rel, root=root, numbers=numbers,
-                    merged={plan.point.name: plan.context["members"] for plan, _, _ in folded if "members" in plan.context},
-                    runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
+def _set_cells(p: _Paging, override) -> list:
+    """The cells [plot].sets make, (set, key, members, text, labelled or None, keys, looks); None with no sets."""
+    wanted = chosen("sets", [], [], (override, p.settings)) if p.grouped else []
+    if wanted in (DEFAULT, None) or not wanted:
+        return None
+    made = []
+    drawing = p.settings.get("draw") if not override.get("sets") else None    # V167: [plot].draw, --sets
+    for spec in set_entries(wanted, f"{p.where}.sets"):
+        if drawing not in (None, DEFAULT) and spec.name not in drawing:
+            continue
+        if spec.axes:                                 # V163: a cell per combination of its page axes
+            found, said = set_cells(p.errand, p.complete, spec, palette_of(merge_style({"curves": {"palette": p.palette}},
+                                                                            look_of(spec.keys))["curves"]["palette"]),
+                                    looked=set(p.settings.get("looks") or {}))
+            if p.notes is not None:
+                p.notes.extend(said)
+            made += [(spec.name, c.key, [p.standins[m.point.name] if isinstance(m, Group) else m for m in c.members],
+                      c.text, c.labelled, spec.keys, c.looks) for c in found]
+            continue
+        picked = []
+        for selector in spec.selectors:
+            try:
+                found = chosen_points(p.errand, p.complete, selector, f"{p.where}.sets")
+            except HeimdallError:                          # its points are not complete (plan time names a typo)
+                found = []
+            picked += [m for m in found if m not in picked]
+        name = spec.name
+        if name.startswith("#"):
+            name = picked[0].point.name if picked else name[1:]
+        if picked:
+            made.append((name, "", picked, name, None, spec.keys, {}))
+    return made
 
+
+def _located(p: _Paging, set_: str, rel: str) -> tuple[str, Path, Path, Path, Path]:
+    """A page's name, document, output (Paint's), its set's folder and statistics folder (V164)."""
+    name = f"{set_}/{rel}" if set_ else rel
+    root = p.plots_dir / set_ if set_ else p.plots_dir
+    return name, p.out_dir / f"{name}.toml", root / "root" / rel, root, p.stats_dir / set_ if set_ else p.stats_dir
+
+
+def _place(p: _Paging, key, stem):
+    return "/".join(part for part in (key, p.folder, stem) if part)
+
+
+def _written(p: _Paging, name, config, output, cell, object_, page, layer, folded, label_of, look_of, override, keys,
+             here, place_, data_entry=None, data_of=None, overlay="", weight=None, between=()) -> Page:
+    """A page's document from its curves (V170: one for the defined and the overlay pages): each curve's file,
+    object, raw entries, label (`label_of`), look (`look_of`) and band; its data; written, and its Page."""
+    set_, rel, root, numbers = place_
+    merged, base, yodas = p.merged, p.base, p.yodas
+    document = {"page": page, "style": layer, "curve": [
+        {"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
+         **({"raw": f"{plan.point.name}/RAW/{root_name(full)}"} if "/RAW" + full in p.raws[plan.point.name] else {}),
+         "label": label_of(plan, full, folded_members),
+         **({"style": look} if (look := look_of(plan)) else {}),
+         **({"band": [{"file": str(merged), "object": f"{m.point.name}/{root_name(f)}"} for m, f in folded_members]}
+            if folded_members else {})}
+        for plan, full, folded_members in folded]}
+    if data_entry:
+        document["data"] = data_entry
+    if between:
+        document["fill_between"] = list(between)
+    whole = style_of(layer, base=base)
+    document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
+    # (the scale resolved: the statistics read log x from the page)
+    _check_fills(name, document, whole)
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
+    return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
+                sources=[yodas[plan.point.name] for plan, _, _ in folded], variants=[full for _, full, _ in folded],
+                bands=[[(yodas[m.point.name], f) for m, f in ms] for _, _, ms in folded], data=data_of,
+                overrides={k for k, v in {**keys, **override}.items() if v != DEFAULT},
+                style=style_of(layer, base=base), metric=_metric_of(override, here), overlay=overlay,
+                set=set_, rel=rel, root=root, numbers=numbers,
+                merged={plan.point.name: plan.context["members"] for plan, _, _ in folded if "members" in plan.context},
+                runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
+
+
+def _check_types(p: _Paging, declared: list) -> None:
+    """A figure's `type` against its objects: a heat map draws 2D objects, Hist1D and Scatter2D 1D ones."""
     for figure in declared:                                # what a figure draws is what its objects are
-        mine = [o for o in objects if claimed.get(o) is figure]           # only a defined figure claims objects
-        flat = [o for o in mine if o not in two_d]
+        mine = [o for o in p.objects if p.claimed.get(o) is figure]       # only a defined figure claims objects
+        flat = [o for o in mine if o not in p.two_d]
         if figure.type == "HeatMap" and flat:
             raise HeimdallError(f"figure '{figure.key}' is a HeatMap, and {flat[0]} is a 1D object", where=f"{figure.where}.type",
                            hint="a heat map draws a 2D object; leave type out to draw each as it is")
-        if figure.type in ("Hist1D", "Scatter2D") and set(mine) & two_d:
-            raise HeimdallError(f"figure '{figure.key}' is a {figure.type}, and {sorted(set(mine) & two_d)[0]} is a 2D object",
+        if figure.type in ("Hist1D", "Scatter2D") and set(mine) & p.two_d:
+            raise HeimdallError(f"figure '{figure.key}' is a {figure.type}, and {sorted(set(mine) & p.two_d)[0]} is a 2D object",
                            where=f"{figure.where}.type", hint='a 2D object is drawn as a heat map: type = "HeatMap", or leave it out')
 
+
+def _chosen_objects(p: _Paging, keys, path) -> bool:
+    """A set's own objects (V163): its pages are of these alone."""
+    return not keys.get("objects") or any(_matches(path, g, _fulls(p, path)) for g in keys["objects"])
+
+
+def _todo(p: _Paging) -> list:
+    """Stage 5: each page of an object, (its cell's seven parts, the object): [plot]'s cells for the objects no
+    figure pages by its own `sets` or `split`, and each such figure's own cells for its objects."""
+    own = {o: f for o, f in p.claimed.items() if o in p.objects and ({"sets", "split"} & set(f.table))}
+    todo = [(*cell, path) for cell in _cells(p, {}) for path in p.objects
+            if path not in own and _chosen_objects(p, cell[5], path)]
+    todo += [(*cell, path) for path, f in own.items() for cell in _cells(p, override_of(f.table))
+             if _chosen_objects(p, cell[5], path)]
+    return todo
+
+
+def _reference(p: _Paging, override, here, short: str):
+    """The reference data a page draws ([plot.data].map, unless data.use is false), converted once: (its object or
+    None, the converted file, the source)."""
+    drawn = p.data if chosen("data.use", True, True, (override, here)) is not False else {}
+    reference = drawn.get("map", {}).get(short) if drawn else None
+    if reference and not p.converted:                      # converted once, when a page draws it
+        source = data_source(p.data["file"], p.errand)
+        p.converted.update(source=source, file=convert(source, cache_root() / p.errand.assignment / "datasets"
+                                                       / f"{source.stem}.root"))   # V149, V164
+    return reference, p.converted.get("file"), p.converted.get("source")
+
+
+def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, looks, path) -> list[Page]:
+    """Stage 6: an object's page in a cell (a heat map's, a page per member and variant)."""
+    errand, settings, variants = p.errand, p.settings, p.variants
+    short = path.rsplit("/", 1)[-1]
+    rel = _place(p, key, short)
+    name, config, output, root, numbers = _located(p, set_, rel)
+    figure = p.claimed.get(path)
+    override = override_of(figure.table if figure else None)
+    here = layered(settings, page_keys(keys))             # a set's page keys over [plot]'s, a figure's over both (V163)
+    if path in p.two_d:                                    # V87: a page per member and variant
+        return [_heatmap(plan, full, *_located(p, set_, _place(p, key, f"{short}/{plan.point.name}")), here, override,
+                         p.merged, (p.style, p.base), key, _curve_fill(p, plan), set_)
+                for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
+    reference, data_file, source = _reference(p, override, here, short)
+    band = _band_of(p, override, keys)
+    line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
+    curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
+    fill = _page_fill(p, [plan for plan, _ in curves] or members, cell_text)
+    folded = _banded(curves, p.curve_groups, band, lambda q, f: variants[q.point.name][path].index(f))
+    standins = p.standins
+    folded = [(plan, full, members or ([(standins[f"{plan.point.name}__lo"], full), (standins[f"{plan.point.name}__hi"], full)]
+                                       if f"{plan.point.name}__lo" in standins else []))
+              for plan, full, members in folded]                     # a merged curve's own band: its edges
+    envelope = f" ({', '.join(band)} envelope)" if band else ""
+    page, override = page_settings(here, p.labels_from.get(path, path), name, output,
+                                   reference is not None, fill=fill, child=override)
+    if figure is not None and figure.type == "Scatter2D":
+        page["markers"] = True                                       # V86
+    several = {plan.point.name for plan, _ in curves if len(variants[plan.point.name][path]) > 1}
+    layer = merge_style(p.style, look_of(keys), look_of(override))
+    return [_written(
+        p, name, config, output, key, path, page, layer, folded,
+        lambda plan, full, folded_members: _curve_label(errand, plan, line_groups, _curve_fill(p, plan))
+        + (f" [{full.strip('/').split('/')[0].partition(':')[2]}]" if plan.point.name in several else "")
+        + (envelope if folded_members else ""),
+        lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
+        override, keys, here, (set_, rel, root, numbers),
+        data_entry={"file": str(data_file), "object": root_name(reference),
+                    "label": canonical(fill(p.data.get("legend", "Data")))} if reference else None,
+        data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
+        between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, p.yodas, name, fill))]
+
+
+def _overlay_pages(p: _Paging, figure) -> list[Page]:
+    """Stage 7: an overlay figure's pages (V51), several objects of a point on one page, one in each of its cells."""
+    errand, settings, variants = p.errand, p.settings, p.variants
+    name, table = figure.name, figure.table
+    paths = []
+    for glob in figure.objects:
+        found = [o for o in p.every if _matches(o, glob)]
+        if not found:
+            raise HeimdallError(f"figure '{figure.key}': '{glob}' matches no object of the points' YODAs",
+                           where=f"{figure.where}.objects")
+        if found[0] in p.two_d:
+            raise HeimdallError(f"figure '{figure.key}': {found[0]} is a 2D object, which a heat map draws alone",
+                           where=f"{figure.where}.objects", hint="an overlay draws 1D objects together")
+        paths.append(found[0])
+    labels = list(figure.labels) or [q.rsplit("/", 1)[-1] for q in paths]
     made = []
-    own = {o: f for o, f in claimed.items() if o in objects and ({"sets", "split"} & set(f.table))}   # a figure's own cells
-    def chosen_objects(keys, path) -> bool:
-        """A set's own objects (V163): its pages are of these alone."""
-        return not keys.get("objects") or any(_matches(path, g, fulls(path)) for g in keys["objects"])
-
-    todo = [(*cell, path) for cell in cells({}) for path in objects if path not in own and chosen_objects(cell[5], path)]
-    todo += [(*cell, path) for path, f in own.items() for cell in cells(override_of(f.table)) if chosen_objects(cell[5], path)]
-    for set_, key, members, cell_text, labelled, keys, looks, path in todo:
-        short = path.rsplit("/", 1)[-1]
-        rel = place(key, short)
-        name, config, output, root, numbers = located(set_, rel)
-        figure = claimed.get(path)
-        override = override_of(figure.table if figure else None)
-        here = layered(settings, page_keys(keys))         # a set's page keys over [plot]'s, a figure's over both (V163)
-        if path in two_d:                                  # V87: a page per member and variant
-            made += [_heatmap(plan, full, *located(set_, place(key, f"{short}/{plan.point.name}")), here, override,
-                              merged, (style, base), key, curve_fill(plan), set_)
-                     for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
-            continue
-        drawn = data if chosen("data.use", True, True, (override, here)) is not False else {}
-        reference = drawn.get("map", {}).get(short) if drawn else None
-        if reference and data_file is None:                # converted once, when a page draws it
-            source = data_source(data["file"], errand)
-            data_file = convert(source, cache_root() / errand.assignment / "datasets" / f"{source.stem}.root")   # V149, V164
-        band = band_of(override, keys)
-        line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
-        curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
-        fill = page_fill([plan for plan, _ in curves] or members, cell_text)
-        folded = _banded(curves, curve_groups, band, lambda p, f: variants[p.point.name][path].index(f))
-        folded = [(plan, full, members or ([(standins[f"{plan.point.name}__lo"], full), (standins[f"{plan.point.name}__hi"], full)]
-                                           if f"{plan.point.name}__lo" in standins else []))
-                  for plan, full, members in folded]                     # a merged curve's own band: its edges
+    for set_, key, members, cell_text, labelled, keys, _ in _cells(p, override_of(table)):
+        rel = _place(p, key, name)
+        full_name, config, output, root, numbers = _located(p, set_, rel)
+        here = layered(settings, page_keys(keys))
+        named = {}
+        for plan in members:
+            for path, label in zip(paths, labels):
+                if path in variants.get(plan.point.name, {}):
+                    named[(plan.point.name, variants[plan.point.name][path][0])] = canonical(_curve_fill(p, plan)(label))
+        curves = [(plan, full) for plan in members for (point, full) in named if point == plan.point.name]
+        band = _band_of(p, table, keys)
+        line_groups = [g for g in labelled if not set(g) & set(band)]
+        folded = _banded(curves, p.curve_groups, band, lambda q, f: f)    # V69, an overlay's own band
         envelope = f" ({', '.join(band)} envelope)" if band else ""
-        page, override = page_settings(here, (labels_from or {}).get(path, path), name, output,
-                                       reference is not None, fill=fill, child=override)
-        if figure is not None and figure.type == "Scatter2D":
+        page, override = page_settings(here, paths[0], full_name, output, False, child=table,
+                                       fill=_page_fill(p, [plan for plan, _ in curves] or members, cell_text))
+        if figure.type == "Scatter2D":
             page["markers"] = True                                       # V86
-        several = {plan.point.name for plan, _ in curves if len(variants[plan.point.name][path]) > 1}
-        layer = merge_style(style, look_of(keys), look_of(override))
-        made.append(written(
-            name, config, output, key, path, page, layer, folded,
-            lambda plan, full, folded_members: _curve_label(errand, plan, line_groups, curve_fill(plan))
-            + (f" [{full.strip('/').split('/')[0].partition(':')[2]}]" if plan.point.name in several else "")
+        layer = merge_style(p.style, look_of(keys), look_of(override))
+        lines = {plan.point.name for plan, _, _ in folded}
+        made.append(_written(
+            p, full_name, config, output, key, f"/overlay/{name}", page, layer, folded,
+            lambda plan, full, folded_members: named[(plan.point.name, full)]
+            + (f", {_curve_label(errand, plan, line_groups, _curve_fill(p, plan))}" if len(lines) > 1 else "")
             + (envelope if folded_members else ""),
-            lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
-            override, keys, here, (set_, rel, root, numbers),
-            data_entry={"file": str(data_file), "object": root_name(reference),
-                        "label": canonical(fill(data.get("legend", "Data")))} if reference else None,
-            data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
-            between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, yodas, name, fill)))
-
-    for figure in group(declared)["overlay"]:                      # V51: several objects of a point on one page
-        name, table = figure.name, figure.table
-        paths = []
-        for glob in figure.objects:
-            found = [o for o in every if _matches(o, glob)]
-            if not found:
-                raise HeimdallError(f"figure '{figure.key}': '{glob}' matches no object of the points' YODAs",
-                               where=f"{figure.where}.objects")
-            if found[0] in two_d:
-                raise HeimdallError(f"figure '{figure.key}': {found[0]} is a 2D object, which a heat map draws alone",
-                               where=f"{figure.where}.objects", hint="an overlay draws 1D objects together")
-            paths.append(found[0])
-        labels = list(figure.labels) or [p.rsplit("/", 1)[-1] for p in paths]
-        for set_, key, members, cell_text, labelled, keys, _ in cells(override_of(table)):
-            rel = place(key, name)
-            full_name, config, output, root, numbers = located(set_, rel)
-            here = layered(settings, page_keys(keys))
-            named = {}
-            for plan in members:
-                for path, label in zip(paths, labels):
-                    if path in variants.get(plan.point.name, {}):
-                        named[(plan.point.name, variants[plan.point.name][path][0])] = canonical(curve_fill(plan)(label))
-            curves = [(plan, full) for plan in members for (point, full) in named if point == plan.point.name]
-            band = band_of(table, keys)
-            line_groups = [g for g in labelled if not set(g) & set(band)]
-            folded = _banded(curves, curve_groups, band, lambda p, f: f)          # V69, an overlay's own band
-            envelope = f" ({', '.join(band)} envelope)" if band else ""
-            page, override = page_settings(here, paths[0], full_name, output, False, child=table,
-                                           fill=page_fill([plan for plan, _ in curves] or members, cell_text))
-            if figure.type == "Scatter2D":
-                page["markers"] = True                                       # V86
-            layer = merge_style(style, look_of(keys), look_of(override))
-            lines = {plan.point.name for plan, _, _ in folded}
-            made.append(written(
-                full_name, config, output, key, f"/overlay/{name}", page, layer, folded,
-                lambda plan, full, folded_members: named[(plan.point.name, full)]
-                + (f", {_curve_label(errand, plan, line_groups, curve_fill(plan))}" if len(lines) > 1 else "")
-                + (envelope if folded_members else ""),
-                lambda plan: {}, override, keys, here, (set_, rel, root, numbers), overlay=name, weight=figure.weight))
+            lambda plan: {}, override, keys, here, (set_, rel, root, numbers), overlay=name, weight=figure.weight))
     return made
 
 

@@ -6,8 +6,9 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
-import tomli_w
 from pathlib import Path
+
+import tomli_w
 
 from .errors import HeimdallError
 from .paths import apps_dir, cache_root, results_root
@@ -18,7 +19,7 @@ from .plot_figures import COUNTERS
 from .plot_style import for_root, house_style, merge_style, style_file
 
 
-# ── heimdall plot FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
+# ── heimdall overlay FILE…: pages from any YODA or ROOT files, no errand file ────────────────────────────
 
 def is_plot_file(path: str) -> bool:
     return path.endswith((".yoda", ".yoda.gz", ".root"))

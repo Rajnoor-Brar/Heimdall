@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, cluster, paths, record, session_plan, sweep
+from runner import cli, cluster, paths, record, record_snapshot, session_plan, sweep
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -410,7 +410,7 @@ def test_a_submission_is_accepted_and_its_jobs_run_the_run_as_configured(work):
     run = work.root / "records" / "P" / "c" / RUN
     (entry,) = [e for e in registry() if e.get("submission", "").startswith(str(run))]
     assert entry["kind"] == "cluster" and entry["records"] == [str(run)] and entry["jobs"] == ["101", "102"]
-    assert (run / "config" / record.SNAPSHOT).is_file()                                 # written at acceptance
+    assert (run / "config" / record_snapshot.SNAPSHOT).is_file()                                 # written at acceptance
     [folder] = work.submissions()
     assert f"run {run} --as-configured --points \"$point\" --stages points --plain" in \
         (folder / "points.sbatch").read_text(encoding="utf-8")

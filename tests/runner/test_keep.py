@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from helpers import plan, raw
-from runner import execute, paths
+from runner import execute, execute_prelim, paths
 from runner.errors import HeimdallError
 
 
@@ -62,8 +62,8 @@ def test_a_points_commands_are_written_as_its_tools_were_given_them(scratch, mon
     import shlex
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     _, _, point = plan(raw(), scratch)
-    execute.prepare(point)
-    script = point.out / execute.COMMANDS_FILE
+    execute_prelim.prepare(point)
+    script = point.out / execute_prelim.COMMANDS_FILE
     text = script.read_text(encoding="utf-8")
     assert script.stat().st_mode & 0o111 and text.startswith("#!/bin/bash\n")
     assert f"export HEIMDALL_CONTEXT={shlex.quote(str(point.out / 'context.toml'))}" in text

@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from runner import config, quantities, sweep, tools, tools_argv
+from runner import config, quantities, sweep, sweep_sets, tools, tools_argv
 from runner.errors import HeimdallError
 
 from helpers import beside, parse, raw
@@ -105,12 +105,12 @@ def test_a_set_naming_a_compound_names_all_its_fields(scratch):
     path.write_text(SWITCH, encoding="utf-8")
     errand = config.load(str(path))
     points = sweep.points(errand, errand.pick("all"))
-    spec, = sweep.set_entries({"few": {"pages": {"gen": "p1"}, "curves": {"mpi": "all"}}}, "w")
-    sweep.check_set(errand, spec, points)
-    cells, notes = sweep.set_cells(errand, points, spec)
+    spec, = sweep_sets.set_entries({"few": {"pages": {"gen": "p1"}, "curves": {"mpi": "all"}}}, "w")
+    sweep_sets.check_set(errand, spec, points)
+    cells, notes = sweep_sets.set_cells(errand, points, spec)
     assert [c.key for c in cells] == ["p1"] and notes == []
     assert [m.name for m in cells[0].members] == ["p1_on", "p1_off"] and cells[0].labelled == [["mpi"]]
-    by_page, notes = sweep.set_cells(errand, points, sweep.set_entries({"m": {"curves": {"gen": "all"}}}, "w")[0])
+    by_page, notes = sweep_sets.set_cells(errand, points, sweep_sets.set_entries({"m": {"curves": {"gen": "all"}}}, "w")[0])
     assert [c.key for c in by_page] == ["on", "off"]                         # mpi left out: it pages, once
 
 

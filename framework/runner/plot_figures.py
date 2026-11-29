@@ -12,7 +12,7 @@ from pathlib import Path
 from . import hepfiles, plugins, schema
 from .errors import HeimdallError
 from .paths import heimdall_root
-from .sweep import CURVE_FILLS
+from .sweep_sets import CURVE_FILLS
 
 
 BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])

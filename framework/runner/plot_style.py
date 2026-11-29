@@ -13,8 +13,8 @@ from .labels import canonical, tlatex
 from .palettes import load as load_palettes
 from .paths import heimdall_root, resolve
 from .plot_figures import CURVE_LINES, DEFAULT, STYLE_CHOICES, STYLE_RANGES, TITLE_KEYS, TITLE_SLOTS
-from .sweep import COLOUR_HINT, _filter_shape, check_curve_style, is_colour, values_of
-from .sweep import resolve as filter_values
+from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, is_colour, values_of
+from .sweep_sets import resolve as filter_values
 
 
 # ── the style: src/Apps/Paint/base.toml and the layers over it ─────────────────────────────
@@ -148,7 +148,7 @@ FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
 
 def check_fill_between(errand, entries, where: str) -> None:
     """A curves.between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
-    `to` curve filters naming the errand's quantities and tags; `colour` a colour (sweep.COLOUR); `alpha` from 0 to
+    `to` curve filters naming the errand's quantities and tags; `colour` a colour (sweep_sets.COLOUR); `alpha` from 0 to
     1; `label` text. Which curves they match is each page's (fill_between_of)."""
     if entries == DEFAULT:
         return

@@ -73,7 +73,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from runner import house, house_status, runs, watch
+from runner import house_status, runs, watch, watch_reducer
 from runner.errors import HeimdallError
 
 FRAMEWORK = Path(__file__).resolve().parents[2] / "framework"
@@ -203,12 +203,12 @@ def test_follow_takes_keys_from_a_pipe(fake):
     read, write = os.pipe()
     os.write(write, b"xd")
     pressed = []
-    got = watch.follow(watch.socket_of(proc.pid), plain=True, keys=read,
+    got = watch.follow(watch_reducer.socket_of(proc.pid), plain=True, keys=read,
                        on_key=lambda k, shown: pressed.append(k) or ("detached" if k == "d" else None), proc=proc)
     assert got == "detached" and pressed == ["x", "d"] and proc.poll() is None
     asked = []
     os.write(write, b"\x03")
-    got = watch.follow(watch.socket_of(proc.pid), plain=True, keys=read, proc=proc,
+    got = watch.follow(watch_reducer.socket_of(proc.pid), plain=True, keys=read, proc=proc,
                        on_interrupt=lambda shown: asked.append(True) or os.kill(proc.pid, signal.SIGINT))
     assert got == "ended" and asked == [True] and proc.wait(10) == 6
     os.close(read)

@@ -26,7 +26,8 @@ from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, for_root, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .record import manifest_file
-from .sweep import Group, chosen_points, group_key, group_labels, group_tag, set_cells, set_entries
+from .sweep import group_key, group_labels, group_tag
+from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .tools_cards import merge_files
 
 

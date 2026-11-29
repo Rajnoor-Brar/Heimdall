@@ -187,7 +187,7 @@ def _mtime(path: Path) -> float:
 
 def resolve(errand, configuration, reader: str = "plot") -> tuple[int | None, str]:
     """The Run a reader of a configuration takes (doc:errand-file), planning nothing: the newest whose recorded
-    baseline is the config's now; else the newest this file last ran into (its snapshot's config, record.config_name),
+    baseline is the config's now; else the newest this file last ran into (its snapshot's config, paths.config_name),
     with a line, `<reader>: no Run of <label> has this baseline; drawing <R>, where this file last ran`; else None
     (no Run: the reader's refusal). A tool whose executable is not here takes its sha256 from the newest Run's
     baseline.toml that has it, so a reader needs no tool installed. An integer serial is itself, with no line."""
@@ -247,7 +247,7 @@ def differing(parts: dict, other: dict) -> list[str]:
 
 
 def _held(value):
-    """Parts as baseline.toml holds them (record._plain writes it): None dropped from tables and lists."""
+    """Parts as baseline.toml holds them (record_snapshot._plain writes it): None dropped from tables and lists."""
     if isinstance(value, dict):
         return {k: _held(v) for k, v in value.items() if v is not None}
     if isinstance(value, list):

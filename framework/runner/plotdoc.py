@@ -33,7 +33,7 @@ from .config import check_read_for
 from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
-from .paths import cache_root, records_root, results_root
+from .paths import cache_root, config_name, records_root, results_root
 from .plot_data import Member, data_source, yoda_of
 from .plot_figures import DEFAULT
 from .plot_style import style_file
@@ -387,10 +387,10 @@ def ranking_chosen(errand) -> dict:
 def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, dict]:
     """The errand file's [plot] and [stats] as a document keeps them: its style_file laid under [plot]'s look keys, the data
     file's path absolute (Rivet's own data named as it is); its sets named (V167), the totality set first
-    (sweep.totality, from these members and `configuration`'s axes: the run's own, unless the config defines
+    (sweep_sets.totality, from these members and `configuration`'s axes: the run's own, unless the config defines
     one), and [errand].draw's list (of `picks`, the config's configuration; else `configuration`) as `draw`."""
     picks = picks if picks is not None else configuration
-    from .sweep import TOTALITY, named_sets, totality
+    from .sweep_sets import TOTALITY, named_sets, totality
     plot = {k: v for k, v in unpreset(errand, "plot", errand.plot).items() if k not in (ACROSS, FROM)}   # the Name level's (V169, V224)
     if plot:
         sets = named_sets(plot.get("sets"))
@@ -411,7 +411,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
 def known(errand, configuration, members: list) -> dict:
     """The tables a run rewrites: [source], [axes], [quantities], [members]."""
     from .quantities import static_values
-    from .record import config_name, run_labels, run_mark
+    from .record_snapshot import run_labels, run_mark
     names = {q for m in members for q in (*m.values, *m.point.choice)}      # a combined group's: its choice alone
     names |= {q for e in configuration.vary for q in ([e] if isinstance(e, str) else e)}   # every axis, combined too
     static = static_values(errand, configuration) if hasattr(configuration, "chain") else {}   # a Configuration, not a drawing's
@@ -653,7 +653,7 @@ def find(name: str) -> Path | None:
         return (path / FILE).resolve()
     if path.is_file() and path.name == FILE:
         return path.resolve()
-    from .record import record_of
+    from .record_snapshot import record_of
     try:
         found = record_of(name, need_snapshot=False)
     except HeimdallError:
@@ -706,7 +706,7 @@ def count_tag(events: int) -> str:
 def across_chosen(errand) -> tuple[dict, dict]:
     """The Name level's [plot] and [stats], from an errand file: its [plot] (resolved as a run's) with its
     [plot.across] sets as the sets, and its [stats]."""
-    from .sweep import named_sets
+    from .sweep_sets import named_sets
     plot = unpreset(errand, "plot", errand.plot)
     named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
@@ -748,7 +748,6 @@ def write_across(errand) -> tuple[Path | None, bool]:
     target = across_path(errand.assignment, errand_folder(errand, "plot <A>/<E>/across"))
     if target.is_file():
         return target, False
-    from .record import config_name
     plot, stats = across_chosen(errand)
     made = {"source": {"format": FORMAT, "config": config_name(errand), "errand": target.parent.name, "assignment": errand.assignment, "level": "name",
                        "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
@@ -973,7 +972,7 @@ def _mark_of(doc: Doc, record: Path | None) -> str:
     """A run's mark across runs: its record's, the truth, when the record is there (a mark given since its plot
     stage last wrote the document); else its document's [source].mark (a copied results/); checked either way."""
     from .config_model import check_mark
-    from .record import run_mark
+    from .record_snapshot import run_mark
     if record is not None and record.is_dir() and (kept := run_mark(record)) is not None:
         return kept
     mark = doc.source.get("mark")
@@ -982,7 +981,7 @@ def _mark_of(doc: Doc, record: Path | None) -> str:
 
 def _labels_of(doc: Doc, record: Path | None) -> dict[str, str]:
     """A run's labels other than its mark, as `_mark_of` has its mark: its record's, else its document's [source].labels."""
-    from .record import MARK_FILE, check_label_key, checked_label, run_labels
+    from .record_snapshot import MARK_FILE, check_label_key, checked_label, run_labels
     if record is not None and (record / MARK_FILE).is_file():
         return run_labels(record)
     given = doc.source.get("labels") or {}

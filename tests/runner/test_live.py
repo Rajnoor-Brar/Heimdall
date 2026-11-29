@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, execute, house, paths, record, runs, session, session_plan, session_queue, session_signals
-from runner import house_status
-from runner import house_render
+from runner import (
+    cli, execute, house_render, house_status, paths, record, record_snapshot, runs, runs_recorder, session,
+    session_plan, session_queue, session_signals)
 
 
 def entry(started: float, **fields) -> str:
@@ -39,7 +39,7 @@ def snapshot(run_id: str, attempt: str, config_name: str = "P/b") -> Path:
     config = folder / "config" / f"{config_name}.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text("[errand]\n", encoding="utf-8")
-    (folder / "config" / record.SNAPSHOT).write_text(
+    (folder / "config" / record_snapshot.SNAPSHOT).write_text(
         f'[snapshot]\nconfig = "{config_name}"\nconfiguration = "c"\n', encoding="utf-8")
     return folder
 
@@ -387,9 +387,9 @@ def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_soc
     """The step events of a run's plot stage (progress.Reporter on its bus) put its stage and its latest step's count
     in its entry, as the Recorder keeps its points' counts; the stage's end clears both."""
     from runner import events, progress
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)                 # every count written at once: no timer left
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.0)                 # every count written at once: no timer left
     run_id = entry(time.time())
-    bus, recorder = events.Bus(), runs.Recorder(run_id)
+    bus, recorder = events.Bus(), runs_recorder.Recorder(run_id)
     bus.subscribe(recorder)
     plotting = progress.Reporter(bus=bus, of="A/E/R")
     plotting.step("plot (root)", 40, "page")
@@ -419,10 +419,10 @@ def test_the_first_line_is_cut_to_the_width_and_never_loses_its_index():
 
 
 def test_a_run_records_its_parallelism_and_its_failures_as_it_goes(monkeypatch):
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.0)
     run_id = runs.new_id()
     runs.begin(run_id, {})
-    recorder = runs.Recorder(run_id)
+    recorder = runs_recorder.Recorder(run_id)
     recorder.event({"k": "run", "state": "started", "points": 3, "parallelism": 4})
     recorder.event({"k": "point", "point": "a", "state": "started", "index": 1})
     recorder.event({"k": "point", "point": "a", "state": "failed", "cause": "x", "msg": "m"})
@@ -635,13 +635,13 @@ def test_a_control_request_is_read_whole_and_a_bad_one_says_what_is_wrong():
 
 def test_a_request_applied_changes_the_cap_the_entry_and_tells_the_views(monkeypatch):
     from runner.events import Bus
-    from runner.watch import State
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)
+    from runner.watch_reducer import State
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.0)
     run_id = entry(time.time(), name="a")
     bus, heard = Bus(), []
     bus.subscribe(type("Listener", (), {"event": staticmethod(lambda event: heard.append(event))})())
     stopper = execute.Stopper()
-    recorder = runs.Recorder(run_id)
+    recorder = runs_recorder.Recorder(run_id)
     recorder.event({"k": "run", "state": "started", "points": 4, "parallelism": 1, "cores": 2})
     assert runs.entry(run_id).parallelism == 1 and runs.entry(run_id).point_cores == 2
     session_signals.apply_control(stopper, run_id, bus, recorder)                 # nothing asked: a note, nothing changed
@@ -778,7 +778,7 @@ def test_a_refusal_is_said_before_any_worker_on_every_path(how, monkeypatch, cap
 
 def test_a_plan_writes_nothing(monkeypatch, capsys, no_sockets):
     known = {e.id for e in runs.entries()}
-    monkeypatch.setattr(record, "write_snapshot", lambda *a, **k: pytest.fail("--plan wrote config/"))
+    monkeypatch.setattr(record_snapshot, "write_snapshot", lambda *a, **k: pytest.fail("--plan wrote config/"))
     assert cli.main(["run", "Demo/jets", "single", "--plan"]) == 0
     assert {e.id for e in runs.entries()} == known and "configuring" not in capsys.readouterr().out
 
@@ -793,7 +793,7 @@ def test_an_accepted_run_is_listed_and_recorded_before_its_worker_and_the_worker
     taken = runs.entry(run_id)
     assert taken.pid != os.getpid() and taken.started == found.started          # its pid; when it was accepted stays
     snapshot = paths.records_root() / "Demo" / "jets"
-    assert any(snapshot.glob(f"*/config/{record.SNAPSHOT}"))                    # config/ written at acceptance
+    assert any(snapshot.glob(f"*/config/{record_snapshot.SNAPSHOT}"))                    # config/ written at acceptance
     out = capsys.readouterr().out
     assert out.startswith("configuring Demo/jets · single: 1 point(s) … ")
     assert "\nconfigured: Demo/jets/" in out and run_id in out.split("\nconfigured: ")[1].splitlines()[0]
@@ -837,10 +837,10 @@ def test_q_to_its_question_runs_nothing_and_a_sweep_none_of_it(how, monkeypatch,
     assert "not run: cancelled" in capsys.readouterr().out
 
 
-# ── a stage's steps (progress.Reporter → the step event → watch.State) ──────────────────────────────────
+# ── a stage's steps (progress.Reporter → the step event → watch_reducer.State) ──────────────────────────────────
 
 def test_an_unknown_kind_of_event_is_passed_over():
-    from runner.watch import State
+    from runner.watch_reducer import State
     assert State().apply({"k": "never-heard-of", "point": "", "tool": ""}) == []
 
 
@@ -862,7 +862,8 @@ def stepped(*, verdict="ok"):
 
 
 def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
-    from runner.watch import LiveView, State
+    from runner.watch import LiveView
+    from runner.watch_reducer import State
     heard = stepped()
     state, shown = State(), []
     for event in heard[:2]:                                    # plot (root) started, counted: a section, a row
@@ -886,7 +887,7 @@ def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
 
 
 def test_a_steps_note_is_its_extras_and_a_count_after_its_end_is_passed_over():
-    from runner.watch import State
+    from runner.watch_reducer import State
     heard = stepped()
     state = State()
     for event in heard[:6]:                                    # through stats counted
@@ -953,7 +954,8 @@ def rendered(points: int, height: int = 24, width: int = 100, names=None, name_w
     `names[n]`, else `pdf_<n>`), drawn into a console of `width` × `height`; the run's longest name is `name_width`."""
     import io
     from rich.console import Console
-    from runner.watch import LiveView, State
+    from runner.watch import LiveView
+    from runner.watch_reducer import State
     view = object.__new__(LiveView)
     view.console = Console(width=width, height=height, file=io.StringIO())
     view.state, view.hint, view.frame = State(), KEYS_HINT, 0
@@ -1007,7 +1009,7 @@ def test_every_heading_is_one_width_the_name_padded_to_the_runs_longest_and_the_
 
 
 def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed():
-    from runner.watch import State
+    from runner.watch_reducer import State
     state = State()
     state.apply({"k": "run", "state": "started", "points": 5})
     for n in range(3):
@@ -1049,7 +1051,7 @@ def snapshot_of(done=8, failed=3, skipped=1, run_record="/w/records/Demo/jets/01
 
 
 def test_a_snapshot_is_one_ended_item_and_a_later_point_is_drawn_as_a_block():
-    from runner.watch import State
+    from runner.watch_reducer import State
     state = State()
     items = [item for event in snapshot_of() for item in state.apply(event)]
     items += state.apply({"k": "point", "state": "started", "point": "p13", "index": 13, "t": 200.0})
@@ -1065,7 +1067,8 @@ def test_a_snapshot_is_one_ended_item_and_a_later_point_is_drawn_as_a_block():
 def test_a_live_view_counts_a_snapshots_points_in_its_summary():
     import io
     from rich.console import Console
-    from runner.watch import LiveView, State
+    from runner.watch import LiveView
+    from runner.watch_reducer import State
     view = object.__new__(LiveView)
     view.console = Console(width=100, height=24, file=io.StringIO())
     view.state, view.hint, view.frame = State(), KEYS_HINT, 0
@@ -1083,7 +1086,7 @@ def test_a_live_view_counts_a_snapshots_points_in_its_summary():
     ([f"{n:02d}" + "x" * 18 for n in range(5)], 5, None, [5]),
 ])
 def test_grid_puts_names_in_rows_and_cuts_them_to_the_width(names, columns, width, rows):
-    from runner.watch import grid
+    from runner.watch_reducer import grid
     got = grid(names, columns, width)
     cells = [row[1:].split(" | ") for row in got]
     if rows is not None:
@@ -1120,7 +1123,8 @@ def test_a_runs_already_complete_points_are_one_grid_then_a_live_point_is_its_bl
 def test_a_live_view_prints_a_snapshots_grids_with_their_hints():
     import io
     from rich.console import Console
-    from runner.watch import LiveView, State
+    from runner.watch import LiveView
+    from runner.watch_reducer import State
     view = object.__new__(LiveView)
     view.console = Console(width=100, height=24, file=io.StringIO())
     view.state, view.hint, view.frame = State(), KEYS_HINT, 0

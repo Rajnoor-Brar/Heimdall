@@ -1,6 +1,6 @@
 """A run's two phases (doc:run-flow): configuration, then execution. Configuration plans every configuration of the
 command (`configure`), each refusal said before anything detaches, queues or runs; acceptance (`commit`) writes what
-was configured: each Run's config/ (record.write_snapshot) and its entry in the registry, live or queued, before any
+was configured: each Run's config/ (record_snapshot.write_snapshot) and its entry in the registry, live or queued, before any
 worker is spawned. `heimdall run` then executes, in this process or in a worker that takes the entry over.
 """
 
@@ -12,8 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import library, paths, record, runs, tools_point
-from . import house_status
+from . import house_status, library, paths, record, record_snapshot, runs, tools_point
 from .errors import HeimdallError
 from .request import RunRequest
 
@@ -99,7 +98,7 @@ def commit(configured: list[Configured], fields: list[dict], *, write: bool = Tr
             remove_points(tools_point.run_folders(planned.errand, planned.configuration),
                                   planned.configuration.serial_removal)
         if write and planned.every and planned.configuration.library != "only":
-            record.write_snapshot(planned.errand, planned.configuration, planned.every, given_stages(planned))
+            record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every, given_stages(planned))
             planned.written = True
     if len(fields) == 1 and len(configured) > 1:          # a sweep run in one process: one entry
         configured[0].id = configured[0].id or runs.new_id()

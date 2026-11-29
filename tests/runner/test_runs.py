@@ -12,8 +12,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import cli, house, runs, session, session_jobs, session_queue
-from runner import house_status
+from runner import cli, house_status, runs, runs_recorder, session_jobs, session_queue
 from runner.events import Hub
 
 
@@ -138,7 +137,7 @@ def test_a_cluster_job_records_nothing_its_submission_does(monkeypatch):
 
 
 def test_the_recorder_keeps_the_record_folders_and_verdicts():
-    recorder = runs.Recorder()
+    recorder = runs_recorder.Recorder()
     for event in ({"k": "run", "state": "started", "record": "/r/01_a", "run": "a"},
                   {"k": "point", "state": "done"},
                   {"k": "run", "state": "finished", "verdict": "done", "run": "a"},
@@ -227,10 +226,10 @@ def test_heimdall_runs_uses_title_and_configuration_serial_columns():
 
 
 def test_runs_recorder_persists_live_point_progress(monkeypatch):
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.0)
     run_id = runs.new_id()
     runs.begin(run_id, {"points_completed": 0, "points_total": None, "active_parallel_points": 0})
-    recorder = runs.Recorder(run_id)
+    recorder = runs_recorder.Recorder(run_id)
     events = [
         {"k": "run", "state": "started", "points": 3},
         {"k": "point", "point": "a", "state": "started"},
@@ -247,7 +246,7 @@ def test_runs_recorder_persists_live_point_progress(monkeypatch):
 def test_the_recorder_counts_configuration_points_not_stages():
     """Pre, post and combined stages carry `stage`: only configuration points count, so a run's progress never
     ends above its total (7/3)."""
-    recorder = runs.Recorder()
+    recorder = runs_recorder.Recorder()
     recorder.plan({"": 3})
     stage = lambda name, state, **e: {"k": "point", "point": name, "state": state, **e}
     for event in (stage("pre", "started", index=-1, stage="pre"), stage("pre", "done", stage="pre"),
@@ -277,27 +276,27 @@ def test_the_total_is_planned_up_front():
     turn (its TOML edited) brings its own count; a run with no points to end (--stages post) stays at none."""
     run_id = runs.new_id()
     runs.begin(run_id, {"points_completed": 0, "points_total": None})
-    recorder = runs.Recorder(run_id)
+    recorder = runs_recorder.Recorder(run_id)
     recorder.plan({"a": 2, "b": 3, "c": 0})
     assert runs.entry(run_id).points_total == 5
     recorder.event({"k": "run", "state": "started", "points": 2, "run": "a"})
     recorder.event({"k": "run", "state": "started", "points": 4, "run": "b"})              # planned again
     recorder.event({"k": "run", "state": "started", "points": 7, "run": "c"})
     assert runs.entry(run_id).points_total == 6
-    assert runs.Recorder().progress()["points_total"] is None                               # nothing planned yet
+    assert runs_recorder.Recorder().progress()["points_total"] is None                               # nothing planned yet
 
 
 def test_the_recorder_writes_at_most_every_few_seconds(monkeypatch):
     """The entry is written at a run's start and end at once, and between them at most every EVERY seconds (a
     timer writes what was left); after close, never: the run's finish writes the last state."""
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.5)
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.5)
     written = []
     real = runs._write
-    monkeypatch.setattr(runs, "_write", lambda path, data: written.append(dict(data)) or real(path, data))
+    monkeypatch.setattr(runs_recorder, "_write", lambda path, data: written.append(dict(data)) or real(path, data))
     run_id = runs.new_id()
     runs.begin(run_id, {})
     written.clear()
-    recorder = runs.Recorder(run_id)
+    recorder = runs_recorder.Recorder(run_id)
     recorder.event({"k": "run", "state": "started", "points": 3})
     assert len(written) == 1
     for name in "abc":
@@ -329,14 +328,14 @@ def test_a_sequential_sweep_keys_each_configuration(scratch, monkeypatch):
                errand__cfgs__a={"tools": ["check"], "pre": ["check"], "post": ["check"]}, errand__cfgs__b={"tools": ["check"]})
     (config / "two.toml").write_text(file_text(data), encoding="utf-8")
     seen = []
-    event = runs.Recorder.event
+    event = runs_recorder.Recorder.event
 
     def probe(self, message):
         if message.get("k") == "run" and message.get("state") == "started" and message.get("run") == "a":
             seen.append(runs.entry(self.run_id).points_total)
         return event(self, message)
 
-    monkeypatch.setattr(runs.Recorder, "event", probe)
+    monkeypatch.setattr(runs_recorder.Recorder, "event", probe)
     os.environ["HEIMDALL_CONFIGS"] = str(scratch / "configs")
     try:
         code = cli.main(["run", str(config / "two.toml"), "--plain", "--rerun", "--stages", "pre,points,post"])
@@ -359,7 +358,7 @@ def test_runs_recorder_captures_runner_assigned_output_serial():
     run_id = runs.new_id()
     initial_serials = {"generator_pdf": None}
     runs.begin(run_id, {"configuration_serials": initial_serials})
-    recorder = runs.Recorder(run_id, initial_serials, {"generator_pdf": "generator_pdf"})
+    recorder = runs_recorder.Recorder(run_id, initial_serials, {"generator_pdf": "generator_pdf"})
     recorder.event({"k": "run", "state": "started",
                     "record": "/work/records/eic/zeus/03_generator_pdf"})
     assert runs.entry(run_id).configuration_serials == {"generator_pdf": 3}
@@ -524,10 +523,10 @@ def test_runs_state_takes_forgotten_and_a_verdict_that_is_more_than_a_word(capsy
 def test_an_entry_parses_and_gives_back_the_dict_it_was_read_from(monkeypatch):
     """Every kind of entry a run writes (begun, finished, paused, queued, split out of a queue, a cluster submission, one of
     a newer Heimdall with a key this one does not know) reads as a `RunEntry` and writes back key for key."""
-    monkeypatch.setattr(runs.Recorder, "EVERY", 0.0)
+    monkeypatch.setattr(runs_recorder.Recorder, "EVERY", 0.0)
     ids = [runs.new_id() for _ in range(7)]
     runs.begin(ids[0], {"config": "/w/configs/P/a.toml", "configurations": ["one"], "work": "/w", "argv": ["run", "P/a"]})
-    recorder = runs.Recorder(ids[0], {"one": 1})
+    recorder = runs_recorder.Recorder(ids[0], {"one": 1})
     recorder.plan({"": 2})
     runs.finish(ids[0], 0, **{**recorder.close(), "records": ["/r/a"], "verdicts": {"": "done"}, "counts": {"done": 2}})
     runs.begin(ids[1], {})

@@ -22,12 +22,12 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import plotdoc, record
+from . import plotdoc
 from . import config as configmod
 from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
-from .paths import config_file, configs_root, results_root
-from .sweep import TOTALITY, named_sets
+from .paths import config_file, config_name, configs_root, results_root
+from .sweep_sets import TOTALITY, named_sets
 
 
 #: What a run writes beside each folder's plot.toml: its report's recipe (V209).
@@ -425,7 +425,7 @@ def write_recipe(errand, document: Path) -> Path:
         if table.get(key):
             table[key] = filled(table[key], [data.get("source", {})])
     address = _address(document.parent)
-    config = f"{record.config_name(errand)}.toml"
+    config = f"{config_name(errand)}.toml"
     templates = [_named(Path(p)) for p in getattr(errand, "templates", [])]
     given = (f"{config}, which names no report sections (presets = false)" if not table.get("section")
              else f"{config}'s [report]" + (f" and its template {', '.join(templates)}" if templates else "")

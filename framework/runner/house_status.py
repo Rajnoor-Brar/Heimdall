@@ -15,8 +15,8 @@ from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
 from .paths import disk_size, human_size, records_root, results_root
-from .record import (
-    cause_text, constants, constants_lines, held_by, holder, provenance_file, read_labels, run_mark, state_of)
+from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
+from .record_snapshot import read_labels, run_mark
 
 
 # ── heimdall status ─────────────────────────────────────────────────────────────────────────────────
@@ -472,7 +472,7 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
     mark that stays cleared, so its configuration's `mark` key does not give it again."""
     from .config_model import check_mark
     from .plotdoc import path_of, write_mark
-    from .record import check_label_key, read_labels, write_labels
+    from .record_snapshot import check_label_key, read_labels, write_labels
     rel = record.relative_to(records_root())
     words = list(words or [])
     if clear and words:

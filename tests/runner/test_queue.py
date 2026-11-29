@@ -7,8 +7,7 @@ import os
 import signal
 import time
 
-from runner import house, jobqueue, paths, record, runs
-from runner import house_status
+from runner import house_status, jobqueue, paths, record_snapshot, runs
 
 
 def entry(run_id: str, **fields) -> runs.RunEntry:
@@ -221,7 +220,7 @@ def test_resume_queue_relaunches_what_a_reboot_lost_each_queued_to_the_one_befor
     (folder / "config").mkdir(parents=True)
     (folder / "config" / "P").mkdir()
     (folder / "config" / "P" / "z.toml").write_text("[errand]\n", encoding="utf-8")
-    (folder / "config" / record.SNAPSHOT).write_text('[snapshot]\nconfig = "P/z"\nconfiguration = "b"\n', encoding="utf-8")
+    (folder / "config" / record_snapshot.SNAPSHOT).write_text('[snapshot]\nconfig = "P/z"\nconfiguration = "b"\n', encoding="utf-8")
     runs.begin(second, {**gone, "queue": first, "queued_to": first, "argv": ["run", "P/z", "b", "--worker", second, "--queued-to", first],
                         "records": [str(folder)]})
     runs.begin(third, {**gone, "queue": first, "queued_to": second, "queued": True,           # the third: no config/ recorded

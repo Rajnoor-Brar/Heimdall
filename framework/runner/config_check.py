@@ -13,7 +13,7 @@ from .config_imports import _assignment_of, _import_path, _toml
 from .config_model import PRESET
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root
-from .sweep import check_curve_style, set_entries
+from .sweep_sets import check_curve_style, set_entries
 
 
 #: The page texts of [plot]'s tree (a figure's too), by path: LaTeX, never TLatex (V79).
@@ -111,7 +111,7 @@ def stats_rules(stats: dict, where: str) -> None:
         if value not in DENSITIES:
             raise HeimdallError(f"no density {value!r}", where=f"{where}.summary.density", hint=", ".join(DENSITIES))
     if isinstance(stats.get("reference"), dict):
-        from .sweep import _filter_shape
+        from .sweep_sets import _filter_shape
         _filter_shape(stats["reference"], f"{where}.reference")
 
 

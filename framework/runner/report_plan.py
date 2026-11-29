@@ -29,7 +29,8 @@ from .report_sources import (
     BACKENDS, GLOB, NOT_OPTIONS, NO_SECTIONS, NoSections, PER_PAGE, RECIPE, Source, _address, _dotted, _is_comment,
     _matches, _read, _value, expanded, filled, key_value, labels, load_recipe, looked, natural, plain, preset_sections,
     presets_of, recipe_of, sources, sources_sets, split, tooled)
-from .sweep import TOTALITY, label_of, named_sets, tag_of, totality
+from .sweep import label_of, tag_of
+from .sweep_sets import TOTALITY, named_sets, totality
 
 
 @dataclass

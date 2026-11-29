@@ -319,14 +319,14 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     point.toml says, and a point whose identity is not the recorded one marked, not run."""
     import argparse
     import tomllib
-    from runner import cli, record, tools, tools_check
+    from runner import cli, record_snapshot, tools, tools_check
     from test_errand_file import V3, written
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     planned = _grid(scratch, GRID)
-    record.write_snapshot(planned.errand, planned.configuration, planned.every)
+    record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every)
     run = planned.every[0].folders.record
-    given = run / "config" / planned.every[1].point.name / record.POINT
+    given = run / "config" / planned.every[1].point.name / record_snapshot.POINT
     assert tomllib.loads(given.read_text(encoding="utf-8"))["card_checked"] is False
     given.write_text(given.read_text(encoding="utf-8").replace(planned.every[1].identity, "0" * 64), encoding="utf-8")
     monkeypatch.setattr(tools_check, "check_cards", lambda plan: pytest.fail("a card read in execution's plan"))

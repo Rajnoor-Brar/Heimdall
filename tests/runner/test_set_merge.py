@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import sweep
+from runner import sweep, sweep_sets
 from runner.errors import HeimdallError
 
 from helpers import beside, parse, raw
@@ -26,14 +26,14 @@ def sweep_of(scratch, **changes):
 
 
 def spec_of(table: dict, name: str = "m"):
-    return sweep.set_entries({name: table}, "w")[0]
+    return sweep_sets.set_entries({name: table}, "w")[0]
 
 
 def cells_of(scratch, table: dict):
     errand, points = sweep_of(scratch)
     spec = spec_of(table)
-    sweep.check_set(errand, spec, points)
-    cells, notes = sweep.set_cells(errand, points, spec)
+    sweep_sets.check_set(errand, spec, points)
+    cells, notes = sweep_sets.set_cells(errand, points, spec)
     return errand, cells, notes
 
 
@@ -124,20 +124,20 @@ def test_a_pages_axis_still_pages_a_merged_set(scratch):
 def test_a_merge_the_points_cannot_make_is_refused_at_plan_time(scratch, table, match):
     errand, points = sweep_of(scratch)
     with pytest.raises(HeimdallError, match=match):
-        sweep.check_set(errand, spec_of({"pages": "none", **table}), points)
+        sweep_sets.check_set(errand, spec_of({"pages": "none", **table}), points)
 
 
 def test_a_combined_quantity_cannot_be_merged_again(scratch):
     errand, points = sweep_of(scratch)
     with pytest.raises(HeimdallError, match="combines away"):
-        sweep.check_set(errand, spec_of({"merge": {"pdf": "all"}}), points, combined={"pdf"})
+        sweep_sets.check_set(errand, spec_of({"merge": {"pdf": "all"}}), points, combined={"pdf"})
 
 
 def test_two_entries_of_one_quantity_need_a_tag_each_and_may_have_them(scratch):
     errand, points = sweep_of(scratch)
     spec = spec_of({"pages": "none", "curves": {"gen": "py"}, "merge": [{"pdf": ["a", "b"], "tag": "ab"}, {"pdf": ["c", "d"], "tag": "cd"}]})
-    sweep.check_set(errand, spec, points)
-    cells, _ = sweep.set_cells(errand, points, spec)
+    sweep_sets.check_set(errand, spec, points)
+    cells, _ = sweep_sets.set_cells(errand, points, spec)
     assert names(cells[0]) == ["py_ab", "py_cd"]
 
 
@@ -174,5 +174,5 @@ def test_a_point_without_a_paged_quantity_is_a_page_after_its_values(scratch):
     errand, points = sweep_of(scratch)
     lacking = dataclasses.replace(points[0], choice={q: i for q, i in points[0].choice.items() if q != "pdf"})
     spec = spec_of({"pages": {"pdf": "all"}, "curves": {"gen": "all"}})
-    cells, _ = sweep.set_cells(errand, [lacking, *points[1:]], spec)       # a listed row may leave pdf out
+    cells, _ = sweep_sets.set_cells(errand, [lacking, *points[1:]], spec)       # a listed row may leave pdf out
     assert names(cells[-1]) == [lacking.name] and len(cells) == 5

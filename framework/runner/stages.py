@@ -15,9 +15,10 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import execute, library, plot, plotdoc, post, progress, record, runs, tools, tools_point
+from . import (
+    execute, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools, tools_point)
 from .errors import HeimdallError
-from .paths import records_root, results_root
+from .paths import config_name, records_root, results_root
 
 #: A job's stages, in order (G2). `--stages` names some of them; the default is all but `report`.
 STAGES = ("pre", "points", "combine", "post", "plot", "stats", "report")
@@ -42,7 +43,7 @@ class Context:
     planned: object
     stopper: execute.Stopper
     bus: object
-    tally: runs.Tally
+    tally: runs_recorder.Tally
     logs: bool = False
     rerun: object = False
     force: bool = False
@@ -165,7 +166,7 @@ def run_plot(ctx: Context) -> Outcome:
     across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
     if across is not None:
         ctx.bus.say(f"plot: {'wrote ' + str(across) + ': ' if written else ''}heimdall plot "
-                    f"{record.config_name(errand)} --across draws this Run with the others of {across.parent.name}")
+                    f"{config_name(errand)} --across draws this Run with the others of {across.parent.name}")
     return Outcome("plot", 1 if pages else 0, f"plot: {pages} page(s) failed" if pages else "plot done", failed=pages)
 
 
@@ -276,7 +277,7 @@ def record_run(ctx: Context, given) -> list[str]:
         return []
     p = ctx.planned
     dropped = dropped_points(p.every)                    # read before it is rewritten
-    if p.written or record.write_snapshot(p.errand, p.configuration, p.every, given) is not None:
+    if p.written or record_snapshot.write_snapshot(p.errand, p.configuration, p.every, given) is not None:
         return dropped
     return []
 

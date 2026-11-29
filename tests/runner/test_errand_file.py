@@ -319,9 +319,9 @@ def _complete(planned) -> None:
 
 def _ran(planned) -> None:
     """A run's records: its points complete, and its config/ with what it was given (its baseline)."""
-    from runner import cli, configure, record
+    from runner import cli, configure, record_snapshot
     _complete(planned)
-    record.write_snapshot(planned.errand, planned.configuration, planned.every, configure.given_stages(planned))
+    record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every, configure.given_stages(planned))
 
 
 def test_the_runner_numbers_a_folder_without_a_serial(scratch, trees_of_its_own):

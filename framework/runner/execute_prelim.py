@@ -1,0 +1,175 @@
+"""A point's [prelim] and its count checks (rank 3), doc:connections: the commands run before the chain (`prepare`), their
+log, and each product's event count read (`read_count`)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import stat
+import subprocess
+from pathlib import Path
+
+from . import hepfiles
+from .errors import HeimdallError
+from .paths import log_settings, placeholders
+from .record import attempts, complete_marker, write_atomic
+from .status import clean_text, digest
+from .tools_argv import CONTEXT_FILE
+from .tools_cards import expand
+from .tools_point import PointPlan, Step
+
+
+# ── the count check ────────────────────────────────────────────────────────────────────────────
+
+def read_count(path: Path, reader: str) -> float | None:
+    """`yoda:/RAW/_EVTCOUNT` → the counter's numEntries, read from the YODA text;
+    `json:events` → that key of the product's report, <product>.json (the module kit writes it);
+    `root:Delphes` → that tree's entries (uproot, imported only here: the runner is stdlib otherwise)."""
+    kind, _, obj = reader.partition(":")
+    if kind == "root":
+        try:
+            import uproot
+            with uproot.open(path) as file:
+                return float(file[obj].num_entries)
+        except Exception:                        # no uproot, no file, no tree: no count
+            return None
+    if kind == "json":
+        try:
+            return float(json.loads(report_of(path).read_text(encoding="utf-8"))[obj])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+    if kind != "yoda":
+        return None
+    return hepfiles.entries(path, obj)
+
+
+def report_of(product: Path) -> Path:
+    return product.with_name(product.name + ".json")
+
+
+# ── [prelim] ───────────────────────────────────────────────────────────────────────────────────
+
+#: A point's commands, beside its cards (V187): each tool's command line as it was run, for the record.
+COMMANDS_FILE = "commands.sh"
+
+
+def commands_text(plan: PointPlan) -> str:
+    """The commands a point's tools are given (V187), as a shell script in the point's working folder: the
+    context every tool reads, the FIFOs, each prepare step, then each group's tools (run together, joined by
+    the FIFOs), with the folder and environment each runs in. What the runner adds besides (its status pipe,
+    HEIMDALL_STATUS_FD) is left out. For the record, and to run a tool again by hand."""
+    q = shlex.quote
+
+    def command(step: Step, argv: list[str], cwd: Path | None) -> str:
+        env = "".join(f"{key}={q(value)} " for key, value in step.env.items())
+        line = env + " ".join(q(str(a)) for a in argv)
+        return f"(cd {q(str(cwd))} && {line})" if cwd is not None and cwd != plan.out else line
+
+    lines = ["#!/bin/bash",
+             f"# {plan.point.name}: the commands heimdall gave its tools (V187). A group's tools run together,",
+             "# joined by the FIFOs below; heimdall's status pipe (HEIMDALL_STATUS_FD) is left out.",
+             "set -euo pipefail", f"cd {q(str(plan.out))}",
+             f"export HEIMDALL_CONTEXT={q(str(plan.out / CONTEXT_FILE))}      # every tool's card and config"]
+    fifos = [i.path for i in plan.interfaces.values() if i.kind == "fifo"]
+    if fifos:
+        lines += ["", "# the FIFOs", *(f"rm -f {q(str(path))} && mkfifo {q(str(path))}" for path in fifos)]
+    for step in (s for group in plan.groups for s in group if s.prepare_argv):
+        lines += ["", f"# {step.tag}: its prepare step (once per card: cached in {step.prepare_dir})",
+                  command(step, step.prepare_argv, step.prepare_dir)]
+    for number, group in enumerate(plan.groups, 1):
+        lines += ["", f"# group {number}: {', '.join(s.tag for s in group)}"]
+        lines += [command(s, s.argv, s.cwd) + (" &" if len(group) > 1 else "") for s in group]
+        if len(group) > 1:
+            lines.append("wait")
+    return "\n".join(lines) + "\n"
+
+
+HISTORY = "history"                  # a point's earlier attempts' logs and cards (V201)
+
+
+def full_of(log: Path) -> Path:
+    """A digest's whole log (V201): <tag>.log → <tag>.full.log, <tag>.prepare.log → <tag>.prepare.full.log."""
+    return log.with_name(log.name.removesuffix(".log") + ".full.log")
+
+
+def rotate(plan: PointPlan, digests: int, full: int) -> Path | None:
+    """An attempt begins (V201): the last one's logs (*.log: digests, whole logs, prelim.log) move into the point's
+    history/<n>/ with a copy of its cards/, n being that attempt's number (attempts.jsonl), or for a record that
+    has none, the next free one; then the `digests` newest folders keep their digests and cards, the `full`
+    newest their whole logs, and older ones go. The folder, or None when there was nothing to keep."""
+    logs = sorted(p for p in plan.out.glob("*.log") if p.is_file()) if plan.out.is_dir() else []
+    if not logs:
+        return None
+    history = plan.out / HISTORY
+    taken = [int(p.name) for p in history.iterdir() if p.is_dir() and p.name.isdigit()] if history.is_dir() else []
+    number = len(attempts(plan))
+    if number < 1 or number in taken:
+        number = max(taken, default=0) + 1
+    target = history / str(number)
+    target.mkdir(parents=True)
+    for log in logs:
+        log.replace(target / log.name)
+    if (plan.out / "cards").is_dir():
+        shutil.copytree(plan.out / "cards", target / "cards")
+    folders = sorted((p for p in history.iterdir() if p.is_dir() and p.name.isdigit()), key=lambda p: -int(p.name))
+    for place, folder in enumerate(folders):
+        if place >= digests:
+            shutil.rmtree(folder)
+        elif place >= full:
+            for whole in folder.glob("*.full.log"):
+                whole.unlink()
+    return target
+
+
+def prepare(plan: PointPlan, logs: bool = False, attempt: int = 0) -> None:
+    for directory in (plan.out, plan.res):        # a log is made by what writes it (V149)
+        directory.mkdir(parents=True, exist_ok=True)
+    settings = log_settings()
+    rotate(plan, settings["digests"], settings["full"])          # the last attempt's logs into history/ (V201)
+    marker = complete_marker(plan)
+    if marker.exists():
+        marker.unlink()                  # an attempt is under way: whatever was complete no longer is
+    for path, text in plan.writes.items():
+        write_atomic(path, text)
+    if plan.groups:                      # V187: what its tools are given, kept with its cards
+        write_atomic(plan.out / COMMANDS_FILE, commands_text(plan))
+        (plan.out / COMMANDS_FILE).chmod(0o755)
+    for step in plan.rendered.values():  # a product left by an earlier attempt must not pass for this one's
+        for final, partial in step.products:
+            final.parent.mkdir(parents=True, exist_ok=True)          # a shard's is under records/…/logs/<point>/shards/
+            for path in (final, partial, report_of(final), report_of(partial)):
+                path.unlink(missing_ok=True)
+    for interface in plan.interfaces.values():
+        if interface.kind == "fifo":
+            if interface.path.exists() or interface.path.is_symlink():
+                if not stat.S_ISFIFO(interface.path.stat().st_mode):
+                    raise HeimdallError(f"{interface.path} exists and is not a FIFO", hint="remove it")
+                interface.path.unlink()  # fresh per attempt
+            os.mkfifo(interface.path)
+        elif interface.kind == "file" and interface.name in plan.prelim.get("files", []):
+            interface.path.touch(exist_ok=True)
+    said: list[str] = []
+    for command in plan.prelim.get("commands", []):
+        context = {**placeholders(), "out": str(plan.out), "res": str(plan.res),
+                   "file:": {n: str(i.path) for n, i in plan.interfaces.items()}}
+        argv = [x for a in command for x in ([expand(str(a), context, "[errand].commands")])]
+        done = subprocess.run(argv, cwd=plan.out, capture_output=True, text=True, encoding="utf-8")
+        said += clean_text(f"$ {' '.join(argv)}\n{done.stdout}{done.stderr}").rstrip("\n").split("\n")
+        if done.returncode != 0:
+            _prelim_log(plan, said, logs, attempt, settings, done.returncode)
+            raise HeimdallError(f"a command of [errand].commands failed ({done.returncode}): {' '.join(argv)}",
+                           where=str(plan.out / "prelim.log"))
+    if said:
+        _prelim_log(plan, said, logs, attempt, settings, 0)
+
+
+def _prelim_log(plan: PointPlan, lines: list[str], logs: bool, attempt: int, settings: dict, code: int) -> None:
+    """[prelim]'s output (V201): prelim.log its digest, prelim.full.log the whole of it with `logs`."""
+    numbered = list(enumerate(lines, 1))
+    header = {"tag": "prelim", "attempt": attempt or "", "exit": code}
+    (plan.out / "prelim.log").write_text(digest(numbered[:settings["head"]], numbered[-settings["tail"]:] if settings["tail"] else [],
+                                                [], 0, len(lines), 0, header), encoding="utf-8")
+    if logs:
+        (plan.out / "prelim.full.log").write_text("\n".join(lines) + "\n", encoding="utf-8")

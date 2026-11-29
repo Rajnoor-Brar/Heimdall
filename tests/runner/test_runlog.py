@@ -8,8 +8,7 @@ import json
 
 import pytest
 
-from runner import cli, paths, runs
-from runner import house_status
+from runner import cli, house_status, paths, runs, runs_recorder
 from runner.events import Bus, Journal, RunLog, last_run
 from runner.paths import records_root
 
@@ -62,7 +61,7 @@ def test_the_journal_appends_and_watch_starts_at_the_last_run(scratch):
 
 
 def test_the_recorder_counts_a_runs_points(scratch):
-    recorder, bus = runs.Recorder(), Bus()
+    recorder, bus = runs_recorder.Recorder(), Bus()
     bus.subscribe(recorder)
     bus.emit("a", "rivet", {"k": "log", "level": "warn", "msg": "w"})
     for point, state in (("a", "done"), ("b", "done"), ("c", "failed"), ("d", "stopped")):

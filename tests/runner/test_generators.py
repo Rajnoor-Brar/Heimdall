@@ -10,7 +10,7 @@ import shutil
 
 import pytest
 
-from runner import execute, tools_argv, tools_folders, tools_point
+from runner import execute, execute_prelim, tools_argv, tools_folders, tools_point
 from runner.errors import HeimdallError
 from runner.quantities import Override
 
@@ -37,7 +37,7 @@ def test_a_fifo_into_delphes_is_refused():
 
 
 def test_the_root_count_reader_needs_the_file(scratch):
-    assert execute.read_count(scratch / "missing.root", "root:Delphes") is None
+    assert execute_prelim.read_count(scratch / "missing.root", "root:Delphes") is None
 
 
 # ── Sherpa (L12, L26) ─────────────────────────────────────────────────────────────────────────

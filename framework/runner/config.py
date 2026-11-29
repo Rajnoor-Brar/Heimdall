@@ -18,7 +18,8 @@ from . import schema
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root
 from .quantities import check_shapes
-from .sweep import Listed, check_curve_style
+from .sweep import Listed
+from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
     _read_quantity, check_mark, unknown_table)

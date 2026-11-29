@@ -25,24 +25,24 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
 | 1 | `quantities.py` | the master TOML, static values and selectors, who consumes what (C7), provider checks (C10) |
-| 1 | `sweep.py` | points from `vary` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points` |
+| 1 | `sweep.py`, `sweep_sets.py` | points from `vary` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points`; the page sets (`set_entries`, `set_cells`) |
 | 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → TLatex for Paint, TLatex → LaTeX for a label written in TLatex |
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
 | 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |
-| 1 | `runs.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer |
+| 1 | `runs.py`, `runs_recorder.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer (`Recorder`) |
 | 1 | `progress.py` | a stage's steps and their counts: the `Reporter` the plot stage, its statistics and the report say through, each step a `step` event ([events](events.md)) |
 | 1 | `derived.py` | derived axes, `[plot.derived]`: a plot-time quantity cut from another's list values ([plots-sets](../guide/plots-sets.md)) |
 | 1 | `knowledge.py` | the docs as data: pages and frontmatter, the map, the drift report, the site |
 | 2 | `tools.py`, `tools_packages.py`, `tools_folders.py`, `tools_cards.py`, `tools_point.py`, `tools_argv.py`, `tools_check.py` | the tool folders ([tool-contract](tool-contract.md)) and their packages, a card's values, a point's plan (`PointPlan`, `plan_point`) and its folders, a step's argv, the cards checked |
 | 2 | `identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
-| 3 | `execute.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
+| 3 | `execute.py`, `execute_prelim.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
-| 3 | `record.py` | seeds assigned, skip, `--why`, provenance, `points.json` |
+| 3 | `record.py`, `record_snapshot.py` | seeds assigned, skip, `--why`, provenance, `points.json`; a Run's snapshot, given cards and marks |
 | 3 | `library.py` | the points library: `records|results/<A>/library/<key16>/`, its key (the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, a run's lookups: [identity](identity.md) |
 | 3 | `jobqueue.py` | the job queue's rules: a queued run's worker waiting its turn (`wait_turn`), the asks another process writes to it (`ask_dispatch`, `ask_cancel`): [run-queue](run-queue.md) |
 | 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
-| 4 | `watch.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
+| 4 | `watch.py`, `watch_reducer.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
 | 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the points' objects and the merged ROOT file, the figure checks, the pages, the drawing (Paint and the other backends); `heimdall overlay` on files |
 | 4 | `measure.py` | the stats stage: the pages read by Paint for their metrics (`--ranges-only`), each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |

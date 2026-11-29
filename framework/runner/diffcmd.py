@@ -15,7 +15,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from . import record
+from . import record, record_snapshot
 from .errors import HeimdallError
 from .paths import records_root
 
@@ -40,7 +40,7 @@ def resolve(first: str, second: str) -> tuple[Path, Path]:
 
 def _snapshot(folder: Path) -> tuple[dict, dict]:
     """(the snapshot's `[snapshot]`, its `files` hashes); a record with none is refused naming how it gets one."""
-    path = folder / "config" / record.SNAPSHOT
+    path = folder / "config" / record_snapshot.SNAPSHOT
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except OSError:

@@ -121,7 +121,7 @@ def measured(errand, picked=None):
     """The run as its statistics read it (V168): [stats]'s page keys over [plot]'s, its objects the implicit
     figure's, the sets it measures (`picked`, else [stats].sets, else [plot].draw, else every set) as `draw`;
     its reference "curves" (or a filter, given to every set of axes) drawing no data."""
-    from .sweep import named_sets
+    from .sweep_sets import named_sets
     recipe = dict(getattr(errand, "stats", None) or {})
     over: dict = {}
     for key, at in STATS_PAGE_KEYS.items():
@@ -219,7 +219,7 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     kept when its stamp is newer than every input this can see without Paint (the plot document, the complete points'
     YODA files) and --restat is not given; the measuring itself compares the full stamp (statstable.stamp_of), which
     also holds Paint's numbers and the statistics code. Nothing is read by Paint, and nothing written."""
-    from .sweep import TOTALITY, named_sets
+    from .sweep_sets import TOTALITY, named_sets
     if not errand.plot:
         return ["stats: no [plot]: no pages to measure"]
     if measures_nothing(errand):

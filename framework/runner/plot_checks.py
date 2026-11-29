@@ -12,8 +12,8 @@ from .labels import canonical, labels_of
 from .plot_data import Member
 from .plot_figures import DEFAULT, Figure, PLACEHOLDER, backends, by_class, figures, formats_of
 from .plot_style import check_fill_between, check_style, check_titles, chosen, errand_style, look_of, titles_of
-from .sweep import (
-    Group, Listed, axes, check_set, chosen_points, group_key, group_labels, label_of, set_entries, split_axes, tag_of)
+from .sweep import Listed, axes, group_key, group_labels, label_of, split_axes, tag_of
+from .sweep_sets import Group, check_set, chosen_points, set_entries
 
 
 def validate(errand) -> None:
@@ -103,7 +103,7 @@ def check_figures(errand, configuration) -> None:
             raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.curves.band",
                            hint="a merged axis is one curve already: band another, or merge less")
     from .quantities import static_values
-    from .sweep import TOTALITY, named_sets
+    from .sweep_sets import TOTALITY, named_sets
     from .sweep import points as sweep_points
     known = {TOTALITY, *named_sets(settings.get("sets"))}                        # V167: what [errand].draw picks
     for name in getattr(configuration, "draw", None) or ():
@@ -189,7 +189,7 @@ def compared(errand, figure: Figure) -> list[Compared]:
     for ref in keys:
         if ":" not in ref and ref.count("/") == 2:               # a record (V158): its snapshot's run
             from .paths import configs_at
-            from .record import read_snapshot, record_of
+            from .record_snapshot import read_snapshot, record_of
             try:
                 found = record_of(ref)
             except HeimdallError as error:

@@ -14,8 +14,7 @@ from dataclasses import replace
 import pytest
 
 
-from runner import cli, execute, record, runs, session_plan
-from runner import house_status
+from runner import cli, execute, house_status, record, runs_recorder, session_plan
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -151,7 +150,7 @@ def test_points_json_holds_each_points_state_and_the_runs_constants(trees):
 
 def test_a_block_lists_its_warnings_and_the_verdict_counts_them():
     out = io.StringIO()
-    view, tally, bus = PlainView(stream=out), runs.Tally(), Bus()
+    view, tally, bus = PlainView(stream=out), runs_recorder.Tally(), Bus()
     bus.subscribe(view)
     bus.subscribe(tally)
     bus.emit("", "", {"k": "run", "state": "started", "points": 2, "title": "t"})

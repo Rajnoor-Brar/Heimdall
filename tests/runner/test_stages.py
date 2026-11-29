@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from runner.request import RunRequest
-from runner import execute, runs, session_plan, stages
+from runner import execute, runs_recorder, session_plan, stages
 
 
 @dataclass
@@ -43,7 +43,7 @@ def walk(monkeypatch):
     stopper = execute.Stopper()
 
     def run(names=stages.DEFAULT):
-        ctx = stages.Context(FakePlanned(), stopper, Said(), runs.Tally())
+        ctx = stages.Context(FakePlanned(), stopper, Said(), runs_recorder.Tally())
         return ctx, stages.run_stages(ctx, frozenset(names))
     return run, called, results, stopper
 

@@ -13,7 +13,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from . import config_imports, jobqueue, paths, record, runs, serials
+from . import config_imports, jobqueue, paths, record_snapshot, runs, serials
 from . import configure as configuremod
 from .errors import HeimdallError
 from .paths import records_root
@@ -31,12 +31,12 @@ def from_configured(request: RunRequest) -> RunRequest:
     got = runs.entry(request.configured)
     named = [r for r in (got.records or []) if isinstance(r, str)] if got else []
     folder = Path(named[-1]) if named else None
-    if folder is None or not (folder / "config" / record.SNAPSHOT).is_file():
+    if folder is None or not (folder / "config" / record_snapshot.SNAPSHOT).is_file():
         return request
     if request.serial_seen and serials.seen(serials.held(folder)) != request.serial_seen:
         raise HeimdallError(f"serial: {folder.name} changed since it was configured: heimdall run {got.config} asks again",
                             hint="another command changed the Run between its question and this run's start")
-    snap = record.read_snapshot(folder)
+    snap = record_snapshot.read_snapshot(folder)
     os.environ[paths.CONFIGS_VAR] = str(folder / "config")
     request = replace(request, configured_config=got.config, config=snap["config"],
                       overrides=tuple(snap.get("sets", [])), into=folder,
@@ -326,7 +326,8 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_
     """A worker followed here as heimdall watch does (`d` or Ctrl-C leaves it running; `p` pauses it, twice discards its
     running points; `s` stops it, once cleanly, twice hard, a third time killed): (how it was left: "detached",
     "dropped" or "ended", its code). `drawing_only`: a plot job's, which `p` does not pause (NOTHING_TO_RESUME)."""
-    from .watch import follow, socket_of, tail
+    from .watch import follow, tail
+    from .watch_reducer import socket_of
 
     asked, pausing = [], []
     rest = "d or Ctrl-C: leave it running · s: stop it"

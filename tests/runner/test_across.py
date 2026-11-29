@@ -11,7 +11,7 @@ import shutil
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, plotdoc, sweep
+from runner import cli, plotdoc, sweep, sweep_sets
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 from runner.paths import results_root
@@ -76,8 +76,8 @@ def together(where, **wanted):
 
 def cells(doc, members, table: dict) -> dict[str, list[str]]:
     """A set's page cells as set_cells makes them: cell → its curves' point names."""
-    spec = sweep.set_entries({"s": table}, "[plot.across]")[0]
-    return {c.key: [m.point.name for m in c.members] for c in sweep.set_cells(doc, members, spec)[0]}
+    spec = sweep_sets.set_entries({"s": table}, "[plot.across]")[0]
+    return {c.key: [m.point.name for m in c.members] for c in sweep_sets.set_cells(doc, members, spec)[0]}
 
 
 def test_unmarked_runs_are_as_they_were(scratch):
@@ -229,7 +229,7 @@ def test_a_run_marked_unmarked_and_an_unmarked_run_are_told_apart(scratch):
 def test_the_records_mark_is_the_truth_across_runs(scratch):
     """A mark given since the run's plot stage last wrote its document (heimdall run --mark with no plot stage) is
     drawn: the record's, when the record is there; else the document's [source].mark."""
-    from runner import record
+    from runner import record_snapshot
     from runner.paths import records_root
     where = folder_of("stale")
     a_run(where, "01_one", mark="old")
@@ -239,7 +239,7 @@ def test_the_records_mark_is_the_truth_across_runs(scratch):
     kept = records_root() / "Demo" / "stale" / "01_one"
     shutil.rmtree(kept.parent, ignore_errors=True)
     kept.mkdir(parents=True)
-    record.write_run_mark(kept, "new")
+    record_snapshot.write_run_mark(kept, "new")
     doc, _, _ = together(where)
     assert doc.quantities["@mark"].tags == ["new", "lo"]
     shutil.rmtree(kept.parent)
@@ -360,7 +360,7 @@ def test_a_runs_label_is_an_axis_of_its_own_and_a_run_without_it_is_a_dash(scrat
 
 
 def test_runs_with_no_label_have_no_label_axis_and_the_record_is_the_truth(scratch):
-    from runner import record
+    from runner import record, record_snapshot
     from runner.paths import records_root
     where = folder_of("nolabels")
     a_run(where, "01_one", mark="nlo")
@@ -369,12 +369,12 @@ def test_runs_with_no_label_have_no_label_axis_and_the_record_is_the_truth(scrat
     shutil.rmtree(kept.parent, ignore_errors=True)
     kept.mkdir(parents=True)
     assert "@shower" in together(where)[0].quantities                     # the document's, no record
-    record.write_labels(kept, {"mark": "nlo", "shower": "new"})            # a label given since: the record's
+    record_snapshot.write_labels(kept, {"mark": "nlo", "shower": "new"})            # a label given since: the record's
     doc, _, _ = together(where)
     assert doc.quantities["@shower"].tags == ["new", "old"]
-    record.write_labels(kept, {"mark": "nlo"})
+    record_snapshot.write_labels(kept, {"mark": "nlo"})
     (records_root() / "Demo" / "nolabels" / "02_one").mkdir()
-    record.write_labels(records_root() / "Demo" / "nolabels" / "02_one", {"mark": "nlo"})
+    record_snapshot.write_labels(records_root() / "Demo" / "nolabels" / "02_one", {"mark": "nlo"})
     assert "@shower" not in together(where)[0].quantities
     shutil.rmtree(kept.parent)
 

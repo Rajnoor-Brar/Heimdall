@@ -22,7 +22,7 @@ from . import plot as plotting
 from . import plot_checks, plot_figures
 from .errors import HeimdallError
 from .paths import apps_dir, heimdall_root, results_root
-from .sweep import TOTALITY, named_sets, totality
+from .sweep_sets import TOTALITY, named_sets, totality
 from .tools_point import RunFolders
 from .report_sources import labels, looked
 from .report_plan import FALLEN, Plan, _drawing_name, _fell, _key, _section, drawings_root

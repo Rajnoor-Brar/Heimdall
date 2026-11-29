@@ -335,7 +335,7 @@ def test_a_terminal_that_stops_reading_never_stops_the_run():
 @pytest.mark.parametrize("seconds, shown", [(3.04, "3.0s"), (59.9, "59.9s"), (59.96, "1min 0s"), (71.8, "1min 12s"),
                                             (3599.6, "1h 0min 0s"), (10687.2, "2h 58min 7s")])
 def test_durations_are_seconds_then_minutes_then_hours(seconds, shown):
-    from runner.watch import duration
+    from runner.watch_reducer import duration
     assert duration(seconds) == shown
 
 

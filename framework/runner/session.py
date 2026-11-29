@@ -20,6 +20,7 @@ from . import stages as stagesmod
 from . import (
     execute, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, tools, tools_check,
     tools_packages, tools_point)
+from . import runs_recorder
 from .errors import HeimdallError
 from .request import RunRequest
 from .paths import records_root
@@ -116,7 +117,7 @@ def run_command(request: RunRequest) -> int:
         hub = Hub({"config": fields["config"], "run": config_imports.shown_name(errand), "configurations": keys, "id": entry, "log": log,
                    "configuration_serials": configuration_serials,
                    "work": str(work) if work else None, "detached": bool(worker)})
-        recorder = runs.Recorder(
+        recorder = runs_recorder.Recorder(
             entry,
             configuration_serials,
             {key: errand.configurations[key].folder for key in keys},
@@ -162,7 +163,7 @@ def _points_planned(request, planned: Planned) -> int:
     return len(planned.plans) if "points" in stages_of(request) else 0
 
 
-def _runs(request, errand, keys: list[str], stopper: execute.Stopper, bus, recorder: runs.Recorder | None = None,
+def _runs(request, errand, keys: list[str], stopper: execute.Stopper, bus, recorder: runs_recorder.Recorder | None = None,
           ahead: dict | None = None) -> int:
     """The command's runs, each planned before the first starts (`ahead`: as configuration planned them); `recorder`
     is told how many points they plan (the registry's progress, `heimdall runs`)."""
@@ -355,7 +356,7 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
     bus = bus if bus is not None else Bus()
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
-    ctx = stagesmod.Context(planned, stopper, bus, runs.Tally(), logs=paths.keeping("logs"), rerun=request.rerun,
+    ctx = stagesmod.Context(planned, stopper, bus, runs_recorder.Tally(), logs=paths.keeping("logs"), rerun=request.rerun,
                          wait_held=request.wait, force=request.restat, compares=compares,
                          narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})

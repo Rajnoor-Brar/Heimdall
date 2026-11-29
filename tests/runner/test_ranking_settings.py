@@ -8,10 +8,9 @@ import re
 import pytest
 
 from helpers import raw, parse_at
-from runner import schema
-from runner import house_explain
+from runner import house_explain, schema
 from runner.errors import HeimdallError
-from runner.sweep import set_entries
+from runner.sweep_sets import set_entries
 
 
 def test_ranking_is_a_section_with_its_keys(scratch):

@@ -11,6 +11,7 @@ from pathlib import Path
 from . import (
     config_chain, config_imports, config_model, execute, identity, library, plot_checks, plot_figures, plotdoc, post,
     record, schema, serials, sweep, tools, tools_argv, tools_check, tools_packages, tools_point)
+from . import record_snapshot, sweep_sets
 from . import config as configmod
 from . import stages as stagesmod
 from .errors import HeimdallError, did_you_mean
@@ -64,7 +65,7 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
     for plan in plans:
         tools_argv.finalise(plan, plan.seed)
         if into is not None:                     # as configured: checked there or at its start; changed, not run
-            given = record.given_of(plan)
+            given = record_snapshot.given_of(plan)
             plan.card_checked = bool(given.get("card_checked"))
             if given and given.get("identity") != plan.identity:
                 plan.changed = CHANGED.format(config=request.configured_config or request.config)
@@ -210,13 +211,13 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     """The pages per object the totality set draws (V195: its own axes, not plot_points'), and what other sets
     the configuration draws, for --plan's plot line."""
     try:
-        spec = sweep.set_entries({sweep.TOTALITY: sweep.totality(configuration, points)}, sweep.TOTALITY)[0]
-        count = len(sweep.set_cells(errand, points, spec)[0])
+        spec = sweep_sets.set_entries({sweep_sets.TOTALITY: sweep_sets.totality(configuration, points)}, sweep_sets.TOTALITY)[0]
+        count = len(sweep_sets.set_cells(errand, points, spec)[0])
     except Exception:                    # a count never stops a plan (listed points' KeyError): plot_points'
         count = len(sweep.pages(configuration, points))
     drawn = configuration.draw
-    others = ([s for s in drawn if s != sweep.TOTALITY] if isinstance(drawn, list)
-              else [s for s in (errand.plot or {}).get("sets", {}) if s != sweep.TOTALITY] if "plot" in configuration.stages else [])
+    others = ([s for s in drawn if s != sweep_sets.TOTALITY] if isinstance(drawn, list)
+              else [s for s in (errand.plot or {}).get("sets", {}) if s != sweep_sets.TOTALITY] if "plot" in configuration.stages else [])
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
@@ -320,7 +321,7 @@ def run_mark(request, errand, configuration) -> tuple[str | None, str]:
     keeps what heimdall mark gave it), else its configuration's `mark` key; (None, "") for none."""
     if request.mark:
         return request.mark, "--mark"
-    if (kept := record.run_mark(tools_point.run_folders(errand, configuration).record)) is not None:
+    if (kept := record_snapshot.run_mark(tools_point.run_folders(errand, configuration).record)) is not None:
         return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
     if configuration.mark:
         origin = configuration.origins.get("mark", "the configuration")
@@ -333,10 +334,10 @@ def give_mark(request, errand, configuration) -> str | None:
     being written from it; nothing for an unmarked run."""
     mark, _ = run_mark(request, errand, configuration)
     folders = tools_point.run_folders(errand, configuration)
-    if mark and mark != record.run_mark(folders.record):
-        record.write_run_mark(folders.record, mark)
+    if mark and mark != record_snapshot.run_mark(folders.record):
+        record_snapshot.write_run_mark(folders.record, mark)
         if (document := plotdoc.path_of(folders.results)).is_file():
-            plotdoc.write_mark(document, mark, record.run_labels(folders.record))      # drawn across before its plot stage: the new mark
+            plotdoc.write_mark(document, mark, record_snapshot.run_labels(folders.record))      # drawn across before its plot stage: the new mark
     return mark
 
 

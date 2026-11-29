@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import config, identity, record, sweep, tools, tools_argv
+from runner import config, identity, sweep, sweep_sets, tools, tools_argv
 from runner.errors import HeimdallError
 
 from helpers import plan, plans_of, raw, parse_at
@@ -205,7 +205,7 @@ def test_an_entangled_group_with_nothing_left_is_refused(scratch):
 def test_a_set_entry_names_its_folder():
     """[plot].sets (V159): a selector names its folder, a list is set<k>, a table its name; shapes refused."""
     from runner.errors import HeimdallError
-    from runner.sweep import set_entries
+    from runner.sweep_sets import set_entries
     got = set_entries([[1, 2], "pdf=NNPDF23lo", "sh3_*", 7, {"name": "lo", "points": ["py8"]}], "w")
     assert [(s.name, s.selectors) for s in got] == [
         ("set1", [1, 2]), ("pdf-NNPDF23lo", ["pdf=NNPDF23lo"]), ("sh3_", ["sh3_*"]), ("#7", [7]), ("lo", ["py8"])]
@@ -236,9 +236,9 @@ def four(scratch):
 
 
 def cells_of(errand, points, entry, palette=("#a", "#b", "#c", "#d", "#e", "#f")):
-    spec, = sweep.set_entries([entry], "w")
-    sweep.check_set(errand, spec, points)
-    return sweep.set_cells(errand, points, spec, list(palette))
+    spec, = sweep_sets.set_entries([entry], "w")
+    sweep_sets.check_set(errand, spec, points)
+    return sweep_sets.set_cells(errand, points, spec, list(palette))
 
 
 def test_a_set_table_is_a_product_of_page_axes_and_of_curve_axes(scratch):
@@ -381,12 +381,12 @@ def test_what_a_set_table_refuses(scratch, entry, message):
 def test_a_value_no_point_has_is_refused_at_plan_time(scratch):
     errand = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"]), scratch / "t.toml")
     points = sweep.points(errand, errand.pick(None))
-    spec, = sweep.set_entries([{"curves": {"events": "10M"}}], "w")
+    spec, = sweep_sets.set_entries([{"curves": {"events": "10M"}}], "w")
     with pytest.raises(HeimdallError, match="no point of the configuration sets"):
-        sweep.check_set(errand, spec, points)
-    spec, = sweep.set_entries([{"curves": {"pdf": ["pdf1", "pdf9"]}}], "w")
+        sweep_sets.check_set(errand, spec, points)
+    spec, = sweep_sets.set_entries([{"curves": {"pdf": ["pdf1", "pdf9"]}}], "w")
     with pytest.raises(HeimdallError, match="no value of it") as refused:
-        sweep.check_set(errand, spec, points)
+        sweep_sets.check_set(errand, spec, points)
     assert "pdf: pdf1, pdf2, pdf3, pdf4, pdf5" in refused.value.hint
 
 
@@ -398,24 +398,24 @@ def test_totality_curves_the_axis_closest_to_five(scratch):
     on a tie), the pages along every other axis with several values; plot_points, when set, win."""
     errand, points = four(scratch)                                      # generator 2, energies 3, events 3, pdf 5
     conf = errand.pick(None)
-    assert sweep.totality(conf, points) == {"pages": {"generator": "all", "energies": "all", "events": "all"},
+    assert sweep_sets.totality(conf, points) == {"pages": {"generator": "all", "energies": "all", "events": "all"},
                                             "curves": {"pdf": "all"}}
     two = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "energies"]), scratch / "t2.toml")
-    assert sweep.totality(two.pick(None), sweep.points(two, two.pick(None))) == \
+    assert sweep_sets.totality(two.pick(None), sweep.points(two, two.pick(None))) == \
         {"pages": {"generator": "all"}, "curves": {"energies": "all"}}          # 3 is closer to 5 than 2
     paged = parse_at(raw(quantities=FOUR, errand__cfgs__one__sweeps=["generator", "pdf"],
                              errand__cfgs__one__plot_points=["pdf"]), scratch / "t3.toml")
-    assert sweep.totality(paged.pick(None), sweep.points(paged, paged.pick(None))) == \
+    assert sweep_sets.totality(paged.pick(None), sweep.points(paged, paged.pick(None))) == \
         {"pages": {"pdf": "all"}, "curves": {"generator": "all"}}
     alone = parse_at(raw(errand__cfgs__one__sweeps=[]), scratch / "t4.toml")
-    assert sweep.totality(alone.pick(None), sweep.points(alone, alone.pick(None))) == {"points": ["all"]}
-    cells, notes = cells_of(errand, points, {"name": "totality", **sweep.totality(conf, points)})
+    assert sweep_sets.totality(alone.pick(None), sweep.points(alone, alone.pick(None))) == {"points": ["all"]}
+    cells, notes = cells_of(errand, points, {"name": "totality", **sweep_sets.totality(conf, points)})
     assert len(cells) == 2 * 3 * 3 and all(len(c.members) == 5 for c in cells) and notes == []
 
 
 def test_sets_may_be_named_tables(scratch):
     """[plot.sets.<name>] (V167): a set table each, or selectors, named by their key; the list form is named so too."""
-    from runner.sweep import named_sets, set_entries
+    from runner.sweep_sets import named_sets, set_entries
     got = set_entries({"lo": [1, 2], "pdfs": {"curves": {"pdf": "all"}}, "one": "pdf=pdf1"}, "w")
     assert [(s.name, s.selectors, s.axes) for s in got] == [("lo", [1, 2], False), ("pdfs", [], True), ("one", ["pdf=pdf1"], False)]
     assert named_sets([[1, 2], "all", {"name": "x", "curves": {"pdf": "all"}}]) == {
@@ -457,8 +457,8 @@ def derived_cells(table: dict, energies: list | None = None) -> tuple[dict, list
     from test_derived_axes import a_document
     derived = {"beam_p": {"from": "energies", "part": 0, "tag": "p{}"}, "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
     doc, _, members = plotdoc.load(a_document(derived, energies=energies, bare=False))
-    spec = sweep.set_entries({"s": table}, "[plot.sets]")[0]
-    found, said = sweep.set_cells(doc, members, spec)
+    spec = sweep_sets.set_entries({"s": table}, "[plot.sets]")[0]
+    found, said = sweep_sets.set_cells(doc, members, spec)
     return {c.key: ([m.point.name for m in c.members], [g[0] for g in c.labelled]) for c in found}, said
 
 
@@ -492,13 +492,13 @@ def test_a_quantity_in_where_and_in_pages_or_curves_is_refused_and_where_s_value
     for table, role in (({"where": {"pdf": "MSTW08lo"}, "pages": {"pdf": "all"}}, "pages"),
                         ({"where": {"pdf": "MSTW08lo"}, "curves": {"pdf": "all"}}, "curves")):
         with pytest.raises(HeimdallError, match=f"a set names pdf in where and in {role}: a quantity has one role in a set"):
-            sweep.set_entries({"s": table}, "[plot.sets]")
+            sweep_sets.set_entries({"s": table}, "[plot.sets]")
     from runner import plotdoc
     from test_derived_axes import a_document
     doc, _, members = plotdoc.load(a_document({}, bare=False))
-    spec = sweep.set_entries({"s": {"where": {"pdf": "CT18"}}}, "[plot.sets]")[0]
+    spec = sweep_sets.set_entries({"s": {"where": {"pdf": "CT18"}}}, "[plot.sets]")[0]
     with pytest.raises(HeimdallError, match="CT18"):
-        sweep.check_set(doc, spec, members)
+        sweep_sets.check_set(doc, spec, members)
 
 
 GRID = [{"tag": "18x275", "value": [275, 18]}, {"tag": "18x100", "value": [100, 18]},
@@ -513,4 +513,4 @@ def test_a_pages_list_makes_each_filters_cells_in_turn_labelled_by_what_varies()
     twice, _ = derived_cells({"where": {"pdf": "MSTW08lo"}, "pages": [{"beam_e": "all"}, {"beam_e": "e5"}]}, energies=GRID)
     assert list(twice) == ["e18", "e5"]                                              # a cell is made once
     with pytest.raises(HeimdallError, match="a list of pages is of filters"):
-        sweep.set_entries({"s": {"pages": [{"beam_e": "all"}, "none"]}}, "[plot.sets]")
+        sweep_sets.set_entries({"s": {"pages": [{"beam_e": "all"}, "none"]}}, "[plot.sets]")

@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, execute, paths, record, session_plan
+from runner import cli, execute, execute_prelim, paths, record, session_plan
 from runner.errors import HeimdallError
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -64,7 +64,7 @@ def test_twelve_attempts_leave_nine_digests_and_three_whole_logs(trees):
     p, plan, tag = fake('for i in $(seq 1 400); do echo "line $i"; done; exit 1')
     for _ in range(12):
         execute.run_point(plan, p.errand, p.configuration, bus=Bus(), logs=True)
-    history = plan.out / execute.HISTORY
+    history = plan.out / execute_prelim.HISTORY
     kept = sorted(int(f.name) for f in history.iterdir())
     assert kept == list(range(3, 12))                                  # attempts 3…11; the 12th's are the point's own
     assert all((history / str(n) / f"{tag}.log").is_file() and (history / str(n) / "cards").is_dir() for n in kept)
@@ -78,10 +78,10 @@ def test_an_old_records_first_rotation_takes_the_next_free_number(trees):
     _, plan, tag = fake("true")
     plan.out.mkdir(parents=True)
     (plan.out / f"{tag}.log").write_text("from before attempts were kept\n", encoding="utf-8")
-    assert execute.rotate(plan, 9, 3) == plan.out / "history" / "1"
+    assert execute_prelim.rotate(plan, 9, 3) == plan.out / "history" / "1"
     assert (plan.out / "history" / "1" / f"{tag}.log").is_file() and not (plan.out / f"{tag}.log").exists()
     (plan.out / "prelim.log").write_text("x\n", encoding="utf-8")
-    assert execute.rotate(plan, 9, 3).name == "2" and execute.rotate(plan, 9, 3) is None    # nothing left to keep
+    assert execute_prelim.rotate(plan, 9, 3).name == "2" and execute_prelim.rotate(plan, 9, 3) is None    # nothing left to keep
 
 
 def sherpa_plan():

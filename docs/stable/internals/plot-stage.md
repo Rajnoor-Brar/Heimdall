@@ -24,7 +24,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 
 ## A record is a config
 
-`record.record_of` finds a configuration's folder with a snapshot (`record.write_snapshot`): the files the run read (`snapshot_files`: the errand file, its imports and report templates, base cards, filters, root style, master) and `snapshot.toml`. `cli.opened` turns it into a config for `run`, `plot` and `status`: `$HEIMDALL_CONFIGS` at its `config/`. An identity writes a path under another configs root as `{work}/configs/…` (`paths.identity_texts`), so a record's points plan to the identities they ran with.
+`record_snapshot.record_of` finds a configuration's folder with a snapshot (`record_snapshot.write_snapshot`): the files the run read (`snapshot_files`: the errand file, its imports and report templates, base cards, filters, root style, master) and `snapshot.toml`. `cli.opened` turns it into a config for `run`, `plot` and `status`: `$HEIMDALL_CONFIGS` at its `config/`. An identity writes a path under another configs root as `{work}/configs/…` (`paths.identity_texts`), so a record's points plan to the identities they ran with.
 
 ## Steps
 
@@ -52,7 +52,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 
 ## Cells and statistics
 
-**Cells** (`_pages.cells`): members by their `plot_points` tags, or by `[plot].sets` (`sweep.set_entries`, `sweep.chosen_points`, checked at plan time by `check_figures`), each cut by `split`. merged, scan and compare figures pass `grouped=False`.
+**Cells** (`_pages.cells`): members by their `plot_points` tags, or by `[plot].sets` (`sweep_sets.set_entries`, `sweep_sets.chosen_points`, checked at plan time by `check_figures`), each cut by `split`. merged, scan and compare figures pass `grouped=False`.
 
 **Statistics:** Paint writes `<page>.toml.stats.json` for every page it reads (`Paint::statistics`, `Transform.hh`). `_draw` runs Paint `--ranges-only` first on pages with a `legend_metric` and adds numbers to labels, then writes each set's `statistics.csv`. Each curve in the stats.json has `"measured": [[lo, hi, y, err, ref_y, ref_err], …]`, the bins its totals were summed over, in x order (the reference's bins in the page's span where the curve covers them exactly; the curve rebinned onto them), written to 17 digits so they read back as the same doubles, NaN and inf as `null`. `framework/stats/` computes the metrics from them; the totals are written to 10 digits, so Python's sums of `measured` equal them to 1e-9 relative. `metric_pages` builds a metric figure's pages from those rows.
 

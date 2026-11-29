@@ -38,7 +38,8 @@ from .errors import HeimdallError
 from .labels import tlatex
 from .paths import apps_dir, heimdall_root, results_root
 from .statstable import STATISTIC_COLUMNS, statistics_of
-from .sweep import Group, chosen_points, group_tag, set_cells, set_entries
+from .sweep import group_tag
+from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .plot_figures import (
     BACKENDS, DEFAULT, FORMATS, Figure, PAINT_BATCH, Page, _matches, backend, backends, by_class, figures, formats_of)
 from .plot_style import base_style, chosen, errand_style, for_root, look_of, merge_style, palette_of, style_of

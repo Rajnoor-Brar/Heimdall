@@ -82,7 +82,7 @@ def heading_of(numbers: Path) -> str:
 
 def own_ranking(errand, set_: str) -> dict:
     """A set's own `ranking = {…}`, {} for a set without one (and for totality)."""
-    from .sweep import set_entries
+    from .sweep_sets import set_entries
     sets = (errand.plot or {}).get("sets")
     return next((s.ranking for s in set_entries(sets, "[plot].sets") if s.name == set_), {}) if sets else {}
 

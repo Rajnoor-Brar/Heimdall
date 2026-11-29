@@ -28,11 +28,9 @@ from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, execute, house,
     jobqueue, library, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record,
     runs, serials, setup as setupmod, stages as stagesmod, statstable, tools)
-from . import house_clean
-from . import house_status
-from . import house_explain
-from . import house_render
-from . import tools_packages, tools_point
+from . import (
+    house_clean, house_explain, house_render, house_status, record_snapshot, runs_recorder, tools_packages,
+    tools_point)
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session, session_jobs, session_plan, session_queue
@@ -518,12 +516,12 @@ def opened(args, *, as_configured: bool = False) -> Path | None:
     them), with configs/ at records/<A>/<E>/<R>/config/ for the command, so its imports and cards are the ones it
     ran with; `--as-configured` (a cluster job's) plans into that Run as a worker does (`args.into`, build_plans).
     Returns the record, or None for a config."""
-    found = record.record_of(args.config)
+    found = record_snapshot.record_of(args.config)
     if found is None:
         if as_configured:
             raise HeimdallError("--as-configured runs a Run as configuration recorded it: name the Run, <A>/<E>/<R>")
         return None
-    snap = record.read_snapshot(found)
+    snap = record_snapshot.read_snapshot(found)
     if as_configured:                             # a cluster job: into this Run, each point as its point.toml says
         args.into = found
     rel = found.relative_to(records_root())
@@ -828,11 +826,11 @@ def _narrowed(args, doc, target: Path):
 
 
 def picked_members(args, doc, members: list) -> list:
-    """`plot --points SEL`: the members every set draws, those SEL names (sweep.chosen_points, in point order); all
+    """`plot --points SEL`: the members every set draws, those SEL names (sweep_sets.chosen_points, in point order); all
     without it. A selector that names none is refused."""
     if not getattr(args, "points", None):             # plot's --points; stats has none
         return members
-    from .sweep import chosen_points
+    from .sweep_sets import chosen_points
     picked: list = []
     for selector in (x.strip() for x in args.points.split(",") if x.strip()):
         for m in chosen_points(doc, members, int(selector) if selector.isdigit() else selector, "--points"):
@@ -889,7 +887,7 @@ def plot_worker(args, worker: str) -> int:
     bus = Bus()
     hub = Hub({"config": fields["config"], "run": fields["run"], "configurations": [], "id": entry, "log": fields["log"],
                "work": fields["work"], "detached": True, "kind": "plot"})
-    recorder = runs.Recorder(entry)
+    recorder = runs_recorder.Recorder(entry)
     shown = view(True, every=paths.log_settings()["worker_every"])      # its log: plain, one block a stage
     bus.subscribe(shown)
     bus.subscribe(hub)
@@ -1061,7 +1059,7 @@ def _documents_named(given: str) -> list[Path]:
         found = plotdoc.find(name)
         if found is not None:
             return [found]
-        record_ = record.record_of(name)
+        record_ = record_snapshot.record_of(name)
         if record_ is None:
             raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}, or a folder holding a {plotdoc.FILE}")
         name = str(record_.relative_to(records_root()))
@@ -1072,7 +1070,7 @@ def _documents_named(given: str) -> list[Path]:
         return [_run_document(name)]
     if len(parts) == 2 and all(parts):
         runs_ = sorted({p.parent.name for p in (results_root() / name).glob(f"*/{plotdoc.FILE}")}
-                       | {p.parent.parent.name for p in (records_root() / name).glob(f"*/config/{record.SNAPSHOT}")})
+                       | {p.parent.parent.name for p in (records_root() / name).glob(f"*/config/{record_snapshot.SNAPSHOT}")})
         if not runs_:
             raise HeimdallError(f"{name} has no Runs under results/", hint=f"heimdall run {name} makes one")
         return [_run_document(f"{name}/{r}") for r in runs_]
@@ -1087,7 +1085,7 @@ def _run_document(aer: str) -> Path:
     folder = records_root() / aer
     if not folder.is_dir() and not target.parent.is_dir():
         raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall ls {aer.rsplit('/', 1)[0]}")
-    record.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
+    record_snapshot.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
     errand, configuration = _record_config(folder)
     target, _ = write_documents(errand, configuration, plot_data.recorded(errand, configuration))
     print(f"plot: wrote {target}, from its snapshot and its points.json", file=sys.stderr)
@@ -1410,7 +1408,7 @@ def resume_queue(ref: str | int) -> int:
 def _snapshotted(entry: runs.RunEntry) -> bool:
     """Whether a run's latest Run has its config/ recorded (snapshot.toml): what `--resume-queue` relaunches from."""
     named = [r for r in (entry.records or []) if isinstance(r, str)]
-    return bool(named) and (Path(named[-1]).expanduser() / "config" / record.SNAPSHOT).is_file()
+    return bool(named) and (Path(named[-1]).expanduser() / "config" / record_snapshot.SNAPSHOT).is_file()
 
 
 def _found(entry: runs.RunEntry, number: int | None, verb: str) -> tuple[runs.RunEntry, tuple]:
@@ -1548,19 +1546,19 @@ def resume_snapshot(entry: runs.RunEntry, index: int | str) -> tuple[Path, str]:
                             hint="the paused job's record must contain config/snapshot.toml; run it again by hand")
     folder = Path(records[-1]).expanduser().resolve()
     try:
-        snapshot = record.read_snapshot(folder)
+        snapshot = record_snapshot.read_snapshot(folder)
     except (OSError, ValueError, TypeError, AttributeError) as error:
         raise HeimdallError(f"{named}'s latest record has no readable config snapshot: {error}",
-                            where=str(folder / "config" / record.SNAPSHOT),
+                            where=str(folder / "config" / record_snapshot.SNAPSHOT),
                             hint="resume needs the config snapshot written by the paused Run") from None
     snapshot_name = snapshot["config"]
     if not isinstance(snapshot_name, str) or not snapshot_name:
         raise HeimdallError(f"{named}'s snapshot has no valid config name",
-                            where=str(folder / "config" / record.SNAPSHOT))
+                            where=str(folder / "config" / record_snapshot.SNAPSHOT))
     name = Path(snapshot_name)
     if name.is_absolute() or ".." in name.parts:
         raise HeimdallError(f"{named}'s snapshot has an invalid config name: {snapshot_name!r}",
-                            where=str(folder / "config" / record.SNAPSHOT))
+                            where=str(folder / "config" / record_snapshot.SNAPSHOT))
     config_root = folder / "config"
     filename = name if name.suffix == ".toml" else Path(f"{name}.toml")
     config_file = (config_root / filename).resolve()
@@ -1572,7 +1570,7 @@ def resume_snapshot(entry: runs.RunEntry, index: int | str) -> tuple[Path, str]:
 
 def compact_line(event: dict) -> str:
     """A point's line in a compacted run log: its name, its verdict, how long it took, each tool's exit code."""
-    from .watch import duration
+    from .watch_reducer import duration
     took = (f" after {duration(event['t'] - event['started'])}"
             if isinstance(event.get("t"), (int, float)) and isinstance(event.get("started"), (int, float)) else "")
     tools_ = " · ".join(f"{t.get('tool')} {t.get('code')}" for t in event.get("tools") or [])
@@ -1844,7 +1842,7 @@ def cmd_library(args) -> int:
 
 def _record_config(folder: Path):
     """A record's errand and configuration, from its snapshot (read as configs/ is); its serial the folder's own."""
-    snap = record.read_snapshot(folder)
+    snap = record_snapshot.read_snapshot(folder)
     key = snap["configuration"]
     with paths.configs_at(folder / "config"):                          # V179: read for its configuration
         errand = configmod.load(snap["config"], sets=list(snap.get("sets", [])), configuration=key)

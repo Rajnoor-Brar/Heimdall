@@ -90,14 +90,14 @@ Read the step's files at the commit it starts on. Write the test first and see i
 | Phase | Status |
 |---|---|
 | P1 | done: Issues.md (74 issues; 16 closed, 9 corrected or trimmed, I-179–I-185 new), Notes.md (the off-plan blocks accepted, the rounds' record, the facts), the `Implementation_*` files, `Prompt.md` and the audit deleted; `test_docs` 621 passed |
-| P2 | not started |
-| P3 | not started |
-| P4 | not started |
-| P5 | not started |
-| P6 | not started |
-| P7 | 7.1 done (`recognise --forget`, backup `workdirs.toml.bak-20261129`); 7.5 done (`heimdall runs`: none live; dry run 148 files, 814 changes, all `plot` → `draw`, 0 by hand; written, backup `forge/backups/04/workdir-1.tgz`; `--verify`: every file reads back, every digest matches, its 74 FAILs the study's own, `forge/rewrites/04/verify.txt`); 7.6 done (600 MB deleted) |
-| P8 | not started |
-| P9 | not started |
+| P2 | done: H2 `3158ebb` (V434), F5 `5e983e4`, H3 `43b274c`, H4 `c460a83` |
+| P3 | done: C1 `4deed9e` (V435, `session_plan.writes_snapshot`), I-165 `cfacf59` (V436, live doc `library-twins`); `test_gates_parallel` 4 passed |
+| P4 | done: I-157 `e7e464a` (V437, live doc `ranking-broken`; B1 by default: jet_dr's indistinguishable are dr04, dr16, dr02 as with gates on, dr32 not; 12 broken, all pathological), I-158 `31d3df1` (V438, live doc `thresholds-order`; every registry pair in order); 379 passed |
+| P5 | done: C3 `4b01b72` (`watch_reducer.rate`: per s, min, h), C2 `a59c2a4` (`progress.Counted` on a terminal's stderr), C4 `04c534e` (`build:` line from `make -s list`; MAP.md, stale after C2's live-doc edit, regenerated there); each test failed on the old code |
+| P6 | done: I-171 `4a03339` (V439, live doc `pages-list-order`; `test_plot_stage` 63 passed), I-134 `8ad14ec` (run's help; the claim checked at `session.py:83-88`) |
+| P7 | 7.1 done (`recognise --forget`, backup `workdirs.toml.bak-20261129`); 7.5 done (`heimdall runs`: none live; dry run 148 files, 814 changes, all `plot` → `draw`, 0 by hand; written, backup `forge/backups/04/workdir-1.tgz`; `--verify`: every file reads back, every digest matches, its 74 FAILs the study's own, `forge/rewrites/04/verify.txt`); 7.6 done (600 MB deleted); 7.2 done (I-163: built 30 s after `a9353e8`; `4f25f50`, the one change since to their five sources, is comments only by `cpp -fpreprocessed`; rules and `flags.mk` unchanged; touched, sha256 the same, mtime was 2026-10-27 11:01:45; `make -n all`: nothing to be done); 7.3 **blocked** (I-79: not one digit but another sample, median 7 %, σ −0.9 %; G15's tolerance cannot pass; the xfail's reason corrected `51685e8`, I-79 rewritten; brought back to the developer); 7.4 done (`7f80c37`, V440: the workflow and its Dockerfile, which `images.md:9` called only the workflow's; `heimdall.def` stays) |
+| P8 | done: `55f0528` (18 live docs merged, decisions moved, `CRYSTAL.toml` at `14e1f2c`; `decisions/watching.md` and `internals/stages.md` new, for the page cap); `14e1f2c` two stale docstrings; `test_docs` 579 passed |
+| P9 | done: fast 2908 passed, 11 skipped (after `df144d6`, `6154895`: C4's tool name in the core, V436's fakes, V439's plan test); slow 180 passed, 2 xfailed; integration 206 passed; Issues and Notes; the developer's watch asks in `8b62d85`, `62652fd`, `05286f0` |
 
 ## The ledger
 

@@ -5,6 +5,7 @@
 #   make                        every module program and Rivet plugin
 #   make <path>/<X>.exe         compile one source; the output lands where the convention says
 #   make <path>/<x>.so          a Rivet plugin (…/Rivet/<x>.so, …/Rivet_<x>.so) or a shared library
+#   make counts                 how many module programs and Rivet plugins `make all` makes, as two numbers
 #   make clean                  empty build/
 #
 # Conventions:
@@ -37,12 +38,14 @@ include $(HEIMDALL)/framework/rules.mk
 
 ALL := $(foreach s,$(PROGRAMS),$(call out_of,$(s))) $(foreach s,$(RIVET_SRCS),rivet_$(call ana_of,$(s)))
 
-.PHONY: all clean configure list
+.PHONY: all clean configure list counts
 all: $(ALL)
 configure:
 	$(HEIMDALL)/env/flags.sh $(FLAGS_MK)
 list:
 	@printf '%s\n' $(ALL)
+counts:
+	@printf '%s %s\n' $(words $(PROGRAMS)) $(words $(RIVET_SRCS))
 clean:
 	rm -rf $(BUILD)
 

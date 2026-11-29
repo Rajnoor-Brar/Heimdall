@@ -252,14 +252,16 @@ def cmd_build(args) -> int:
 
 def _build_line(make: list[str], jobs: str) -> str:
     """What a work dir's build makes, before make's own lines (a first build of Rivet plugins takes minutes, and make
-    gives no total): `make list`'s count, nothing compiled."""
+    gives no total): `make counts`' two numbers, nothing compiled."""
     try:
-        listed = subprocess.run(make + ["-s", "list"], capture_output=True, text=True, timeout=60, encoding="utf-8")
+        counted = subprocess.run(make + ["-s", "counts"], capture_output=True, text=True, timeout=60, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return f"build: make -j {jobs}"
-    made = listed.stdout.split() if listed.returncode == 0 else []
-    plugins = sum(1 for name in made if name.startswith("rivet_"))
-    return (f"build: {len(made) - plugins} module program(s) and {plugins} Rivet plugin(s), make -j {jobs}; "
+    numbers = counted.stdout.split() if counted.returncode == 0 else []
+    if len(numbers) != 2 or not all(n.isdigit() for n in numbers):
+        return f"build: make -j {jobs}"
+    programs, plugins = numbers
+    return (f"build: {programs} module program(s) and {plugins} Rivet plugin(s), make -j {jobs}; "
             "what is up to date is not made again")
 
 

@@ -207,3 +207,11 @@ def test_a_work_dir_build_says_what_it_makes_before_make_runs(scratch, monkeypat
     with pytest.raises(Exec):
         cli.cmd_build(cli_parse.parse(["build", "--plan"]))
     assert capsys.readouterr().err == ""                                               # --plan is make -n's own
+
+
+def test_run_s_help_says_a_sweep_is_a_queue_on_a_terminal_and_one_process_without(capsys):
+    with pytest.raises(SystemExit):
+        cli_parse.parse(["run", "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert "a sweep of runs ([errand].sweep_runs) is a queue: a job, an entry in heimdall runs and a log a configuration" in text
+    assert "With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, it runs in this process: a sweep is one job" in text

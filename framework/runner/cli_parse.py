@@ -91,7 +91,13 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--plain", action="store_true", help="plain lines: no live view, no colour, no links (any command, anywhere)")
     commands = top.add_subparsers(dest="command", required=True, metavar="<command>")
 
-    run = commands.add_parser("run", help="plan and run a configuration")
+    run = commands.add_parser("run", help="plan and run a configuration",
+                              description="Plan and run a configuration. On a terminal a run is a job of its own, followed "
+                                          "here (with --detach, in the background); a sweep of runs ([errand].sweep_runs) is a queue: a job, "
+                                          "an entry in heimdall runs and a log a configuration, each started when the one "
+                                          "before ends. With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, "
+                                          "it runs in this process: a sweep is one job and one entry in heimdall runs, "
+                                          "its configurations in turn.")
     run.add_argument("config", help="configs/<A>/<E>[.toml], ./path from the work dir, or a record "
                                     "<A>/<E>/<R> (what it ran with: its snapshot)")
     run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")

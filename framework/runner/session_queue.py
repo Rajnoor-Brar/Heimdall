@@ -19,7 +19,7 @@ from .errors import HeimdallError
 from .paths import records_root
 from .request import RunRequest
 from .session_jobs import run_ref
-from .session_plan import stages_of
+from .session_plan import writes_snapshot
 
 
 def from_configured(request: RunRequest) -> RunRequest:
@@ -130,7 +130,7 @@ def queue_run(request, errand, configured: list) -> int:
                             "--priority", None)
         configuremod.commit(configured, [{**configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
                                                                          configured=configured),
-                                          "argv": argv, **jobqueue.queued_fields(last)}], write=stages_of(request) != {"points"})
+                                          "argv": argv, **jobqueue.queued_fields(last)}], write=writes_snapshot(request))
         for waiter in behind:                               # after the new entry: the run that was next waits for this one
             runs.ask_queue(waiter, "behind", to=run_id)
     if first:
@@ -229,7 +229,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
             argvs.append(argv)
             logs.append(log)
             before = each.id
-        configuremod.commit(configured, fields, write=stages_of(request) != {"points"})
+        configuremod.commit(configured, fields, write=writes_snapshot(request))
         for waiter in behind:
             runs.ask_queue(waiter, "behind", to=before)
     chain: list[tuple[str, object, Path, str]] = []
@@ -286,7 +286,7 @@ def background(request, errand, configured: list, *, attach: bool) -> int:
     configured[0].id = run_id
     configuremod.commit(configured, [configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
                                                                configured=configured)],
-                        write=stages_of(request) != {"points"})
+                        write=writes_snapshot(request))
     proc = runs.spawn(_answered(_with_option(list(request.argv), "--configured", run_id), configured[0]),
                       run_id, log)
     what = f"{config_imports.shown_name(errand)} · {', '.join(keys)}"

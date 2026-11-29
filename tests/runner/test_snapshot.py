@@ -477,6 +477,29 @@ def test_a_run_records_what_it_was_given_before_any_point_runs_or_links(trees, m
     assert shown.returncode == 1 and "baseline.toml" in shown.stdout
 
 
+@pytest.mark.parametrize("cluster_task", [False, True])
+def test_a_points_only_run_writes_its_snapshot_but_a_cluster_task_does_not(trees, monkeypatch, cluster_task):
+    """`--stages points` claims its Run's number as any run does: its config/ is written, so the next run of the same
+    configuration finds it (C1). A cluster's points task does not: its submission wrote it, and the tasks would race."""
+    from runner import runs
+
+    class Stop(Exception):
+        pass
+
+    def pool_points(plans, errand, rerun, bus):
+        raise Stop
+
+    monkeypatch.setattr(session, "pool_points", pool_points)
+    if cluster_task:
+        monkeypatch.setenv(runs.CLUSTER_VAR, "jets-pdf")
+    else:
+        monkeypatch.delenv(runs.CLUSTER_VAR, raising=False)
+    with pytest.raises(Stop):
+        cli.main(["run", "Demo/jets", "pdf", "--stages", "points", "--plain"])
+    folder = planned("Demo/jets", "pdf").every[0].folders.config
+    assert (folder / record_snapshot.SNAPSHOT).is_file() is not cluster_task
+
+
 def test_plan_writes_nothing_and_a_run_of_its_own_snapshot_records_in_place(trees, monkeypatch):
     assert cli.main(["run", "Demo/jets", "pdf", "--plan"]) == 0
     assert not planned("Demo/jets", "pdf").every[0].folders.config.exists()

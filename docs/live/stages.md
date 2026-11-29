@@ -26,6 +26,7 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 - `--restat` is on `run`, `plot` and `stats`, and is refused when the job's stages have no `stats`: `--restat measures again, and this job's stages have no stats`.
 - `run --stages pre` (or `post`) alone refuses a configuration with no such tools; in a sweep of runs, such a configuration is skipped. `--rerun` with it runs the stage again.
 - A run whose stages hold `points` and `post` but no stage of its document still writes its plot document, and says `plot: not drawn (no plot stage): heimdall plot <A>/<E>/<R> draws it`. A cluster's finish job runs the configuration's stages after its points.
+- A run of `--stages points` writes its Run's config/ (the snapshot and `baseline.toml`) as any run does, so it claims its number and the next run of the configuration finds that Run; a cluster's points task (`HEIMDALL_CLUSTER_JOB` set) writes none, its submission having written it (`session_plan.writes_snapshot`, V435).
 - `heimdall runs --resume` and `--again` parse a job's recorded command line with today's parser first; one that no longer parses is refused, not translated: `job <N> was started by an older Heimdall: its command line no longer parses (<why>)`, hint `run it anew: heimdall <command> <target>`.
 - `heimdall stats` takes `--head-to-head` as `plot` does.
 - `heimdall report SOURCE… --stages plot,stats,report` runs each source's plot and stats stages first, then builds the report as `heimdall report` does; with a failed page or set, no report. Left out, `report` builds alone, as before.
@@ -42,6 +43,7 @@ affects: model, run-flow, plot-stage, plots, plots-statistics, reports, glossary
 
 ## Decisions
 
+- **V435** A points-only run writes its snapshot: it ran the Run's points, so the Run is its; only a cluster's points tasks skip it, where the submission wrote it and N tasks would write it at once.
 - **V407** A job's stages are units with one outcome each (done, failed, halted), walked in order; only a failed `pre` stops the walk. `stages.py` never imports `cli`.
 - **V408** The plot stage never measures, and the stats stage never draws a page: measuring after drawing costs one more Paint pass (`--ranges-only`), about 2–3 s of a statistics pass, and the numbers do not change.
 - **V410** `[errand] stages` is the one key that chooses a run's stages; the per-configuration set pick stays, as `draw`, since sets are defined once for a file and drawn by the configurations they fit. A per-configuration list of measured sets is gone: `[stats].sets` says it for the file.

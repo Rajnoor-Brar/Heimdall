@@ -148,7 +148,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-plot-tree](live/plot-tree.md): Round 09: [plot] is one tree by object, the look's keys in its tables at base.toml's paths; [plot.style] is gone; one spelling rule for keys. (5 KB)
 - [live-schema-walk](live/schema-walk.md): One walk of the schema checks every table of an errand file and a plot document because it is there; figure classes are data. (5 KB)
 - [live-scorched-earth](live/scorched-earth.md): One errand-file form: a file that is not v3 is refused, and an old key or table is an unknown one, with no rename named. (7 KB)
-- [live-stages](live/stages.md): A job is seven stages walked in order, each a unit with one outcome; the plot stage draws, and the stats stage measures. (9 KB)
+- [live-stages](live/stages.md): A job is seven stages walked in order, each a unit with one outcome; the plot stage draws, and the stats stage measures. (10 KB)
 - [live-test-report-marker](live/test-report-marker.md): test_plot_stage.py leaves a set's report out unless a test is marked report: the file runs in about 2½ minutes, not 9. (1 KB)
 - [live-v3-model](live/v3-model.md): The model speaks the errand file's words: config.parse reads the file as written, and nothing translates it to v2. (6 KB)
 - [live-vocabulary](live/vocabulary.md): Round 10: one word, one meaning; a Run's tag is its mark, a tool table's tag its name; the glossary rows for the crystallise. (4 KB)

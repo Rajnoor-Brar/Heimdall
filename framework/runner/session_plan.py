@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import (
     config_chain, config_imports, config_model, execute, identity, library, plot_checks, plot_figures, plotdoc, post,
-    record, schema, serials, sweep, tools, tools_argv, tools_check, tools_packages, tools_point)
+    record, runs, schema, serials, sweep, tools, tools_argv, tools_check, tools_packages, tools_point)
 from . import record_snapshot, sweep_sets
 from . import config as configmod
 from . import stages as stagesmod
@@ -286,6 +286,13 @@ def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combi
 def notes_of(plans) -> list[str]:
     """What the plans say once (V59): a base card's line the runner overrides, …; each note once."""
     return list(dict.fromkeys(note for plan in plans for note in plan.notes))
+
+
+def writes_snapshot(request) -> bool:
+    """Whether this run writes its Run's config/ (configure.commit's `write`): every run does, `--stages points` too,
+    so it claims its number; a cluster's points task does not (runs.cluster_job), as its submission wrote it and its
+    tasks would race to write it again."""
+    return stages_of(request) != {"points"} or not runs.cluster_job()
 
 
 def stages_of(request, configuration=None) -> frozenset[str]:

@@ -29,7 +29,7 @@ from .watch import view
 from .stages import draw_run
 from .session_plan import (
     Planned, _one_tool_stage, build_plans, configured_plan, crowded, give_mark, header, journal_path, looks, notes_of,
-    print_plan, print_why, refusals, run_mark, run_title, shared_by_others, stages_of)
+    print_plan, print_why, refusals, run_mark, run_title, shared_by_others, stages_of, writes_snapshot)
 from .session_signals import catch_control, catch_pause, catch_signals, control_thread
 from .session_queue import background, from_configured, live, notify, queue_run, queue_sweep, worker_signals
 
@@ -108,7 +108,7 @@ def run_command(request: RunRequest) -> int:
             if fields.get("verdict"):
                 return int(fields["code"])
         if configured is not None:                          # accepted here, executed here: its entry begun by commit
-            configuremod.commit(configured, [fields], write=stages_of(request) != {"points"})
+            configuremod.commit(configured, [fields], write=writes_snapshot(request))
             entry = configured[0].id if runs.entry(configured[0].id) is not None else None
             print(configuremod.configured_line(configured[0]) if len(configured) == 1 else
                   f"configured: {len(configured)} run(s) · {configuremod.shown(entry)}", flush=True)

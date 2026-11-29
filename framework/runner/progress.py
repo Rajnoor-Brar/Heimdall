@@ -76,6 +76,52 @@ class Reporter:
             self._stepped = False
 
 
+class Counted(Reporter):
+    """A command's steps on one terminal line, rewritten in place as they count (`verify: 1,204/2,400 points`) and
+    cleared when the step ends: `library adopt`, `library verify` and `clean` in their own process, where no bus hears
+    a step. A step's last line is printed as `say` prints any other. A count redraws at most every `every` seconds."""
+
+    def __init__(self, stream, say=print, every: float = 0.1):
+        super().__init__(say)
+        self.stream, self.every = stream, every
+        self._shown: dict[str, tuple[int | None, str]] = {}
+        self._drawn = 0.0
+
+    def _draw(self, name: str, done: int, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self._drawn < self.every:
+            return
+        self._drawn = now
+        total, unit = self._shown[name]
+        units = unit if (total if total is not None else done) == 1 else unit + "s"
+        self.stream.write(f"\r\033[K{name}: {done:,}/{total:,} {units}" if total is not None else f"\r\033[K{name}: {done:,} {units}")
+        self.stream.flush()
+
+    def step(self, name: str, total: int | None, unit: str) -> None:
+        super().step(name, total, unit)
+        self._shown[name] = (total, unit)
+        self._draw(name, 0, force=True)
+
+    def count(self, name: str, done: int, total: int | None = None, **extra) -> None:
+        if name in self._shown:
+            if total is not None:
+                self._shown[name] = (total, self._shown[name][1])
+            self._draw(name, done)
+
+    def end(self, name: str, line: str = "", **extra) -> None:
+        if self._shown.pop(name, None) is not None:
+            self.stream.write("\r\033[K")
+            self.stream.flush()
+        super().end(name, line, **extra)
+
+
+def counted(stream=None) -> Counted | None:
+    """A Counted on stderr when it is a terminal, else None: a pipe, a log or a test gets no count."""
+    import sys
+    stream = stream if stream is not None else sys.stderr
+    return Counted(stream) if stream.isatty() else None
+
+
 def of(say) -> Reporter:
     """A Reporter for whatever a caller hands the plot stage: a Reporter itself, else a function of one line."""
     return say if isinstance(say, Reporter) else Reporter(say)

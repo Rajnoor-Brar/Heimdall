@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 
 import pytest
 
@@ -132,7 +133,11 @@ def test_clean_asks_unless_told(trees, monkeypatch, capsys):
     args.plan = True
     assert cli_house.cmd_clean(args) == 0 and "(--plan)" in capsys.readouterr().out
     args.plan, args.yes = False, True
+    from test_library import Terminal
+    err = Terminal()
+    monkeypatch.setattr("sys.stderr", err)
     assert cli_house.cmd_clean(args) == 0 and not (p.every[0].out.parent / "oldtag").exists()
+    assert re.search(r"\r\033\[Kscan: 0/\d+ Runs\r\033\[K$", err.getvalue())   # on a terminal, its scan counts by Run folder
 
 
 def test_plot_takes_a_run_and_overlay_takes_files():

@@ -4,8 +4,10 @@ records/<A>/library/<key16>, so every reader keeps its paths, and one entry serv
 from __future__ import annotations
 
 import dataclasses
+import io
 import json
 import os
+import sys
 
 import pytest
 
@@ -502,6 +504,28 @@ def test_adopt_and_verify_count_by_point_to_their_total(lib_configs, capsys):
     report, events = recorded()
     assert library.verify("", report=report)[1] == 0
     assert counts_of(events, "verify") == (4, 4)
+
+
+class Terminal(io.StringIO):
+    """A stderr that is a terminal: what `progress.counted` writes to."""
+
+    def isatty(self) -> bool:
+        return True
+
+
+@pytest.mark.parametrize("terminal", [True, False])
+def test_library_adopt_and_verify_count_on_a_terminal_and_clear_the_line(lib_configs, monkeypatch, terminal):
+    p, run = own_run("Demo/plain_a")
+    err = Terminal() if terminal else io.StringIO()
+    monkeypatch.setattr(sys, "stderr", err)
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
+    assert cli.main(["library", "verify"]) == 0
+    shown = err.getvalue()
+    if not terminal:
+        assert shown == ""                                     # a pipe or a log: no count
+        return
+    assert "\r\033[Kadopt: 0/4 points" in shown and "\r\033[Kverify: 0/4 points" in shown
+    assert shown.endswith("\r\033[K")                         # each step's line cleared at its end
 
 
 @pytest.mark.parametrize("parallelism", [1, 2])

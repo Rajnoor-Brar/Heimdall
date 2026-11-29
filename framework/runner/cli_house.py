@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import house, house_clean, house_explain, house_render, house_status, library, paths, record, session_plan
+from . import house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan
 from . import config as configmod
 from .cli_runs import compact_line
 from .errors import HeimdallError
@@ -142,7 +142,8 @@ def cmd_clean(args) -> int:
     if failed:
         raise HeimdallError(failed[0])
     records = args.records
-    targets, kept = house_clean.clean_targets(planned, everything=not args.config, records=records)
+    targets, kept = house_clean.clean_targets(planned, everything=not args.config, records=records,
+                                              report=progress.counted())
     for path in targets:
         print(f"remove  {path}")
     for path in kept:
@@ -199,7 +200,7 @@ def cmd_library(args) -> int:
     if args.action == "list":
         lines = library.list_lines(args.scope)
     elif args.action == "verify":
-        lines, problems = library.verify(args.scope)
+        lines, problems = library.verify(args.scope, report=progress.counted())
         for line in lines:
             print(line)
         return 1 if problems else 0
@@ -207,7 +208,7 @@ def cmd_library(args) -> int:
         lines = library.prune(args.scope, yes=args.yes, duplicates=args.duplicates)
     else:
         from .plotdoc import rekey
-        lines = library.adopt(args.scope, apply=args.yes, documents=rekey)
+        lines = library.adopt(args.scope, apply=args.yes, documents=rekey, report=progress.counted())
     for line in lines:
         print(line)
     return 0

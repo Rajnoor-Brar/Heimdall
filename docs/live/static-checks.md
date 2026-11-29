@@ -10,11 +10,16 @@ issue: I-13
 ## Now holds
 
 - The dev tools live in `<Himinbjorg>/devtools`, a venv on the base's Python made with `--system-site-packages`, so it sees the base's packages (pytest, YODA) and adds ruff, mypy, pytest-xdist and jsonschema, pinned by `recipes/devtools.txt`. `env/devtools.sh` makes it, with the stack loaded; the base and its lock are not touched.
+- `pyproject.toml` holds only the tools' settings (no packaging; pytest's stay in `pytest.ini`). Ruff reads `framework/` as Python 3.11 at 120 columns, and leaves out `forge/`, `tests/fixtures/` and `framework/tools/*/` (plugins loaded by path).
+- **Enforced:** ruff's `E9` (syntax) and `F` (pyflakes: unused imports and names, undefined names, redefinitions). `devtools/bin/ruff check framework` passes.
+- **Reported only,** not enforced, with their counts in `framework/` on 2026-11-29: `B` 87, `UP` 22, `SIM` 26, `RUF` 314. `ruff check framework --select B` (and so on) lists them.
+- **mypy** checks `runs.py`, `record.py` and `identity.py` as Python 3.11, missing imports ignored, untyped bodies checked. `devtools/bin/mypy` passes.
 - The suites still run on the base's `python`. `"$HEIMDALL_MACHINE/devtools/bin/python" -m pytest …` runs them with jsonschema and xdist besides.
 
 ## No longer holds
 
 - No dev tool was installed anywhere: no linter, no type checker, and the jsonschema test always skipped.
+- Two f-strings in `house_explain.py` parsed only on Python 3.12 (a quote of the string's own kind inside a replacement field).
 
 ## Decisions
 
@@ -22,4 +27,4 @@ issue: I-13
 
 ## Stable pages need
 
-- `testing`: the dev venv, and the suites run with it.
+- `testing`: the dev venv, the suites run with it, and the enforced and reported rules.

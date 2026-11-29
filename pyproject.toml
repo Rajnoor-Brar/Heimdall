@@ -1,0 +1,18 @@
+# Tool configuration only (V446's dev tools): Heimdall is no package, and pytest's settings stay in pytest.ini.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["framework"]
+extend-exclude = ["forge", "tests/fixtures", "framework/tools/*/"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]                  # enforced; B, UP, SIM, RUF are reported (docs/live/static-checks.md)
+
+[tool.mypy]
+files = ["framework/runner/runs.py", "framework/runner/record.py", "framework/runner/identity.py"]
+python_version = "3.11"
+mypy_path = "framework"
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true

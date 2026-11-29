@@ -14,7 +14,9 @@ import pytest
 
 from runner import paths, setup
 from runner.errors import HeimdallError
-from support import HEIMDALL, REPO, WORK, apps
+from support import HEIMDALL, REPO, WORK, apps, needs_env, python_env
+
+NEEDS_ENV = needs_env()
 
 PLACEHOLDERS = {"name", "revision", "date", "A", "a"}
 
@@ -185,8 +187,7 @@ def shell(script: str) -> subprocess.CompletedProcess:
     return subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=120, encoding="utf-8")
 
 
-@pytest.mark.skipif(not Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists(),
-                    reason="no venv in Himinbjorg: build the stack")
+@NEEDS_ENV
 def test_heimdall_refresh_reloads_the_shell_in_place():
     out = shell(f"""set -e
         source {REPO}/gjallarhorn.sh >/dev/null
@@ -213,17 +214,19 @@ def test_the_shell_verbs_without_the_shell_function_say_to_source_setup(verb):
 
 # ── the shell ──────────────────────────────────────────────
 
-NEEDS_VENV = pytest.mark.skipif(not Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists(),
-                                reason="no venv in Himinbjorg: build the stack")
 
 
 def a_machine(root: Path, machine_sh: str = "") -> Path:
-    """A Himinbjorg of the test's: the real venv, linked; stack folders that are empty but there; an
-    isolated toolkit's stack, kit, with the gjallarhorn.sh the build writes."""
+    """A Himinbjorg of the test's: the real Python environment, linked (the conda base's folder, or the venv);
+    stack folders that are empty but there; an isolated toolkit's stack, kit, with the gjallarhorn.sh the build writes."""
+    machine = Path(os.environ["HEIMDALL_MACHINE"]).expanduser()
     for base in (root, root / "stacks" / "kit"):
         for sub in ("root/bin", "root/lib"):
             (base / "stack" / sub).mkdir(parents=True)
-        (base / "venv").symlink_to(os.environ["HEIMDALL_VENV"], target_is_directory=True)
+        if python_env() == "base":
+            (base / "base").symlink_to((machine / "base").resolve(), target_is_directory=True)
+        else:
+            (base / "venv").symlink_to(os.environ["HEIMDALL_VENV"], target_is_directory=True)
     (root / "stacks" / "kit" / "gjallarhorn.sh").write_text(
         f'export HEIMDALL_MACHINE="{root}" HEIMDALL_STACK_REQUEST=kit\nsource "{REPO}/gjallarhorn.sh"\n', encoding="utf-8")
     if machine_sh:
@@ -242,7 +245,7 @@ def test_a_shell_that_is_not_bash_is_turned_away_untouched(other):
     assert re.search(r"^PATH=/usr/bin:/bin$", out.stdout, re.M)
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_heimdall_runs_without_the_environment_or_home():
     """bin/heimdall runs the machine's venv Python by path: cron, scripts and Slurm need no `source gjallarhorn.sh`."""
     out = subprocess.run([str(HEIMDALL), "where"], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"},
@@ -251,7 +254,7 @@ def test_heimdall_runs_without_the_environment_or_home():
     assert out.stdout.startswith(f"heimdall={REPO}") and "\nmachine=" in out.stdout
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_switching_to_an_isolated_stack_takes_the_other_out_and_refresh_keeps_it(scratch):
     root = a_machine(scratch / "machine")
     out = shell(f"""set -e
@@ -271,7 +274,7 @@ def test_switching_to_an_isolated_stack_takes_the_other_out_and_refresh_keeps_it
         f"machine={root} (stack: {root}/stacks/kit)"]
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_quit_undoes_machine_sh_and_refresh_never_piles_it_up(scratch):
     """The Mac's machine.sh (DYLD_LIBRARY_PATH, the GNU tools first), a scalar it changes, one it adds, one it
     unsets: after gjallarhorn and quit, the environment is as it was."""
@@ -297,15 +300,16 @@ def test_quit_undoes_machine_sh_and_refresh_never_piles_it_up(scratch):
 
 
 def a_base_machine(root: Path) -> Path:
-    """A Himinbjorg on a conda base, for the test: the real venv's Python dressed as the base's prefix
-    (its pyvenv.cfg copied, bin/python and lib/ linked), an activate.d script as a compiler's, and the
+    """A Himinbjorg on a conda base, for the test: the real environment's Python dressed as the base's prefix
+    (a venv's pyvenv.cfg copied, bin/python and lib/ linked), an activate.d script as a compiler's, and the
     activate.sh the build writes (recipes/build_stack.py)."""
     from runner import plugins
     bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
     env = root / "base" / ".pixi" / "envs" / "default"
     (env / "bin").mkdir(parents=True)
-    venv = Path(os.environ["HEIMDALL_VENV"])
-    (env / "pyvenv.cfg").write_text((venv / "pyvenv.cfg").read_text(encoding="utf-8"), encoding="utf-8")
+    venv = Path(os.environ["HEIMDALL_VENV"])                # a venv, or a conda base's env (no pyvenv.cfg)
+    if (venv / "pyvenv.cfg").is_file():
+        (env / "pyvenv.cfg").write_text((venv / "pyvenv.cfg").read_text(encoding="utf-8"), encoding="utf-8")
     (env / "bin" / "python").symlink_to(venv / "bin" / "python")
     (env / "lib").symlink_to(venv / "lib", target_is_directory=True)
     (env / "etc" / "conda" / "activate.d").mkdir(parents=True)
@@ -318,7 +322,7 @@ def a_base_machine(root: Path) -> Path:
     return root
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_a_conda_base_is_loaded_kept_off_ld_library_path_and_quit_takes_it_out(scratch):
     """doc:base: gjallarhorn.sh sources base/activate.sh (the compilers, not their flags), the base is
     the Python environment, its lib/ never joins LD_LIBRARY_PATH, and quit leaves the shell as it was."""

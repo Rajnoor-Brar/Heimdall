@@ -16,6 +16,23 @@ WORK = Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HEIMDALL_MA
 BUILD = WORK / "build"
 
 
+def python_env() -> str | None:
+    """How this Himinbjorg's Python environment is loaded: "base" (a conda base, `<machine>/base/activate.sh`), "venv"
+    (`$HEIMDALL_VENV/bin/activate`), or None when the stack is not built."""
+    machine = Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser()
+    if (machine / "base" / "activate.sh").is_file():
+        return "base"
+    if Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists():
+        return "venv"
+    return None
+
+
+def needs_env():
+    """A test that loads the stack's environment in a shell: skipped where there is none to load."""
+    import pytest
+    return pytest.mark.skipif(python_env() is None, reason="no Python environment in Himinbjorg: build the stack")
+
+
 def beside(folder: Path) -> Path:
     """The fixture's cards (configs/Demo/'s files that are no TOML) copied into `folder`, so an errand file written
     there finds them (a bare name is beside the file naming it)."""

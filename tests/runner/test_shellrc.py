@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 
 from runner import plugins, shellrc, workdirs
+from support import needs_env
 
 REPO = Path(__file__).resolve().parents[2]
-NEEDS_VENV = pytest.mark.skipif(not Path(os.environ.get("HEIMDALL_VENV", "/nowhere"), "bin", "activate").exists(),
-                                reason="no venv in Himinbjorg: build the stack")
+NEEDS_ENV = needs_env()
 
 
 def test_the_block_goes_in_once_and_comes_out_leaving_the_rest(tmp_path):
@@ -84,7 +84,7 @@ def test_a_build_writes_the_block_once_and_leaves_another(tmp_path, monkeypatch,
     assert shellrc.status(home / ".bashrc", shellrc.block("bash", REPO, tmp_path / "Himinbjorg")) == "installed"
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_gjallarhorn_loads_the_environment_and_goes_to_the_work_dir(tmp_path, monkeypatch):
     study = tmp_path / "Study"
     study.mkdir()
@@ -100,11 +100,11 @@ def test_gjallarhorn_loads_the_environment_and_goes_to_the_work_dir(tmp_path, mo
     done = subprocess.run(["bash", "-c", """source ~/.bashrc
         gjallarhorn Demo >/dev/null; pwd; echo "$HEIMDALL_ENV_LOADED"
         gjallarhorn Demi; echo "rc=$?"; pwd; type -t bifrost"""], env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
-    assert done.stdout.splitlines() == [str(study), os.environ["HEIMDALL_INSTALL"], "rc=1", str(study), "function"], done.stderr
+    assert done.stdout.splitlines() == [str(study), str(machine / "stack"), "rc=1", str(study), "function"], done.stderr   # the block's machine's stack
     assert "no work dir titled 'Demi'" in done.stderr and "did you mean 'Demo'" in done.stderr
 
 
-@NEEDS_VENV
+@NEEDS_ENV
 def test_launch_runs_a_command_whose_words_are_not_a_title(tmp_path):
     env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "HEIMDALL_MACHINE": os.environ["HEIMDALL_MACHINE"]}
     done = subprocess.run([str(REPO / "launch.sh"), "heimdall", "where", "--heimdall"], env=env, capture_output=True,

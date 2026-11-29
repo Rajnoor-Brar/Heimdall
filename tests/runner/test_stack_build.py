@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, plugins
+from runner import plugins
 import http.server
 import io
 import tarfile
@@ -173,7 +173,6 @@ def test_the_dry_run_is_a_bash_script_and_writes_nothing(bs, tmp_path, capsys):
     assert script.index("# == root") < script.index("# == pythia8")
 
 
-@pytest.mark.skipif(paths.base_dir() is not None, reason="asserts no pixi on the path, which a conda base has")
 def test_the_old_way_is_apt_and_a_venv(bs, tmp_path, capsys):
     """base=system: apt_packages and a venv, as before the base."""
     prefix = tmp_path / "heimdall"
@@ -182,7 +181,8 @@ def test_the_old_way_is_apt_and_a_venv(bs, tmp_path, capsys):
     for line in (f"-m venv --prompt HEP {prefix}/venv", f"{prefix}/venv/bin/python {REPO}/recipes/pth.py",
                  "apt-get install", f"--with-root={prefix}/stack/root", f"-DPython3_EXECUTABLE={prefix}/venv/bin/python"):
         assert line in script, line
-    assert "pixi" not in script and "-isystem" not in script and "--with-zlib" not in script
+    assert not any(word in script for word in ("pixi install", "pixi run", "pixi.toml"))       # no pixi command (a
+    assert "-isystem" not in script and "--with-zlib" not in script            # conda root's paths may name pixi)
 
 
 def test_a_himinbjorg_made_before_the_base_stays_on_the_system(bs, tmp_path):

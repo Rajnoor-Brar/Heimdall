@@ -41,11 +41,11 @@ Work moves through five stages, in order. Each stage has one output and an exit,
 - `Implementation_Notes.md`: each decision made off the plan, with its date, step, why and where. `Implementation_Issues.md`: each finding left open, with its output and what it blocks. `Postponed.md`: each item read and not built, and why.
 - **Decision-complete:** nothing in the round may need the developer mid-run. A step's ask-first item is settled at stage 2's gate or is not in the round.
 - **While it runs:** the source files are marked as their items close (` · closed <step>` beside a finding's heading, ` · ripe to clear` beside the title of a file whose every item is homed). One concern a commit, its live doc in the same commit, a test that fails on the old code first.
-- Exit: every step done or `blocked`, Progress current, the round's one report given.
+- Exit: every step done or `blocked`, the fast suite and then the slow suite run at its last commit (§ The suites), their counts in Progress, the round's one report given.
 
 **4. Review, by a session that did not implement.**
 - Read `Implementation_Notes.md`, `Implementation_Issues.md` and the phase logs, then every code commit's diff, the riskiest first.
-- Run the fast suite and then the full suite, each alone, at this commit, whatever the round's logs say.
+- Run the fast suite and then the slow suite (§ The suites), each alone, at this commit, whatever the round's logs say.
 - Probe each claim a test cannot show: a command against the fixture work dir, an input the round's tests did not try.
 - A test that fakes the very thing it claims (a relaunch, the shell's own word splitting, a live socket) leaves that thing unproven: say so.
 - Say what else ran on the machine while the suite did (a user's run, a watch): tests that list live runs see it.
@@ -59,6 +59,28 @@ Work moves through five stages, in order. Each stage has one output and an exit,
 - **The round's record:** a `Notes.md` entry holding its commits, what it built, the suite's counts at the review, and the review's verdict.
 - **Deleted:** the round's folder, and every source plan and audit the ledger homed. A file that still holds an unhomed item stays, with its mark.
 - Exit: `.plans/` holds `Issues.md`, `Notes.md` and only what is still open; `test_docs` resolves both files' links.
+
+## The suites
+
+Each from the repo's root, with the stack loaded (`source gjallarhorn.sh`), under `taskset -c 0-5 nice -n 10`, and only once `pgrep -af pytest` shows no other session's:
+
+- **fast:** `python -m pytest -q -m 'not slow'`, about 22 min. From the root it holds `tests/integration`'s unmarked tests too (`pytest.ini`'s `testpaths`); `tests/runner -m 'not slow'` alone is a step's quick check, never a round's suite.
+- **slow:** `python -m pytest -q -m slow`, alone, about 50 min.
+
+No command deselects a test: a test that fails among others is an issue, not a `--deselect`.
+
+## Rewriting a work dir
+
+A breaking config form is rewritten in the developer's work dirs once, by a script outside the package (code.md), only on the developer's order, dry run first. The script:
+
+- reads `heimdall runs` first, and refuses a work dir with a live run in it;
+- refuses a file no TOML parser reads (merge-conflict markers, a half-edited file), and rewrites keys, never prose inside a string;
+- backs up whatever it writes, a file named by `--files` too, before writing it;
+- names each dry run's record by its time, so a later dry run never overwrites an earlier one, and `--verify` takes the record it is named;
+- keeps a test seam's paths apart from a real backup's;
+- calls no command whose `--plan` writes (I-187's list, until it is fixed).
+
+The scripts under `forge/rewrites/` are history, and `forge/` is not the repo's: they are not changed.
 
 ## Live docs
 

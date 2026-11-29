@@ -144,9 +144,10 @@ def test_jobs_changes_a_detached_runs_points_at_once_while_it_runs(where):
     wait_until(lambda: (entries(scratch)[0].get("active_parallel_points") or 0) == 1)
     assert entries(scratch)[0]["parallelism"] == 1
     listed = heimdall(environment, "runs", "--plain").stdout
-    block = next(b for b in listed.split("\n\n") if f"pid {entry['pid']} " in b)   # a run of the user's may be live too: ours is not always [1]
+    block = listed.split("\n\n")[0]                     # this registry's alone (V445): a user's live run is not listed
+    assert block.startswith("current\n[1] ") and f"pid {entry['pid']} " in block and "[2] " not in listed, listed
     assert "running · 1 ongoing" in block
-    number = block.split("]")[0].lstrip("current\n[")
+    number = "1"
     done = heimdall(environment, "runs", "--jobs", number, "3")
     assert done.returncode == 0 and "points at once 1 → 3" in done.stdout, done.stdout + done.stderr
     wait_until(lambda: entries(scratch)[0].get("parallelism") == 3)

@@ -867,3 +867,27 @@ def test_heimdall_runs_json_has_a_key_per_column(capsys, monkeypatch):
     rows = json.loads(capsys.readouterr().out)
     assert [r["id"] for r in rows] == ids and all(set(r) == {k for k, _ in house_status.RUNS_COLUMNS} for r in rows)
     assert [r["state"].split()[0] for r in rows] == ["done", "failed", "done"] and rows[0]["config"] == "/w/configs/P/run0.toml"
+
+
+def test_live_runs_counts_only_the_sockets_of_its_own_registry(monkeypatch, tmp_path):
+    """V445: a real hub made while HEIMDALL_RUNS named another registry (a user's run, seen from a test's) is not in
+    live_runs; one of this registry is; a greeting with no registry (an older Heimdall) counts only for the default."""
+    from runner import events
+    ours = Hub({"config": "/w/configs/P/a.toml", "configurations": ["one"]}, name=f"heimdall-watch-{os.getpid()}-31")
+    monkeypatch.setenv("HEIMDALL_RUNS", str(tmp_path / "elsewhere"))
+    theirs = Hub({"config": "/w/configs/P/b.toml", "configurations": ["two"]}, name=f"heimdall-watch-{os.getpid()}-32")
+    monkeypatch.undo()
+    try:
+        assert theirs.greeting["registry"] == str(tmp_path / "elsewhere") and ours.greeting["registry"] == str(runs.folder())
+        names = [name for name, _ in house_status.live_runs()]
+        assert ours.name in names and theirs.name not in names
+        old = dict(theirs.greeting)
+        del old["registry"]
+        monkeypatch.setattr(house_status, "hubs", lambda: [theirs.name])
+        monkeypatch.setattr(house_status, "greeting", lambda name: old)
+        assert house_status.live_runs() == []                             # this registry is a test's, not the default
+        monkeypatch.setattr(house_status, "himinbjorg", lambda: runs.folder().parent)   # as if it were the default
+        assert runs.folder().name == "runs" and [name for name, _ in house_status.live_runs()] == [theirs.name]
+    finally:
+        ours.close()
+        theirs.close()

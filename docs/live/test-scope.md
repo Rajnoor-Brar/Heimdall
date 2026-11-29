@@ -1,0 +1,26 @@
+---
+id: live-test-scope
+summary: a watch socket counts for the registry its greeting names, so a test's listing never shows a user's run
+affects: testing, live-runs
+issue: I-129
+---
+
+# Tests see only their own (live)
+
+## Now holds
+
+- A hub's greeting holds `registry`: the registry its process writes (`runs.folder()`). `house_status.live_runs` keeps a greeting only when its `registry` is this process's registry (compared resolved); a greeting with none, an older Heimdall's, counts only when this process's registry is the default, `<Himinbjorg>/runs`. `events.VERSION` stays 1: the key is additive.
+- A test's registry is `forge/scratch/runs` (`tests/conftest.py`), so `heimdall runs`, `stop`, `watch` and every listing in a test see only the test's own runs, never the developer's live ones.
+
+## No longer holds
+
+- On Linux the sockets are abstract and every `@heimdall-watch-*` of the user was listed, whatever registry it wrote: a user's live run showed in a test's listing (I-129), and tests filtered by pid around it.
+
+## Decisions
+
+- **V445** A watch socket counts for the registry its greeting names: abstract sockets have no folder to scope them, and the registry is what a test already scopes (`HEIMDALL_RUNS`).
+
+## Stable pages need
+
+- `live-runs`: the greeting's `registry`, and `live_runs`' filter.
+- `testing`: a test's listings see only its own registry.

@@ -14,7 +14,7 @@ from . import config_imports, palettes, runs, tools_point
 from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
-from .paths import disk_size, human_size, records_root, results_root
+from .paths import disk_size, himinbjorg, human_size, records_root, results_root
 from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from .record_snapshot import read_labels, run_mark
 
@@ -23,12 +23,17 @@ from .record_snapshot import read_labels, run_mark
 
 def live_runs(config: str | None = None, configuration: str | None = None, pid: int | None = None) -> list[tuple[str, dict]]:
     """The runs this user has going on this machine, as their watch sockets answer (V182): (name, greeting),
-    newest first; only those of `config` (its path), naming `configuration`, of process `pid`."""
+    newest first; only those of this process's registry (V445: a greeting's `registry`; one with none, an older
+    Heimdall's, counts only for the default registry), of `config` (its path), naming `configuration`, of process `pid`."""
     import os
     found = []
+    here = runs.folder().resolve()
+    default = here == (himinbjorg() / "runs").resolve()
     for name in hubs():
         hello = greeting(name)
         if not hello or hello.get("uid", os.getuid()) != os.getuid():
+            continue
+        if (Path(hello["registry"]).resolve() != here) if isinstance(hello.get("registry"), str) else not default:
             continue
         if config is not None and hello.get("config") != config:
             continue

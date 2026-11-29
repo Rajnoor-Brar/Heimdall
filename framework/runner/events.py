@@ -54,6 +54,8 @@ import threading
 import time
 from pathlib import Path
 
+from .paths import runs_folder
+
 VERSION = 1
 PREFIX = "heimdall-watch-"                     # the socket's name: PREFIX + pid
 #: Abstract sockets are Linux's; elsewhere the sockets are files in one folder (a short path: 104 bytes on macOS).
@@ -286,18 +288,11 @@ def last_run(path: Path) -> tuple[int, float]:
     return found
 
 
-def _registry() -> str:
-    """The registry this process writes (runs.folder): a hub's greeting says it, so a listing counts only the sockets
-    of its own registry (V445). Abstract sockets have no folder to scope them by."""
-    from .runs import folder                            # runs imports this module: read when a hub is made
-    return str(folder())
-
-
 class Hub:
     """The watch socket of this process (V72): a greeting, what the current run has said (`backlog`: one snapshot of
     its ended points), then the live events, to every client of this user that connects. A client that falls 10,000 events behind is
     dropped, and told so (V181). The greeting says who and where: pid, uid, host, its PID namespace and
-    its address, and what the CLI adds (config, run, configurations; the registry's id, log, work dir)."""
+    its address, the registry it writes (`registry`, V445), and what the CLI adds (config, run, configurations; the registry's id, log, work dir)."""
 
     #: The run's `say` events a late watcher is sent: the last ones only.
     SAYS = 50
@@ -318,7 +313,7 @@ class Hub:
         self.name = self._bind(name)
         self.greeting = {"k": "hello", "v": VERSION, "pid": os.getpid(), "started": round(time.time(), 3),
                          "uid": os.getuid(), "host": socket.gethostname(), "pidns": namespace("pid"),
-                         "address": address(self.name), "registry": _registry(), **greeting}
+                         "address": address(self.name), "registry": str(runs_folder()), **greeting}
         self._server.listen(8)
         self._closed = False
         threading.Thread(target=self._accept, name="heimdall-watch-hub", daemon=True).start()

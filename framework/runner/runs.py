@@ -37,9 +37,9 @@ from dataclasses import MISSING, dataclass, field, fields
 from pathlib import Path
 
 from .events import namespace as _namespace
-from .paths import himinbjorg
+from .paths import RUNS_VAR, runs_folder
 
-DIR_VAR = "HEIMDALL_RUNS"
+DIR_VAR = RUNS_VAR
 VERSION = 2
 KEEP_DAYS = 30
 #: A Heimdall cluster job's environment (V184): its submission is recorded, not each job.
@@ -215,9 +215,8 @@ class RunEntry:
 
 
 def folder() -> Path:
-    """Where the entries are: $HEIMDALL_RUNS, else <Himinbjorg>/runs."""
-    given = os.environ.get(DIR_VAR)
-    return Path(given).expanduser() if given else himinbjorg() / "runs"
+    """Where the entries are: $HEIMDALL_RUNS, else <Himinbjorg>/runs (paths.runs_folder)."""
+    return runs_folder()
 
 
 def host() -> str:

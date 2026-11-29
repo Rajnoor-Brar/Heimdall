@@ -409,6 +409,16 @@ def himinbjorg() -> Path:
     return Path(os.environ.get(MACHINE_VAR) or DEFAULT_MACHINE).expanduser()
 
 
+#: Where the run registry is, when not <Himinbjorg>/runs (tests set it).
+RUNS_VAR = "HEIMDALL_RUNS"
+
+
+def runs_folder() -> Path:
+    """The run registry's folder (runs.folder; a hub's greeting names it, V445): $HEIMDALL_RUNS, else <Himinbjorg>/runs."""
+    given = os.environ.get(RUNS_VAR)
+    return Path(given).expanduser() if given else himinbjorg() / "runs"
+
+
 def machine_file() -> Path:
     """This machine's settings: <Himinbjorg>/machine.toml (recipes/machine.template.toml says what)."""
     return himinbjorg() / "machine.toml"

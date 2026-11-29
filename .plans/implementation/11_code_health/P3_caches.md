@@ -1,0 +1,32 @@
+# P3: caches
+
+## P3.1 The styles and the parser, once · S
+- **Acceptance:**
+  - **`base_style()` and `house_style()`** (in `plot_style.py` after P2.3) parse through a private loader, `_read_style(path: Path, stamp: int) -> dict`, under `functools.cache`.
+    - At `fc70439`, `base_style` (`plot.py:205`) and `house_style` (`:382`) each call `tomllib.loads(path.read_text(…))`.
+    - Each call passes `path.stat().st_mtime_ns` as the stamp, so a file edited during a process is read again.
+    - A missing file is not cached: `house_style`'s optional layers are tested for `is_file()` first, as today.
+  - **The callers keep their contract:**
+    - `base_style` and `house_style` return a `copy.deepcopy` of the cached table, since callers merge into what they get (`merge_style`);
+    - `house_style`'s checks of each layer (`check_style`) run once a stamp, inside the cached call;
+    - `errand_style` calls `house_style` and is not cached itself.
+  - **`cli._options()`** (`cli.py:3873`, or `parser.py` if P2.6 moved it) is under `functools.cache`: the parser does not change within a process. Any caller that mutates what `_options()` returns is changed to copy it first (`grep -n "_options()" framework/runner/*.py`).
+- **Files:** the module holding `base_style` and `house_style`, the module holding `_options`, `tests/runner/test_plot.py` and `tests/runner/test_plan.py`.
+- **Check:**
+  - **The audit's check, as a test:** `test_a_plot_plan_reads_each_style_file_once` in `tests/runner/test_plan.py`.
+    - It is built like `test_plot_plan_names_a_sets_derived_axes_and_their_sources_once` (`:354`): `a_document` from `test_derived_axes` writes the Run `Demo/derived/01_one` in the tests' scratch results.
+    - It clears `_read_style`'s cache, patches `tomllib.loads` in the style module to count calls, and runs `cli._main(["plot", "Demo/derived/01_one", "--plan"])`.
+    - It asserts that each style file was parsed once. If the command needs the errand file, the test writes it the way `test_plan.py`'s `written` does.
+  - **The suites:** `taskset -c 0-5 nice -n 10 python -m pytest -q tests/runner/test_plot.py tests/runner/test_plan.py tests/runner/test_flags.py tests/runner/test_complete.py`.
+- **Seam:** a test in `test_plot.py`:
+  - copies `base.toml` to `tmp_path/src/Apps/Paint/base.toml`, and points `base_style` at it by patching `heimdall_root` in its module;
+  - calls `base_style()` twice, with `tomllib.loads` patched to count calls, and counts one parse;
+  - sets the copy's mtime forward with `os.utime`, calls again, and counts two.
+- **Blocked by:** P2.6.
+- **Log:**
+  - 2026-11-29: `plot_style._read_style(path, checked=False)` reads the file at each call and hands its text to `_parsed_style(where, text, checked)`, under `functools.cache`; `base_style` and `house_style` return a `copy.deepcopy`, and `house_style`'s `check_style` runs inside the cached call. **Against the plan, the key is the text, not `st_mtime_ns`:** a file's mtime ticks at the kernel's clock (a few ms), so a style.toml written twice within one tick, as a test does, would keep its old table. Reading is cheap; parsing and checking are what the cache saves. A failure (a bad TOML, a refused key) is not kept. A house layer's check is cached with its text alone, so a base.toml changed within one process would not re-check it; nothing does that.
+  - `cli_parse._options()` is under `functools.cache`; its two callers (`heimdall_flags`, `config_flags`) read it and build their own tables, and `test_flags.py` reads it only.
+  - `test_a_plot_plan_reads_each_style_file_once` (`test_plan.py`): `heimdall plot <Run> --plan` asks `base_style` 3 times and parses base.toml once. With `_read_style`'s cache bypassed (`__wrapped__`, once, by hand) it fails `(3, 3)`: the audit's finding, three parses a plan.
+  - The seam, `test_base_style_is_parsed_once_a_change` (`test_plot.py`): two calls, one parse; a caller's change to its copy is its own; the text changed at once (within one mtime tick), and the next call parses again. The plan's `os.utime` step is replaced by the write, which the text key needs.
+  - `docs/live/schema-walk.md` says it, beside the figures' parse-once.
+  - `test_plot.py`, `test_plan.py`, `test_flags.py`, `test_complete.py`: 294 passed.

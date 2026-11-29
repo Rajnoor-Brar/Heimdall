@@ -106,3 +106,40 @@ def test_binaries_are_masked_and_the_scratch_is_a_placeholder():
     assert masked["tools"][0]["exe_sha256"] == BINARY
     assert masked["tools"][0]["files_sha256"] == {"{work}/build/Rivet/Rivet_x.so": BINARY, "{work}/card.cmnd": "ef" * 32}
     assert masked["tools"][0]["argv"] == ["--in", "{scratch}/cache/x"]
+
+
+# ── the hash and the seed, over fixed parts ──────────────────────────────────────────────────────────────
+# The golden file pins what an identity hashes; these pin how: identity()'s serialisation (sort_keys, default=str)
+# and seed_of's formula. The values were taken once, by hand, at the commit that wrote them. A change to either is an
+# identity change, the developer's to order (docs/rules/invariants.md): never update these to make the test pass.
+
+FIXED = [
+    ({"threads": 1, "events": 100, "tools": [], "groups": [], "prelim": {}, "seeds": "generator"},
+     "e4c7be85185f47f0a5808cf48f90807e7cb595f6f0e15cef02684d61ccd2029b"),
+    ({"threads": 4, "events": 5000, "tools": [{"argv": ["a", "b"], "cards": {"z.cmnd": "x", "a.cmnd": "y"}}],
+      "groups": [["pythia", "rivet"]], "prelim": {"pdf": ["NNPDF"]}, "seeds": ["manual", 12345]},
+     "78e466df6dfe44dd02809554c392ddd4a1053fff37bc5fde519f8ad2046f637f"),
+    ({"threads": 2, "events": 10, "tools": [{"files": {"/w/a.yoda": 1.5}, "scale": 0.1, "path": Path("/w/b")}],
+      "groups": [], "prelim": {}, "seeds": "random"},
+     "2a8bd500a6198f23fb6c480ff9a2c2436e6cb49b68622f20b91570b6334cde63"),
+]
+#: seed_of(hex, threads=1), (hex, threads=4), and (hex, 1, a [card] seed_range of (1, 1000)), for each FIXED hex.
+SEEDS = [(146297896, 147136384, 762), (473943018, 474386091, 551), (762462243, 762618174, 565)]
+
+
+def test_an_identitys_hex_over_fixed_parts_is_pinned(monkeypatch):
+    for parts, hex_ in FIXED:
+        monkeypatch.setattr(identity, "identity_parts", lambda plan, parts=parts: parts)
+        assert identity.identity(None) == hex_
+    shuffled = dict(reversed(list(FIXED[1][0].items())))                    # key order is not what is hashed
+    monkeypatch.setattr(identity, "identity_parts", lambda plan: shuffled)
+    assert identity.identity(None) == FIXED[1][1]
+
+
+def test_a_seed_from_a_fixed_identity_is_pinned():
+    from runner.tools_point import DEFAULT_SEED_RANGE
+    assert DEFAULT_SEED_RANGE == (1, 900_000_000)
+    for (_, hex_), (one, four, narrow) in zip(FIXED, SEEDS):
+        assert identity.seed_of(hex_, 1) == one and identity.seed_of(hex_, 4) == four
+        assert identity.seed_of(hex_, 1, (1, 1000)) == narrow
+        assert 1 <= identity.seed_of(hex_, 4) <= 900_000_000 - 4                  # seed … seed + threads - 1 in range

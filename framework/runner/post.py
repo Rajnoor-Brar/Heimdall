@@ -154,7 +154,7 @@ def _yoda_product(plan) -> tuple[str, object] | None:
     return None
 
 
-def plan_combined(errand, configuration, master: dict, plans: list) -> list[tools.PointPlan]:
+def plan_combined(errand, configuration, master: dict, plans: list) -> list[tools_point.PointPlan]:
     """One stage per group, planned like post in <cfg>/<group>/: the merge folder (rivet-merge -e) of
     the group's YODA product into a file of the same name. The group is named by its other swept
     quantities' tags, "combined" when there are none, and its point carries their choice, so the

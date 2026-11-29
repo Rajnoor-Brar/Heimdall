@@ -502,3 +502,40 @@ def test_adopt_and_verify_count_by_point_to_their_total(lib_configs, capsys):
     report, events = recorded()
     assert library.verify("", report=report)[1] == 0
     assert counts_of(events, "verify") == (4, 4)
+
+
+@pytest.mark.parametrize("parallelism", [1, 2])
+def test_two_points_of_one_run_with_one_entry_run_it_once(trees, monkeypatch, parallelism):
+    """Two points of one Run that differ in name only (a quantity no tool reads) have one library key: the entry is run
+    once, and the other point waits for it and comes from the library, neither skipped as another session's nor run
+    again."""
+    import threading
+    import time
+    from runner import execute
+    p = pooled()
+    plan = p.every[0]
+    twin = dataclasses.replace(plan, point=dataclasses.replace(plan.point, name=plan.point.name + "_twin"))
+    ran = []
+
+    def run(one, errand, configuration, **_):
+        ran.append(one.point.name)
+        time.sleep(0.3)
+        record.write_atomic(record.complete_marker(one), record.marker_text(one) + "\n")
+        return execute.PointResult(True)
+
+    monkeypatch.setattr(execute, "_run_point", run)
+    heard = []
+    lock = threading.Lock()
+
+    class Bus:
+        def emit(self, point, tool, event):
+            with lock:
+                heard.append((point, event))
+
+    configuration = dataclasses.replace(p.configuration, parallelism=parallelism)
+    done, failed, stopped = execute.run_points([plan, twin], p.errand, configuration, bus=Bus(),
+                                               stopper=execute.Stopper(), rerun=False)
+    assert len(ran) == 1 and (done, failed, stopped) == (1, 0, False)
+    other = next(name for name in (plan.point.name, twin.point.name) if name not in ran)
+    said = [e for name, e in heard if name == other and e.get("state") == "skipped"]
+    assert said and said[-1]["msg"].startswith("from the library") and "another session" not in said[-1]["msg"]

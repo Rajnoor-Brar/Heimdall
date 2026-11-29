@@ -41,7 +41,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-job-queue, live-mpl-backend, live-plot-tree, live-schema-walk, live-scorched-earth, live-v3-model, live-vocabulary
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-live-view, live-plot-tree
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-library-twins, live-live-view, live-plot-tree
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB) ⟵ live: live-vocabulary
@@ -142,6 +142,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-cli-shape](live/cli-shape.md): The command line has one spelling for each thing it does: -D overrides, --sets picks sets, --plan looks, --yes confirms. (7 KB)
 - [live-code-health](live/code-health.md): Each runner file holds one job: the large ones are cut into families of modules, identity sits apart, and the style files and the parser are read once. (4 KB)
 - [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (9 KB)
+- [live-library-twins](live/library-twins.md): Two points of one run that share a library entry run it once; the others wait for it and come from the library. (1 KB)
 - [live-live-view](live/live-view.md): The live view fits its terminal; late watchers get a snapshot and grids; one run.jsonl a run, compacted when clean; Ctrl-C leaves, s stops. (11 KB)
 - [live-mpl-backend](live/mpl-backend.md): The mpl backend drawn from the page document and base.toml; mkhtml's look the default in both backends; one key one meaning; palettes. (10 KB)
 - [live-plot-style-keys](live/plot-style-keys.md): Round 08's style keys in both backends: colours with alpha, markers by name, heat.map, the alphas, output.background and aspect, each axis's ticks, grid, scale, palettes. (10 KB)

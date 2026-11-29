@@ -50,6 +50,7 @@ import stat
 import subprocess
 import threading
 import time
+from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -132,7 +133,7 @@ class ToolResult:
 class PointResult:
     ok: bool
     stopped: bool = False
-    held: bool = False                   # another session runs it: skipped, neither done nor failed
+    held: bool = False                   # skipped, neither done nor failed: another session runs it, or a twin of this run did
     cause: str = ""                      # the tag to blame
     message: str = ""
     tools: dict[str, ToolResult] = field(default_factory=dict)
@@ -155,7 +156,9 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     failed, halted). A stop (Ctrl-C) starts nothing more and stops the running points through
     their groups' stop ladder; a pause starts nothing more and lets them end, and the run then ends
     halted however many were left (its later stages wait for the rerun). An error of the runner itself is
-    raised once the running points have ended. A point another session runs is skipped, or with `wait_held` waited for."""
+    raised once the running points have ended. A point another session runs is skipped, or with `wait_held` waited for.
+    Points of these plans that share a library entry (a name that differs in a quantity no tool reads) each wait for
+    it: one runs it, and the others come from the library (V436)."""
     bus = _bus(bus)
     todo = []
     for plan in plans:
@@ -164,6 +167,7 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                                            **({"stage": plan.point.stage} if plan.point.stage else {})})
         else:
             todo.append(plan)
+    shared = Counter(plan.library for plan in todo if plan.library)
 
     done = failed = 0
     stopped = False
@@ -174,8 +178,9 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
         while todo or running:
             while todo and len(running) < stopper.cap(configuration.parallelism) and not stopper.halted and error is None:
                 plan = todo.pop(0)
+                twins = shared[plan.library] > 1 if plan.library else False
                 running.add(pool.submit(run_point, plan, errand, configuration, bus=bus, stopper=stopper, logs=logs,
-                                        wait=wait_held))
+                                        wait=wait_held or twins, twins=twins))
             if not running:
                 break
             finished, running = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)   # SIGINT gets in
@@ -488,9 +493,10 @@ def _describe(code: int) -> str:
 # ── one point ──────────────────────────────────────────────────────────────────────────────────
 
 def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None,
-              logs: bool = False, wait: bool = False) -> PointResult:
+              logs: bool = False, wait: bool = False, twins: bool = False) -> PointResult:
     """One point, under its lock: a point another session runs is skipped, naming who runs it,
-    or (`wait`) waited for, then skipped if that session completed it."""
+    or (`wait`) waited for, then skipped if that session completed it. `twins`: another point of this run has its
+    library entry, so one completed by the time the lock is had came from the library."""
     bus = _bus(bus)
     stopper = stopper or Stopper()
     lock = PointLock(plan)
@@ -503,9 +509,12 @@ def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stop
         bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, "msg": message, **stage})
         return PointResult(False, held=True, message=message)
     try:
-        if wait and is_complete(plan):                # the other session completed it meanwhile
-            bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, **stage})
-            return PointResult(False, held=True)
+        if wait and is_complete(plan):                # the other session (or a twin of this run) completed it meanwhile
+            said = {"msg": "from the library: another point of this run ran its entry"} if twins else {}
+            if plan.library:
+                library.link(plan)
+            bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, **said, **stage})
+            return PointResult(False, held=True, message=said.get("msg", ""))
         if plan.library:                               # idempotent: the Run's links into the library (a cluster job's too)
             library.link(plan)
         return _run_point(plan, errand, configuration, bus=bus, stopper=stopper, logs=logs)

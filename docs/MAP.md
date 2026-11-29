@@ -139,7 +139,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## live
 
-- [live-cli-shape](live/cli-shape.md): The command line has one spelling for each thing it does: -D overrides, --sets picks sets, --plan looks, --yes confirms. (7 KB)
+- [live-cli-shape](live/cli-shape.md): The command line has one spelling for each thing it does: -D overrides, --sets picks sets, --plan looks, --yes confirms. (8 KB)
 - [live-code-health](live/code-health.md): Each runner file holds one job: the large ones are cut into families of modules, identity sits apart, and the style files and the parser are read once. (4 KB)
 - [live-job-queue](live/job-queue.md): The job queue's rules in runner/jobqueue.py, --queued-to puts a job last, --priority, --prioritise, runs --cancel; one JOB form, runs -w/-s. (9 KB)
 - [live-library-twins](live/library-twins.md): Two points of one run that share a library entry run it once; the others wait for it and come from the library. (1 KB)

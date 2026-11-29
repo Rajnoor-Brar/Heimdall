@@ -244,7 +244,23 @@ def cmd_build(args) -> int:
             return 1
     goals = list(args.targets) or ["all"]
     goals += ["tests"] if args.tests and "tests" not in goals else []
-    os.execvp("make", make + ["-j", str(args.jobs or os.cpu_count() or 1), *(["-n"] if args.plan else []), *goals])
+    jobs = str(args.jobs or os.cpu_count() or 1)
+    if not args.framework and not args.plan and goals == ["all"]:
+        print(_build_line(make, jobs), file=sys.stderr, flush=True)
+    os.execvp("make", make + ["-j", jobs, *(["-n"] if args.plan else []), *goals])
+
+
+def _build_line(make: list[str], jobs: str) -> str:
+    """What a work dir's build makes, before make's own lines (a first build of Rivet plugins takes minutes, and make
+    gives no total): `make list`'s count, nothing compiled."""
+    try:
+        listed = subprocess.run(make + ["-s", "list"], capture_output=True, text=True, timeout=60, encoding="utf-8")
+    except (OSError, subprocess.SubprocessError):
+        return f"build: make -j {jobs}"
+    made = listed.stdout.split() if listed.returncode == 0 else []
+    plugins = sum(1 for name in made if name.startswith("rivet_"))
+    return (f"build: {len(made) - plugins} module program(s) and {plugins} Rivet plugin(s), make -j {jobs}; "
+            "what is up to date is not made again")
 
 
 def cmd_docs(args) -> int:

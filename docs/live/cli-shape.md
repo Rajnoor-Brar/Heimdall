@@ -16,7 +16,7 @@ affects: everyday, tools-overview, glossary
 - A target is named by G3's words: `AER` one Run (`rank`, `diff`, `tag`, `show` and `log` as `AER[/POINT[/TOOL]]`), `AE|AER` either (`plot`, `stats`, `report`, `rank`), `CONFIG` an errand file (`run`, `check`, `cluster`, `clean`; `status` takes `CONFIG|AER`), `JOB` a job. No metavar is `RUN` or `RECORD`; the help sentences are `cli_parse.AER_HELP`, `AE_HELP` and `TARGETS_HELP`. The glossary has AE and AER.
 - `heimdall rank <A>/<E>/across` ranks the errand's own statistics, as `plot` and `stats` name that document.
 - `--points SEL` filters, with one help (`cli_parse.POINTS_HELP`): on `run` and `cluster` the points run, on `plot` the members every set draws (`heimdall plot <AER> --points 1,2`). The page set it once made is `plot --sets points=SEL` (last in the list): one set of those points, in SEL's order.
-- The machine's commands live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]` checks the stack, `heimdall stack status` lists each package's version, and `heimdall build [--framework] GOAL…` makes any goal (`docs`, `<path>/<X>.exe`), with `--plan` as `make -n`.
+- The machine's commands live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]` checks the stack, `heimdall stack status` lists each package's version, and `heimdall build [--framework] GOAL…` makes any goal (`docs`, `<path>/<X>.exe`), with `--plan` as `make -n`. A work dir's `heimdall build` with no goal first says what it makes, on stderr, from `make -s list` (nothing compiled): `build: 3 module program(s) and 2 Rivet plugin(s), make -j 6; what is up to date is not made again`, then make's own lines. A first build of an example's plugins takes minutes, and make gives no total.
 
 - The run path reads a `RunRequest` (`framework/runner/request.py`), frozen, built once by `RunRequest.of(args)`; a worker's execution from its Run's config/, a look's passed-over `[heimdall.run]` keys and a cluster's planning vary it by `dataclasses.replace`. A command that plans as `run` does builds one: `RunRequest(config=…, overrides=(…))`.
 - The run's orchestration is `framework/runner/session.py`: planning (`build_plans`), the refusals, `run_command` (each configuration's stages), a worker of its own, the queue and its commands. It never imports `cli`. `relaunch_entry` and `resume_queue` stay in `cli`: they parse a recorded command line with today's parser.
@@ -28,6 +28,7 @@ affects: everyday, tools-overview, glossary
 ## No longer holds
 
 - `--set KEY=VALUE` on any command: an unknown option. `rank --set SET`: an unknown option. `--dry-run` on any command, and `report --list`, `rank --across`: unknown options. `plot --points` as one set of those points: it filters every set now. `heimdall doctor`, `heimdall make` and `status --stack`: no such command or option, answered as any unknown word is (no table of moved commands, round 12) (the stack builder's own `stack build --dry-run`, a script's flag passed on, stays).
+- A work dir's first `heimdall build`, after `setup --example`, shows make's lines and no total.
 
 ## Decisions
 

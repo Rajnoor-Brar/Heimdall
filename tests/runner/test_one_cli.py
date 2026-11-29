@@ -182,3 +182,28 @@ def test_the_command_set():
     assert cli.HANDLERS[cli_parse.parse(["refresh"]).command] is cli.cmd_shell_verb                # passed on, unparsed
     source = (REPO / "framework" / "runner" / "cli.py").read_text(encoding="utf-8")
     assert source.count("if args.command") < 5 and source.count("getattr(args") < 10
+
+
+@pytest.mark.skipif(not os.environ.get("HEIMDALL"), reason="the stack's environment: work.mk is under $HEIMDALL")
+def test_a_work_dir_build_says_what_it_makes_before_make_runs(scratch, monkeypatch, capsys):
+    work = scratch / "w"
+    (work / "modules" / "P" / "Rivet").mkdir(parents=True)
+    (work / "Makefile").write_text((Path(cli.__file__).parents[1] / "templates" / "work" / "Makefile").read_text(encoding="utf-8"),
+                                   encoding="utf-8")
+    (work / "modules" / "P" / "T.cc").write_text("int main() { return 0; }\n", encoding="utf-8")
+    (work / "modules" / "P" / "Rivet" / "P_X.cc").write_text("// a plugin\n", encoding="utf-8")
+    monkeypatch.setattr("runner.paths.work_root", lambda: work)
+
+    class Exec(Exception):
+        pass
+
+    def execvp(name, argv):
+        raise Exec(argv)
+    monkeypatch.setattr(cli.os, "execvp", execvp)
+    with pytest.raises(Exec):
+        cli.cmd_build(cli_parse.parse(["build", "-j", "2"]))
+    assert capsys.readouterr().err == "build: 1 module program(s) and 1 Rivet plugin(s), make -j 2; what is up to date is not made again\n"
+    assert not (work / "build" / "P").exists()                                        # nothing compiled to count
+    with pytest.raises(Exec):
+        cli.cmd_build(cli_parse.parse(["build", "--plan"]))
+    assert capsys.readouterr().err == ""                                               # --plan is make -n's own

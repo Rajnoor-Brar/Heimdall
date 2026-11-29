@@ -34,3 +34,6 @@
 
 # [watch]                         # how heimdall watch reads on this machine's terminal
 # columns = 5                     # the names a row of the grids of points ended before the view began (1 to 12)
+
+# [disk]                          # the free space a run or a drawing needs on each filesystem it writes
+# free_gb = 1                     # in GB (records/, results/, the runs registry); 0 turns the floor off

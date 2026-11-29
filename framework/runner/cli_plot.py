@@ -102,6 +102,8 @@ def cmd_plot(args) -> int:
         return plot_worker(args, worker)
     if keeping and keep_styles(args):
         return 1
+    if not args.plan:                                       # a drawing writes results/: refused under the floor (V443)
+        paths.check_free([results_root()], "a drawing")
     if not args.plan and (args.detach or session_queue.live(args)):
         targets = plot_configured(args)                    # configuration: every refusal here, before a worker
         return plot_job(args, targets, attach=not args.detach)
@@ -362,6 +364,8 @@ def cmd_stats(args) -> int:
         raise HeimdallError("--detach starts a measuring in the background, and --plan measures nothing", hint="leave --detach out")
     if worker:
         return plot_worker(args, worker)
+    if not args.plan:                                       # a measuring writes results/: refused under the floor (V443)
+        paths.check_free([results_root()], "a measuring")
     if not args.plan and (args.detach or session_queue.live(args)):
         return plot_job(args, plot_configured(args), attach=not args.detach)
     return stats_here(args, print, lambda target: progress.Reporter(print, stage="measuring"))

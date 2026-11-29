@@ -230,3 +230,51 @@ def test_the_watch_grids_columns_are_the_machines(tmp_path, monkeypatch, table, 
         with pytest.raises(HeimdallError) as error:
             paths.watch_settings()
         assert refused in f"{error.value} {getattr(error.value, 'hint', '')}"
+
+
+# ── the free-space floor (V443) ──────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("table, floor, refused", [
+    (None, 1, None),
+    ("[disk]\nfree_gb = 0\n", 0, None),
+    ("[disk]\nfree_gb = 2.5\n", 2.5, None),
+    ("[disk]\nfree_gb = -1\n", None, "a number of GB, 0 or more"),
+    ('[disk]\nfree_gb = "1"\n', None, "a number of GB, 0 or more"),
+    ("[disk]\nfree_gb = true\n", None, "a number of GB, 0 or more"),
+    ("[disk]\nfre_gb = 1\n", None, "free_gb"),
+    ("disk = 1\n", None, "is a table"),
+])
+def test_the_disk_floor_is_the_machines(tmp_path, monkeypatch, table, floor, refused):
+    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    if table is not None:
+        (tmp_path / "machine.toml").write_text(table, encoding="utf-8")
+    if refused is None:
+        assert paths.disk_settings() == {"free_gb": floor}
+    else:
+        with pytest.raises(HeimdallError) as error:
+            paths.disk_settings()
+        assert refused in f"{error.value} {error.value.hint}" and str(tmp_path / "machine.toml") in error.value.where
+
+
+def usage_of(free: dict):
+    """shutil.disk_usage faked: its real named tuple, `free` bytes by the folder measured."""
+    import shutil
+    return lambda path: shutil._ntuple_diskusage(10 ** 12, 10 ** 12 - free[Path(path)], free[Path(path)])
+
+
+def test_check_free_refuses_each_filesystem_below_the_floor_and_measures_a_folder_not_made_at_its_parent(tmp_path, monkeypatch):
+    monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
+    (tmp_path / "machine.toml").write_text("[disk]\nfree_gb = 2\n", encoding="utf-8")
+    full, roomy = tmp_path / "full", tmp_path / "roomy"
+    full.mkdir()
+    roomy.mkdir()
+    monkeypatch.setattr(paths.shutil, "disk_usage", usage_of({full: int(0.5e9), roomy: int(50e9)}))
+    monkeypatch.setattr(paths, "_device", lambda path: str(path))       # each folder its own filesystem
+    with pytest.raises(HeimdallError) as error:
+        paths.check_free([full / "records" / "new", roomy], "a run")
+    message = error.value.message
+    assert "a run" in message and f"{full}: 0.50 GB free, under the floor of 2 GB" in message and str(roomy) not in message
+    assert error.value.hint == "clear space, or lower [disk] free_gb in machine.toml"
+    paths.check_free([roomy], "a run")                                   # above the floor: nothing said
+    (tmp_path / "machine.toml").write_text("[disk]\nfree_gb = 0\n", encoding="utf-8")
+    paths.check_free([full], "a run")                                    # 0: off

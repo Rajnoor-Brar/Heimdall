@@ -26,6 +26,7 @@ import contextlib
 import functools
 import os
 import re
+import shutil
 import tomllib
 from pathlib import Path
 
@@ -71,6 +72,8 @@ WORK_KEYS = {"work": ("name",), "framework": ("expects",), "run": ("keep", "log"
 LOG_DEFAULTS = {"head": 100, "tail": 200, "digests": 9, "full": 3, "worker_every": 60, "runs": 5, "compact": True}
 #: How the watch views read on this machine's terminal: `columns`, a grid's names a row (watch.grid).
 WATCH_DEFAULTS = {"columns": 5}
+#: The free space a run or a drawing needs on each filesystem it writes, in GB (V443); `0` turns the floor off.
+DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
 KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always)",
@@ -156,6 +159,55 @@ def watch_settings() -> dict:
             raise HeimdallError(f"{where}: {key} must be a whole number from 1 to 12, got {value!r}",
                                 where=str(machine_file()))
     return {**WATCH_DEFAULTS, **given}
+
+
+def disk_settings() -> dict:
+    """machine.toml's [disk] over DISK_DEFAULTS, the machine's alone: `free_gb`, a number of GB, 0 or more."""
+    given = machine_settings().get("disk", {})
+    where = f"{machine_file()}: [disk]"
+    if not isinstance(given, dict):
+        raise HeimdallError(f"{where} is a table, [disk] free_gb = 1", where=str(machine_file()))
+    for key, value in given.items():
+        if key not in DISK_DEFAULTS:
+            raise HeimdallError(f"{where}: no '{key}' to set", where=str(machine_file()),
+                                hint=did_you_mean(key, DISK_DEFAULTS) or f"it has {', '.join(DISK_DEFAULTS)}")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            raise HeimdallError(f"{where}: {key} must be a number of GB, 0 or more (0: off), got {value!r}",
+                                where=str(machine_file()))
+    return {**DISK_DEFAULTS, **given}
+
+
+def _made(path: Path) -> Path:
+    """`path`, or its nearest parent that exists: where a folder not yet made would be written."""
+    path = Path(path)
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    return path
+
+
+def _device(path: Path):
+    return path.stat().st_dev
+
+
+def check_free(folders, what: str) -> None:
+    """Refused when a filesystem among `folders`' (each measured at its nearest existing parent) has less free space
+    than machine.toml's [disk] free_gb (V443): a run or a drawing started there would end in a full disk, part-written."""
+    floor = disk_settings()["free_gb"]
+    if not floor:
+        return
+    short, seen = [], set()
+    for folder in folders:
+        made = _made(folder)
+        device = _device(made)
+        if device in seen:
+            continue
+        seen.add(device)
+        free = shutil.disk_usage(made).free / 1e9
+        if free < floor:
+            short.append(f"{made}: {free:.2f} GB free, under the floor of {floor:g} GB")
+    if short:
+        raise HeimdallError(f"{what} needs room on the disk: " + "; ".join(short), where=str(machine_file()),
+                            hint="clear space, or lower [disk] free_gb in machine.toml")
 
 
 def keep_words(given, where: str = "--keep") -> set[str]:

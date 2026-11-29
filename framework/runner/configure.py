@@ -91,7 +91,9 @@ def commit(configured: list[Configured], fields: list[dict], *, write: bool = Tr
     """Acceptance, before anything executes: the points an `o` takes out of its Run removed (remove_points),
     each Run's config/ written as a run records it (`write`: False for a run
     whose stages leave it out, the points of a cluster job), then its entry begun with its `fields` (live, or queued with
-    its queue's; one entry for every configuration when one is given), its id `Configured.id` or a new one. A read-only registry writes no entry: the id stands."""
+    its queue's; one entry for every configuration when one is given), its id `Configured.id` or a new one. A read-only registry writes no entry: the id stands.
+    Refused first, nothing written, when a filesystem it writes is under machine.toml's free-space floor (V443)."""
+    paths.check_free([paths.records_root(), paths.results_root(), runs.folder()], "a run")
     for each in configured:
         planned = each.planned
         if planned.configuration.serial_removal:          # an o: the points the config has not, out of its Run

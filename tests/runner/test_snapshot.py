@@ -537,3 +537,21 @@ def test_points_filters_every_set_and_sets_points_is_a_set_in_its_order(trees, c
     assert cli_plot.cmd_plot(cli_parse.parse(["plot", rel, "--points", "1,2", "--plan"])) == 0       # through the command
     shown = capsys.readouterr().out
     assert "2 of 2 point(s) complete" in shown and "totality: 2 curve(s): MSTW 2008 LO; NNPDF 2.3 QCD+QED LO" in shown
+
+
+def test_run_and_plot_are_refused_under_the_disk_floor_with_nothing_written(trees, capsys, monkeypatch):
+    """V443: a floor above this disk's free space refuses `run` before its configuration is committed (no Run, no
+    entry) and `plot` before its drawing; --plan is not measured."""
+    from runner import runs
+    p = recorded_run("Demo/jets", "pdf")
+    rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
+    monkeypatch.setattr(paths, "disk_settings", lambda: {"free_gb": 10 ** 9})
+    records, entries = sorted(trees.rglob("*")), {e.id for e in runs.entries()}
+    assert cli.main(["run", "Demo/jets", "single", "--plain"]) == 2
+    err = capsys.readouterr().err
+    assert "a run needs room on the disk" in err and "under the floor of 1e+09 GB" in err
+    assert "lower [disk] free_gb in machine.toml" in err
+    assert cli.main(["plot", rel, "--plain"]) == 2
+    assert "a drawing needs room on the disk" in capsys.readouterr().err
+    assert sorted(trees.rglob("*")) == records and {e.id for e in runs.entries()} == entries
+    assert cli.main(["plot", rel, "--plan", "--plain"]) == 0

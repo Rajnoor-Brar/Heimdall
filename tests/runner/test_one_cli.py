@@ -163,15 +163,17 @@ def test_a_run_request_is_read_once_and_frozen():
 
 
 def test_the_command_set():
-    """The audit's 30 commands and the aliases watch and stop; the shell verbs aside. Each subparser has its handler,
-    and _main calls it: no branch a command."""
+    """The audit's 30 commands and the aliases watch and stop; the shell verbs aside. Each has its handler in
+    HANDLERS, by its name, and _main calls it: no branch a command, and the parser binds none."""
     commands = next(a for a in cli.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
         "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "mark",
         "library", "clean", "check", "ls", "explain", "help", "context", "docs", "where", "setup", "tools", "build",
         "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop"}
-    for name, sub in commands.items():
-        assert sub.get_default("handler") is cli.HANDLERS[name] and callable(cli.HANDLERS[name]), name
-    assert cli.parse(["run", "X"]).handler is cli.cmd_run and cli.parse(["stack", "doctor"]).handler is cli.cmd_stack
+    assert set(cli.HANDLERS) == set(commands) and all(map(callable, cli.HANDLERS.values()))
+    assert not any(sub.get_default("handler") for sub in commands.values())
+    assert cli.HANDLERS[cli.parse(["run", "X"]).command] is cli.cmd_run
+    assert cli.HANDLERS[cli.parse(["stack", "doctor"]).command] is cli.cmd_stack
+    assert cli.HANDLERS[cli.parse(["refresh"]).command] is cli.cmd_shell_verb                # passed on, unparsed
     source = (REPO / "framework" / "runner" / "cli.py").read_text(encoding="utf-8")
     assert source.count("if args.command") < 5 and source.count("getattr(args") < 10

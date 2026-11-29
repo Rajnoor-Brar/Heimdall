@@ -482,8 +482,6 @@ def parser() -> argparse.ArgumentParser:
     which = where.add_mutually_exclusive_group()
     which.add_argument("--heimdall", action="store_const", const="heimdall", dest="which", help="only Heimdall's folder")
     which.add_argument("--work", action="store_const", const="work", dest="which", help="only the work dir (exit 2 outside one)")
-    for name, each in commands.choices.items():
-        each.set_defaults(handler=HANDLERS[name])
     return top
 
 
@@ -1971,7 +1969,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
         top.print_help()
         raise SystemExit(0)
     if argv[0] in PASSED_ON:
-        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain, handler=HANDLERS[argv[0]])
+        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain)
     if argv[0] not in commands.choices:
         if argv[0].startswith("-"):
             return top.parse_args(argv)
@@ -2392,7 +2390,7 @@ def cmd_watch(args) -> int:
     return watch_named(args.job, args.file, args.plain, session_queue.live(args))
 
 
-#: Each command's handler: parser() gives it to its subparser (`args.handler`), and _main calls it.
+#: Each command's handler, by its name: _main calls `HANDLERS[args.command]`.
 HANDLERS = {
     "run": cmd_run, "plot": cmd_plot, "stats": cmd_stats, "report": cmd_report, "rank": cmd_rank, "overlay": cmd_overlay,
     "diff": cmd_diff, "runs": cmd_runs, "cluster": cmd_cluster, "status": cmd_status, "show": cmd_show, "log": cmd_log,
@@ -2427,7 +2425,7 @@ def _main(argv: list[str]) -> int:
             _ask_keep(args)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
         with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}):
-            return args.handler(args)
+            return HANDLERS[args.command](args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)
         return 2

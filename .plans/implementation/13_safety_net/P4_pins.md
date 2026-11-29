@@ -14,6 +14,7 @@ No live doc: tests only. These tests change nothing an identity hashes, and P4.1
   - each mutant must fail the new test. Write both runs in the log, and never mutate the checkout.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `2f56de5`: `identity()` over three fixed parts (minimal; nested lists and a manual seed; a `Path` and a float), patched in through `identity_parts`, key order shuffled too; `seed_of` at threads 1 and 4 and a `(1, 1000)` range. `seed_basis` is not pinned: over real plans it hashes the generators' binaries, and with none it is the identity. Values taken at `b26b0c1`. Mutants in `forge/scratch/r13/` (`git archive HEAD`): `sort_keys` dropped failed the hex test; `seed_of` reading 13 hex digits failed the seed test. Check: 6 passed.
 
 ## P4.2 `wait_turn`'s two exits (S)
 - **Acceptance:**
@@ -24,6 +25,7 @@ No live doc: tests only. These tests change nothing an identity hashes, and P4.1
 - **Seam:** review D's mutants: each `break` made `continue`, on a scratch copy. Each test must fail, by its bound, on its mutant. Write both in the log.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `9b17e9f`: one parametrised test, the predecessor's entry file removed / `left_queue` with no `queued_to`; `QUEUE_POLL` 0.25 s, bound 0.5 s. Mutants (each `break` → `continue`, in the scratch copy): each failed its own case by the bound, the other passing. Check: 2 passed.
 
 ## P4.3 Real fakes; the gate's dead branches (XS)
 - **Acceptance:**
@@ -33,6 +35,7 @@ No live doc: tests only. These tests change nothing an identity hashes, and P4.1
 - **Check:** `python -m pytest -q tests/runner/test_plot.py -k compare`, then `-m slow tests/integration/test_gates_p1.py -k legacy`.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `7fffe80`: the compare test's errand is `parse(raw(plot=…))`, its figure a `plot_figures.Figure`, its configurations `replace(errand.pick(None), key=…)`; `test_gates_p1.values` reads estimates alone and raises `TypeError` naming any other type. Check: `-k compare` 3 passed; `-m slow test_gates_p1.py -k legacy` 2 passed (no reference met the TypeError).
 
 ## P4.4 The figure paths no test covers (M)
 - **Acceptance:** a test each, at `derive.scan_value` with small YODA files written by `yoda` in `tmp_path`:
@@ -49,3 +52,4 @@ No live doc: tests only. These tests change nothing an identity hashes, and P4.1
 - **Seam:** `scan_value` and `derive`'s op function; `plot.sheet` with real `Figure` and `Page` values.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `884597d`: `tests/runner/test_derive.py` (7: entries with and without a glob and both refusals, a histogram's and an estimate's integral and mean, sigma and its refusal, projection-y of a Histo2D and of its estimate, and its 1D refusal); `test_layout.py` the sheet's three refusals with real `Figure`, `Page` and errand (the layout's ValueError from `pdfinfo` on a file that is no PDF). A mutant (`projection-y` summing the wrong axis) failed both projection cases. Check: 13 passed. Phase suite: 2968 passed, 3 skipped.

@@ -723,3 +723,27 @@ def test_the_ask_file_has_one_writer():
     callers = [p.name for p in root.rglob("*.py") for line in p.read_text(encoding="utf-8").splitlines()
                if "ask_queue(" in line and not line.lstrip().startswith("def ")]
     assert callers == ["jobqueue.py"]
+
+
+# ── wait_turn's two exits that no test reached ───────────────────────────────────────────────────────────
+
+POLL = 0.25
+
+
+@pytest.mark.parametrize("how", ["entry gone", "left as head"])
+def test_a_waiter_takes_its_turn_when_its_predecessor_is_gone_or_left_the_queue_as_its_head(monkeypatch, how):
+    """Its predecessor's entry removed (its turn: there is no one to wait for), or the predecessor left the queue
+    while it headed it (`left_queue`, no `queued_to`): the waiter's turn, within two of its looks."""
+    monkeypatch.setattr(runs, "QUEUE_POLL", POLL)
+    before, me = runs.new_id(), runs.new_id()
+    runs.begin(before, {})
+    thread, got = waiting(me, before)
+    time.sleep(POLL)
+    assert thread.is_alive()                                       # it waits while the one before is there
+    if how == "entry gone":
+        (runs.folder() / f"{before}.json").unlink()
+    else:
+        runs.update(before, left_queue=True)
+    thread.join(2 * POLL)
+    assert not thread.is_alive(), f"{how}: no turn within {2 * POLL} s"
+    assert got["queued"] is False and got["queued_to"] == before and "began" in got

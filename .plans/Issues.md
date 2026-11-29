@@ -20,9 +20,6 @@ Work dir 2's Lambda card (its copy of the Decay fixture's card) sets `HeavyIon:S
 Built 2026-11-07 and never read by the developer. Yours: read one real Run's `statistics/<set>/summary.pdf`; accept or reject each rule the implementer chose alone, defaults first: weights precedence (figure `weight` > first glob > 1), data pages beating curve-measured pages in a mixed table, an Errand's row over only the pages every Run has; then the opt-in ones (`mad`'s floor at 10 % of the good-to-bad span, `median` floored at \|good\|, `promethee` q = 0.1 and p = 1.0, `topsis` as 1 − closeness, `fisher`'s p capped at 1e-300, no renormalisation of a merged file, marginals over (cell, point) scores). Also: `[figure].weight` is checked but the summary never reads it (read it, or refuse the key); keep or drop the `<metric>:crossed` table and `statistics.csv`'s `area` column. **Done when:** each rule is a decision note or an issue, and the summary is read. In part answered by the Grand Ranking (2026-11-11, [Notes](Notes.md)): figure weights read, the crossed table opt-in, marginals redesigned. To read: B1–B4 rescored into `~/Himinbjorg/forge/scratch/grand-ranking/after/<B>/` (each `summary.pdf`, `.html`), a report of B1 and B4 in `report/out/report.pdf`; the comparison with each Run's old summary in Notes.
 
 
-### I-157 With gates off, a broken point's noise hides real effects in the marginals · P1 · decision
-**Cause:** `ranking.marginals` (`stats/ranking.py:879`) leaves out vetoed points only, and gates are opt-in since V286, so a broken point (ℓ ≈ ln 12, varying by a unit between strata) stays in its strata. **A user sees:** on B1, dr32 (×0.66 ± 0.10 against the best with gates on) reads "indistinguishable from the best" by default (×0.84 ± 0.19); on B3 the broken PDF itself reads indistinguishable (×0.36 ± 1.02). The leaderboard is right; a headline misleads, and the record does not warn. **Urgency:** medium-high: it bites exactly when a study has broken curves. **Size:** light planning and a decision: (a) leave out of the marginals points whose integrity cost is past bad, counted as "broken" beside "vetoed"; (b) say in the headline and the record that broken points are in; (c) recommend `gates = true` for marginals. Recommended: (a) with (b). **Done when:** decided and built, B1's dr32 distinguishable by default.
-
 ### I-155 A flat leaderboard judges "the same reference" by its label · P2 · decision
 **Cause:** `ranking._flat` (`stats/ranking.py:655`) compares each cell's (object, `reference` label); the label is "data" or the first curve's, not which histogram. **A user sees:** cells measured against different data under one label (two beams, two energies) ranked as one order, a point's rank saying more of its cell than of itself, and the record saying "the same reference", untrue. `test_plot_stage.py`'s em and ep cells are a case. **Urgency:** medium: a multi-beam study gets a wrong order silently. **Size:** a proper plan: the reference's identity (its path, or a hash of its bins) as a table column (`stats/table.py`), a format-4 table and sidecar, today's label rule kept for older tables and said in the record. **Done when:** two cells with different data under one label are banded, and the record says why.
 
@@ -35,15 +32,10 @@ Seen in round 09's full suite and round 10's fast suite; `tests/integration/test
 ### I-156 The per-metric detail tables average with their own mean · P3 · open
 **Cause:** `bars._ranking`, `_crossed`, `_table_of` (`plot/figures/bars.py:375`, `:406`, `:461`) average pages with `bars._mean`, unweighted; their notes (`RANKING_NOTE`, `TABLE_NOTE`, `CROSSED_NOTE`) state the rule in prose, where the engine's record should. **A user sees:** with figure weights or `[ranking].weights`, a metric's own section gives a point a number weighted unlike the leaderboard's, and its "Made by" does not say page weights are left out. **Urgency:** low: detail is opt-in, weights rare. **Size:** light planning: the engine returns each point's per-metric mean over pages with page weights, as it returns `values`, and records it; bars draws that and drops `_mean` and the three notes. **Done when:** the detail tables read the engine's numbers.
 
-### I-158 Reversed thresholds are accepted · P3 · decision
-**Cause:** `config.check_ranking` (`runner/config.py:1604`) checks `[ranking].thresholds` for two numbers, not their order against the metric's polarity. **A user sees:** `thresholds = { chi2_ndf = [5.0, 1.5] }` makes a χ²/ndf of 50 cost 0 and rank first, without a word. **Urgency:** low: a typo's cost, but a silent one. **Size:** quick fix and a decision: refuse a pair whose good is past its bad for the metric's polarity (now in the registry), or allow it with a warning. **Done when:** decided, and a reversed pair is refused or said. Found by the round's review.
-
 ### I-159 Retune the thresholds on real studies · P3 · decision
 V254's thresholds were kept by the Grand Ranking. On B1–B4 every ordinary point is past bad on χ²/ndf and tilt; `poisson_dev` owns 20–41 % of an ordinary point's squared loss and `tilt` 26–31 %; `pull_autocorr` 0.2–1.1 % and `log_ratio_roughness` 3.2–5.5 %, so neither of those needs a retune. `log_dev_shrunk`'s τ is nearly mute against data with 10–20 % errors (2–5 %). **Yours:** the target a threshold is tuned to (a true curve's percentile, a study's spread). **Done when:** decided, and the registry's `why` says the target.
 
 
-### I-165 Points of one physics in one Run are skipped when run in parallel · P2 · decision
-With `library = true` the default (round 09), two points that differ in name only (a quantity no tool reads into a card) have one library key. Run at once, the second finds the entry's lock taken and is skipped as `running in another session`, so the run ends `1 done, 1 failed, 2 skipped` where each point did run (seen in `test_gates_parallel.py`'s `chk` errand before its pin). A later configuration of a sweep finds the entry complete and runs nothing. The four scratch errands that test parallel points are pinned to `library = false`. A study's points of one Run normally differ in their cards. **Yours:** a point of this Run whose key another point of the same Run holds waits on the entry and counts as from the library, or stays skipped. **Done when:** decided, and the run's end line counts such a point as what it is.
 ### I-179 The restructure rounds' reviews · P1 · open
 Rounds 01 to 11 (2026-11-23 to 29) were closed without stage 4 (developer's word, 2026-11-29). Each is built and verified by its own checks; none was reviewed by another session. Their plans, logs and ledgers are in git at `b0459bc` (`.plans/implementation/<round>/`). **Done when:** a session that did not implement reviews each round's commits against its plan, the riskiest first (03 scorched earth, 06 v3 model, 09 plot tree, 11 code health), and files each proven defect here.
 
@@ -88,15 +80,12 @@ Every test shares one scratch work dir whose records accumulate. **Done when:** 
 ### I-77 Tests a conda-base root skips · P3 · open
 Seven shell tests know only a venv. `test_v3`'s schema test needs `jsonschema`. `test_the_old_way_is_apt_and_a_venv` fails on a conda root, as it asserts "pixi" appears nowhere and the path holds it. The old-way test is skipped on a conda root until the base is decided. **Done when:** they run on the base, or go with I-80.
 
-### I-79 Legacy gates differ by one digit on the conda base · P2 · decision
-`test_gates_p1.py::test_the_legacy_reference_is_reproduced_byte_for_byte[MSTW|NNLO]`: byte 323 of the YODA. It comes from the rebuilt stack, not the runner; references are never regenerated. Yours: accept the digit with a written tolerance, or find which package moved it. (the gates are strict xfails until decided)
+### I-79 Legacy gates: the conda base's stack makes another sample · P2 · decision
+`test_gates_p1.py::test_the_legacy_reference_is_reproduced_byte_for_byte[MSTW|NNLO]` first differs at byte 323 of the YODA, but it is not one digit (measured 2026-11-29, App_Pythia current): from there the sample is another. 697 (MSTW) and 720 (NNLO) of 1530 lines differ; of 6143 tokens, about 2500 numbers differ (median 7 %, up to 450 % in a sparse bin) and 48 and 106 text tokens; `ScaledBy` reads 14.157 against 14.284 (σ 0.9 % lower); `written` is still 5000 and 4999. So the tolerance G15 chose, numbers to the last printed digit, cannot pass, and a looser one would hide a physics change. It comes from the rebuilt stack, not the runner; references are never regenerated. **Yours:** find which package moved it (Pythia, LHAPDF and its sets, HepMC3, Rivet and YODA versions against the legacy stack's), or retire the gate for the σ gate and the reproducibility tests. **Done when:** decided; the gates are strict xfails until then.
 
 ### I-124 Figure paths no test covers · P3 · open
 `derive.scan_value`'s `integral`, `mean`, `entries`; `projection-y`; a sheet's error paths. **Done when:** each has a test.
 
-
-### I-163 `make` holds App_Pythia and App_yd2rt out of date · P1 · held
-`src/App_Pythia.cc`, `src/App_yd2rt.cc` and `src/Kit.hh` are newer than `~/Himinbjorg/apps/App_Pythia.exe` and `App_yd2rt.exe` (2026-11-02 against 2026-10-27; checked 2026-11-15 by their mtimes), from `4f25f50`, which changed comments only. So any `make all`, or `make test`, rebuilds both, and every point that ran them reruns. **Yours:** touch the binaries so that make sees them current (nothing reruns), or rebuild on purpose. **Done when:** decided, and `make -n` names neither.
 
 ### I-164 `tests/integration`'s unmarked tests run in no round's suite · P2 · open
 A round's fast suite is `tests/runner -m 'not slow'` and its full suite `-m slow`, so the unmarked tests of `tests/integration` (154, 61 of them `test_plot_stage.py`'s) run in neither. A stale golden from round 05b and two of round 08's faults passed every round's checks and were found only when they were run on 2026-11-15. **Done when:** `work.md`'s round end names a suite that holds them (the fast suite from the repo's root, about 25 min more), or they are marked.
@@ -121,9 +110,6 @@ Rounds 03 to 05 removed `migrate.py`, the probes, `paths.RETIRED`, the rename ta
 
 ### I-132 TAB completion goes silent after `=` or `:` · P2 · open
 `env/complete.bash` passes `COMP_WORDS`, which bash splits at `COMP_WORDBREAKS` (`=` and `:` among them). So `heimdall run Demo/jets --set a=b <TAB>` reaches `complete.py` as `--set a = b` and offers nothing, where unsplit it offers all 13 configurations, and `runs --state=ru<TAB>` offers nothing (seen 2026-11-09 by `heimdall __complete` on the fixture work dir). The tests set `COMP_WORDS` unsplit, so they never meet it. **Done when:** the words are rebuilt from `COMP_LINE` and `COMP_POINT` (or `_get_comp_words_by_ref -n =:` where bash-completion is loaded), and a test drives bash with a split line.
-
-### I-134 A sweep is a queue on a terminal and one process without · P2 · decision
-With `--detach` or a terminal, a sweep is N workers and N entries; with `--plain`, a pipe, cron or a worker, one process and one entry. So `runs`, `--resume`, `--dispatch` and the logs behave differently for one command. Yours: one model (`--plain` queues too, followed in turn), or the difference said in `heimdall run --help`. **Done when:** so.
 
 ### I-139 Round 1's review nits · P3 · open
 `house_status._states` is read across modules (`session_jobs.py:109`, `cli_runs.py:295`); `complete.NAMES` is module state rewritten on every call; `:files:` with an empty pattern lists folders twice (`compgen -d`, then `-f`). **Done when:** each is gone.
@@ -166,8 +152,6 @@ Profiled 2026-11-15 on a copy of a real study's Run (288 points, 492 pages with 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.
 
-### I-171 On a list of pages, a page's curves come in the points' order · P3 · decision
-A `pages` entry that leaves out `curves` orders a page's curves as the points come (`E_e` = 9, 5, 10, 18), where the explicit sets it replaced named 18, 10, 9, 5; the cells come in each axis's first-appearance order. The pages' contents are the same, but a page without data takes its first curve as the reference, so its numbers can differ (round 06's probe on a copy of a real study's Run). **Yours:** whether a pages-list entry takes its own `curves`, or the curves sort by the varying axis's values. **Done when:** decided and built.
 ## Packages
 
 ### I-50 `runner/` as subpackages · P2 · decided
@@ -219,9 +203,6 @@ It writes into the checkout (`doctor.py:160`), and `recipes/support/`'s one row 
 
 ### I-88 The conda base's phase 3 · P3 · open
 **Done when:** physics compared against the old stack; a tracked multi-platform lock; a bootstrap for Python < 3.11; ROOT's and Geant4's GL viewers opened once.
-
-### I-123 CI that has never run · P3 · decision
-`.github/workflows/stack.yml` and its Dockerfile have no run on record. **Done when:** run once, or retired.
 
 ## Roots and machine
 

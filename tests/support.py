@@ -12,7 +12,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
 HEIMDALL = REPO / "framework" / "bin" / "heimdall"
-WORK = Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work"
+WORK = Path(os.environ.get("HEIMDALL_WORK") or Path(os.environ.get("HEIMDALL_FORGE") or Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser() / "forge") / "scratch" / "work")
 BUILD = WORK / "build"
 
 

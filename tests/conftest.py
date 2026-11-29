@@ -8,6 +8,10 @@
   only when the code changed. $HEIMDALL is this Heimdall; a shell's retired HEKIT_* are dropped (the
   tests of their refusal set them).
 * The basetemp is forge/scratch/pytest, wherever pytest is started.
+* Under xdist (`-n`) each worker's roots are its own: forge/scratch/xdist-<worker id>/ holds its work, its shadow
+  Himinbjorg and every HEIMDALL_* root above, so no two tests in flight share a registry or a record. The work's build
+  is made once, by the controlling process, and copied into each worker's work. Its basetemp is xdist's,
+  forge/scratch/pytest/<worker id>. With no xdist every path is as above.
 * Himinbjorg is a shadow, forge/scratch/machine/ ($HEIMDALL_MACHINE for the session): the real root's
   stack/, base/, apps/ and forge/downloads/ linked, its own empty machine.toml, recipes.toml, runs/ and
   workdirs.toml. So no live setting decides what a test keeps or sees. $HEIMDALL_APPS, _INSTALL and _FORGE
@@ -21,6 +25,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -32,11 +37,16 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]                  # Heimdall
 sys.path.insert(0, str(REPO / "framework"))
 
-REAL_MACHINE = Path(os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser()   # live: read, never written
-SCRATCH = Path(os.environ.get("HEIMDALL_FORGE") or REAL_MACHINE / "forge") / "scratch"   # Himinbjorg's, never the checkout
+LIVE_VAR = "HEIMDALL_TESTS_LIVE_MACHINE"                    # the real root, for xdist's workers: they inherit the shadow
+REAL_MACHINE = Path(os.environ.get(LIVE_VAR) or os.environ.get("HEIMDALL_MACHINE") or "~/Himinbjorg").expanduser()   # live: read, never written
+os.environ[LIVE_VAR] = str(REAL_MACHINE)
+BASE = Path(os.environ.get("HEIMDALL_FORGE") or REAL_MACHINE / "forge") / "scratch"   # Himinbjorg's, never the checkout
+WORKER = os.environ.get("PYTEST_XDIST_WORKER")                # an xdist worker's id (gw0, …); None in a serial session
+SCRATCH = BASE / f"xdist-{WORKER}" if WORKER else BASE        # this process's own roots
 SHADOW = SCRATCH / "machine"
 FIXTURE = REPO / "tests" / "fixtures" / "work"
 WORK = SCRATCH / "work"
+MADE = BASE / "work-made.json"                               # the controller's `make all`, for its workers to read
 
 
 def _sync(src: Path, dst: Path) -> None:
@@ -100,6 +110,8 @@ OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")         # mus
 def pytest_configure(config):
     if not config.option.basetemp:                       # before the tmp_path factory reads it
         config.option.basetemp = str(SCRATCH / "pytest")
+    if getattr(config.option, "numprocesses", None) and not hasattr(config, "workerinput"):
+        _make_work()                                     # xdist's controller: the build its workers copy
 
 
 def _hashes(tops) -> dict[str, str]:
@@ -167,12 +179,20 @@ _made: list[subprocess.CompletedProcess] = []
 
 
 def _make_work() -> subprocess.CompletedProcess | None:
-    """`make all` in the scratch work, once per session; None without the stack."""
+    """`make all` in the scratch work, once per session; None without the stack. An xdist worker never makes: it reads
+    what its controller made (MADE) and copies that build into its own work."""
     if not os.environ.get("HEIMDALL_INSTALL") or not shutil.which("rivet-build"):
         return None
+    if not _made and WORKER:
+        made = json.loads(MADE.read_text(encoding="utf-8"))
+        if (BASE / "work" / "build").is_dir():
+            shutil.copytree(BASE / "work" / "build", WORK / "build", symlinks=True, dirs_exist_ok=True)
+        _made.append(subprocess.CompletedProcess(made["args"], made["returncode"], made["stdout"], made["stderr"]))
     if not _made:
         _made.append(subprocess.run(["make", "-C", str(WORK), "--no-print-directory", "-j", str(os.cpu_count() or 1),
                                      "all"], capture_output=True, text=True, encoding="utf-8"))
+        MADE.write_text(json.dumps({"args": _made[0].args, "returncode": _made[0].returncode,
+                                    "stdout": _made[0].stdout, "stderr": _made[0].stderr}), encoding="utf-8")
     return _made[0]
 
 

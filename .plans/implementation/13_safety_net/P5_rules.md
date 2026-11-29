@@ -13,6 +13,8 @@
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, **blocked**: never failed in 5 alone + 5 joint runs (`scratchpad/hunt.sh`): alone 65 passed ×5; joint 3040 passed ×5, run 1's one failure being this round's stale `docs/MAP.md`. Nothing to bisect. The runs and what stays open are in `Implementation_Issues.md`; I-178 stays.
+  - 2026-11-29, `7c8b36a`: `docs/rules/work.md` gains `## The suites`, each by its command, and stage 3's exit and stage 4 name them; live doc `docs/live/suites.md`. One commit with P5.2: both are paragraphs of the same page and the same live doc. Check: `tests/runner/test_docs.py`, 595 passed.
 
 ## P5.2 A work dir's rewrite, by rule (XS)
 - **Acceptance:** `work.md` gains a section "Rewriting a work dir" holding I-183's rules and the reviews' findings. A rewrite script:
@@ -29,6 +31,7 @@
 - **Check:** `python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `7c8b36a` (with P5.1): `## Rewriting a work dir` in `docs/rules/work.md`, the rules a rewrite follows. Check as P5.1's.
 
 ## P5.3 The test that fails among others (M, may end blocked)
 - **Acceptance:** `test_the_runs_together_by_their_marks` (`tests/integration/test_plot_stage.py:1013`) passes in the fast suite from the root, and no command deselects it.

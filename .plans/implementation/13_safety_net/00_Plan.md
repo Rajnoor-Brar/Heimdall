@@ -163,7 +163,7 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 | P2 | done | `eee3634`, `df0723b`, `0277753`, `69ba9c4` |
 | P3 | done | `69e5d3e`, `3bd77d5`, `dca0dac`, `b26b0c1` |
 | P4 | done | `2f56de5`, `9b17e9f`, `7fffe80`, `884597d` |
-| P5 | not started | |
-| P6 | not started | |
+| P5 | done, P5.3 blocked (never failed in 5 + 5 runs) | `7c8b36a` |
+| P6 | done | `82e4af7`, `85bc4fe`, `a593c8a`, `87b1077`, `cec6d2d`, `521e0d6` |
 | P7 | not started | |
 | round end | | fast: · slow: |

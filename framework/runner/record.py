@@ -36,12 +36,13 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, cast
 
 from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import find_work, heimdall_root, portable, work_meta
 from .image import inside
-from .tools_point import PointPlan
+from .tools_point import PointPlan, RunFolders
 from .tools_packages import package_states, version_of
 from .identity import identity_parts, manual_seed_of, seed_basis, seed_of
 
@@ -58,7 +59,7 @@ def _run_name(errand, configuration) -> str:
 FORMAT = 2
 
 
-def check_format(data, where: str) -> None:
+def check_format(data, where: str | Path) -> None:
     """Refuse a record file with no `format` (made before records had one), or written by a newer Heimdall than this
     one reads (its `format` above FORMAT)."""
     if not isinstance(data, dict) or "format" not in data:
@@ -198,10 +199,16 @@ def _recorded_seed(plan: PointPlan) -> int:
         return 0
 
 
+def _folders(plan: PointPlan) -> RunFolders:
+    """A planned point's folders: `PointPlan.folders` is None only before planning gives it its configuration's, and
+    every reader here reads a planned point. A cast for the type checker, nothing checked."""
+    return cast(RunFolders, plan.folders)
+
+
 def record_dir(plan: PointPlan) -> Path:
     """A point's or stage's records, records/<A>/<E>/<R>/points/<name>/ (V157): apart from its working folder
     (records/<A>/<E>/<R>/logs/<name>/), so deleting logs or .cache/ reruns nothing."""
-    return plan.folders.library_entry(plan.library) if plan.library else plan.folders.points / plan.point.name
+    return _folders(plan).library_entry(plan.library) if plan.library else _folders(plan).points / plan.point.name
 
 
 def provenance_file(plan: PointPlan) -> Path:
@@ -280,7 +287,8 @@ def state_of(plan: PointPlan) -> tuple[str, dict | None]:
     are gone)."""
     if holder(plan) is not None:
         return "running", None
-    last = (attempts(plan) or [None])[-1]
+    made = attempts(plan)
+    last = made[-1] if made else None
     if is_complete(plan):
         return "complete", last
     if complete_marker(plan).exists() or recorded_identity(plan) is not None:
@@ -329,9 +337,9 @@ def recorded_identity(plan: PointPlan) -> str | None:
     marker holds the library key: when it is the plan's, the plan's own identity is what it completed with. A library
     point whose Run folder links another entry than its key's holds other physics there: that entry's key."""
     marker = complete_marker(plan)
-    if plan.library and (at := plan.folders.points / plan.point.name).is_symlink():
+    if plan.library and (at := _folders(plan).points / plan.point.name).is_symlink():
         linked = os.path.normpath(at.parent / os.readlink(at))
-        if linked != os.path.normpath(plan.folders.library_entry(plan.library)):
+        if linked != os.path.normpath(_folders(plan).library_entry(plan.library)):
             marker = Path(linked) / ".complete"
     try:
         text = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
@@ -352,7 +360,7 @@ LOCK_FILE = ".lock"
 def lock_file(plan: PointPlan) -> Path:
     """Where a point's lock is: its working folder's `.lock`, or for a library point its library entry's, so one session runs
     the entry whichever Run asks."""
-    return plan.folders.library_entry(plan.library) / LOCK_FILE if plan.library else plan.out / LOCK_FILE
+    return _folders(plan).library_entry(plan.library) / LOCK_FILE if plan.library else plan.out / LOCK_FILE
 
 
 class PointLock:
@@ -610,7 +618,7 @@ def constants(plans: list[PointPlan], errand, configuration, machine: bool = Tru
 
 def constants_lines(data: dict) -> list[str]:
     """A run's constants in two lines, as `heimdall status` heads its points with them (V200)."""
-    seeds = data.get("seeds")
+    seeds: Any = data.get("seeds")
     first = [f"{data.get('events', 0):,} events", f"{data.get('threads', 1)} thread(s)",
              f"{data.get('parallelism', 1)} at once", f"seeds {seeds if isinstance(seeds, str) else ' '.join(map(str, seeds))}"]
     if fixed := data.get("fixed"):

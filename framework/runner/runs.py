@@ -45,7 +45,7 @@ KEEP_DAYS = 30
 #: A Heimdall cluster job's environment (V184): its submission is recorded, not each job.
 CLUSTER_VAR = "HEIMDALL_CLUSTER_JOB"
 #: What a run's exit code says, in a listing and in an entry; a pause also exits 6, its entry's state "paused".
-VERDICTS = {0: "done", 1: "failed", 2: "not run", 6: "stopped"}
+VERDICTS: dict[int | None, str] = {0: "done", 1: "failed", 2: "not run", 6: "stopped"}
 #: Every word a run's state can have, the one place they are listed: `heimdall runs --state` takes them, the
 #: listing's colours and the queue's turn rule read them. A cluster submission's `submitted` and `on Slurm`, a
 #: queue run that `forgotten` its place, a verdict that is only an exit code (`exit`), and a run this process cannot
@@ -463,6 +463,8 @@ def alive(data: RunEntry) -> bool | None:
     if data.pidns and me["pidns"] and data.pidns != me["pidns"]:
         return None
     pid = data.pid
+    if pid is None:                                     # as int(None)'s TypeError below
+        return None
     try:
         os.kill(int(pid), 0)
     except ProcessLookupError:

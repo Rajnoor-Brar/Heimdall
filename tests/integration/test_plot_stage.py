@@ -919,6 +919,38 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     assert (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8") != stamp
 
 
+@pytest.mark.report
+def test_a_torn_statistics_pair_is_measured_again(stage, capsys, monkeypatch, scratch):
+    """V444: a measuring stopped between a set's files (here its csv's writer raises once the sidecar is written)
+    leaves no stamp, so the next drawing measures the set again, never "unchanged: kept" over a torn pair. The set's
+    folder is a link, which plot._clear leaves in place (V164: it removes only a real folder under results/), so the
+    stamp is taken out by measure itself, not by the clearing."""
+    from stats import table
+    errand, configuration, plans = stage
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    numbers = plans[0].folders.statistics
+    elsewhere = scratch / "linked-totality"
+    shutil.move(numbers / "totality", elsewhere)
+    (numbers / "totality").symlink_to(elsewhere)
+    real = table.write_statistics
+
+    def torn(todo, target, *args, **kwargs):
+        real(todo, target, *args, **kwargs)
+        raise OSError(28, "No space left on device", str(target))      # a kill between the pair's files
+
+    monkeypatch.setattr(statstable, "write_statistics", torn)
+    args = cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats", "--restat"])
+    with pytest.raises(OSError):
+        cli_plot.cmd_plot(args)
+    assert not (elsewhere / statstable.STAMP).exists()                  # out before the set's files were written
+    monkeypatch.setattr(statstable, "write_statistics", real)
+    capsys.readouterr()
+    assert cli_plot.cmd_plot(cli_parse.parse(["plot", str(plans[0].folders.results), "--stages", "plot,stats"])) == 0
+    out = capsys.readouterr().out
+    assert "stats: statistics of" in out and "unchanged since" not in out
+    assert (elsewhere / statstable.STAMP).is_file()                     # in last
+
+
 def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, capsys):
     """`heimdall plot RUN` (the plot stage alone) after a drawing that measured: every page drawn again, statistics/ as it was, a
     legend.metric page still holding its number (Paint's ranges pass), and a line saying how old the numbers are."""

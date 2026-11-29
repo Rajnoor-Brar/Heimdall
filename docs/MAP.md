@@ -141,5 +141,5 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## live
 
-- [live-disk](live/disk.md): a full disk is one line, not a traceback; a free-space floor refuses a run or a drawing first (2 KB)
+- [live-disk](live/disk.md): a full disk is one line, not a traceback; a free-space floor refuses a run or a drawing first; a set's files written whole, its stamp out first and in last (3 KB)
 - [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)

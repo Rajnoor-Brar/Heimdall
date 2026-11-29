@@ -749,7 +749,9 @@ def write_across(errand) -> tuple[Path | None, bool]:
     if ranking_chosen(errand):
         made["ranking"] = ranking_chosen(errand)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(ACROSS_HEADER + dumps(made), encoding="utf-8")
+    partial = target.with_name(target.name + ".partial")
+    partial.write_text(ACROSS_HEADER + dumps(made), encoding="utf-8")
+    partial.replace(target)                                 # whole or not at all, as the other documents
     return target, True
 
 

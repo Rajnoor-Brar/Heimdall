@@ -12,8 +12,11 @@ computed. A page is plot's `Page`, used by duck type: its config, document, plai
 from __future__ import annotations
 
 import csv
+import io
 import json
 import math
+import os
+import threading
 from pathlib import Path
 
 FORMAT = 3
@@ -131,14 +134,22 @@ def write_statistics(todo: list, target: Path, names=None, *, ranking: dict | No
     target.parent.mkdir(parents=True, exist_ok=True)
     run = any(row.get("run") for row in rows)
     columns = columns_for(names, run)
-    with open(target, "w", encoding="utf-8", newline="") as handle:
-        out = csv.DictWriter(handle, fieldnames=columns)
-        out.writeheader()
-        for row in rows:
-            out.writerow({k: ("" if isinstance(v, float) and v != v else v) for k, v in row.items()})
-    target.with_name(SIDECAR).write_text(json.dumps(sidecar_of(names, ranking, values, merged, run, extra), indent=2) + "\n",
-                                         encoding="utf-8")
+    handle = io.StringIO(newline="")
+    out = csv.DictWriter(handle, fieldnames=columns)
+    out.writeheader()
+    for row in rows:
+        out.writerow({k: ("" if isinstance(v, float) and v != v else v) for k, v in row.items()})
+    _whole(target, handle.getvalue())
+    _whole(target.with_name(SIDECAR), json.dumps(sidecar_of(names, ranking, values, merged, run, extra), indent=2) + "\n")
     return len(rows)
+
+
+def _whole(path: Path, text: str) -> None:
+    """Written whole, then renamed (as runner.record.write_atomic): a reader never sees half a table."""
+    partial = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    with open(partial, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+    partial.replace(path)
 
 
 def _raw(path: Path) -> dict | None:

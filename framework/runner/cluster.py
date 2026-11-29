@@ -266,7 +266,7 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                                  cpus=int(keys.get("cpus") or cores(pre))),
                       keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre")
         jobs["pre"] = (folder / "pre.sbatch", [])
-        (folder / "pre.sbatch").write_text(text, encoding="utf-8")
+        write_atomic(folder / "pre.sbatch", text)
     if todo:
         keys = job_settings(merged, "points")
         write_atomic(folder / POINTS, "".join(p.point.name + "\n" for p in todo))
@@ -277,13 +277,13 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
                       keys, heimdall_run(planned, args, "points", point=True),
                       title=f"{run_name(errand, configuration)} · {configuration.key}: points", points=folder / POINTS)
         jobs["points"] = (folder / "points.sbatch", [])
-        (folder / "points.sbatch").write_text(text, encoding="utf-8")
+        write_atomic(folder / "points.sbatch", text)
     keys = job_settings(merged, "finish")
     text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log",
                              cpus=int(merged.get("finish", {}).get("cpus") or 1)),
                   keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish")
     jobs["finish"] = (folder / "finish.sbatch", [])
-    (folder / "finish.sbatch").write_text(text, encoding="utf-8")
+    write_atomic(folder / "finish.sbatch", text)
 
     for note in notes(planned):
         out(f"note: {note}")

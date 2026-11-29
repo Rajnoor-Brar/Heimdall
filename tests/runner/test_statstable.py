@@ -379,3 +379,15 @@ def test_the_count_moves_as_each_bar_graph_is_drawn_and_ends_before_the_summarys
                          counted=lambda n: order.append(("counted", n)), phase=lambda word: order.append(("phase", word)))
     assert order == [("page", "d01-x01-y01"), ("counted", 1), ("page", "d02-x01-y01"), ("counted", 2),
                      ("phase", "summary"), ("summary",)]
+
+
+def test_the_csv_and_its_sidecar_are_each_written_whole_then_renamed(tmp_path, monkeypatch):
+    """V444: neither file of the pair is ever half written where a reader looks: each goes to a temporary file first."""
+    from pathlib import Path
+    renamed, real = [], Path.replace
+    monkeypatch.setattr(Path, "replace", lambda self, target: (renamed.append(Path(target).name), real(self, target))[1])
+    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
+    assert statstable.write_statistics(pages, tmp_path / "statistics.csv") == 2
+    assert renamed == ["statistics.csv", statstable.SIDECAR]
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == ["statistics.csv", statstable.SIDECAR]
+    assert statstable.read(tmp_path / "statistics.csv")

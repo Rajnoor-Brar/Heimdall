@@ -12,7 +12,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from . import plot, plot_checks, plot_data, plot_figures, plot_pages, progress, statstable
+from . import plot, plot_checks, plot_data, plot_figures, plot_pages, progress, record, statstable
 from .errors import HeimdallError
 from .paths import apps_dir
 
@@ -54,6 +54,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             done += len(read)
             say.count("stats", done)
             continue
+        stamped.unlink(missing_ok=True)                         # out first, in last: a torn pair is measured again (V444)
         plot._clear(numbers)
         own = statstable.own_ranking(errand, set_)
 
@@ -80,7 +81,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             say.count("stats", done)
             continue
         if count:                                               # last: a measurement stopped half way has none
-            (numbers / statstable.STAMP).write_text(stamp + "\n", encoding="utf-8")
+            record.write_atomic(numbers / statstable.STAMP, stamp + "\n")
         done += len(read)
         if count:
             counted += count

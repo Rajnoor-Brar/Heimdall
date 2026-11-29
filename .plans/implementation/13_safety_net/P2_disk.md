@@ -18,6 +18,7 @@ Its notes are V442 (ENOSPC said, not traced), V443 (the floor) and V444 (a set's
 - **Seam:** `cli._main`, with a handler patched to raise `OSError(errno.ENOSPC, "No space left on device", "/x/.drawing.lock")`. Assert stderr has one `heimdall:` line, no `Traceback`, and exit 2. Before the change it raises.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `eee3634`: `cli.full_disk`; on the old code the three ENOSPC/EDQUOT tests failed (the OSError raised out of `_main`). Check: 4 passed.
 
 ## P2.2 The free-space floor (M)
 - **Acceptance:**
@@ -35,6 +36,7 @@ Its notes are V442 (ENOSPC said, not traced), V443 (the floor) and V444 (a set's
   - `free_gb = 0` passes.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `df0723b`, `0277753`: `paths.disk_settings`, `check_free` (each filesystem once, by `st_dev`), called first in `configure.commit` (every run path: attached, queued, swept, detached, cluster) and in `cmd_plot`, `cmd_stats` before any drawing or measuring, here or in a job (not only `plot_configured`: Implementation_Notes). The CLI test (`test_snapshot.py`, a floor of 1e9 GB patched in, since the tests' machine.toml is the real one's) failed on the old code: the run ran. Check: 88 passed. The fast suite then found `recipes/build_stack.py`'s `MACHINE_TABLES` refusing an unknown `[disk]` (`test_the_templates_examples_…`): `disk` added, `0277753`.
 
 ## P2.3 Writes whole; a set's stamp out first, in last (M)
 - **Acceptance:**
@@ -48,3 +50,4 @@ Its notes are V442 (ENOSPC said, not traced), V443 (the floor) and V444 (a set's
   - Each other writer: a test that `os.replace` is called (or that no `.partial` remains), not a mock of the file system.
 - **Blocked by:** P0.
 - **Log:**
+  - 2026-11-29, `69ba9c4`: found, `plot._clear` already removes a set's folder, its stamp with it, before measuring, so the torn pair is kept on the old code only where `_clear` leaves the folder (a link, or outside results/). The seam test links the set's folder, patches `statstable.write_statistics` to raise once the pair is written, and `--restat`s: on the old code the stale stamp stayed (`assert not True`). Each other writer's test (`Path.replace` recorded for the pair; the across document, the cluster scripts and the stamp read from their source) failed on the old code. Check: 316 passed; integration `-k 'unchanged or restat or kept or torn'` 2 passed; the fast runner suite 2938 passed, 11 skipped, its one failure (`MACHINE_TABLES`) fixed in `0277753`.

@@ -96,12 +96,6 @@ def _one_line(value, where: str) -> None:
 DENSITIES = ("compact", "dense", "normal", "roomy", "spacious")
 
 
-def check_stats(stats: dict, where: str) -> None:
-    """[stats] (V168) alone: walked, then its rules."""
-    schema.walk(stats, "stats", where)
-    stats_rules(stats, where)
-
-
 def stats_rules(stats: dict, where: str) -> None:
     """[stats]'s rules beyond its keys: its metrics, summary and reference (a filter when a table)."""
     _check_stats_metrics(stats, where)
@@ -116,13 +110,6 @@ def stats_rules(stats: dict, where: str) -> None:
 
 
 # ── a report's recipe ([report]) ─────────────────────────────────────────────────────────
-
-#: What a report's section shows: exactly one of these (framework/schema/report.toml).
-def check_ranking(ranking: dict, where: str, *, whole: bool = True) -> None:
-    """[ranking] (or a set's `ranking`) alone: walked, then its rules."""
-    schema.walk(ranking, "ranking", where)
-    ranking_rules(ranking, where, whole=whole)
-
 
 def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
     """[ranking]'s metric, mean and threshold names against the registries."""
@@ -169,6 +156,7 @@ def _check_stats_metrics(stats: dict, where: str) -> None:
                 raise HeimdallError(f"no metric '{name}'", where=f"{where}.metrics", hint=did_you_mean(name, metrics.REGISTRY) or "metrics: heimdall explain ranking")
 
 
+#: What a report's section shows: exactly one of these (framework/schema/report.toml).
 REPORT_ITEMS = ("pages", "compare", "stats", "bars", "files", "tools")
 
 

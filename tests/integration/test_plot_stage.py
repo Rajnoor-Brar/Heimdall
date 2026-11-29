@@ -969,7 +969,7 @@ def test_presets_false_and_no_stats_measures_nothing_and_leaves_statistics_byte_
 
     assert staged(errand, configuration, plans, lambda line: None) == 0
     doc = plotdoc.load(plans[0].folders.results / plotdoc.FILE)[0]
-    assert doc.stats["metrics"] and measure.own_stats(doc) == {}
+    assert doc.stats["metrics"] and set(doc.stats) <= plot._preset_given(doc, "stats")     # all a preset's
     numbers = plans[0].folders.statistics
 
     def sums():

@@ -504,14 +504,14 @@ def test_queued_to_a_job_puts_the_new_one_last_in_its_queue():
     a, b, c = runs.new_id(), runs.new_id(), runs.new_id()
     runs.begin(a, {})
     with runs.queue_lock():
-        runs.begin(b, jobqueue.place_last(a))
+        runs.begin(b, jobqueue.queued_fields(jobqueue.last_of(a)))
     with runs.queue_lock():
-        runs.begin(c, jobqueue.place_last(a))
+        runs.begin(c, jobqueue.queued_fields(jobqueue.last_of(a)))
     assert runs.entry(b).queued_to == a and runs.entry(c).queued_to == b
     assert runs.entry(c).queue_id == a
     assert [e.id for e in runs.queue_of(runs.entries(), a)] == [a, b, c]
     runs.finish(c, 0)                                              # an ended tail is passed over
-    assert jobqueue.place_last(a)["queued_to"] == b
+    assert jobqueue.queued_fields(jobqueue.last_of(a))["queued_to"] == b
 
 
 def test_the_queue_lock_holds_a_second_acceptance_until_the_first_is_written():

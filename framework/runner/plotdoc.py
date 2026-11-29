@@ -731,15 +731,6 @@ def from_of(errand) -> dict:
     return {**FROM_DEFAULT, **dict((errand.plot or {}).get(FROM) or {})}
 
 
-def from_in(target: Path) -> dict:
-    """The [from] a Name level's document holds."""
-    import tomllib
-    try:
-        return dict(tomllib.loads(target.read_text(encoding="utf-8")).get("from", {}))
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise HeimdallError(f"the plot document cannot be read: {error}", where=str(target)) from None
-
-
 def write_across(errand) -> tuple[Path | None, bool]:
     """results/<A>/<E>/plot.toml for an errand file with [plot.across] sets: written when there is none (what the
     user chooses is theirs after: --keep style rewrites it). Returns it and whether it was written now."""

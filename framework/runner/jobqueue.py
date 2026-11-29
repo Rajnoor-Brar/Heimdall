@@ -102,11 +102,6 @@ def _order(head: str, to: dict[str, str | None], ids: list[str]) -> list[str]:
     return out + [i for i in ids if i not in out]
 
 
-def place_last(job_id: str) -> dict:
-    """A new job's queue fields, behind the last live run of `job_id`'s queue (last_of)."""
-    return queued_fields(last_of(job_id))
-
-
 def queued_fields(to: str) -> dict:
     """A queued run's entry as configuration begins it: queued to `to`, in `to`'s queue (as wait_turn writes it)."""
     before = runs.entry(to)

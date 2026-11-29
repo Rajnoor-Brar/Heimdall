@@ -233,12 +233,12 @@ def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
 
 def test_the_summarys_density_is_checked_with_stats():
     """[stats.summary]: one key, density, one of the five levels."""
-    config_check.check_stats({"summary": {"density": "compact"}}, "t.toml: [stats]")
+    config_check.stats_rules({"summary": {"density": "compact"}}, "t.toml: [stats]")
     with pytest.raises(HeimdallError, match="no density 'tight'") as caught:
-        config_check.check_stats({"summary": {"density": "tight"}}, "t.toml: [stats]")
+        config_check.stats_rules({"summary": {"density": "tight"}}, "t.toml: [stats]")
     assert caught.value.where == "t.toml: [stats].summary.density" and "spacious" in caught.value.hint
     with pytest.raises(HeimdallError, match=r"\[stats.summary\] has no key size"):
-        config_check.check_stats({"summary": {"size": 10}}, "t.toml: [stats]")
+        config_check.stats_rules({"summary": {"size": 10}}, "t.toml: [stats]")
 
 
 def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(scratch):

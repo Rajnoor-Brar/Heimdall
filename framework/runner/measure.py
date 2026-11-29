@@ -17,12 +17,6 @@ from .errors import HeimdallError
 from .paths import apps_dir
 
 
-def own_stats(errand) -> dict:
-    """A config's or a document's [stats] as it wrote it, without what a preset gave."""
-    given = plot._preset_given(errand, "stats")
-    return {k: v for k, v in (getattr(errand, "stats", None) or {}).items() if k not in given}
-
-
 def measures_nothing(errand) -> bool:
     """`presets = false` and no [stats]: nothing to measure, so nothing is (and statistics/ is left as it is)."""
     from .config_imports import presets_read

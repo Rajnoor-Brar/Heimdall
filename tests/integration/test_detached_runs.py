@@ -89,7 +89,7 @@ def heimdall(environment, *args, timeout=120):
 
 def entries(scratch: Path) -> list[dict]:
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((scratch / "runs").glob("*.json"))
-            if not p.name.endswith(".control.json")]                     # a --jobs request is no entry
+            if not p.name.endswith((".control.json", ".queue.json"))]   # a --jobs request, a queue ask: no entry
 
 
 def wait_until(test, timeout=60.0):
@@ -279,6 +279,33 @@ def test_a_queued_run_runs_what_was_queued_and_a_changed_input_fails_its_point(w
     attempts = [json.loads(line) for path in (scratch / "records").glob("Demo/rebuilt/*/points/*/attempts.jsonl")
                 for line in path.read_text(encoding="utf-8").splitlines()]
     assert attempts and {a["cause"] for a in attempts} == {"changed"}
+
+
+def test_cancel_then_priority_refuses_the_priority_and_the_cancelled_job_never_runs(where):
+    """V441 (review E's D1): a --priority ask written while a waiter's cancel is pending is refused, so the cancel is
+    not lost and the cancelled job leaves unrun. The waiter is stopped (SIGSTOP) while the asks are written, so its
+    poll cannot apply the cancel first: the window review E hit by chance is held open."""
+    scratch, environment = where
+    assert heimdall(environment, "run", named(scratch, "head", 8, fails=(0,)), "--detach").returncode == 0
+    (head,) = entries(scratch)
+    done = heimdall(environment, "run", named(scratch, "x", 0), "--queued-to", head["id"])
+    assert done.returncode == 0, done.stdout + done.stderr
+    x = next(e for e in entries(scratch) if e["id"] != head["id"])
+    worker = wait_until(lambda: (got := next(e for e in entries(scratch) if e["id"] == x["id"]))["pid"] != head["pid"]
+                        and got.get("queued") and got["pid"])
+    os.kill(worker, signal.SIGSTOP)
+    try:
+        cancelled = heimdall(environment, "runs", "--cancel", "id:" + x["id"])
+        assert cancelled.returncode == 0 and "leaves its queue unrun" in cancelled.stdout, cancelled.stdout + cancelled.stderr
+        refused = heimdall(environment, "run", named(scratch, "y", 0), "--queued-to", head["id"], "--priority")
+    finally:
+        os.kill(worker, signal.SIGCONT)
+    assert refused.returncode == 2 and "still taking an ask" in refused.stderr, refused.stdout + refused.stderr
+    assert not any(Path(e["config"]).stem == "y" for e in entries(scratch))             # nothing configured
+    got = wait_until(lambda: next((e for e in entries(scratch) if e["id"] == x["id"] and "finished" in e), None),
+                     timeout=60)
+    assert got["verdict"] == "cancelled" and got.get("left_queue") and got.get("counts", {}).get("done", 0) == 0, got
+    assert "queue: now behind" not in Path(got["log"]).read_text(encoding="utf-8")         # never moved behind Y
 
 
 def test_resume_queue_relaunches_a_lost_queued_run_from_what_was_configured(where):

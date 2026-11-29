@@ -27,7 +27,7 @@ from .plot_style import (
     scale_of, style_of, titles_of)
 from .record import manifest_file
 from .sweep import Group, chosen_points, group_key, group_labels, group_tag, set_cells, set_entries
-from .tools import merge_files
+from .tools_cards import merge_files
 
 
 # ── pages ────────────────────────────────────────────────────────────────────────────────────

@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from runner import RANKS, config, config_model, docs, house, knowledge, plot, plot_figures, plot_style, schema, tools
+from runner import (
+    RANKS, config, config_model, docs, house, knowledge, plot, plot_figures, plot_style, schema, tools, tools_folders)
 from runner.paths import configs_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -136,7 +137,7 @@ def test_the_rank_table_is_the_runners():
 
 
 def test_every_tool_folder_has_its_page():
-    missing = [name for name in tools.folders() if f"tools-{name}" not in BY_ID]
+    missing = [name for name in tools_folders.folders() if f"tools-{name}" not in BY_ID]
     assert not missing, f"no page in stable/tools/: {missing}"
 
 

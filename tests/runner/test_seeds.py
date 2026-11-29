@@ -9,8 +9,7 @@ import re
 
 import pytest
 
-from runner import quantities, record, sweep, tools
-from runner import identity
+from runner import identity, quantities, record, sweep, tools, tools_argv, tools_check, tools_packages, tools_point
 from runner.errors import HeimdallError
 
 from helpers import parse, raw
@@ -29,7 +28,7 @@ def build(data, scratch, configuration=None):
         plans.append(plan)
     record.assign_seeds(plans)
     for plan in plans:
-        tools.finalise(plan, plan.seed)
+        tools_argv.finalise(plan, plan.seed)
     return plans
 
 
@@ -122,7 +121,7 @@ def test_random_seeds_are_drawn_again_and_disjoint(scratch):
     blocks = sorted((p.seed, p.seed + 4) for p in first)
     assert all(a[1] <= b[0] for a, b in zip(blocks, blocks[1:]))
     assert identity.seed_rule(first[0]) == "random" and not first[0].seed_kept
-    assert "(random: drawn again by each run)" in tools.describe(first[0], parse(data, scratch))[0]
+    assert "(random: drawn again by each run)" in tools_check.describe(first[0], parse(data, scratch))[0]
 
 
 def test_a_complete_random_point_keeps_the_seed_it_ran_with(scratch, monkeypatch):
@@ -161,8 +160,8 @@ def test_a_manual_seed_past_the_generators_range_is_refused_when_planned(scratch
 
 def test_the_seed_range_is_the_intersection_of_the_seeded_folders(scratch):
     [p] = build(raw(), scratch)
-    assert p.seed_range == (1, 900_000_000) == tools.DEFAULT_SEED_RANGE
-    fake = lambda spec: type("S", (), {"folder": tools.Folder("x", scratch, spec)})()
+    assert p.seed_range == (1, 900_000_000) == tools_point.DEFAULT_SEED_RANGE
+    fake = lambda spec: type("S", (), {"folder": tools_packages.Folder("x", scratch, spec)})()
     narrow = fake({"card": {"seed": ["s {seed}"], "seed_range": [10, 1000]}})
     unseeded = fake({"card": {"seed_range": [5, 6]}})                      # writes no seed: does not count
     assert tools.seed_range_of([narrow, unseeded]) == (10, 1000)

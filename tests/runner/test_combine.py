@@ -7,8 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import post, quantities, record, sweep, tools
-from runner import identity
+from runner import identity, post, quantities, record, sweep, tools, tools_argv
 from runner.errors import HeimdallError
 
 from helpers import parse, raw
@@ -32,7 +31,7 @@ def build(data, scratch):
         plans.append(plan)
     record.assign_seeds(plans)
     for plan in plans:
-        tools.finalise(plan, plan.seed)
+        tools_argv.finalise(plan, plan.seed)
     return errand, conf, plans, post.plan_combined(errand, conf, master, plans)
 
 

@@ -59,10 +59,11 @@ def heimdall_ok(where: Path, *args: str, timeout: float = 1800) -> str:
 
 
 def folder(config: str, configuration: str | None = None, where: Path | None = None) -> Path:
-    """<project>/<run name>/<NN_label> of a configuration, as the runner names it (tools.run_dir, V45):
+    """<project>/<run name>/<NN_label> of a configuration, as the runner names it (tools_point.run_dir, V45):
     tests never spell the layout out. A v3 configuration without a serial is numbered by the runner
     (V131): its newest folder under `where`'s records/ or results/, else 01, its first."""
-    from runner import config as configmod, tools
+    from runner import config as configmod
+    from runner import tools_point
     errand = configmod.load(config)
     c = errand.pick(configuration)
     if c.serial_auto:
@@ -72,7 +73,7 @@ def folder(config: str, configuration: str | None = None, where: Path | None = N
             taken |= {int(p.name.split("_", 1)[0]) for p in (parent.iterdir() if parent.is_dir() else ())
                       if p.name.split("_", 1)[0].isdigit() and p.name.split("_", 1)[-1] == c.folder}
         c.serial = max(taken, default=1)
-    return tools.run_dir(errand, c)
+    return tools_point.run_dir(errand, c)
 
 
 def records(where: Path) -> Path:

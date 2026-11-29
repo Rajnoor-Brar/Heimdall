@@ -24,8 +24,9 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    execute, house, identity, jobqueue, library, paths, plot, plot_checks, plot_figures, plotdoc, post, progress, record,
-    runs, schema, serials, sweep, tools)
+    execute, house, identity, jobqueue, library, paths, plot, plot_checks, plot_figures, plotdoc, post, progress,
+    record, runs, schema, serials, sweep, tools)
+from . import tools_argv, tools_check, tools_packages, tools_point
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from .paths import records_root
@@ -84,16 +85,16 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
     again = request.rerun and "points" in stages_of(request, configuration)   # the points run anew
     record.assign_seeds(plans, frozenset(p.point.name for p in plans if again and p.point.index in chosen
                                          and record.stale(p, request.rerun)))
-    covering = {id(p) for p in tools.covering_points(plans)} if plans and into is None else set()
+    covering = {id(p) for p in tools_check.covering_points(plans)} if plans and into is None else set()
     for plan in plans:
-        tools.finalise(plan, plan.seed)
+        tools_argv.finalise(plan, plan.seed)
         if into is not None:                     # as configured: checked there or at its start; changed, not run
             given = record.given_of(plan)
             plan.card_checked = bool(given.get("card_checked"))
             if given and given.get("identity") != plan.identity:
                 plan.changed = CHANGED.format(config=request.configured_config or request.config)
         elif id(plan) in covering:
-            tools.check_cards(plan)              # the tools read their cards (V59), cached by text
+            tools_check.check_cards(plan)              # the tools read their cards (V59), cached by text
         else:                                    # every value's lines are read in the covering points: the rest at its start
             plan.card_checked = False
     if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores
@@ -171,7 +172,7 @@ def refuse_overwrites(planned: Planned, request, stages=None) -> None:
         c = planned.configuration
         names = ", ".join(s.point.name if hasattr(s, "point") else "pre" for s in changed[:4]) + (", …" if len(changed) > 4 else "")
         where = c.origins.get("serial", "[errand]")
-        raise HeimdallError(f"configuration '{c.key}': {len(changed)} of its points in {tools.run_dir(planned.errand, c)} were "
+        raise HeimdallError(f"configuration '{c.key}': {len(changed)} of its points in {tools_point.run_dir(planned.errand, c)} were "
                        f"made from other inputs ({names}); running would overwrite them",
                        where=f"{planned.errand.path}: {where}",
                        hint=f"serial = {c.serial + 1} gives a fresh folder; or leave serial out and the runner numbers it; "
@@ -180,7 +181,7 @@ def refuse_overwrites(planned: Planned, request, stages=None) -> None:
 
 def journal_path(errand, configuration) -> Path:
     """records/<A>/<E>/<R>/status.jsonl: a --journal run's events, which heimdall watch --file follows."""
-    return tools.run_folders(errand, configuration).journal
+    return tools_point.run_folders(errand, configuration).journal
 
 
 def header(number: int, configuration) -> str:
@@ -190,7 +191,7 @@ def header(number: int, configuration) -> str:
 
 def _print_stage(title: str, stage, errand) -> None:
     print(f"{title}   identity {stage.identity[:12]}")
-    for line in tools.describe(stage, errand)[1:]:
+    for line in tools_check.describe(stage, errand)[1:]:
         print(line)
     print(f"  results {stage.res}   ({'complete' if record.is_complete(stage) else 'to run'})")
 
@@ -203,7 +204,7 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
 
     the run's name, its record's serial (none when the folder has none) and the configuration, with its tag when
     it has one; then its size."""
-    serial = re.match(r"(\d+)_", tools.run_dir(errand, configuration).name)
+    serial = re.match(r"(\d+)_", tools_point.run_dir(errand, configuration).name)
     own = config_imports.run_name(errand, configuration)
     head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
     head += f" [{mark}]" if mark else ""
@@ -257,7 +258,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(own)
     for line in rerun_lines(plans) if rerun else ():
         print(line)
-    for warning in tools.meta_notes(errand):                    # V97
+    for warning in tools_packages.meta_notes(errand):                    # V97
         print(f"warning: {warning}")
     if configuration.serial_note:
         print(f"note: {configuration.serial_note} (no serial set: the runner numbers the folder)")
@@ -276,7 +277,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         state = "complete" if record.is_complete(plan) else "to run"
         if plan.library:
             state += f"; library {plan.library[:16]}" + (f", first by {first}" if (first := library.first(plan)) else "")
-        for line in tools.describe(plan, errand):
+        for line in tools_check.describe(plan, errand):
             print(line)
         print(f"  output  {plan.out}\n  results {plan.res}   ({state})")
     for group in combined:
@@ -440,7 +441,7 @@ def run_mark(request, errand, configuration) -> tuple[str | None, str]:
     keeps what heimdall mark gave it), else its configuration's `mark` key; (None, "") for none."""
     if request.mark:
         return request.mark, "--mark"
-    if (kept := record.run_mark(tools.run_folders(errand, configuration).record)) is not None:
+    if (kept := record.run_mark(tools_point.run_folders(errand, configuration).record)) is not None:
         return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
     if configuration.mark:
         origin = configuration.origins.get("mark", "the configuration")
@@ -452,7 +453,7 @@ def give_mark(request, errand, configuration) -> str | None:
     """The run's mark written into its folder's record (records/<A>/<E>/<R>/mark), the plot document's [source].mark
     being written from it; nothing for an unmarked run."""
     mark, _ = run_mark(request, errand, configuration)
-    folders = tools.run_folders(errand, configuration)
+    folders = tools_point.run_folders(errand, configuration)
     if mark and mark != record.run_mark(folders.record):
         record.write_run_mark(folders.record, mark)
         if (document := plotdoc.path_of(folders.results)).is_file():
@@ -1039,7 +1040,7 @@ def _drawn_document(request, planned: Planned) -> tuple | None:
     configuration, members), else None."""
     if "plot" not in stages_of(request, planned.configuration) or planned.configuration.library == "only":
         return None
-    target = plotdoc.path_of(tools.run_folders(planned.errand, planned.configuration).results)
+    target = plotdoc.path_of(tools_point.run_folders(planned.errand, planned.configuration).results)
     if not target.is_file():
         return None
     doc, configuration, members = plotdoc.load(target)
@@ -1201,7 +1202,7 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
                                         ctx.known))
         _say_notes(bus, errand, configuration, plans)
         if dropped := stagesmod.record_run(ctx, given_stages(planned)):
-            bus.say(f"   note: {len(dropped)} point(s) recorded in {tools.run_dir(errand, configuration)} are not in the config "
+            bus.say(f"   note: {len(dropped)} point(s) recorded in {tools_point.run_dir(errand, configuration)} are not in the config "
                     f"now ({', '.join(dropped[:4])}{', …' if len(dropped) > 4 else ''}): its snapshot and points.json describe "
                     "the config as it is; give the configuration a serial of its own to keep a run whole")
         if "points" in names:
@@ -1229,7 +1230,7 @@ def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str
         if request.card:
             if not plans:
                 raise HeimdallError("--card: no point to show", hint="--points picks one")
-            for line in tools.card_view(plans[0], request.card):
+            for line in tools_check.card_view(plans[0], request.card):
                 print(line)
             return 0
         print_plan(errand, configuration, plans, planned.post, planned.pre, planned.combined,
@@ -1246,7 +1247,7 @@ def _listeners(request, planned: Planned, bus, tally) -> list:
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
-    run_log = RunLog(tools.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
+    run_log = RunLog(tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
                      runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"])
     journal = Journal(plans[0].folders.journal, run=getattr(bus, "run", None)) \
         if plans and paths.keeping("journal") else None
@@ -1259,7 +1260,7 @@ def _say_notes(bus, errand, configuration, plans) -> None:
         bus.say(f"   note: {crowded(configuration, plans)}")
     for note in notes_of(plans):
         bus.say(f"   note: {note}")
-    for warning in tools.meta_notes(errand):                    # V97
+    for warning in tools_packages.meta_notes(errand):                    # V97
         bus.say(f"   warning: {warning}")
     for line in configuration.serial_lines:                     # the Run chosen by its baseline (auto-serial)
         bus.say(f"   {line}")

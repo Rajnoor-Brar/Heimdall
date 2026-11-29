@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import execute, library, plot, plotdoc, post, progress, record, runs, tools
+from . import execute, library, plot, plotdoc, post, progress, record, runs, tools, tools_point
 from .errors import HeimdallError
 from .paths import records_root, results_root
 
@@ -66,7 +66,7 @@ class Context:
     def voice(self) -> progress.Reporter:
         """The plot document's stages' voice: a Reporter on the job's bus, its sections named by the Run."""
         p = self.planned
-        return progress.Reporter(bus=self.bus, of=str(tools.run_dir(p.errand, p.configuration)))
+        return progress.Reporter(bus=self.bus, of=str(tools_point.run_dir(p.errand, p.configuration)))
 
     @property
     def library_only(self) -> bool:
@@ -226,7 +226,7 @@ def _undrawn(ctx: Context, names: frozenset[str]) -> None:
     if not {"points", "post"} <= names or set(names) & set(DOCUMENT_STAGES) or getattr(p.configuration, "library", False) == "only":
         return
     if _document(ctx) is not None:
-        ctx.bus.say(f"plot: not drawn (no plot stage): heimdall plot {tools.run_dir(p.errand, p.configuration)} draws it")
+        ctx.bus.say(f"plot: not drawn (no plot stage): heimdall plot {tools_point.run_dir(p.errand, p.configuration)} draws it")
 
 
 def code_of(ctx: Context, outcomes: list[Outcome]) -> int:
@@ -247,7 +247,7 @@ def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str
             "name_width": max((len(p.point.name) for p in plans), default=0),     # the live view's name column
             "parallelism": stopper.cap(configuration.parallelism),
             "cores": max((execute.cores(p) for p in plans), default=1),
-            "record": str(records_root() / tools.run_dir(errand, configuration)),    # the registry's (V182)
+            "record": str(records_root() / tools_point.run_dir(errand, configuration)),    # the registry's (V182)
             **({"library": [str(p.folders.library_entry(p.library)) for p in plans if p.library]}
                if configuration.library == "only" else {}),
             **({"tag": mark} if mark else {}),     # an event keeps its key: the Run's mark

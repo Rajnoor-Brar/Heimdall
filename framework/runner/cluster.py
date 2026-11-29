@@ -37,7 +37,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import tools
+from . import tools, tools_point
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
@@ -150,7 +150,7 @@ def entry_fields(planned) -> dict:
     errand, configuration = planned.errand, planned.configuration
     return {"kind": "cluster", "config": str(errand.path), "configuration": configuration.key,
             "configurations": [configuration.key], "configuration_serials": {configuration.key: configuration.serial},
-            "records": [str(records_root() / tools.run_dir(errand, configuration))], "jobs": [],
+            "records": [str(records_root() / tools_point.run_dir(errand, configuration))], "jobs": [],
             "work": str(work_root())}
 
 
@@ -167,7 +167,7 @@ def heimdall_run(planned, args, stages: str, point: bool = False) -> list[str]:
     """The heimdall run a job makes: the submission's Run, as configured (`heimdall run <A>/<E>/<R> --as-configured`:
     its config/, its configuration and --set's, its serial and its points' identities as configuration recorded)."""
     q = shlex.quote
-    run = records_root() / tools.run_dir(planned.errand, planned.configuration)
+    run = records_root() / tools_point.run_dir(planned.errand, planned.configuration)
     argv = [q(str(heimdall_root() / "framework" / "bin" / "heimdall")), "run", q(str(run)), "--as-configured"]
     if point:
         argv += ["--points", '"$point"']
@@ -179,7 +179,7 @@ def heimdall_run(planned, args, stages: str, point: bool = False) -> list[str]:
 
 def base(planned) -> Path:
     """records/<A>/<E>/<R>/cluster: every submission's folder."""
-    return records_root() / tools.run_dir(planned.errand, planned.configuration) / FOLDER
+    return records_root() / tools_point.run_dir(planned.errand, planned.configuration) / FOLDER
 
 
 def _stamp(folder: Path) -> Path:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, quantities, tools
+from runner import paths, quantities, tools, tools_folders
 from runner.errors import HeimdallError
 from support import HEIMDALL, REPO
 
@@ -48,13 +48,13 @@ def folder(root: Path, name: str, text: str | None = None, copy_of: str | None =
 
 
 def row(name: str) -> dict:
-    return next(r for r in tools.folder_rows() if r["tool"] == name)
+    return next(r for r in tools_folders.folder_rows() if r["tool"] == name)
 
 
 def test_the_shipped_folders_are_the_last_on_the_path(roots):
     work, machine = roots
     assert paths.tool_roots() == [("work", work / "tools"), ("machine", machine / "tools"), ("shipped", SHIPPED)]
-    known = tools.folders()
+    known = tools_folders.folders()
     assert {"pythia", "rivet", "exec", "module"} <= set(known) and known["pythia"].origin == "shipped"
     assert "lhapdf" not in known and "figures" not in known           # plugins and mappings only: no tool.toml
 
@@ -62,34 +62,34 @@ def test_the_shipped_folders_are_the_last_on_the_path(roots):
 def test_a_work_dirs_folder_is_a_tool_and_heimdall_tools_says_so(roots):
     work, _ = roots
     folder(work, "fit", copy_of="exec")
-    assert tools.folders()["fit"].origin == "work" and tools.folders()["fit"].dir == work / "tools" / "fit"
+    assert tools_folders.folders()["fit"].origin == "work" and tools_folders.folders()["fit"].dir == work / "tools" / "fit"
     assert row("fit")["from"] == "work" and row("pythia")["from"] == "shipped"
 
 
 def test_extends_lays_a_folder_over_the_shipped_one(roots):
     work, _ = roots
     folder(work, "sherpa", 'extends = "sherpa"\n[tool]\nexecutable = "/bin/true"\n')
-    mine, shipped = tools.folders()["sherpa"], tomllib.loads((SHIPPED / "sherpa" / "tool.toml").read_text(encoding="utf-8"))
+    mine, shipped = tools_folders.folders()["sherpa"], tomllib.loads((SHIPPED / "sherpa" / "tool.toml").read_text(encoding="utf-8"))
     assert mine.origin == "work" and mine.get("tool", "executable") == "/bin/true"
     assert mine.get("tool", "category") == shipped["tool"]["category"] and mine.spec["card"] == shipped["card"]
     assert "extends" not in mine.spec
     assert mine.find("render.py") == SHIPPED / "sherpa" / "render.py"            # the extended folder's files
-    assert mine.plugin is tools.folders()["sherpa"].plugin
+    assert mine.plugin is tools_folders.folders()["sherpa"].plugin
     assert row("sherpa")["from"] == "work, extends sherpa (shipped)"
 
 
 def test_a_folder_without_extends_replaces_the_shipped_one(roots):
     work, _ = roots
     folder(work, "rivet", '[tool]\ncategory = "mine"\n')
-    assert tools.folders()["rivet"].spec == {"tool": {"category": "mine"}}
+    assert tools_folders.folders()["rivet"].spec == {"tool": {"category": "mine"}}
 
 
 def test_the_himinbjorgs_folders_sit_between(roots):
     work, machine = roots
     folder(machine, "fit", copy_of="exec")
-    assert tools.folders()["fit"].origin == "machine"
+    assert tools_folders.folders()["fit"].origin == "machine"
     folder(work, "fit", 'extends = "fit"\n[tool]\nstatus = "mine"\n')
-    fit = tools.folders()["fit"]
+    fit = tools_folders.folders()["fit"]
     assert fit.origin == "work" and [o for o, _ in fit.chain] == ["work", "machine"]
     assert fit.get("tool", "status") == "mine" and fit.get("tool", "config_file") is True
 
@@ -105,7 +105,7 @@ def test_a_bad_folder_is_refused(roots, texts, message):
     for name, text in texts.items():
         folder(work, name, text)
     with pytest.raises(HeimdallError, match=message):
-        tools.folders()
+        tools_folders.folders()
 
 
 def test_a_folders_mappings_lay_over_the_extended_ones(roots):

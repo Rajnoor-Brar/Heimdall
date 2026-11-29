@@ -33,7 +33,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 1 | `progress.py` | a stage's steps and their counts: the `Reporter` the plot stage, its statistics and the report say through, each step a `step` event ([events](events.md)) |
 | 1 | `derived.py` | derived axes, `[plot.derived]`: a plot-time quantity cut from another's list values ([plots-sets](../guide/plots-sets.md)) |
 | 1 | `knowledge.py` | the docs as data: pages and frontmatter, the map, the drift report, the site |
-| 2 | `tools.py` | the tool folders |
+| 2 | `tools.py`, `tools_packages.py`, `tools_folders.py`, `tools_cards.py`, `tools_point.py`, `tools_argv.py`, `tools_check.py` | the tool folders ([tool-contract](tool-contract.md)) and their packages, a card's values, a point's plan (`PointPlan`, `plan_point`) and its folders, a step's argv, the cards checked |
 | 2 | `identity.py` | what an identity and a seed hash: frozen ([identity](identity.md)) |
 | 3 | `execute.py` | `[prelim]`, prepare steps, groups as supervised process groups, the count checks, settling products |
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |

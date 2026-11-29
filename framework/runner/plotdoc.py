@@ -39,7 +39,7 @@ from .plot_figures import DEFAULT
 from .plot_style import style_file
 from .sweep import Listed, Point
 from .record import FORMAT, check_format
-from .tools import RunFolders
+from .tools_point import RunFolders
 
 FILE = "plot.toml"
 #: The tables a run rewrites, and those it writes once and keeps (the user's).
@@ -94,7 +94,7 @@ class Doc:
         elif ":" in ref:
             from .config import load as load_config
             from .serials import resolve
-            from .tools import run_folders
+            from .tools_point import run_folders
             owner = load_config(ref.rsplit(":", 1)[0])
             configuration = owner.pick(ref.rsplit(":", 1)[1])
             if configuration.serial_auto:                   # the Run of its baseline, else where that file last ran

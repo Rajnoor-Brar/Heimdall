@@ -7,8 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import config, record, sweep, tools
-from runner import identity
+from runner import config, identity, record, sweep, tools, tools_argv
 from runner.errors import HeimdallError
 
 from helpers import plan, plans_of, raw, parse_at
@@ -71,7 +70,7 @@ def test_the_consumer_table_of_energy_pdf(capsys):
     from runner.session import print_plan
     errand, conf, _, plans = plans_of("Demo/jets", "energy_pdf")
     for p in plans:
-        tools.finalise(p, p.seed)
+        tools_argv.finalise(p, p.seed)
     print_plan(errand, conf, plans[:1])
     text = capsys.readouterr().out
     assert "energies     = 5x41           → pythia:['Beams:eA', 'Beams:eB']" in text

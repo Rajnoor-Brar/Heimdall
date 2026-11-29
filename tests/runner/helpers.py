@@ -5,8 +5,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from runner import config, config_model, quantities, record, sweep, tools
-from runner import identity
+from runner import config, config_model, identity, quantities, record, sweep, tools, tools_argv, tools_folders
 
 BASE = {
     "errand": {"name": "t", "assignment": "Demo", "configuration": "one", "event_count": 10, "threads": 1,
@@ -136,7 +135,7 @@ def plan(data: dict, scratch: Path, configuration: str | None = None, point: int
     master = quantities.load_master(errand.assignment, errand.master_toml)
     points = sweep.points(errand, conf)
     result = tools.plan_point(errand, conf, points[point], master)
-    tools.finalise(result, 12345)
+    tools_argv.finalise(result, 12345)
     return errand, conf, result
 
 
@@ -158,13 +157,13 @@ def plans(name: str, configuration: str | None = None, sets=()):
     """The finalised plans of a config's points (seeds written), as `heimdall run --plan` makes them."""
     *_, out = plans_of(name, configuration, sets)
     for p in out:
-        tools.finalise(p, p.seed)
+        tools_argv.finalise(p, p.seed)
     return out
 
 
 def render_context(folder: str, **context) -> dict:
     """The context the runner passes a folder's render.py (L26: the real type): its [card] owned and
     [render] data (V61), and the keys given."""
-    spec = tools.folders()[folder].spec
+    spec = tools_folders.folders()[folder].spec
     return {"owned": list(spec.get("card", {}).get("owned", [])), "render": spec.get("render", {}), **context}
 

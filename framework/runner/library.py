@@ -27,7 +27,7 @@ from .paths import disk_size, human_size, records_root, results_root
 from .record import now, write_atomic
 from .identity import identity_parts
 from .sweep import tag_of
-from .tools import PointPlan
+from .tools_point import PointPlan
 
 
 def parts(plan: PointPlan) -> dict:

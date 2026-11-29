@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, tools
+from runner import paths, tools_cards
 from runner.errors import HeimdallError
 from support import REPO, WORK
 
@@ -180,8 +180,8 @@ def test_without_the_variables_the_work_dirs_folders(monkeypatch):
 
 def test_heimdall_and_work_are_the_placeholders():
     assert paths.placeholders() == {"heimdall": str(REPO), "apps": str(paths.apps_dir()), "work": str(WORK)}
-    assert tools.expand("{apps}/Paint.exe", paths.placeholders(), "t") == f"{paths.apps_dir()}/Paint.exe"
-    assert tools.expand("{work}/build/Rivet", paths.placeholders(), "t") == f"{WORK}/build/Rivet"
+    assert tools_cards.expand("{apps}/Paint.exe", paths.placeholders(), "t") == f"{paths.apps_dir()}/Paint.exe"
+    assert tools_cards.expand("{work}/build/Rivet", paths.placeholders(), "t") == f"{WORK}/build/Rivet"
 
 
 def test_machine_settings_are_read_from_the_himinbjorg(tmp_path, monkeypatch):

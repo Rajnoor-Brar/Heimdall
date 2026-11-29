@@ -12,8 +12,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli, execute, hepfiles, tools
+from runner import cli, execute, hepfiles, session, tools, tools_check
 from runner.events import Bus
 from runner.status import Reader, ToolState, clean, clean_text
 
@@ -142,7 +141,7 @@ def test_a_runs_title_is_its_name_serial_and_configuration_then_its_size():
 def test_a_rendered_card_says_who_set_each_key():
     p = plans("Demo/sherpa", "pdf")[0]
     shown = {line.split(":", 1)[0].strip(): line.rsplit("←", 1)[-1].strip()
-             for line in tools.card_view(p, "sherpa")[1:] if "←" in line and re.match(r"  [A-Z_]+:", line)}
+             for line in tools_check.card_view(p, "sherpa")[1:] if "←" in line and re.match(r"  [A-Z_]+:", line)}
     assert shown["PDF_SET"].startswith("[quantities.pdf] = ")
     assert shown["MPI_PDF_SET"].startswith("PDF_SET's ([quantities.pdf] = ")
     assert shown["EVENTS"] == "built-in events"

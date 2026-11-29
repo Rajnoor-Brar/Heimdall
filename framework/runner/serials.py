@@ -30,7 +30,10 @@ from .config_chain import fragment_tags
 from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
-from .tools import executable_of, folder_of, resolve as resolve_path, run_folders, serials_taken, sha256_file
+from .tools import resolve as resolve_path
+from .tools_point import run_folders, serials_taken
+from .tools_cards import executable_of, sha256_file
+from .tools_folders import folder_of
 
 # a tool table's keys that say how it runs, not what it is given: never in a baseline
 RUNTIME = ("mark", "timeout", "stall_after", "status", "cores")

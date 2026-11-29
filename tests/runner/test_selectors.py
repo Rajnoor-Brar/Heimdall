@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from runner import config, quantities, sweep, tools
+from runner import config, quantities, sweep, tools, tools_argv
 from runner.errors import HeimdallError
 
 from helpers import beside, parse, raw
@@ -93,7 +93,7 @@ def test_a_compound_s_fields_are_read_one_a_generator(scratch):
     assert [m.tag for m in by["p2_off"].consumers["mpi_b"]] == ["other"] and by["p2_off"].consumers["mpi"] == []
     from runner import identity
     for planned in by.values():
-        tools.finalise(planned, 12345)
+        tools_argv.finalise(planned, 12345)
     assert len({identity.identity(by[n]) for n in by}) == 4                     # each differs by the switch
     assert "PartonLevel:MPI = off" in card_of(by["p1_off"], "first") and "PartonLevel:ISR = on" in card_of(by["p2_on"], "other")
 
@@ -170,7 +170,7 @@ def test_one_pdf_quantity_feeds_every_generator_in_its_own_spelling(scratch):
         master = quantities.load_master(errand.assignment, errand.master_toml)
         by = {p.name: tools.plan_point(errand, conf, p, master) for p in sweep.points(errand, conf)}
         for planned in by.values():
-            tools.finalise(planned, 12345)                          # the cards written out
+            tools_argv.finalise(planned, 12345)                          # the cards written out
     except HeimdallError as error:
         if "repository" not in error.message and "heimdall build" not in (error.hint or ""):
             raise
@@ -321,7 +321,7 @@ def test_listed_points_set_some_quantities_each(scratch):
     plans = plan_all(listed(rows), scratch)                      # ot sets no pt0ref, so V151 is satisfied
     assert list(plans) == ["py_p30", "py_p34", "ot"]
     assert plans["ot"].point.choice == {"gen": 1} and "pt0ref" not in plans["ot"].values
-    tools.finalise(plans["py_p34"], 1)
+    tools_argv.finalise(plans["py_p34"], 1)
     card = plans["py_p34"].writes[plans["py_p34"].rendered["pythia"].card_combined]
     assert "MultipartonInteractions:pT0Ref = 3.4" in card.splitlines()
 

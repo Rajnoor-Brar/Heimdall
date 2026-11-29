@@ -8,8 +8,7 @@ import argparse
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, house, record
-from runner import session
+from runner import cli, house, record, session
 from runner.errors import HeimdallError
 
 
@@ -233,6 +232,6 @@ def test_tools_takes_json_with_a_key_per_column(capsys):
     import json
     assert cli.main(["tools", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    from runner import tools
-    assert rows and all(set(r) == {k for k, _ in tools.FOLDER_COLUMNS} for r in rows)
+    from runner import tools_folders
+    assert rows and all(set(r) == {k for k, _ in tools_folders.FOLDER_COLUMNS} for r in rows)
     assert next(r for r in rows if r["tool"] == "pythia")["from"] == "shipped"

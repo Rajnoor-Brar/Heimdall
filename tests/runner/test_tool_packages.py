@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from helpers import plan, raw
-from runner import paths, plugins, record, tools
+from runner import paths, plugins, record, tools, tools_cards, tools_folders, tools_packages
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -21,15 +21,15 @@ def machine(tmp_path, monkeypatch):
     monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path / "Himinbjorg"))
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)
     (tmp_path / "Himinbjorg").mkdir()
-    tools._installed.cache_clear()
+    tools_packages._installed.cache_clear()
     yield tmp_path / "Himinbjorg"
-    tools._installed.cache_clear()
+    tools_packages._installed.cache_clear()
 
 
 def test_the_shipped_folders_name_recipes():
     bs = plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
     _, _, packages = bs.options([])
-    for name, folder in tools.folders().items():
+    for name, folder in tools_folders.folders().items():
         named = folder.get("tool", "packages", [])
         assert all(n in packages for n in named), (name, named)
         runs = folder.get("tool", "executable")
@@ -49,19 +49,19 @@ def test_a_package_is_built_ready_made_installed_or_missing(machine):
     stamp.parent.mkdir(parents=True)
     stamp.write_text(bs.digest("sherpa", packages["sherpa"], c), encoding="utf-8")
     (machine / "stack" / "delphes").mkdir()                                 # there, not by the build
-    assert tools.package_states(["sherpa", "yoda", "delphes", "whizard", "nosuch"]) == {
+    assert tools_packages.package_states(["sherpa", "yoda", "delphes", "whizard", "nosuch"]) == {
         "sherpa": "built 3.0.5", "yoda": "ready-made 2.1.4", "delphes": "installed", "whizard": "missing",
         "nosuch": "unknown"}
 
 
 def test_a_missing_program_says_how_to_get_its_package(machine, monkeypatch):
-    folder = tools.folders()["sherpa"]
+    folder = tools_folders.folders()["sherpa"]
     monkeypatch.setenv("PATH", "/nowhere")
     with pytest.raises(HeimdallError) as missing:
-        tools.executable_of(type("T", (), {"executable": "", "tag": "s"})(), folder, "P")
+        tools_cards.executable_of(type("T", (), {"executable": "", "tag": "s"})(), folder, "P")
     assert "'Sherpa' is not on PATH" in str(missing.value)
     assert "bifrost -b sherpa" in missing.value.hint and "bifrost -c sherpa" in missing.value.hint
-    assert tools.missing_hint(tools.folders()["exec"]).startswith("gjallarhorn first")
+    assert tools_packages.missing_hint(tools_folders.folders()["exec"]).startswith("gjallarhorn first")
 
 
 def test_a_point_records_how_its_tools_packages_were_installed(scratch):

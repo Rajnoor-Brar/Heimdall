@@ -254,9 +254,9 @@ def held(bs, name: str, p: dict, c: dict) -> bool:
 def cost(switching: list[str], packages: dict, bs, c: dict) -> list[str]:
     """What switching packages between built and ready-made costs: the recorded points of the recognised work
     dirs that ran their tools (new binaries: new identities and seeds), and what is built on them."""
-    from . import tools as toolsmod
+    from . import tools_folders
     names = set(switching)
-    runs = {n for n, f in toolsmod.folders().items() if names & set(f.get("tool", "packages", []))}
+    runs = {n for n, f in tools_folders.folders().items() if names & set(f.get("tool", "packages", []))}
     points = {}
     for title, entry in workdirs.load().items():
         root = Path(entry["path"])

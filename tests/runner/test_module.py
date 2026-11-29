@@ -5,9 +5,8 @@ from __future__ import annotations
 
 import json
 
-from runner import execute, quantities, record, sweep, tools
-from runner import identity
-from runner.tools import Step
+from runner import execute, identity, quantities, record, sweep, tools
+from runner.tools_point import Step
 
 from helpers import parse, plan, raw
 

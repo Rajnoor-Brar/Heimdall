@@ -22,8 +22,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import execute, progress, record, schema, tools
-from . import identity
+from . import execute, identity, progress, record, schema, tools, tools_argv, tools_cards, tools_point
 from .config_model import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
@@ -35,7 +34,7 @@ MERGE_TAG = "combine"
 
 
 def _plan_stage(errand, configuration, master: dict, point: Point, groups: list, products: dict, manifest,
-                upstream: list | None = None) -> tools.PointPlan:
+                upstream: list | None = None) -> tools_point.PointPlan:
     """One stage, planned as a point is (V63): its tool groups, no quantities, `{points}` the manifest, an
     `input` naming a product of the points reads `products`; its identity holds `upstream` (the
     identities it follows), and its seed follows from its identity."""
@@ -44,11 +43,11 @@ def _plan_stage(errand, configuration, master: dict, point: Point, groups: list,
     if upstream is not None:
         plan.upstream = upstream
     plan.identity = identity.identity(plan)
-    tools.finalise(plan, identity.seed_of(plan.identity, plan.threads, plan.seed_range))
+    tools_argv.finalise(plan, identity.seed_of(plan.identity, plan.threads, plan.seed_range))
     return plan
 
 
-def _run_stage(stage: tools.PointPlan, waits_on: list, errand, configuration, *, bus=None, stopper, logs: bool = False,
+def _run_stage(stage: tools_point.PointPlan, waits_on: list, errand, configuration, *, bus=None, stopper, logs: bool = False,
                rerun: bool, say, missing: str):
     """One stage, once every plan it waits on is complete (V63): its result, or None when it did not run
     (incomplete upstream: `missing`, formatted with the count and the names, is said; or complete)."""
@@ -65,7 +64,7 @@ def _run_stage(stage: tools.PointPlan, waits_on: list, errand, configuration, *,
     if bus is None or not tags:
         return execute.run_point(stage, errand, configuration, bus=bus, stopper=stopper, logs=logs)
     report = progress.Reporter(bus=bus, stage=stage.point.stage or stage.point.name,
-                               of=str(tools.run_dir(errand, configuration)))
+                               of=str(tools_point.run_dir(errand, configuration)))
     report.step("tools", len(tags), "tool")
     result = execute.run_point(stage, errand, configuration, bus=_Counting(bus, tags, report), stopper=stopper, logs=logs)
     report.end("tools")
@@ -103,17 +102,17 @@ def _reserved(errand, configuration, names, name: str, stage: str) -> None:
                        where=f"{errand.path}: {schema.key_path('cfgs', configuration.key)}", hint="give that value another tag")
 
 
-def plan_pre(errand, configuration, master: dict, points: list) -> tools.PointPlan | None:
+def plan_pre(errand, configuration, master: dict, points: list) -> tools_point.PointPlan | None:
     """The pre stage: once, before every point, in <cfg>/pre/. No quantities; `{points}` is the
     manifest. Its products are inputs every point may name, and its identity is in theirs."""
     if not configuration.pre:
         return None
     _reserved(errand, configuration, {p.name for p in points}, PRE, "pre")
-    manifest = tools.run_folders(errand, configuration).manifest
+    manifest = tools_point.run_folders(errand, configuration).manifest
     return _plan_stage(errand, configuration, master, Point(index=-1, name=PRE, stage=PRE), configuration.pre, {}, manifest)
 
 
-def run_pre(pre: tools.PointPlan | None, errand, configuration, *, bus=None, stopper, logs: bool = False, rerun: bool) -> bool:
+def run_pre(pre: tools_point.PointPlan | None, errand, configuration, *, bus=None, stopper, logs: bool = False, rerun: bool) -> bool:
     """True unless the pre stage ran and failed (the points then do not run)."""
     if pre is None:
         return True
@@ -122,7 +121,7 @@ def run_pre(pre: tools.PointPlan | None, errand, configuration, *, bus=None, sto
     return result is None or result.ok
 
 
-def plan(errand, configuration, master: dict, plans: list) -> tools.PointPlan | None:
+def plan(errand, configuration, master: dict, plans: list) -> tools_point.PointPlan | None:
     if not configuration.post:
         return None
     _reserved(errand, configuration, {p.point.name for p in plans}, NAME, "post")
@@ -135,7 +134,7 @@ def plan(errand, configuration, master: dict, plans: list) -> tools.PointPlan | 
                        record.manifest_file(plans), upstream=[p.identity for p in plans])
 
 
-def run(post: tools.PointPlan | None, every: list, errand, configuration, *, bus=None, stopper, logs: bool = False,
+def run(post: tools_point.PointPlan | None, every: list, errand, configuration, *, bus=None, stopper, logs: bool = False,
         rerun: bool, say) -> bool:
     """True unless the post stage ran and failed. It runs only when every point is complete."""
     if post is None:
@@ -148,7 +147,7 @@ def run(post: tools.PointPlan | None, every: list, errand, configuration, *, bus
 # ── combine: the points that differ only in the combined quantities, merged (V35) ──────────────
 
 def _yoda_product(plan) -> tuple[str, object] | None:
-    suffixes = tools.combiner()[1]
+    suffixes = tools_cards.combiner()[1]
     for interface in plan.interfaces.values():
         if interface.kind == "product" and not interface.shard and interface.path.suffix in suffixes:
             return interface.name, interface.path
@@ -186,7 +185,7 @@ def plan_combined(errand, configuration, master: dict, plans: list) -> list[tool
             raise HeimdallError("combine merges the points' YODA product, and these points have none", where=where)
         product = found[0][0]
         source = f"{product} of the combined points"           # not the product's own name: the output is
-        stage_run = replace(errand, tools={**errand.tools, MERGE_TAG: Tool(tag=MERGE_TAG, uses=tools.combiner()[0], input=[source],
+        stage_run = replace(errand, tools={**errand.tools, MERGE_TAG: Tool(tag=MERGE_TAG, uses=tools_cards.combiner()[0], input=[source],
                                                                       output=[product])})
         plan = _plan_stage(stage_run, configuration, master, Point(index=number, name=name, stage=COMBINED), [[MERGE_TAG]],
                            {source: [(m.point.name, f[1]) for m, f in zip(members, found)]}, manifest,

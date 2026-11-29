@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from runner import plot, plot_data, quantities, sweep, tools
+from runner import plot, plot_data, quantities, sweep, tools, tools_folders
 from runner.errors import HeimdallError
 from runner.quantities import Override
 
@@ -24,7 +24,7 @@ def test_whizard_card_sets_everything_then_holds_the_base_without_its_comments()
     """SINDARIN runs in order: the point's settings first (sorted by the runner), then the base inlined, comments gone.
     The beam structure is the base's directive, read by the runner (`[card] directives`) before the comments go."""
     from runner import cards
-    folder = tools.folders()["whizard"]
+    folder = tools_folders.folders()["whizard"]
     plugin = folder.plugin
     directives = {name: value for name, (value, _) in cards.directives(WHIZARD_BASE, folder.spec["card"], "ep.sin").items()}
     text = plugin.card([WHIZARD_BASE], [Override("beams", [2212, -11], "q"), Override("beams_momentum", [275, 18], "q"),
@@ -42,7 +42,7 @@ def test_whizard_card_sets_everything_then_holds_the_base_without_its_comments()
 
 
 def test_whizard_refuses_a_base_that_sets_what_the_plan_owns():
-    plugin = tools.folders()["whizard"].plugin
+    plugin = tools_folders.folders()["whizard"].plugin
     with pytest.raises(HeimdallError, match="n_events"):
         plugin.card([WHIZARD_BASE + "n_events = 5\n"], [], render_context("whizard", tag="whizard", base_paths=["/b"]))
 
@@ -53,7 +53,7 @@ PROC = "import model sm\ngenerate p e- > e- j\n"
 
 
 def test_madgraph_launch_script_and_proc_card():
-    plugin = tools.folders()["madgraph"].plugin
+    plugin = tools_folders.folders()["madgraph"].plugin
     launch = plugin.card([PROC], [Override("beams", [2212, 11], "q"), Override("ebeam1", 275, "q"),
                                   Override("nevents", 1000, "built-in")], render_context("madgraph", tag="madgraph")).splitlines()
     assert launch[:2] == ["set automatic_html_opening False", "launch {prepared}/process -n r{seed}"]

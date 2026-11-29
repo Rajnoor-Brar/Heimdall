@@ -19,7 +19,7 @@ import tomllib
 from pathlib import Path
 
 from . import config as configmod
-from . import config_chain, config_imports, knowledge, palettes, schema, tools
+from . import config_chain, config_imports, knowledge, palettes, schema, tools, tools_point
 from .errors import HeimdallError, did_you_mean
 from . import runs
 from .events import greeting, hubs
@@ -235,7 +235,7 @@ def _ranking_lines(name: str) -> list[str]:
 def _special(key: str) -> list[str] | None:
     """What explain answers beyond a key of the schema: a table, a tool folder's option, a
     style key, a report's recipe, machine.toml, [static]."""
-    from . import tools as toolsmod
+    from . import tools_folders
     word = re.sub(r"\.+", ".", key.replace("[", "").replace("]", ".")).strip(".")      # [plot.axes.y].gutter as written
     if word == "stack" or word.startswith("stack."):                     # recipes/settings.toml
         stack = {k: (v, c) for k, v, c in schema.stack_entries()}
@@ -274,8 +274,8 @@ def _special(key: str) -> list[str] | None:
     parts = word.split(".")
     if parts[0] == "tools":
         parts = parts[1:]
-    if len(parts) == 2 and parts[0] in toolsmod.folders():
-        option = toolsmod.folders()[parts[0]].spec.get("options", {}).get(parts[1])
+    if len(parts) == 2 and parts[0] in tools_folders.folders():
+        option = tools_folders.folders()[parts[0]].spec.get("options", {}).get(parts[1])
         if option is not None:
             return [f"{parts[0]}'s option {parts[1]} (its tool folder's [options])",
                     f"  kind     {option.get('kind', 'any')}" + (", required" if option.get("required") else ""),
@@ -1124,9 +1124,9 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         states = [state for state, _ in found]
         live = p.configuration.key in running.get(str(p.errand.path), [])
         counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s))
-        mark = run_mark(tools.run_folders(p.errand, p.configuration).record)        # V223
+        mark = run_mark(tools_point.run_folders(p.errand, p.configuration).record)        # V223
         lines.append(f"{config_imports.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
-                     f"({tools.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
+                     f"({tools_point.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column
         for row in _stage_rows(stages, found):
@@ -1163,9 +1163,9 @@ def status_rows(planned: list, running: dict[str, list[str]]) -> list[dict]:
     rows = []
     for p in planned:
         stages = [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]
-        folder = tools.run_folders(p.errand, p.configuration).record
+        folder = tools_point.run_folders(p.errand, p.configuration).record
         named = {"config": str(p.errand.path), "configuration": p.configuration.key,
-                 "run": str(tools.run_dir(p.errand, p.configuration)), "mark": run_mark(folder),
+                 "run": str(tools_point.run_dir(p.errand, p.configuration)), "mark": run_mark(folder),
                  "running": p.configuration.key in running.get(str(p.errand.path), [])}
         rows += [{**named, **row} for row in _stage_rows(stages, [state_of(s) for s in stages])]
     return rows
@@ -1211,7 +1211,7 @@ def older_serials(planned: list) -> list[Path]:
     for p in planned:
         if not p.configuration.serial_auto:
             continue
-        here = tools.run_folders(p.errand, p.configuration).record
+        here = tools_point.run_folders(p.errand, p.configuration).record
         numbered = re.compile(r"\d{2,}_" + re.escape(p.configuration.folder))
         found += [f for f in sorted(here.parent.iterdir()) if f != here and f.is_dir() and numbered.fullmatch(f.name)] \
             if here.parent.is_dir() else []
@@ -1234,7 +1234,7 @@ def clean_targets(planned: list, everything: bool, records: bool = False, report
     if report is not None:
         report.step("scan", len(planned), "Run")
     for number, p in enumerate(planned, start=1):
-        run_folders = tools.run_folders(p.errand, p.configuration)
+        run_folders = tools_point.run_folders(p.errand, p.configuration)
         base_out, base_res, base_rec = run_folders.logs, run_folders.products, run_folders.points
         for folder in sorted(base_out.iterdir()) if base_out.is_dir() else ():
             if folder.is_dir() and folder not in outs and folder.name not in KEEP_NAMES:
@@ -1256,7 +1256,7 @@ def clean_targets(planned: list, everything: bool, records: bool = False, report
         used_runs: dict[str, set[Path]] = {}
         referenced: set[Path] = set()
         for p in planned:
-            used_runs.setdefault(p.errand.assignment, set()).add(tools.run_folders(p.errand, p.configuration).record)
+            used_runs.setdefault(p.errand.assignment, set()).add(tools_point.run_folders(p.errand, p.configuration).record)
             for stage in [*p.every, *p.combined, *([p.pre] if p.pre else []), *([p.post] if p.post else [])]:
                 for step in stage.rendered.values():
                     if step.prepare_dir is not None:

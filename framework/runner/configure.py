@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import house, library, paths, record, runs, tools
+from . import house, library, paths, record, runs, tools_point
 from .errors import HeimdallError
 from .request import RunRequest
 
@@ -75,7 +75,7 @@ def configure(request: RunRequest, errand, keys: list[str], *, plan, say: bool =
                   f"{time.monotonic() - began:.1f} s", flush=True)
             for line in planned.configuration.serial_lines:      # the Run its baseline chose (auto-serial)
                 print(f"   {line}", flush=True)
-        out.append(Configured(key, planned, tools.run_folders(planned.errand, planned.configuration).record,
+        out.append(Configured(key, planned, tools_point.run_folders(planned.errand, planned.configuration).record,
                               answer=planned.configuration.serial_answer or None))
     return out
 
@@ -95,7 +95,7 @@ def commit(configured: list[Configured], fields: list[dict], *, write: bool = Tr
     for each in configured:
         planned = each.planned
         if planned.configuration.serial_removal:          # an o: the points the config has not, out of its Run
-            remove_points(tools.run_folders(planned.errand, planned.configuration),
+            remove_points(tools_point.run_folders(planned.errand, planned.configuration),
                                   planned.configuration.serial_removal)
         if write and planned.every and planned.configuration.library != "only":
             record.write_snapshot(planned.errand, planned.configuration, planned.every, given_stages(planned))

@@ -62,7 +62,10 @@ from .paths import keeping, log_settings, placeholders, portable
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_atomic, write_identity)
 from .status import Reader, ToolState, clean_text, digest
-from .tools import CONTEXT_FILE, PointPlan, Step, check_cards, expand
+from .tools_check import check_cards
+from .tools_argv import CONTEXT_FILE
+from .tools_point import PointPlan, Step
+from .tools_cards import expand
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
 TERM_GRACE = 5.0             # after SIGTERM, before SIGKILL

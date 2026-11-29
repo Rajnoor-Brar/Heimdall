@@ -424,12 +424,12 @@ def test_an_imported_file_takes_the_importers_vars(scratch):
 
 def test_meta_versions_warn_and_never_refuse(scratch, monkeypatch):
     """V97: the stack a file was run with; a different version is a warning, a misspelt package an error."""
-    from runner import tools
-    monkeypatch.setattr(tools, "_stack_version", {"pythia8": "8.317", "rivet": "rivet v4.1.3", "onnx": ""}.get)
+    from runner import tools, tools_packages
+    monkeypatch.setattr(tools_packages, "_stack_version", {"pythia8": "8.317", "rivet": "rivet v4.1.3", "onnx": ""}.get)
     errand = parse(raw(config={"meta": {"author": "me", "versions": {"pythia8": "8.317", "rivet": "4.1", "onnx": "1.20"}}}), scratch)
-    assert tools.meta_notes(errand) == ["t.toml was run with onnx 1.20; the stack gives no version of it to compare"]
+    assert tools_packages.meta_notes(errand) == ["t.toml was run with onnx 1.20; the stack gives no version of it to compare"]
     errand = parse(raw(config={"meta": {"versions": {"pythia8": "8.312", "rivet": "4.1.3"}}}), scratch)
-    assert tools.meta_notes(errand) == ["t.toml was run with pythia8 8.312; the stack has 8.317 (it runs anyway, at your own risk)"]
+    assert tools_packages.meta_notes(errand) == ["t.toml was run with pythia8 8.312; the stack has 8.317 (it runs anyway, at your own risk)"]
     with pytest.raises(HeimdallError, match="'pythia' is not a package of env/stack.toml") as error:
         parse(raw(config={"meta": {"versions": {"pythia": "8.317"}}}), scratch)
     assert "pythia8" in error.value.hint

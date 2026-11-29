@@ -52,9 +52,9 @@ SHERPA_LINES = [                                                   # as Sherpa 3
 
 def test_sherpas_counter_gives_a_bar_a_rate_and_its_cross_section():
     """BATCH_MODE 23's one line per print (the folder's display arguments), its noise ignored, its colours out."""
-    from runner import tools
+    from runner import tools_folders
     state = ToolState("p", "sherpa")
-    reader = Reader(state, fd=None, out=None, rules=tools.folders()["sherpa"].filters, bus=None, total=10_000_000)
+    reader = Reader(state, fd=None, out=None, rules=tools_folders.folders()["sherpa"].filters, bus=None, total=10_000_000)
     reader.output(SHERPA_LINES[0])
     assert state.phase == "initialising"
     reader.output(SHERPA_LINES[1])
@@ -68,9 +68,9 @@ def test_sherpas_counter_gives_a_bar_a_rate_and_its_cross_section():
 
 def test_sherpas_default_counter_is_read_too():
     """A card that overrides the display arguments: Sherpa's own two lines, redrawn in place (ESC[1A)."""
-    from runner import tools
+    from runner import tools_folders
     state = ToolState("p", "sherpa")
-    reader = Reader(state, fd=None, out=None, rules=tools.folders()["sherpa"].filters, bus=None, total=10_000_000)
+    reader = Reader(state, fd=None, out=None, rules=tools_folders.folders()["sherpa"].filters, bus=None, total=10_000_000)
     reader.output("  Event 1600000 ( 2h 58m 30s elapsed / 15h 37m 11s left ) -> ETA: Wed Oct 21 00:54  ")
     reader.output("  XS = 42090.7 pb +- ( 92.1025 pb = 0 % )  \x1b[1A")
     assert state.done == 1_600_000 and state.rate == pytest.approx(1_600_000 / 10710) and state.xsec == (42090.7, 92.1025)

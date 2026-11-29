@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import paths, tools
+from runner import paths, tools, tools_folders
 from runner.errors import HeimdallError
 from support import HEIMDALL, REPO
 
@@ -84,29 +84,29 @@ def test_every_tool_reads_the_context_file_which_the_point_keeps(work):
 
 
 def test_heimdall_tools_new_copies_a_template_or_extends_a_tool(work):
-    made = tools.new_folder("fit", "exec")
+    made = tools_folders.new_folder("fit", "exec")
     text = made.joinpath("tool.toml").read_text(encoding="utf-8")
-    assert "extends" not in text and "config_file" in text and tools.folders()["fit"].origin == "work"
-    made = tools.new_folder("sherpa", "sherpa")
+    assert "extends" not in text and "config_file" in text and tools_folders.folders()["fit"].origin == "work"
+    made = tools_folders.new_folder("sherpa", "sherpa")
     assert "\nextends = \"sherpa\"\n" in made.joinpath("tool.toml").read_text(encoding="utf-8")
-    sherpa = tools.folders()["sherpa"]
+    sherpa = tools_folders.folders()["sherpa"]
     assert sherpa.origin == "work" and sherpa.plugin is not None and sherpa.get("tool", "category")
     with pytest.raises(HeimdallError, match="exists already"):
-        tools.new_folder("fit", "exec")
+        tools_folders.new_folder("fit", "exec")
     with pytest.raises(HeimdallError, match="no tool folder 'nope'"):
-        tools.new_folder("mine", "nope")
-    assert any("product results" in line for line in tools.folder_lines("sherpa"))
+        tools_folders.new_folder("mine", "nope")
+    assert any("product results" in line for line in tools_folders.folder_lines("sherpa"))
 
 
 def test_a_tool_of_ones_own_names_its_program_and_package(work):
-    made = tools.new_folder("unfold", "exec", ["root"], "unfold-it")
-    spec = tools.folders()["unfold"]
+    made = tools_folders.new_folder("unfold", "exec", ["root"], "unfold-it")
+    spec = tools_folders.folders()["unfold"]
     assert spec.get("tool", "executable") == "unfold-it" and spec.get("tool", "packages") == ["root"]
     assert "config_file" in made.joinpath("tool.toml").read_text(encoding="utf-8")
-    made = tools.new_folder("rivet", "rivet", ["rivet", "yoda", "hdf5"])                 # extending: a [tool] of its own
-    assert tools.folders()["rivet"].get("tool", "packages") == ["rivet", "yoda", "hdf5"]
+    made = tools_folders.new_folder("rivet", "rivet", ["rivet", "yoda", "hdf5"])                 # extending: a [tool] of its own
+    assert tools_folders.folders()["rivet"].get("tool", "packages") == ["rivet", "yoda", "hdf5"]
     with pytest.raises(HeimdallError, match="no recipe nosuch"):
-        tools.new_folder("other", "exec", ["nosuch"])
+        tools_folders.new_folder("other", "exec", ["nosuch"])
 
 
 def test_an_unknown_product_or_table_is_named(work):

@@ -244,11 +244,11 @@ def test_the_summarys_density_is_checked_with_stats():
 def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(scratch):
     """[errand].name is optional: each configuration's own name is its errand folder; one they all share is the
     errand's; with none for one of them it is refused, naming it; an output for the errand as a whole needs one name."""
-    from runner import plotdoc, tools
+    from runner import plotdoc, tools, tools_point
     two = {"one": {"tools": [["pythia", "rivet"]], "name": "scan_a"}, "two": {"tools": [["pythia", "rivet"]], "name": "scan_b"}}
     errand = parse(raw(errand__name=None, errand__cfgs=two), scratch)
     assert errand.name is None
-    assert [str(tools.run_dir(errand, c)) for c in errand.configurations.values()] == ["Demo/scan_a/one", "Demo/scan_b/two"]
+    assert [str(tools_point.run_dir(errand, c)) for c in errand.configurations.values()] == ["Demo/scan_a/one", "Demo/scan_b/two"]
     assert [config_imports.run_name(errand, c) for c in errand.configurations.values()] == ["scan_a", "scan_b"]
     with pytest.raises(HeimdallError, match=r"the configurations go to 2 errand folders \(scan_a, scan_b\): name the errand "
                                             r"with \[errand\] name for plot <A>/<E>/across"):
@@ -265,7 +265,7 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
 
 
 def _retired(case, scratch):
-    from runner import house, paths, plotdoc, tools
+    from runner import house, paths, plotdoc, tools_cards, tools_folders
     if case == "plot.overlay":
         config_check.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
     elif case == "backend yoda":
@@ -273,10 +273,10 @@ def _retired(case, scratch):
     elif case == "source project":
         plotdoc.check_source({"project": "Demo"}, scratch / "plot.toml")
     elif case == "{repo}":
-        tools.expand("{repo}/modules/x.py", paths.placeholders(), "t")
+        tools_cards.expand("{repo}/modules/x.py", paths.placeholders(), "t")
     elif case == "formerly":
         (scratch / "tool.toml").write_text('[tool]\nformerly = ["custom"]\n', encoding="utf-8")
-        tools._spec(scratch / "tool.toml")
+        tools_folders._spec(scratch / "tool.toml")
     elif case == "export key":
         plan(raw(errand__cfgs__one__tools=[["pythia", "rivet"], "probe"],
                  tools__probe={"tool": "exec", "executable": "true", "pythia_cmnd": True}), scratch)

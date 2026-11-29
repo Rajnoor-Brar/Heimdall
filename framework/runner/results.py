@@ -22,7 +22,7 @@ from . import serials
 from .errors import HeimdallError
 from .paths import records_root
 from .record import check_format
-from .tools import run_dir
+from .tools_point import run_dir
 
 
 @dataclass(frozen=True)

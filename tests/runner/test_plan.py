@@ -192,12 +192,12 @@ def test_the_combined_card_holds_each_key_once(scratch):
     """V54, V59: the card on disk is the final config: the base's settings and the point's merged, each key
     once (a base value the point sets is replaced, and the sidecar says so), and no comments."""
     import json
-    from runner import tools
+    from runner import tools_argv
     _, _, p = plan(raw(), scratch)
     step = p.rendered["pythia"]
     combined = p.writes[step.card_combined].splitlines()
     assert not any(line.lstrip().startswith("!") for line in combined)
-    parse = tools.card_parser(step.folder)
+    parse = tools_argv.card_parser(step.folder)
     keys = [parsed[0] for parsed in map(parse, combined) if parsed]
     assert len(keys) == len(set(keys))                                         # every key once
     assert "main:numberofevents" in keys and not any(" ! " in l for l in combined if not l.startswith("!"))
@@ -210,7 +210,6 @@ def test_the_combined_card_holds_each_key_once(scratch):
 
 
 def test_repeatable_commands_are_kept_every_time(scratch):
-    from runner import tools
     base = scratch / "b.cmnd"
     base.write_text("23:onMode = off\n23:onIfMatch = 11 -11\n23:onIfMatch = 13 -13\nPDF:pSet = 13\n", encoding="utf-8")
     data = raw(tools__pythia__baseconfig=str(base), tools__pythia__settings={"23:onIfMatch": "15 -15", "PDF:pSet": 8})
@@ -230,9 +229,9 @@ def test_settings_reach_the_card_and_a_second_source_is_refused(scratch):
 
 
 def test_a_tcl_comment_line_inside_braces_is_kept():
-    from runner import cards, tools
+    from runner import cards, tools_folders
     text = "# top\nset ExecutionPath {\n  A\n#  B\n}\n\n# end\nset X 1  # not a comment in Tcl\n"
-    rules = tools.folders()["delphes"].spec["card"]
+    rules = tools_folders.folders()["delphes"].spec["card"]
     assert [line for _, line in cards.cleaned(text, rules)] == ["set ExecutionPath {", "  A", "#  B", "}",
                                                                 "set X 1  # not a comment in Tcl"]
 
@@ -240,20 +239,20 @@ def test_a_tcl_comment_line_inside_braces_is_kept():
 @pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
 def test_pythia_reads_the_card_and_a_rejected_line_names_its_source(scratch, monkeypatch):
     """V59: [checks] card. Pythia's own reader, so a nucleus or an id:new particle needs no list of ours."""
-    from runner import tools
+    from runner import tools, tools_check
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     _, _, good = plan(raw(tools__pythia__settings={"9999999:new": "x void 1 0 0 1.0", "9999999:m0": 2.0,
                                                     "HeavyIon:mode": 1}), scratch)
-    tools.check_cards(good)                                                 # no error: every line read
+    tools_check.check_cards(good)                                                 # no error: every line read
     _, _, bad = plan(raw(tools__pythia__settings={"PDF:pSett": 13}), scratch)
     with pytest.raises(HeimdallError, match=r"rejects 1 line.*'PDF:pSett = 13' \(\[tools.pythia\].settings\)"):
-        tools.check_cards(bad)
+        tools_check.check_cards(bad)
     assert not list((scratch / "cache").glob("*/checks/pythia/*.json"))   # V149: on disk only when kept
     from runner import paths
-    tools._CHECKED.clear()
+    tools_check._CHECKED.clear()
     paths.ask_keep(["cache"])
-    tools.check_cards(good)
+    tools_check.check_cards(good)
     assert list((scratch / "cache").glob("*/checks/pythia/*.json"))    # kept: cached by the card's text
 
 
@@ -299,16 +298,16 @@ def _grid(scratch, text: str):
 def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_is_refused_there(scratch, monkeypatch):
     """Every value of every swept quantity is in some covering point, so a line one value writes is read there; the
     other points are marked for their start."""
-    from runner import tools
+    from runner import tools, tools_check
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     planned = _grid(scratch, GRID)
-    covering = tools.covering_points(planned.every)
+    covering = tools_check.covering_points(planned.every)
     assert len(planned.every) == 4 and [p.point.index for p in covering] == [1, 4]
     assert [p.card_checked for p in planned.every] == [True, False, False, True]
     calls = []
-    real = tools.check_cards
-    monkeypatch.setattr(tools, "check_cards", lambda plan: calls.append(plan.point.name) or real(plan))
+    real = tools_check.check_cards
+    monkeypatch.setattr(tools_check, "check_cards", lambda plan: calls.append(plan.point.name) or real(plan))
     with pytest.raises(HeimdallError, match=r"rejects 1 line.*MultipartonInteractions:pT0Ref = x"):
         _grid(scratch, GRID.replace("value = 3.2", 'value = "x"'))
     assert len(calls) <= 2                                                     # configuration reads two cards, not four
@@ -320,7 +319,7 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     point.toml says, and a point whose identity is not the recorded one marked, not run."""
     import argparse
     import tomllib
-    from runner import cli, record, tools
+    from runner import cli, record, tools, tools_check
     from test_errand_file import V3, written
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
@@ -330,7 +329,7 @@ def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_mar
     given = run / "config" / planned.every[1].point.name / record.POINT
     assert tomllib.loads(given.read_text(encoding="utf-8"))["card_checked"] is False
     given.write_text(given.read_text(encoding="utf-8").replace(planned.every[1].identity, "0" * 64), encoding="utf-8")
-    monkeypatch.setattr(tools, "check_cards", lambda plan: pytest.fail("a card read in execution's plan"))
+    monkeypatch.setattr(tools_check, "check_cards", lambda plan: pytest.fail("a card read in execution's plan"))
     path = written(scratch, V3.replace('name    = "pair"', 'name    = "grid"') + GRID, "grid.toml")
     again = session.build_plans(RunRequest(config=path, into=run), "grid")
     assert [p.card_checked for p in again.every] == [True, False, False, True]

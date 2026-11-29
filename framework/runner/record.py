@@ -44,7 +44,8 @@ from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT as _SNAPSHOT, config_name, find_work, heimdall_root, portable, work_meta
 from .image import inside
-from .tools import PointPlan, package_states, version_of
+from .tools_point import PointPlan
+from .tools_packages import package_states, version_of
 from .identity import identity_parts, manual_seed_of, seed_basis, seed_of
 
 

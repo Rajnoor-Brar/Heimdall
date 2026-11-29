@@ -10,7 +10,7 @@ import shutil
 
 import pytest
 
-from runner import execute, tools
+from runner import execute, tools_argv, tools_folders, tools_point
 from runner.errors import HeimdallError
 from runner.quantities import Override
 
@@ -43,7 +43,7 @@ def test_the_root_count_reader_needs_the_file(scratch):
 # ── Sherpa (L12, L26) ─────────────────────────────────────────────────────────────────────────
 
 def render():
-    return tools.folders()["sherpa"].plugin
+    return tools_folders.folders()["sherpa"].plugin
 
 
 BASE = """PDF_LIBRARY: [LHAPDFSherpa, CJKSherpa]
@@ -100,7 +100,7 @@ def test_sherpas_display_arguments_are_given_but_not_in_its_identity(monkeypatch
     step = shown.rendered["sherpa"]
     assert step.argv[-2:] == ["BATCH_MODE: 23", "EVENT_DISPLAY_INTERVAL: 250"]
     assert not any("BATCH_MODE" in a for a in step.identity_parts["argv"])
-    monkeypatch.setitem(tools.folders()["sherpa"].spec["command"], "display", [])
+    monkeypatch.setitem(tools_folders.folders()["sherpa"].spec["command"], "display", [])
     plain = plans("Demo/sherpa", sets=["errand.events=250000"])[0]
     assert "BATCH_MODE: 23" not in plain.rendered["sherpa"].argv
     assert (plain.identity, plain.seed) == (shown.identity, shown.seed)
@@ -134,7 +134,7 @@ def test_an_export_that_needs_a_prepare_runs_it_for_a_tool_herwig_is_not_in():
 
 
 def test_a_runner_written_sidecar_says_what_was_asked_for(scratch):
-    step = tools.Step(tag="sherpa", tool=None, folder=None, group=0, exe=scratch)
+    step = tools_point.Step(tag="sherpa", tool=None, folder=None, group=0, exe=scratch)
     step.sidecar, step.sidecar_written = scratch / "events.hepmc.json", 500
     assert execute._settle([step], {}) is None
     assert json.loads(step.sidecar.read_text(encoding="utf-8"))["written"] == 500
@@ -143,8 +143,8 @@ def test_a_runner_written_sidecar_says_what_was_asked_for(scratch):
 # ── V62: beam order, the run's [A, B] into a card's fixed slots ───────────────────────────────
 
 def test_the_runs_beam_order_is_reordered_into_herwigs_slots(scratch):
-    from runner import tools
-    folder = tools.folders()["herwig"]
+    from runner import tools_argv, tools_folders
+    folder = tools_folders.folders()["herwig"]
 
     class Plan:                                  # only what beam_order reads
         def __init__(self, values):
@@ -153,11 +153,11 @@ def test_the_runs_beam_order_is_reordered_into_herwigs_slots(scratch):
     from helpers import parse, raw
     errand = parse(raw(quantities__beams={"values": [[2212, 11], [11, 2212], [2212, 2212]]},
                        quantities__energies={"values": [[275, 18]]}), scratch)
-    assert tools.beam_order(Plan({"beams": 0}), errand, folder) == (1, 0)   # proton first → lepton to slot A
-    assert tools.beam_order(Plan({"beams": 1}), errand, folder) == (0, 1)   # already lepton first
-    assert tools.beam_order(Plan({"beams": 2}), errand, folder) is None     # pp: two of a kind
-    assert tools.beam_order(Plan({"energies": 0}), errand, folder) == (1, 0)   # unnamed: [hadron, lepton]
-    assert tools.beam_order(Plan({"beams": 0}), errand, tools.folders()["pythia"]) is None   # given as is
+    assert tools_argv.beam_order(Plan({"beams": 0}), errand, folder) == (1, 0)   # proton first → lepton to slot A
+    assert tools_argv.beam_order(Plan({"beams": 1}), errand, folder) == (0, 1)   # already lepton first
+    assert tools_argv.beam_order(Plan({"beams": 2}), errand, folder) is None     # pp: two of a kind
+    assert tools_argv.beam_order(Plan({"energies": 0}), errand, folder) == (1, 0)   # unnamed: [hadron, lepton]
+    assert tools_argv.beam_order(Plan({"beams": 0}), errand, tools_folders.folders()["pythia"]) is None   # given as is
 
 
 def test_herwigs_card_puts_the_lepton_energy_on_beam_a():

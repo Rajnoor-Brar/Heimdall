@@ -11,8 +11,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli, execute, record, tools
+from runner import cli, execute, record, session, tools, tools_folders
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -81,7 +80,7 @@ def test_a_folders_rules_read_its_output_whatever_its_status(scratch):
     p = session.build_plans(RunRequest(config="Demo/jets"), "single")
     pythia = p.every[0].rendered["pythia"]
     assert pythia.status == "standard" and pythia.filters == rules("pythia")
-    assert {"exits", "card", "quote"} <= set(tools.folders()["pythia"].spec["diagnose"])
+    assert {"exits", "card", "quote"} <= set(tools_folders.folders()["pythia"].spec["diagnose"])
 
 
 @pytest.fixture

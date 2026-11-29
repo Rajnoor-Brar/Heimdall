@@ -1,0 +1,220 @@
+"""A point's plan as data (rank 2): `Interface`, `Step` and `PointPlan`, and the folders of a Run and its points
+(`RunFolders`, `run_folders`, `point_dirs`), with the serials a folder has taken."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .paths import cache_root, placeholders, records_root, results_root
+from .tools_folders import folders
+from .tools_packages import Folder
+
+
+#: Seeds a folder accepts unless its [card] seed_range says otherwise (V54): Pythia's, 1 … 9·10⁸, which
+#: every seed was drawn from before, so an existing point keeps its seeds.
+DEFAULT_SEED_RANGE = (1, 900_000_000)
+
+
+# ── the plan of one point ──────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Interface:
+    name: str
+    path: Path
+    kind: str                          # fifo | file | product | points (post: that product of every point)
+    producer: str = ""                 # tag
+    readers: list[str] = field(default_factory=list)
+    group: int = -1
+    paths: list[Path] = field(default_factory=list)   # kind points: one per point, in point order
+    names: list[str] = field(default_factory=list)    # … and the points' names
+    shard: bool = False                # one shard's product: technical, merged into the table's own output
+
+
+@dataclass
+class Step:
+    tag: str
+    tool: Any                          # config.Tool
+    folder: Folder
+    group: int
+    exe: Path
+    argv: list[str] = field(default_factory=list)
+    env: dict[str, str] = field(default_factory=dict)
+    log: Path | None = None
+    status: str = "none"               # standard | filters | none
+    filters: list[dict] = field(default_factory=list)
+    inputs: list[Interface] = field(default_factory=list)
+    outputs: list[Interface] = field(default_factory=list)
+    products: list[tuple[Path, Path]] = field(default_factory=list)   # (final, partial)
+    sidecar: Path | None = None        # what it writes, as a producer of events
+    count_check: tuple[Path, Path, str, str | None] | None = None     # (product partial, sidecar, reader, output key)
+    stall_after: float = 300.0
+    timeout: float = 0.0
+    card_base: list[Path] = field(default_factory=list)
+    card_lines: list[str] = field(default_factory=list)                # the point card, before seeds
+    card_sources: list = field(default_factory=list)   # style append: the bases', the point's and the footer's cards.Source
+    card_final: tuple = ()                             # style append, once finalised: (the final entries, what each overrode)
+    card_point: Path | None = None
+    card_combined: Path | None = None
+    config_path: Path | None = None
+    config_data: dict | None = None
+    identity_parts: dict = field(default_factory=dict)
+    flags: list[str] = field(default_factory=list)       # a mapping's flag = "-N" values, for argv
+    card_lines_for_key: list[str] = field(default_factory=list)
+    cwd: Path | None = None            # where it runs (default: the point's output directory)
+    prepare_dir: Path | None = None    # the prepare cache entry ([prepare]), keyed by the card
+    prepare_argv: list[str] = field(default_factory=list)
+    prepare_card: Path | None = None   # render.py's prepare_card(): the card the prepare step reads
+    prepare_needed: bool = False       # in the chain, or asked for by an export with needs_prepare
+    sidecar_written: int | None = None # [outputs] written = "requested": the runner writes the sidecar
+    card_origins: dict = field(default_factory=dict)   # card key → where the point card's value came from (V59)
+    placeholders: dict = field(default_factory=dict)   # argv placeholders a folder's hook gives (V60)
+    texts: dict = field(default_factory=dict)          # page texts a folder's hook gives, {opt:ETMIN} (V66)
+
+
+@dataclass
+class PointPlan:
+    point: Any
+    values: dict[str, int]             # active quantity → value index
+    out: Path
+    res: Path
+    prelim: dict
+    groups: list[list[Step]]
+    rendered: dict[str, Step]          # every rendered tag, including export-only ones
+    interfaces: dict[str, Interface]
+    consumers: dict[str, list]
+    identity: str = ""
+    seed: int = 0
+    threads: int = 1
+    events: int = 0
+    writes: dict[Path, str] = field(default_factory=dict)
+    context: dict[str, Any] = field(default_factory=dict)   # post: {points}, the manifest
+    context_tools: dict[str, dict] = field(default_factory=dict)   # the context file's [tools.<tag>] (doc:connections)
+    products: list[str] = field(default_factory=list)       # generate_cards' "<tag>:<product>": in the identity
+    upstream: list[str] = field(default_factory=list)       # post: the identities of the points
+    deal: dict[str, str] = field(default_factory=dict)      # a dealt interface → its deal group (V31)
+    folders: RunFolders | None = None                       # its configuration's records/ and results/ (V157)
+    library: str = ""                                       # the points library's key when the point is pooled (library.key)
+    seed_type: str = "identity"                             # a point's seed rule (V39); stages keep identity
+    manual_seed: int | None = None
+    seed_kept: bool = False                                 # random: a complete point's seed, from its provenance
+    card_checked: bool = True                               # its cards read by their tools in configuration; else at its start
+    changed: str = ""                                       # its inputs changed since configuration: why it is not run
+    seed_range: tuple[int, int] = DEFAULT_SEED_RANGE        # what every seeded step accepts (V54)
+    notes: list[str] = field(default_factory=list)          # what --plan and the run should say (V59)
+
+
+@dataclass(frozen=True)
+class RunFolders:
+    """A Run's folders, <A>/<E>/<R> (doc:layout, V157, V164): records/<A>/<E>/<R>/, what a job
+    needs while it runs or is launched and what traces it back; results/<A>/<E>/<R>/, everything that matters once it
+    is done; .cache/<A>/plots/<E>/<R>/, the drawing's working files, rebuilt on demand."""
+    assignment: str
+    record: Path                       # records/<A>/<E>/<R>
+    results: Path                      # results/<A>/<E>/<R>
+    cache: Path                        # .cache/<A>/plots/<E>/<R>
+
+    @property
+    def library_records(self) -> Path:     # the Assignment's points library: records/<A>/library/<key16>/ (points-library)
+        return records_root() / self.assignment / "library"
+
+    @property
+    def library_results(self) -> Path:     # … and its products, results/<A>/library/<key16>/
+        return results_root() / self.assignment / "library"
+
+    def library_entry(self, key: str) -> Path:     # a library point's records: .complete (holding the key), identity.json,
+        return self.library_records / key[:16]     # provenance.json, attempts.jsonl and the lock
+
+    def library_product(self, key: str) -> Path:   # … and its products
+        return self.library_results / key[:16]
+
+    @property
+    def points(self) -> Path:          # each point's and stage's provenance, identity.json and .complete: kept
+        return self.record / "points"
+
+    @property
+    def logs(self) -> Path:            # each point's working folder: deleting it reruns nothing, but its cards/, config/,
+                                       # commands.sh and context.toml are what the point ran with, its logs and history/
+                                       # what it said (V201); FIFOs and scratch files while it runs
+        return self.record / "logs"
+
+    @property
+    def pages(self) -> Path:           # the page documents and the drawing's working files (V164): rebuilt on demand
+        return self.cache
+
+    @property
+    def config(self) -> Path:          # the run's snapshot: its errand file, imports and cards (V158)
+        return self.record / "config"
+
+    @property
+    def manifest(self) -> Path:
+        return self.record / "points.json"
+
+    @property
+    def run_log(self) -> Path:         # the run's own account, the last run's (V202)
+        return self.record / "run.jsonl"
+
+    @property
+    def run_logs(self) -> Path:        # the runs before it, up to [run] log.runs
+        return self.record / "log"
+
+    @property
+    def journal(self) -> Path:         # --journal's events
+        return self.record / "status.jsonl"
+
+    @property
+    def products(self) -> Path:        # each point's (and combined group's) products
+        return self.results / "points"
+
+    @property
+    def plots(self) -> Path:           # the pages: plots/<set>/<backend>/ (V164)
+        return self.results / "plots"
+
+    @property
+    def statistics(self) -> Path:      # the pages' numbers: statistics/<set>/ (V164)
+        return self.results / "statistics"
+
+    def compare(self, name: str) -> tuple[Path, Path]:
+        """A compare figure's page documents and pages: beside the configurations, in <A>/<E>/compare/ (its
+        documents in .cache/)."""
+        return self.cache.parent / "compare" / name, self.results.parent / "compare" / name
+
+
+def location(serial: int | None, name: str) -> str:
+    return f"{serial:02d}_{name}" if serial is not None else name
+
+
+def run_dir(errand, configuration) -> Path:
+    """<A>/<E>/<NN_><label> (V45, V46): `name` is [errand]'s, or the configuration's own; the
+    configuration's folder is its `label` (its table key when empty or unset), after one serial, the
+    configuration's if it has one, else [errand]'s."""
+    return Path(errand.assignment) / (configuration.run_folder or errand.name) / location(configuration.serial, configuration.folder)
+
+
+def serials_taken(errand, configuration) -> set[int]:
+    """The numbers of a configuration's folders on disk, <A>/<E>/NN_<label>, in records/ and
+    results/: where a v3 configuration without a serial may already have run (doc:errand-file)."""
+    parent = Path(errand.assignment) / (configuration.run_folder or errand.name)
+    numbered = re.compile(r"(\d{2,})_" + re.escape(configuration.folder))
+    found = set()
+    for root in (records_root(), results_root()):
+        if (root / parent).is_dir():
+            found |= {int(m[1]) for entry in (root / parent).iterdir() if entry.is_dir() and (m := numbered.fullmatch(entry.name))}
+    return found
+
+
+def run_folders(errand, configuration) -> RunFolders:
+    tail = run_dir(errand, configuration)
+    return RunFolders(errand.assignment, records_root() / tail, results_root() / tail,
+                      cache_root() / errand.assignment / "plots" / tail.relative_to(errand.assignment))
+
+
+def point_dirs(errand, configuration, point) -> tuple[Path, Path]:
+    """A point's working folder, records/<A>/<E>/<R>/logs/<name>, and its products' folder: results/<A>/<E>/<R>/points/<name>
+    for a point or a combined group, results/<A>/<E>/<R>/<pre|post> for a stage (index ≤ 0), whose products a later
+    stage names, so they stay where they were (V157)."""
+    here = run_folders(errand, configuration)
+    results = here.results if point.index <= 0 else here.products
+    return here.logs / point.name, results / point.name

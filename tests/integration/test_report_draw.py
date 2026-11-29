@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, paths, report, report_place, report_plan, tools
+from runner import cli, paths, report, report_place, report_plan, tools_point
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))
@@ -55,7 +55,7 @@ def folder(scratch):
     assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     here = plans[0].folders
     assert (here.results / "report.toml").is_file() and not here.plots.exists() and not here.statistics.exists()
-    return errand, configuration, plans, tools.run_dir(errand, configuration).as_posix()
+    return errand, configuration, plans, tools_point.run_dir(errand, configuration).as_posix()
 
 
 def tree(*roots: Path) -> dict[str, str]:

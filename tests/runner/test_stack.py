@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import plugins, tools
+from runner import plugins, tools_folders
 
 REPO = Path(__file__).resolve().parents[2]
 ENV = REPO / "env"
@@ -43,7 +43,7 @@ def test_the_flags_cache_says_what_is_known_and_keys_on_the_stack():
 
 def test_every_tool_version_names_a_stack_entry(stack):
     """A tool folder's [identity] version = "stack:<name>" names an entry with a version."""
-    for folder in tools.folders().values():
+    for folder in tools_folders.folders().values():
         command = folder.get("identity", "version")
         if isinstance(command, str):
             assert command.startswith("stack:"), folder.name

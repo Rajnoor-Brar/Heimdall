@@ -28,6 +28,7 @@ from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, execute, house,
     jobqueue, library, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record,
     runs, serials, setup as setupmod, stages as stagesmod, statstable, tools)
+from . import tools_packages, tools_point
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session
@@ -647,7 +648,7 @@ def cmd_cluster(args) -> int:
         else:
             for note in session.notes_of(planned[key].plans):
                 print(f"note: {note}")
-            for warning in tools.meta_notes(errand):
+            for warning in tools_packages.meta_notes(errand):
                 print(f"warning: {warning}")
             if not args.plan:       # accepted: its config/ and its entry, before its jobs run
                 configuremod.commit([each], [clustermod.entry_fields(planned[key])])
@@ -1123,7 +1124,7 @@ def cmd_check(args) -> int:
                 planned = session.build_plans(RunRequest(config=name, overrides=tuple(sets)), key)
                 points += len(planned.every)
             print(f"ok    {name}: {len(errand.configurations)} configuration(s), {points} point(s)")
-            for warning in [*tools.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
+            for warning in [*tools_packages.meta_notes(errand), *house.unused_tools(errand)]:   # said, never failed
                 print(f"      warning: {warning}")
         except HeimdallError as error:
             if importers.get(name) and not args.configs and not _has_configurations(name):
@@ -1847,8 +1848,8 @@ def _record_config(folder: Path):
     head = folder.name.split("_", 1)[0]
     if head.isdigit():                                      # a serial is location only: the folder's own
         configuration.serial = int(head)
-    if tools.run_folders(errand, configuration).record.resolve() != folder.resolve():
-        raise HeimdallError(f"{folder} is not where its config runs '{key}' ({tools.run_folders(errand, configuration).record})",
+    if tools_point.run_folders(errand, configuration).record.resolve() != folder.resolve():
+        raise HeimdallError(f"{folder} is not where its config runs '{key}' ({tools_point.run_folders(errand, configuration).record})",
                        hint="the record's config has moved or been renamed: write its plot.toml by hand, or rerun it")
     return errand, configuration
 
@@ -2341,21 +2342,21 @@ def cmd_bifrost(args) -> int:
 
 def cmd_tools(args) -> int:
     """`heimdall tools [<name>]`: the tool folders, or one; `tools new <name> --from <tool>` makes one."""
-    from . import tools as toolsmod
+    from . import tools_folders
     if args.what[:1] == ["new"]:
         if len(args.what) != 2 or not args.source:
             raise HeimdallError("heimdall tools new <name> --from <tool>", hint="--from a template folder (copied) or any tool (extended): heimdall tools lists them")
-        print(f"made {toolsmod.new_folder(args.what[1], args.source, args.package, args.runs)}/tool.toml")
+        print(f"made {tools_folders.new_folder(args.what[1], args.source, args.package, args.runs)}/tool.toml")
         return 0
     if len(args.what) > 1:
         raise HeimdallError("heimdall tools [<name>] | new <name> --from <tool>")
     if args.what:
         if args.json:
             raise HeimdallError("--json lists every folder", hint="heimdall tools --json")
-        for line in toolsmod.folder_lines(args.what[0]):
+        for line in tools_folders.folder_lines(args.what[0]):
             print(line)
         return 0
-    print(house.render(toolsmod.folder_rows(), toolsmod.FOLDER_COLUMNS, as_json=args.json,
+    print(house.render(tools_folders.folder_rows(), tools_folders.FOLDER_COLUMNS, as_json=args.json,
                        plain=not house.wants_colour(sys.stdout, args.plain)))
     return 0
 

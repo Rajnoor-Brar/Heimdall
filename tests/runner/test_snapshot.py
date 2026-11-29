@@ -367,7 +367,7 @@ def test_a_document_loaded_into_other_folders_reads_its_own_and_draws_there(tree
     """plotdoc.load(path, folders) gives members that draw into those folders, each still with its YODA
     and its completeness from the document's own (the report draws a source's pages without writing to it)."""
     from runner import plotdoc
-    from runner.tools import RunFolders
+    from runner.tools_point import RunFolders
     p = recorded_run("Demo/jets", "pdf")
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     (target,) = cli.plot_documents([rel])

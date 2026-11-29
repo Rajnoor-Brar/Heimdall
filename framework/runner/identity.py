@@ -12,7 +12,7 @@ import hashlib
 import json
 
 from .errors import HeimdallError
-from .tools import DEFAULT_SEED_RANGE, PointPlan
+from .tools_point import DEFAULT_SEED_RANGE, PointPlan
 
 
 def identity(plan: PointPlan) -> str:

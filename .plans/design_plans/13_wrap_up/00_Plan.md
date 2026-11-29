@@ -30,16 +30,16 @@ Each round is a stage-3 folder `.plans/implementation/<NN_slug>/`. It is written
 
 | Round | Issues | Size | Ask-first inside |
 |---|---|---|---|
-| 13 safety net | I-164, I-170, I-178, I-129, I-77, I-124, I-183, I-13, I-76 | L | dev tools (Q5) |
-| 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-130's note, I-150 | M | work dir 2's card (Q15: yes) |
-| 15 session and CLI | I-132, I-184, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 | M | none |
-| 16 ranking | I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none |
-| 17 plot model | I-44, I-133, I-162, I-185, I-168 | L | Paint rebuild for I-162 and I-185 (plot-only, safe by the invariants) |
+| 13 safety net | I-186 (first: a cancelled job runs), I-164, I-170, I-178, I-129, I-77, I-124, I-183, I-196, I-198, I-199, I-13, I-76 | L | dev tools (Q5) |
+| 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) |
+| 15 session and CLI | I-187, I-188, I-189, I-190, I-197, I-132, I-184, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 | M | none |
+| 16 ranking | I-192, I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none |
+| 17 plot model | I-195, I-200's Paint parts, I-44, I-133, I-162, I-185, I-168 | L | Paint rebuild for I-162 and I-185 (plot-only, safe by the invariants) |
 | 18 packages | I-50, I-51, I-52 | L | none |
 | 19 stack | I-55, I-56, I-58, I-59, I-60, I-61, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) |
 | 20 roots | I-75, I-86 (with the fake runtime) | M | none |
 
-I-138's sweeps go to the reviews (Q3). I-179's reviews run before round 13 (Q2), from the briefs in [reviews/](reviews/README.md): they review code every later round builds on.
+I-138's sweeps went to the reviews (Q3). The reviews of rounds 01–12 ran on 2026-11-29 (I-179); their findings are I-186–I-200 and lines in I-25, I-148, I-166, I-183, and their verdicts are in git (`.plans/design_plans/13_wrap_up/reviews/`, the commit before its deletion).
 
 ## The developer's hands (no round does these)
 
@@ -84,6 +84,12 @@ Asked and answered 2026-11-29. Every answer took the recommendation.
 | Q14 | bar formats | both kept; parallel bar graphs, one figure a layout, fonts once; PNGs byte for byte |
 | Q15 | work dir 2 | yes, in round 14: the card backed up, its `= 0` line deleted, every configuration `--plan`ned |
 | Q16 | Notes | the six round records leave in round 13's first commit; the facts stay |
+| Q17 | compares (review D) | once a job: a queued sweep's last member draws it; `plot-stage.md:50` corrected (I-189) |
+| Q18 | V436's wait (review E) | kept: a twin waits for its entry's lock, whoever holds it; V436 rewritten to say so (the note had said another session's was not waited for) |
+| Q19 | `cluster --plan` (review A) | writes nothing; prints each script and the sbatch lines (I-187) |
+| Q20 | an old `tag` file (review A) | refused when read, and `tag` as a label key, naming the file; no work dir holds one (I-194) |
+
+**The second gate's assumptions** (from the reviews; correct any): a queue lock per user (I-197); below a row's width the live view drops the bar, then the rate, and never wraps (I-190); a style bound has one source both backends and `check` read (I-195); the free-space floor is a `machine.toml` key, default 1 GB (I-198); I-186 builds first in round 13.
 
 ## Assumptions (correct any)
 
@@ -111,4 +117,5 @@ Asked and answered 2026-11-29. Every answer took the recommendation.
 |---|---|
 | gate | answered 2026-11-29 |
 | approval | 2026-11-29 |
-| reviews of 01–12 | briefs written ([reviews/](reviews/README.md)); A–E not started |
+| reviews of 01–12 | done 2026-11-29: all five not sound; filed as I-186–I-200 |
+| round 13 | not started |

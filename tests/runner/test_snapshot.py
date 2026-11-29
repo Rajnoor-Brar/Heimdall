@@ -480,7 +480,7 @@ def test_a_run_records_what_it_was_given_before_any_point_runs_or_links(trees, m
 @pytest.mark.parametrize("cluster_task", [False, True])
 def test_a_points_only_run_writes_its_snapshot_but_a_cluster_task_does_not(trees, monkeypatch, cluster_task):
     """`--stages points` claims its Run's number as any run does: its config/ is written, so the next run of the same
-    configuration finds it (C1). A cluster's points task does not: its submission wrote it, and the tasks would race."""
+    configuration finds it. A cluster's points task does not: its submission wrote it, and the tasks would race."""
     from runner import runs
 
     class Stop(Exception):

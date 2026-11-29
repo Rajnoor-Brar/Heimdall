@@ -183,7 +183,7 @@ def coerce(text: str, like):
 #: The tables a layer may have (a toolkit's, a platform's, machine.toml's, a --config file's); machine.toml's
 #: [cluster] is heimdall cluster's (framework/runner/cluster.py).
 LAYER_TABLES = ("settings", "env", "packages")
-MACHINE_TABLES = (*LAYER_TABLES, "cluster", "run", "watch")    # [cluster], [run], [watch]: heimdall's, not the build's
+MACHINE_TABLES = (*LAYER_TABLES, "cluster", "run", "watch", "disk")    # [cluster], [run], [watch], [disk]: heimdall's, not the build's
 #: What changed each value, for --list: "root.extra" → ["platform mac", "@gpu-sim"]; "cores" → ["machine.toml"].
 ORIGINS: dict[str, list[str]] = {}
 #: Each toolkit file read, once per run (options() empties it).

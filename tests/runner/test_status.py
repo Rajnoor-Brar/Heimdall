@@ -98,6 +98,18 @@ def test_a_rate_is_measured_from_the_first_count_when_the_line_gives_none(monkey
     assert state.rate == pytest.approx(100.0)
 
 
+@pytest.mark.parametrize("per_second,shown", [(2812.4, "2,812/s"), (1.0, "1/s"), (0.3, "18/min"), (1 / 60, "1/min"),
+                                               (0.001, "4/h"), (0.0, "0/s")])
+def test_a_slow_rate_reads_per_minute_or_per_hour_never_0_per_second(per_second, shown):
+    from runner.watch import progress_text
+    from runner.watch_reducer import rate
+    assert rate(per_second) == shown
+    assert rate(per_second, "ev") == shown.replace("/", " ev/")
+    state = ToolState("p", "pythia")
+    state.done, state.total, state.rate = 3, 10, per_second or None
+    assert (shown in progress_text(state)) == bool(per_second)
+
+
 def test_a_tools_output_pipe_is_read_on_its_own_thread_with_unfinished_lines_waiting(scratch):
     read, write = os.pipe()
     state = ToolState("p", "rivet")

@@ -10,6 +10,7 @@ affects: watching, live-runs, events, outputs
 
 - The live view (`runner/watch.py`, `LiveView.render`) fits its frame to the console's height, read at each refresh, so a resize redraws at the next one (round 02 P1.2). Top to bottom:
   - the summary line, `running R · done D/T · failed F · E ev/s` (`State.summary`): a point skipped as complete counts as done; a stopped one is neither done nor failed; the rate is the running tools' rates added;
+  - a rate (a tool's row, the summary line) is per second from 1/s, else per minute from 1/min, else per hour (`watch_reducer.rate`): `18/min`, `4/h`, never `0/s` for a slow step. Only no rate at all reads `0 ev/s`;
   - a blank line, then the running points in full (a heading, a row per running tool, its notes), as before, while they all fit;
   - when they do not, stacked, the longest-running first: each point's heading, then its running tools' rows, with no note and no blank line between points. Past the last point that fits whole, `… and N more`. Only when not even one point fits so, each point on one line: its heading and its slowest tool's row (the least done of its total);
   - every heading of a run is one width: `point   34/2520: <name> ·    38:05`, the number padded to the total's digits, the name to the run's longest point name (`name_width` in the `run started` event, from `stages.started`), the time right-aligned in 8 cells (`HH:MM:SS`). A tool's row sits 6 cells in, and the tools' columns line up across points;
@@ -35,6 +36,7 @@ affects: watching, live-runs, events, outputs
 - Ctrl-C at a run's own terminal stops it; its hint says `Ctrl-C: stop it` (live-runs: a plot job; first-run).
 - A worker's progress line comes every 600 s (outputs: `[run] log`).
 - A point skipped because another session runs it counts as done.
+- A rate under 1/s is rounded to `0/s`.
 
 ## Decisions
 

@@ -89,6 +89,13 @@ def groups_of(records: list[dict], record: str = "") -> list[tuple[str, str, lis
             for (word, hint), events in ordered]
 
 
+def rate(per_second: float, unit: str = "") -> str:
+    """'2,812/s', '18/min', '4/h': a count's rate, per second from 1/s, else per minute from 1/min, else per hour; so a
+    slow step (a point a minute) never reads 0/s. `unit` goes before the slash ("ev")."""
+    scale, per = (1, "s") if per_second >= 1 or per_second <= 0 else (60, "min") if per_second * 60 >= 1 else (3600, "h")
+    return f"{per_second * scale:,.0f}{' ' + unit if unit else ''}/{per}"
+
+
 def grid(names: list[str], columns: int, width: int | None) -> list[str]:
     """`names` in rows of `columns`, in their order, joined by ` | `, each row led by a space, each cell padded to the
     longest name. With `width` (a console's columns) a cell that would make a row longer is cut, ending in `…`; a cell
@@ -290,10 +297,10 @@ class State:
     def summary(self) -> str:
         """`running R · done D/T · failed F · E ev/s`: what the live frame's hidden rows would say in sum (a point
         skipped as complete is done; the rate is the running tools' together)."""
-        rate = sum(s.rate or 0 for part in self.points.values() for s in part.states if s.running)
+        total = sum(s.rate or 0 for part in self.points.values() for s in part.states if s.running)
         done = self.ended.get("done", 0) + self.ended.get("complete", 0)
         return (f"running {len(self.points)} · done {done}/{sum(self.total.values()) or '?'} · "
-                f"failed {self.ended.get('failed', 0)} · {rate:,.0f} ev/s")
+                f"failed {self.ended.get('failed', 0)} · {rate(total, 'ev')}")
 
 
 def socket_of(pid: int):

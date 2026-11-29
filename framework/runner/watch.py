@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 from .status import clean_text
-from .watch_reducer import State, _Point, duration, grid
+from .watch_reducer import State, _Point, duration, grid, rate
 
 
 def _count(value) -> str:
@@ -64,7 +64,7 @@ def progress_text(state) -> str:
     if state.done is not None:
         parts.append(f"{_count(state.done)}/{_count(state.total)}" if state.total else _count(state.done))
     if state.rate:
-        parts.append(f"{state.rate:,.0f}/s")
+        parts.append(rate(state.rate))
     if _eta(state):
         parts.append(f"ETA {_eta(state)}")
     return " ".join(parts)
@@ -321,10 +321,10 @@ class LiveView(PlainView):
                 bar, count = spinner, _count(s.done)
             else:
                 bar, count = spinner, ""
-            rate = f"{s.rate:,.0f}/s" if s.rate else ""
+            per = rate(s.rate) if s.rate else ""
             note = ((s.error, "red") if s.error else (s.warning, "yellow") if s.warning
                     else (s.last_line, "dim") if s.last_line and s.done is None else None)
-            rows.append(([f"[bold]{s.tag}[/bold]", escape(s.phase or ""), bar, count, f"{rate} {_eta(s)}".strip()], note))
+            rows.append(([f"[bold]{s.tag}[/bold]", escape(s.phase or ""), bar, count, f"{per} {_eta(s)}".strip()], note))
         return rows
 
     def _width(self, cell) -> int:

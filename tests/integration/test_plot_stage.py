@@ -18,7 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from runner import labels, measure, plot, quantities, record, statstable, sweep, tools
+from runner import (
+    labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable, sweep,
+    tools)
 
 from support import BUILD, apps  # noqa: E402
 
@@ -99,7 +101,7 @@ def completed(errand, configuration) -> list:
         shutil.rmtree(plan.out, ignore_errors=True)
         shutil.rmtree(record.record_dir(plan), ignore_errors=True)
         source = LEGACY / ("mini_27x920_ep_MSTW.yoda" if "MSTW" in plan.point.name else "mini_27x920_ep_NNLO.yoda")
-        product = plot.yoda_of(plan)
+        product = plot_data.yoda_of(plan)
         product.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(source, product)
         record.complete_marker(plan).parent.mkdir(parents=True, exist_ok=True)
@@ -113,7 +115,7 @@ def completed(errand, configuration) -> list:
 
 def test_pages_are_plot_points_by_objects(stage):
     errand, configuration, plans = stage
-    pages = plot.pages(errand, configuration, plans)
+    pages = plot_pages.pages(errand, configuration, plans)
     assert len(pages) == 2 * 17
     assert {p.cell for p in pages} == {"em", "ep"} and {p.set for p in pages} == {"totality"}      # V164
     first = tomllib.loads(pages[0].config.read_text(encoding="utf-8"))
@@ -123,13 +125,13 @@ def test_pages_are_plot_points_by_objects(stage):
 
 def test_data_only_where_the_map_says(stage):
     errand, configuration, plans = stage
-    with_data = {p.rel for p in plot.pages(errand, configuration, plans) if "data" in tomllib.loads(p.config.read_text(encoding="utf-8"))}
+    with_data = {p.rel for p in plot_pages.pages(errand, configuration, plans) if "data" in tomllib.loads(p.config.read_text(encoding="utf-8"))}
     assert with_data == {"em/d01-x01-y01", "ep/d01-x01-y01"}
 
 
 def test_object_overrides_and_rivet_labels(stage):
     errand, configuration, plans = stage
-    pages = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8"))["page"] for p in plot.pages(errand, configuration, plans)}
+    pages = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8"))["page"] for p in plot_pages.pages(errand, configuration, plans)}
     assert pages["em/d04-x01-y01"]["logy"] is True and pages["em/d04-x01-y01"]["y_gutter"] == 3.0
     assert pages["em/d04-x01-y01"]["titles"] == {"top_center": "override"}
     assert pages["em/d02-x01-y01"]["y_gutter"] == 0.5 and pages["em/d02-x01-y01"]["x_gutter"] == "default"
@@ -142,32 +144,32 @@ def test_object_overrides_and_rivet_labels(stage):
 
 def test_a_page_carries_only_the_style_it_changes(stage):
     errand, configuration, plans = stage
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     assert tomllib.loads(by["em/d04-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {
         "output": {"dpi": 100}, "legend": {"position": "top-left"}, "axes": {"y": {"scale": "log"}}}
     assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"output": {"dpi": 100}}
-    assert by["em/d02-x01-y01"].style["legend"]["position"] == plot.base_style()["legend"]["position"]   # base.toml's
+    assert by["em/d02-x01-y01"].style["legend"]["position"] == plot_style.base_style()["legend"]["position"]   # base.toml's
     assert by["em/d02-x01-y01"].style["output"]["size"] == [4.67, 4.21]
 
 
 
 def test_each_pages_style_is_what_paint_merges(stage):
-    """Round 08 P1.1: one style merge. Each page's Page.style, which the mpl backend draws from, is plot.style_of of
+    """Round 08 P1.1: one style merge. Each page's Page.style, which the mpl backend draws from, is plot_style.style_of of
     its document's [style], and both are what Paint prints with --dump-style for that page."""
     errand, configuration, plans = stage
-    pages = plot.pages(errand, configuration, plans)
+    pages = plot_pages.pages(errand, configuration, plans)
     assert any(tomllib.loads(p.config.read_text(encoding="utf-8")).get("style", {}).get("legend") for p in pages)
     for page in pages:
         document = tomllib.loads(page.config.read_text(encoding="utf-8"))
         done = subprocess.run([str(apps() / "Paint.exe"), str(page.config), "--dump-style"],
                               capture_output=True, text=True, encoding="utf-8")
         assert done.returncode == 0, done.stderr
-        assert tomllib.loads(done.stdout) == plot.style_of(document.get("style", {})) == page.style, page.rel
+        assert tomllib.loads(done.stdout) == plot_style.style_of(document.get("style", {})) == page.style, page.rel
 
 def test_incomplete_points_are_not_drawn(stage):
     errand, configuration, plans = stage
     record.complete_marker(plans[0]).unlink()
-    first = tomllib.loads(plot.pages(errand, configuration, plans)[0].config.read_text(encoding="utf-8"))
+    first = tomllib.loads(plot_pages.pages(errand, configuration, plans)[0].config.read_text(encoding="utf-8"))
     assert len(first["curve"]) == 1
 
 
@@ -182,11 +184,11 @@ def test_draw_writes_every_page(stage):
 
 def test_the_sweep_is_merged_once_into_the_file_the_pages_read(stage):
     errand, configuration, plans = stage
-    pages = plot.pages(errand, configuration, plans)
+    pages = plot_pages.pages(errand, configuration, plans)
     merged = plans[0].folders.pages / f"{configuration.folder}.root"                # .cache/ (V164)
     assert {c["file"] for p in pages for c in tomllib.loads(p.config.read_text(encoding="utf-8"))["curve"]} == {str(merged)}
     before = merged.stat().st_mtime_ns
-    plot.pages(errand, configuration, plans)
+    plot_pages.pages(errand, configuration, plans)
     assert merged.stat().st_mtime_ns == before                         # nothing changed: not rebuilt
     uproot = pytest.importorskip("uproot")
     with uproot.open(merged) as f:
@@ -201,27 +203,27 @@ def test_figures_are_recipes_for_pages(stage):
     cuts = {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["$E_T > 5$", "$E_T > 10$"], "ratio": {"show": False}}
     errand.plot.update({"objects": ["/photo_eic/d01*"]})
     errand.plot["figures"] = {"cuts": cuts}
-    before = {p.rel: p.config.read_text(encoding="utf-8") for p in plot.pages(errand, configuration, plans)}
+    before = {p.rel: p.config.read_text(encoding="utf-8") for p in plot_pages.pages(errand, configuration, plans)}
     errand.plot["figures"]["tails"] = {"objects": ["d05-*"], "curves": {"min_entries": 0}, "axes": {"auto_range": False},
                                        "output": {"dpi": 50}}
-    after = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    after = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     assert set(after) == set(before) | {"em/d05-x01-y01", "ep/d05-x01-y01"} and "em/d04-x01-y01" not in after
     assert all(after[name].config.read_text(encoding="utf-8") == text for name, text in before.items())   # the same page TOMLs
     d05 = tomllib.loads(after["em/d05-x01-y01"].config.read_text(encoding="utf-8"))
     assert (d05["page"]["min_entries"], d05["page"]["auto_range"], d05["style"]["output"]["dpi"]) == (0, False, 50)
     errand.plot["figures"]["more"] = {"objects": ["d0[5-6]-*"]}
     with pytest.raises(plot.HeimdallError, match="'tails' and 'more' both make the pages of /photo_eic/d05-x01-y01"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
     errand.plot["figures"] = {"none": {"objects": ["d99-*"]}}
     with pytest.raises(plot.HeimdallError, match="match no object"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
 
 
 def test_an_overlay_figure_folds_a_band(stage):
     """V80: a figure's band, here an overlay's: one curve per object, the band axis's other values its members."""
     errand, configuration, plans = stage
     errand.plot["figures"] = {"cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "curves": {"band": ["pdf"]}}}
-    page = next(p for p in plot.pages(errand, configuration, plans) if p.rel == "em/cuts")
+    page = next(p for p in plot_pages.pages(errand, configuration, plans) if p.rel == "em/cuts")
     curves = tomllib.loads(page.config.read_text(encoding="utf-8"))["curve"]
     assert [c["label"] for c in curves] == ["d02-x01-y01 (pdf envelope)", "d03-x01-y01 (pdf envelope)"]
     assert [len(c["band"]) for c in curves] == [1, 1] and [len(b) for b in page.bands] == [1, 1]
@@ -236,7 +238,7 @@ def test_a_derived_figure_is_an_object_of_every_point(stage):
     errand.plot["figures"].update({"r15": {"class": "derived", "op": "ratio", "objects": ["d01-x01-y01", "d05-x01-y01"],
                                            "axes": {"y": {"label": "d01 / d05"}}, "ratio": {"show": False}},
                                    "both": {"class": "overlay", "objects": ["r15", "d01-x01-y01"]}})
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     page = tomllib.loads(by["em/r15"].config.read_text(encoding="utf-8"))
     assert page["page"]["y_label"] == "d01 / d05" and page["page"]["x_label"] == tomllib.loads(
         by["em/d01-x01-y01"].config.read_text(encoding="utf-8"))["page"]["x_label"]
@@ -249,7 +251,7 @@ def test_a_derived_figure_is_an_object_of_every_point(stage):
     assert copy.stat().st_mtime_ns == when
     errand.plot["figures"]["bad"] = {"class": "derived", "op": "ratio", "objects": ["d01-x01-y01", "d02-x01-y01"]}
     with pytest.raises(plot.HeimdallError, match="figure 'bad' at .*: ratio of /photo_eic/d01-x01-y01 and /photo_eic/d02-x01-y01"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
 
 
 def test_a_scan_figure_draws_one_number_per_point(scratch):
@@ -264,7 +266,7 @@ def test_a_scan_figure_draws_one_number_per_point(scratch):
     errand = parse(data, scratch)
     configuration = errand.pick(None)
     plans = completed(errand, configuration)
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     page = by[[n for n in by if n.endswith("/xs")][0]].document
     assert (page["page"]["x_label"], page["page"]["y_label"]) == ("lepton", r"$\sigma$ [pb]") and len(page["curve"]) == 1
     scans = sorted((plans[0].folders.pages / "scan" / "xs").glob("*.yoda"))
@@ -277,14 +279,14 @@ def test_a_scan_figure_draws_one_number_per_point(scratch):
     assert painted(errand, configuration, plans, lambda line: None) == 0
     errand.plot["figures"]["xs"]["x"] = "pdf"
     with pytest.raises(plot.HeimdallError, match="not a curve axis"):
-        plot.check_figures(errand, configuration)
+        plot_checks.check_figures(errand, configuration)
 
 
 def test_a_scatter2d_figure_is_drawn_as_markers(stage):
     """V86: type = "Scatter2D" marks the page; Paint draws its curves as markers, the other pages as before."""
     errand, configuration, plans = stage
     errand.plot["figures"]["pts"] = {"objects": ["d05-*"], "type": "Scatter2D"}
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     assert by["em/d05-x01-y01"].document["page"]["markers"] is True
     assert "markers" not in by["em/d01-x01-y01"].document["page"]
     assert painted(errand, configuration, plans, lambda line: None) == 0
@@ -301,11 +303,11 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
     extra = plans[0].folders.record / "h2.yoda"
     yoda.write([h], str(extra))
     for plan in plans:                                           # each point's YODA gains the 2D object
-        product = plot.yoda_of(plan)
+        product = plot_data.yoda_of(plan)
         product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
     errand.plot["figures"]["px"] = {"class": "derived", "op": "projection-x", "objects": ["d90-x01-y01"], "ratio": {"show": False}}
     errand.plot["axes"] = {**errand.plot["axes"], "y": {"range": ["default", 1e9]}}   # the 1D pages', not a heat map's
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     maps = sorted(n for n in by if "/d90-x01-y01/" in n)
     assert len(maps) == len(plans) and all(by[n].document["page"]["heatmap"] for n in maps)
     assert all(by[n].document["page"]["y_range"] == ["default", "default"] for n in maps)
@@ -318,10 +320,10 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
         assert (plans[0].folders.plots / "totality" / backend / maps[0]).with_suffix(".png").is_file(), backend
     errand.plot["figures"]["bad"] = {"objects": ["d01-*"], "type": "HeatMap"}
     with pytest.raises(plot.HeimdallError, match="is a HeatMap, and /photo_eic/d01-x01-y01 is a 1D object"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
     errand.plot["figures"]["bad"] = {"class": "overlay", "objects": ["d90-x01-y01", "d01-x01-y01"]}
     with pytest.raises(plot.HeimdallError, match="is a 2D object, which a heat map draws alone"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
 
 
 @pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex tiles a sheet's PDF")
@@ -335,13 +337,13 @@ def test_a_right_titles_slot_is_refused_on_a_heat_map(stage):
     extra = plans[0].folders.record / "h2.yoda"
     yoda.write([h], str(extra))
     for plan in plans:
-        product = plot.yoda_of(plan)
+        product = plot_data.yoda_of(plan)
         product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
     errand.plot["titles"] = {"top_left": "corner", "right_bottom": "every page's"}
     with pytest.raises(plot.HeimdallError, match="a heat map has no right_bottom: its colour scale is on the right"):
-        plot.pages(errand, configuration, plans)
+        plot_pages.pages(errand, configuration, plans)
     errand.plot["figures"]["map"] = {"objects": ["d90-*"], "titles": {"right_bottom": ""}}
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     maps = [n for n in by if "/d90-x01-y01/" in n]
     assert maps and all(by[n].document["page"]["titles"] == {"top_left": "corner"} for n in maps)
 
@@ -386,7 +388,7 @@ def test_a_compare_figure_draws_configurations_together(stage):
     assert "data" in page
     errand.plot["figures"]["stats"]["configurations"] = ["one", "nope"]
     with pytest.raises(plot.HeimdallError, match="names 'nope', which is not a configuration"):
-        plot.check_figures(errand, configuration)
+        plot_checks.check_figures(errand, configuration)
 
 
 def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
@@ -402,7 +404,7 @@ def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
     theirs = config.load(str(path))
     their_plans = completed(theirs, theirs.pick(None))
     errand.plot["figures"]["chains"] = {"class": "compare", "objects": ["d01-*"], "configurations": ["one", f"{path}:one"]}
-    plot.check_figures(errand, configuration)
+    plot_checks.check_figures(errand, configuration)
     asked = []
     said = []
     assert painted(errand, configuration, plans, said.append, others=lambda ref: asked.append(ref) or their_plans) == 0, said
@@ -413,10 +415,10 @@ def test_a_compare_figure_reaches_another_run_toml(stage, scratch):
     other["quantities"]["lepton"]["tags"] = ["e-", "e+"]
     path.write_text(file_text(other), encoding="utf-8")
     with pytest.raises(plot.HeimdallError, match="has other values of lepton, a page axis"):
-        plot.check_figures(errand, configuration)
+        plot_checks.check_figures(errand, configuration)
     errand.plot["figures"]["chains"]["configurations"] = [f"{path}:one", f"{path}:one2"]
     with pytest.raises(plot.HeimdallError, match="names '.*:one2', which is not a configuration"):
-        plot.check_figures(errand, configuration)
+        plot_checks.check_figures(errand, configuration)
 
 
 @pytest.mark.skipif(not shutil.which("rivet-merge"), reason="gjallarhorn: rivet-merge")
@@ -425,7 +427,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
     pages under the figure's folder; the other pages keep the points apart; a second draw merges nothing."""
     errand, configuration, plans = stage
     errand.plot["figures"]["avg"] = {"class": "merged", "objects": ["d01-*", "d05-*"], "over": ["pdf"], "titles": {"top_center": "both PDFs"}}
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     assert {n for n in by if "/avg/" in n} == {"em/avg/d01-x01-y01", "em/avg/d05-x01-y01", "ep/avg/d01-x01-y01", "ep/avg/d05-x01-y01"}
     page = tomllib.loads(by["em/avg/d01-x01-y01"].config.read_text(encoding="utf-8"))
     assert [c["object"].split("/")[0] for c in page["curve"]] == ["em"] and page["page"]["titles"]["top_center"] == "both PDFs"
@@ -439,7 +441,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
 
 def test_pages_are_paints_and_another_backend_moves_only_the_output(stage):
     errand, configuration, plans = stage
-    page = plot.pages(errand, configuration, plans)[0]
+    page = plot_pages.pages(errand, configuration, plans)[0]
     plots = plans[0].folders.plots / "totality"                      # V164: a set's folder, a backend's in it
     assert page.output == plots / "root" / page.rel and page.name == f"totality/{page.rel}"
     assert tomllib.loads(page.config.read_text(encoding="utf-8"))["page"]["output"] == str(page.output)   # Paint's
@@ -493,12 +495,12 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
         shutil.rmtree(record.record_dir(plan), ignore_errors=True)
         text = (LEGACY / "mini_27x920_ep_MSTW.yoda").read_text(encoding="utf-8")
         text = text.replace("/photo_eic/", f"/photo_eic:R={r}/")
-        product = plot.yoda_of(plan)
+        product = plot_data.yoda_of(plan)
         product.parent.mkdir(parents=True, exist_ok=True)
         product.write_text(text, encoding="utf-8")
         record.complete_marker(plan).parent.mkdir(parents=True, exist_ok=True)
         record.complete_marker(plan).write_text(plan.identity + "\n", encoding="utf-8")
-    pages = plot.pages(errand, configuration, plans)
+    pages = plot_pages.pages(errand, configuration, plans)
     assert len(pages) == 17 and {p.rel for p in pages} == {f"d{n:02d}-x01-y01" for n in range(1, 18)}
     first = tomllib.loads(pages[0].config.read_text(encoding="utf-8"))
     assert [c["object"] for c in first["curve"]] == ["r04/photo_eic__R-0.4/" + pages[0].rel, "r07/photo_eic__R-0.7/" + pages[0].rel]
@@ -512,7 +514,7 @@ def test_data_use_false_draws_no_data_and_divides_by_the_first_curve(stage):
     curve (the first value of its curve axis)."""
     errand, configuration, plans = stage
     errand.plot["data"] = {**errand.plot["data"], "use": False}
-    pages = plot.pages(errand, configuration, plans)
+    pages = plot_pages.pages(errand, configuration, plans)
     documents = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8")) for p in pages}
     assert not any("data" in d for d in documents.values())
     d01 = documents["em/d01-x01-y01"]
@@ -537,7 +539,7 @@ def test_titles_and_overlays(stage):
                         "figures": {**errand.plot["figures"], "cuts": {"class": "overlay", "objects": ["d02-x01-y01", "d03-x01-y01"], "labels": ["E_{T} > 5", "E_{T} > 10"],
                                           "titles": {"top_center": "#eta by cut", "top_left": "k_{T}"}}}})
     errand.plot["figures"]["d04"]["legend"]["header"] = "d04's own"
-    by = {p.rel: p for p in plot.pages(errand, configuration, plans)}
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
     assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8"}, "header for all")
     assert d04["legend_header"] == "d04's own" and d04["titles"]["top_center"] == "override"        # the child's own title
@@ -558,7 +560,7 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
     globs, all); its curves are labelled by what differs on it."""
     errand, configuration, plans = stage
     sets = [[3, 1], "MSTW08lo", "all", {"name": "lo", "points": ["pdf=MSTW08lo"]}, "ep_*"]
-    made = plot.pages(replace(errand, plot={**errand.plot, "sets": sets}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": sets}), configuration, plans)
     assert {p.set for p in made} == {"set1", "MSTW08lo", "all", "lo", "ep_"} and {p.cell for p in made} == {""}
     first = next(p for p in made if p.name == "set1/d01-x01-y01")
     assert [c["object"].split("/")[0] for c in first.document["curve"]] == ["ep_MSTW08lo", "em_MSTW08lo"]
@@ -570,10 +572,10 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
 
 def test_split_cuts_each_cell_into_pages(stage):
     errand, configuration, plans = stage
-    made = plot.pages(replace(errand, plot={**errand.plot, "split": 1}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 1}), configuration, plans)
     assert {p.cell for p in made} == {"em-1", "em-2", "ep-1", "ep-2"}
     assert all(len(p.document["curve"]) == 1 for p in made if p.object.endswith("d01-x01-y01"))
-    whole = plot.pages(replace(errand, plot={**errand.plot, "split": 3, "sets": ["all"]}), configuration, plans)
+    whole = plot_pages.pages(replace(errand, plot={**errand.plot, "split": 3, "sets": ["all"]}), configuration, plans)
     assert {(p.set, p.cell) for p in whole} == {("all", "part1"), ("all", "part2")}
 
 
@@ -581,9 +583,9 @@ def test_a_set_that_names_no_point_is_refused_at_plan_time(stage):
     from runner.errors import HeimdallError
     errand, configuration, _ = stage
     with pytest.raises(HeimdallError, match="a set names 'NNPDF40', which matches no point"):
-        plot.check_figures(replace(errand, plot={**errand.plot, "sets": [[1, "NNPDF40"]]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [[1, "NNPDF40"]]}), configuration)
     with pytest.raises(HeimdallError, match="two sets share the folder"):
-        plot.check_figures(replace(errand, plot={**errand.plot, "sets": ["all", "all"]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": ["all", "all"]}), configuration)
 
 
 def test_a_merged_figure_takes_no_sets(scratch):
@@ -605,7 +607,7 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
     """A set table's pages are <set>/<cell>/<object>, a cell per value of its page axes, its curves in the
     order written; its objects alone, its page keys over [plot]'s, a figure's over the set's; its look."""
     errand, configuration, plans = stage
-    made = plot.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF]}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [BY_PDF]}), configuration, plans)
     assert {(p.set, p.cell) for p in made} == {("by_pdf", "MSTW08lo"), ("by_pdf", "NNPDF23lo")}
     assert all(p.object.rsplit("/", 1)[-1].startswith(("d01-", "d04-")) for p in made)
     d01 = next(p for p in made if p.name == "by_pdf/NNPDF23lo/d01-x01-y01")
@@ -653,9 +655,9 @@ def test_a_set_table_naming_what_no_point_has_is_refused_at_plan_time(stage):
     from runner.errors import HeimdallError
     errand, configuration, _ = stage
     with pytest.raises(HeimdallError, match="lepton = 'mu', which is no value of it"):
-        plot.check_figures(replace(errand, plot={**errand.plot, "sets": [{"curves": {"lepton": "mu"}}]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"curves": {"lepton": "mu"}}]}), configuration)
     with pytest.raises(HeimdallError, match="'pfd', which is not a quantity"):
-        plot.check_figures(replace(errand, plot={**errand.plot, "sets": [{"pages": {"pfd": "all"}}]}), configuration)
+        plot_checks.check_figures(replace(errand, plot={**errand.plot, "sets": [{"pages": {"pfd": "all"}}]}), configuration)
 
 # ── V160: page statistics ─────────────────────────────────────────────────────────────────────
 
@@ -744,7 +746,7 @@ def test_a_run_draws_from_its_plot_document(stage):
     assert len(list((plans[0].folders.plots / "totality" / "root").rglob("*.png"))) == 34
     doc, kept, members = plotdoc.load(target)
     assert [m.point.name for m in members] == [p.point.name for p in plans] and kept.plot_points == ["lepton"]
-    assert [p.document for p in plot.pages(doc, kept, members)] == [p.document for p in plot.pages(errand, configuration, plans)]
+    assert [p.document for p in plot_pages.pages(doc, kept, members)] == [p.document for p in plot_pages.pages(errand, configuration, plans)]
     recipe = tomllib.loads(target.with_name("report.toml").read_text(encoding="utf-8"))
     given, standings, pages = recipe["report"]["section"]                                     # V218: what was run first
     assert [s["title"] for s in (given, standings, pages)] == ["Tools", "Leaderboard", "Pages: totality"]
@@ -775,7 +777,7 @@ def test_a_folder_copied_away_draws_from_its_document(stage, scratch):
     shutil.copytree(plans[0].folders.results, away)
     shutil.rmtree(away / "plots")
     doc, kept, members = plotdoc.load(away / "plot.toml")
-    assert plot.drawable(members)[0] == members and not members[0].folders.record.exists()
+    assert plot_data.drawable(members)[0] == members and not members[0].folders.record.exists()
     assert painted(doc, kept, members, lambda line: None) == 0
     assert (away / "plots" / "totality" / "root" / "em" / "d01-x01-y01.png").is_file()
     assert (away / "statistics" / "totality" / "statistics.csv").is_file()
@@ -800,7 +802,7 @@ def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
     assert len(list((plots / "totality" / "root").rglob("*.png"))) == 34 and (plots / "by_pdf").is_dir()   # left as it was
     doc.plot = {**doc.plot, "draw": ["nope"]}
     with pytest.raises(plot.HeimdallError, match="names 'nope', which is no set"):
-        plot.check_figures(doc, kept)
+        plot_checks.check_figures(doc, kept)
 
 
 # ── V168: statistics, linked to a drawing or alone ───────────────────────────────────────────────
@@ -912,7 +914,7 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
         out = heimdall_plot(**forced)
         assert "stats: statistics of" in out and "unchanged since" not in out, forced
     other = "mini_27x920_ep_NNLO.yoda" if "MSTW" in plans[0].point.name else "mini_27x920_ep_MSTW.yoda"
-    shutil.copy(LEGACY / other, plot.yoda_of(plans[0]))                      # a member's numbers changed
+    shutil.copy(LEGACY / other, plot_data.yoda_of(plans[0]))                      # a member's numbers changed
     stamp = (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8")
     out = heimdall_plot()
     assert "stats: statistics of" in out and "unchanged since" not in out
@@ -1054,11 +1056,11 @@ def test_plot_looks_give_a_value_its_look_by_tag(stage, scratch):
     from runner.errors import HeimdallError
     errand, configuration, plans = stage
     looks = {"pdf": {"MSTW08lo": "#111111", "NNPDF23lo": {"colour": "#222222", "line": "dashed"}, "gone": "#333333"}}
-    made = plot.pages(replace(errand, plot={**errand.plot, "looks": looks}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "looks": looks}), configuration, plans)
     page = next(p for p in made if p.rel == "em/d02-x01-y01")
     assert [c["style"] for c in page.document["curve"]] == [{"colour": "#111111"}, {"colour": "#222222", "line": "dashed"}]
     two = {"name": "both", "curves": {"lepton": "all", "pdf": "all"}}
-    made = plot.pages(replace(errand, plot={**errand.plot, "looks": looks, "sets": [two]}), configuration, plans)
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "looks": looks, "sets": [two]}), configuration, plans)
     page = next(p for p in made if p.rel == "d02-x01-y01")
     assert {c["style"]["colour"] for c in page.document["curve"]} == {"#111111", "#222222"}       # no automatic colour
     with pytest.raises(HeimdallError, match="style line = 'wavy' is not one"):
@@ -1082,7 +1084,7 @@ def test_a_summary_pdflatex_cannot_set_fails_its_set_and_keeps_its_numbers(stage
     assert said and said[0].startswith("stats: totality: summary.pdf failed: ! Undefined control sequence. (log: ")
     log = Path(said[0].rpartition("(log: ")[2].rstrip(")"))
     assert log.is_file() and log.with_suffix(".tex").is_file() and log.parent.name == "summary"    # the set's working folder
-    assert log.parent.parent == Path(plot.os.path.commonpath([str(p.config.parent) for p in plot.pages(measure.measured(shown), configuration,
+    assert log.parent.parent == Path(plot.os.path.commonpath([str(p.config.parent) for p in plot_pages.pages(measure.measured(shown), configuration,
                                                                                         plans, documents="stats")
                                                               if p.set == "totality"]))
     assert (numbers / "statistics.csv").is_file() and (numbers / "summary.html").is_file() and any((numbers / "bars").iterdir())
@@ -1129,7 +1131,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert side["ranking"] == scored and set(names) <= set(side["columns"])        # the table says how it was scored
     bars = plugins.load(plot.heimdall_root() / "framework" / "plot" / "figures" / "bars.py", "bars")
     st = ranking.settings_of(scored)
-    rows = [r for page in plot.pages(shown, configuration, plans) for r in (statstable.statistics_of(page, names) or [])]
+    rows = [r for page in plot_pages.pages(shown, configuration, plans) for r in (statstable.statistics_of(page, names) or [])]
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
     document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars._rows_of(rows), st))
     text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
@@ -1203,13 +1205,13 @@ def test_a_legend_outside_the_frame_and_a_gap_above_the_ratio(stage, where):    
     errand, configuration, plans = stage
     styled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"],
                                    "legend": {"position": where}, "ratio": {**errand.plot["ratio"], "gap": 6.0}})
-    plot.validate(styled)
+    plot_checks.validate(styled)
     assert painted(styled, configuration, plans, lambda line: None) == 0
     pages = plans[0].folders.plots / "totality"
     for backend in ("root", "mpl"):
         assert (pages / backend / "em" / "d01-x01-y01.png").is_file()
     with pytest.raises(HeimdallError, match="must be one of"):
-        plot.check_style({"legend": {"position": "out-middle"}}, "[plot]")
+        plot_style.check_style({"legend": {"position": "out-middle"}}, "[plot]")
 
 
 # ── a curve's fill ─────────────────────────────────────────────────────────────────────────────
@@ -1232,7 +1234,7 @@ def test_a_fill_is_drawn_by_both_backends_and_changes_no_statistic(stage):
     filled = replace(errand, plot={**errand.plot, "backend": ["root", "mpl"],
                                    "curves": {**errand.plot["curves"], "fill": "axis"}})
     filled.quantities["pdf"].styles = [{"fill": "axis", "fill_colour": "#99c2e0", "fill_alpha": 0.4}, {}]
-    plot.validate(filled)
+    plot_checks.validate(filled)
     assert painted(filled, configuration, plans, lambda line: None, force=True) == 0
     document = tomllib.loads(next(plans[0].folders.pages.rglob("d01-x01-y01.toml")).read_text(encoding="utf-8"))
     assert document["style"]["curves"]["fill"] == "axis" and document["curve"][0]["style"]["fill_colour"] == "#99c2e0"
@@ -1264,7 +1266,7 @@ def test_curves_between_shades_between_two_curves_in_both_pads_of_both_backends(
     before = {b: shaded_grey(pages / b / "em" / "d02-x01-y01.png", 207) for b in ("root", "mpl")}
     entry = {"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "#888888", "alpha": 0.4, "label": "PDFs"}
     shaded = replace(both, plot={**both.plot, "curves": {**both.plot["curves"], "between": [entry]}})
-    plot.validate(shaded)
+    plot_checks.validate(shaded)
     assert painted(shaded, configuration, plans, lambda line: None) == 0
     document = tomllib.loads(next(plans[0].folders.pages.rglob("em/d02-x01-y01.toml")).read_text(encoding="utf-8"))
     assert document["fill_between"] == [{"from": 0, "to": 1, "colour": "#888888", "alpha": 0.4, "label": "PDFs"}]
@@ -1273,7 +1275,7 @@ def test_curves_between_shades_between_two_curves_in_both_pads_of_both_backends(
         assert main > before[backend][0] + 200 and ratio > before[backend][1] + 100, (backend, before[backend], main, ratio)
     refused = replace(both, plot={**both.plot, "curves": {**both.plot["curves"], "between": [{**entry, "from": {"pdf": "all"}}]}})
     with pytest.raises(plot.HeimdallError, match=r"em/d01-x01-y01: curves.between\[1\].from matches 2 curve\(s\) of the page"):
-        plot.pages(refused, configuration, plans)
+        plot_pages.pages(refused, configuration, plans)
 
 
 # ── set-merge: a set's `merge` draws a curve of its own ────────────────────────────────────────
@@ -1282,7 +1284,7 @@ def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "label": "Both PDFs",
                                                                                           "tag": "pdfs", "band": "minmax"}}}}
-    pages = [p for p in plot.pages(errand, configuration, plans) if p.set == "both"]
+    pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
     assert len(pages) == 2 * 17 and {p.cell for p in pages} == {"em", "ep"}
     document = tomllib.loads(next(p for p in pages if p.rel == "em/d02-x01-y01").config.read_text(encoding="utf-8"))
     (curve,) = document["curve"]
@@ -1295,14 +1297,14 @@ def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
 def test_a_merged_curve_is_the_linear_mean_of_its_members_and_rebuilt_only_when_they_change(stage):
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "tag": "pdfs"}}}}
-    plot.pages(errand, configuration, plans)
+    plot_pages.pages(errand, configuration, plans)
     target = plans[0].folders.pages / "sets" / "em_pdfs.yoda"
     first = target.stat().st_mtime_ns
     import yoda
     merged = yoda.read(str(target))["/photo_eic/d02-x01-y01"].bins()[3].val()
-    mine = [yoda.read(str(plot.yoda_of(p)))["/photo_eic/d02-x01-y01"].bins()[3].val() for p in plans if p.point.name.startswith("em_")]
+    mine = [yoda.read(str(plot_data.yoda_of(p)))["/photo_eic/d02-x01-y01"].bins()[3].val() for p in plans if p.point.name.startswith("em_")]
     assert merged == pytest.approx(sum(mine) / len(mine))
-    plot.pages(errand, configuration, plans)
+    plot_pages.pages(errand, configuration, plans)
     assert target.stat().st_mtime_ns == first
 
 
@@ -1320,7 +1322,7 @@ def test_a_set_with_a_merged_curve_and_its_band_draws_through_paint(stage):
 def test_how_combine_pools_the_members_statistics_as_the_merged_figure_does(stage):
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "how": "combine", "tag": "pooled"}}}}
-    pages = [p for p in plot.pages(errand, configuration, plans) if p.set == "both"]
+    pages = [p for p in plot_pages.pages(errand, configuration, plans) if p.set == "both"]
     assert len(pages) == 2 * 17
     assert (plans[0].folders.pages / "sets" / "em_pooled.yoda").is_file()
 

@@ -23,7 +23,9 @@ from . import config_chain, config_imports, config_model
 from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
-from . import execute, house, jobqueue, library, paths, plot, plotdoc, post, progress, record, runs, schema, serials, sweep, tools
+from . import (
+    execute, house, jobqueue, library, paths, plot, plot_checks, plot_figures, plotdoc, post, progress, record, runs,
+    schema, serials, sweep, tools)
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from .paths import records_root
@@ -63,7 +65,7 @@ class Planned:
 
 def build_plans(request, key: str | None, ask: bool = False) -> Planned:
     errand, configuration = configmod.for_configuration(configmod.load(request.config, sets=request.overrides), key)   # V179
-    plot.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
+    plot_checks.validate(errand)                    # before anything is planned (V54): a [plot] typo costs no planning
     master = load_master(errand.assignment, errand.master_toml, errand.folder)
     points = sweep.points(errand, configuration)
     chosen = {p.index for p in sweep.select_points(errand, configuration, points, request.points)}
@@ -96,8 +98,8 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
             plan.card_checked = False
     if configuration.parallelism_auto:           # "auto" (V75): from the plans' cores
         configuration.parallelism = execute.auto_parallelism(plans)
-    plot.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
-    plot.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)
+    plot_checks.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
+    plot_checks.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)
     return Planned(errand, configuration, plans, [p for p in plans if p.point.index in chosen],
                    post.plan(errand, configuration, master, plans), pre_plan,
                    post.plan_combined(errand, configuration, master, plans))
@@ -284,8 +286,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         _print_stage("post (after every point)", post_plan, errand)
     if errand.plot and plans:
         count, more = totality_pages(errand, configuration, [p.point for p in plans])
-        print(f"plot ({', '.join(plot.backends(errand.plot))}): {count} page(s) per object in totality{more}, "
-              f"{', '.join(plot.formats_of(errand.plot))} → {plans[0].folders.plots}")
+        print(f"plot ({', '.join(plot_figures.backends(errand.plot))}): {count} page(s) per object in totality{more}, "
+              f"{', '.join(plot_figures.formats_of(errand.plot))} → {plans[0].folders.plots}")
 
 
 def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combined=()) -> None:

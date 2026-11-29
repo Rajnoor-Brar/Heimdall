@@ -142,16 +142,16 @@ def test_two_entries_of_one_quantity_need_a_tag_each_and_may_have_them(scratch):
 
 
 def test_plan_lists_each_merged_curve_with_the_points_it_is_made_of(scratch):
-    from runner import plot
+    from runner import plot, plot_data
     errand, points = sweep_of(scratch)
     errand.plot = {"sets": {"m": {"pages": "none", "curves": {"gen": "all"}, "merge": {"pdf": ["a", "b"], "label": "A and B", "tag": "ab"}}}}
     configuration = errand.pick(None)
-    here = plot.run_folders(errand, configuration)
+    here = plot_data.run_folders(errand, configuration)
     members = []
     for p in points:
         yoda = scratch / f"{p.name}.yoda"
         yoda.write_text("", encoding="utf-8")
-        members.append(plot.Member(p, {**p.choice}, here, yoda, {}, {}, p.name, p.name))
+        members.append(plot_data.Member(p, {**p.choice}, here, yoda, {}, {}, p.name, p.name))
     text = "\n".join(plot.plan_lines(errand, configuration, members))
     assert "set m ([plot]): 1 page cell(s), 6 curve(s)" in text
     assert "A and B (merges py_a, py_b; linear)" in text and "A and B (merges hw_a, hw_b; linear)" in text

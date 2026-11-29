@@ -9,8 +9,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli, house, plot
+from runner import cli, house, plot, plot_data, session
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -26,9 +25,9 @@ def script(path: Path, body: str) -> Path:
 def logs(scratch):
     """A drawing under way, its log folder in the scratch."""
     folder = scratch / "records" / "logs" / "plot"
-    token = plot._LOGS.set(folder)
+    token = plot_data._LOGS.set(folder)
     yield folder
-    plot._LOGS.reset(token)
+    plot_data._LOGS.reset(token)
 
 
 def test_a_failed_paint_batch_leaves_its_output_a_set_and_its_failed_pages_name_it(scratch, logs):
@@ -64,7 +63,7 @@ def test_a_page_that_went_well_leaves_nothing(scratch, logs):
 def test_no_drawing_under_way_no_log(scratch):
     paint = script(scratch / "Paint.exe", "exit 1")
     ok, why = plot._paint(paint, [scratch / "a.toml"])[str(scratch / "a.toml")]
-    assert not ok and "Paint's output" not in why and plot.failure_log("x", "text", {}) is None
+    assert not ok and "Paint's output" not in why and plot_data.failure_log("x", "text", {}) is None
 
 
 def test_a_failed_conversion_names_its_log(scratch, logs, monkeypatch):
@@ -73,7 +72,7 @@ def test_a_failed_conversion_names_its_log(scratch, logs, monkeypatch):
     yoda = scratch / "MSTW.yoda"
     yoda.write_text("x\n", encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"converting MSTW.yoda failed: bad YODA \(its output: .*convert-MSTW.log\)"):
-        plot.convert(yoda, scratch / "MSTW.root")
+        plot_data.convert(yoda, scratch / "MSTW.root")
     lines = (logs / "convert-MSTW.log").read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("# tag App_yd2rt · yoda ") and " · exit 4 · 2 line(s)" in lines[0]
     assert lines[1:] == [f"reading {yoda}", "bad YODA"]
@@ -83,7 +82,7 @@ def test_a_drawings_logs_are_its_records_and_clean_keeps_them(scratch, monkeypat
     for var, name in (("HEIMDALL_RECORDS", "records"), ("HEIMDALL_CACHE", "cache"), ("HEIMDALL_RESULTS", "results")):
         monkeypatch.setenv(var, str(scratch / name))
     p = session.build_plans(RunRequest(config="Demo/jets"), "single")
-    assert plot.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot.logs_of([]) is None
+    assert plot_data.logs_of(p.every) == p.every[0].folders.logs / "plot" and plot_data.logs_of([]) is None
     assert "plot" in house.KEEP_NAMES
 
 

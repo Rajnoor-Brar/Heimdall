@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import plot
+from runner import plot, plot_pages
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_plot_stage import keeps_the_working_files, stage  # noqa: E402,F401
@@ -54,7 +54,7 @@ def test_python_sums_of_the_measured_bins_are_paints_totals(stage):
     said = []
     assert plot.draw(errand, configuration, plans, said.append) == 0, said
     checked = rows_seen = 0
-    for page in plot.pages(errand, configuration, plans):
+    for page in plot_pages.pages(errand, configuration, plans):
         file = Path(f"{page.config}.stats.json")
         if not file.is_file():                                          # a heat map has no curves
             continue
@@ -86,7 +86,7 @@ def test_the_old_columns_from_the_bins_are_statstables_on_every_fixture_curve(st
     said = []
     assert plot.draw(errand, configuration, plans, said.append) == 0, said
     compared = 0
-    for page in plot.pages(errand, configuration, plans):
+    for page in plot_pages.pages(errand, configuration, plans):
         rows = statstable.statistics_of(page)
         if rows is None:
             continue

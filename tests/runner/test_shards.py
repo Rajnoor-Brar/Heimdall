@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import plot, record
+from runner import plot_data, record
 from runner.errors import HeimdallError
 
 from helpers import plan, raw
@@ -38,7 +38,7 @@ def test_a_sharded_rivet_is_k_copies_and_a_merge(scratch):
 
 def test_the_shards_are_technical_and_the_product_is_the_tables(scratch):
     errand, conf, p = plan(sharded(3), scratch)
-    assert plot.yoda_of(p) == p.res / "jets.yoda"
+    assert plot_data.yoda_of(p) == p.res / "jets.yoda"
     manifest = record.points_manifest([p], errand, conf)
     assert manifest["points"][0]["products"] == {"jets.yoda": str(p.res / "jets.yoda")}
 

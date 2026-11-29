@@ -264,17 +264,17 @@ def test_the_ranges_only_show_the_statistics_are_the_pages(v1):
 
 def test_paints_ranges_are_what_mpl_is_handed(v1):
     """The handoff: Paint's --ranges, with explicit ends, read back as the mpl backend's axis limits."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     where, curves = v1
     config = small_page(where, "handed", curves, auto_range=True, x_range=["default", 3.5], y_range=[0.5, "default"])
     assert paint(config, "--ranges-only").returncode == 0
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     assert ranges["x"] == [0, 3.5] and ranges["y"][0] == 0.5 and ranges["y"][1] > 5
     assert not ranges["x_tool"] and not ranges["y_tool"]
-    page = plot.Page("handed", config, where / "handed", object="/photo_eic/d01-x01-y01",
-                     document={"page": {"logx": False, "logy": False, "ratio": False, "formats": ["png"]}}, style=plot.base_style(),
+    page = plot_figures.Page("handed", config, where / "handed", object="/photo_eic/d01-x01-y01",
+                     document={"page": {"logx": False, "logy": False, "ratio": False, "formats": ["png"]}}, style=plot_style.base_style(),
                      ranges=ranges)
-    assert plot.backend("mpl")._transforms().axis_limits(page) == ((0.0, 3.5), (0.5, float(ranges["y"][1])))
+    assert plot_figures.backend("mpl")._transforms().axis_limits(page) == ((0.0, 3.5), (0.5, float(ranges["y"][1])))
 
 
 def svg_lines(svg: Path) -> tuple[list[tuple[float, float]], list[tuple[str, float, float, float, float]]]:
@@ -355,8 +355,8 @@ def test_with_a_joined_ratio_pad_the_lower_marks_are_inside_the_frame(v1, gap, i
 def vertical_lines(svg: Path) -> list[tuple[str, float, float, float]]:
     """A page's one-segment vertical lines in the base style's curve width (curves, bars), in pixels as Paint rounds
     it: (colour, x, y, length), from the top down."""
-    from runner import plot
-    page = plot.base_style()
+    from runner import plot_style
+    page = plot_style.base_style()
     width = str(max(1, math.floor(float(page["curves"]["width"]) * float(page["output"]["dpi"]) / 72.0 + 0.5)))   # lround
     out = []
     for node in ET.parse(svg).getroot().iter():
@@ -443,7 +443,7 @@ def test_a_heat_maps_range_is_checked_against_its_histogram(scratch, keys, refus
 
 def heat_drawn(where: Path, backend: str, name: str, style: dict, **keys) -> Path:
     """The fixture heat map drawn by `backend` with `style` over base.toml: its PNG."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     config = heat_map(where, name, **keys)
     document = tomllib.loads(config.read_text(encoding="utf-8"))
     document["style"] = style
@@ -453,11 +453,11 @@ def heat_drawn(where: Path, backend: str, name: str, style: dict, **keys) -> Pat
         assert done.returncode == 0, done.stderr
         return where / f"{name}.png"
     variant = "/photo_eic/d90-x01-y01"
-    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges={"heatmap": True},
-                     style=plot.merge_style(plot.base_style(), style), document={"page": document["page"],
+    page = plot_figures.Page(name, config, where / f"mpl_{name}", object=variant, ranges={"heatmap": True},
+                     style=plot_style.merge_style(plot_style.base_style(), style), document={"page": document["page"],
                                                                                  "curve": document["curve"]},
                      sources=[where / "h2.yoda"], variants=[variant])
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     return where / f"mpl_{name}.png"
 
 
@@ -712,18 +712,18 @@ def test_a_band_alpha_outside_zero_to_one_is_refused(v1):
 def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monkeypatch):
     """The envelope (a curve's band members) is a fill_between in both panels; each carries the style's band_alpha."""
     from matplotlib.collections import PolyCollection
-    from runner import plot
+    from runner import plot_figures, plot_style
     where, (a, b) = v1
     config = small_page(where, "mplband", [a], auto_range=True)
     assert paint(config, "--ranges-only").returncode == 0
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
-    style = plot.base_style()
+    style = plot_style.base_style()
     style["curves"]["band_alpha"] = 0.5
     variant = "/photo_eic/d01-x01-y01"
-    page = plot.Page("mplband", config, where / "mplband", object=variant, ranges=ranges, style=style,
+    page = plot_figures.Page("mplband", config, where / "mplband", object=variant, ranges=ranges, style=style,
                      document={"page": {"logx": False, "logy": False, "ratio": True, "formats": ["png"]}, "curve": [{"label": "a"}]},
                      sources=[a.with_suffix(".yoda")], variants=[variant], bands=[[(b.with_suffix(".yoda"), variant)]])
-    backend, figures = plot.backend("mpl"), []
+    backend, figures = plot_figures.backend("mpl"), []
     real = backend._figure
     monkeypatch.setattr(backend, "_figure", lambda *args: figures.append(real(*args)) or figures[-1])
     backend._page(page, {})
@@ -736,7 +736,7 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
 
 def alpha_drawn(where: Path, backend: str, name: str, style: dict, look: dict | None = None) -> Path:
     """A flat blue curve without error bars, drawn by `backend` into a PNG with `style` over base.toml, and `look` its own."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     curve = v1_curve(where, f"flat_{name}", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
     entry = {"file": str(curve), "object": "photo_eic/d01-x01-y01", "label": "flat", **({"style": look} if look else {})}
     keys = {"ratio": False, "logx": False, "logy": False, "y_range": [0.0, 5.0]}
@@ -752,11 +752,11 @@ def alpha_drawn(where: Path, backend: str, name: str, style: dict, look: dict | 
     assert paint(config, "--ranges-only").returncode == 0
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     variant = "/photo_eic/d01-x01-y01"
-    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
-                     style=plot.merge_style(plot.base_style(), style),
+    page = plot_figures.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot_style.merge_style(plot_style.base_style(), style),
                      document={"page": {**keys, "formats": ["png"]}, "style": style, "curve": [entry]},
                      sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     return where / f"mpl_{name}.png"
 
 
@@ -803,7 +803,7 @@ def test_a_png_keeps_the_backgrounds_alpha(scratch, backend, ground, corner):
 def test_page_aspect_sets_the_height_from_the_frames_width(scratch, backend, ratio):
     """Round 08 P3.1: output.aspect with output.size = [width, "auto"]: the page as tall as a main frame aspect times its
     width needs, with the margins and a ratio pad (ratio.heights, ratio.gap points apart)."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     Image = pytest.importorskip("PIL.Image")
     style = {"output": {"size": [4.0, "auto"], "aspect": 0.75}}
     where = scratch / f"aspect_{ratio}"
@@ -823,13 +823,13 @@ def test_page_aspect_sets_the_height_from_the_frames_width(scratch, backend, rat
         assert paint(config, "--ranges-only").returncode == 0
         ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
         variant = "/photo_eic/d01-x01-y01"
-        page = plot.Page("aspect", config, where / "mpl", object=variant, ranges=ranges,
-                         style=plot.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
+        page = plot_figures.Page("aspect", config, where / "mpl", object=variant, ranges=ranges,
+                         style=plot_style.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
                          data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
                          variants=[variant], bands=[[]])
-        plot.backend("mpl")._page(page, {})
+        plot_figures.backend("mpl")._page(page, {})
         png = where / "mpl.png"
-    base = plot.base_style()
+    base = plot_style.base_style()
     m, r = base["output"]["margins"], base["ratio"]
     frame = 0.75 * 4.0 * (1 - m["left"] - m["right"])
     tall = frame * sum(r["heights"]) / r["heights"][0] + r["gap"] / 72 if ratio else frame
@@ -839,11 +839,11 @@ def test_page_aspect_sets_the_height_from_the_frames_width(scratch, backend, rat
 def test_page_aspect_and_an_auto_height_come_together(scratch):
     """Round 08 P3.1: a number output.aspect needs output.size = [width, "auto"], and "auto" needs the number: Paint and
     the runner refuse either alone, naming both keys."""
-    from runner import plot
+    from runner import plot_style
     from runner.errors import HeimdallError
     for page in ({"aspect": 1.0}, {"size": [4.0, "auto"]}):
         with pytest.raises(HeimdallError, match="output.size .* output.aspect"):
-            plot.style_of({"output": page})
+            plot_style.style_of({"output": page})
     where = scratch / "fit"
     where.mkdir()
     curve = v1_curve(where, "flat", [4.0, 4.0, 4.0, 4.0])
@@ -858,7 +858,7 @@ def test_page_aspect_and_an_auto_height_come_together(scratch):
 
 def scaled_png(where: Path, backend: str, name: str, values: list[float], style: dict) -> Path:
     """One curve and itself as data, drawn by `backend` with `style`: its PNG."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     curve = v1_curve(where, name, values, errors=[0.05 * abs(v) for v in values])
     keys = {"ratio": True, "logx": False, "logy": False}
     config = where / f"{name}.toml"
@@ -875,11 +875,11 @@ def scaled_png(where: Path, backend: str, name: str, values: list[float], style:
     assert done.returncode == 0, done.stdout + done.stderr
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     variant = "/photo_eic/d01-x01-y01"
-    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
-                     style=plot.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
+    page = plot_figures.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot_style.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
                      data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
                      variants=[variant], bands=[[]])
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     return where / f"mpl_{name}.png"
 
 
@@ -948,7 +948,7 @@ def shaded_bins(png: Path, edges, x_range) -> list[bool]:
 def test_paint_and_mpl_fill_the_same_bins_and_a_voided_bin_is_a_gap(scratch, to):
     """A curve with bins 2 and 3 voided (no entries), filled: in both backends bins 1 and 4 are shaded inside the
     frame's bottom edge, and 2 and 3 are not."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     edges = (0.0, 1.0, 2.0, 3.0, 4.0)
     curve = v1_curve(scratch, "a", [5.0, 0.0, 0.0, 2.0], entries=[50, 0, 0, 20])
     look = {"colour": "#0000FF", "fill": to, "fill_alpha": 0.5}
@@ -966,11 +966,11 @@ def test_paint_and_mpl_fill_the_same_bins_and_a_voided_bin_is_a_gap(scratch, to)
     assert ranges["voided"] == [2, 3]
     paint_shaded = shaded_bins(scratch / "filled.png", edges, ranges["x"])
     variant = "/photo_eic/d01-x01-y01"
-    page = plot.Page("filled", config, scratch / "mplfilled", object=variant, ranges=ranges,
-                     style=plot.merge_style(plot.base_style(), document["style"]),
+    page = plot_figures.Page("filled", config, scratch / "mplfilled", object=variant, ranges=ranges,
+                     style=plot_style.merge_style(plot_style.base_style(), document["style"]),
                      document={"page": {"logx": False, "logy": False, "ratio": False, "formats": ["png"]}, "curve": document["curve"]},
                      sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     mpl_shaded = shaded_bins(scratch / "mplfilled.png", edges, ranges["x"])
     assert paint_shaded == mpl_shaded == [True, False, False, True]
 
@@ -994,7 +994,7 @@ TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top 
 def titled(scratch, backend: str, curves: list[Path], titles: dict, name: str, *, legend="top-right", ratio=True):
     """A page of two curves (the second the first's ratio), with `titles`, drawn by `backend`: its PNG as an array."""
     import numpy as np
-    from runner import plot
+    from runner import plot_figures, plot_style
     Image = pytest.importorskip("PIL.Image")
     sources = [{"file": str(c), "object": "photo_eic/d01-x01-y01", "label": c.stem} for c in curves]
     document = {"page": {"name": name, "output": str(scratch / f"root_{name}"), "ratio": ratio, "logx": False, "logy": False,
@@ -1009,12 +1009,12 @@ def titled(scratch, backend: str, curves: list[Path], titles: dict, name: str, *
     assert paint(config, "--ranges-only").returncode == 0
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     variant = "/photo_eic/d01-x01-y01"
-    page = plot.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
-                     style=plot.merge_style(plot.base_style(), document["style"]),
+    page = plot_figures.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot_style.merge_style(plot_style.base_style(), document["style"]),
                      document={"page": {k: v for k, v in document["page"].items() if k in ("ratio", "logx", "logy", "titles", "formats")},
                                "curve": sources},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves), bands=[[]] * len(curves))
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     return np.asarray(Image.open(scratch / f"mpl_{name}.png").convert("RGB"), dtype=int)
 
 
@@ -1115,7 +1115,7 @@ def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(sc
     """Round 08 P4.1, P4.2: the default palette, `distinct`, by name in base.toml, is resolved by each backend from
     framework/plot/palettes.toml: twelve curves stroke its twelve colours; with a thirteenth the palette is served
     again from its start, and the backend says so."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     curves = [v1_curve(scratch, f"c{n:02d}", [4.0 + n, 9.0, 16.0, 9.0]) for n in range(13)]
     stroked, said = {}, {}
     for count in (12, 13):
@@ -1130,15 +1130,15 @@ def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(sc
             assert paint(config, "--ranges-only").returncode == 0
             ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
             variant = "/photo_eic/d01-x01-y01"
-            page = plot.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
-                             style=plot.style_of({}), document=document, sources=[c.with_suffix(".yoda") for c in curves[:count]],
+            page = plot_figures.Page(name, config, scratch / f"mpl_{name}", object=variant, ranges=ranges,
+                             style=plot_style.style_of({}), document=document, sources=[c.with_suffix(".yoda") for c in curves[:count]],
                              variants=[variant] * count, bands=[[]] * count)
             lines = []
-            assert plot.backend("mpl").draw({"": [page]}, {"formats": ["svg"]}, lines.append) == 0, lines
+            assert plot_figures.backend("mpl").draw({"": [page]}, {"formats": ["svg"]}, lines.append) == 0, lines
             svg, said[count] = scratch / f"mpl_{name}.svg", "\n".join(lines)
         text = svg.read_text(encoding="utf-8").replace('stroke="black"', 'stroke="#000000"')     # ROOT's SVG names black
         stroked[count] = {c.lower() for c in re.findall(r'stroke[=:]\s*"?(#[0-9a-fA-F]{6})', text)}
-    distinct = {c.lower() for c in plot.palettes()["distinct"]}
+    distinct = {c.lower() for c in plot_style.palettes()["distinct"]}
     assert distinct <= stroked[12] and "served again" not in said[12]
     assert "13 curves take the palette 'distinct', which holds 12: served again from its start" in said[13]
 
@@ -1146,7 +1146,7 @@ def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(sc
 def test_paint_cycles_mkhtmls_line_styles_and_spans_a_curves_bars(scratch):
     """Round 08 P1.4: curves.lines as mkhtml's LineProperties: six curves on a five-colour palette are five solid
     lines and a dashed one, in the first colour; with curves.x_bars a curve's error bar spans its bin."""
-    from runner import plot
+    from runner import plot_style
     curve = v1_curve(scratch, "mc", [4.0, 9.0, 16.0, 9.0], errors=[1.0, 1.0, 1.0, 1.0])
     config = styled_page(scratch, "six", [curve] * 6, {"curves": {"palette": "mkhtml", "lines": ["solid", "dashed"], "x_bars": True}},
                          formats=["svg"])
@@ -1154,7 +1154,7 @@ def test_paint_cycles_mkhtmls_line_styles_and_spans_a_curves_bars(scratch):
     assert done.returncode == 0, done.stderr
     root = ET.parse(scratch / "six.svg").getroot()
     dashed = {n.get("stroke").lower() for n in root.iter() if n.tag.endswith("path") and n.get("stroke-dasharray")}
-    assert dashed == {plot.palette_of("mkhtml")[0].lower()}
+    assert dashed == {plot_style.palette_of("mkhtml")[0].lower()}
     frames, lines = svg_lines(scratch / "six.svg")
     left, width = next((float(n.get("x")), float(n.get("width"))) for n in root.iter() if n.tag.endswith("rect")
                        and n.get("stroke") == "black")
@@ -1192,7 +1192,7 @@ def test_paints_ratio_is_mpls_on_merged_bins(scratch):
     pytest.importorskip("yoda")
     import numpy as np
     import yoda
-    from runner import plot
+    from runner import plot_figures
     fine = v1_curve(scratch, "fine", [10.0, 14.0, 9.0, 7.0, 5.0, 6.0, 3.0, 2.0],
                     edges=(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0), errors=[1.0, 3.0, 0.5, 1.0, 0.4, 2.0, 0.3, 0.2])
     data = v1_curve(scratch, "data", [11.0, 8.0, 5.0, 2.4], errors=[1.0, 1.0, 0.5, 0.3])
@@ -1203,7 +1203,7 @@ def test_paints_ratio_is_mpls_on_merged_bins(scratch):
     read = lambda name: yoda.read(str(scratch / f"{name}.yoda"))["/photo_eic/d01-x01-y01"].mkScatter()
     ref = read("data")
     ref_edges = np.append(np.asarray(ref.xMins(), dtype=float), max(ref.xMaxs()))
-    y, errs = plot.backend("mpl").on_bins(ref_edges, read("fine"))
+    y, errs = plot_figures.backend("mpl").on_bins(ref_edges, read("fine"))
     ref_y = np.asarray(ref.yVals(), dtype=float)
     assert np.allclose(painted["ratio"][0], y / ref_y, rtol=1e-7, atol=0)
     assert np.allclose(painted["error"][0], errs[0] / np.abs(ref_y), rtol=1e-7, atol=0)
@@ -1242,8 +1242,8 @@ def test_a_centred_auto_legend_is_centred_by_what_it_draws(scratch):
     left, width = next((float(n.get("x")), float(n.get("width"))) for n in root.iter() if n.tag.endswith("rect")
                        and n.get("stroke") == "black")
     _, lines = svg_lines(scratch / "centred.svg")
-    from runner import plot
-    long = float(plot.base_style()["legend"]["symbol"])                  # the "+"'s line, legend.symbol points (the SVG's unit)
+    from runner import plot_style
+    long = float(plot_style.base_style()["legend"]["symbol"])                  # the "+"'s line, legend.symbol points (the SVG's unit)
     symbol, = [x for _, _, x, length, _ in lines if abs(length - long) < 0.5]
     assert left < symbol < left + 0.5 * width
 

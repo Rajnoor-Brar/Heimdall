@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import plot
+from runner import overlay
 from runner.errors import HeimdallError
 
 from support import apps  # noqa: E402
@@ -32,7 +32,7 @@ def test_two_yoda_files_one_page_per_object(scratch, monkeypatch):
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
     said = []
-    assert plot.files([str(p) for p in YODAS], scratch / "pages", labels=["MSTW", "NNLO"], formats=["png"],
+    assert overlay.files([str(p) for p in YODAS], scratch / "pages", labels=["MSTW", "NNLO"], formats=["png"],
                       say=said.append) == 0
     assert len(list((scratch / "pages" / "photo_eic").glob("*.png"))) == 17 and "2 curve(s)" in said[-1]
     first = configs(scratch / "cache")[0]
@@ -53,7 +53,7 @@ def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
                            "--keep-raw", "--points", str(points)], capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr
     pytest.importorskip("uproot")
-    assert plot.files([str(sweep)], scratch / "pages", objects=["/photo_eic/d01*"], formats=["png"], say=lambda _: None) == 0
+    assert overlay.files([str(sweep)], scratch / "pages", objects=["/photo_eic/d01*"], formats=["png"], say=lambda _: None) == 0
     [page] = configs(scratch / "cache")
     assert [c["label"] for c in page["curve"]] == ["MSTW 2008 LO", "NNPDF 2.3 LO"]
     assert [c["object"] for c in page["curve"]] == ["a/photo_eic/d01-x01-y01", "b/photo_eic/d01-x01-y01"]
@@ -62,9 +62,9 @@ def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
 
 def test_mistakes_are_named(scratch):
     with pytest.raises(HeimdallError, match="no such file"):
-        plot.files([str(scratch / "none.yoda")], scratch / "pages")
+        overlay.files([str(scratch / "none.yoda")], scratch / "pages")
     with pytest.raises(HeimdallError, match="2 names for 1 files"):
-        plot.files([str(YODAS[0])], scratch / "pages", labels=["x", "y"])
+        overlay.files([str(YODAS[0])], scratch / "pages", labels=["x", "y"])
 
 
 def test_heimdall_overlay_draws_files(scratch):

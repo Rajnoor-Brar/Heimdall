@@ -12,7 +12,7 @@ import math
 
 import pytest
 
-from runner import plot
+from runner import plot, plot_figures, plot_style
 from runner.errors import HeimdallError
 
 #: sRGB (linear) to XYZ, and D65's white.
@@ -56,7 +56,7 @@ def least_delta(colours: list[str], seen=lambda rgb: rgb) -> float:
     ("similar", 7, 1.42, 10.4, None),
 ])
 def test_a_palettes_colours_keep_their_scores(name, count, least_contrast, delta, delta_deuteranope):
-    colours = plot.palettes()[name][:count]
+    colours = plot_style.palettes()[name][:count]
     assert len(colours) == count and len({c.lower() for c in colours}) == count
     if least_contrast is not None:
         assert min(map(contrast, colours)) >= least_contrast
@@ -66,30 +66,30 @@ def test_a_palettes_colours_keep_their_scores(name, count, least_contrast, delta
 
 
 def test_similar_darkens_in_order():
-    lightness = [lab(linear(c))[0] for c in plot.palettes()["similar"]]
+    lightness = [lab(linear(c))[0] for c in plot_style.palettes()["similar"]]
     assert lightness == sorted(lightness, reverse=True)
 
 
 def test_every_palette_is_colours_and_distinct_is_the_default():
-    for name, colours in plot.palettes().items():
-        assert colours and all(plot.is_colour(c) for c in colours), name
-    assert plot.base_style()["curves"]["palette"] == "distinct"
-    assert plot.palettes()["mkhtml"] == plot.palettes()["paint"] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+    for name, colours in plot_style.palettes().items():
+        assert colours and all(plot_style.is_colour(c) for c in colours), name
+    assert plot_style.base_style()["curves"]["palette"] == "distinct"
+    assert plot_style.palettes()["mkhtml"] == plot_style.palettes()["paint"] == ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 
 
 def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl():
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
     for value in ("rainbow", ["#123456", "#abcdef"]):
-        plot.check_style({"curves": {"palette": value}}, "here")
-        assert plot.palette_of(value) == mpl._palette(value)
-    assert plot.palette_of("similar") == plot.palettes()["similar"]
+        plot_style.check_style({"curves": {"palette": value}}, "here")
+        assert plot_style.palette_of(value) == mpl._palette(value)
+    assert plot_style.palette_of("similar") == plot_style.palettes()["similar"]
     with pytest.raises(HeimdallError, match="'pastel' is not a palette") as caught:
-        plot.check_style({"curves": {"palette": "pastel"}}, "here")
+        plot_style.check_style({"curves": {"palette": "pastel"}}, "here")
     assert "distinct" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a colour"):
-        plot.check_style({"curves": {"palette": ["red"]}}, "here")
+        plot_style.check_style({"curves": {"palette": ["red"]}}, "here")
     with pytest.raises(HeimdallError, match="is not a palette"):
-        plot.palette_of("pastel")
+        plot_style.palette_of("pastel")
 
 
 # ── the report's and the terminal's colours: palettes.toml's [report], [terminal], [grid] (round 08 P4.3) ──────────

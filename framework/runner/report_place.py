@@ -16,8 +16,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import plotdoc, plugins, record, statstable
-from . import plot as plotting
+from . import plot_data, plotdoc, plugins, record, statstable
 from .errors import HeimdallError
 from .paths import heimdall_root
 from .report_plan import (
@@ -405,7 +404,7 @@ def _figure_data(build: _Build, figure: Figure, document: Path, target: Path, yo
     data = page.get("data")
     if isinstance(data, dict) and data.get("object") and ((source.doc.plot or {}).get("data") or {}).get("file"):
         try:
-            file = plotting.data_source(str(source.doc.plot["data"].get("file", "")), source.doc)
+            file = plot_data.data_source(str(source.doc.plot["data"].get("file", "")), source.doc)
             wanted.append(("data", str(data.get("label", "data")), file, "/" + str(data["object"]).lstrip("/")))
         except HeimdallError:
             pass

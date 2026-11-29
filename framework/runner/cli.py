@@ -26,8 +26,8 @@ from pathlib import Path
 
 from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, execute, house,
-    jobqueue, library, measure, paths, plot, plotdoc, progress, record, runs, serials, setup as setupmod,
-    stages as stagesmod, statstable, tools)
+    jobqueue, library, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record,
+    runs, serials, setup as setupmod, stages as stagesmod, statstable, tools)
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session
@@ -662,16 +662,16 @@ def cmd_cluster(args) -> int:
 
 def cmd_overlay(args) -> int:
     """`heimdall overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid through Paint."""
-    bad = [f for f in args.files if not plot._is_plot_file(f)]
+    bad = [f for f in args.files if not overlay.is_plot_file(f)]
     if bad:
         raise HeimdallError(f"{bad[0]} is not a YODA or ROOT file", hint="heimdall overlay takes files ending .yoda, .yoda.gz "
                                                                    "or .root; a configuration's pages: heimdall plot CONFIG")
     formats = [f.strip() for f in args.formats.split(",") if f.strip()]
-    wrong = [f for f in formats if f not in plot.FORMATS]
+    wrong = [f for f in formats if f not in plot_figures.FORMATS]
     if wrong:
-        raise HeimdallError(f"format '{wrong[0]}' is not one of {', '.join(plot.FORMATS)}")
+        raise HeimdallError(f"format '{wrong[0]}' is not one of {', '.join(plot_figures.FORMATS)}")
     labels = [x.strip() for x in args.labels.split(",")] if args.labels else None
-    return 1 if plot.files(args.files, Path(args.output) if args.output else None, labels=labels,
+    return 1 if overlay.files(args.files, Path(args.output) if args.output else None, labels=labels,
                            objects=args.objects, formats=formats, ratio=args.ratio, style=args.style) else 0
 
 
@@ -781,15 +781,15 @@ def plot_configured(args) -> list[Path]:
         doc, configuration, members = plotdoc.load(target)
         if document_stages(args) == {"stats"}:
             if doc.plot:
-                plot.validate(doc)
-                plot.check_figures(measure.measured(doc, picked), configuration)
+                plot_checks.validate(doc)
+                plot_checks.check_figures(measure.measured(doc, picked), configuration)
         else:
             doc = _narrowed(args, doc, target)
             if not doc.plot:
                 raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
-            plot.validate(doc)
-            plot.check_figures(doc, configuration)
-            plot.check_texts(doc, members)
+            plot_checks.validate(doc)
+            plot_checks.check_figures(doc, configuration)
+            plot_checks.check_texts(doc, members)
         with drawing(target):                               # being drawn now: refused here, not in the worker
             pass
     return targets
@@ -939,12 +939,12 @@ def plot_here(args, say, voice) -> int:
         members = picked_members(args, doc, members)
         if not doc.plot:
             raise HeimdallError(f"{target} has no [plot] table", hint=NO_PLOT)
-        plot.validate(doc)
-        plot.check_figures(doc, configuration)
+        plot_checks.validate(doc)
+        plot_checks.check_figures(doc, configuration)
         if args.plan:                    # V163: the sets' cells, nothing drawn
             say("\n".join(plot.plan_lines(doc, configuration, members)))
             continue
-        plot.check_texts(doc, members)
+        plot_checks.check_texts(doc, members)
         names = document_stages(args)
         failed = on_document(doc, target, configuration, members, voice(target), names,
                              narrowed=narrowed_by(args), force=args.restat) or failed
@@ -1009,8 +1009,8 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
         if not doc.plot:
             say(f"stats: {target} has no [plot]: no pages to measure")
             continue
-        plot.validate(doc)
-        plot.check_figures(measure.measured(doc, picked), configuration)
+        plot_checks.validate(doc)
+        plot_checks.check_figures(measure.measured(doc, picked), configuration)
         if args.plan:
             say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target)))
             continue
@@ -1084,7 +1084,7 @@ def _run_document(aer: str) -> Path:
         raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall ls {aer.rsplit('/', 1)[0]}")
     record.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
     errand, configuration = _record_config(folder)
-    target, _ = write_documents(errand, configuration, plot.recorded(errand, configuration))
+    target, _ = write_documents(errand, configuration, plot_data.recorded(errand, configuration))
     print(f"plot: wrote {target}, from its snapshot and its points.json", file=sys.stderr)
     return target
 

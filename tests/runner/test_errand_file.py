@@ -373,13 +373,13 @@ def test_a_numbered_folder_is_one_configurations(scratch):
 def test_default_is_the_layer_below_and_native_the_tools_own(scratch):
     """doc:errand-file: in v3, [plot.axes.y] gutter = "default" is as if absent (the schema's 0.5); "native" is the
     drawing tool's own, at any level."""
-    from runner import plot
+    from runner import plot, plot_style
     assert "gutter" not in load(scratch, V3 + '\n[plot.axes.y]\ngutter = "default"\n').plot.get("axes", {}).get("y", {})
     assert load(scratch, V3 + '\n[plot.axes.y]\ngutter = "native"\n').plot["axes"]["y"]["gutter"] == "native"
     gutter = lambda value: {"axes": {"y": {"gutter": value}}}
-    assert plot.chosen("axes.y.gutter", 0.5, "tool's", ({}, gutter("native"))) == "tool's"
-    assert plot.chosen("axes.y.gutter", 0.5, "tool's", (gutter("native"), gutter(0.3))) == "tool's"
-    assert plot.chosen("axes.y.gutter", 0.5, "tool's", (gutter("default"), gutter(0.3))) == 0.3
+    assert plot_style.chosen("axes.y.gutter", 0.5, "tool's", ({}, gutter("native"))) == "tool's"
+    assert plot_style.chosen("axes.y.gutter", 0.5, "tool's", (gutter("native"), gutter(0.3))) == "tool's"
+    assert plot_style.chosen("axes.y.gutter", 0.5, "tool's", (gutter("default"), gutter(0.3))) == 0.3
     with pytest.raises(HeimdallError, match="'threads' must be"):
         load(scratch, V3.replace("threads = 1", 'threads = "native"'))
 

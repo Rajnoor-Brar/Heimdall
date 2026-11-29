@@ -1,0 +1,256 @@
+"""A plot's data (rank 4): the 1D objects of the points' YODA product (not /RAW, /TMP or the run counters); the sweep
+merged into one ROOT file, results/…/plots/root/<configuration>.root, a directory per point, raw entries included
+(so Paint can void by min_entries) and points.json inside, rebuilt only when a point's YODA changes; reference data
+only through the explicit [plot].data map (L18); the points recorded and drawable, and the failure logs."""
+
+from __future__ import annotations
+
+import contextvars
+import json
+import re
+import subprocess
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+from . import hepfiles
+from .errors import HeimdallError
+from .paths import apps_dir, log_settings, resolve
+from .record import check_format, recorded_identity
+from .status import clean_text, digest
+from .sweep import tag_of
+from .tools import run_folders, sha256_file
+
+
+# ── inputs ───────────────────────────────────────────────────────────────────────────────────
+
+def root_name(path: str) -> str:
+    """The object's name in App_yd2rt's file: /photo_eic:R=0.4/d01-x01-y01 → photo_eic__R-0.4/d01-x01-y01."""
+    return path.lstrip("/").replace(":", "__").replace("=", "-").replace(" ", "_")
+
+
+base_of = hepfiles.base_path
+
+
+def objects_of(yoda: Path) -> list[str]:
+    """The 1D objects of a YODA file that get pages (hepfiles.objects: .gz too)."""
+    return hepfiles.objects(yoda)
+
+
+def raws_of(yoda: Path) -> set[str]:
+    """The /RAW Histo1D twins a YODA file has, whose entries App_yd2rt keeps (hepfiles.raw_twins)."""
+    return hepfiles.raw_twins(yoda)
+
+
+def _sha(path: Path) -> str:
+    return sha256_file(path)
+
+
+#: Where a drawing's failures are logged (V204): records/<A>/<E>/<R>/logs/plot/, set by draw() and measure() for the
+#: drawing under way (a ContextVar: a pipelined sweep's runs draw on threads of their own).
+_LOGS: contextvars.ContextVar = contextvars.ContextVar("plot_logs", default=None)
+
+
+def logs_of(plans) -> Path | None:
+    """A drawing's log folder: its configuration's records/<A>/<E>/<R>/logs/plot/ (None without one)."""
+    first = next(iter(plans or []), None)
+    folders = getattr(first, "folders", None)
+    return folders.logs / "plot" if folders is not None else None
+
+
+def failure_log(name: str, text: str, header: dict, append: bool = False) -> Path | None:
+    """A failed program's output, cleaned and digested (V204), as `name`.log in the drawing's log folder; None
+    when no drawing is under way (heimdall plot FILE)."""
+    folder = _LOGS.get()
+    if folder is None:
+        return None
+    lines = clean_text(text).rstrip("\n").split("\n")
+    numbered = list(enumerate(lines, 1))
+    settings = log_settings()
+    path = folder / (re.sub(r"[^A-Za-z0-9_.-]+", "_", name) + ".log")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    said = digest(numbered[:settings["head"]], numbered[-settings["tail"]:] if settings["tail"] else [],
+                  [(n, line) for n, line in numbered if re.search(r"\b(?:Error|ERROR|error)\b", line)][:500],
+                  0, len(lines), 0, header)
+    with open(path, "a" if append else "w", encoding="utf-8") as handle:
+        handle.write(said)
+    return path
+
+
+def _cached(target: Path, stamp: Path, digest: str, build) -> bool:
+    """`build()` unless `target` and `stamp` exist and the stamp holds `digest` (what the target was made from: its
+    sources' sha256 and the settings); then the stamp written. Whether it was built."""
+    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == digest.strip():
+        return False
+    build()
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(digest, encoding="utf-8")
+    return True
+
+
+def convert(yoda: Path, target: Path) -> Path:
+    """App_yd2rt --keep-raw, once per content: the stamp beside the target holds the YODA's sha256."""
+    _cached(target, target.with_name(target.name + ".sha256"), _sha(yoda), lambda: _convert(yoda, target))
+    return target
+
+
+def _convert(yoda: Path, target: Path) -> None:
+    app = apps_dir() / "App_yd2rt.exe"
+    if not app.exists():
+        raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    done = subprocess.run([str(app), str(yoda), str(target), "--keep-raw"], capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0:
+        log = failure_log(f"convert-{yoda.stem}", done.stdout + done.stderr, {"tag": "App_yd2rt", "yoda": str(yoda),
+                                                                             "exit": done.returncode})
+        raise HeimdallError(f"converting {yoda.name} failed: {done.stderr.strip()[-300:]}"
+                       + (f" (its output: {log})" if log else ""), where=str(log or yoda))
+
+
+def data_source(name: str, errand) -> Path:
+    """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (its data directory, or
+    build/Rivet for ours), which every installation has; anything else is under datasets/."""
+    if name.startswith("rivet:"):
+        analysis = name.split(":", 1)[1]
+        places = hepfiles.rivet_dirs()
+        for place in places:
+            for candidate in (place / f"{analysis}.yoda", place / f"{analysis}.yoda.gz"):
+                if candidate.is_file():
+                    return candidate
+        raise HeimdallError(f"Rivet has no reference data for {analysis}", where=f"{errand.path}: [plot.data].file",
+                       hint=f"looked for {analysis}.yoda[.gz] in {', '.join(map(str, places))}")
+    source = resolve(name, "data", assignment=errand.assignment, where=f"{errand.path}: [plot.data].file")
+    if not source.is_file():
+        from .paths import dataset_listed
+        raise HeimdallError("the reference data file does not exist", where=str(source),
+                       hint="datasets.toml lists it: `heimdall setup .` fetches it" if dataset_listed(source) else
+                       "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall setup to fetch; "
+                       "`rivet:<Analysis>` names Rivet's own reference data")
+    return source
+
+
+def merge(sources: dict[str, Path], target: Path, stamp: Path, points: Path | None = None) -> Path:
+    """App_yd2rt --merge: every point's YODA into one ROOT file, a directory per point. Rebuilt only
+    when a point's YODA changed (the stamp holds each name and sha256)."""
+    digest = "\n".join(f"{name} {_sha(path)}" for name, path in sources.items())
+    _cached(target, stamp, digest, lambda: _merge(sources, target, points))
+    return target
+
+
+def _merge(sources: dict[str, Path], target: Path, points: Path | None) -> None:
+    app = apps_dir() / "App_yd2rt.exe"
+    if not app.exists():
+        raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.stem + ".partial" + target.suffix)
+    argv = [str(app), "--merge", str(partial), *(f"{name}={path}" for name, path in sources.items()), "--keep-raw"]
+    if points is not None and points.is_file():
+        argv += ["--points", str(points)]
+    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0:
+        log = failure_log(f"merge-{target.stem}", done.stdout + done.stderr, {"tag": "App_yd2rt --merge",
+                                                                             "exit": done.returncode})
+        raise HeimdallError(f"merging the sweep failed: {done.stderr.strip()[-300:]}" + (f" (its output: {log})" if log else ""),
+                       where=str(log or target))
+    partial.replace(target)
+
+
+# ── what a page draws: points, as planned or as recorded (V158) ─────────────────────────────────
+
+@dataclass
+class Member:
+    """A point (or combined group) the plot stage draws from its record, with no tool planned (V158): what
+    a plan gives a page, read from the configuration's points.json and the point's records."""
+    point: object                      # sweep.Point: its name and choice
+    values: dict                       # each active quantity's value index, swept or fixed
+    folders: object                    # tools.RunFolders
+    yoda: Path | None                  # its YODA product
+    texts: dict = field(default_factory=dict)       # what its tools' folders give page texts ({opt:…})
+    context: dict = field(default_factory=dict)
+    identity: str = ""                 # the identity points.json says it ran with …
+    recorded: str | None = None        # … and the one its .complete holds (None: not complete)
+
+
+def recorded(errand, configuration) -> list[Member]:
+    """A configuration's points as its record has them: points.json's (every point the run planned), the run
+    (the record's snapshot) giving their quantities; combined groups (`combine`) in their place. Each is
+    complete when its .complete holds the identity points.json names."""
+    from . import quantities as qmod
+    from .sweep import points as sweep_points
+    here = run_folders(errand, configuration)
+    if not here.manifest.is_file():
+        raise HeimdallError("this configuration has no record yet", where=str(here.manifest), hint="heimdall run it first")
+    manifest = json.loads(here.manifest.read_text(encoding="utf-8"))
+    check_format(manifest, here.manifest)
+    entries = manifest.get("points", [])
+    made = {p.name: p for p in sweep_points(errand, configuration)}
+    static = qmod.static_values(errand, configuration)
+
+    def marker(name: str) -> str | None:
+        path = here.points / name / ".complete"
+        return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+
+    out = []
+    for entry in entries:
+        point = made.get(entry.get("name"))
+        if point is None:                      # not a point this configuration makes (an edited snapshot)
+            continue
+        yoda = next((Path(p) for p in entry.get("products", {}).values() if str(p).endswith(".yoda")), None)
+        out.append(Member(point, {**static, **point.choice}, here, yoda, dict(entry.get("texts", {})), {},
+                          entry.get("identity", ""), marker(point.name)))
+    if not configuration.combine:
+        return out
+    combined = set(configuration.combine)                # post.plan_combined's groups, named as it names them
+    kept = [n for entry in configuration.vary for n in (entry if isinstance(entry, list) else [entry]) if n not in combined]
+    groups: dict[tuple, list] = {}
+    for m in out:
+        groups.setdefault(tuple(m.point.choice.get(n, -1) for n in kept), []).append(m)
+    merged = []
+    for number, (key, members) in enumerate(groups.items(), start=1):
+        choice = {q: i for q, i in zip(kept, key) if i != -1}
+        name = "_".join(tag_of(errand.quantities[q], choice[q]) for q in kept if q in choice and not errand.quantities[q].silent) or "combined"
+        first = members[0]
+        point = replace(first.point, index=number, name=name, choice=choice, stage="combined")
+        group = here.products / name / first.yoda.name if first.yoda else None
+        state = marker(name)
+        merged.append(Member(point, {**static, **choice}, here, group, first.texts, {}, state or "", state))
+    return merged
+
+
+def say_left(errand, say) -> None:
+    """The members a plot document leaves out of the drawing (plotdoc.load: a value its [quantities] no longer lists)."""
+    left = getattr(errand, "left", None) or {}
+    if left:
+        names = sorted(left)
+        say(f"plot: {len(names)} member(s) left out, a value not in the document's [quantities]: "
+            + ", ".join(names[:6]) + (f", … ({len(names) - 6} more)" if len(names) > 6 else "")
+            + f" ({left[names[0]]})")
+
+
+def drawable(members: list) -> tuple[list, list]:
+    """The members a page draws, and those of them that ran with other inputs than their plan has now (V158):
+    a member is drawn when its record is complete (a .complete there) and its YODA is on disk, whatever the
+    config says today (a changed card, a rebuilt stack, a value left out). A record's member is drawn when
+    its .complete holds the identity its points.json names."""
+    drawn, other = [], []
+    for m in members:
+        if isinstance(m, Member):
+            if m.recorded is not None and m.recorded == m.identity and m.yoda is not None and m.yoda.is_file():
+                drawn.append(m)
+                if m.context.get("planned") not in (None, m.identity):    # a document's: its plan now differs (V165)
+                    other.append(m)
+            continue
+        made, yoda = recorded_identity(m), yoda_of(m)
+        if made is not None and yoda is not None and yoda.is_file():
+            drawn.append(m)
+            if made != m.identity:
+                other.append(m)
+    return drawn, other
+
+
+def yoda_of(plan) -> Path | None:
+    if isinstance(plan, Member):
+        return plan.yoda
+    for interface in plan.interfaces.values():
+        if interface.kind == "product" and not interface.shard and interface.path.suffix == ".yoda":
+            return interface.path
+    return None

@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from runner import plot, quantities, sweep, tools
+from runner import plot, plot_data, quantities, sweep, tools
 from runner.errors import HeimdallError
 from runner.quantities import Override
 
@@ -115,5 +115,5 @@ def test_weight_variations_and_estimate_raws_are_not_pages_or_entries(scratch):
                     "BEGIN YODA_HISTO1D_V3 /RAW/A/x\nEND YODA_HISTO1D_V3\n"
                     "BEGIN YODA_ESTIMATE1D_V3 /A/ratio\nEND YODA_ESTIMATE1D_V3\n"
                     "BEGIN YODA_ESTIMATE1D_V3 /RAW/A/ratio\nEND YODA_ESTIMATE1D_V3\n", encoding="utf-8")
-    assert plot.objects_of(yoda) == ["/A/x", "/A/ratio"]
-    assert plot.raws_of(yoda) == {"/RAW/A/x"}
+    assert plot_data.objects_of(yoda) == ["/A/x", "/A/ratio"]
+    assert plot_data.raws_of(yoda) == {"/RAW/A/x"}

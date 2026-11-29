@@ -327,7 +327,7 @@ def test_a_run_is_named_by_its_serial_and_its_mark_or_its_folders_label():
 
 
 def test_where_runs_meet_each_is_named_with_its_serial_and_two_of_one_mark_differ_by_it(scratch):
-    from runner import plot
+    from runner import plot_checks
     where = folder_of("serials")
     a_run(where, "01_one", mark="nlo")
     a_run(where, "02_one", mark="nlo")
@@ -337,9 +337,9 @@ def test_where_runs_meet_each_is_named_with_its_serial_and_two_of_one_mark_diffe
     assert {m.context["run"] for m in members} == {"01·nlo", "02·nlo", "03·two"}
     first = next(m for m in members if m.point.name == "01_one__MSTW08lo")
     second = next(m for m in members if m.point.name == "02_one__MSTW08lo")
-    assert plot._curve_label(doc, first, [["@mark"]]) == "01·nlo" and plot._curve_label(doc, second, [["@mark"]]) == "02·nlo"
-    assert plot._curve_label(doc, second, [["@run"]]) == "02·nlo"
-    assert plot._curve_label(doc, second, [["pdf"]]) == "MSTW08lo"                         # a label that names no Run is as it was
+    assert plot_checks._curve_label(doc, first, [["@mark"]]) == "01·nlo" and plot_checks._curve_label(doc, second, [["@mark"]]) == "02·nlo"
+    assert plot_checks._curve_label(doc, second, [["@run"]]) == "02·nlo"
+    assert plot_checks._curve_label(doc, second, [["pdf"]]) == "MSTW08lo"                         # a label that names no Run is as it was
 
 
 def test_a_runs_label_is_an_axis_of_its_own_and_a_run_without_it_is_a_dash(scratch):

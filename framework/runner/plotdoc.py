@@ -34,7 +34,9 @@ from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
-from .plot import DEFAULT, Member, data_source, style_file, yoda_of
+from .plot_data import Member, data_source, yoda_of
+from .plot_style import style_file
+from .plot_figures import DEFAULT
 from .sweep import Listed, Point
 from .record import FORMAT, check_format
 from .tools import RunFolders
@@ -398,7 +400,7 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
             plot["draw"] = list(picked)
     named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
-        from .plot import lay_under
+        from .plot_style import lay_under
         plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
@@ -708,7 +710,7 @@ def across_chosen(errand) -> tuple[dict, dict]:
     plot = unpreset(errand, "plot", errand.plot)
     named = plot.pop("style_file", DEFAULT)
     if named not in (DEFAULT, None, schema.NATIVE):
-        from .plot import lay_under
+        from .plot_style import lay_under
         plot = lay_under(style_file(named, errand.assignment, f"{errand.path}: [plot].style_file", errand.folder), plot)
     data = plot.get("data")
     if isinstance(data, dict) and isinstance(data.get("file"), str) and not data["file"].startswith("rivet:"):
@@ -954,8 +956,7 @@ def restyled(target: Path, name: str) -> Restyled:
     import tomllib
     from dataclasses import replace as with_
     from . import config as configmod
-    from . import config_imports
-    from . import plot as plotting
+    from . import config_imports, plot_checks
     path = configmod.config_file(name)
     raw = config_imports._toml(path)
     data = tomllib.loads(target.read_text(encoding="utf-8"))
@@ -966,7 +967,7 @@ def restyled(target: Path, name: str) -> Restyled:
         new.changed = [f"[plot].{k}" for k in sorted({*had, *new.plot}) if had.get(k) != new.plot.get(k)]
         return new
     errand = configmod.load(name)
-    plotting.validate(errand)
+    plot_checks.validate(errand)
     if across:
         new_plot, new_stats = across_chosen(errand)
         wanted = from_of(errand) if (errand.plot or {}).get(FROM) is not None else None
@@ -993,7 +994,7 @@ def restyled(target: Path, name: str) -> Restyled:
             trial = with_(doc, plot=new_plot, stats=new_stats,                # its derived axes FILE's, not the document's
                           quantities={k: q for k, q in doc.quantities.items() if q.derived_from is None})
             with_derived(trial, [])
-            plotting.check_figures(trial, configuration)
+            plot_checks.check_figures(trial, configuration)
         except HeimdallError as error:
             return Restyled(left=f"{name}'s [plot] cannot draw its points: {error.message}")
     return new

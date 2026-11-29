@@ -1,0 +1,433 @@
+"""The figure checks (rank 4): `validate` with each figure's own checks, the compared documents, a page's texts, its
+settings over [plot], the curves' looks and labels, and the endpoints of a page's axes."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from . import derived, schema
+from .errors import HeimdallError, did_you_mean
+from .labels import canonical, labels_of
+from .plot_data import Member
+from .plot_figures import DEFAULT, Figure, PLACEHOLDER, backends, by_class, figures, formats_of
+from .plot_style import check_fill_between, check_style, check_titles, chosen, errand_style, look_of, titles_of
+from .sweep import (
+    Group, Listed, axes, check_set, chosen_points, group_key, group_labels, label_of, set_entries, split_axes, tag_of)
+
+
+def validate(errand) -> None:
+    """What [plot] needs beyond the schema (config.check_plot has every key, type and bound): the style
+    layers against base.toml, the backends' own limits, and [plot.data]'s file and map together. Keys
+    a backend cannot honour are errors at plan time, never dropped (v1's LegendXPos)."""
+    settings = errand.plot
+    where = f"{errand.path}: [plot]"
+    names = backends(settings)
+    if not names:
+        raise HeimdallError("[plot].backend names no backend", where=f"{where}.backend", hint='"root", "mpl" or both in a list')
+    errand_style(errand)
+    derived.axes(settings, errand.quantities, where)                   # its refusals at plan time, before any point runs
+    derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
+    for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
+        derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
+    check_fill_between(errand, schema.at_path(settings, "curves.between", DEFAULT), where)
+    check_titles(settings.get("titles", DEFAULT), where)
+    for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
+        at = spec.where or f"{where}.sets.{spec.name}"
+        check_style(look_of(spec.keys), at)
+        check_fill_between(errand, schema.at_path(spec.keys, "curves.between", DEFAULT), at)
+        check_titles(spec.keys.get("titles", DEFAULT), at)
+    for figure in figures(errand):
+        check_style(look_of(figure.table), figure.where)
+        check_fill_between(errand, schema.at_path(figure.table, "curves.between", DEFAULT), figure.where)
+        check_titles(figure.table.get("titles", DEFAULT), figure.where)
+    data = settings.get("data", {})
+    if "file" in data and not data.get("map"):
+        raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
+                       hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
+    if data.get("map") and "file" not in data:
+        raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data")
+
+
+def endpoints(name: str, tables: tuple) -> list:
+    """axes.x.range or axes.y.range for a page, `[minimum, maximum]`: each end from the most specific table that
+    sets it, `"default"` there being the layer below's (V131); at the bottom, `"default"`: the range Paint
+    calculates."""
+    ranges = [schema.at_path(t, name) for t in tables]
+    return [next((r[i] for r in ranges if isinstance(r, list) and r[i] != DEFAULT), DEFAULT) for i in (0, 1)]
+
+
+def texts_of(errand, plan, cell: str) -> dict[str, str]:
+    """What a page text may cite at a point (V66): {cell}, {q:<quantity>} (the label of its value at the
+    point, swept or static) and the texts the tools' folders give (rivet: {opt:NAME})."""
+    out = {"cell": cell}
+    for name, index in plan.values.items():
+        if name in errand.quantities:
+            out[f"q:{name}"] = label_of(errand.quantities[name], index)
+    if isinstance(plan, Member):
+        out.update(plan.texts)
+    else:
+        for step in plan.rendered.values():
+            out.update(step.texts)
+    return out
+
+
+def axes_of(configuration) -> tuple[list, list]:
+    """The sweep's axes that make pages (plot_points) and those that make curves; a combined axis is
+    merged away (V35) and is neither."""
+    pages_, curves = split_axes(configuration)                    # a listed group split between them (V154)
+    combined = set(configuration.combine)
+    return [g for g in pages_ if not set(g) & combined], [g for g in curves if not set(g) & combined]
+
+
+def check_figures(errand, configuration) -> None:
+    """At plan time too: a band (V69), [plot]'s or a figure's, and a merged figure's `over` (V82) name
+    curve axes of the configuration, and a figure does not band what it merges."""
+    curve_groups = axes_of(configuration)[1]
+    listed = {name for group in axes(configuration) if isinstance(group, Listed) for name in group}
+    settings = errand.plot or {}
+    hint = f"curve axes: {', '.join(g[0] for g in curve_groups) or 'none'} (swept, not plot_points or combined)"
+    tables = [("[plot]", settings, ())] + [(f.where.split(": ", 1)[1], f.table, f.over) for f in figures(errand)]
+    for at, table, over in tables:
+        band = schema.at_path(table, "curves.band", [])
+        for key, names in (("curves.band", band if isinstance(band, list) else []), ("over", over)):
+            for name in names:
+                if not any(name in g for g in curve_groups):
+                    raise HeimdallError(f"{at}.{key} names {name}, which is not a curve axis of {configuration.key}",
+                                   where=f"{errand.path}: {at}.{key}", hint=hint)
+                if name in listed:
+                    raise HeimdallError(f"{at}.{key} names {name}, a quantity of listed points (vary's {{ points = … }})",
+                                   where=f"{errand.path}: {at}.{key}",
+                                   hint="listed points are not a grid to band or merge across: sweep it as an axis of its own")
+        if set(band if isinstance(band, list) else []) & set(over):
+            raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.curves.band",
+                           hint="a merged axis is one curve already: band another, or merge less")
+    from .quantities import static_values
+    from .sweep import TOTALITY, named_sets
+    from .sweep import points as sweep_points
+    known = {TOTALITY, *named_sets(settings.get("sets"))}                        # V167: what [errand].draw picks
+    for name in getattr(configuration, "draw", None) or ():
+        if name not in known:
+            raise HeimdallError(f"draw = [...] names '{name}', which is no set", where=f"{errand.path}: draw",
+                           hint=did_you_mean(name, sorted(known)) or f"sets: {', '.join(sorted(known))}")
+    def mine(at: str, table: dict):
+        """The sets of [plot] this configuration draws or measures (V179), None for every one: a file's sets are
+        there to be picked, and one naming a value this configuration has not is another configuration's."""
+        if at != "[plot]":
+            return None
+        draw = getattr(configuration, "draw", None)
+        if draw is None and isinstance(table.get("draw"), list):                  # a plot document's own picks
+            draw = table["draw"]
+        return None if draw is None else {TOTALITY, *draw}
+
+    made = None
+    built = derived.axes(settings, errand.quantities, f"{errand.path}: [plot]")    # a set names them as quantities
+    named_by = replace(errand, quantities={**errand.quantities, **{n: q for n, (q, _) in built.items()}}) if built else errand
+    for at, table, _ in tables:                                                     # V159, V163: what each set names
+        if table.get("sets") and table.get("sets") != DEFAULT:
+            made = made if made is not None else sweep_points(errand, configuration)
+            static = static_values(errand, configuration)
+            specs = set_entries(table["sets"], f"{errand.path}: {at}.sets")
+            picked = table.get("draw")
+            for name in picked if isinstance(picked, list) else ():                  # V167: what it draws
+                if name not in {s.name for s in specs}:
+                    raise HeimdallError(f"{at}.draw names '{name}', which is no set", where=f"{errand.path}: {at}.draw",
+                                   hint=did_you_mean(name, [s.name for s in specs]) or f"sets: {', '.join(s.name for s in specs)}")
+            checked = mine(at, table)
+            for spec in specs:
+                if checked is not None and spec.name not in checked:
+                    continue                                                        # its shape is checked: set_entries
+                for selector in spec.selectors:
+                    chosen_points(errand, made, selector, f"{errand.path}: {at}.sets")
+                if spec.axes:
+                    check_set(named_by, spec, made, set(configuration.combine),
+                              values=lambda p: derived.extended({**static, **p.choice}, built))
+    for figure in by_class(errand)["compare"]:
+        compared(errand, figure)
+    for figure in by_class(errand)["scan"]:                                         # V85
+        at = f"{errand.path}: {figure.where.split(': ', 1)[1]}.x"
+        if not any(figure.x in g for g in curve_groups) or figure.x in listed:
+            raise HeimdallError(f"a scan figure's x names {figure.x}, which is not a curve axis of {configuration.key}"
+                           + (" of its own (it is in listed points)" if figure.x in listed else ""), where=at, hint=hint)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in errand.quantities[figure.x].values):
+            raise HeimdallError(f"a scan figure's x, {figure.x}, has values that are not numbers", where=at,
+                           hint="its values are the x axis: a quantity of numbers (a scan of named values is not drawn yet)")
+        if figure.x in (schema.at_path(figure.table, "curves.band") or []):
+            raise HeimdallError(f"a scan figure's x, {figure.x}, is its axis: it cannot be banded", where=f"{at.removesuffix('.x')}.curves.band")
+
+
+@dataclass(frozen=True)
+class Compared:
+    """One configuration of a compare figure: `ref` as the figure names it ("cfg", or
+    "<A>/<E>:<cfg>" in another errand file, V88), its run and its configuration."""
+    ref: str
+    errand: object
+    configuration: object
+    record: bool = False     # "<A>/<E>/<R>": a record, drawn as it recorded its points (V158)
+    members: list | None = None   # a plot document's (V165): the other document's members ([] when it has none yet)
+
+    @property
+    def own(self) -> bool:
+        return ":" not in self.ref and not self.record
+
+
+def compared(errand, figure: Figure) -> list[Compared]:
+    """A compare figure's configurations (V83): those it names, else the sweep_runs ones; two at least,
+    one of them this file's, every one with the same page and curve axes (another run's page axes with
+    the same tags too), so that their pages pair up."""
+    from .config import load
+    at = f"{figure.where}.configurations"
+    if hasattr(errand, "sibling"):                           # a plot document's (V165): the others are documents too
+        return _compared_documents(errand, figure, at)
+    keys = list(figure.configurations) or (errand.runs(None) if errand.sweep_runs else [])
+    if len(keys) < 2:
+        raise HeimdallError("a compare figure needs two configurations or more", where=at,
+                       hint='configurations = ["a", "b"], or [errand].sweep_runs: its configurations')
+    if len(set(keys)) != len(keys):
+        raise HeimdallError("a compare figure names a configuration twice", where=at)
+    out = []
+    for ref in keys:
+        if ":" not in ref and ref.count("/") == 2:               # a record (V158): its snapshot's run
+            from .paths import configs_at
+            from .record import read_snapshot, record_of
+            try:
+                found = record_of(ref)
+            except HeimdallError as error:
+                raise HeimdallError(f"a compare figure names '{ref}': {error.message}", where=at, hint=error.hint) from None
+            if found is None:
+                raise HeimdallError(f"a compare figure names '{ref}', which is no record", where=at,
+                               hint="a record is <A>/<E>/<R>, a folder of records/ with a snapshot")
+            snap = read_snapshot(found)
+            with configs_at(found / "config"):                             # V179: read for its configuration
+                owner = load(snap["config"], sets=list(snap.get("sets", [])), configuration=snap["configuration"])
+            out.append(Compared(ref, owner, owner.configurations[snap["configuration"]], record=True))
+            continue
+        owner, key = (errand, ref) if ":" not in ref else (None, ref.rsplit(":", 1)[1])
+        if owner is errand and key in errand.configurations and errand.configurations[key].own != errand.applied:
+            owner = load(str(errand.path), sets=list(errand.sets), configuration=key)       # V179: its own vars and data
+        if owner is None:
+            try:
+                owner = load(ref.rsplit(":", 1)[0], configuration=key)
+            except HeimdallError as error:
+                raise HeimdallError(f"a compare figure names '{ref}': {error.message}", where=at, hint=error.hint) from None
+        if key not in owner.configurations:
+            raise HeimdallError(f"a compare figure names '{ref}', which is not a configuration", where=at,
+                           hint=did_you_mean(key, list(owner.configurations)) or f"configurations: {', '.join(owner.configurations)}")
+        out.append(Compared(ref, owner, owner.configurations[key]))
+    if not any(c.own for c in out):
+        raise HeimdallError("a compare figure names a configuration of its own file too", where=at,
+                       hint="its pages are drawn by that configuration's plot stage, into this errand's compare/")
+    shapes = {c.ref: axes_of(c.configuration) for c in out}
+    first = out[0]
+    for c in out[1:]:
+        if shapes[c.ref] != shapes[first.ref]:
+            raise HeimdallError(f"a compare figure's configurations differ in their axes: {first.ref} {_shape(shapes[first.ref])}, "
+                           f"{c.ref} {_shape(shapes[c.ref])}", where=at,
+                           hint="compared configurations sweep the same quantities, with the same plot_points and combine")
+    for c in (c for c in out if not c.own):              # another run's page cells must be this run's
+        for group in shapes[c.ref][0]:
+            for name in (group if isinstance(group, Listed) else group[:1]):
+                mine, theirs = errand.quantities[name], c.errand.quantities[name]
+                if [tag_of(mine, i) for i in range(len(mine.values))] != [tag_of(theirs, i) for i in range(len(theirs.values))]:
+                    raise HeimdallError(f"'{c.ref}' has other values of {name}, a page axis, than this file", where=at,
+                                   hint="its pages pair with this file's by the page axes' tags")
+    if figure.labels and len(figure.labels) != len(out):
+        raise HeimdallError(f"a compare figure's labels give one label per configuration ({len(out)})", where=f"{figure.where}.labels")
+    return out
+
+
+def _compared_documents(errand, figure: Figure, at: str) -> list[Compared]:
+    """A compare figure drawn from a plot document (V165): this document's configuration, and each other one's
+    latest plot document (run.sibling: a configuration of the same errand file, a record, "<config>:<cfg>"); one
+    with no document yet has no members (the figure waits). The found ones' axes must match, as compared's."""
+    keys = list(figure.configurations)
+    if len(keys) < 2:
+        raise HeimdallError("a compare figure needs two configurations or more", where=at,
+                       hint='configurations = ["a", "b"]: drawn from a plot document, it names them')
+    out = []
+    for ref in keys:
+        record = ":" not in ref and ref.count("/") == 2
+        if ref == errand.configuration.key:
+            out.append(Compared(ref, errand, errand.configuration))
+            continue
+        found = errand.sibling(ref)
+        out.append(Compared(ref, found[0] if found else None, found[1] if found else None, record=record,
+                            members=found[2] if found else []))
+    if not any(c.ref == errand.configuration.key for c in out):
+        raise HeimdallError("a compare figure names a configuration of its own file too", where=at)
+    shapes = {c.ref: axes_of(c.configuration) for c in out if c.configuration is not None}
+    for c in out:
+        if c.configuration is not None and shapes[c.ref] != shapes[errand.configuration.key]:
+            raise HeimdallError(f"a compare figure's configurations differ in their axes: {errand.configuration.key} "
+                           f"{_shape(shapes[errand.configuration.key])}, {c.ref} {_shape(shapes[c.ref])}", where=at,
+                           hint="compared configurations sweep the same quantities, with the same plot_points and combine")
+    if figure.labels and len(figure.labels) != len(out):
+        raise HeimdallError(f"a compare figure's labels give one label per configuration ({len(out)})", where=f"{figure.where}.labels")
+    return out
+
+
+def _shape(shape) -> str:
+    pages_, curves = shape
+    return f"(pages: {', '.join(g[0] for g in pages_) or 'none'}; curves: {', '.join(g[0] for g in curves) or 'none'})"
+
+
+def check_texts(errand, plans) -> None:
+    """V66 at plan time: every placeholder the errand file's texts cite ([plot] and its children, the
+    quantities' labels) is one the points have, so a typo costs no point run. Whether a page text has one
+    value on its page is known only with the pages, at the plot stage."""
+    if not errand.plot:
+        return
+    cited: list[tuple[str, str]] = []
+
+    def walk(value, at):
+        if isinstance(value, str):
+            cited.extend((m.group(1), at) for m in PLACEHOLDER.finditer(value))
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, f"{at}.{k}")
+        elif isinstance(value, list):
+            for v in value:
+                walk(v, at)
+    walk(errand.plot, "[plot]")
+    for name, quantity in errand.quantities.items():
+        walk(quantity.labels, f"[quantities.{name}].labels")
+    known = {"cell"} | {k for plan in plans for k in texts_of(errand, plan, "")}
+    for key, at in cited:
+        if key not in known:
+            raise HeimdallError(f"a page text cites {{{key}}}, which is nothing the points have", where=f"{errand.path}: {at}",
+                           hint=did_you_mean(key, sorted(known)) or f"they have: {', '.join('{' + k + '}' for k in sorted(known))}")
+
+
+def filler(known: list[dict[str, str]], where: str):
+    """A function filling a text's placeholders from the points it speaks for: a page's (all its curves'
+    points: a value must be the same at every one) or a curve's (its own point)."""
+    def fill(text: str) -> str:
+        def one(match):
+            key = match.group(1)
+            values = {k.get(key) for k in known}
+            if None in values:
+                cited = sorted({k for d in known for k in d})
+                raise HeimdallError(f"a page text cites {{{key}}}, which is nothing the points have", where=where,
+                               hint=did_you_mean(key, cited) or f"they have: {', '.join('{' + k + '}' for k in cited)}")
+            if len(values) > 1:
+                raise HeimdallError(f"a page text cites {{{key}}}, which differs between the curves of the page: "
+                               f"{', '.join(sorted(values))}", where=where,
+                               hint="cite it in the curves' labels (a quantity's labels), or make it a plot_points axis")
+            return values.pop()
+        return PLACEHOLDER.sub(one, text) if isinstance(text, str) else text
+    return fill
+
+
+def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: bool,
+                  child: dict | None = None, fill=lambda text: text, own_ranges: bool = False) -> tuple[dict, dict]:
+    """A page's [page] table: labels from the analysis's .plot, its figure's own values (`child`), and the
+    [plot] values, their placeholders filled (`fill`, V66). `own_ranges`: axes.x.range and axes.y.range from the
+    figure alone (a heat map's, a metric figure's). Returns it and the figure's values."""
+    labels = labels_of(path)
+    override = override_of(child)
+
+    def pick(name, ours, native, tables=(override, settings)):
+        return chosen(name, ours, native, tables)
+
+    def ours(name):
+        return schema.plot_default(name)
+
+    title, header = labels.get("Title", ""), labels.get("LegendTitle", "")     # as mkhtml (V51); LaTeX, as all text (V65)
+    x_label, y_label = labels.get("XLabel", ""), labels.get("YLabel", "")
+    log_x, log_y = labels.get("LogX") == "1", labels.get("LogY") == "1"
+    ratio = labels["RatioPlot"] == "1" if labels.get("RatioPlot") in ("0", "1") else with_data   # mkhtml's rule
+    titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
+    ranges = (override,) if own_ranges else (override, settings)
+    page = {                                            # Paint's page document (Page.hh), written from the tree
+        "name": rel, "output": str(output), "formats": formats_of(settings),
+        "titles": {slot: text for slot, text in titles.items() if text},     # the slots drawn
+        "legend_header": canonical(fill(pick("legend.header", header, header))),
+        "x_label": canonical(fill(pick("axes.x.label", x_label, x_label))),
+        "y_label": canonical(fill(pick("axes.y.label", y_label, y_label))),
+        "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.<a>.scale may override them
+        "y_gutter": _gutter(pick("axes.y.gutter", ours("axes.y.gutter"), DEFAULT)),
+        "x_gutter": _gutter(pick("axes.x.gutter", DEFAULT, DEFAULT)),
+        "x_range": endpoints("axes.x.range", ranges), "y_range": endpoints("axes.y.range", ranges),
+        "ratio": bool(pick("ratio.show", ours("ratio.show"), ratio)),
+        "ratio_label": "MC/Data" if with_data else "Ratio",
+        "normalise": pick("curves.normalise", ours("curves.normalise"), False),             # V68: "area" or false
+        "void_empty": bool(pick("curves.void_empty", ours("curves.void_empty"), False)),   # neither tool voids by itself
+        "min_entries": int(pick("curves.min_entries", ours("curves.min_entries"), 0)),
+        "auto_range": bool(pick("axes.auto_range", ours("axes.auto_range"), False)),       # the tool's own range
+        "range_pad": int(pick("axes.range_pad", ours("axes.range_pad"), 0)),
+    }
+    return page, override
+
+
+def override_of(child: dict | None) -> dict:
+    """What a figure's own table sets for its pages: any key of [plot]'s tree marked `page` in the schema (its
+    tables' too: axes.x.label, a look key). The implicit figure sets nothing of its own."""
+    return {k: v for k, v in (child or {}).items() if k not in schema.FIGURE_OWN}
+
+
+def _gutter(value):
+    return value if value == "default" else float(value)
+
+
+def _banded(curves: list, curve_groups: list, band: list, of_plan) -> list:
+    """V69: the page's curves with the band quantities folded: one curve per value of the other curve
+    axes (and per variant of the object, `of_plan(plan, full)` its place), the band axes' first value,
+    with the others as its members. Without `band`: every curve, no members."""
+    if not band:
+        return [(plan, full, []) for plan, full in curves]
+    banded = [g for g in curve_groups if set(g) & set(band)]
+    rest = [g for g in curve_groups if g not in banded]
+    groups: dict = {}
+    for plan, full in curves:
+        key = (tuple(group_key(g, plan.point.choice) for g in rest), of_plan(plan, full))
+        groups.setdefault(key, []).append((plan, full))
+    out = []
+    for members in groups.values():
+        members.sort(key=lambda pf: tuple(group_key(g, pf[0].point.choice) for g in banded))
+        out.append((*members[0], members[1:]))
+    return out
+
+
+def _errand_of(errand, plan):
+    """The run whose quantities a member's choice indexes: its own, for another run's (V88)."""
+    return plan.context.get("errand") or errand
+
+
+def _curve_look(errand, plan, curve_groups, looks=None) -> dict:
+    """A curve's own look (V67): the styles of its curve axes' values at its point, a later axis's key
+    over an earlier's, each under [plot.looks]' look of its tag (V171). Empty: the page style's palette, in turn."""
+    errand = _errand_of(errand, plan)
+    look: dict = {}
+    for group in curve_groups:
+        for name in group:
+            if name not in errand.quantities or name not in plan.point.choice:
+                continue
+            quantity, index = errand.quantities[name], plan.point.choice[name]
+            if quantity.styles:
+                look.update(quantity.styles[index])
+            given = (looks or {}).get(name, {}).get(tag_of(quantity, index)) if looks not in (None, DEFAULT) else None
+            if given is not None:
+                look.update({"colour": given} if isinstance(given, (str, int)) else {k: v for k, v in given.items() if v != DEFAULT})
+    return look
+
+
+def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
+    """The curve axes' labels at its point, after its own (a compared configuration's, V83); the run's
+    name when it has neither."""
+    if isinstance(plan, Group):                           # a merge's curve: the axes it keeps, then its own label
+        labels = [canonical(fill(label)) for g in curve_groups if g[0] in errand.quantities and g[0] in plan.values
+                  for label in group_labels(errand.quantities, g, plan.values)]
+        return ", ".join(labels + [canonical(fill(plan.label))])
+    errand = _errand_of(errand, plan)
+    own = [canonical(fill(plan.context["curve_label"]))] if plan.context.get("curve_label") else []
+    known = {**(getattr(plan, "values", None) or {}), **plan.point.choice}   # a fixed quantity's value too
+    serial = plan.context.get("run", "").partition("·")[0] if plan.context.get("run", "").count("·") else ""
+    labels = [canonical(fill(f"{serial}·{label}" if serial and g[0] == "@mark" else label))      # across: a Run is always named
+              for g in curve_groups if g[0] in errand.quantities and g[0] in known
+              for label in group_labels(errand.quantities, g, known)]
+    return ", ".join(own + labels) or _errand_shown(errand)
+
+
+def _errand_shown(errand) -> str:
+    from .config_imports import shown_name
+    return getattr(errand, "name", None) or shown_name(errand)

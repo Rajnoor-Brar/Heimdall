@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import measure, plotdoc, progress, record
 from . import plot as plotting
+from . import plot_checks, plot_figures
 from .errors import HeimdallError
 from .paths import apps_dir, heimdall_root, results_root
 from .sweep import TOTALITY, named_sets, totality
@@ -61,7 +62,7 @@ def _draw_for(plan: Plan, say) -> None:
         settings = {**{k: v for k, v in settings.items() if k not in ("figures", "draw")}, **({"figures": figures} if figures else {})}
         settings["output"] = {**(settings.get("output") or {}), "formats": ["pdf", "png"]}
         if drawing.backends:
-            settings["backend"] = list(dict.fromkeys([*plotting.backends(settings), *drawing.backends]))
+            settings["backend"] = list(dict.fromkeys([*plot_figures.backends(settings), *drawing.backends]))
         doc.plot = settings
         doc.stats = {k: v for k, v in (doc.stats or {}).items() if k not in drawing.look}
         key = _key(_sha(source.folder / plotdoc.FILE), json.dumps([settings, doc.stats], sort_keys=True, default=str),
@@ -74,16 +75,16 @@ def _draw_for(plan: Plan, say) -> None:
         shutil.rmtree(drawing.results, ignore_errors=True)
         drawing.fallen = []
         say(f"report: drawing {drawing.describe()}")
-        plotting.validate(doc)
+        plot_checks.validate(doc)
         failed = 0
         if drawing.sets:
             doc.plot = {**settings, "draw": list(drawing.sets)}
-            plotting.check_figures(doc, configuration)
-            plotting.check_texts(doc, members)
+            plot_checks.check_figures(doc, configuration)
+            plot_checks.check_texts(doc, members)
             failed += plotting.draw(doc, configuration, members, say, fallback=drawing.fallen)
         if drawing.measured:
             doc.plot = settings
-            plotting.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
+            plot_checks.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
             failed += measure.measure(doc, configuration, members, say, picked=list(drawing.measured))
         drawing.failed = failed
         (folder / FALLEN).write_text(json.dumps(drawing.fallen), encoding="utf-8")

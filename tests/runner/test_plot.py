@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import labels, plot, stages
+from runner import labels, plot, plot_checks, plot_data, plot_figures, plot_pages, plot_style, stages
 from runner.record import FORMAT
 from runner.errors import HeimdallError
 
@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 def validated(scratch, **plot_table):
     errand = parse(raw(plot=plot_table), scratch)
-    plot.validate(errand)
+    plot_checks.validate(errand)
     return errand
 
 
@@ -89,12 +89,12 @@ def test_a_title_s_lines_each_close_their_math():
 
 
 def test_root_names_follow_app_yd2rt():
-    assert plot.root_name("/photo_eic:R=0.4/d01-x01-y01") == "photo_eic__R-0.4/d01-x01-y01"
-    assert plot.root_name("/REF/ZEUS_2012_I1116258/d01-x01-y01") == "REF/ZEUS_2012_I1116258/d01-x01-y01"
+    assert plot_data.root_name("/photo_eic:R=0.4/d01-x01-y01") == "photo_eic__R-0.4/d01-x01-y01"
+    assert plot_data.root_name("/REF/ZEUS_2012_I1116258/d01-x01-y01") == "REF/ZEUS_2012_I1116258/d01-x01-y01"
 
 
 def test_objects_skip_raw_tmp_and_the_counters():
-    found = plot.objects_of(REPO / "tests" / "reference" / "legacy_run" / "mini_27x920_ep_MSTW.yoda")
+    found = plot_data.objects_of(REPO / "tests" / "reference" / "legacy_run" / "mini_27x920_ep_MSTW.yoda")
     assert sorted(found) == [f"/photo_eic/d{n:02d}-x01-y01" for n in range(1, 18)]
 
 
@@ -109,7 +109,7 @@ def test_labels_come_from_the_rivet_plot_file_for_every_variant(work_built):
 @pytest.fixture(scope="module")
 def mpl_transforms():
     """framework/plot/mpl/transforms.py: what mpl does to the objects and the settings before it draws."""
-    return plot.backend("mpl")._transforms()
+    return plot_figures.backend("mpl")._transforms()
 
 
 @pytest.mark.parametrize("root, latex", [
@@ -159,7 +159,7 @@ def test_labels_as_root_draws_them(label, root):
 def test_paint_gets_root_labels_and_the_page_keeps_them_as_written():
     document = {"page": {"titles": {"top_center": r"a\_b"}, "ratio": True}, "style": {},
                 "curve": [{"file": "f", "object": "o", "label": r"PDF4LHC21\_40"}], "data": {"label": r"ZEUS\_2012"}}
-    root = plot.for_root(document)
+    root = plot_style.for_root(document)
     assert (root["page"]["titles"]["top_center"], root["curve"][0]["label"], root["data"]["label"]) == ("a_b", "PDF4LHC21_40", "ZEUS_2012")
     assert document["curve"][0]["label"] == r"PDF4LHC21\_40" and root["page"]["ratio"] is True
 
@@ -168,7 +168,7 @@ def test_a_fill_between_label_reaches_paint_as_root_text():
     """A fill_between's legend label is page text, LaTeX as written: Paint gets it in ROOT's, as every label."""
     assert plot.tlatex("$E_T$ scale") == "#it{E}_{#it{T}} scale"
     document = {"page": {}, "style": {}, "curve": [], "fill_between": [{"from": 0, "to": 1, "label": "$E_T$ scale"}, {"from": 1, "to": 0}]}
-    root = plot.for_root(document)
+    root = plot_style.for_root(document)
     assert root["fill_between"] == [{"from": 0, "to": 1, "label": plot.tlatex("$E_T$ scale")}, {"from": 1, "to": 0}]
     assert document["fill_between"][0]["label"] == "$E_T$ scale"
 
@@ -199,18 +199,18 @@ def test_every_drawn_colour_is_rrggbb_or_rrggbbaa_in_both_backends(scratch, back
                 for style in ({"colour": colour}, {"fill_colour": colour})]
     for where, text in zip([*places, "styles.colour", "styles.fill_colour"], checked):
         if taken:
-            plot.validate(parse(text, scratch))
+            plot_checks.validate(parse(text, scratch))
             continue
         with pytest.raises(HeimdallError) as caught:                  # when the config is read, or at plan time
-            plot.validate(parse(text, scratch))
+            plot_checks.validate(parse(text, scratch))
         assert '"#rrggbbaa" with an alpha' in caught.value.hint, where
 
 
 def test_data_marker_is_a_name_each_backend_draws_its_own_way(scratch):
     """Round 08 P2.5: data.marker takes a name of markers.toml ("circle" by default), which Paint reads as ROOT's
     style (20) and mpl as matplotlib's marker ("o"); a number or an unknown name is refused."""
-    names = plot.markers()
-    assert plot.base_style()["data"]["marker"] == "circle" and names["circle"] == {"root": 20, "mpl": "o"}
+    names = plot_style.markers()
+    assert plot_style.base_style()["data"]["marker"] == "circle" and names["circle"] == {"root": 20, "mpl": "o"}
     assert names["open-circle"] == {"root": 24, "mpl": "o", "filled": False}
     validated(scratch, data={"marker": "square"})
     for wrong in (21, "squre"):
@@ -221,23 +221,23 @@ def test_data_marker_is_a_name_each_backend_draws_its_own_way(scratch):
 def test_no_gutter_leaves_the_tool_its_own_range(mpl_transforms, scratch):
     validated(scratch, axes={"y": {"gutter": "default"}, "x": {"gutter": 0}},
               figures={"f": {"objects": ["d04*"], "axes": {"y": {"gutter": "default"}}}})
-    page = plot.Page("d01", scratch / "d01.toml", scratch / "d01", object="/A/d01",
+    page = plot_figures.Page("d01", scratch / "d01.toml", scratch / "d01", object="/A/d01",
                      document={"page": {"logx": False, "logy": False, "ratio": False}},
-                     style=plot.base_style(), ranges={"x": [0, 1], "y": [0, 2], "x_tool": False, "y_tool": True})
+                     style=plot_style.base_style(), ranges={"x": [0, 1], "y": [0, 2], "x_tool": False, "y_tool": True})
     assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (None, None))
 
 
 def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl_transforms, scratch):
-    page = plot.Page("d01", scratch / "d01.toml", scratch / "d01", object="/photo_eic/d01-x01-y01",
+    page = plot_figures.Page("d01", scratch / "d01.toml", scratch / "d01", object="/photo_eic/d01-x01-y01",
                      document={"page": {"logx": False, "logy": False, "ratio": False}},
-                     style=plot.base_style(), ranges={"x": [0, 1], "y": [-2, 1], "largest": 100,
+                     style=plot_style.base_style(), ranges={"x": [0, 1], "y": [-2, 1], "largest": 100,
                                                      "x_tool": False, "y_tool": False})
     assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (-2.0, 1.0))
 
 
 def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
-    assert plot.backends({}) == ["root"] and plot.backends({"backend": "mpl"}) == ["mpl"]
-    assert plot.backends({"backend": ["mpl", "root", "mpl"]}) == ["root", "mpl"]
+    assert plot_figures.backends({}) == ["root"] and plot_figures.backends({"backend": "mpl"}) == ["mpl"]
+    assert plot_figures.backends({"backend": ["mpl", "root", "mpl"]}) == ["root", "mpl"]
     (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
     validated(scratch, backend=["root", "mpl"], style_file=str(scratch / "talk.toml"),       # both read every key
               text={"legend": 9}, legend={"position": [0.5, 0.9]})
@@ -251,9 +251,9 @@ def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
 def test_a_style_file_goes_under_plots_own_look_keys(scratch):
     (scratch / "talk.toml").write_text('[text]\ntitle = 14\nlegend = 12\n[output]\ndpi = 300\n', encoding="utf-8")
     errand = validated(scratch, style_file=str(scratch / "talk"), text={"legend": 9})   # .toml optional
-    assert plot.errand_style(errand) == {"text": {"title": 14, "legend": 9}, "output": {"dpi": 300}}
-    whole = plot.merge_style(plot.base_style(), plot.errand_style(errand))
-    assert whole["text"]["labels"] == plot.base_style()["text"]["labels"] and whole["output"]["size"] == [4.67, 4.21]
+    assert plot_style.errand_style(errand) == {"text": {"title": 14, "legend": 9}, "output": {"dpi": 300}}
+    whole = plot_style.merge_style(plot_style.base_style(), plot_style.errand_style(errand))
+    assert whole["text"]["labels"] == plot_style.base_style()["text"]["labels"] and whole["output"]["size"] == [4.67, 4.21]
 
 
 def test_a_style_file_is_checked_like_plots_look_keys(scratch):
@@ -267,7 +267,7 @@ def test_references_are_cut_to_the_aligned_run_and_renamed(mpl_transforms):
     yoda = pytest.importorskip("yoda")
     from types import SimpleNamespace
     try:
-        source = plot.data_source("rivet:ZEUS_2012_I1116258", SimpleNamespace(path="test", assignment="Demo"))
+        source = plot_data.data_source("rivet:ZEUS_2012_I1116258", SimpleNamespace(path="test", assignment="Demo"))
     except HeimdallError:
         pytest.skip("no Rivet reference data")
     page = SimpleNamespace(object="/photo_eic:R=0.7/d01-x01-y01", ranges={"data_x": [17, 47]},
@@ -293,26 +293,26 @@ DRAWING = {"backend": "default", "objects": "default", "style_file": "default", 
 
 def test_every_drawing_option_takes_default(scratch):
     errand = validated(scratch, **DRAWING)
-    assert plot.backends(errand.plot) == ["root"] and plot.formats_of(errand.plot) == ["pdf"]
-    assert plot.errand_style(errand) == {}                             # no style file
+    assert plot_figures.backends(errand.plot) == ["root"] and plot_figures.formats_of(errand.plot) == ["pdf"]
+    assert plot_style.errand_style(errand) == {}                             # no style file
 
 
 def page(settings, path="/photo_eic/d01-x01-y01", with_data=True, child=None):
-    return plot.page_settings(settings, path, "d01", Path("/tmp/x"), with_data, child=child)[0]
+    return plot_checks.page_settings(settings, path, "d01", Path("/tmp/x"), with_data, child=child)[0]
 
 
 def test_titles_lay_over_each_other_slot_by_slot():
     """[plot.titles], a set's over it, a figure's over both: each slot from the most specific that sets it; top_center
     is the .plot's Title when none does; "default" in a figure is the layer below's."""
     below = {"titles": {"top_center": "every page", "top_right": "Pythia 8", "right_up": "up"}}
-    here = plot.layered(below, {"titles": {"top_right": "the set's"}})
+    here = plot_pages.layered(below, {"titles": {"top_right": "the set's"}})
     assert here["titles"] == {"top_center": "every page", "top_right": "the set's", "right_up": "up"}
     shown = page(here, child={"titles": {"top_center": "mine", "right_up": "default"}})
     assert shown["titles"] == {"top_center": "mine", "top_right": "the set's", "right_up": "up"}
-    assert plot.titles_of(({"titles": {"right_up": "default"}}, here), "") == {
+    assert plot_style.titles_of(({"titles": {"right_up": "default"}}, here), "") == {
         "top_left": "", "top_center": "every page", "top_right": "the set's", "right_up": "up", "right_middle": "",
         "right_bottom": "", "right_ratio": ""}
-    assert plot.titles_of(({}, {}), "the .plot's") ["top_center"] == "the .plot's"
+    assert plot_style.titles_of(({}, {}), "the .plot's") ["top_center"] == "the .plot's"
 
 
 @pytest.mark.parametrize("titles, match", [
@@ -327,7 +327,7 @@ def test_titles_are_checked_at_every_level(scratch, titles, match):
             validated(scratch, **table)
         if isinstance(titles, dict) and "top_centre" in titles:
             assert "top_center" in error.value.hint
-    validated(scratch, titles={slot: "" for slot in plot.TITLE_SLOTS})
+    validated(scratch, titles={slot: "" for slot in plot_figures.TITLE_SLOTS})
 
 
 def test_default_is_what_the_tool_does_by_itself():
@@ -351,17 +351,17 @@ def test_each_end_of_a_range_is_the_layer_belows_when_default():
     "default", the range Paint calculates."""
     assert page({})["x_range"] == page({})["y_range"] == ["default", "default"]
     assert page(ranges(y=["default", 1e4]))["y_range"] == ["default", 1e4]
-    here = plot.layered(ranges([1, 5], [0.1, "default"]), ranges(["default", 4]))
+    here = plot_pages.layered(ranges([1, 5], [0.1, "default"]), ranges(["default", 4]))
     assert here["axes"]["x"]["range"] == [1, 4] and here["axes"]["y"]["range"] == [0.1, "default"]   # a set's over [plot]'s
     assert page(here, child=ranges([2, "default"]))["x_range"] == [2, 4]
-    assert plot.layered({"ratio": {"show": True}}, ranges(["default", 3]))["axes"]["x"]["range"] == ["default", 3]
+    assert plot_pages.layered({"ratio": {"show": True}}, ranges(["default", 3]))["axes"]["x"]["range"] == ["default", 3]
 
 
 def test_a_heat_map_and_a_statistic_figure_take_only_their_own_ranges():
     """[plot]'s and a set's ranges are a 1D page's (a heat map's y is not theirs; a statistic figure's x is its
     curves); their own figure's still hold, each end over nothing."""
     settings = ranges([1, 5], [0.1, 1e4])
-    own = lambda child=None: plot.page_settings(settings, "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), False,
+    own = lambda child=None: plot_checks.page_settings(settings, "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), False,
                                                 child=child, own_ranges=True)[0]
     assert own()["x_range"] == own()["y_range"] == ["default", "default"]
     assert own(ranges(["default", 3]))["x_range"] == ["default", 3]
@@ -412,7 +412,7 @@ def test_a_figure_band_must_be_a_curve_axis_too(scratch):
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__plot_points=["pdf"],
                                plot={"figures": {"f": {"objects": ["d01-*"], "curves": {"band": ["pdf"]}}}}), scratch)
     with pytest.raises(HeimdallError, match=r"\[plot.figures.f\].curves.band names pdf"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
 
 
 def test_a_merged_figure_merges_curve_axes_it_does_not_band(scratch):
@@ -421,13 +421,13 @@ def test_a_merged_figure_merges_curve_axes_it_does_not_band(scratch):
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__plot_points=["pdf"],
                                plot={"figures": {"m": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"]}}}), scratch)
     with pytest.raises(HeimdallError, match=r"\[plot.figures.m\].over names pdf, which is not a curve axis"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"],
                                plot={"figures": {"m": {"class": "merged", "objects": ["d01-*"], "over": ["pdf"], "curves": {"band": ["pdf"]}}}}), scratch)
     with pytest.raises(HeimdallError, match="both merges and bands pdf"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
     errand.plot["figures"]["m"].pop("curves")
-    plot.check_figures(errand, conf)
+    plot_checks.check_figures(errand, conf)
 
 
 def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
@@ -436,15 +436,15 @@ def test_a_compare_figure_pairs_configurations_of_one_shape(scratch):
     figure = {"class": "compare", "objects": ["d01-*"]}
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], plot={"figures": {"c": figure}}), scratch)
     with pytest.raises(HeimdallError, match="needs two configurations or more"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__two={"tools": ["pythia"], "sweeps": []},
                                plot={"figures": {"c": {**figure, "configurations": ["one", "two"]}}}), scratch)
     with pytest.raises(HeimdallError, match=r"differ in their axes: one \(pages: none; curves: pdf\), two \(pages: none; curves: none\)"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
     from helpers import parse
     errand = parse(raw(errand__sweep_runs=True, errand__configuration=None, errand__cfgs__one__sweeps=["pdf"],
                        errand__cfgs__two={"tools": ["pythia"], "sweeps": ["pdf"]}, plot={"figures": {"c": figure}}), scratch)
-    assert [c.ref for c in plot.compared(errand, plot.figures(errand)[0])] == ["one", "two"]
+    assert [c.ref for c in plot_checks.compared(errand, plot_figures.figures(errand)[0])] == ["one", "two"]
 
 
 @pytest.mark.parametrize("figure, message", [
@@ -481,21 +481,21 @@ def test_a_figure_is_checked_when_the_file_is_read(scratch, figure, message):
 def test_the_figures_of_a_run_in_file_order(scratch):
     errand = validated(scratch, figures={"tails": {"objects": ["d04-*"], "ratio": {"show": True}},
                                          "eta": {"class": "overlay", "objects": ["d02-*", "d03-*"], "name": "algorithms"}})
-    shown = [(f.key, f.kind, f.name, f.objects, f.table) for f in plot.figures(errand)]
+    shown = [(f.key, f.kind, f.name, f.objects, f.table) for f in plot_figures.figures(errand)]
     assert shown == [("tails", "defined", "tails", ("d04-*",), {"ratio": {"show": True}}),
                      ("eta", "overlay", "algorithms", ("d02-*", "d03-*"), {})]
 
 
 def test_a_figures_weight_is_its_own_not_a_page_key(scratch):
     errand = validated(scratch, figures={"tails": {"objects": ["d04-*"], "weight": 3.0}, "rest": {"objects": ["d05-*"]}})
-    assert [(f.key, f.weight, "weight" in f.table) for f in plot.figures(errand)] == [("tails", 3.0, False), ("rest", None, False)]
+    assert [(f.key, f.weight, "weight" in f.table) for f in plot_figures.figures(errand)] == [("tails", 3.0, False), ("rest", None, False)]
 
 
 def test_a_style_default_falls_through_to_the_layer_below():
-    plot.check_style({"legend": {"position": "default"}, "ratio": {"divisions": "default"}}, "here")
-    merged = plot.merge_style({"legend": {"position": "top-left"}}, {"legend": {"position": "default"}})
+    plot_style.check_style({"legend": {"position": "default"}, "ratio": {"divisions": "default"}}, "here")
+    merged = plot_style.merge_style({"legend": {"position": "top-left"}}, {"legend": {"position": "default"}})
     assert merged == {"legend": {"position": "top-left"}}
-    assert plot.merge_style({}, {"legend": {"position": "default"}}) == {"legend": {}}
+    assert plot_style.merge_style({}, {"legend": {"position": "default"}}) == {"legend": {}}
 
 
 def test_an_object_value_of_the_wrong_kind_is_refused(scratch):
@@ -533,8 +533,8 @@ def test_the_ratio_pad_ticks_step_by_roots_rule(mpl_transforms):
 def test_mpl_takes_the_page_and_its_text_from_the_style():
     """Round 08 P1.2: matplotlib's settings come from the page's style: its font, every text size (V50: the
     legend's title from text.header), the ticks and the curves' width."""
-    style = plot.style_of({"output": {"font": "sans"}, "text": {"legend": 7.0, "header": 8.5}, "axes": {"tick_length": 4.0}})
-    rc = plot.backend("mpl")._rc(style)
+    style = plot_style.style_of({"output": {"font": "sans"}, "text": {"legend": 7.0, "header": 8.5}, "axes": {"tick_length": 4.0}})
+    rc = plot_figures.backend("mpl")._rc(style)
     assert rc["font.family"] == "sans-serif" and rc["legend.fontsize"] == 7.0 and rc["legend.title_fontsize"] == 8.5
     assert rc["axes.labelsize"] == style["text"]["title"] and rc["xtick.labelsize"] == style["text"]["labels"]
     assert rc["ytick.major.size"] == 4.0 and rc["ytick.minor.size"] == 2.0 and rc["xtick.top"] is True
@@ -543,8 +543,8 @@ def test_mpl_takes_the_page_and_its_text_from_the_style():
 
 def test_a_page_text_cites_the_points():
     """V66: {cell}, {q:…} and a folder's texts are filled before the text is read as LaTeX."""
-    fill = plot.filler([{"cell": "18x275", "opt:ETMIN": "17"}] * 2, "here")
-    shown = plot.page_settings({"legend": {"header": "$E_T > {opt:ETMIN}$ GeV"}, "titles": {"top_center": "{cell}"}},
+    fill = plot_checks.filler([{"cell": "18x275", "opt:ETMIN": "17"}] * 2, "here")
+    shown = plot_checks.page_settings({"legend": {"header": "$E_T > {opt:ETMIN}$ GeV"}, "titles": {"top_center": "{cell}"}},
                                "/photo_eic/d01-x01-y01", "d01", Path("/tmp/x"), True, fill=fill)[0]
     assert shown["legend_header"] == "$E_T > 17$ GeV" and shown["titles"]["top_center"] == "18x275"
     assert fill(r"$\mathrm{d}\sigma/\mathrm{d}E_T$") == r"$\mathrm{d}\sigma/\mathrm{d}E_T$"   # LaTeX groups untouched
@@ -552,9 +552,9 @@ def test_a_page_text_cites_the_points():
 
 def test_a_page_text_that_differs_between_its_curves_is_refused():
     with pytest.raises(HeimdallError, match="differs between the curves"):
-        plot.filler([{"q:pdf": "MSTW"}, {"q:pdf": "NNPDF"}], "here")("{q:pdf}")
+        plot_checks.filler([{"q:pdf": "MSTW"}, {"q:pdf": "NNPDF"}], "here")("{q:pdf}")
     with pytest.raises(HeimdallError, match="nothing the points have"):
-        plot.filler([{"opt:ETMIN": "17"}], "here")("{opt:ETMN}")
+        plot_checks.filler([{"opt:ETMIN": "17"}], "here")("{opt:ETMN}")
 
 
 def test_a_quantity_value_has_its_own_curve_look(scratch):
@@ -564,9 +564,9 @@ def test_a_quantity_value_has_its_own_curve_look(scratch):
     data = raw(errand__cfgs__one__sweeps=["pdf"], quantities__pdf__styles=styles)
     errand, _, first = plan(data, scratch)
     _, _, second = plan(data, scratch, point=1)
-    assert plot._curve_look(errand, first, [["pdf"]]) == {"colour": "#EE3311", "line": "dashed"}
-    assert plot._curve_look(errand, second, [["pdf"]]) == {"width": 2.0}       # "default": the palette's colour
-    assert plot._curve_look(errand, first, []) == {}
+    assert plot_checks._curve_look(errand, first, [["pdf"]]) == {"colour": "#EE3311", "line": "dashed"}
+    assert plot_checks._curve_look(errand, second, [["pdf"]]) == {"width": 2.0}       # "default": the palette's colour
+    assert plot_checks._curve_look(errand, first, []) == {}
 
 
 @pytest.mark.parametrize("styles, message", [
@@ -590,38 +590,38 @@ def test_a_curve_looks_fill_reaches_its_curve(scratch):
     from helpers import plan
     styles = [{"fill": "axis", "fill_alpha": 0.4, "fill_colour": "#99c2e0"}, {"fill": "default"}]
     errand, _, first = plan(raw(errand__cfgs__one__sweeps=["pdf"], quantities__pdf__styles=styles), scratch)
-    assert plot._curve_look(errand, first, [["pdf"]]) == {"fill": "axis", "fill_alpha": 0.4, "fill_colour": "#99c2e0"}
+    assert plot_checks._curve_look(errand, first, [["pdf"]]) == {"fill": "axis", "fill_alpha": 0.4, "fill_colour": "#99c2e0"}
 
 
 def test_the_styles_fill_and_alphas_are_checked():
-    plot.check_style({"curves": {"fill": "zero", "fill_alpha": 0, "band_alpha": 1}}, "here")
+    plot_style.check_style({"curves": {"fill": "zero", "fill_alpha": 0, "band_alpha": 1}}, "here")
     for layer, message in (({"curves": {"fill": "under"}}, "curves.fill' must be one of none, zero, axis"),
                            ({"curves": {"band_alpha": 1.5}}, "curves.band_alpha' = 1.5 must be from 0 to 1"),
                            ({"curves": {"fill_alpha": -1}}, "curves.fill_alpha' = -1 must be from 0 to 1")):
         with pytest.raises(HeimdallError, match=message):
-            plot.check_style(layer, "here")
+            plot_style.check_style(layer, "here")
 
 
 @pytest.mark.parametrize("own, styled, refused", [
     ({"fill": "zero"}, "none", True), ({}, "zero", True), ({"fill": "default"}, "zero", True),
     ({"fill": "axis"}, "zero", False), ({"fill": "none"}, "zero", False), ({}, "axis", False)])
 def test_fill_zero_on_a_log_axis_is_refused_naming_the_page(own, styled, refused):
-    style = plot.merge_style(plot.base_style(), {"curves": {"fill": styled}})
+    style = plot_style.merge_style(plot_style.base_style(), {"curves": {"fill": styled}})
     document = {"page": {"logy": True}, "curve": [{"label": "a", "style": {"fill": "none"}}, {"label": "b", **({"style": own} if own else {})}]}
     if refused:
         with pytest.raises(HeimdallError, match='em/d01: fill = "zero" needs a linear or symlog y axis: "axis" fills to the frame') as caught:
-            plot._check_fills("em/d01", document, style)
+            plot_style._check_fills("em/d01", document, style)
         assert caught.value.where == "em/d01: curve 'b'"
     else:
-        plot._check_fills("em/d01", document, style)
-    plot._check_fills("em/d01", {**document, "page": {"logy": False}}, style)     # a linear axis takes any fill
+        plot_style._check_fills("em/d01", document, style)
+    plot_style._check_fills("em/d01", {**document, "page": {"logy": False}}, style)     # a linear axis takes any fill
     for scale, takes in (("symlog", True), ("logit", not refused), ("linear", True)):  # axes.y.scale over the .plot's
-        over = plot.merge_style(style, {"axes": {"y": {"scale": scale}}})
+        over = plot_style.merge_style(style, {"axes": {"y": {"scale": scale}}})
         if takes:
-            plot._check_fills("em/d01", document, over)
+            plot_style._check_fills("em/d01", document, over)
         else:
             with pytest.raises(HeimdallError, match="linear or symlog"):
-                plot._check_fills("em/d01", {**document, "page": {"logy": False}}, over)
+                plot_style._check_fills("em/d01", {**document, "page": {"logy": False}}, over)
 
 
 def test_normalise_is_a_page_key_a_child_may_set(scratch):
@@ -646,10 +646,10 @@ def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
     """V66: a typo is refused at plan time, with what the points have."""
     from helpers import plan
     errand, _, p = plan(raw(static={"pdf": "MSTW08lo"}, plot={"titles": {"top_center": "{opt:ETMIN} {q:pdf}"}, "figures": {"o": {"class": "overlay", "objects": ["d01-*"], "labels": ["{cell}"]}}}), scratch)
-    plot.check_texts(errand, [p])
+    plot_checks.check_texts(errand, [p])
     errand, _, p = plan(raw(plot={"legend": {"header": "{opt:ETMN}"}}), scratch)
     with pytest.raises(HeimdallError, match=r"cites \{opt:ETMN\}") as error:
-        plot.check_texts(errand, [p])
+        plot_checks.check_texts(errand, [p])
     assert "opt:ETMIN" in error.value.hint
 
 
@@ -658,10 +658,10 @@ def test_a_band_folds_its_axis_into_one_curve_per_other_value():
     from types import SimpleNamespace as P
     plans = [P(point=P(name=f"{e}_{p}", choice={"energy": e, "pdf": p})) for e in (0, 1) for p in (2, 0, 1)]
     curves = [(plan, "/a/d01") for plan in plans]
-    folded = plot._banded(curves, [["energy"], ["pdf"]], ["pdf"], lambda plan, full: 0)
+    folded = plot_checks._banded(curves, [["energy"], ["pdf"]], ["pdf"], lambda plan, full: 0)
     assert [(c.point.name, [m.point.name for m, _ in ms]) for c, _, ms in folded] == [
         ("0_0", ["0_1", "0_2"]), ("1_0", ["1_1", "1_2"])]
-    assert [len(ms) for _, _, ms in plot._banded(curves, [["energy"], ["pdf"]], [], lambda *a: 0)] == [0] * 6
+    assert [len(ms) for _, _, ms in plot_checks._banded(curves, [["energy"], ["pdf"]], [], lambda *a: 0)] == [0] * 6
 
 
 def test_a_configuration_checks_the_sets_it_draws(scratch):
@@ -670,21 +670,21 @@ def test_a_configuration_checks_the_sets_it_draws(scratch):
     sets = {"nn": {"curves": {"pdf": "NNPDF23lo"}}}                            # one sets no pdf
     two = {"tools": [["pythia", "rivet"]], "sweeps": ["pdf"], "draw": ["totality", "nn"]}
     errand = parse(raw(plot={"sets": sets}, errand__draw=["totality"], errand__cfgs__two=two), scratch)
-    plot.check_figures(errand, errand.pick("one"))                     # it draws totality alone
-    plot.check_figures(errand, errand.pick("two"))
+    plot_checks.check_figures(errand, errand.pick("one"))                     # it draws totality alone
+    plot_checks.check_figures(errand, errand.pick("two"))
     for picked in ({"errand__cfgs__one__draw": ["nn"]}, {}):
         errand = parse(raw(plot={"sets": sets}, **picked), scratch)
         with pytest.raises(HeimdallError, match="which no point of the configuration sets"):
-            plot.check_figures(errand, errand.pick("one"))
+            plot_checks.check_figures(errand, errand.pick("one"))
 
 
 def test_a_band_must_be_a_curve_axis(scratch):
     from helpers import plan
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], errand__cfgs__one__plot_points=["pdf"], plot={"curves": {"band": ["pdf"]}}), scratch)
     with pytest.raises(HeimdallError, match="not a curve axis"):
-        plot.check_figures(errand, conf)
+        plot_checks.check_figures(errand, conf)
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], plot={"curves": {"band": ["pdf"]}}), scratch)
-    plot.check_figures(errand, conf)
+    plot_checks.check_figures(errand, conf)
 
 
 def test_mpl_draws_the_envelope_as_the_errors(mpl_transforms):
@@ -714,9 +714,9 @@ def test_the_root_pages_get_an_index(scratch):
 def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
     """V71: "mpl" may be named, and reads output.dpi as Paint does; a text's \\newline is a line break, each line with
     its math closed (V47)."""
-    assert plot.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
+    assert plot_figures.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
     validated(scratch, backend="mpl", output={"dpi": 100})
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
     assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#000000"   # its alpha goes as alpha=
 
 
@@ -729,7 +729,7 @@ def test_mpl_marks_values_outside_explicit_y_limits(y_range, values, expected_y)
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
     fig, ax = plt.subplots(figsize=(2, 2), dpi=100)
     ax.set_xlim(0, 1)
     ax.set_ylim(-1, 1)
@@ -769,7 +769,7 @@ def mpl_marks(curves, y_range, *, ratio_gap=None, logy=False, xlim=(0, 1), ylim=
         ax.set_yscale("log")
     ax.set_ylim(*ylim)
     before = len(ax.lines)
-    plot.backend("mpl")._overflow_marks(ax, curves, y_range, rax)
+    plot_figures.backend("mpl")._overflow_marks(ax, curves, y_range, rax)
     marks = [(line.get_color(), *line.get_xdata(), line.get_ydata()[0]) for line in ax.lines[before:]]
     height = ax.get_window_extent().height
     plt.close(fig)
@@ -816,13 +816,13 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
     for i, value in enumerate((2.0, 5.0), start=1):
         estimate.bin(i).setVal(value)
         estimate.bin(i).setErr(0.0)
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
     curve = {"label": "curve", "scatter": putils.mkPlotFriendlyScatter(estimate), "object": estimate, "look": {},
              "fill": None, "index": 0, "band": False, "markers": False}
-    style = plot.base_style()
+    style = plot_style.base_style()
     fig, ax = plt.subplots()
     _, overflow = mpl._curves(ax, None, [curve], None, mpl._pens([curve], style), style, (0.0, False))
-    assert len(overflow) == 1 and overflow[0]["color"] == plot.palette_of(style["curves"]["palette"])[0]
+    assert len(overflow) == 1 and overflow[0]["color"] == plot_style.palette_of(style["curves"]["palette"])[0]
     assert overflow[0]["edges"].tolist() == [0.0, 1.0, 2.0]
     assert overflow[0]["low"].tolist() == overflow[0]["high"].tolist() == [2.0, 5.0]
     plt.close(fig)
@@ -1033,9 +1033,9 @@ def test_fill_between_finds_its_two_curves_on_each_page(scratch):
     errand, folded, yodas = two_curves(scratch)
     entries = [{"from": {"pdf": "NNPDF23lo"}, "to": {"pdf": "MSTW08lo"}, "colour": "#888888", "alpha": 0.2, "label": "{cell} PDFs"},
                {"from": {"pdf": "MSTW*"}, "to": {"pdf": ["NNPDF23lo"]}}]
-    resolved = plot.fill_between_of(errand, entries, folded, yodas, "em/d01", fill=lambda text: text.replace("{cell}", "em"))
+    resolved = plot_style.fill_between_of(errand, entries, folded, yodas, "em/d01", fill=lambda text: text.replace("{cell}", "em"))
     assert resolved == [{"from": 1, "to": 0, "colour": "#888888", "alpha": 0.2, "label": "em PDFs"}, {"from": 0, "to": 1}]
-    assert plot.fill_between_of(errand, "default", folded, yodas, "em/d01") == []
+    assert plot_style.fill_between_of(errand, "default", folded, yodas, "em/d01") == []
 
 
 @pytest.mark.parametrize("entry, message", [
@@ -1044,14 +1044,14 @@ def test_fill_between_finds_its_two_curves_on_each_page(scratch):
 def test_fill_between_whose_filter_matches_no_curve_or_two_is_refused(scratch, entry, message):
     errand, folded, yodas = two_curves(scratch)
     with pytest.raises(HeimdallError, match=message):
-        plot.fill_between_of(errand, [entry], folded, yodas, "em/d01")
+        plot_style.fill_between_of(errand, [entry], folded, yodas, "em/d01")
 
 
 def test_fill_between_two_curves_binned_differently_is_refused_naming_the_first_edge(scratch):
     errand, folded, yodas = two_curves(scratch, edges_b=(0.0, 1.0, 2.5, 3.0))
     entry = {"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}}
     with pytest.raises(HeimdallError, match="its two curves are binned differently: 3 bins against 3, the first difference at edge 2"):
-        plot.fill_between_of(errand, [entry], folded, yodas, "em/d01")
+        plot_style.fill_between_of(errand, [entry], folded, yodas, "em/d01")
 
 
 @pytest.mark.parametrize("at, entries, message", [
@@ -1071,7 +1071,7 @@ def test_fill_between_is_checked_at_plan_time_wherever_it_is_written(scratch, at
              "set_curves": {"sets": {"pdfs": {"pages": "none", **table}}},     # a set's curves is its curve filter
              "figure": {"figures": {"d01": {"objects": ["d01-*"], **table}}}}[at]
     with pytest.raises(HeimdallError, match=message) as caught:
-        plot.validate(parse(raw(errand__cfgs__one__sweeps=["pdf"], plot=plot_), scratch))
+        plot_checks.validate(parse(raw(errand__cfgs__one__sweeps=["pdf"], plot=plot_), scratch))
     if at == "set_curves":
         assert "a set's curves is its curve filter" in caught.value.hint
 
@@ -1080,9 +1080,9 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
     """Round 08 P1.3: curves.lines, as mkhtml's LineProperties: the palette's colours in turn, all solid, then the
     next style each time the palette wraps; a curve's own colour or line is its own. A style it does not know is
     refused."""
-    mpl = plot.backend("mpl")
-    style = plot.merge_style(plot.base_style(), {"curves": {"palette": "mkhtml"}})     # five colours: the sixth wraps
-    five = plot.palette_of("mkhtml")
+    mpl = plot_figures.backend("mpl")
+    style = plot_style.merge_style(plot_style.base_style(), {"curves": {"palette": "mkhtml"}})     # five colours: the sixth wraps
+    five = plot_style.palette_of("mkhtml")
     curves = [{"look": {}} for _ in range(6)] + [{"look": {"colour": "#000000"}}, {"look": {"line": "dotted"}}]
     pens = mpl._pens(curves, style)
     assert [p["linestyle"] for p in pens] == ["-"] * 5 + ["--", "-", ":"]
@@ -1101,8 +1101,8 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
 def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha):
     """Round 08 P2.6: an alpha is its own key; else the style-wide key a layer above base.toml sets (the page's
     [style]); else the colour's aa / 255; else base.toml's (Paint's alphaOf)."""
-    mpl = plot.backend("mpl")
-    style = plot.base_style()
+    mpl = plot_figures.backend("mpl")
+    style = plot_style.base_style()
     style["curves"]["alpha"] = 0.25
     assert mpl._alpha(own, frozenset(given), "curves.alpha", style, colour, fallback) == pytest.approx(alpha)
     assert mpl._given({"curves": {"alpha": 0.25, "fill": "default"}, "output": {"dpi": 50}}) == {"curves.alpha", "output.dpi"}
@@ -1127,9 +1127,9 @@ def test_ticks_grid_aspect_and_background_are_checked(scratch, style, message):
 def test_mpl_draws_palatino_without_latex():
     """Round 08 P1.3: output.font = "palatino" (mkhtml's) is TeX Gyre Pagella, or the first Palatino a machine has,
     for the text and the math; no LaTeX run."""
-    style = plot.base_style()
+    style = plot_style.base_style()
     style["output"]["font"] = "palatino"
-    rc = plot.backend("mpl")._rc(style)
+    rc = plot_figures.backend("mpl")._rc(style)
     assert rc["font.family"] == "serif" and rc["font.serif"][0] == "TeX Gyre Pagella"
     assert rc["mathtext.fontset"] == "custom" and rc["mathtext.it"] == "TeX Gyre Pagella:italic"
     assert "text.usetex" not in rc
@@ -1143,7 +1143,7 @@ def test_mpl_lays_a_curve_on_the_references_bins_by_mkhtmls_weighted_mean():
     yoda = pytest.importorskip("yoda")
     import numpy as np
     import yoda.plotting.utils as putils
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
 
     def scatter(edges, ys, errs):
         s = yoda.Scatter2D()
@@ -1173,8 +1173,8 @@ def test_mpl_puts_an_auto_legend_where_paint_chose():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    mpl = plot.backend("mpl")
-    style = plot.base_style()
+    mpl = plot_figures.backend("mpl")
+    style = plot_style.base_style()
     style["legend"]["position"] = "auto"
     codes = {"top-center": "upper center", "center": "center", "middle-left": "center left",
              "middle-right": "center right", "bottom-center": "lower center", "top-left": "upper left"}
@@ -1189,8 +1189,8 @@ def test_mpl_puts_an_auto_legend_where_paint_chose():
 
 def test_mpl_centres_the_ratio_title_on_its_pad():
     """The ratio pad's y title is at the pad's middle even with axes.titles_at_ends, as Paint draws it."""
-    mpl = plot.backend("mpl")
-    style = plot.base_style()
+    mpl = plot_figures.backend("mpl")
+    style = plot_style.base_style()
     style["axes"]["titles_at_ends"] = True
     assert mpl._title_place("y", style)["loc"] == "top"
     assert mpl._title_place("y", style, centred=True)["loc"] == "center"
@@ -1203,7 +1203,7 @@ def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    mpl = plot.backend("mpl")
+    mpl = plot_figures.backend("mpl")
     fig, ax = plt.subplots(figsize=(4.67, 2.8))
     ax.set_yscale("log" if log else "linear")
     ax.set_ylim(*limits)
@@ -1217,8 +1217,8 @@ def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept
 def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
     """Round 08: axes.title_offset's y 0 is half a title's size from the tick labels, as ROOT's automatic offset; a
     fixed offset keeps its old rule."""
-    mpl = plot.backend("mpl")
-    style = plot.base_style()
+    mpl = plot_figures.backend("mpl")
+    style = plot_style.base_style()
     assert style["axes"]["title_offset"][1] == 0
     assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.5 * style["text"]["title"])
     style["axes"]["title_offset"] = [1.0, 1.55]
@@ -1233,8 +1233,8 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
     keys = ("one", "two", "three")
     errand = SimpleNamespace(plot={"figures": {}}, assignment="A", name="E")
     figure = SimpleNamespace(kind="compare", name="cmp")
-    monkeypatch.setattr(plot, "figures", lambda e: [figure])
-    monkeypatch.setattr(plot, "compared", lambda e, f: [plot.Compared(k, errand, None, members=["m"]) for k in keys])
+    monkeypatch.setattr(plot_figures, "figures", lambda e: [figure])
+    monkeypatch.setattr(plot, "compared", lambda e, f: [plot_checks.Compared(k, errand, None, members=["m"]) for k in keys])
     monkeypatch.setattr(plot, "drawable", lambda members: (list(members), []))
     monkeypatch.setattr(plot, "compare_pages", lambda e, f, sets: ["page"])
     monkeypatch.setattr(plot, "apps_dir", lambda: tmp_path)

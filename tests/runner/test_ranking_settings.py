@@ -107,12 +107,12 @@ ENERGIES = {"values": [[41, 5], [275, 18]], "tags": ["5x41", "18x275"]}
                                    {"ranking": {"by": "beam_e"}},
                                    {"plot__sets": {"mine": {"points": ["all"], "ranking": {"by": ["pdf", "beam_e"]}}}}])
 def test_a_derived_axis_in_ranking_by_is_refused_naming_its_source(scratch, given):
-    from runner import plot
+    from runner import plot_checks
     changes = {"quantities__energies": ENERGIES, "plot__derived": DERIVED, **given}
     errand = parse_at(raw(**changes), scratch / "t.toml")
     with pytest.raises(HeimdallError, match=re.escape("beam_e is a derived axis; marginals take quantities (energies)")):
-        plot.validate(errand)
-    plot.validate(parse_at(raw(**{**changes, "plot__derived": None}), scratch / "u.toml"))     # no such axis: not refused here
+        plot_checks.validate(errand)
+    plot_checks.validate(parse_at(raw(**{**changes, "plot__derived": None}), scratch / "u.toml"))     # no such axis: not refused here
 
 
 def test_a_derived_axis_in_by_is_refused_where_a_drawing_ranks_and_by_heimdall_rank(scratch):

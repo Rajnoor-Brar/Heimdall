@@ -123,7 +123,7 @@ def sources(tmp_path_factory):
 
 def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
     """The page drawn by `backend` into `fmt` with `dotted` style keys over base.toml (and dpi 50 unless set)."""
-    from runner import plot
+    from runner import plot_figures, plot_style
     where, curves, data = sources
     style = nested({"output.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith("page:")}})
     page_keys = {"formats": [fmt], "ratio": True, "logx": False, "logy": False, "titles": TITLES, "legend_header": "header",
@@ -143,12 +143,12 @@ def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
     assert done.returncode == 0, done.stderr
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     variant = "/" + OBJECT
-    page = plot.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
-                     style=plot.merge_style(plot.base_style(), style), data=(data.with_suffix(".yoda"), variant),
+    page = plot_figures.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
+                     style=plot_style.merge_style(plot_style.base_style(), style), data=(data.with_suffix(".yoda"), variant),
                      document={"page": page_keys, "style": style, "curve": curve_list, "data": reference},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves),
                      bands=[[]] * len(curves))
-    plot.backend("mpl")._page(page, {})
+    plot_figures.backend("mpl")._page(page, {})
     return where / f"mpl_{name}.{fmt}"
 
 

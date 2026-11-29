@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import RANKS, config, config_model, docs, house, knowledge, plot, schema, tools
+from runner import RANKS, config, config_model, docs, house, knowledge, plot, plot_figures, plot_style, schema, tools
 from runner.paths import configs_root
 
 REPO = Path(__file__).resolve().parents[2]
@@ -164,7 +164,7 @@ def test_every_setting_is_on_its_page():
     for row in knowledge.settings():
         for key in row["keys"]:
             assert f"# `{key['key'].rsplit('.', 1)[-1]}`\n" in every, f"{row['table']}: {key['key']}"
-    assert plot.base_style(), "base.toml is read"
+    assert plot_style.base_style(), "base.toml is read"
 
 
 def test_a_key_is_a_table_its_keywords_a_list_then_its_prose():

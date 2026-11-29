@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import house, labels, paths, plot, quantities, tools
+from runner import house, labels, paths, plot, plot_figures, plot_style, quantities, tools
 from runner.errors import HeimdallError
 from support import REPO
 
@@ -33,10 +33,10 @@ def test_the_style_layers_lie_between_base_toml_and_the_run(roots):
     work, machine = roots
     (machine / "style.toml").write_text('[output]\ndpi = 150\nfont = "sans"\n', encoding="utf-8")
     (work / "style.toml").write_text('[output]\ndpi = 200\n', encoding="utf-8")
-    assert plot.house_style() == {"output": {"dpi": 200, "font": "sans"}}            # the work dir's over the machine's
+    assert plot_style.house_style() == {"output": {"dpi": 200, "font": "sans"}}            # the work dir's over the machine's
     (work / "style.toml").write_text('[output]\ndip = 200\n', encoding="utf-8")
     with pytest.raises(HeimdallError, match="no key 'output.dip'") as caught:
-        plot.house_style()
+        plot_style.house_style()
     assert str(work / "style.toml") in str(caught.value.where)
 
 
@@ -78,7 +78,7 @@ def test_the_work_dirs_latex_toml_adds_to_heimdalls(roots):
 def test_the_plot_code_is_in_framework_plot():
     assert (REPO / "framework" / "plot" / "mpl" / "backend.py").is_file()
     assert not (REPO / "framework" / "tools" / "mpl").exists() and not (REPO / "framework" / "tools" / "figures").exists()
-    assert plot.backend("mpl") is not None
+    assert plot_figures.backend("mpl") is not None
 
 
 def test_a_declared_quantity_reaches_its_tool_in_a_run(roots):

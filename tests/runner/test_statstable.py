@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from runner import plot, statstable
+from runner import plot, plot_figures, statstable
 from runner.errors import HeimdallError
 
 
-def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot.Page:
+def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot_figures.Page:
     """A drawn page as Paint leaves it: its config and, beside it, the numbers it measured (two curves, no data)."""
     config = folder / f"{name}.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -21,7 +21,7 @@ def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot.Page
     config.with_name(config.name + ".stats.json").write_text(json.dumps({"reference": "curves", "curves": numbers}),
                                                              encoding="utf-8")
     curves = [{"label": label, "object": f"{point}/A/{name}"} for label, point in (("NNPDF 2.3", "p1"), ("MSTW 2008", "p2"))]
-    return plot.Page(f"totality/{name}", config, folder / "root" / name, object=f"/A/{name}",
+    return plot_figures.Page(f"totality/{name}", config, folder / "root" / name, object=f"/A/{name}",
                      document={"curve": curves}, set="totality", rel=name)
 
 
@@ -76,7 +76,7 @@ def test_a_commands_head_to_head_flag_reaches_the_sidecar_with_its_source(tmp_pa
     assert statstable.FLAGS.get() == {}                                    # the flag is the command's alone
 
 
-def measured_page(folder: Path, name: str, y_scale: float = 1.2) -> plot.Page:
+def measured_page(folder: Path, name: str, y_scale: float = 1.2) -> plot_figures.Page:
     """A page whose stats.json carries `measured` bins: 10 bins, a falling reference, the second curve y_scale times it."""
     ref = [100.0 * math.exp(-0.3 * i) for i in range(10)]
     row = lambda y, i: [float(i), float(i + 1), y, 0.02 * y, ref[i], 0.02 * ref[i]]

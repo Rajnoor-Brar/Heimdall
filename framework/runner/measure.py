@@ -12,7 +12,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from . import plot, progress, statstable
+from . import plot, plot_checks, plot_data, plot_figures, plot_pages, progress, statstable
 from .errors import HeimdallError
 from .paths import apps_dir
 
@@ -49,7 +49,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
-        stamp = statstable.stamp_of(pages_, errand, set_, plot.formats_of(errand.plot),
+        stamp = statstable.stamp_of(pages_, errand, set_, plot_figures.formats_of(errand.plot),
                                     measured=lambda page: outcomes[str(page.config)][0])
         stamped = numbers / statstable.STAMP
         if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
@@ -73,7 +73,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             say.count("stats", latest[0], phase=word)
 
         try:
-            count, drawn = statstable.write_set(read, numbers, plot.formats_of(errand.plot), bars,
+            count, drawn = statstable.write_set(read, numbers, plot_figures.formats_of(errand.plot), bars,
                                                 statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                                 ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
                                                 work=_summary_work(pages_), say=say,
@@ -126,8 +126,8 @@ def measured(errand, picked=None):
     over: dict = {}
     for key, at in STATS_PAGE_KEYS.items():
         if key in recipe:
-            plot.set_path(over, at, recipe[key])
-    settings = plot.layered(dict(errand.plot or {}), over)
+            plot_pages.set_path(over, at, recipe[key])
+    settings = plot_pages.layered(dict(errand.plot or {}), over)
     if "objects" in recipe:                             # a short name (d01-*) as a figure's objects take it
         settings["objects"] = [g if "/" in g else f"*/{g}" for g in recipe["objects"]]
     chosen_sets = picked or recipe.get("sets")
@@ -135,7 +135,7 @@ def measured(errand, picked=None):
         settings["draw"] = list(chosen_sets)
     reference = recipe.get("reference", "data")
     if reference != "data":
-        settings = plot.layered(settings, {"data": {"use": False}})
+        settings = plot_pages.layered(settings, {"data": {"use": False}})
     if isinstance(reference, dict):
         settings["sets"] = {name: {**table, "reference": reference}
                             if isinstance(table, dict) and ("pages" in table or "curves" in table) and "reference" not in table
@@ -146,12 +146,12 @@ def measured(errand, picked=None):
 def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     """The stats stage, `heimdall stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
     say = progress.of(say)
-    plot.say_left(errand, say)
-    token = plot._LOGS.set(plot.logs_of(plans) or plot._LOGS.get())
+    plot_data.say_left(errand, say)
+    token = plot_data._LOGS.set(plot_data.logs_of(plans) or plot_data._LOGS.get())
     try:
         return _measure(errand, configuration, plans, say, picked, force)
     finally:
-        plot._LOGS.reset(token)
+        plot_data._LOGS.reset(token)
 
 
 def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
@@ -168,10 +168,10 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
         raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
     numbers = measured(errand, picked)
     notes: list[str] = []
-    todo = plot.pages(numbers, configuration, plans, notes, documents="stats")
+    todo = plot_pages.pages(numbers, configuration, plans, notes, documents="stats")
     wanted = (getattr(errand, "stats", None) or {}).get("objects")
     if wanted:                                          # a figure's own pages too: [stats].objects alone
-        todo = [p for p in todo if p.overlay == "" and any(plot._matches(p.object, g) for g in wanted)]
+        todo = [p for p in todo if p.overlay == "" and any(plot_figures._matches(p.object, g) for g in wanted)]
     for note in dict.fromkeys(notes):
         say(f"stats: {note}")
     if not todo:
@@ -184,7 +184,7 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
         if not ok:
             failed += 1
             say(f"stats: {page.name} could not be read: {why}")
-    groups: dict[tuple, list[plot.Page]] = {}
+    groups: dict[tuple, list[plot_figures.Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
     rows, broken = _tables(numbers, groups, outcomes, say, force)
@@ -204,11 +204,11 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
     """The metric figures' pages (V160): from the numbers of these pages, drawn into statistics/<set>/figures/. The cache
     folder keeps the name `statistic`, as Paint's object `/statistic/<name>` does: no path on disk changes."""
     failed = 0
-    for figure in plot.by_class(errand)["metric"] if todo else ():
+    for figure in plot_figures.by_class(errand)["metric"] if todo else ():
         drawn = plot.metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
         if drawn:
             say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
-            failed += plot._draw(errand, paint, drawn, f"{plot._errand_shown(errand)} · {figure.name}", say)
+            failed += plot._draw(errand, paint, drawn, f"{plot_checks._errand_shown(errand)} · {figure.name}", say)
         else:
             say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
     return failed
@@ -225,11 +225,11 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     if measures_nothing(errand):
         return [NOTHING_MEASURED]
     settings = measured(errand, picked).plot or {}
-    complete = plot.drawable(plans)[0]
+    complete = plot_data.drawable(plans)[0]
     names = list(named_sets(settings.get("sets"))) or [TOTALITY]
     if isinstance(settings.get("draw"), list):
         names = [n for n in names if n in settings["draw"]]
-    inputs = [y for y in (plot.yoda_of(m) for m in complete) if y is not None and y.is_file()]
+    inputs = [y for y in (plot_data.yoda_of(m) for m in complete) if y is not None and y.is_file()]
     if document is not None and document.is_file():
         inputs.append(document)
     newest = max((p.stat().st_mtime for p in inputs), default=0.0)

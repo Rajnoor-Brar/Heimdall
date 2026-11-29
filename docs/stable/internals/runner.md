@@ -44,22 +44,28 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
-| 4 | `plot.py` | the plot stage: figures, the merged sweep, page configs, the style layers, Paint and the other backends; `heimdall overlay` on files |
+| 4 | `plot.py` | the plot stage's drawing: metric pages, painting (Paint, other backends), the indexes, `plot --plan` |
+| 4 | `plot_figures.py` | `Page`, `Figure`, an errand's figures (`figures`, `by_class`), the backends |
+| 4 | `plot_style.py` | a page's style: base.toml, the house styles, the style file, the look keys; palettes, fills, titles |
+| 4 | `plot_data.py` | the points' objects, the merged ROOT file, reference data, the members, the failure logs |
+| 4 | `plot_checks.py` | `validate`, the figure checks, a page's texts and settings, the curves' looks and labels |
+| 4 | `plot_pages.py` | the pages: a figure's cells and objects, the compared and derived pages, the merged curves |
+| 4 | `overlay.py` | `heimdall overlay`: YODA and ROOT files drawn together, with no Run |
 | 4 | `measure.py` | the stats stage: the pages a plot document defines read by Paint for their numbers (`--ranges-only`), each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (what it knows rewritten, the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | the statistics table: a page's numbers as rows, a set's `statistics.csv` written and read back (`read`), its bar graphs and summary (`write_set`, through `figures/bars.py`) |
 | 4 | `rankcmd.py` | `heimdall rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
 | 4 | `post.py` | the pre, combined and post stages |
 | 4 | `report.py` | `heimdall report`'s build: the plan placed, typeset and written, and what a source has not drawn drawn for the report (`_draw_for`, V211) |
-| 4 | `report_sources.py` | a report's sources (result folders holding a `plot.toml`, by address, run, path or glob) and their facts; recipes (`[report]`, `schema/report.toml`: a file of its own, an errand file's, a folder's `report.toml`, which `write_recipe` writes beside `plot.toml`, V209) and the default one; what each tool was given read from the records (`configured`: a card's baseline and what varied, `split`, `key_value`, V210) |
+| 4 | `report_sources.py` | a report's sources (result folders with a `plot.toml`, by address, run, path or glob) and their facts; recipes (`[report]`, `schema/report.toml`, V209); what each tool was given, from the records (`configured`, V210) |
 | 4 | `report_plan.py` | a recipe and its sources resolved into a `Plan` of sections, built where `results/` has its sources (`_out`): grids of figures and statistics parts; `listing`, `starter` |
 | 4 | `report_place.py` | a `Plan` placed: figures, parts and tables copied or drawn into the report's folder, stamped, laid out |
 | 4 | `report_tex.py` | a placed report as LaTeX |
 | 4 | `report_html.py` | a placed report as HTML |
-| 4 | `cluster.py` | `heimdall cluster`: [cluster] in its layers, the Slurm scripts (a pre job, a points array, a finish job, each an ordinary `heimdall run --stages …`), `sbatch` and the dependencies, `jobs.toml`, `--status` from `sacct` and `squeue`, `--cancel` |
+| 4 | `cluster.py` | `heimdall cluster`: [cluster] in its layers, the Slurm scripts (a pre job, a points array, a finish job, each a `heimdall run --stages …`), `sbatch` and the dependencies, `jobs.toml`, `--status` (`sacct`, `squeue`), `--cancel` |
 | 5 | `cli.py` | `argparse`: the parser, `RunRequest.of`, each command's handler, and printing; a run's handler hands its request to `session` |
-| 5 | `session.py` | the run's orchestration, from a `RunRequest`: `build_plans`, the refusals, `run_command` (each configuration's stages, `run_one`), a worker of its own (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`, and its commands); never imports `cli` |
-| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (it never imports `cli`; rank 5 because the drawing lock reads `house`) |
+| 5 | `session.py` | the run's orchestration, from a `RunRequest`: `build_plans`, the refusals, `run_command` (`run_one`), a worker of its own (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`); never imports `cli` |
+| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (rank 5: the lock reads `house`; never imports `cli`) |
 | 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
 | 5 | `diffcmd.py` | `heimdall diff`: two Runs of one Errand from their records, read only |

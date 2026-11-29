@@ -142,35 +142,35 @@ def test_plan_says_what_each_figure_makes_by_its_class(scratch):
 
 def test_a_plot_table_is_parsed_into_figures_once_and_a_new_table_anew(scratch, monkeypatch):
     from test_plot import validated
-    from runner import plot
+    from runner import plot, plot_checks, plot_figures
     errand = validated(scratch, figures={"s": {"class": "scan", "x": "pdf", "y": "sigma"},
                                          "o": {"class": "overlay", "objects": ["d01-*", "d02-*"], "labels": ["a", "b"]}})
     parsed = []
-    real = plot._parsed
-    monkeypatch.setattr(plot, "_parsed", lambda *args: parsed.append(1) or real(*args))
-    plot._PARSED.clear()
-    plot.validate(errand)
+    real = plot_figures._parsed
+    monkeypatch.setattr(plot_figures, "_parsed", lambda *args: parsed.append(1) or real(*args))
+    plot_figures._PARSED.clear()
+    plot_checks.validate(errand)
     configuration = next(iter(errand.configurations.values()))
     plot._plan_outputs(errand, configuration, [])
-    assert [f.key for f in plot.by_class(errand)["scan"]] == ["s"] and plot.by_class(errand)["metric"] == []
-    assert [f.key for f in plot.figures(errand)] == ["s", "o"] and len(parsed) == 1
+    assert [f.key for f in plot_figures.by_class(errand)["scan"]] == ["s"] and plot_figures.by_class(errand)["metric"] == []
+    assert [f.key for f in plot_figures.figures(errand)] == ["s", "o"] and len(parsed) == 1
     errand.plot = {**errand.plot, "figures": {"o": errand.plot["figures"]["o"]}}     # a changed [plot] is a new table
-    assert [f.key for f in plot.figures(errand)] == ["o"] and len(parsed) == 2
+    assert [f.key for f in plot_figures.figures(errand)] == ["o"] and len(parsed) == 2
     errand.plot["figures"]["o"]["labels"] = ["c", "d"]                               # changed in place: parsed again
-    assert plot.figures(errand)[0].labels == ("c", "d") and len(parsed) == 3
+    assert plot_figures.figures(errand)[0].labels == ("c", "d") and len(parsed) == 3
 
 
 def test_cached_builds_once_a_digest_and_again_for_a_new_one(tmp_path):
-    from runner import plot
+    from runner import plot_data
     built = []
     target, stamp = tmp_path / "out.yoda", tmp_path / "out.sha256"
 
     def build():
         built.append(1)
         target.write_text("made", encoding="utf-8")
-    assert plot._cached(target, stamp, "a 1\nb 2", build) and not plot._cached(target, stamp, "a 1\nb 2", build)
-    assert plot._cached(target, stamp, "a 1\nb 3", build) and len(built) == 2
+    assert plot_data._cached(target, stamp, "a 1\nb 2", build) and not plot_data._cached(target, stamp, "a 1\nb 2", build)
+    assert plot_data._cached(target, stamp, "a 1\nb 3", build) and len(built) == 2
     stamp.write_text("a 1\nb 3\n", encoding="utf-8")                           # a stamp written with its newline
-    assert not plot._cached(target, stamp, "a 1\nb 3", build)
+    assert not plot_data._cached(target, stamp, "a 1\nb 3", build)
     target.unlink()
-    assert plot._cached(target, stamp, "a 1\nb 3", build) and len(built) == 3   # the target gone: built again
+    assert plot_data._cached(target, stamp, "a 1\nb 3", build) and len(built) == 3   # the target gone: built again

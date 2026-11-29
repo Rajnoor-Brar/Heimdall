@@ -11,8 +11,7 @@ import os
 import pytest
 
 
-from runner import session
-from runner import cli, house, library, record, results
+from runner import cli, house, library, record, results, session
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -127,8 +126,8 @@ def test_every_reader_passes_through_a_linked_point(trees):
     assert house.point_log(plan.folders.record, plan.point.name)[0].startswith(f"{plan.point.name}:")          # log
     loaded = {pt.name: pt for pt in results.load("Demo/jets", "pdf")}[plan.point.name]         # results.load
     assert loaded.complete and loaded.identity == plan.library
-    from runner import plot
-    members = {m.point.name: m for m in plot.recorded(p.errand, p.configuration)}               # plot.recorded
+    from runner import plot_data
+    members = {m.point.name: m for m in plot_data.recorded(p.errand, p.configuration)}               # plot_data.recorded
     assert members[plan.point.name].recorded == members[plan.point.name].identity == plan.library
 
 
@@ -415,15 +414,15 @@ def test_adopt_leaves_what_is_not_complete(lib_configs, capsys):
 
 
 def test_an_adopted_runs_plot_document_still_draws_every_point_and_a_changed_one_reads_stale(lib_configs, capsys):
-    from runner import plot, plotdoc
+    from runner import plot, plot_data, plotdoc
     p, run = own_run("Demo/plain_a")
     target, _ = plotdoc.write(p.errand, p.configuration, p.every)
     before = target.read_text(encoding="utf-8")
-    assert len(plot.drawable(plotdoc.load(target)[2])[0]) == 4
+    assert len(plot_data.drawable(plotdoc.load(target)[2])[0]) == 4
     assert cli.main(["library", "adopt", run, "--yes"]) == 0
     assert "its plot document needs no rewrite: it names the keys already" in capsys.readouterr().out
     members = plotdoc.load(target)[2]
-    assert len(plot.drawable(members)[0]) == 4                       # the drawing still finds every point complete
+    assert len(plot_data.drawable(members)[0]) == 4                       # the drawing still finds every point complete
     assert {m.identity for m in members} == {library.key(q) for q in p.every}   # an identity is its key
     assert target.read_text(encoding="utf-8") == before
     mine = planned("Demo/plain_a", "pdf")

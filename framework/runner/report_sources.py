@@ -24,8 +24,7 @@ from pathlib import Path
 
 from . import plotdoc, record
 from . import config as configmod
-from . import config_check, config_imports, config_model
-from . import plot as plotting
+from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root, results_root
 from .sweep import TOTALITY, named_sets
@@ -510,7 +509,7 @@ def looked(plot: dict, look: dict) -> dict:
     key replacing the document's."""
     if not look:
         return dict(plot)
-    out = plotting.layered(plot, {k: v for k, v in look.items() if k not in ("sets", "figures")})
+    out = plot_pages.layered(plot, {k: v for k, v in look.items() if k not in ("sets", "figures")})
     if "sets" in look:
         out["sets"] = {**named_sets(plot.get("sets")), **named_sets(look["sets"])}
     if "figures" in look:

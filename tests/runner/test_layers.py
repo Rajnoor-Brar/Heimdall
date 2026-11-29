@@ -150,15 +150,15 @@ def test_heimdall_root_gives_back_paints_look_before_round_08(scratch):
     """Round 08 P1.5: heimdall:root, named after heimdall:default, lays the old Paint look's keys under the
     file's own: every curve solid, bars at the centres, the legend top-right, serif; a key the file sets wins. Every
     key it holds is base.toml's, so the style merges as Paint merges it."""
-    from runner import plot
+    from runner import plot, plot_style
     path = scratch / "run.toml"
     path.write_text(file_text(used(raw(config={"presets": ["heimdall:default", "heimdall:root"]},
                                            plot={"legend": {"position": "best"}}))), encoding="utf-8")
-    style = plot.look_of(config.load(str(path)).plot)
+    style = plot_style.look_of(config.load(str(path)).plot)
     assert style["curves"]["lines"] == ["solid"] and style["curves"]["x_bars"] is False
     assert style["output"]["font"] == "serif" and style["legend"]["position"] == "best"
-    merged = plot.style_of(style)
-    assert merged["output"]["margins"]["left"] == 0.16 and merged["output"]["margins"]["right"] == plot.base_style()["output"]["margins"]["right"]
+    merged = plot_style.style_of(style)
+    assert merged["output"]["margins"]["left"] == 0.16 and merged["output"]["margins"]["right"] == plot_style.base_style()["output"]["margins"]["right"]
 
 def _presets(scratch, monkeypatch, **files) -> Path:
     """A scratch presets folder in place of framework/presets/: each name a preset of those tables."""

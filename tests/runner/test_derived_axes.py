@@ -93,12 +93,12 @@ def test_each_refusal_names_the_source_and_its_value(scratch, derived, energies,
 
 
 def test_a_config_s_derived_axis_is_checked_at_plan_time_and_keep_style_carries_it(scratch, capsys):
-    from runner import plot
+    from runner import plot, plot_checks
     quantities = {"energies": {"values": [r["value"] for r in ENERGIES], "tags": [r["tag"] for r in ENERGIES]},
                   "pdf": raw()["quantities"]["pdf"]}
     bad = parse(raw(quantities=quantities, plot={"derived": {"beam": {"from": "energies", "part": 3}}}), scratch)
     with pytest.raises(HeimdallError, match="has 2 part"):
-        plot.validate(bad)
+        plot_checks.validate(bad)
     target = a_document({}, bare=False)                                        # a run's own: every member on its axes
     derived = {"beam1": {"from": "energies", "part": 1, "tag": "b1_{}"}}
     config = scratch / "synced.toml"

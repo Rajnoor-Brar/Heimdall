@@ -342,11 +342,11 @@ def test_listed_points_are_checked_with_the_file(scratch, rows, sweeps, message)
 
 
 def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
-    from runner import plot, record
+    from runner import plot, plot_checks, record
     rows = [{"gen": "py", "pt0ref": "p30"}, {"gen": "py", "pt0ref": "p34"}, {"gen": "ot"}]
     errand = parse(listed(rows, errand__cfgs__one__plot_points=["gen"]), scratch)
     conf = errand.pick(None)
-    pages_, curves = plot.axes_of(conf)
+    pages_, curves = plot_checks.axes_of(conf)
     assert pages_ == [["gen"]] and curves == [["pt0ref"]]
     points = sweep.points(errand, conf)
     assert {k: [p.name for p in v] for k, v in sweep.pages(conf, points).items()} == {((0,),): ["py_p30", "py_p34"], ((1,),): ["ot"]}
@@ -356,7 +356,7 @@ def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
     with pytest.raises(HeimdallError, match="plot_points names 'pt0ref', which listed point 3 leaves out"):
         parse(listed(rows, errand__cfgs__one__plot_points=["pt0ref"]), scratch)
     with pytest.raises(HeimdallError, match="names pt0ref, a quantity of listed points"):
-        plot.check_figures(parse(listed(rows, plot={"curves": {"band": ["pt0ref"]}}), scratch), conf)
+        plot_checks.check_figures(parse(listed(rows, plot={"curves": {"band": ["pt0ref"]}}), scratch), conf)
 
 
 COUPLED = """[errand]

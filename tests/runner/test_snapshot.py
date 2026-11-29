@@ -12,7 +12,7 @@ import tomllib
 import pytest
 
 
-from runner import cli, library, measure, paths, plot, record, session, stages
+from runner import cli, library, measure, paths, plot, plot_checks, plot_data, record, session, stages
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -35,7 +35,7 @@ def finished(plan) -> None:
     if plan.library:
         library.link(plan)
     plan.res.mkdir(parents=True, exist_ok=True)
-    plot.yoda_of(plan).write_text("# a YODA\n", encoding="utf-8")
+    plot_data.yoda_of(plan).write_text("# a YODA\n", encoding="utf-8")
     record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
@@ -51,7 +51,7 @@ def recorded_run(name: str, key: str, sets=()):
 
 def documented(p) -> None:
     """A recorded configuration's plot document, written as a run writes it."""
-    cli.write_documents(p.errand, p.configuration, plot.recorded(p.errand, p.configuration))
+    cli.write_documents(p.errand, p.configuration, plot_data.recorded(p.errand, p.configuration))
 
 
 def snapshot_part(folder, pattern="*") -> list[str]:
@@ -103,15 +103,15 @@ def test_a_record_is_named_by_its_folder_or_a_path(trees):
 
 
 def test_a_record_is_drawn_as_it_was_recorded(trees):
-    """plot.recorded: points.json's points, complete when their .complete holds the identity it names; no
+    """plot_data.recorded: points.json's points, complete when their .complete holds the identity it names; no
     tool is planned. A point since run with other inputs is not the record's."""
     p = recorded_run("Demo/jets", "pdf")
-    members = plot.recorded(p.errand, p.configuration)
+    members = plot_data.recorded(p.errand, p.configuration)
     assert [m.point.name for m in members] == [plan.point.name for plan in p.every]
-    assert [m.yoda for m in members] == [plot.yoda_of(plan) for plan in p.every]
-    assert plot.drawable(members) == (members, [])
+    assert [m.yoda for m in members] == [plot_data.yoda_of(plan) for plan in p.every]
+    assert plot_data.drawable(members) == (members, [])
     record.write_atomic(record.complete_marker(p.every[1]), "another identity\n")
-    assert [m.point.name for m in plot.drawable(plot.recorded(p.errand, p.configuration))[0]] == \
+    assert [m.point.name for m in plot_data.drawable(plot_data.recorded(p.errand, p.configuration))[0]] == \
         [plan.point.name for plan in p.every if plan is not p.every[1]]
 
 
@@ -121,7 +121,7 @@ def test_the_live_config_draws_recorded_points_and_names_those_that_changed(tree
     recorded_run("Demo/jets", "pdf")
     now = planned("Demo/jets", "pdf", ["errand.events=999"])                 # another identity for every point
     (now.every[0].folders.points / now.every[0].point.name / ".complete").unlink()   # through the Run's link, if pooled
-    drawn, other = plot.drawable(now.every)
+    drawn, other = plot_data.drawable(now.every)
     assert [p.point.name for p in drawn] == [p.point.name for p in now.every[1:]] and other == drawn
 
 
@@ -192,7 +192,7 @@ def test_heimdall_plot_takes_a_run_or_an_errand_to_its_documents(trees, capsys):
     assert plotdoc.find(rel) == target and plotdoc.find(str(p.every[0].folders.results)) == target
     assert target in cli.plot_documents(["Demo/jets"])
     doc, kept, members = plotdoc.load(target)
-    assert kept.key == "pdf" and len(members) == len(p.every) and plot.drawable(members)[0] == members
+    assert kept.key == "pdf" and len(members) == len(p.every) and plot_data.drawable(members)[0] == members
 
 
 def test_style_sync_takes_the_configs_plot_into_the_documents(trees, capsys):
@@ -329,7 +329,7 @@ def test_a_documents_members_name_their_values_by_tag_so_its_points_may_move(tre
     assert {m.point.name: label_of(doc.quantities["pdf"], m.values["pdf"]) for m in members} == \
         {n: l for n, l in before.items() if n not in left}
     said = []
-    plot.say_left(doc, said.append)
+    plot_data.say_left(doc, said.append)
     assert said and f"{len(left)} member(s) left out" in said[0]
 
 
@@ -397,7 +397,7 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
 
     monkeypatch.setattr(plot, "draw", draw)
     monkeypatch.setattr(measure, "measure", measured)
-    monkeypatch.setattr(plot, "check_texts", lambda doc, members: None)
+    monkeypatch.setattr(plot_checks, "check_texts", lambda doc, members: None)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     args = cli.parse(["plot", rel])
     assert cli.cmd_plot(args) == 0 and drawn == [True] and target.parent not in stages._DRAWING

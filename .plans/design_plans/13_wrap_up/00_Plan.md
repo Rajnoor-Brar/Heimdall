@@ -118,4 +118,4 @@ Asked and answered 2026-11-29. Every answer took the recommendation.
 | gate | answered 2026-11-29 |
 | approval | 2026-11-29 |
 | reviews of 01–12 | done 2026-11-29: all five not sound; filed as I-186–I-200 |
-| round 13 | not started |
+| round 13 | written ([13_safety_net](../../implementation/13_safety_net/00_Plan.md)); not started |

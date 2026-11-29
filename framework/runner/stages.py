@@ -245,7 +245,6 @@ def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str
     """The `run started` event's fields."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     return {"k": "run", "state": "started", "points": len(plans), "title": title,
-            "name_width": max((len(p.point.name) for p in plans), default=0),     # the live view's name column
             "parallelism": stopper.cap(configuration.parallelism),
             "cores": max((execute.cores(p) for p in plans), default=1),
             "record": str(records_root() / tools_point.run_dir(errand, configuration)),    # the registry's (V182)

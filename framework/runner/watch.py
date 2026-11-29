@@ -27,6 +27,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from .status import clean_text
 from .watch_reducer import State, _Point, duration, grid, rate
@@ -51,8 +52,14 @@ def clock(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
 
 
-class _Right(str):
-    """A tool row's cell drawn right-aligned in its column: its ETA, its rate."""
+class _Columns(NamedTuple):
+    """The live view's columns, as `LiveView._layout` measures them over the points shown."""
+    left: int        # where the time column starts, less its " · ": past every `point N/T` and the tools' name box
+    clock: int       # the time column's width: each point's time so far, each tool's ETA
+    tags: int        # the tools' name box: the longest tool name shown
+    phase: int
+    count: int
+    rate: int        # 0: no tool shown has a rate, and the column is left out
 
 
 def _eta(state) -> str:
@@ -256,13 +263,14 @@ class LiveView(PlainView):
 
            done → results/Demo/validation/default/MSTW08lo
 
-        point 4/4 · 01:03:17 · PDF4LHC21
-              pythia   · 49:11 · 2,812/s · generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M
-              rivet.12                     · analysing  ⠸                        1.70M
-                 ↳ WARN unvalidated analysis
+        point 4/4  · 01:03:17 · PDF4LHC21
+          pythia   ·    49:11 · generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M 2,812/s
+          rivet.12            · analysing  ⠸                        1.70M
+             ↳ WARN unvalidated analysis
 
-    A heading is one width for every point of a run (the time HH:MM:SS, its longest point name last) and the tools'
-    columns line up across points; a blank line parts two running points."""
+    A point's time so far and its tools' ETAs share one right-aligned column, past the widest `point N/T` and the
+    tools' name box, whose right edge meets it; the other columns line up across points; a blank line parts two
+    running points."""
 
     SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
     BAR = 24
@@ -309,9 +317,8 @@ class LiveView(PlainView):
         self.hint = hint
 
     def _rows(self, states) -> list[tuple[list, tuple[str, str] | None]]:
-        """A line per running tool, `pythia · 13:43 ·  90/s · generating ━━━╺━━━ 26.1k/100.0k` (tool, ETA, rate, then
-        phase, bar and count; the ETA and rate right-aligned, `_Right`), with the note for the line under
-        it: (text, style), or None."""
+        """A line per running tool, its cells (tool, ETA, phase, bar, count, rate), with the note for the line under
+        it: (text, style), or None. `_tool` lays the cells out in the columns `_layout` measured."""
         from rich.markup import escape
         from rich.progress_bar import ProgressBar
         rows = []
@@ -326,20 +333,34 @@ class LiveView(PlainView):
                 bar, count = spinner, _count(s.done)
             else:
                 bar, count = spinner, ""
-            per = rate(s.rate) if s.rate else ""
             note = ((s.error, "red") if s.error else (s.warning, "yellow") if s.warning
                     else (s.last_line, "dim") if s.last_line and s.done is None else None)
-            dot, eta = "[dim]·[/dim]", _eta(s)              # a dot before an ETA or a rate only where there is one
-            rows.append(([f"[bold]{s.tag}[/bold]", dot if eta else " ", _Right(eta), dot if per else " ", _Right(per), dot,
-                          escape(s.phase or ""), bar, count], note))
+            rows.append(([s.tag, _eta(s), escape(s.phase or ""), bar, count, rate(s.rate) if s.rate else ""], note))
         return rows
 
-    def _unblank(self, row: list, sections) -> list:
-        """The row without the columns blank in every row shown (no tool has an ETA, or a rate), so they take no room."""
-        rows = [r for _, rs in sections for r, _ in rs]
-        right = {i for i, cell in enumerate(row) if isinstance(cell, _Right)}
-        blank = {i for i in right | {i - 1 for i in right} if all(isinstance(r[i], str) and not r[i].strip() for r in rows)}
-        return [cell for i, cell in enumerate(row) if i not in blank]
+    def _layout(self, parts: list[_Point], now: float, rows: list[list]) -> _Columns:
+        """The columns the points shown share: the time's (each point's time so far and each tool's ETA, right-aligned
+        in one column past the widest `point N/T` and the tools' name box), the box's, and the phase's, count's and
+        rate's widths."""
+        tags = max((len(r[0]) for r in rows), default=0)
+        left = max([len(self._what(p)) for p in parts if p.name] + [self.INDENT + tags])   # pre and post run on past it
+        times = [clock(now - p.started) for p in parts] + [r[1] for r in rows]
+        return _Columns(left, max(map(len, times), default=0), tags,
+                        *(max((self._width(r[i]) for r in rows), default=0) for i in (2, 4, 5)))
+
+    def _tool(self, row: list, cols: _Columns, indent: bool = True) -> list:
+        """A tool's row as a grid's cells: `pythia   ·  13:43 · generating ━━━╺━━━ 26.1k/100.0k 90/s`, its name
+        left-aligned in a box whose right edge meets the time column, the ETA under each point's time, the rate last."""
+        from rich.markup import escape
+        tag, eta, phase, bar, count, per = row
+        dot = " [dim]·[/dim] "
+        lead = (" " * (cols.left - cols.tags) if indent else "") + f"[bold]{escape(tag)}[/bold]" + " " * (cols.tags - len(tag))
+        lead += (dot if eta else "   ") + f"{eta:>{cols.clock}}" + dot.rstrip()
+        bar = bar + " " * (self.BAR - self._width(bar)) if isinstance(bar, str) else bar      # a spinner: the bar's room
+        cells = [lead, phase + " " * (cols.phase - self._width(phase)), bar]
+        if cols.rate:
+            return cells + [count + " " * (cols.count - len(count)), f"{per:>{cols.rate}}"]
+        return cells + [count]
 
     def _width(self, cell) -> int:
         from rich.text import Text
@@ -353,18 +374,19 @@ class LiveView(PlainView):
     #: Below this many rows for points, the frame shows only the summary and the keys.
     FEWEST = 4
 
-    #: A tool's row sits this far in, under its point's number.
-    INDENT = 6
+    #: A tool's row sits at least this far in; further when a heading's `point N/T` is wider than it and its name box.
+    INDENT = 2
 
-    def _heading(self, part: _Point, now: float) -> str:
-        """`point   34/2520 · 00:38:05 · <name>`: the number padded to the total's digits, the time always HH:MM:SS, the
-        name last, padded to the run's longest point name, so every point's heading is one width."""
+    def _what(self, part: _Point) -> str:
+        """`point  34/2520`, `combined (run)`, `pre (before every point)`: a heading's first words."""
+        return part.prefix.replace("── ", "").rstrip(": ")
+
+    def _heading(self, part: _Point, now: float, cols: _Columns) -> str:
+        """`point   34/2520 ·    38:05 · <name>`: the number padded to the total's digits, the time so far in the column
+        the tools' ETAs share (its hours once there are some, as an ETA's), the name last."""
         from rich.markup import escape
-        hours, rest = divmod(int(max(0.0, now - part.started)), 3600)
-        took = f"{hours:02d}:{rest // 60:02d}:{rest % 60:02d}"
-        what = part.prefix.replace("── ", "").rstrip(": ")
-        name = f" · [bold]{escape(part.name)}[/bold]{' ' * (part.width - len(part.name))}" if part.name else ""
-        return f"{what} · {took}{name}"
+        name = f" · [bold]{escape(part.name)}[/bold]" if part.name else ""
+        return f"{self._what(part):<{cols.left}} · {clock(now - part.started):>{cols.clock}}{name}"
 
     def _slowest(self, part: _Point):
         """The running tool furthest from its end (the least done of its total; one with no total after those with),
@@ -413,29 +435,20 @@ class LiveView(PlainView):
         The columns line up across every point. One renderable a row."""
         from rich.table import Table
         from rich.text import Text
-        sections = [(self._heading(part, now), self._rows(part.states)) for part in parts]
-        sections = [(heading, [(self._unblank(row, sections), note) for row, note in rows]) for heading, rows in sections]
-        widths: list[int] = []
-        for _, rows in sections:
-            for row, _ in rows:
-                for i, cell in enumerate(row[:-1]):      # the last column needs no width
-                    if i == len(widths):
-                        widths.append(0)
-                    widths[i] = max(widths[i], self._width(cell))
+        sections = [(part, self._rows(part.states)) for part in parts]
+        cols = self._layout(parts, now, [row for _, rows in sections for row, _ in rows])
         out = []
-        for heading, rows in sections:
-            title = Text.from_markup(heading)
+        for part, rows in sections:
+            title = Text.from_markup(self._heading(part, now, cols))
             title.no_wrap, title.overflow = True, "ellipsis"
             block = [title]
             for row, note in rows:               # a grid per row, padded alike, so a note under it moves no column
                 table = Table.grid(padding=(0, 1))
-                cells = [(" " * (width - self._width(cell)) + cell if isinstance(cell, _Right) else cell + " " * (width - self._width(cell)))
-                         if isinstance(cell, str) else cell for cell, width in zip(row, widths)] + row[len(widths):]
-                cells[0] = " " * self.INDENT + cells[0]      # the tools sit under their point
-                table.add_row(*cells)
+                table.add_row(*self._tool(row, cols))
                 block.append(table)
                 if notes and note is not None:
-                    block.append(Text(f"{' ' * (self.INDENT + 3)}↳ {note[0]}", style=note[1], no_wrap=True, overflow="ellipsis"))
+                    block.append(Text(f"{' ' * (cols.left - cols.tags + 3)}↳ {note[0]}", style=note[1], no_wrap=True,
+                                      overflow="ellipsis"))
             out.append(block)
         return out
 
@@ -445,24 +458,14 @@ class LiveView(PlainView):
         from rich.table import Table
         from rich.text import Text
         fits = parts if len(parts) <= room else parts[:room - 1]
-        rows = []
-        for part in fits:
-            slowest = self._slowest(part)
-            rows.append(self._rows([slowest])[0][0] if slowest is not None and slowest.running else None)
-        shape = next((r for r in rows if r is not None), None)
-        if shape is not None:
-            section = [("", [(r, None) for r in rows if r is not None])]
-            rows = [self._unblank(r, section) if r is not None else None for r in rows]
-            shape = self._unblank(shape, section)
+        slowest = [self._slowest(part) for part in fits]
+        rows = [self._rows([s])[0][0] if s is not None and s.running else None for s in slowest]
+        cols = self._layout(fits, now, [row for row in rows if row is not None])
         table = Table.grid(padding=(0, 1))
-        table.add_column()                                # the heading
-        for cell in shape or []:
-            table.add_column(justify="right" if isinstance(cell, _Right) else "left")
-        for part, cells in zip(fits, rows):
-            cells = cells if cells is not None else [""] * len(shape or [])
-            heading = Text.from_markup(self._heading(part, now))
+        for part, row in zip(fits, rows):
+            heading = Text.from_markup(self._heading(part, now, cols))
             heading.no_wrap, heading.overflow = True, "ellipsis"
-            table.add_row(heading, *cells)
+            table.add_row(heading, *(self._tool(row, cols, indent=False) if row is not None else []))
         shown = [table]
         if len(fits) < len(parts):
             shown.append(Text(f"… and {len(parts) - len(fits)} more", style="dim"))

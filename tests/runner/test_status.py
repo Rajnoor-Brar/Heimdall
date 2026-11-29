@@ -388,12 +388,13 @@ def test_the_live_view_puts_each_running_point_over_its_tools():
         view.end()
     summary, blank, *lines = [line.rstrip() for line in out.getvalue().splitlines()]
     assert summary == "running 2 · done 2/4 · failed 0 · 2,812 ev/s" and blank == ""   # two skipped as complete: done
-    assert lines[0].startswith("point 3/4 · 00:00:0") and lines[0].rstrip().endswith(" · MSTW08lo")
-    assert lines[1].startswith("      pythia                     · init ") and lines[2] == "         ↳ reading the PDF set"
-    assert lines[3] == "" and lines[4].startswith("point 4/4 · 09:47:1") and lines[4].rstrip().endswith(" · PDF4LHC21")
-    assert lines[5].startswith("      pythia   · 49:11 · 2,812/s · generating ") and lines[5].endswith("1.70M/10.00M")
-    assert lines[6].startswith("      rivet.12                   · analysing  ") and lines[6].endswith("1.70M")
-    assert lines[7] == "         ↳ WARN Analysis 'x' is unvalidated"
+    # the time so far and each ETA in one column, past `point N/T` and the tools' name box (its right edge at the column)
+    assert lines[0].startswith("point 3/4  ·    00:0") and lines[0].endswith(" · MSTW08lo")
+    assert lines[1].startswith("  pythia              · init ") and lines[2] == "     ↳ reading the PDF set"
+    assert lines[3] == "" and lines[4].startswith("point 4/4  · 09:47:1") and lines[4].endswith(" · PDF4LHC21")
+    assert lines[5].startswith("  pythia   ·    49:11 · generating ") and lines[5].endswith("1.70M/10.00M 2,812/s")
+    assert lines[6].startswith("  rivet.12            · analysing  ") and lines[6].endswith("1.70M")
+    assert lines[7] == "     ↳ WARN Analysis 'x' is unvalidated"
     assert lines[5].index("1.70M") == lines[6].index("1.70M") and lines[1].index("init") == lines[5].index("generating")
 
 

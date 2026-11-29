@@ -875,7 +875,7 @@ def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
     view = LiveView.__new__(LiveView)
     view.frame = 0
     (cells, note), = view._rows(part.states)
-    assert cells[0] == "[bold]plot (root)[/bold]" and cells[-1] == "2/3" and note is None
+    assert cells[0] == "plot (root)" and cells[4] == "2/3" and note is None
     for event in heard[2:]:
         shown += state.apply(event)
     assert shown[0] == ("say", "plot: p2 failed: no such file")
@@ -949,9 +949,9 @@ def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(sc
 KEYS_HINT = "d or Ctrl-C: detach · p: pause the run · s: stop the run"
 
 
-def rendered(points: int, height: int = 24, width: int = 100, names=None, name_width: int = 0) -> list[str]:
+def rendered(points: int, height: int = 24, width: int = 100, names=None) -> list[str]:
     """LiveView.render's rows for `points` running points of two tools each, a point n minutes old the nth (named
-    `names[n]`, else `pdf_<n>`), drawn into a console of `width` × `height`; the run's longest name is `name_width`."""
+    `names[n]`, else `pdf_<n>`), drawn into a console of `width` × `height`."""
     import io
     from rich.console import Console
     from runner.watch import LiveView
@@ -960,7 +960,7 @@ def rendered(points: int, height: int = 24, width: int = 100, names=None, name_w
     view.console = Console(width=width, height=height, file=io.StringIO())
     view.state, view.hint, view.frame = State(), KEYS_HINT, 0
     now = time.time()
-    view.state.apply({"k": "run", "state": "started", "points": points, "name_width": name_width})
+    view.state.apply({"k": "run", "state": "started", "points": points})
     for n in range(points):
         point = names[n] if names else f"pdf_{n:02d}"
         view.state.apply({"k": "point", "point": point, "state": "started", "index": n + 1, "t": now - 60 * (n + 1)})
@@ -984,8 +984,8 @@ def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and
 
 def test_points_that_do_not_fit_in_full_are_stacked_the_longest_running_first_without_blank_lines():
     rows = rendered(4, height=13)
-    assert [row.rstrip() for row in rows[2:8:3]] == ["point 4/4 · 00:04:00 · pdf_03", "point 3/4 · 00:03:00 · pdf_02"]
-    assert rows[3].startswith("      pythia · generating") and rows[4].startswith("      rivet  · analysing")
+    assert [row.rstrip() for row in rows[2:8:3]] == ["point 4/4 · 04:00 · pdf_03", "point 3/4 · 03:00 · pdf_02"]
+    assert rows[3].startswith("   pythia         · generating") and rows[4].startswith("   rivet          · analysing")
     assert rows[8] == "… and 2 more" and rows[-1] == KEYS_HINT and len(rows) == 11
 
 
@@ -994,17 +994,20 @@ def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
     blocks = []
     for n in range(1, 5):
         bar = "╸" if n > 2 else " "
-        blocks += [f"point {n}/4 · 00:0{n}:00 · pdf_0{n - 1}",
-                   f"      pythia · generating {bar}                        {n}000/100.0k",
-                   f"      rivet  · analysing  {bar}                        {n}000/100.0k", ""]
+        blocks += [f"point {n}/4 · 0{n}:00 · pdf_0{n - 1}",
+                   f"   pythia         · generating {bar}                        {n}000/100.0k",
+                   f"   rivet          · analysing  {bar}                        {n}000/100.0k", ""]
     assert rows == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", *blocks, KEYS_HINT]
 
 
-def test_every_heading_is_one_width_its_number_then_its_time_then_its_name():
-    rows = rendered(2, height=60, names=["a_pt05", "PDF4LHC21_resolved_pt30"], name_width=30)
-    headings = [row.rstrip() for row in rows if row.startswith("point ")]
-    assert headings == ["point 1/2 · 00:01:00 · a_pt05", "point 2/2 · 00:02:00 · PDF4LHC21_resolved_pt30"]
-    assert len({len(row) for row in rows if row.startswith("point ")}) == 1
+def test_a_heading_is_its_number_its_time_then_its_name_the_time_in_the_etas_column():
+    rows = rendered(2, height=60, names=["a_pt05", "PDF4LHC21_resolved_pt30"])
+    headings = [row for row in rows if row.startswith("point ")]
+    assert headings == ["point 1/2 · 01:00 · a_pt05", "point 2/2 · 02:00 · PDF4LHC21_resolved_pt30"]
+    tools = [row for row in rows if row.startswith("   ")]
+    assert {row.find("·", 11) for row in headings} == {row.index("·") for row in tools} == {18}   # the time's column, closed alike
+    from runner.watch import clock
+    assert clock(3 * 3600 + 5) == "03:00:05" and clock(65) == "01:05"                   # hours once there are some
 
 
 def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed():

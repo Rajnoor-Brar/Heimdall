@@ -43,9 +43,8 @@ class _Point:
     """One running point: its heading (prefix and name, so a view can embolden the name), when it
     started, the lines its block will carry, and its tools."""
 
-    def __init__(self, prefix: str, name: str, started: float, width: int = 0):
+    def __init__(self, prefix: str, name: str, started: float):
         self.prefix, self.name, self.started = prefix, name, started
-        self.width = max(width, len(name))           # the name's column: the run's longest point name, so rows line up
         self.notes: list[str] = []
         self.failed: list[str] = []
         self.states: list[ToolState] = []
@@ -124,7 +123,6 @@ class State:
 
     def __init__(self):
         self.total: dict[str, int] = {}
-        self.width: dict[str, int] = {}                  # a run's longest point name (its `run started`)
         self.number: dict[str, int] = {}
         self.points: dict[tuple[str, str], _Point] = {}
         self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
@@ -170,7 +168,6 @@ class State:
             if event.get("state") == "started":
                 self.gathered[run] = []
                 self.total[run], self.number[run] = event.get("points", 0), 0
-                self.width[run] = event.get("name_width", 0)
                 if event.get("record"):
                     self.record[run] = "/".join(Path(event["record"]).parts[-3:])
                 if not run:                              # a run of its own: a new start
@@ -195,7 +192,7 @@ class State:
             state = event.get("state")
             if state == "started":
                 prefix, name = self._heading(event)
-                self.points[key] = _Point(prefix, name, event.get("t", time.time()), self.width.get(run, 0))
+                self.points[key] = _Point(prefix, name, event.get("t", time.time()))
                 return []
             if state == "skipped":
                 word = verdict_of(event)

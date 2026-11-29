@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from runner import config, execute, record
+from runner import execute, record
 from runner.errors import HeimdallError
 from runner.events import Bus, Journal
 from runner.execute import PointResult, Stopper

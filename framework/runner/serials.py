@@ -26,7 +26,8 @@ from pathlib import Path
 
 from . import quantities as qmod
 from . import sweep
-from .config import fragment_tags, seed_parts
+from .config_chain import fragment_tags
+from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
 from .tools import executable_of, folder_of, resolve as resolve_path, run_folders, serials_taken, sha256_file

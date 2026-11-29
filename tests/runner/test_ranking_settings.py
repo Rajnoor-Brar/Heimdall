@@ -8,7 +8,7 @@ import re
 import pytest
 
 from helpers import raw, parse_at
-from runner import config, house, schema
+from runner import house, schema
 from runner.errors import HeimdallError
 from runner.sweep import set_entries
 

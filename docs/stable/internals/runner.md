@@ -20,7 +20,11 @@ One flat package, `framework/runner/`, with a declared rank per module. A module
 | 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
 | 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, `heimdall image build` (heimdall.def filled, a clean copy of the checkout, `--fakeroot`) and the listing, the image a point runs in for provenance |
 | 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
-| 1 | `config.py` | load the errand file as written: `[file].import`, `-D`, vars; its readers (`[errand]`, `[cfgs]`, `[quantities]` rows, `to`, compound quantities, an events list as one configuration per count) build the model; the strict schema check and the figure rules |
+| 1 | `config.py` | load the errand file as written (`[file].import`, `-D`, vars) and `parse` it, a reader per table (`[errand]`, `[quantities]`, `[tools]`, each configuration through its layers), into the model |
+| 1 | `config_model.py` | the model (`Tool`, `Quantity`, `Configuration`, `Errand`) and the tables' readers: `[cfgs]`, `[quantities]` rows, `to`, compound quantities, an events list as one configuration per count; `check_mark` |
+| 1 | `config_chain.py` | a configuration's layers (`extends`), its chain and groups, its sweeps, what its chain's `[prelim]` infers, `apply_sets` |
+| 1 | `config_imports.py` | the file read, presets, `[file].import` and the folders' imports, vars, the file's own text kept (`_own_of`), a Run's and an Errand's folder names (`run_name`, `errand_folder`) |
+| 1 | `config_check.py` | the checks across keys: `[plot]`, `[stats]`, `[ranking]`, `[report]`, `[cluster]`, `[file.meta]`, the figure rules |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
 | 1 | `quantities.py` | the master TOML, static values and selectors, who consumes what (C7), provider checks (C10) |
 | 1 | `sweep.py` | points from `vary` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points` |

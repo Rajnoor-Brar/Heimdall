@@ -7,8 +7,7 @@ from pathlib import Path
 import re
 import pytest
 
-from runner import config, quantities, sweep, tools
-from runner import session
+from runner import config, config_model, quantities, session, sweep, tools
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from helpers import plans_of
@@ -114,7 +113,7 @@ def written(scratch: Path, text: str, name: str = "run.toml") -> str:
     return str(path)
 
 
-def load(scratch: Path, text: str, name: str = "run.toml") -> config.Errand:
+def load(scratch: Path, text: str, name: str = "run.toml") -> config_model.Errand:
     return config.load(written(scratch, text, name))
 
 

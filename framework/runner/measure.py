@@ -25,7 +25,7 @@ def own_stats(errand) -> dict:
 
 def measures_nothing(errand) -> bool:
     """`presets = false` and no [stats]: nothing to measure, so nothing is (and statistics/ is left as it is)."""
-    from .config import presets_read
+    from .config_imports import presets_read
     return not presets_read(errand) and not getattr(errand, "stats", None)
 
 

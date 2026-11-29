@@ -43,7 +43,7 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .config import seed_parts
+from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT as _SNAPSHOT, config_name, find_work, heimdall_root, portable, work_meta
 from .image import inside
@@ -51,7 +51,7 @@ from .tools import DEFAULT_SEED_RANGE, PointPlan, package_states, version_of
 
 
 def _run_name(errand, configuration) -> str:
-    from .config import run_name
+    from .config_imports import run_name
     return run_name(errand, configuration)
 
 
@@ -707,7 +707,7 @@ def snapshot_files(errand, plans: list) -> list[Path]:
     """The files a run read from its configs: its errand file, every file it imports, its [report]'s templates, the
     base cards and configs its points read, its tools' own filters, its [plot].style_file and its master."""
     from .paths import resolve
-    from .config import _import_path
+    from .config_imports import _import_path
     wanted = [Path(errand.path), *map(Path, errand.imported), *map(Path, getattr(errand, "templates", []))]   # V209: its reports' too
     wanted += [_import_path(n, errand.assignment, f"{errand.path}: [file].presets", errand.folder)
                for n in getattr(errand, "presets", [])]                                # its presets, as it read them
@@ -745,7 +745,7 @@ def write_snapshot(errand, configuration, plans: list, stages: list = ()) -> Pat
     staging = target.with_name(f"{target.name}.{os.getpid()}.tmp")
     shutil.rmtree(staging, ignore_errors=True)
     own = Path(errand.path).resolve().parent
-    from .config import SNAPSHOT_PRESETS, presets_root
+    from .config_imports import SNAPSHOT_PRESETS, presets_root
     for path in snapshot_files(errand, plans):
         if path.is_relative_to(presets_root().resolve()):         # one of Heimdall's presets: kept beside the configs
             rel = Path(SNAPSHOT_PRESETS) / path.name
@@ -897,7 +897,7 @@ def read_labels(record: Path) -> dict[str, str] | None:
     """A Run's labels, `mark` among them, from records/<A>/<E>/<R>/mark: None when the Run has never had any. The file is
     TOML (`format = 1`, `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
     its configuration's `mark` key does not give it again)."""
-    from .config import check_mark
+    from .config_model import check_mark
     where = str(record / MARK_FILE)
     try:
         text = (record / MARK_FILE).read_text(encoding="utf-8")
@@ -923,7 +923,7 @@ def read_labels(record: Path) -> dict[str, str] | None:
 
 
 def checked_label(value, where: str) -> str:
-    from .config import check_mark
+    from .config_model import check_mark
     return check_mark(value, where)
 
 

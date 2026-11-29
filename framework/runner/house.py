@@ -19,7 +19,7 @@ import tomllib
 from pathlib import Path
 
 from . import config as configmod
-from . import knowledge, palettes, schema, tools
+from . import config_chain, config_imports, knowledge, palettes, schema, tools
 from .errors import HeimdallError, did_you_mean
 from . import runs
 from .events import greeting, hubs
@@ -67,7 +67,7 @@ def unused_tools(errand) -> list[str]:
             for group in groups:
                 for entry in group:
                     if entry.startswith("@") and entry[1:] in errand.quantities:
-                        used |= {t for v in errand.quantities[entry[1:]].values for t in configmod.fragment_tags(v)}
+                        used |= {t for v in errand.quantities[entry[1:]].values for t in config_chain.fragment_tags(v)}
                     used.add(entry)
         used |= {entry.partition(":")[0] for entry in configuration.generate_cards}
     return [f"[tools.{tag}] is defined but no configuration runs it or names it in generate_cards"
@@ -110,7 +110,7 @@ def ls_rows(assignment: str | None = None) -> list[dict]:
             continue
         swept = set(errand.runs(None)) if errand.sweep_runs else {errand.raw.get("errand", {}).get("configuration")}
         for key, configuration in errand.configurations.items():
-            rows.append({"config": name, "run": configmod.shown_name(errand), "sweep_runs": bool(errand.sweep_runs),
+            rows.append({"config": name, "run": config_imports.shown_name(errand), "sweep_runs": bool(errand.sweep_runs),
                          "configuration": key, "runs": key in swept,
                          "about": configuration.description or (configuration.title if configuration.title != key else "")})
     return rows
@@ -863,7 +863,7 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
     (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
     `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
     mark that stays cleared, so its configuration's `mark` key does not give it again."""
-    from .config import check_mark
+    from .config_model import check_mark
     from .plotdoc import path_of, write_mark
     from .record import check_label_key, read_labels, write_labels
     rel = record.relative_to(records_root())
@@ -1125,7 +1125,7 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
         live = p.configuration.key in running.get(str(p.errand.path), [])
         counts = ", ".join(f"{states.count(s)} {s}" for s in STATES if states.count(s))
         mark = run_mark(tools.run_folders(p.errand, p.configuration).record)        # V223
-        lines.append(f"{configmod.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
+        lines.append(f"{config_imports.run_name(p.errand, p.configuration)} · {p.configuration.key}{f' [{mark}]' if mark else ''} "
                      f"({tools.run_dir(p.errand, p.configuration)}): {counts}" + ("   [running]" if live else ""))
         lines += constants_lines(constants(p.every, p.errand, p.configuration, machine=False))
         width = max([24] + [len(s.point.name) for s in stages])        # the states in one column

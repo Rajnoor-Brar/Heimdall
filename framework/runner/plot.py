@@ -170,7 +170,7 @@ def group(declared) -> dict[str, list[Figure]]:
 
 
 def _parsed(errand, plot: dict) -> list[Figure]:
-    from .config import figure_tables
+    from .config_check import figure_tables
     out = []
     for key, (table, written) in figure_tables(plot).items():
         out.append(Figure(key=key, kind=table.get("class", "defined"), type=table.get("type", ""), name=table.get("name", key),
@@ -2020,17 +2020,17 @@ def for_backend(page: Page, name: str) -> Page:
 
 
 def _errand_shown(errand) -> str:
-    from .config import shown_name
+    from .config_imports import shown_name
     return getattr(errand, "name", None) or shown_name(errand)
 
 
 def _run_name(errand, configuration) -> str:
-    from .config import run_name
+    from .config_imports import run_name
     return run_name(errand, configuration) if hasattr(configuration, "run_folder") else errand.name
 
 
 def _preset_given(errand, name: str) -> set[str]:
-    from .config import preset_given
+    from .config_imports import preset_given
     return preset_given(errand, name)
 
 

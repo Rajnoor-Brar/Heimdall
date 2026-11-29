@@ -18,12 +18,12 @@ from .request import RunRequest
 
 
 def _shown(errand) -> str:
-    from .config import shown_name
+    from .config_imports import shown_name
     return shown_name(errand)
 
 
 def _run_name(errand, configuration) -> str:
-    from .config import run_name
+    from .config_imports import run_name
     return run_name(errand, configuration)
 
 

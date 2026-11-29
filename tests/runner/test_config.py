@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import tomli_w
 
-from runner import config
+from runner import config, config_check, config_imports
 from runner.errors import HeimdallError
 
 from helpers import parse, plan, raw, file_text
@@ -162,7 +162,7 @@ def test_a_bad_static_value_names_the_choices(scratch):
 
 
 def test_set_overrides_one_value(scratch):
-    from runner.config import apply_sets
+    from runner.config_chain import apply_sets
     data = raw()
     apply_sets(data, ["errand.cfgs.one.threads=4", "static.pdf=MSTW08lo"])
     errand = parse(data, scratch)
@@ -233,12 +233,12 @@ def test_a_bad_serial_auto_mode_is_refused_listing_both(scratch):
 
 def test_the_summarys_density_is_checked_with_stats():
     """[stats.summary]: one key, density, one of the five levels."""
-    config.check_stats({"summary": {"density": "compact"}}, "t.toml: [stats]")
+    config_check.check_stats({"summary": {"density": "compact"}}, "t.toml: [stats]")
     with pytest.raises(HeimdallError, match="no density 'tight'") as caught:
-        config.check_stats({"summary": {"density": "tight"}}, "t.toml: [stats]")
+        config_check.check_stats({"summary": {"density": "tight"}}, "t.toml: [stats]")
     assert caught.value.where == "t.toml: [stats].summary.density" and "spacious" in caught.value.hint
     with pytest.raises(HeimdallError, match=r"\[stats.summary\] has no key size"):
-        config.check_stats({"summary": {"size": 10}}, "t.toml: [stats]")
+        config_check.check_stats({"summary": {"size": 10}}, "t.toml: [stats]")
 
 
 def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(scratch):
@@ -249,7 +249,7 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
     errand = parse(raw(errand__name=None, errand__cfgs=two), scratch)
     assert errand.name is None
     assert [str(tools.run_dir(errand, c)) for c in errand.configurations.values()] == ["Demo/scan_a/one", "Demo/scan_b/two"]
-    assert [config.run_name(errand, c) for c in errand.configurations.values()] == ["scan_a", "scan_b"]
+    assert [config_imports.run_name(errand, c) for c in errand.configurations.values()] == ["scan_a", "scan_b"]
     with pytest.raises(HeimdallError, match=r"the configurations go to 2 errand folders \(scan_a, scan_b\): name the errand "
                                             r"with \[errand\] name for plot <A>/<E>/across"):
         plotdoc.write_across(parse(raw(errand__name=None, errand__cfgs=two,
@@ -267,9 +267,9 @@ def test_an_errand_name_may_be_left_out_when_each_configuration_names_its_own(sc
 def _retired(case, scratch):
     from runner import house, paths, plotdoc, tools
     if case == "plot.overlay":
-        config.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
+        config_check.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
     elif case == "backend yoda":
-        config.check_plot({"backend": "yoda"}, "[plot]")
+        config_check.check_plot({"backend": "yoda"}, "[plot]")
     elif case == "source project":
         plotdoc.check_source({"project": "Demo"}, scratch / "plot.toml")
     elif case == "{repo}":

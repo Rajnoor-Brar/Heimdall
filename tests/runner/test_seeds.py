@@ -9,7 +9,7 @@ import re
 
 import pytest
 
-from runner import config, quantities, record, sweep, tools
+from runner import quantities, record, sweep, tools
 from runner.errors import HeimdallError
 
 from helpers import parse, raw

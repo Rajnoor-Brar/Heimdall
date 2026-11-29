@@ -64,8 +64,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli
+from runner import cli, session
 
 
 @pytest.fixture
@@ -270,8 +269,8 @@ def test_dispatch_and_cancel_ask_the_waiter_and_refuse_what_is_not_queued(capsys
 
 def sweep_of(monkeypatch, keys: list[str]) -> None:
     """Demo/jets with a sweep of `keys` (as [errand].sweep_runs would give)."""
-    from runner import config
-    monkeypatch.setattr(config.Errand, "runs", lambda self, name: list(keys))
+    from runner import config_model
+    monkeypatch.setattr(config_model.Errand, "runs", lambda self, name: list(keys))
 
 
 def taken(run_id: str, proc: subprocess.Popen, fields: dict) -> subprocess.Popen:

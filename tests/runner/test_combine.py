@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import config, post, quantities, record, sweep, tools
+from runner import post, quantities, record, sweep, tools
 from runner.errors import HeimdallError
 
 from helpers import parse, raw

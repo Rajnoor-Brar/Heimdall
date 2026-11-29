@@ -11,7 +11,7 @@ import tomllib
 import pytest
 
 from helpers import parse, raw, file_text
-from runner import cli, config, house, record, runs, tools
+from runner import cli, config, config_model, house, record, runs, tools
 from runner.errors import HeimdallError
 from runner.paths import records_root, results_root
 
@@ -53,10 +53,10 @@ def kept(name: str = "marked") -> tuple[str | None, str | None]:
 
 def test_a_mark_is_a_short_name():
     for good in ("nlo", "run2.v1", "pdf+scale", "A_b-3", "x" * 40):
-        assert config.check_mark(good) == good
+        assert config_model.check_mark(good) == good
     for bad in ("", "two words", "x" * 41, "nlo/2", "é", 3):
         with pytest.raises(HeimdallError, match="letters, digits, '.', '_', '\\+' and '-', at most 40"):
-            config.check_mark(bad, "--mark")
+            config_model.check_mark(bad, "--mark")
 
 
 def test_a_configuration_inherits_its_mark_and_a_bad_one_is_refused(scratch):
@@ -178,7 +178,7 @@ def test_a_mark_naming_no_folder_is_refused_written_or_read(configs):
     hand is refused when read, naming the file."""
     for bad in (".", "..", ".hidden"):
         with pytest.raises(HeimdallError, match="is not a mark"):
-            config.check_mark(bad)
+            config_model.check_mark(bad)
     path = study(configs, "edited")
     assert run(path, "--rerun") == 0
     (records_root() / "Demo/edited/01_one" / record.MARK_FILE).write_text(f'format = {record.FORMAT}\n[labels]\nmark = ".."\n', encoding="utf-8")

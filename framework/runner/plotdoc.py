@@ -29,7 +29,9 @@ from pathlib import Path
 import tomli_w
 
 from . import derived, schema
-from .config import Quantity, check_read_for, preset_given, presets_named, run_name
+from .config import check_read_for
+from .config_imports import preset_given, presets_named, run_name
+from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, records_root, results_root
 from .plot import DEFAULT, Member, data_source, style_file, yoda_of
@@ -544,7 +546,7 @@ def _sweeps_of(entries: list) -> list:
 def with_presets(data: dict, source: dict, path: Path) -> tuple[dict, dict]:
     """A document's [plot], [stats] and [ranking] with its presets laid under them, as they are in the checkout now (G9),
     and which preset gave each key."""
-    from .config import laid
+    from .config_imports import laid
     own = {t: dict(data.get(t, {})) for t in ("plot", "stats", "ranking")}
     return laid(own, presets_named(source), source.get("assignment", ""), f"{path}: [source].presets")
 
@@ -570,9 +572,9 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
                        hint="a run writes it") from None
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the plot document cannot be read: {error}", where=str(path)) from None
-    from . import config as configmod
+    from . import config_check
     schema.walk(data, "document", str(path))                 # what the user may change, as an errand file's
-    for table, rules in (("plot", configmod.plot_rules), ("stats", configmod.stats_rules), ("ranking", configmod.ranking_rules)):
+    for table, rules in (("plot", config_check.plot_rules), ("stats", config_check.stats_rules), ("ranking", config_check.ranking_rules)):
         if table in data:
             rules(data[table], f"{path}: [{table}]")
     if "members" not in data and "from" in data:             # the runs of an errand file together (V169)
@@ -740,7 +742,7 @@ def write_across(errand) -> tuple[Path | None, bool]:
     user chooses is theirs after: --keep style rewrites it). Returns it and whether it was written now."""
     if not (errand.plot or {}).get(ACROSS):
         return None, False
-    from .config import errand_folder
+    from .config_imports import errand_folder
     target = across_path(errand.assignment, errand_folder(errand, "plot <A>/<E>/across"))
     if target.is_file():
         return target, False
@@ -907,7 +909,7 @@ def load_across(path: Path, data: dict, into: RunFolders | None = None) -> tuple
 def _mark_of(doc: Doc, record: Path | None) -> str:
     """A run's mark across runs: its record's, the truth, when the record is there (a mark given since its plot
     stage last wrote the document); else its document's [source].mark (a copied results/); checked either way."""
-    from .config import check_mark
+    from .config_model import check_mark
     from .record import run_mark
     if record is not None and record.is_dir() and (kept := run_mark(record)) is not None:
         return kept
@@ -952,9 +954,10 @@ def restyled(target: Path, name: str) -> Restyled:
     import tomllib
     from dataclasses import replace as with_
     from . import config as configmod
+    from . import config_imports
     from . import plot as plotting
     path = configmod.config_file(name)
-    raw = configmod._toml(path)
+    raw = config_imports._toml(path)
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     across = "members" not in data and "from" in data
     if not any(k in raw for k in ("errand", "cfgs")):                 # a plot file

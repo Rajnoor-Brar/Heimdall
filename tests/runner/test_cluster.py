@@ -16,8 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import session
-from runner import cli, cluster, paths, record, sweep
+from runner import cli, cluster, paths, record, session, sweep
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -141,7 +140,7 @@ def test_an_unknown_cluster_key_is_refused_with_its_nearest(work):
 
 def test_a_cluster_value_is_one_line_of_the_script():
     """V194: a newline in an #SBATCH value or a setup line would add a line of its own to the job script."""
-    from runner.config import check_cluster
+    from runner.config_check import check_cluster
     from runner.errors import HeimdallError
     check_cluster({"account": "lab", "setup": ["module load gcc/13", "export X=1\t# a tab is fine"]}, "[cluster]")
     for values in ({"account": "lab\nrm -rf ~"}, {"setup": ["ok", "x\r"]}, {"sbatch": ["--x=\x00"]}):

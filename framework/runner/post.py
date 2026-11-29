@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import execute, progress, record, schema, tools
-from .config import Tool
+from .config_model import Tool
 from .errors import HeimdallError
 from .sweep import Point, tag_of
 

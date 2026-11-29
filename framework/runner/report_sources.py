@@ -24,6 +24,7 @@ from pathlib import Path
 
 from . import plotdoc, record
 from . import config as configmod
+from . import config_check, config_imports, config_model
 from . import plot as plotting
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root, results_root
@@ -274,7 +275,7 @@ def load_recipe(path: Path) -> dict:
     if "errand" in data or "run" in data:                     # [run]: the names before Assignment/Errand, refused by load
         errand = configmod.load(str(path))
         table = dict(errand.report)
-        if not table.get("section") and not configmod.presets_of(errand.raw, path):
+        if not table.get("section") and not config_imports.presets_of(errand.raw, path):
             raise NoSections(NO_SECTIONS[0], where=str(path), hint=NO_SECTIONS[1])
         if table.get("section") and not plotdoc.unpreset(errand, "report", table).get("section"):
             table["section"] = tooled(table["section"], table.get("tools"))     # a preset's: [report].tools names its tools
@@ -283,9 +284,9 @@ def load_recipe(path: Path) -> dict:
         others = sorted(set(data) - {"report"})
         raise HeimdallError(f"a recipe has [report] alone, not [{others[0]}]" if others else "a recipe has a [report] table",
                        where=str(path), hint="[report] title = …, then [[report.section]] tables (docs/stable/guide/reports.md)")
-    configmod.check_report(data["report"], f"{path}: [report]")
-    assignment = configmod._assignment_of(path, data, "")
-    table, _ = configmod.report_of(data["report"], path, assignment, f"{path}: [report]")
+    config_check.check_report(data["report"], f"{path}: [report]")
+    assignment = config_imports._assignment_of(path, data, "")
+    table, _ = config_check.report_of(data["report"], path, assignment, f"{path}: [report]")
     return table
 
 
@@ -322,7 +323,7 @@ NO_SECTIONS = ("no report sections: [file] presets = false and no [[report.secti
 
 @functools.cache
 def _preset_sections(name: str) -> tuple:
-    text = configmod.preset_path(name, "the report's presets").read_text(encoding="utf-8")       # Heimdall's, in today's names
+    text = config_imports.preset_path(name, "the report's presets").read_text(encoding="utf-8")       # Heimdall's, in today's names
     return tuple(tomllib.loads(text).get("report", {}).get("section", ()))
 
 
@@ -330,7 +331,7 @@ def preset_sections(names=None) -> list[dict]:
     """The sections presets give a report with none of its own (the default preset's when `names` is None): the last
     preset naming [[report.section]], whose list is one value; [] when none does."""
     found: tuple = ()
-    for name in configmod.DEFAULT_PRESETS if names is None else names:
+    for name in config_model.DEFAULT_PRESETS if names is None else names:
         found = _preset_sections(name) or found
     return [dict(spec) for spec in found]
 
@@ -380,7 +381,7 @@ def sources_sets(found: list[Source]) -> tuple[list[str], list[str]]:
 def presets_of(found: list[Source]):
     """The presets the sources' configs were read with ([source] presets, the default when a document names none);
     None when every one of them said presets = false."""
-    named = [source.doc.source.get("presets", configmod.DEFAULT_PRESETS) for source in found] or [configmod.DEFAULT_PRESETS]
+    named = [source.doc.source.get("presets", config_model.DEFAULT_PRESETS) for source in found] or [config_model.DEFAULT_PRESETS]
     kept = [n for n in named if n is not False]
     return list(dict.fromkeys(p for n in kept for p in n)) if kept else None
 
@@ -416,7 +417,7 @@ def write_recipe(errand, document: Path) -> Path:
     data = _read(document)
     table = {k: v for k, v in (getattr(errand, "report", None) or {}).items()}
     own = plotdoc.unpreset(errand, "report", table)                          # the config's, without what a preset gave
-    if not table.get("section") and (laid := preset_sections(configmod.presets_read(errand))):
+    if not table.get("section") and (laid := preset_sections(config_imports.presets_read(errand))):
         table["section"] = laid                                              # an errand its presets were not laid under
     if table.get("section"):
         specs = table["section"] if own.get("section") else tooled(table["section"], table.get("tools"))

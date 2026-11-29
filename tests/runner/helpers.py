@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from runner import config, quantities, record, sweep, tools
+from runner import config, config_model, quantities, record, sweep, tools
 
 BASE = {
     "errand": {"name": "t", "assignment": "Demo", "configuration": "one", "event_count": 10, "threads": 1,
@@ -117,14 +117,14 @@ def file_text(data: dict) -> str:
 from support import beside  # noqa: E402,F401  (the fixture's cards beside an errand file)
 
 
-def parse(data: dict, scratch: Path) -> config.Errand:
+def parse(data: dict, scratch: Path) -> config_model.Errand:
     """`data` as the errand file configs/Demo/t.toml of the scratch work dir, beside the fixture's cards (a bare
     name is beside the file naming it); nothing is written."""
     from runner.paths import configs_root
     return parse_at(data, configs_root() / "Demo" / "t.toml")
 
 
-def parse_at(data: dict, path: Path) -> config.Errand:
+def parse_at(data: dict, path: Path) -> config_model.Errand:
     """`data` (raw()'s model dict) read as the errand file at `path` reads: written in the file's own form."""
     return config.parse(as_file(data), path)
 

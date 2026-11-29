@@ -1,12 +1,12 @@
 """The figure classes as data (framework/schema/figure_classes.toml): the loader, and each class's rules as
-config.check_figure applies them. Each refusal below is the text check_plot gave when its rules were code (round 07's
+config_check.check_figure applies them. Each refusal below is the text check_plot gave when its rules were code (round 07's
 starting commit), but for its article ("an overlay"), which the code had as "a overlay"."""
 
 from __future__ import annotations
 
 import pytest
 
-from runner import config, schema
+from runner import config_check, schema
 from runner.errors import HeimdallError
 
 O = ["d01-x01-y01"]
@@ -115,13 +115,13 @@ def test_a_field_the_loader_does_not_know_is_refused(monkeypatch, tmp_path):
 @pytest.mark.parametrize("case, message, place, hint", REFUSED, ids=[row[0] for row in REFUSED])
 def test_each_rule_of_each_class_is_refused_with_its_text(case, message, place, hint):
     with pytest.raises(HeimdallError) as refused:
-        config.check_figure(CASES[case], "t.toml: [plot.figures.f]")
+        config_check.check_figure(CASES[case], "t.toml: [plot.figures.f]")
     assert (refused.value.message, refused.value.where, refused.value.hint) == (message, f"t.toml: [plot.figures.f]{place}", hint)
 
 
 @pytest.mark.parametrize("case", list(OK))
 def test_a_figure_that_keeps_its_class_rules_passes(case):
-    config.check_figure(OK[case], "t.toml: [plot.figures.f]")
+    config_check.check_figure(OK[case], "t.toml: [plot.figures.f]")
 
 
 def test_every_class_has_a_plan_line_naming_only_the_figures_fields():

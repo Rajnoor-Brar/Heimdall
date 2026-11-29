@@ -31,7 +31,9 @@ import tomli_w
 
 from . import cards, plugins, schema
 from . import quantities as qmod
-from .config import Tool, chain_prelim, check_read_for, fragment_tags, resolve_chain, seed_parts
+from .config import check_read_for
+from .config_chain import chain_prelim, fragment_tags, resolve_chain
+from .config_model import Tool, seed_parts
 from .errors import HeimdallError, did_you_mean
 from .paths import (cache_root, keeping, heimdall_root, identity_texts, placeholders, portable, portable_texts, records_root,
                     resolve, results_root, tool_chains)

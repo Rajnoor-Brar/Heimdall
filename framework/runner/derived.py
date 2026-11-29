@@ -4,7 +4,7 @@ adds them to a loaded document, plot.validate refuses a bad one before anything 
 
 from __future__ import annotations
 
-from .config import Quantity
+from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
 from .sweep import tag_of
 

@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import config as configmod
+from . import config_chain, config_imports, config_model
 from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
@@ -50,8 +51,8 @@ def job_form(text: str) -> bool:
 @dataclass
 class Planned:
     """One run, planned: what `heimdall run CONFIG CONFIGURATION` executes."""
-    errand: configmod.Errand
-    configuration: configmod.Configuration
+    errand: config_model.Errand
+    configuration: config_model.Configuration
     every: list                                    # every point's plan
     plans: list                                    # the points to run (--points)
     post: object                                   # the post stage's plan, or None
@@ -201,7 +202,7 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
     the run's name, its record's serial (none when the folder has none) and the configuration, with its tag when
     it has one; then its size."""
     serial = re.match(r"(\d+)_", tools.run_dir(errand, configuration).name)
-    own = configmod.run_name(errand, configuration)
+    own = config_imports.run_name(errand, configuration)
     head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
     head += f" [{mark}]" if mark else ""
     return (f"{head}\n   - {len(plans)} point(s), {configuration.events} events, {configuration.threads} threads"
@@ -242,7 +243,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
 
 
 def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False) -> None:
-    print(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
+    print(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
     if mark[0]:
         print(f"mark: {mark[0]} ({mark[1]})")
@@ -266,7 +267,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
             print(f"warning: {len(changed)} of these were made from other inputs: running refuses to overwrite them "
                   f"(serial = {configuration.serial + 1}, or --rerun)")
     if configuration.seed != "identity":
-        print(f"seeds: {configmod.seed_parts(configuration.seed)[0]}")
+        print(f"seeds: {config_model.seed_parts(configuration.seed)[0]}")
     if pre_plan is not None:
         _print_stage("pre (before every point)", pre_plan, errand)
     for plan in plans:
@@ -291,7 +292,7 @@ def print_why(errand, configuration, plans, post_plan=None, pre_plan=None, combi
     """--why (V57): each point and stage that would run, and what changed since it last completed."""
     stages = [*([pre_plan] if pre_plan else []), *plans, *combined, *([post_plan] if post_plan else [])]
     todo = [p for p in stages if not record.is_complete(p)]
-    print(f"run {configmod.run_name(errand, configuration)} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
+    print(f"run {config_imports.run_name(errand, configuration)} · configuration {configuration.key}: {len(todo)} of {len(stages)} to run")
     if line := serials.nearest(errand, configuration):              # no Run of its baseline: the nearest, and why
         print(line)
     for plan in stages:
@@ -441,7 +442,7 @@ def run_mark(request, errand, configuration) -> tuple[str | None, str]:
         return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
     if configuration.mark:
         origin = configuration.origins.get("mark", "the configuration")
-        return configuration.mark, origin.replace(f"[errand.{configmod.CFGS}.", "[cfgs.")
+        return configuration.mark, origin.replace(f"[errand.{config_chain.CFGS}.", "[cfgs.")
     return None, ""
 
 
@@ -466,7 +467,7 @@ def run_command(request: RunRequest) -> int:
     if worker and request.configured:        # execution: from what configuration wrote
         request = from_configured(request)
     if request.mark is not None:             # refused here, before a worker is started
-        configmod.check_mark(request.mark, "--mark")
+        config_model.check_mark(request.mark, "--mark")
     errand = configmod.load(request.config, sets=request.overrides)
     keys = errand.runs(request.configuration)
     if request.sweep_member:                 # one configuration of a sweep's chain (queue_sweep)
@@ -537,7 +538,7 @@ def run_command(request: RunRequest) -> int:
                   f"configured: {len(configured)} run(s) · {configuremod.shown(entry)}", flush=True)
         else:                                               # a worker: the entry its command began, taken over
             entry = runs.take_over(worker or runs.new_id(), fields)    # the registry (V182): nothing on a read-only root
-        hub = Hub({"config": fields["config"], "run": configmod.shown_name(errand), "configurations": keys, "id": entry, "log": log,
+        hub = Hub({"config": fields["config"], "run": config_imports.shown_name(errand), "configurations": keys, "id": entry, "log": log,
                    "configuration_serials": configuration_serials,
                    "work": str(work) if work else None, "detached": bool(worker)})
         recorder = runs.Recorder(
@@ -704,7 +705,7 @@ def queue_run(request, errand, configured: list) -> int:
     if failed is not None:
         return failed
     print(f"{configuremod.configured_line(configured[0])} queued behind {shown}")
-    print(f"queued: {configmod.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), behind {shown}\n"
+    print(f"queued: {config_imports.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), behind {shown}\n"
           f"  heimdall runs lists the queue · heimdall runs --dispatch {run_id} starts it now\n  log {log}")
     return 0
 
@@ -826,7 +827,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
                       f"  heimdall runs --dispatch {run_id} starts it · heimdall runs --cancel {run_id} cancels it")
                 return code or 6
             time.sleep(0.5)
-        outcome, code = follow_worker(proc, run_id, log, f"{configmod.run_name(errand, errand.configurations[key])} · {key}", request.plain)
+        outcome, code = follow_worker(proc, run_id, log, f"{config_imports.run_name(errand, errand.configurations[key])} · {key}", request.plain)
         if outcome != "ended":
             print("  the jobs behind it start in turn: heimdall runs lists them")
             return 0
@@ -851,7 +852,7 @@ def background(request, errand, configured: list, *, attach: bool) -> int:
                         write=stages_of(request) != {"points"})
     proc = runs.spawn(_answered(_with_option(list(request.argv), "--configured", run_id), configured[0]),
                       run_id, log)
-    what = f"{configmod.shown_name(errand)} · {', '.join(keys)}"
+    what = f"{config_imports.shown_name(errand)} · {', '.join(keys)}"
     if not attach:
         failed = begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid, queued=False)
         if failed is not None:
@@ -956,7 +957,7 @@ def notify(errand, code: int, paused: bool = False) -> bool:
         return False
     verdict = "paused" if paused else {0: "done", 1: "a point failed", 2: "a config error", 6: "stopped"}.get(code, f"exit {code}")
     try:
-        subprocess.Popen(["notify-send", "--app-name=heimdall", f"heimdall run {configmod.shown_name(errand)}", f"{errand.path.name}: {verdict}"],
+        subprocess.Popen(["notify-send", "--app-name=heimdall", f"heimdall run {config_imports.shown_name(errand)}", f"{errand.path.name}: {verdict}"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         return False
@@ -1053,7 +1054,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
     lines = []
     for key in keys:
         configuration = errand.configurations[key]
-        lines.append(f"run {configmod.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
+        lines.append(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {key}")
         fields = {"serial": configuration.serial, "name": configuration.run_folder, "folder": configuration.folder,
                   "title": configuration.title, "description": configuration.description, "mark": configuration.mark,
                   "events": configuration.events, "threads": configuration.threads,
@@ -1090,7 +1091,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
         source = f"included from {errand.included[f'tools.{tag}']}" if f"tools.{tag}" in errand.included else "this file"
         lines.append(f"  tool {tag} ({tool.uses})   {source}")
     for key, preset in errand.included.items():                       # what a preset gave: [stats], [ranking], …
-        if key.split(".")[0] in configmod.PRESET_TABLES:
+        if key.split(".")[0] in config_imports.PRESET_TABLES:
             lines.append(f"  {key}   from {preset}")
     return lines
 

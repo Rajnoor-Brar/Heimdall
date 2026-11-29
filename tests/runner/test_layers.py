@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 
 
-from runner import session
-from runner import cli, config
+from runner import cli, config, config_check, config_imports, session
 from runner.errors import HeimdallError
 
 from helpers import parse, plan, raw, file_text
@@ -136,7 +135,7 @@ def test_a_heimdall_name_imports_one_of_heimdall_s_presets_and_an_unknown_one_is
     presets = scratch / "presets"
     presets.mkdir()
     (presets / "default.toml").write_text(file_text({"plot": {"ratio": {"show": True}, "axes": {"y": {"gutter": 2.0}}}}), encoding="utf-8")
-    monkeypatch.setattr(config, "presets_root", lambda: presets)
+    monkeypatch.setattr(config_imports, "presets_root", lambda: presets)
     path.write_text(file_text(used(raw(config={"import": ["heimdall:default"]}, plot={"axes": {"y": {"gutter": 0.3}}}))), encoding="utf-8")
     errand = config.load(str(path))
     assert errand.plot == {"ratio": {"show": True}, "axes": {"y": {"gutter": 0.3}}} and errand.assignment == "Demo"
@@ -167,7 +166,7 @@ def _presets(scratch, monkeypatch, **files) -> Path:
     presets.mkdir(exist_ok=True)
     for name, tables in files.items():
         (presets / f"{name}.toml").write_text(file_text(tables), encoding="utf-8")
-    monkeypatch.setattr(config, "presets_root", lambda: presets)
+    monkeypatch.setattr(config_imports, "presets_root", lambda: presets)
     return presets
 
 
@@ -211,13 +210,13 @@ def test_a_report_template_may_be_a_heimdall_preset(scratch, monkeypatch):
     (presets / "default.toml").write_text(file_text({"plot": {"ratio": {"show": True}},
                                                         "report": {"title": "Theirs", "section": [{"title": "A", "pages": ["*"]}]}}),
                                           encoding="utf-8")
-    monkeypatch.setattr(config, "presets_root", lambda: presets)
-    table, read = config.report_of({"template": "heimdall:default", "section": [{"title": "B", "pages": ["*"]}]},
+    monkeypatch.setattr(config_imports, "presets_root", lambda: presets)
+    table, read = config_check.report_of({"template": "heimdall:default", "section": [{"title": "B", "pages": ["*"]}]},
                                    scratch / "r.toml", "Demo", "r.toml: [report]")
     assert table["title"] == "Theirs" and [s["title"] for s in table["section"]] == ["A", "B"]
     assert read == [(presets / "default.toml").resolve()]
     with pytest.raises(HeimdallError, match="no preset 'heimdall:other'"):
-        config.report_of({"template": "heimdall:other"}, scratch / "r.toml", "Demo", "r.toml: [report]")
+        config_check.report_of({"template": "heimdall:other"}, scratch / "r.toml", "Demo", "r.toml: [report]")
 
 
 def test_an_import_circle_is_refused(scratch):

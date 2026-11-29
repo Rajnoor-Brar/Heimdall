@@ -12,8 +12,7 @@ import tomllib
 import pytest
 
 
-from runner import session
-from runner import cli, library, measure, paths, plot, record, stages
+from runner import cli, library, measure, paths, plot, record, session, stages
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -245,7 +244,7 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
     laid under, as they are in the checkout. A document with no such key reads as the default's; false, none. The
     record's snapshot keeps the presets the run read, and a run from it reads that copy."""
     import tomllib
-    from runner import config, plotdoc
+    from runner import config, config_imports, plotdoc
     from stats import presets
     p = recorded_run("Demo/jets", "pdf")
     documented(p)
@@ -258,7 +257,7 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
     now = tmp_path / "presets_now"                                # the preset as it is in the checkout now
     now.mkdir()
     (now / "default.toml").write_text('[stats]\nmetrics = ["chi2"]\n', encoding="utf-8")
-    monkeypatch.setattr(config, "presets_root", lambda: now)
+    monkeypatch.setattr(config_imports, "presets_root", lambda: now)
     assert plotdoc.load(target)[0].stats["metrics"] == ["chi2"]
     monkeypatch.undo()
 
@@ -271,10 +270,10 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
     assert "metrics" not in off.stats and off.included == {}
 
     folder = p.every[0].folders.config
-    kept = folder / config.SNAPSHOT_PRESETS / "default.toml"
-    assert kept.read_bytes() == (config.presets_root() / "default.toml").read_bytes()
+    kept = folder / config_imports.SNAPSHOT_PRESETS / "default.toml"
+    assert kept.read_bytes() == (config_imports.presets_root() / "default.toml").read_bytes()
     with paths.configs_at(folder):
-        assert config.preset_path("heimdall:default", "here") == kept
+        assert config_imports.preset_path("heimdall:default", "here") == kept
 
 
 def test_an_event_count_is_a_tag():

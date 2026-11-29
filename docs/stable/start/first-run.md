@@ -55,8 +55,9 @@ A job on a terminal runs in the background, shown here.
 |---|---|
 | `d` | the prompt comes back, and the job goes on. Closing the terminal leaves it running too |
 | `p` | pause: no more points start, running ones finish, the job ends paused before its later stages. A second `p` discards the running points |
-| Ctrl-C | stop. A second is a hard stop |
+| `s` | stop. A second is a hard stop, a third a kill |
+| Ctrl-C | as `d`: the job goes on |
 
-`heimdall runs` lists current jobs as `[1]`, `[2]`, …: `heimdall watch -i 2` follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall stop` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
+`heimdall runs` lists current jobs as `[1]`, `[2]`, …: `heimdall watch 2` (or `pid:N`, `id:<tail>`) follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall stop` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
 
 A detached job still ends when what holds its session ends: logging out where systemd ends a user's processes (`loginctl enable-linger` keeps them), an allocation's end on a cluster, an Apptainer shell started with `--pid` or `--containall`.

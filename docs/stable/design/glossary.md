@@ -27,13 +27,25 @@ The core words (assignment, errand, configuration, Run, job, quantity, point, to
 | **AER** | a Run named as a target: `<A>/<E>/<R>` (assignment, errand, Run folder `NN_<label>`) |
 | **AE** | an errand named as a target: `<A>/<E>`, each of its Runs; `<A>/<E>/across`, the errand's own document and statistics |
 | **record** | a Run's folder in `records/`; with its snapshot, itself a config |
+| **JOB** | a job as a command names it: `N` (the current list's `[N]`), `pid:N` or `id:<tail>` |
+| **queue**, **head**, **place**, **behind** | jobs that run one after another: the head runs, each other job has a place and waits **behind** the one before |
+| **held**, **cancelled** | a queued job waiting until dispatched; one that left its queue unrun (`runs --cancel`) |
 | **preset** | one of Heimdall's files of defaults, `heimdall:<name>`: `framework/presets/<name>.toml`, read under a config |
 | **baseline** (of a Run) | what a configuration gives every point before a point's own values; two runs with one baseline are one Run |
 | **reference** | the curve a page is compared against: the data, else a curve `[stats].reference` names |
-| **metric** | a number for one curve against its page's reference, in one **category** (what it asks) with a **polarity** (which way is better) |
+| **statistics** | the stage, its folder `statistics/` and its tables (`statistics.csv`); `stats` is the short form in commands and keys (`[stats]`, `heimdall stats`, the `stats` stage, the `measuring` section) |
+| **metric** | one quantity the statistics stage computes (`chi2_ndf`, …), for one curve against its page's reference, in one **category** (what it asks) with a **polarity** (which way is better); a figure of them is a metric figure. **Measure** is the verb |
+| **rank** | reading the metrics in order (`heimdall rank`, `[ranking]`); never "score" |
+| **number** | a numeric value; "How the numbers are made" says how every shown number is made |
+| **tag** | a quantity value's short name, and only that: a point's name part, `quantity=tag` in a selector, a value's look `{ tag = … }`, a derived axis's or a merge entry's `tag` |
+| **mark** | a Run's short name, kept with it, never hashed (once: its tag): `[errand].mark`, `run --mark`, `heimdall mark`, the across axis `@mark` |
+| **label** | the text shown for a thing: a value's, a configuration's, a curve's, and a Run's labels (`key=value`, an across page's `@key`) |
+| **name** | the identifier of a table entry: a configuration, a figure, a set, a tool table (`[tools.<name>]`) |
+| **title** | the text above a page or a figure, and a configuration's `title` |
 | **cost** | a metric's value on a page made comparable: 0 within its good threshold, 1 at bad, compressed beyond |
 | **loss** | a page's: the RMS of its categories' costs; a point's: the mean of its page losses. Lower is better (once: score) |
 | **gate** | an opt-in threshold that, failed on a page, **vetoes** its point: ranked after every point that passes |
+| **broken** (point) | one whose integrity cost is past bad: ranked as any point, left out of the marginals |
 | **Grand Ranking**, **leaderboard** | the whole ordering of a set's points by loss; its table |
 | **slice** | the points sharing one value of a quantity |
 | **stratum**, **peer group** | the points equal to one on every other varied quantity |

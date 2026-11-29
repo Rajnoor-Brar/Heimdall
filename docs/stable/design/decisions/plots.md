@@ -82,3 +82,19 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V368** `fill_between`'s curves are found per page, not per set: its filters name values, and a page holds the curves its set gives it; a filter matching no curve or two is the page's error, never skipped.
 - **V369** The three title keys are slots of one `titles` table, refused under their old names in a config and read under them in a record: one way to write a page's text, and an older Run still draws.
 - **V370** The right slots are a column of their own beyond the frame and its legend, read downwards, its size `text.side`: they never cover the data or the legend.
+- **V385** Both backends draw one style, `base.toml` with the layers over it, and a key means the same in each (`test_one_meaning.py`). A difference left is a tool's signature, not a meaning.
+- **V386** mkhtml's look is the default in both backends (the developer, 2026-11-23); `heimdall:root` gives back Paint's look before it.
+- **V387** A colour is `#rrggbb`, or `#rrggbbaa` with an alpha, in every key and in both backends; an explicit alpha key wins over a colour's alpha, which wins over `base.toml`'s default. ROOT's names and numbers are gone.
+- **V388** A marker is a name from `src/Apps/Paint/markers.toml`, which gives each backend its own form; a ROOT marker number is gone.
+- **V389** Every colour drawn is data in `framework/plot/palettes.toml`, read by one loader: the curves' palettes (`distinct` the default, scored for contrast and colour-blindness by `test_palettes.py`), the grid's, the report's and the terminal's. A palette served past its end says so.
+- **V390** An axis's scale is `axes.<a>.scale` (linear, log, symlog, logit, or `auto`: the `.plot`'s own flag); `[plot] logx`, `logy` and `logz` are gone. Paint draws the axes ROOT cannot itself.
+- **V391** A width is in points in every format of both backends.
+- **V392** The ratio pad lays a curve on the reference's bins by the mean weighted by each bin's inverse relative variance, in both backends; the statistics keep their width-weighted integral.
+- **V408** The plot stage never measures, and the stats stage never draws a page: measuring after drawing costs one more Paint pass (`--ranges-only`), about 2–3 s of a statistics pass, and the numbers do not change.
+- **V412** `--with FILE` takes an errand file as well as a plot file: restyling Runs from the errand file that made them is the use `--style-sync` had in every work dir, and it reads that file's style tables alone (its configurations only to find the document's own).
+- **V423** `[plot]` is one tree by object: what is drawn and how it looks share a table, and base.toml holds the look's defaults at the same paths. Paint's page document stays its wire format, written from the tree.
+- **V424** A look key is base.toml's at the same path: the walk and the editor schema read base.toml, so a key added there is a key of `[plot]` with nothing else written.
+- **V425** `ratio` is a table: `show` switches the pad, the look shapes it.
+- **V426** Axis labels are page keys, as every other key of an axis.
+- **V427** One spelling rule for keys, checked by a test over every schema file, with no allowlist.
+- **V439** A list of pages without `curves` orders a page's curves by the values that label them, not by point order: the list replaces sets that named their curves, and a page's first curve is its reference without data. A single filter of pages keeps point order, so no other set's reference moves.

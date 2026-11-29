@@ -36,3 +36,4 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V192** A build's compilers follow what the machine has free.
 - **V193** Every recipe built here carries its archive's sha256.
 - **V194** Small defects: a doubly defined constant, a dead branch.
+- **V440** The CI workflow is retired with its Dockerfile, not run once: a core build takes hours of a hosted runner, nothing started it in a month, and it called `heimdall doctor`, gone since `stack doctor`.

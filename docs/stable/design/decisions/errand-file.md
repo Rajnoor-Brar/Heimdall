@@ -43,3 +43,16 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V382** The default report is a list in the default preset, made today's by two features any recipe has (`set = "*"`, a `stats` section with no set): one place says what a report shows when told nothing.
 - **V383** A plot document names its presets and is read with them as they are now: a document keeps the user's choices, and a change to a preset reaches every Run drawn after it; the snapshot's copy keeps what the run read.
 - **V384** An errand's name is its configurations' when it names none: a file whose configurations each go to their own folder need not invent one; what is made for the errand as a whole asks for it.
+- **V421** Every table of a file is checked because the schema's tree places it, never because a caller remembered it. A table the tree does not place is refused where it is written.
+- **V422** A tool table's unknown keys are its folder's options: the walk passes them to `tools`, which checks them when it plans the tool.
+- **V402** Scorched earth: an errand file has one form, and a form retired is the schema's unknown key, table or value, with no rename table, no "is now" message and no rewriter in the package. The developer's work dirs were rewritten once, by a script outside it, dry run first.
+- **V403** A statistics table of another format is refused, hint `heimdall stats <AER> --restat measures it again`: a table is remade from its pages, which is its own way on.
+- **V404** A record with no `format`, or no snapshot, is refused with "run it again"; nothing gives an old Run a snapshot, a format or a baseline after the fact.
+- **V405** The TLatex label check stays: it checks a value, not a retired name. Its hint is the LaTeX alone.
+- **V406** `migrate`, `records`, `score`, `deck`, `stats` and `setup --project` are deleted, not kept as stubs that name their successors.
+- **V418** The model speaks the file: one schema, `run.toml`, holds the errand file's tables in its names, and the model's fields are those keys. What is stored keeps its names (a baseline's `seed_type`, `manual_seed`, `tool`, `output_file`; an identity part's `"tool"`), so no identity moves.
+- **V419** A top-level table no errand file has is refused in the file that writes it, an imported one too.
+- **V420** A message's key path is built by one helper, `schema.key_path`, in the file's names.
+- **V428** One word, one meaning: the word table above, applied to every key, help and message.
+- **V429** A Run's tag is its **mark**, keys, command, file and axis together, so `tag` keeps the one meaning a point's name is built from.
+- **V430** A merge entry keeps `tag`: the merged curve is a new value of its quantity, and the tag is that value's.

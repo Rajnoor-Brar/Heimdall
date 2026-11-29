@@ -53,14 +53,17 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 |---|---|
 | **assignment** | a folder of `configs/`, `<A>`: errand files and cards, with its `modules/<A>/`, `results/<A>/`, `records/<A>/` |
 | **errand** | one TOML under `configs/<A>/`, `<E>.toml`, with `[errand]` |
-| **configuration** | a named recipe in an errand (`[cfgs.<name>]`): what it varies and fixes, its chain, events, threads |
+| **configuration** | a named recipe in an errand (`[cfgs.<name>]`): what it varies (`vary`) and fixes (`fixed`), its `chain`, `events`, `threads`; a list of `events` is one configuration per count |
+| **chain** | a configuration's tools in order, `chain = [...]`: an entry a tool table's name or a group of them; `[errand]`'s when the configuration gives none |
+| **vary** | the quantities a configuration's points move through: a string an axis, an array an entangled group, `{ points = [...] }` listed rows; `[]` one point |
+| **fixed** | the value a quantity takes where nothing varies it: its own `fixed = "<tag>"`, over which a configuration's `fixed = { quantity = "<tag>" }` wins |
 | **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<folder>`. `<A>/<E>/<R>` is its address |
 | **job** | one `heimdall run`: it makes or resumes Runs |
 | **quantity** | a named value that can be varied or fixed (`[quantities.<q>]`) |
 | **point** | one combination of varied values: one chain of processes, one folder |
 | **tool** | one process in the chain (`[tools.<name>]`), of a kind a tool folder describes |
 | **group** | tools that run together, connected by FIFOs: an inner list in `chain` |
-| **stage** | tools run once rather than per point: `pre`, `post`, a combined group |
+| **stage** | one of a job's seven units, in order: `pre`, `points`, `combine`, `post`, `plot`, `stats`, `report`; of tools, those run once rather than per point: `pre`, `post`, a combined group |
 | **object** | data: one histogram or scatter in a point's YODA (`/ZEUS_2012_I1116258/d01-x01-y01`) |
 | **figure** | a recipe for pages (`[plot.figures.<f>]`) |
 | **page** | output: one drawn file. A page per cell and object; the other varied quantities are its curves |

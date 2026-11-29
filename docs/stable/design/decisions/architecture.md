@@ -37,3 +37,6 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V248** The tests shadow Himinbjorg in `forge/scratch/machine/`, with links to the real stack and apps, so no live setting decides what a test sees.
 - **V249** TAB completion is our own, over `cli.parser()`, not argcomplete: a new option completes at once, and a kind of argument is one function. It reads only and writes nothing.
 - **V250** TAB offers no live `[N]`, whose numbering needs each run's socket and Slurm's queue, which a completion must not ask. The reply's directive line starts with a colon, so no candidate can be taken for it.
+- **V431** A moved name is imported from the module that owns it: no module re-exports another's names for its callers, and a test patches a name where the code looks it up. `statstable` keeps its re-export of `stats.table`, through which the runner reads the statistics table.
+- **V432** A file cut into several is one family: one row of the runner's page names every module, and each module's docstring opens on its own part.
+- **V433** A file read once a process is keyed by its text, not its mtime: an mtime ticks every few ms, so two writes can share one.

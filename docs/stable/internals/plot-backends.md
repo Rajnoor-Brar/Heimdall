@@ -1,6 +1,6 @@
 ---
 id: plot-backends
-summary: how the backends beside Paint draw the same pages, what they honour and refuse
+summary: how the backends beside Paint draw the same pages from one look, with Paint's ranges
 code: framework/plot/mpl/backend.py, framework/plot/mpl/transforms.py
 ---
 

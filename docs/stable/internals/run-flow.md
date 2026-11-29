@@ -9,13 +9,13 @@ code: framework/runner/cli.py, framework/runner/configure.py, framework/runner/s
 ## Configuration, then execution
 
 A `heimdall run` is configured in the command typed and executed after (`runner/configure.py`, V331).
-- **Configuration** (`configure.configure`) plans every configuration of the command, a sweep's whole, in this process, with what would refuse it (`cli.refusals`: `--stages pre` or `post` alone on a configuration with no such tools, `--restat` without `stats`, a pre stage its points need, a set serial's overwrite), each said as `configuring <A>/<E> · <key>: N point(s) … T s`. A refusal leaves nothing: no worker, no entry, no `config/`. `--plan`, `--why` and `--show-config` configure and write nothing.
+- **Configuration** (`configure.configure`) plans every configuration of the command, a sweep's whole, in this process, with what would refuse it (`session_plan.refusals`: `--stages pre` or `post` alone on a configuration with no such tools, `--restat` without `stats`, a pre stage its points need, a set serial's overwrite), each said as `configuring <A>/<E> · <key>: N point(s) … T s`. A refusal leaves nothing: no worker, no entry, no `config/`. `--plan`, `--why` and `--show-config` configure and write nothing.
 - **Acceptance** (`configure.commit`) writes each Run's `config/` (`record_snapshot.write_snapshot`, below) and its entry, live or queued, records the Run and its serial in the entry, and says `configured: <A>/<E>/<R> (N to run, M complete) · [N] <id>`.
-- **Execution**, in this process from the plans in hand (V337), or in a worker (`--worker <id> --configured <id>`, [live runs](live-runs.md)). A worker reads what configuration wrote, never today's `configs/` (`cli.from_configured`, V333): it opens its Run as `heimdall run <A>/<E>/<R>` does, says `executing what was configured: <A>/<E>/<R>`, and plans into it (`args.into`: its serial kept, no baseline chosen again, no card read). A point whose identity is not the one recorded (a binary rebuilt, a base card edited in place) is not run: it fails at its start, cause `changed`, `inputs changed since configuration: heimdall run <config> configures it again`, no tool blamed. An entry that names no Run with a snapshot executes from today's `configs/`.
+- **Execution**, in this process from the plans in hand (V337), or in a worker (`--worker <id> --configured <id>`, [live runs](live-runs.md)). A worker reads what configuration wrote, never today's `configs/` (`session_queue.from_configured`, V333): it opens its Run as `heimdall run <A>/<E>/<R>` does, says `executing what was configured: <A>/<E>/<R>`, and plans into it (`args.into`: its serial kept, no baseline chosen again, no card read). A point whose identity is not the one recorded (a binary rebuilt, a base card edited in place) is not run: it fails at its start, cause `changed`, `inputs changed since configuration: heimdall run <config> configures it again`, no tool blamed. An entry that names no Run with a snapshot executes from today's `configs/`.
 
 ## Planning writes nothing
 
-`cli.build_plans`, returned as one `cli.Planned`:
+`session_plan.build_plans`, returned as one `session_plan.Planned`:
 
 1. **Load** (`config.load`): the file and its imports, `-D` applied to the raw table, then checked against the schema: sections, keys, types, figure rules, sweeps, `plot_points`, tool lists.
 2. **Expand** (`sweep.points`): the grid of the axes, names from tags, unique names; `--points` picks.
@@ -24,7 +24,7 @@ A `heimdall run` is configured in the command typed and executed after (`runner/
 5. **Cards checked** (`[checks] card`, Pythia's `App_PythiaCheck`) for a covering set of points only (`tools_check.covering_points`: the fewest, chosen greedily, whose values hold every value of every swept quantity, V329), so a line one value writes is refused before anything runs. Every other point has `PointPlan.card_checked = False` (kept in its `config/<point>/point.toml`, no identity part) and its cards are read at its start (`execute._run_point`): a rejected line fails that point alone, cause `card`, naming the line and its source.
 6. **Plot checks** (`plot_checks.validate`, `check_texts`, `check_figures`), then the combined and post plans.
 
-With `--plan` it stops here. **Running** (`cli.run_one`): the Run's `config/` (if acceptance has not written it) → `post.run_pre` → `execute.run_points` → `points.json` → `post.run_combined` → `post.run` → `plot.draw`. A pre failure stops everything; the post stage runs only when every point is complete, because a merge or fit over a subset would look like the whole.
+With `--plan` it stops here. **Running** (`session.run_one`): the Run's `config/` (if acceptance has not written it), then the job's stages in order, `pre` to `report` ([stages](stages.md)). A pre failure stops the walk; the post stage runs only when every point is complete, because a merge or fit over a subset would look like the whole.
 
 ## Which Run
 
@@ -51,7 +51,7 @@ A configuration with an integer serial goes into that Run, refused on other inpu
 
 `execute.run_point`:
 
-1. **Prepare the directories:** write cards and configs; delete an old `.complete` and any product left over; make FIFOs fresh; touch agreed files; run `[prelim]` commands. `execute.prepare` is a point's first write.
+1. **Prepare the directories:** write cards and configs; delete an old `.complete` and any product left over; make FIFOs fresh; touch agreed files; run `[prelim]` commands. `execute_prelim.prepare` is a point's first write.
 2. **Prepare steps** ([caches](caches.md)).
 3. **The groups, in order.** Each tool starts at once in its own process group, its stdout and stderr read from pipes, and for a standard-status tool its status pipe. The supervisor polls ([failures](failures.md)). After a group succeeds it **settles**: sidecars of generators that always make what they are asked, then count checks, then products renamed from `*.partial.*`.
 4. **Record:** FIFOs removed, `provenance.json` written, `.complete` holding the identity written **last**.
@@ -69,7 +69,7 @@ Shared across points: the event bus and the views it feeds, and prepare cache en
 
 `cmd_run` asks `Errand.runs(name)`: the named configuration; else `sweep_runs`'s list or every swept one in file order; else `[errand].run`. It plans all first, so a bad one means nothing runs.
 
-With a terminal or `--detach` they are a queue of workers, one run each, the next waiting for the one before ([run queue](run-queue.md)). Otherwise they run in this process, one after another, each emitting through an `events.RunBus`; one whose planning fails at its turn gets a `not run` pair of events (`cli.not_run`), so `watch.follow_file` never waits on it. There is one `Stopper`, which a stop or a pause reaches.
+With a terminal or `--detach` they are a queue of workers, one run each, the next waiting for the one before ([run queue](run-queue.md)). Otherwise they run in this process, one after another, each emitting through an `events.RunBus`; one whose planning fails at its turn gets a `not run` pair of events (`session.not_run`), so `watch.follow_file` never waits on it. There is one `Stopper`, which a stop or a pause reaches.
 
 ## On a cluster
 
@@ -84,7 +84,7 @@ No executor of its own ([cluster](../setup/cluster.md)). A submission is configu
 | Check | Module |
 |---|---|
 | C1–C5, C12, C14, the figure rules | `config`, `paths` |
-| C7, C8, C10 | `quantities`, `tools._render` |
+| C7, C8, C10 | `quantities`, `tools_argv._render` |
 | C6, C9, C13 | `tools` |
 | C11 | `sweep` |
 | style, backends, data, bands, figures, texts | `plot` |

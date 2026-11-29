@@ -61,7 +61,7 @@ show = true
 - **Connections follow from the chain:** [chains](chains.md).
 - **Folders:** a configuration's results go to its Run, `results/Demo/mini/01_pdf/`. A run goes into the Run made with its inputs, and asks when that Run holds other points: [paths](paths.md).
 - **`[errand] name` may be left out** when every configuration names its own folder (`[cfgs.<cfg>].name`): each Run goes in `results/<A>/<its name>/`. A configuration with neither is refused, each named. What is made for the errand as a whole (its own document `<A>/<E>/across`, a compare figure) needs one name, and is refused, naming the folders, until `[errand] name` is set.
-- **A file may queue its run:** `[heimdall.run] queued-to = N` is `heimdall run --queued-to N` given by the file, the one target it may set; `false` is none, and `-D heimdall.run.queued_to=false` runs it now.
+- **A file may queue its run:** `[heimdall.run] queued_to = N` is `heimdall run --queued-to N` given by the file, the one target it may set (a `[heimdall]` key is its option's name in snake_case: `queued-to` is refused); `false` is none, and `-D heimdall.run.queued_to=false` runs it now.
 - **`heimdall run … --plan --card <tag>`** shows the card a tool reads, each line with where it came from and what it replaced (`← [quantities.pdf] = NNPDF23lo, over ep.cmnd:14`).
 - **Labels are LaTeX** (`$p_{T}$ > 4 GeV`), with words outside `$…$` as written. Write them in single quotes: in `"…"`, TOML reads a backslash as an escape. A label in ROOT's TLatex is refused with its LaTeX as the hint.
 - **Your editor can check a file as you type:** put `#:schema <Heimdall>/framework/schema/run.schema.json` on its first line (Taplo, Even Better TOML).

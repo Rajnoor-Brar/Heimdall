@@ -6,7 +6,7 @@ code: framework/runner/__init__.py, framework/runner, src
 
 # The runner
 
-One flat package, `framework/runner/`, with a declared rank per module. A module imports only from its own rank or a lower one, and the graph has no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, and a test holds the table below to it. v1's lesson: the half whose layering was written down and checked held; the half that was not had nine cycles.
+One flat package, `framework/runner/`, with a declared rank per module. A module imports only from its own rank or a lower one, and the graph has no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name (a subpackage's too), and holds the table below to it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`. v1's lesson: the half whose layering was checked held; the other had nine cycles.
 
 A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part. A file over 800 lines opens "One job:" and names it, or is in `LEFT` with its reason (`tests/runner/test_sizes.py`).
 
@@ -15,7 +15,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `errors.py` | `HeimdallError(message, where, hint)`, `did_you_mean` |
 | 0 | `cards.py` | a tool's card as entries: parsed by its folder's `[card]` grammar, its sources merged, the final config written in its `[card] order` (`free`, `sequential`), the sidecar, YAML trees: [tool-contract](tool-contract.md) |
 | 0 | `paths.py` | the two roots: Heimdall (`heimdall_root`, where the code is) and the work dir (`work_root`: `$HEIMDALL_WORK` or the walk up to a `heimdall.toml`), `heimdall.toml` read (`work_meta`) |
-| 0 | `schema.py` | the errand file's schema, `framework/schema/run.toml`: every key's type, choices, bounds, default, inheritance, doc and notes |
+| 0 | `schema.py` | the errand file's schema, `framework/schema/run.toml`: each key's type, choices, bounds, default, inheritance, doc and notes; its `[tree]`, where each table of an errand file and a plot document sits, checked in one pass by `schema.walk` (a table at no place refused where written; a tool table's unknown keys are its folder's options); the figure classes' rules (`framework/schema/figure_classes.toml`, `schema.figure_classes`) |
 | 0 | `hepfiles.py` | reading YODA text (1D and 2D objects, `/RAW` twins, counters; `.gz` too) and Rivet's data directories, once |
 | 0 | `palettes.py` | framework/plot/palettes.toml read once: the curves' palettes, the grid's, the report's colours, the terminal's styles; a colour checked by its key |
 | 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `backend.py`, `provider.py`, the figures' plugins |
@@ -24,7 +24,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
 | 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
-| 1 | `quantities.py` | the master TOML, static values and selectors, who consumes what (C7), provider checks (C10) |
+| 1 | `quantities.py` | the master TOML, fixed values and selectors, who consumes what (C7), provider checks (C10) |
 | 1 | `sweep.py`, `sweep_sets.py` | points from `vary` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point (`group_key`, `group_tag`, `group_labels`), `--points`; the page sets (`set_entries`, `set_cells`) |
 | 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → TLatex for Paint, TLatex → LaTeX for a label written in TLatex |
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
@@ -52,14 +52,14 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 4 | `report.py`, `report_sources.py`, `report_plan.py`, `report_place.py`, `report_tex.py`, `report_html.py` | `heimdall report`: its sources and recipes (`[report]`, `schema/report.toml`, V209), the `Plan` they resolve to, placed, typeset as LaTeX and HTML, and what a source has not drawn drawn for it (V211) |
 | 4 | `cluster.py` | `heimdall cluster`: [cluster] in its layers, the Slurm scripts (a pre job, a points array, a finish job, each a `heimdall run --stages …`), `sbatch` and the dependencies, `jobs.toml`, `--status` (`sacct`, `squeue`), `--cancel` |
 | 5 | `cli.py`, `cli_parse.py`, `cli_plot.py`, `cli_runs.py`, `cli_house.py` | `argparse`: the parser (binding no handler), `RunRequest.of`, each command's handler by its name (`HANDLERS`: the drawing commands, a job's, the house commands'), and printing; a run's handler hands its request to `session` |
-| 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py` | the run's orchestration, from a `RunRequest`: the plan and the refusals (`build_plans`), `run_command` (`run_one`), its signals, a worker of its own (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
-| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (rank 5: the lock reads `house_status`; never imports `cli`) |
+| 5 | `session.py`, `session_plan.py`, `session_jobs.py`, `session_signals.py`, `session_queue.py` | a run from a `RunRequest`: plan and refusals (`build_plans`), `run_command` (`run_one`), signals, its worker (`background`, `follow_worker`), the queue (`queue_run`, `queue_sweep`) and its commands; never imports `cli` |
+| 5 | `stages.py` | a job's seven stages as units: each an adapter giving one `Outcome`, walked in order by `run_stages`; the Run's snapshot and manifest, its listeners, and the plot stage's drawing under its lock (the lock reads `house_status`; never imports `cli`) |
 | 5 | `configure.py` | a run's configuration, then its acceptance (`commit`): each Run's config/ and registry entry written before any worker ([run-flow](run-flow.md)) |
 | 5 | `complete.py` | `heimdall __complete`: TAB's candidates for a command, option or argument, from the parser it is handed (it never imports `cli`) |
 | 5 | `diffcmd.py` | `heimdall diff`: two Runs of one Errand from their records, read only |
 | 5 | `house.py`, `house_render.py`, `house_explain.py`, `house_status.py`, `house_clean.py` | `ls`; the terminal's colours; `explain`; what a Run is and was (`status`, `runs`' listing, `show`, `log`, `mark`'s lines); `clean` |
 | 5 | `docs.py` | `heimdall build --framework docs`: the generated pages (`docs/reference/`, `docs/client/CONTEXT.md`, `docs/MAP.md`) from the schema, base.toml, settings.toml, the tool folders and the CLI |
-| 5 | `doctor.py` | `heimdall stack doctor`: every installed package's checks (its recipe's `[[verify]]`, through `recipes/verify.py`), the scan for libraries that no longer resolve, Heimdall's own rows |
+| 5 | `doctor.py` | `heimdall stack doctor`: each installed package's recipe `[[verify]]` (through `recipes/verify.py`), the scan for libraries no longer resolving, Heimdall's own rows |
 | 5 | `bifrost.py` | `bifrost` (also `heimdall bifrost`): the environment's packages, conda-forge's (`base_packages`) and PyPI's (`base_pypi`) |
 | 5 | `setup.py` | `heimdall setup` (a work dir from `framework/templates/work/`, never overwriting) and `heimdall where`; the `[framework] expects` warning |
 

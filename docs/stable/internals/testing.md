@@ -8,6 +8,8 @@ code: tests/conftest.py, tests/support.py, tests/runner/helpers.py, pytest.ini
 
 Run with the stack loaded, one session at a time: `taskset -c 0-5 nice -n 10 python -m pytest -q -m "not slow"`. The slow suite (`-m slow`) alone. See [invariants](../../rules/invariants.md).
 
+Two markers (`pytest.ini`): `slow`, real processes for a while, and `report`. `tests/integration/test_plot_stage.py` leaves a set's report out unless a test is marked `report`: its autouse `no_report` fixture replaces `bars.draw` (the bar graphs and the summary, pdflatex and pdftoppm) with one that draws nothing, and stamps the sets with another code hash (`statstable.code_hash`), so a reported test never keeps a set drawn without its report. The numbers are measured as before. The report was about 10 s of every 13 s test there; the file takes about 2½ minutes, not 9.
+
 | Suite | Holds |
 |---|---|
 | `tests/runner/` | the runner, fast |

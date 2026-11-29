@@ -35,7 +35,7 @@ objects   = ["d0[1-4]-*"]            # and any [plot] page key, for this set's p
 ```
 
 - **A filter** is `{ quantity = what }`: `"all"`; a tag, glob or list; `"!tag"` to leave a value out; a number. One table is every combination of its quantities; a list is the union, in order. A combination no point has is absent.
-- **Pages:** a cell per combination, named by tags joined with `_`. With no `pages`, one cell, unless an axis the set does not name pages. `pages = "none"` says no axis pages at all: one page per object, every curve on it. A list of filters, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`, makes each filter's cells in turn, a cell never twice; with `curves` left out, a cell's curves are its points, labelled by what varies among them.
+- **Pages:** a cell per combination, named by tags joined with `_`. With no `pages`, one cell, unless an axis the set does not name pages. `pages = "none"` says no axis pages at all: one page per object, every curve on it. A list of filters, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`, makes each filter's cells in turn, a cell never twice; with `curves` left out, a cell's curves are its points, labelled by what varies among them, and sorted by those axes' values: by value when they are numbers (`E_e` 5, 9, 10, 18), else in the quantity's order. A single filter of pages keeps point order.
 - **`where`** keeps the points it matches, `where = { pdf = "X", generator = "py8" }`, before `pages`, and does nothing else: no page per value, nothing in a cell's name, and its quantities do not page by themselves. A one-valued `pages` filter still names the cell.
 - **Curves:** each table in turn, values as written, then point order. A point two tables match is drawn once. With no `curves`, every point of the cell.
 - **An axis the set does not name** with several values among its points pages too, and the stage says so: curves never quietly mix what the set did not ask for.
@@ -92,7 +92,7 @@ curves = [
 ]
 ```
 
-`{ tags = …, colours, lines, widths }` is several values in order; a list of looks shorter than its values is refused. Colours are `"#rrggbb"`, ROOT names (`"kBlue+1"`) or numbers. For a value's look across every set and Run: [plots-curves](plots-curves.md).
+`{ tags = …, colours, lines, widths }` is several values in order; a list of looks shorter than its values is refused. Colours are `"#rrggbb"`, or `"#rrggbbaa"` with an alpha. For a value's look across every set and Run: [plots-curves](plots-curves.md).
 
 ## Short forms
 

@@ -20,7 +20,7 @@ Every key that takes a path has one convention root. There is no search path and
 | Key | Root of a bare name | Example |
 |---|---|---|
 | `heimdall run <config>`, `heimdall plot <config>` | `configs/`, `.toml` optional | `Demo/jets` |
-| `[file].master`, `.import`, `[tools.*].card`, `.filters`, `[plot].root_style` | the folder of the file naming it. An import's `<A>/<E>` is from `configs/` | `ep.cmnd` |
+| `[file].master`, `.import`, `[tools.*].card`, `.filters` | the folder of the file naming it. An import's `<A>/<E>` is from `configs/` | `ep.cmnd` |
 | `[tools.*].executable` | `build/<A>/`, which must exist; `path:<command>` asks for a command on `PATH` | `Decay.exe`; `path:python3` |
 | `[tools.*].input` | a tool table's name, another tool's `output`, a pre product; else under the point's folder | `"pythia"` |
 | `[tools.*].output` | a FIFO or scratch file: the point's working folder. Anything else: the point's results, a product | `jets.yoda` |
@@ -82,7 +82,7 @@ Two configurations of a file may not write one folder. Deleting a configuration'
 
 ## In page texts
 
-Titles, `legend_header`, axis labels, `[plot.data].legend`, a figure's `labels`, quantities' `labels` and the `.plot`'s own may cite the points. A page text's placeholder must have one value across the page's curves; a curve label's is its own point's. A name the points lack is refused at plan time.
+Titles, `[plot.legend].header`, axis labels, `[plot.data].legend`, a figure's `labels`, quantities' `labels` and the `.plot`'s own may cite the points. A page text's placeholder must have one value across the page's curves; a curve label's is its own point's. A name the points lack is refused at plan time.
 
 | Placeholder | Is |
 |---|---|

@@ -27,7 +27,7 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 
 **The layers, lowest first:** the recipes (`standard.toml`, then Himinbjorg's `recipes.toml`) and `settings.toml`; the base's; the platform's fixes; the toolkits asked for, each after what it extends; `machine.toml`; `--config` files; the command line. `--list @<toolkit>` says which layer changed which value.
 
-**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[cluster]` holds `heimdall cluster`'s defaults.
+**`machine.toml`,** written once from a template and yours to edit, is a layer of `[settings]`, `[env]` and `[packages.<name>]`. A list appends to the shipped one, unless its table says `replace = ["pdf_sets"]`; anything else replaces. `[cluster]` holds `heimdall cluster`'s defaults. `[watch] columns` (1 to 12, 5 by default) is how many names a row the views' grids of ended points show: the terminal's, so never a work dir's or an errand's.
 
 ```toml
 [settings]

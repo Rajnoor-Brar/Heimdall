@@ -14,7 +14,7 @@ Each tree has one purpose. **`records/`** is what a run needs while it runs or i
 records/<A>/library/<key16>/   a library point's records (the default), beside results/<A>/library/<key16>/ its products; index points.jsonl
 records/<A>/<E>/<R>/
   points.json           every point's values, products, identity, state
-  run.jsonl             the run's own log, every run's        status.jsonl with keep journal
+  run.jsonl             the last run's own log; log/<t>.jsonl the ones before        status.jsonl with keep journal
   tag                   the folder's tag and labels (TOML), when it has any
   points/<point>/       provenance.json identity.json .complete attempts.jsonl   (delete only with clean --records)
   points/pre/, post/, <combined group>/   the same, for the stages
@@ -53,7 +53,7 @@ By default (`[errand] library = true`) the generation points of an Assignment ar
 
 - **A Run's own folders stay its own.** A point whose folder in its Run holds anything and is not a link is run, skipped and drawn as before, nothing of it moved, until `heimdall library adopt` pools it; a run and `--plan` say how many such points there are, naming `adopt`.
 - **Copying a Run:** a pooled point is a relative link into the library, so copy a Run's folder by following the links, `cp -rL results/<A>/<E>/<R> /somewhere/`.
-- **Points of one physics:** two points of one Run whose inputs differ in name only (a quantity no tool reads) have one key, so one entry; run at once, the second is skipped as running in another session.
+- **Points of one physics:** two points of one Run whose inputs differ in name only (a quantity no tool reads) have one key, so one entry, run once: the first to take its lock runs it, and each other waits, links its `points/<name>` to the entry and says `from the library: another point of this run ran its entry`, counted complete. A point another session holds is still skipped, naming its pid.
 
 ```bash
 heimdall library list [A]           # entries: tags, events, seed, complete or not, who made each, who links it now
@@ -70,4 +70,4 @@ Besides `records/` and `results/`, a finished point keeps its `cards/`, `config/
 
 More with a `keep` word: `logs` (every tool's whole output), `journal` (`status.jsonl`), `work` (a finished point's whole working folder), `cache` (card checks, converted data, the plot stage's working files). The words come from `heimdall run --keep` (`--logs` and `--journal` are two of them), the work dir's `heimdall.toml [run] keep` and the machine's `machine.toml [run] keep`, together.
 
-`[run] log` in those files sets a digest's `head` and `tail`, the history's `digests` and `full`, and a detached worker's `worker_every`.
+`[run] log` in those files sets a digest's `head` and `tail`, the history's `digests` and `full`, a detached worker's `worker_every` (seconds between its progress lines, 60), `runs` (how many runs' logs a Run keeps, its last counted: 5; 0 keeps every one) and `compact` (a clean run's log compacted: true).

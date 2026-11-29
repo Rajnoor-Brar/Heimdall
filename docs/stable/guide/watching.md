@@ -21,14 +21,16 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | plain lines (logs, CI) | `--plain`, automatic when not a terminal |
 | to follow a job | `heimdall watch [CONFIG [CFG]]`, `heimdall watch N`, `pid:N` or `id:<tail>`; a `--journal` job's: `--file …` |
 | to pause, and go on later | `p`; later `heimdall runs --resume N` |
-| to leave a job running | `d`; or start with `--detach` |
-| to stop one from elsewhere | `heimdall stop [CONFIG [CFG]]`, `heimdall stop N` (or `pid:N`, `id:<tail>`) |
+| to leave a job running | `d` or Ctrl-C; or start with `--detach` |
+| to stop the job you follow | `s` (a second: a hard stop, a third: a kill); a job nothing follows (`--plain`, a pipe) stops on Ctrl-C |
+| more or fewer names a row in the grids of points that ended before the view began | `machine.toml`'s `[watch] columns` (1 to 12, 5) |
+| to stop one from elsewhere | `heimdall stop [JOB]` (`N`, `pid:N` or `id:<tail>`; none: your only running job in this work dir), as `heimdall runs -s` |
 | current jobs (live, queued, held, paused) | `heimdall runs`; `--forget N` drops a pause |
 | recent jobs of any state | `heimdall runs --5`, `--10`, `--20`, `--50`, `--week`, `--month`; `--state failed,stopped` keeps those states; `--state plotting` the live runs at that stage, `live` every live run; `--plots` adds finished `heimdall plot` jobs |
-| one job, and what to do with it | `heimdall runs -i N` (or an id): its block and, on a terminal, keys to watch, stop, resume, run again, forget, dispatch (the word typed to confirm) |
+| one job, and what to do with it | `heimdall runs -i JOB`: its block and, on a terminal, the keys its state takes: watch, stop, set jobs; cancel, dispatch, prioritise; resume, forget; run again (the word typed to confirm) |
 | a failed, stopped or lost run again | `heimdall runs --again ID`, from its record's config snapshot, its complete points skipped |
-| more or fewer points at once, while it runs | `heimdall runs -i N --jobs M` (or `j`) |
-| a run to start when another ends | `--queued-to N` (or `[heimdall.run] queued-to` in the file); a queued run starts early with `runs --dispatch`, or leaves with `--forget` ([the queue](../internals/run-queue.md)) |
+| more or fewer points at once, while it runs | `heimdall runs --jobs JOB M` (or `j`) |
+| a run to start when another ends | `--queued-to JOB` (or `[heimdall.run] queued_to` in the file): last in JOB's queue, `--priority` first; a queued run starts early with `runs --dispatch`, moves up with `--prioritise`, or leaves with `--cancel`; `heimdall stop --hold` holds the runs behind a stopped one ([the queue](../internals/run-queue.md)) |
 | a queue a reboot lost | `heimdall runs --resume-queue N` |
 | a drawing in the background | `heimdall plot <A>/<E>/<R> --detach`; on a terminal, `d` while it draws |
 | a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall mark <A>/<E>/<R> nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
@@ -36,7 +38,7 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a point faster | `shards = K` on Rivet; more Pythia threads alone do not help |
 | many points faster | `parallelism = K` or `"auto"` |
 
-A run names itself by its form: digits are the current list's `[N]`, `pid:N` a worker, `id:<tail>` (or anything with a letter or dash) an id. A run says `configuring …` while it is planned and `configured: <A>/<E>/<R> … · [N] <id>` once it is accepted, before the view a terminal follows; a refusal is said here, and nothing is started. A live run's status line shows its stage: `running` at its points, `plotting` drawing or measuring, `reporting` building its report, with the step it is at.
+A run names itself by its form: digits are the current list's `[N]`, `pid:N` a worker, `id:<tail>` (or anything with a letter or dash) an id. A run says `configuring …` while it is planned and `configured: <A>/<E>/<R> … · [N] <id>` once it is accepted, before the view a terminal follows; a refusal is said here, and nothing is started. The live view fits the terminal: its summary line first, the running points in full while they fit, else stacked with `… and N more`, the keys always last; a slow rate reads `18/min` or `4/h`. A point held by another session is `held`, not done. `library adopt`, `library verify` and `clean` count on one line of a terminal. A live run's status line shows its stage: `running` at its points, `plotting` drawing or measuring, `reporting` building its report, with the step it is at.
 
 The identity covers cards, argv, binaries, analyses and plugins, events and threads. So a rerun of an unchanged point does nothing, and a changed one reruns by itself. `-D cfgs.pdf.threads=8` makes every point "to run". A changed configuration under a serial you set is refused rather than overwrite: bump it, or `--rerun`.
 

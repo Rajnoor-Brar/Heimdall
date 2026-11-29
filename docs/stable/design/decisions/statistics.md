@@ -58,3 +58,6 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V353** The stamp hashes what Paint measured (`stats.json`), not the YODAs or the page configs: style alone never measures again, and numbers that changed always do.
 - **V354** `--stats-only` and `--restat` measure whatever the stamp says; `--restat` is a mode (`NOT_PREFERENCES`), never a preference. Under V409, `heimdall stats --restat`; no `--stats-only`.
 - **V355** `--restat` with `--no-stats` is refused, as `--stats-only` with `--no-stats` is. Under V411, `--restat` is refused when the job's stages have no `stats`.
+- **V409** `heimdall stats` is a command again, of the stats stage alone; a set's numbers are measured again only when its inputs changed or `--restat` says so (the old `plot --stats-only` measured every set every time).
+- **V437** A point past bad in integrity leaves the marginals by default, counted as broken, and the headline and record say so. Gates stay opt-in: the leaderboard is right without them, and only the marginals' means needed protecting.
+- **V438** A reversed thresholds pair is refused, not warned about: no study means a pair the wrong way round, and a warning scrolls past a cost that turns the ranking upside down.

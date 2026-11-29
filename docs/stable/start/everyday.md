@@ -1,7 +1,7 @@
 ---
 id: everyday
 summary: the everyday commands and what to write for the common needs, on one page
-code: framework/runner/cli.py
+code: framework/runner/cli.py, framework/runner/cli_parse.py
 ---
 
 # Every day
@@ -14,7 +14,7 @@ heimdall run Demo/jets pdf --plan       # the plan: cards, argv, connections
 heimdall run Demo/jets pdf              # run what is not complete, then draw
 heimdall run Demo/jets pdf -D errand.events=50000 --points 2   # for this job only
 heimdall status Demo/jets               # each point: complete, stale, running, incomplete, to run
-heimdall plot Demo/jets pdf             # redraw from what is on disk
+heimdall plot Demo/jets/01_pdf          # redraw a Run from what is on disk
 heimdall rank Demo/jets/01_pdf          # the points ranked from the Run's statistics; nothing drawn
 heimdall watch                          # follow a job (d detaches, p pauses, q stops)
 heimdall runs                           # current jobs on this machine, as [1], [2], …
@@ -23,6 +23,17 @@ heimdall help run                       # any command
 ```
 
 Every command: [commands](../../reference/commands.md).
+
+## The commands' shape
+
+- **Targets:** `CONFIG` an errand file (`run`, `check`, `cluster`, `clean`; `status` takes `CONFIG|AER`); `AER` one Run (`diff`, `mark`, and `show` and `log` as `AER[/POINT[/TOOL]]`); `AE|AER` either (`plot`, `stats`, `report`, `rank`), and `<A>/<E>/across` the errand's own document and statistics; `JOB` a job. [Glossary](../design/glossary.md): AE, AER.
+- **`-D KEY=VALUE`** (`--define`) overrides one value for this command, in the file's names (`-D errand.events=100`), repeatable, on `run`, `status`, `clean`, `check` and `cluster`. A Run's snapshot keeps the overrides it ran with; `reproduce`, a queued run and a cluster job are handed them.
+- **`--plan` is the one look** and writes nothing: on `run`, `plot`, `stats`, `report`, `clean`, `library`, `cluster` (the scripts and sbatch lines) and `build` (`make -n`). A Run with no plot document is said, `plot: would write …`, and left out of the plan. **`--yes` is the one confirm**, on `clean`, `library`, `setup` and `bifrost`.
+- **`--keep WHAT`**: each command its own words, `logs`, `journal`, `work`, `cache` on `run` and `cluster`, `cache` and `style` on `plot`, `cache` on `stats`; another's word is refused (`--keep style is plot's`).
+- **`--points SEL`** filters: the points `run` and `cluster` run, the members every set of `plot` draws. **`--sets NAMES`** on `plot`, `stats` and `rank`. **`--plain`** anywhere: plain lines, no live view, no colour, no links.
+- **`--json`** on `status`, `runs`, `ls`, `library list`, `tools` and `stack status`: one object a row, keyed by the columns, a number that is not finite null. `show`, `diff` and `rank` keep their own.
+- **The machine's commands** live under their nouns: `heimdall stack doctor [--quick] [--record] [--matrix]`, `heimdall stack status`, and `heimdall build [--framework] GOAL…`. A work dir's `heimdall build` first says what it makes (`build: 3 module program(s) and 2 Rivet plugin(s), make -j 6; …`), then make's own lines.
+- **A sweep of runs** (`[errand].sweep_runs`) on a terminal, or with `--detach`, is a queue: a job, an entry in `heimdall runs` and a log a configuration, each started when the one before ends. With `--plain`, a pipe, cron, a Slurm job or `HEIMDALL_DETACH=never` it is one process, one job and one entry, its configurations in turn (`heimdall run --help`).
 
 ## What to write
 

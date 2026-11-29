@@ -117,6 +117,6 @@ The page's curves as bins, each labelled under the axis, y its metric against th
 |---|---|---|
 | `Hist1D` | steps, error bars at bin centres (or a band, or none: `curves.errors`) | a 1D object |
 | `Scatter2D` | a marker per bin with its error bar | a scan |
-| `HeatMap` | one 2D object coloured by value, its scale on the right (`z_label`, `logz`) | a 2D object |
+| `HeatMap` | one 2D object coloured by value, its scale on the right (`z_label`, `axes.z.scale`, `heat.map`) | a 2D object |
 
-A heat map is per point of the cell, `<cell>/<object>/<point>`, Paint alone. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.
+A heat map is per point of the cell, `<cell>/<object>/<point>`, in both backends, coloured by `heat.map` (`viridis` by default, or `cividis`; ROOT's viridis is the darker at its low end), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.

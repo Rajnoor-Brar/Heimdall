@@ -51,6 +51,10 @@ def clock(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
 
 
+class _Right(str):
+    """A tool row's cell drawn right-aligned in its column: its ETA, its rate."""
+
+
 def _eta(state) -> str:
     if state.done and state.total and state.rate:
         return clock((state.total - state.done) / state.rate)
@@ -253,8 +257,8 @@ class LiveView(PlainView):
            done → results/Demo/validation/default/MSTW08lo
 
         point 4/4 · 01:03:17 · PDF4LHC21
-              pythia   generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M 2,812/s 49:11
-              rivet.12 analysing  ⠸                        1.70M
+              pythia   · 49:11 · 2,812/s · generating ━━━━━━━━━━━━━━━━━━━━━━━━ 1.70M/10.00M
+              rivet.12                     · analysing  ⠸                        1.70M
                  ↳ WARN unvalidated analysis
 
     A heading is one width for every point of a run (the time HH:MM:SS, its longest point name last) and the tools'
@@ -305,8 +309,9 @@ class LiveView(PlainView):
         self.hint = hint
 
     def _rows(self, states) -> list[tuple[list, tuple[str, str] | None]]:
-        """A line per running tool, (tool, phase, bar, count, rate and ETA), with the note for the line
-        under it: (text, style), or None."""
+        """A line per running tool, `pythia · 13:43 ·  90/s · generating ━━━╺━━━ 26.1k/100.0k` (tool, ETA, rate, then
+        phase, bar and count; the ETA and rate right-aligned, `_Right`), with the note for the line under
+        it: (text, style), or None."""
         from rich.markup import escape
         from rich.progress_bar import ProgressBar
         rows = []
@@ -324,8 +329,17 @@ class LiveView(PlainView):
             per = rate(s.rate) if s.rate else ""
             note = ((s.error, "red") if s.error else (s.warning, "yellow") if s.warning
                     else (s.last_line, "dim") if s.last_line and s.done is None else None)
-            rows.append(([f"[bold]{s.tag}[/bold]", escape(s.phase or ""), bar, count, f"{per} {_eta(s)}".strip()], note))
+            dot, eta = "[dim]·[/dim]", _eta(s)              # a dot before an ETA or a rate only where there is one
+            rows.append(([f"[bold]{s.tag}[/bold]", dot if eta else " ", _Right(eta), dot if per else " ", _Right(per), dot,
+                          escape(s.phase or ""), bar, count], note))
         return rows
+
+    def _unblank(self, row: list, sections) -> list:
+        """The row without the columns blank in every row shown (no tool has an ETA, or a rate), so they take no room."""
+        rows = [r for _, rs in sections for r, _ in rs]
+        right = {i for i, cell in enumerate(row) if isinstance(cell, _Right)}
+        blank = {i for i in right | {i - 1 for i in right} if all(isinstance(r[i], str) and not r[i].strip() for r in rows)}
+        return [cell for i, cell in enumerate(row) if i not in blank]
 
     def _width(self, cell) -> int:
         from rich.text import Text
@@ -400,6 +414,7 @@ class LiveView(PlainView):
         from rich.table import Table
         from rich.text import Text
         sections = [(self._heading(part, now), self._rows(part.states)) for part in parts]
+        sections = [(heading, [(self._unblank(row, sections), note) for row, note in rows]) for heading, rows in sections]
         widths: list[int] = []
         for _, rows in sections:
             for row, _ in rows:
@@ -414,8 +429,8 @@ class LiveView(PlainView):
             block = [title]
             for row, note in rows:               # a grid per row, padded alike, so a note under it moves no column
                 table = Table.grid(padding=(0, 1))
-                cells = [cell + " " * (width - self._width(cell)) if isinstance(cell, str) else cell
-                         for cell, width in zip(row, widths)] + row[len(widths):]
+                cells = [(" " * (width - self._width(cell)) + cell if isinstance(cell, _Right) else cell + " " * (width - self._width(cell)))
+                         if isinstance(cell, str) else cell for cell, width in zip(row, widths)] + row[len(widths):]
                 cells[0] = " " * self.INDENT + cells[0]      # the tools sit under their point
                 table.add_row(*cells)
                 block.append(table)
@@ -425,18 +440,29 @@ class LiveView(PlainView):
         return out
 
     def _short(self, parts: list[_Point], now: float, room: int) -> list:
-        """Each running point on one line, the longest-running first: its heading and time, its slowest tool's bar and
-        count; past `room` rows, the last row is `… and N more`. For a frame too low for one point's rows."""
+        """Each running point on one line, the longest-running first: its heading and time, its slowest tool's row;
+        past `room` rows, the last row is `… and N more`. For a frame too low for one point's rows."""
         from rich.table import Table
         from rich.text import Text
         fits = parts if len(parts) <= room else parts[:room - 1]
-        table = Table.grid(padding=(0, 1))
+        rows = []
         for part in fits:
             slowest = self._slowest(part)
-            cells = self._rows([slowest])[0][0] if slowest is not None and slowest.running else ["", "", "", "", ""]
+            rows.append(self._rows([slowest])[0][0] if slowest is not None and slowest.running else None)
+        shape = next((r for r in rows if r is not None), None)
+        if shape is not None:
+            section = [("", [(r, None) for r in rows if r is not None])]
+            rows = [self._unblank(r, section) if r is not None else None for r in rows]
+            shape = self._unblank(shape, section)
+        table = Table.grid(padding=(0, 1))
+        table.add_column()                                # the heading
+        for cell in shape or []:
+            table.add_column(justify="right" if isinstance(cell, _Right) else "left")
+        for part, cells in zip(fits, rows):
+            cells = cells if cells is not None else [""] * len(shape or [])
             heading = Text.from_markup(self._heading(part, now))
             heading.no_wrap, heading.overflow = True, "ellipsis"
-            table.add_row(heading, *cells[:4])
+            table.add_row(heading, *cells)
         shown = [table]
         if len(fits) < len(parts):
             shown.append(Text(f"… and {len(parts) - len(fits)} more", style="dim"))

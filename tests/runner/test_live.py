@@ -875,7 +875,7 @@ def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
     view = LiveView.__new__(LiveView)
     view.frame = 0
     (cells, note), = view._rows(part.states)
-    assert cells[0] == "[bold]plot (root)[/bold]" and cells[3] == "2/3" and note is None
+    assert cells[0] == "[bold]plot (root)[/bold]" and cells[-1] == "2/3" and note is None
     for event in heard[2:]:
         shown += state.apply(event)
     assert shown[0] == ("say", "plot: p2 failed: no such file")
@@ -985,7 +985,7 @@ def test_a_frame_with_fewer_than_four_rows_for_points_shows_only_the_summary_and
 def test_points_that_do_not_fit_in_full_are_stacked_the_longest_running_first_without_blank_lines():
     rows = rendered(4, height=13)
     assert [row.rstrip() for row in rows[2:8:3]] == ["point 4/4 · 00:04:00 · pdf_03", "point 3/4 · 00:03:00 · pdf_02"]
-    assert rows[3].startswith("      pythia generating") and rows[4].startswith("      rivet  analysing")
+    assert rows[3].startswith("      pythia · generating") and rows[4].startswith("      rivet  · analysing")
     assert rows[8] == "… and 2 more" and rows[-1] == KEYS_HINT and len(rows) == 11
 
 
@@ -995,8 +995,8 @@ def test_points_that_fit_are_drawn_in_full_as_before_under_the_summary():
     for n in range(1, 5):
         bar = "╸" if n > 2 else " "
         blocks += [f"point {n}/4 · 00:0{n}:00 · pdf_0{n - 1}",
-                   f"      pythia generating {bar}                        {n}000/100.0k  ",
-                   f"      rivet  analysing  {bar}                        {n}000/100.0k  ", ""]
+                   f"      pythia · generating {bar}                        {n}000/100.0k",
+                   f"      rivet  · analysing  {bar}                        {n}000/100.0k", ""]
     assert rows == ["running 4 · done 0/4 · failed 0 · 0 ev/s", "", *blocks, KEYS_HINT]
 
 

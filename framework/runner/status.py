@@ -32,10 +32,11 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .events import SIGNALS                # distinct warnings (and errors) a tool's attempt keeps (V200)
+
 TAIL = 200                       # a tool's last lines, in its digest (V72, V201)
 HEAD = 100                       # its first lines, in its digest (V201)
 MATCHED = 500                    # the lines its rules matched, at most, in its digest
-SIGNALS = 50                     # distinct warnings (and errors) a tool's attempt keeps (V200)
 FACTS = 20                       # `fact` lines an attempt keeps (V203)
 REASONS = 5                      # `reason` lines kept, the last one quoted in a failure (V203)
 LEVELS = {"warn": "warn", "warning": "warn", "error": "error"}   # a log message's level, as kept

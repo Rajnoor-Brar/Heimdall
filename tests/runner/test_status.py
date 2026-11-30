@@ -431,3 +431,19 @@ def test_a_late_watcher_gets_one_snapshot_of_the_ended_points_not_their_events()
     assert len(snapshots) == 1 and [r["index"] for r in snapshots[0]["ended"]] == list(range(1, 1001))
     assert snapshots[0]["ended"][0]["state"] == "done" and snapshots[0]["ended"][0]["started"] is not None
     assert len(backlog) - 1 < 30, [e["k"] for e in backlog]
+
+
+def test_the_hub_keeps_a_running_point_s_cross_section_and_messages_as_their_latest():
+    """What the hub keeps grows with points: a running point's σ is its latest, each message once."""
+    hub = Hub({}, name=f"heimdall-watch-test-{os.getpid()}-bounded")
+    try:
+        hub.event({"k": "point", "state": "started", "point": "a", "tool": "", "index": 1})
+        for n in range(100_000):
+            hub.event({"k": "xsec", "point": "a", "tool": "pythia", "value": float(n)})
+            hub.event({"k": "log", "point": "a", "tool": "pythia", "level": "warn", "msg": "careful"})
+        with hub._lock:
+            kept = hub.backlog()
+        assert len(kept) < 100 and [e["value"] for e in kept if e["k"] == "xsec"] == [99_999.0]
+        assert sum(e["k"] == "log" for e in kept) == 1
+    finally:
+        hub.close()

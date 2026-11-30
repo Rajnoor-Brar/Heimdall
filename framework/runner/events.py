@@ -24,8 +24,9 @@ runs.py: the user, 2026-10-23). Who hears the bus:
   limit) on Linux, which `heimdall watch` finds in /proc/net/unix; elsewhere (macOS has neither) a socket
   file <tmp>/heimdall-watch/heimdall-watch-<pid>, removed when the process ends. The watcher gets a greeting, the current run's
   own events (`run`, its last 50 `say`s, its `step`s), one `snapshot` of the points already ended (a sweep: one a run),
-  each running point's events since it started, a tool's progress, line and a step's count as their latest, then every
-  event live. What the hub keeps grows with points, not events. A sweep of runs is one process, so
+  each running point's events since it started (its messages once each, SIGNALS at most), a tool's progress, σ
+  (`xsec`), line and a step's count as their latest, then every event live. What the hub keeps grows with points,
+  not events. A sweep of runs is one process, so
   the stream follows from run to run by itself. Only this user's processes may connect (V181:
   SO_PEERCRED on Linux, the 0700 folder elsewhere); when the run ends, every watcher gets its last
   events before the stream ends;
@@ -57,6 +58,7 @@ from pathlib import Path
 from .paths import runs_folder
 
 VERSION = 1
+SIGNALS = 50                    # distinct warnings (and errors) a tool's attempt keeps (V200), and a watcher is sent
 PREFIX = "heimdall-watch-"                     # the socket's name: PREFIX + pid
 #: Abstract sockets are Linux's; elsewhere the sockets are files in one folder (a short path: 104 bytes on macOS).
 ABSTRACT = sys.platform.startswith("linux")
@@ -315,7 +317,8 @@ class Hub:
         self._run: list[dict] = []                      # the current run's own events: run, its last SAYS says, step
         self._running: dict[tuple, list[dict]] = {}     # (run, point) → a running point's events since it started
         self._ended: dict[tuple, dict] = {}             # (run, point) → an ended point's ending event, with "started"
-        self._latest: dict[tuple, dict] = {}            # (run, point, tool, kind) → a tool's latest progress or line
+        self._latest: dict[tuple, dict] = {}            # (run, point, tool, kind) → a tool's latest progress, σ or line
+        self._said: dict[tuple, set] = {}               # (run, point) → a running point's messages kept: (tool, level, msg)
         self._clients: list[queue.Queue] = []
         self._dropped: set[int] = set()                 # ids of the clients cut off, still being drained
         self._threads: list[threading.Thread] = []
@@ -361,7 +364,8 @@ class Hub:
         kind, run, point = event.get("k"), event.get("run"), event.get("point", "")
         if kind == "run" and event.get("state") == "started" and (not run or event.get("alone")):
             self._run, self._running, self._ended, self._latest = [], {}, {}, {}   # a run alone: all a watcher needs
-        if kind in ("progress", "line") or (kind == "step" and event.get("state") == "counted"):
+            self._said = {}
+        if kind in ("progress", "xsec", "line") or (kind == "step" and event.get("state") == "counted"):
             self._latest[(run, point, event.get("tool", ""), kind)] = event
         elif kind in ("run", "step", "say") or not point:
             self._run.append(event)
@@ -369,10 +373,17 @@ class Hub:
                 self._run.remove(next(e for e in self._run if e.get("k") == "say"))
         elif kind == "point" and event.get("state") == "started":
             self._running[(run, point)] = [event]
+            self._said[(run, point)] = set()
         elif kind == "point":                           # done, failed, stopped, skipped: one record
             began = self._running.pop((run, point), None)
             self._ended[(run, point)] = {**event, "started": began[0].get("t") if began else None}
             self._latest = {k: e for k, e in self._latest.items() if k[:2] != (run, point)}
+            self._said.pop((run, point), None)
+        elif kind == "log" and (run, point) in self._running:     # each message once, SIGNALS of them at most
+            said, key = self._said.setdefault((run, point), set()), (event.get("tool", ""), event.get("level"), event.get("msg"))
+            if key not in said and len(said) < SIGNALS:
+                said.add(key)
+                self._running[(run, point)].append(event)
         elif (run, point) in self._running:
             self._running[(run, point)].append(event)
         elif (run, point) not in self._ended:           # a point's event before its start (a stage's prepare)

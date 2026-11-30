@@ -13,6 +13,7 @@ Live doc: `docs/live/records.md`, made here (00_Plan, step 4). Its first Now hol
   - `stages.started`'s dict.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, b71f6f4: the test (`test_appendixes.py::test_points_json_and_the_run_started_event_name_the_run_s_folder`) failed first with a KeyError on `folder`. The manifest takes `folder` from `tools_point.run_dir` rather than `plans[0].folders` (always there, even for an empty plan list). Check: 19 passed; `test_docs` 635 passed after the map's regeneration.
 
 ## P1.2 The registry keeps each configuration's folder, and status shows it (S)
 - **Acceptance:**
@@ -29,3 +30,4 @@ Live doc: `docs/live/records.md`, made here (00_Plan, step 4). Its first Now hol
   - `test_house.py`: a line for an entry with `configuration_folders` (a suffix serial: `pdf_01`), and one written without it, which reads `03_pdf` as today.
 - **Blocked by:** P1.1.
 - **Log:**
+  - 2026-11-30, 3415609: both tests failed first (no attribute; `01_pdf` shown). The seam's listing test went in `test_runs.py`, beside the listing's other tests, not `test_house.py`. Check (+ `test_run_marks.py`): 212 passed.

@@ -13,6 +13,7 @@ Live doc: `docs/live/records.md` (the costs: 07 §2's per-point figures, and wha
 - **Seam:** `test_runlog.py`. Feed a `RunLog` 10,000 `xsec` events with `t` 0.2 s apart for one point and tool, then a final one and an `exit`. The file holds about `10,000 × 0.2 / 60 + 1` running σ lines (34), the final one, and the `exit`. A rule-made σ (no `final`) followed by an `exit` keeps its last value.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, d24b0ac: the test failed first (10,000 running σ lines, not 34). A final σ clears the held one, so the file holds 34 running lines, the final and the `exit`. Check: 15 passed.
 
 ## P2.2 The hub keeps a running point's σ and messages as their latest (S) · R18
 - **Acceptance:**
@@ -24,6 +25,7 @@ Live doc: `docs/live/records.md` (the costs: 07 §2's per-point figures, and wha
 - **Seam:** a `Hub` fed a point's start, 100,000 `xsec` and 100,000 copies of one `log`: `backlog()` holds under 100 events, and the last `xsec`'s value. Find the hub's existing tests with `grep -ln "Hub(" tests/runner`.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, 002ef90: the test failed first (a backlog of 200,002). `SIGNALS` moved to `events` (rank 1), and `status` imports it, so one number has one owner. Check (+ `test_imports.py`): 210 passed.
 
 ## P2.3 A repeated message is said once, then counted (M) · R19, G
 - **Acceptance:**
@@ -35,6 +37,7 @@ Live doc: `docs/live/records.md` (the costs: 07 §2's per-point figures, and wha
 - **Seam:** `test_status.py`: a reader fed 10,000 lines `WARN event N skipped` (N counting up) through a filter rule with `emit = "warn"` gives one `log` event, and its `signals("warn")` counts 10,000. The point's ending event in an executor test carries the count.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, 55e9e04: both seams failed first (10,000 `log` events; no `repeats`). Off the plan: `repeats` is keyed by level first (Implementation_Notes). A third test, a block counting from `repeats`, was written with the code. Check (+ `test_logging.py`, `test_live.py`, `test_detach.py`): 74 and 109 passed.
 
 ## P2.4 Heartbeats stay in the reader (XS) · R20, I
 - **Acceptance:**
@@ -46,6 +49,7 @@ Live doc: `docs/live/records.md` (the costs: 07 §2's per-point figures, and wha
 - **Seam:** a reader fed a `heartbeat` line on its status fd: no bus event, and `state.last_activity` moved.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, f6ed6f6: the test failed first (the heartbeat reached the bus). Check: 301 passed.
 
 ## P2.5 `--plan` states what the run will write; the journal states its rate (S) · R21, H, I
 - **Acceptance:**
@@ -60,5 +64,7 @@ Live doc: `docs/live/records.md` (the costs: 07 §2's per-point figures, and wha
   - a fixture run's records and logs folders measured (`du`-like, in Python) and held within a factor of two of `RECORD_BYTES` and `RECORD_FILES` a point.
 - **Blocked by:** P2.1–P2.4.
 - **Log:**
+  - 2026-11-30, c3b0936 (+ 566f796, the regenerated `commands.md` and map): `writes_line`'s test was written with the code (it fails on the old by its absence); it tests the line at 10,000 points through `writes_line` and `print_plan` on Demo/jets pdf, rather than planning 10,000 points. The measure is a slow test, `tests/integration/test_record_volume.py`: a 2,000-event Pythia → Rivet point wrote 22,625 B in 13 files (7,145 points/, 13,048 logs/, 2,432 points.json), within the factor of two. Check: 54 passed; the slow test 1 passed.
 
 **At P2's end:** ruff, mypy, and the fast suite (00_Plan).
+- 2026-11-30, at c3b0936: ruff and mypy clean; the fast suite 3285 passed, 3 skipped, 1 failed (`test_docs`: `commands.md` not regenerated for `--journal`'s help), fixed by 566f796, `test_docs` then 639 passed.

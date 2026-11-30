@@ -145,3 +145,4 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-11-30: ordered; building. P1 done (b71f6f4, 3415609). P2 done (d24b0ac, 002ef90, 55e9e04, f6ed6f6, c3b0936, 566f796); fast suite 3285 passed, 3 skipped after the docs fix.

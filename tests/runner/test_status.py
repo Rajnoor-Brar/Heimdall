@@ -475,3 +475,18 @@ def test_a_heartbeat_stays_in_the_reader():
     os.close(write)
     reader.join()
     assert events == [] and state.last_activity > before
+
+
+def test_a_cut_status_line_is_resynchronised_at_its_last_mark_and_the_loss_counted():
+    """A line over PIPE_BUF, cut by a full pipe, runs into the next whole one: that one is read, one line lost."""
+    read, write = os.pipe()
+    bus = Bus()
+    events = heard(bus)
+    state = ToolState("p", "pythia")
+    reader = Reader(state, fd=read, out=None, rules=[], bus=bus)
+    cut = json.dumps({"t": 1, "k": "log", "level": "info", "msg": "x" * 5000}).encode()[:3000]
+    os.write(write, cut + b'{"t": 2, "k": "xsec", "value_pb": 7.0, "err_pb": 0.5}\nnot json at all\n')
+    os.close(write)
+    reader.join()
+    assert [e["k"] for e in events] == ["xsec"] and state.xsec == (7.0, 0.5)
+    assert reader.reported()["status_lines_lost"] == 2

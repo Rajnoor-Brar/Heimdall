@@ -14,11 +14,13 @@ issue: none
 - **A repeated message is said once, then counted** (`status.Reader._emit`): a `log` message goes onto the bus only the first time its key is seen, the key its level and its text with each run of digits as `#` (`status.said_key`: "event 1234 skipped" and "event 1235 skipped" are one). Past `SIGNALS` distinct keys a level's messages are counted, not said. The attempt's counts (`Reader.signals`) are unchanged.
 - **The point's ending event carries the counts** the bus was not told: `repeats: {level: {tool: {message: count}}}` (`Reader.repeats`: a message said once and seen again, one whose key was said already, and `…` for those past `SIGNALS`), absent when there are none. The view (`watch_reducer`) sets its block's counts from it, so a block counts as the attempt does.
 - **Heartbeats stay in the reader** (`status.Reader._emit`): a `heartbeat` moves the tool's state (`last_activity`, which the stall detector reads) and goes on no bus, so neither a watcher, the run log nor `--journal` sees one.
+- **A cut status line is resynchronised** (`status.Reader._lines`): a status line that does not parse (its end dropped by a full pipe, so it runs into the next) is read again from its last `{"t": ` after its start, and counts as one lost line, as does a bad line with no such mark. The count is the tool's `status_lines_lost` in `Reader.reported()`, so it reaches the attempt and `provenance.json`'s result, outside the identity.
 
 ## No longer holds
 
 - The run log writes every `xsec`: about 5,000 lines a point per million events at one thread for a Pythia chain.
 - A tool's `heartbeat`, twice a second from `Status.hh`, on the bus and in the journal.
+- A cut status line lost the whole line it ran into, and nothing counted it.
 - Every repeat of a tool's warning or error goes onto the bus.
 - The hub keeps every `xsec` and `log` event of a running point for a late watcher.
 

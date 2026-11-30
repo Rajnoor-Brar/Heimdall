@@ -99,6 +99,16 @@ class ToolState:
     summary: dict = field(default_factory=dict)       # every `summary` message's fields, merged (V200)
 
 
+MARK = b'{"t": '                 # where a status line begins (Status.hh writes `t` first): a cut line resynchronises at it
+
+
+def _parsed(line: bytes):
+    try:
+        return json.loads(line)
+    except ValueError:
+        return None
+
+
 def said_key(text: str) -> str:
     """A message as the bus tells it once: its text, each run of digits as # ("event 1234 failed" is "event 1235
     failed")."""
@@ -131,6 +141,7 @@ class Reader:
         self.reasons: list[str] = []      # what a failure is put down to: `reason` lines, the last REASONS (V203)
         self.facts: list[str] = []        # `fact` lines, the first FACTS
         self.stats: dict[str, int] = {}   # `stat` rows: a counts table, {what: count}
+        self.lost = 0                     # status lines that did not parse (`status_lines_lost`)
         self._fds = [f for f in (fd, out) if f is not None]
         self._status_fd, self._out_fd = fd, out
         self._partial = {f: b"" for f in self._fds}
@@ -190,10 +201,13 @@ class Reader:
         if fd == self._status_fd:
             *lines, self._partial[fd] = data.split(b"\n")
             for line in lines:
-                try:
-                    message = json.loads(line)
-                except ValueError:
+                if not line.strip():
                     continue
+                message = _parsed(line)
+                if message is None:                   # cut (a full pipe dropped its end): read on from its last mark
+                    self.lost += 1
+                    mark = line.rfind(MARK, 1)
+                    message = _parsed(line[mark:]) if mark > 0 else None
                 if isinstance(message, dict) and "k" in message:
                     self._emit(message)
             return
@@ -270,8 +284,10 @@ class Reader:
 
     def reported(self) -> dict:
         """What the tool reported of itself (V200): its `summary` fields and its last cross section; what its
-        rules kept (V203): its facts and its counts table."""
+        rules kept (V203): its facts and its counts table; the status lines it could not read (`status_lines_lost`)."""
         out: dict = {}
+        if self.lost:
+            out["status_lines_lost"] = self.lost
         if self.facts:
             out["facts"] = list(self.facts)
         if self.stats:

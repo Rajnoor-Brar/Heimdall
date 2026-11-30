@@ -555,6 +555,7 @@ NOT_PREFERENCES = {
                      "type it on the command line; a run's sets are [errand] draw = [...] or a configuration's draw")),
     "mark": ("the study's own setting", "a configuration's mark key, or [errand] mark = \"...\""),
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
+    "no_stat_bars": ("the study's own setting", "[stats] bars = false"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
                                                   "type it on the command line, or answer the question")),

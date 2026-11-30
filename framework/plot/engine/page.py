@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from runner.errors import HeimdallError
 
 from . import legend as legends
-from . import load, ranges, transform
+from . import heat, load, ranges, transform
 from .ratio import ratio_of
 from .scales import scale_of, scaled
 from .series import Series
@@ -132,7 +132,16 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
     settings = document.get("page", {})
     name = settings.get("name", getattr(page, "name", "page"))
     if settings.get("heatmap"):
-        return PageNumbers(name, heatmap=True, method={"heatmap": True})
+        c = document["curve"][0]
+        xs, ys = heat.edges(reader, c["yoda"], c["path"])
+        x_ends, y_ends = _ends(settings, "x_range"), _ends(settings, "y_range")
+        why = heat.refusal(xs, ys, x_ends, y_ends, bool(settings.get("logx")), bool(settings.get("logy")))
+        if why:
+            raise HeimdallError(why)
+        x, y = heat.span(xs, *x_ends), heat.span(ys, *y_ends)
+        return PageNumbers(name, x=ranges.Range(*x), y=ranges.YRange(*y, 0.0), heatmap=True,
+                           method={"heatmap": True, "x": {"ends": list(x_ends), "shown": list(x)},
+                                   "y": {"ends": list(y_ends), "shown": list(y)}})
     linear = float(_style(style, "axes", "symlog_linear", default=1.0))
     sx = scale_of(_style(style, "axes", "x", "scale", default="auto"), bool(settings.get("logx")), linear)
     sy = scale_of(_style(style, "axes", "y", "scale", default="auto"), bool(settings.get("logy")), linear)

@@ -491,8 +491,9 @@ def _heatmap(plt, page):
     ax.set_xscale(_scale(doc, style, "x"))
     ax.set_yscale(_scale(doc, style, "y"))
     mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False)
-    ax.set_xlim(*_heat_span(xs, doc.get("x_range")))
-    ax.set_ylim(*_heat_span(ys, doc.get("y_range")))
+    numbers = _numbers(page)                             # the engine's: its ends widened to whole bins
+    ax.set_xlim(numbers.x.lo, numbers.x.hi)
+    ax.set_ylim(numbers.y.lo, numbers.y.hi)
     _axes(ax, None, doc, style)
     frame = ax.get_position()
     scale = fig.add_axes((right + 0.01, frame.y0, 0.04, frame.height))
@@ -502,19 +503,6 @@ def _heatmap(plt, page):
     scale.tick_params(which="both", direction="out", width=float(style["axes"]["frame_width"]))
     _titles(ax, page)
     return fig
-
-
-def _heat_span(edges, given) -> tuple[float, float]:
-    """An axis's range on a heat map: each number of `given` (x_range, y_range; "default" is the object's end) widened
-    to the bin holding it, within the object's edges, as ROOT's SetRangeUser takes it."""
-    import numpy as np
-    lo, hi = float(edges[0]), float(edges[-1])
-    a, b = given if given else ("default", "default")
-    if isinstance(a, (int, float)):
-        lo = float(edges[max(np.searchsorted(edges, max(a, edges[0]), side="right") - 1, 0)])
-    if isinstance(b, (int, float)):
-        hi = float(edges[min(np.searchsorted(edges, min(b, edges[-1]), side="left"), len(edges) - 1)])
-    return lo, hi
 
 
 def _below_joint(mpl, inner, ax, size: float):

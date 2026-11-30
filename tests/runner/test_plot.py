@@ -1303,3 +1303,16 @@ def test_plot_workers_below_one_is_refused(scratch):
     validated(scratch, workers=3)
     with pytest.raises(HeimdallError, match="workers"):
         validated(scratch, workers=0)
+
+
+def test_a_heat_map_the_engine_refuses_is_said_with_paints_words(scratch):
+    """Round 23 P2.4: heatmapRefusal is the engine's, so a drawing without Paint refuses as Paint did."""
+    from paint_goldens import GOLDEN
+    pages = [plot_figures.Page(name, scratch / f"{name}.toml", scratch / name, object="/photo_eic/d90-x01-y01",
+                               document={"page": {"name": name, "heatmap": True, "x_range": x_range},
+                                         "curve": [{"yoda": str(GOLDEN / "inputs" / "h2.yoda"), "path": "/photo_eic/d90-x01-y01",
+                                                    "label": "h"}]})
+             for name, x_range in (("kept", [0.5, 2.5]), ("missed", [5, 9]))]
+    assert plot._computed(pages) == {"missed": "[page].x_range [5, 9] misses the heat map's 0 to 4"}
+    assert pages[0].ranges == {"heatmap": True} and (pages[0].computed.x.lo, pages[0].computed.x.hi) == (0.0, 3.0)
+    assert pages[1].computed is None and pages[1].ranges == {}

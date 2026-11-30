@@ -8,14 +8,24 @@ import pytest
 
 from paint_goldens import answers, array, page_of, same
 from plot.engine import load, page
+from runner.errors import HeimdallError
 
 ALL = answers()
 
 
-def test_a_heat_map_is_said_as_paint_says_it():
-    for name in ("heat", "heat_ranged", "heat_wide", "heat_refused"):
+def test_a_heat_map_is_said_as_paint_says_it_and_refused_as_paint_refuses_it():
+    """Round 23 P2.4: heatmapRefusal's words; the shown range each end widened to the whole bin holding it."""
+    for name in ("heat", "heat_ranged", "heat_wide"):
         numbers = page.numbers(page_of(ALL[name]), load.Reader())
         assert numbers.heatmap and numbers.to_ranges_json() == '{"heatmap": true}' == json.dumps(ALL[name]["ranges"])
+        assert ALL[name]["drawn"]["code"] == 0
+    shown = page.numbers(page_of(ALL["heat_ranged"]), load.Reader())          # x [0.5, 2.5], y ["default", 2]
+    assert (shown.x.lo, shown.x.hi, shown.y.lo, shown.y.hi) == (0.0, 3.0, 0.0, 2.0)
+    wide = page.numbers(page_of(ALL["heat_wide"]), load.Reader())             # x [-3, 10]: within the object
+    assert (wide.x.lo, wide.x.hi) == (0.0, 4.0)
+    with pytest.raises(HeimdallError) as refused:
+        page.numbers(page_of(ALL["heat_refused"]), load.Reader())
+    assert "error: " + refused.value.message == ALL["heat_refused"]["drawn"]["error"]
 
 
 def test_the_files_hold_paints_fields_and_paints_numbers():

@@ -530,7 +530,7 @@ def _computed(todo: list[Page]) -> dict[str, str]:
             page.computed = engine.numbers(page, reader)
         except HeimdallError as error:
             page.computed, page.ranges = None, {}
-            refused[page.name] = str(error)
+            refused[page.name] = error.message
             continue
         page.ranges = page.computed.to_ranges()
         _written(page)

@@ -75,8 +75,30 @@ def check_read_for(errand: Errand, configuration: Configuration) -> None:
 
 def load(name: str, *, sets: list[str] = (), text: str | None = None, configuration: str | None = None) -> Errand:
     """An errand file, checked. `text` is read in place of the file's. Read for `configuration` (else the
-    default one), with its own vars and data (V179)."""
-    return _load(name, sets=sets, text=text, configuration=configuration)
+    default one), with its own vars and data (V179). A file of `configs/` is checked against the files of the same
+    assignment in its other folders: no two may write one Run folder."""
+    errand = _load(name, sets=sets, text=text, configuration=configuration)
+    _shared_folders(errand, _same_assignment(errand))
+    return errand
+
+
+def _same_assignment(errand) -> list[Path]:
+    """The errand files in configs/'s other folders that name `errand`'s assignment (an [errand] without one names
+    its folder's)."""
+    path = Path(errand.path)
+    if path.parent.parent != configs_root():
+        return []
+    found = []
+    for other in sorted(configs_root().glob("*/*.toml")):
+        if other.parent == path.parent:
+            continue
+        try:
+            table = tomllib.loads(other.read_text(encoding="utf-8")).get("errand")
+        except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+            continue
+        if isinstance(table, dict) and table.get("assignment", other.parent.name) == errand.assignment:
+            found.append(other)
+    return found
 
 
 def _load(name: str, *, sets, text: str | None, configuration: str | None, used: bool = True) -> Errand:
@@ -208,14 +230,12 @@ def _errand_table(raw: dict, path: Path, where: str) -> tuple[dict, dict, dict, 
     cfgs, families = _read_cfgs(raw.get(CFGS, {}), where)
     cfgs = copy.deepcopy(cfgs)
     sweep_on = errand.get("sweep_runs") is True or (isinstance(errand.get("sweep_runs"), list) and bool(errand["sweep_runs"]))
+    if "assignment" not in errand and path.parent.parent == configs_root():
+        errand["assignment"] = path.parent.name               # a file under configs/<X>/: X, unless it names another
     for required in ("assignment",) + (() if sweep_on else ("configuration",)):
         if required not in errand:
-            raise HeimdallError(f"[errand] needs '{required}'", where=f"{where}: [errand]")
-    assignment = errand["assignment"]
-    # A config under configs/<X>/ belongs to assignment X; one given as ./path elsewhere (tests) need not.
-    if path.parent.parent == configs_root() and path.parent.name != assignment:
-        raise HeimdallError(f"[errand].assignment is '{assignment}' but the file is in configs/{path.parent.name}/",
-                       where=f"{where}: [errand].assignment", hint="they must match")
+            raise HeimdallError(f"[errand] needs '{required}'", where=f"{where}: [errand]",
+                                hint="a file outside configs/<folder>/ names its assignment" if required == "assignment" else None)
     return errand, cfgs, families, sweep_on
 
 

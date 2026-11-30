@@ -329,3 +329,55 @@ def test_the_model_takes_only_its_fields(scratch):
     for model in (errand, next(iter(errand.tools.values())), next(iter(errand.quantities.values()))):
         with pytest.raises(AttributeError):
             model.typo = 1
+
+
+def test_the_assignment_need_not_match_its_folder_and_defaults_to_it(scratch):
+    """`assignment` names where Runs go, not where the file is: a file in configs/x/ may name y, one naming none is x,
+    and one outside configs/<folder>/ names its own."""
+    from helpers import parse_at
+    from runner import paths, tools_point
+    with paths.configs_at(scratch / "configs"):
+        named = parse_at(raw(errand__assignment="y"), scratch / "configs" / "x" / "a.toml")
+        assert named.assignment == "y" and tools_point.run_dir(named, named.pick(None)).parts[0] == "y"
+        assert named.folder == scratch / "configs" / "x"                  # its bare names are beside it
+        assert parse_at(raw(errand__assignment=None), scratch / "configs" / "x" / "b.toml").assignment == "x"
+        with pytest.raises(HeimdallError, match=r"\[errand\] needs 'assignment'") as caught:
+            parse_at(raw(errand__assignment=None), scratch / "c.toml")
+        assert "outside configs/" in caught.value.hint
+
+
+def test_two_folders_of_one_assignment_may_not_write_one_run_folder(scratch):
+    """A file in configs/x/ naming `assignment = "y"` beside configs/y/: refused where their configurations would write
+    one Run folder, as an import's are (V100); another name writes elsewhere and loads."""
+    from helpers import file_text
+    from runner import paths
+    root = scratch / "configs"
+    for folder, data in (("y", raw(errand__assignment=None, quantities=None)), ("x", raw(errand__assignment="y", quantities=None))):
+        (root / folder).mkdir(parents=True)
+        (root / folder / "t.toml").write_text(file_text(data), encoding="utf-8")
+        for card in beside_cards():
+            (root / folder / card.name).write_bytes(card.read_bytes())
+    with paths.configs_at(root):
+        with pytest.raises(HeimdallError, match="would both write"):
+            config.load("x/t")
+        (root / "x" / "t.toml").write_text(file_text(raw(errand__assignment="y", errand__name="other", quantities=None)), encoding="utf-8")
+        assert config.load("x/t").assignment == "y"
+
+
+def beside_cards():
+    from runner.paths import configs_root
+    return [p for p in (configs_root() / "Demo").iterdir() if p.is_file() and p.suffix != ".toml"]
+
+
+def test_ls_names_an_assignment_other_than_its_folder(scratch):
+    from helpers import file_text
+    from runner import house, paths
+    root = scratch / "configs"
+    (root / "x").mkdir(parents=True)
+    (root / "x" / "t.toml").write_text(file_text(raw(errand__assignment="y", quantities=None)), encoding="utf-8")
+    for card in beside_cards():
+        (root / "x" / card.name).write_bytes(card.read_bytes())
+    with paths.configs_at(root):
+        rows = house.ls_rows("x")
+        assert {r["assignment"] for r in rows} == {"y"}
+        assert house.ls("x")[0].startswith("x/t   run ") and "   assignment y" in house.ls("x")[0]

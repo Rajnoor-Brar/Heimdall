@@ -15,7 +15,7 @@ plan and run a configuration
 
 | Argument | Meaning |
 |---|---|
-| `config` | configs/<A>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |
+| `config` | configs/<folder>/<E>[.toml], ./path from the work dir, or a record <A>/<E>/<R> (what it ran with: its snapshot) |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, runs only it |
 | `--plan` | say what it would do: the plan; run nothing |
 | `--why` | for each point that would run, what changed since it last completed; run nothing |
@@ -180,7 +180,7 @@ check errand files: every configuration loaded, validated and planned
 
 | Argument | Meaning |
 |---|---|
-| `CONFIG…` | configs to check (default: every configs/<A>/*.toml with an [errand]) |
+| `CONFIG…` | configs to check (default: every configs/<folder>/*.toml with an [errand]) |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 
 ## `heimdall watch`

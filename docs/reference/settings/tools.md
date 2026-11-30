@@ -25,7 +25,7 @@ The tool folder, when it is not the table's name: a second table of one tool, `[
 |---|---|---|
 | string or list | — | — |
 
-Native base card(s), read in order (root `configs/<A>/`). Tools with a card only.
+Native base card(s), read in order (beside the file naming them, `configs/<folder>/`). Tools with a card only.
 
 ## `input`
 

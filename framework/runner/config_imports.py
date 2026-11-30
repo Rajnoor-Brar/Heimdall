@@ -177,7 +177,7 @@ def laid(tables: dict, names: list[str], assignment: str, where: str) -> tuple[d
 
 def _import_path(name, assignment: str, where: str, folder: Path | None = None) -> Path:
     """An import, named as `heimdall run` names a config (V94): `name` a file beside the one importing it (in
-    `folder`; configs/<A>/ without one), `<A>/<E>` another assignment's, `./…` from the repository root, `/…`
+    `folder`; configs/<A>/ without one), `<folder>/<E>` another folder's, `./…` from the repository root, `/…`
     absolute, `heimdall:<name>` a preset of Heimdall's (framework/presets/<name>.toml); `.toml` optional."""
     if not isinstance(name, str) or not name:
         raise HeimdallError(f"an import names a file, got {name!r}", where=where)

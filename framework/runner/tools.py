@@ -299,7 +299,7 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
         step = Step(tag=tag, tool=tool, folder=folder, group=group_of.get(tag, -1),
                     exe=executable_of(tool, folder, errand.assignment))
         step.status = tool.status or folder.get("tool", "status", "none")
-        if tool.filters:                                    # your rules, configs/<A>/… (V61)
+        if tool.filters:                                    # your rules, beside the errand file (V61)
             rules = resolve(tool.filters, "filters", assignment=errand.assignment, folder=errand.folder, where=f"{where}.filters")
             step.filters = tomllib.loads(rules.read_text(encoding="utf-8")).get("rule", [])
             step.status = "filters"

@@ -54,7 +54,7 @@ def unused_tools(errand) -> list[str]:
 
 
 def config_names(assignment: str | None = None) -> list[str]:
-    """Every configs/<A>/<E>.toml that has an [errand], as <A>/<E>; one with [run] too (the names
+    """Every configs/<folder>/<E>.toml that has an [errand], as <folder>/<E>; one with [run] too (the names
     before the Assignment/Errand names), so that reading it says what rewrites it."""
     root = configs_root()
     names = []
@@ -70,12 +70,12 @@ def config_names(assignment: str | None = None) -> list[str]:
 
 
 #: `heimdall ls --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
-LS_COLUMNS = [("config", "config"), ("run", "run"), ("sweep_runs", "sweep_runs"), ("configuration", "configuration"),
-              ("runs", "runs"), ("about", "about"), ("error", "error")]
+LS_COLUMNS = [("config", "config"), ("assignment", "assignment"), ("run", "run"), ("sweep_runs", "sweep_runs"),
+              ("configuration", "configuration"), ("runs", "runs"), ("about", "about"), ("error", "error")]
 
 
 def ls_rows(assignment: str | None = None) -> list[dict]:
-    """Each config's configurations, a row each: the config, its run's name, whether it runs several (sweep_runs), the configuration,
+    """Each config's configurations, a row each: the config (configs/<folder>/<E>), its assignment, its run's name, whether it runs several (sweep_runs), the configuration,
     whether a plain `heimdall run` runs it (`runs`), its description (or title); a config that does not load, its error."""
     names = config_names(assignment)
     if not names:
@@ -89,7 +89,8 @@ def ls_rows(assignment: str | None = None) -> list[dict]:
             continue
         swept = set(errand.runs(None)) if errand.sweep_runs else {errand.raw.get("errand", {}).get("configuration")}
         for key, configuration in errand.configurations.items():
-            rows.append({"config": name, "run": config_imports.shown_name(errand), "sweep_runs": bool(errand.sweep_runs),
+            rows.append({"config": name, "assignment": errand.assignment, "run": config_imports.shown_name(errand),
+                         "sweep_runs": bool(errand.sweep_runs),
                          "configuration": key, "runs": key in swept,
                          "about": configuration.description or (configuration.title if configuration.title != key else "")})
     return rows
@@ -104,7 +105,9 @@ def ls(assignment: str | None = None) -> list[str]:
             continue
         if row["config"] != config:
             config = row["config"]
-            lines.append(f"{config}   run {row['run']}" + ("   sweep_runs" if row["sweep_runs"] else ""))
+            elsewhere = row["assignment"] != config.split("/", 1)[0]       # an assignment other than its folder
+            lines.append(f"{config}   run {row['run']}" + (f"   assignment {row['assignment']}" if elsewhere else "")
+                         + ("   sweep_runs" if row["sweep_runs"] else ""))
         lines.append(f"  {'*' if row['runs'] else ' '} {row['configuration']:16s} {row['about']}")
     from . import report_sources
     found = report_sources.recipes(assignment)                  # V207: the reports' recipes

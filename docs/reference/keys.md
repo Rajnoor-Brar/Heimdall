@@ -17,7 +17,7 @@ file.drop | list of strings | -
 file.vars | table | -
 file.meta | table | -
 errand.name | string | -
-errand.assignment | string | required
+errand.assignment | string | -
 errand.configuration | string | -
 errand.serial | integer or table | -
 errand.events | integer | -

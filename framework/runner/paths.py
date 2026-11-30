@@ -596,7 +596,7 @@ def unportable(text: str) -> str:
 POINT_KEYS = ("prelim", "input", "output")
 
 #: Keys whose bare names are beside the file that names them (the errand file, an imported file): resolve() is
-#: given that file's folder (`folder=`); without one, configs/<A>/ as ROOTS says.
+#: given that file's folder (`folder=`), which every errand file gives; ROOTS' configs/<A>/ is for a caller with none.
 BESIDE = ("master", "import", "card", "filters", "style_file")
 
 #: The convention root of each path-taking key, as a function of the assignment (doc:paths).
@@ -645,7 +645,7 @@ def config_file(name: str) -> Path:
         path = path.with_name(path.name + ".toml")
     if not path.is_file():
         raise HeimdallError(f"no errand file '{name}'", where=str(path),
-                       hint="configs are looked up under configs/<A>/<E>.toml; "
+                       hint="configs are looked up under configs/<folder>/<E>.toml; "
                             "start the name with ./ to give a path from the work dir")
     return path
 

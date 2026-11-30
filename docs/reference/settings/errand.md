@@ -25,7 +25,7 @@ Overlays the tool folders' mappings key by key (`[quantities.<tool>.compatible_q
 |---|---|---|
 | string or list of strings or tables | — | — |
 
-Errand files this one starts from, in order, named as `heimdall run` names a config: `name` is this assignment's (`configs/<A>/name.toml`), `<A>/<E>` another assignment's, `./…` from the work dir; `.toml` optional. **This file wins**: a quantity or configuration of the file replaces the imported one whole; a tool table, `[plot]`, `[cluster]` and `[errand]`'s own keys merge key by key, tables recursively. Imports nest, depth-first; a circle is refused. Another assignment's file keeps its bare paths its own assignment's. The file that imports sets its own `[errand].name` and `assignment`. An entry may be `{ from = "<config>", only = ["quantities", "cfgs.default", …] }`: only those tables or dotted keys, each of which the file must have.
+Errand files this one starts from, in order, named as `heimdall run` names a config: `name` is beside this file (`configs/<folder>/name.toml`), `<folder>/<E>` another folder's, `./…` from the work dir; `.toml` optional. **This file wins**: a quantity or configuration of the file replaces the imported one whole; a tool table, `[plot]`, `[cluster]` and `[errand]`'s own keys merge key by key, tables recursively. Imports nest, depth-first; a circle is refused. Another folder's file keeps its bare paths beside itself. The file that imports sets its own `[errand].name` and `assignment`. An entry may be `{ from = "<config>", only = ["quantities", "cfgs.default", …] }`: only those tables or dotted keys, each of which the file must have.
 
 ## `presets`
 
@@ -75,9 +75,9 @@ The errand's folder name, `<E>` in `results/<A>/<E>/` (its Runs below it). It ma
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | **required** | — |
+| string | — | — |
 
-The subfolder of `configs/`, `modules/`, `records/`, `results/`; must equal the folder the file is in, when it is under `configs/`
+It names where the errand's Runs, results and builds go, not where the file is: a file in `configs/x/` may name `assignment = "y"`, and its bare `card`, `import`, `master`, `filters` and `style_file` names are still beside it in `configs/x/`. A file outside `configs/<folder>/` names its own. Two files of one assignment in two folders may not write one Run folder.
 
 ## `configuration`
 

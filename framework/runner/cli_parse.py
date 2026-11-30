@@ -98,7 +98,7 @@ def parser() -> argparse.ArgumentParser:
                                           "before ends. With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, "
                                           "it runs in this process: a sweep is one job and one entry in heimdall runs, "
                                           "its configurations in turn.")
-    run.add_argument("config", help="configs/<A>/<E>[.toml], ./path from the work dir, or a record "
+    run.add_argument("config", help="configs/<folder>/<E>[.toml], ./path from the work dir, or a record "
                                     "<A>/<E>/<R> (what it ran with: its snapshot)")
     run.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, runs only it")
     run.add_argument("--plan", action="store_true", help="say what it would do: the plan; run nothing")
@@ -269,7 +269,7 @@ def parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="check errand files: every configuration loaded, validated and planned")
     check.add_argument("configs", nargs="*", metavar="CONFIG",
-                       help="configs to check (default: every configs/<A>/*.toml with an [errand])")
+                       help="configs to check (default: every configs/<folder>/*.toml with an [errand])")
     add_overrides(check)
 
     watch = commands.add_parser("watch", help="heimdall runs -w [JOB]: attach the live view to a running job")

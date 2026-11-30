@@ -10,6 +10,19 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 ## Next pieces
 
+### I-201 Config forms: the developer's eight suggestions · P2 · open
+These eight suggestions came from the developer on 2026-11-29:
+- the library's `fill_only` and `existing_only`;
+- `[plot] only_import_used`;
+- one points grammar (`{}` a product, `[]` a sum);
+- quantity bundles;
+- a Run's folder by `prefix` and `suffix`;
+- an assignment apart from its folder;
+- inert card keys;
+- a run as a chain of attempts.
+
+Each is vetted against the code in [14_config_forms](design_plans/14_config_forms/00_Plan.md), as four rounds, 01–04, built before the wrap-up's rounds 14–20. Approved 2026-11-30, its gate answered; the rounds are written in [implementation](implementation/00_Index.md). **Done when:** rounds 01–04 are built, reviewed and closed.
+
 ### I-150 Update work dir 2's cards for final configs · P3 · held
 Work dir 2's Lambda card (its copy of the Decay fixture's card) sets `HeavyIon:SigFitNGen` twice (`= 200`, then `= 0`), which a `free` folder now refuses at `--plan` (V269). The developer chose 200 for the Decay fixture and left work dir 2 for later (2026-11-09). It has no records, so nothing is remade. **Done when:** on the developer's order, the card is backed up and its `= 0` line deleted, and `heimdall run … --plan` of its configurations plans.
 

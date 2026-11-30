@@ -41,7 +41,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-appendixes, live-assignment, live-bundles, live-points-grammar
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB)
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-appendixes, live-disk, live-library-modes
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-appendixes, live-disk, live-library-modes, live-records
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB) ⟵ live: live-assignment
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
@@ -100,17 +100,17 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (6 KB)
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (4 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners, the views (12 KB)
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners, the views (12 KB) ⟵ live: live-records
 - [extending](stable/internals/extending.md): how to add a standard tool, a plot backend or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB) ⟵ live: live-inert-keys, live-library-modes
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB) ⟵ live: live-assignment
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-disk, live-run-chains, live-test-scope
+- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-disk, live-records, live-run-chains, live-test-scope
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (7 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages from one look, with Paint's ranges (2 KB)
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-trimmed-document
-- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB)
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-appendixes, live-library-modes, live-points-grammar
+- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB) ⟵ live: live-records
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-appendixes, live-library-modes, live-points-grammar, live-records
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB) ⟵ live: live-queue-asks, live-run-chains
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB) ⟵ live: live-queue-asks
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (8 KB) ⟵ live: live-run-chains
@@ -149,6 +149,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-library-modes](live/library-modes.md): library takes true, false, "fill_only" (the old "only") and "existing_only", which links what the library holds and generates nothing; a point it lacks is recorded absent (2 KB)
 - [live-points-grammar](live/points-grammar.md): points is one expression, a product {} or a sum [] of value specs; a product is axes, a sum one listed group filled from fixed; vary and exclude retired (4 KB)
 - [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)
+- [live-records](live/records.md): what a Run's records, logs and channels hold and how they are written: folder names, relative manifests, one writer, the event contract (1 KB)
 - [live-run-chains](live/run-chains.md): a run is a chain of attempts, its id its first attempt's; a resume and an --again add an attempt; history lists show a run once, with its attempts (3 KB)
 - [live-static-checks](live/static-checks.md): the dev tools (ruff, mypy, pytest-xdist, jsonschema) in a venv of their own on the base's Python (3 KB)
 - [live-suites](live/suites.md): the fast suite runs from the repo's root, integration's unmarked tests with it; the slow suite alone; -n gives each xdist worker its own scratch root (2 KB)

@@ -248,6 +248,7 @@ def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str
             "parallelism": stopper.cap(configuration.parallelism),
             "cores": max((execute.cores(p) for p in plans), default=1),
             "record": str(records_root() / tools_point.run_dir(errand, configuration)),    # the registry's (V182)
+            "folder": tools_point.run_dir(errand, configuration).name,                       # the Run's folder, as named
             **({"library": [str(p.folders.library_entry(p.library)) for p in plans if p.library]}
                if configuration.library == "fill_only" else {}),
             **({"serial": configuration.serial} if configuration.serial is not None else {}),   # read, not parsed

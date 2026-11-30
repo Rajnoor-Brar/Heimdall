@@ -21,6 +21,7 @@ issue: I-201
 - **A configuration no serial names** (`serial` in neither appendix, `Configuration.numbered` false) has one Run: its folder is `<folder>` with its other tags, and the runner numbers nothing (`serial_auto` false). A changed baseline there is refused, as a set serial's is, its hint naming `prefix = ["serial"]`; `--overwrite` replaces the points, `--rerun` reruns them, and `--new-serial` is refused. Readers take its one folder.
 - Labels a person reads (the run registry's, a Run document's `[source].label`, the serial's lines and offer) are the built name, without the serial where it is not the point (`config_model.label_of`).
 - **The serial is read from the record:** points.json (beside `run`) and the `run started` event carry `serial`. The run registry, a Run document's `[source].serial` (so `plotdoc.run_label`) and `--plan`'s head read it there, and an older record without the field is read by its folder's leading digits, as before.
+- **The folder's name is recorded** (`folder`): points.json and the `run started` event carry it, so a reader names the Run's folder without building it again (doc:live-records).
 - **One count tag:** an `@events` axis and a report tag a count as a folder does (`config_model.count_name`: 1234 → `1.23k`).
 - The appendixes are location, never identity: no point's identity or seed changes.
 

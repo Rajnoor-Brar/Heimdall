@@ -42,7 +42,7 @@ from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import find_work, heimdall_root, portable, work_meta
 from .image import inside
-from .tools_point import PointPlan, RunFolders
+from .tools_point import PointPlan, RunFolders, run_dir
 from .tools_packages import package_states, version_of
 from .identity import identity_parts, manual_seed_of, seed_basis, seed_of
 
@@ -546,7 +546,9 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             "texts": {k: v for step in plan.rendered.values() for k, v in step.texts.items()},   # {opt:…} (V158)
             **_last(plan),                                                                     # V200
         })
-    return {"format": FORMAT, "run": _run_name(errand, configuration), "project": errand.assignment, "configuration": configuration.key,
+    return {"format": FORMAT, "run": _run_name(errand, configuration),
+            "folder": run_dir(errand, configuration).name,                         # the Run's folder, as named (doc:live-records)
+            "project": errand.assignment, "configuration": configuration.key,
             **({"serial": configuration.serial} if configuration.serial is not None else {}),
             "config_file": str(errand.path), "plot_points": configuration.plot_points,
             "constants": _counted(known, plans) if known else constants(plans, errand, configuration), "points": points}

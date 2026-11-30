@@ -103,3 +103,14 @@ def test_two_configurations_fixing_other_pdfs_named_by_them_share_no_folder(scra
     config_imports._own_folders(errand)                                      # as config.load checks it
     with pytest.raises(HeimdallError, match="would both write Demo/t/NN_pair"):
         config_imports._own_folders(parse(two(scratch, []), scratch))
+
+
+def test_points_json_and_the_run_started_event_name_the_run_s_folder(scratch):
+    from types import SimpleNamespace
+    from runner import execute, record, stages
+    from helpers import plan
+    data = raw(errand__cfgs__one__serial=1, errand__cfgs__one__prefix=[], errand__cfgs__one__suffix=["serial"])
+    errand, c, point = plan(data, scratch, "one")
+    assert record.points_manifest([point], errand, c)["folder"] == "one_01"
+    planned = SimpleNamespace(errand=errand, configuration=c, plans=[point])
+    assert stages.started(planned, execute.Stopper(), None, "", "t", {})["folder"] == "one_01"

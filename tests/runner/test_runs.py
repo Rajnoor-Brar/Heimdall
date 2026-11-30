@@ -364,6 +364,18 @@ def test_runs_recorder_captures_runner_assigned_output_serial():
     assert runs.entry(run_id).configuration_serials == {"generator_pdf": 3}
 
 
+def test_the_recorder_reads_the_events_serial_before_the_folders_digits():
+    """A `run started` names its serial; an older one, without it, is read from its record folder's digits."""
+    run_id = runs.new_id()
+    initial_serials = {"generator_pdf": None, "pdf": None}
+    runs.begin(run_id, {"configuration_serials": initial_serials})
+    recorder = runs_recorder.Recorder(run_id, initial_serials, {"generator_pdf": "generator_pdf", "pdf": "pdf"})
+    recorder.event({"k": "run", "state": "started", "run": "generator_pdf", "serial": 7,
+                    "record": "/work/records/eic/zeus/generator_pdf_07"})
+    recorder.event({"k": "run", "state": "started", "record": "/work/records/eic/zeus/04_pdf"})
+    assert runs.entry(run_id).configuration_serials == {"generator_pdf": 7, "pdf": 4}
+
+
 def test_heimdall_runs_historical_entry_uses_null_counts_without_active_count():
     entry = runs.RunEntry.parse({"id": "20261026-120000-pp-abcd", "kind": "run", "started": 0.0, "finished": 10.0,
                                  "verdict": "done", "config": "/w/configs/eic/zeus.toml", "configurations": ["generator_pdf"]})

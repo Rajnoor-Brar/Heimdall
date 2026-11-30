@@ -201,11 +201,11 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
         zeus_validation · 12  ·  generator_pdf [nlo]
            - 16 point(s), 1000000 events, 1 threads, 19 at once (~38 of 24 cores)
 
-    the run's name, its record's serial (none when the folder has none) and the configuration, with its tag when
-    it has one; then its size."""
-    serial = re.match(r"(\d+)_", tools_point.run_dir(errand, configuration).name)
+    the run's name, its serial (none when it has none) and the configuration, with its tag when it has one; then its
+    size."""
     own = config_imports.run_name(errand, configuration)
-    head = f"{own} · {serial.group(1)}  ·  {configuration.key}" if serial else f"{own}  ·  {configuration.key}"
+    serial = configuration.serial
+    head = f"{own} · {serial:02d}  ·  {configuration.key}" if serial is not None else f"{own}  ·  {configuration.key}"
     head += f" [{mark}]" if mark else ""
     return (f"{head}\n   - {len(plans)} point(s), {configuration.events} events, {configuration.threads} threads"
             + parallel_note(configuration, plans))

@@ -130,6 +130,14 @@ def test_a_point_that_went_well_keeps_what_its_tools_reported(trees):
     assert record.state_of(plan)[0] == "complete"
 
 
+def test_points_json_names_the_configurations_serial_when_it_has_one(trees):
+    p, plan, _ = fake("exit 0")
+    p.configuration.serial = 5
+    assert record.points_manifest(p.every, p.errand, p.configuration)["serial"] == 5
+    p.configuration.serial = None
+    assert "serial" not in record.points_manifest(p.every, p.errand, p.configuration)
+
+
 def test_points_json_holds_each_points_state_and_the_runs_constants(trees):
     p, plan, tag = fake("exit 1")
     run(p, plan)

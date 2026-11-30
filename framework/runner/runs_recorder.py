@@ -124,17 +124,18 @@ class Recorder:
         return self.progress()
 
     def _record_serial(self, event: dict) -> None:
-        """A configuration's serial as the runner chose it (doc:errand-file): the number its record folder begins with; and
-        its folder's tag, when the run gave it one (V223)."""
+        """A configuration's serial as the runner chose it (doc:errand-file): the event's `serial`, or (an older event's) the
+        number its record folder begins with; and its folder's tag, when the run gave it one (V223)."""
         folder = Path(event.get("record") or "").name
         match = re.match(r"^(\d+)_", folder)
+        serial = event["serial"] if isinstance(event.get("serial"), int) else int(match.group(1)) if match else None
         key = event.get("run") or ""
         if key not in self.configuration_serials:
             key = next((name for name, label in sorted(self.configuration_labels.items(),
                                                        key=lambda item: len(item[1]), reverse=True)
                         if folder == label or folder.endswith(f"_{label}")), "")
-        if key and match is not None:
-            self.configuration_serials[key] = int(match.group(1))
+        if key and serial is not None:
+            self.configuration_serials[key] = serial
         if key and event.get("tag"):
             self.configuration_tags[key] = str(event["tag"])
 

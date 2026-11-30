@@ -547,6 +547,7 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             **_last(plan),                                                                     # V200
         })
     return {"format": FORMAT, "run": _run_name(errand, configuration), "project": errand.assignment, "configuration": configuration.key,
+            **({"serial": configuration.serial} if configuration.serial is not None else {}),
             "config_file": str(errand.path), "plot_points": configuration.plot_points,
             "constants": _counted(known, plans) if known else constants(plans, errand, configuration), "points": points}
 

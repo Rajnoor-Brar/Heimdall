@@ -28,6 +28,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Seam:** a points.json written by `record.points_manifest` and read back; an old points.json from `tests/fixtures/` without the field.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30: **done**: points.json (beside `run`) and the `run started` event carry `serial` when the configuration has one. `runs_recorder._record_serial` reads the event's, else the record folder's digits (an older event); `plotdoc.run_label(folder, mark, serial)` takes the Run document's `[source].serial` (already written by `known`), else the folder's digits; `session_plan.run_title` reads `configuration.serial`. Tests: test_runs (an event with and without), test_attempts (the manifest), test_across (`run_label` given a serial). No points.json reader parses a serial, so no old-manifest fallback is needed there.
 
 ## P1.3 Appendixes read, and the folder built (L)
 - **Acceptance:**

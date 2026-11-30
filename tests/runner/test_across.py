@@ -333,6 +333,8 @@ def test_a_run_is_named_by_its_serial_and_its_mark_or_its_folders_label():
     assert plotdoc.run_label("03_pdfs") == "03·pdfs" and plotdoc.run_label("03_pdfs", "nlo") == "03·nlo"
     assert plotdoc.run_label("12-new_run") == "12·new_run" and plotdoc.run_label("old") == "old"
     assert plotdoc.run_label("old", "lo") == "lo" and plotdoc.run_label("7") == "7·7"
+    assert plotdoc.run_label("03_pdfs", serial=3) == "03·pdfs" and plotdoc.run_label("pdfs_03", serial=3) == "03·pdfs_03"
+    assert plotdoc.run_label("pdfs", "nlo", serial=12) == "12·nlo"                # the document's serial, not the folder's
 
 
 def test_where_runs_meet_each_is_named_with_its_serial_and_two_of_one_mark_differ_by_it(scratch):

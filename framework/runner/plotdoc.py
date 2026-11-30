@@ -825,12 +825,18 @@ UNSET = "unset"                    # a quantity a Run never names: its tag there
 UNSET_LABEL = "not set"
 
 
-def run_label(folder: str, mark: str = "") -> str:
-    """How a Run is named where Runs meet: `NN·<its mark, else its folder's label>` (03·nlo, 04·pdfs), its serial the folder's
-    leading digits (one with none is named by its mark or folder alone). Always shown, so a Run added later changes no label."""
+def run_label(folder: str, mark: str = "", serial: int | None = None) -> str:
+    """How a Run is named where Runs meet: `NN·<its mark, else its folder's label>` (03·nlo, 04·pdfs), its serial the one its
+    document records, else (an older document) the folder's leading digits; one with none is named by its mark or folder
+    alone. Always shown, so a Run added later changes no label."""
     found = re.match(r"(\d+)[_.-]?(.*)$", folder)
-    serial, rest = (found.group(1), found.group(2)) if found else ("", folder)
-    return f"{serial}·{mark or rest or folder}" if serial else (mark or folder)
+    if serial is not None:
+        rest = found.group(2) if found and int(found.group(1)) == serial else folder
+        return f"{serial:02d}·{mark or rest or folder}"
+    digits, rest = (found.group(1), found.group(2)) if found else ("", folder)
+    return f"{digits}·{mark or rest or folder}" if digits else (mark or folder)
+
+
 ACROSS_HEADER = ("# The runs of an errand file together: their members, drawn into this folder's plots/<set>/ and\n"
                  "# statistics/<set>/. [from] says which runs (globs of their folders) and which point a duplicate is;\n"
                  "# [plot] and [stats] are yours (from the config's [plot] and its [plot.across] sets, by a run or --keep style).\n\n")
@@ -1011,7 +1017,7 @@ def _quantities_across(across: _Across) -> None:
                                       labels=[l for _, l, _, _ in have], styles=[s for *_, s in have] if any(s for *_, s in have) else [])
                        for name, have in across.tags.items()})
     quantities["@run"] = Quantity("@run", [r for r, *_ in loaded], tags=[r for r, *_ in loaded],
-                                  labels=[run_label(r, run_marks[r]) for r, *_ in loaded])
+                                  labels=[run_label(r, run_marks[r], doc.source.get("serial")) for r, doc, *_ in loaded])
     quantities["@events"] = Quantity("@events", counts, tags=[count_name(n) for n in counts],
                                      labels=[f"{count_name(n)} events" for n in counts])
     quantities["@configuration"] = Quantity("@configuration", configurations, tags=configurations,
@@ -1091,7 +1097,7 @@ def _member_across(across: _Across, number: int, run_name: str, doc, conf, m, in
               **{q: attributes[q] for q in ("@events", "@mark", *(f"@{k}" for k in label_keys)) if q in attributes and q not in ignored}}
     point = replace(m.point, name=f"{run_name}__{m.point.name}", choice=choice)
     member = replace(m, point=point, values=values, folders=folders,
-                     context={**m.context, "run": run_label(run_name, across.run_marks[run_name])})
+                     context={**m.context, "run": run_label(run_name, across.run_marks[run_name], doc.source.get("serial"))})
     key = (tuple(sorted((q, quantities[q].tags[i]) for q, i in values.items() if not q.startswith("@") and q not in ignored)),
            events if "@events" not in ignored else None, across.run_marks[run_name],
            tuple(sorted(across.run_labels[run_name].items())))

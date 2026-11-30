@@ -20,6 +20,7 @@ Its design plan: [15_records](../../design_plans/15_records/00_Plan.md).
 - [04_streams.md](04_streams.md): R8–R10
 - [05_encoding.md](05_encoding.md): R11–R15
 - [06_alternatives.md](06_alternatives.md): better ways to do each of these, weighed against what Heimdall needs
+- [07_volume.md](07_volume.md): R17–R21: every logging setting and default, what each writes and where, measured costs, and the 10,000 points × 50M events case (added at the developer's ask, the same day)
 
 ## Findings
 
@@ -40,5 +41,10 @@ Its design plan: [15_records](../../design_plans/15_records/00_Plan.md).
 | R13 | low | confirmed by reading | I-197 | Eight hand-written atomic writes. |
 | R14 | low | confirmed by reading | none | JSONL readers skip a bad line without saying so. |
 | R15 | low | confirmed by reading | none | Times are kept in three forms. |
+| R17 | high | measured | none | The run log writes every cross-section update: 2.04 MB a point per million events at 1 thread; 1 TB for 10,000 × 50M |
+| R18 | high | read, measured per event | none | The watch hub keeps every event of a running point: about 10.5 GB on 64 cores at 10,000 × 50M |
+| R19 | medium | plausible | none | A tool printing a warning per event floods the bus, the run log and the hub |
+| R20 | low | measured | none | Heartbeats reach every listener and the run log |
+| R21 | medium | confirmed by reading | none | Nothing says what a run will write; the free-space floor is checked once |
 
 Closed by this audit's own reading: a point's outcome is told in five places (R16 in [01_map.md](01_map.md#one-point-five-accounts)). Each place has one owner and a reason, so it is by design. No fsync anywhere is noted in R13 and is not a defect on the lab PC's filesystem.

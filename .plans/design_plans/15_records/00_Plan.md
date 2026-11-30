@@ -18,6 +18,7 @@ Rejected, with the reasons in [06_alternatives](../../audits/records/06_alternat
 
 ## Context, read from the code
 
+- **R17, R18 (measured, [07_volume](../../audits/records/07_volume.md)):** 99.5 % of a run log is App_Pythia's unthrottled `xsec` (one every 100 events a thread). At 10,000 points × 50M events and 1 thread, the run log reaches 1 TB while the run lives, and the hub holds about 10.5 GB on 64 cores.
 - **R1:** `record.points_manifest` writes `products`, `results`, `output` and `config_file` absolute (`record.py:542-543`, `:551`), and `plot_data.py:198` draws from them. `provenance.json` is already portable (`:480`, `:496`).
 - **R2:** the folder is `config_model.name_of(configuration, serial)`. The `run started` event carries `record`, the whole path (`stages.py:250`). `house_status.py:317-318` builds `NN_<key>`.
 - **Writers:** `record.write_atomic` (`record.py:519`, 29 call sites) is the writer. `runs._write`, `workdirs.save`, `plotdoc`'s five `.partial` sites, `report_sources:441`, `events.RunLog._compacted` and `tools_check:142` write by hand.
@@ -52,9 +53,10 @@ Each phase is one vertical slice with its own test, built test-first, and states
 | P4 | [P4_registry_writer.md](P4_registry_writer.md) | R5 | S | P3 | a field written from outside while a Recorder runs survives its next tick |
 | P5 | [P5_event_contract.md](P5_event_contract.md) | R9, R11 (events), R10, I-184 | M | P3 | each emit site's event meets the kinds table; one encoder; `watch` says when a stream is newer; `status.jsonl` is one file a run |
 | P6 | [P6_status_resync.md](P6_status_resync.md) | R8 | S | none | a cut line followed by a whole one: the whole one is read, the loss counted in the tool's result |
-| P7 | [P7_rules_written.md](P7_rules_written.md) | R11 (rest), R15, R4 | S | P2–P6 | `docs/live/records.md` states each rule; the attempts' and the library index's `v` are read by the rule; `mark`'s docstring is corrected |
+| P8 | [P8_bounded_streams.md](P8_bounded_streams.md) | R17–R21 | M | none | a 1M-event point at 1 thread leaves a few dozen `xsec` lines; the hub's backlog stays under 100 events for a point that sent 100,000; one warning repeated 10,000 times is one event and a count |
+| P7 | [P7_rules_written.md](P7_rules_written.md) | R11 (rest), R15, R4 | S | P2–P6, P8 | `docs/live/records.md` states each rule; the attempts' and the library index's `v` are read by the rule; `mark`'s docstring is corrected |
 
-Order: P1 first (your item), then P2 (the high finding), then P3. P4 to P6 follow, with P6 able to run at any point, and P7 last. The tree is green between phases; the fast suite runs at P3's and P5's ends, and both suites run at the round's end.
+Order: P1 first (your item), then P8 and P2 (the three high findings), then P3. P4 to P6 follow, with P6 able to run at any point, and P7 last. The tree is green between phases; the fast suite runs at P3's and P5's ends, and both suites run at the round's end.
 
 ## Decision log
 
@@ -71,6 +73,7 @@ Order: P1 first (your item), then P2 (the high finding), then P3. P4 to P6 follo
 | C. The order | round 21, built next, before round 14 | the developer, 2026-11-30 |
 | D. I-197 and I-184 | into round 21, out of round 15 | not asked separately; assumed with C, stands unless corrected |
 | E. The status protocol | the reader's fix now; `Status.hh` filed for the next rebuild made for another reason | the developer, 2026-11-30 |
+| F–I | gate 2, on 07_volume's findings | asked 2026-11-30 |
 
 ## Not yet specified
 
@@ -103,4 +106,5 @@ Asked 2026-11-30 as A–E above, each with its recommendation.
 | Phase | Status |
 |---|---|
 | gate | answered 2026-11-30 |
-| P1–P7 | not started |
+| gate 2 (F–I) | asked 2026-11-30 |
+| P1–P8 | not started |

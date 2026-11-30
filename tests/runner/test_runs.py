@@ -891,3 +891,44 @@ def test_live_runs_counts_only_the_sockets_of_its_own_registry(monkeypatch, tmp_
     finally:
         ours.close()
         theirs.close()
+
+
+def _entries(*rows: dict) -> list[runs.RunEntry]:
+    return [runs.RunEntry.parse({"kind": "run", **row}) for row in rows]
+
+
+def test_a_chain_is_its_attempts_in_order_new_form_and_old():
+    """A run is a chain of attempts: new entries by their `chain` and `attempt`; an old one by its
+    `resumed_by` links, walked both ways; an old `--again`, which wrote no link, a chain of its own."""
+    new = _entries({"id": "a1", "chain": "a1", "attempt": 1, "started": 1.0, "resumed_by": "a2"},
+                   {"id": "a3", "chain": "a1", "attempt": 3, "started": 3.0},
+                   {"id": "a2", "chain": "a1", "attempt": 2, "started": 2.0, "resumed_by": "a3"})
+    old = _entries({"id": "b1", "started": 4.0, "resumed_by": "b2"}, {"id": "b2", "started": 5.0},
+                   {"id": "c1", "started": 6.0})
+    every = new + old
+    by = {e.id: e for e in every}
+    assert [e.id for e in runs.chain_of(every, by["a2"])] == ["a1", "a2", "a3"]
+    assert [e.id for e in runs.chain_of(every, by["b2"])] == ["b1", "b2"]
+    assert [e.id for e in runs.chain_of(every, by["c1"])] == ["c1"]
+    assert runs.chain_id(every, by["a3"]) == "a1" and runs.chain_id(every, by["b2"]) == "b1"
+    mixed = every + _entries({"id": "b3", "chain": "b1", "attempt": 3, "started": 7.0})   # an old chain resumed anew
+    assert [e.id for e in runs.chain_of(mixed, by["b1"])] == ["b1", "b2", "b3"]
+
+
+def test_a_given_id_carries_its_chain_into_its_entry(monkeypatch):
+    """The relauncher hands a new attempt its id and its chain (HEIMDALL_CHAIN, "<chain> <attempt>"), both taken out
+    of the environment; a first launch is attempt 1 of a chain of its own id."""
+    first = runs.new_id()
+    runs.begin(first, {})
+    assert (runs.entry(first).chain, runs.entry(first).attempt) == (first, 1)
+    given = runs.new_id()
+    monkeypatch.setenv(runs.ID_VAR, given)
+    monkeypatch.setenv(runs.CHAIN_VAR, f"{first} 2")
+    assert runs.given_id() == given
+    assert runs.ID_VAR not in os.environ and runs.CHAIN_VAR not in os.environ
+    runs.begin(given, {})
+    assert (runs.entry(given).chain, runs.entry(given).attempt) == (first, 2)
+    monkeypatch.setenv(runs.CHAIN_VAR, "not a chain")              # a malformed hand-over starts a chain of its own
+    other = runs.given_id()
+    runs.begin(other, {})
+    assert (runs.entry(other).chain, runs.entry(other).attempt) == (other, 1)

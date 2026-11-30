@@ -226,8 +226,7 @@ def plot_job(args, targets: list[Path], *, attach: bool) -> int:
     """`heimdall plot` on a terminal, or with --detach: configured here, then a worker of its own (this command again
     with --worker <id>), its entry begun here, its output in the registry's <id>.log. `attach`: followed here as heimdall
     watch does (`d` or Ctrl-C leaves it drawing, `s` stops it); else left once its worker has taken its entry over."""
-    given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --again's new run
-    run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
+    run_id = runs.given_id()                                # heimdall runs --again's new run
     log = runs.log_file(run_id)
     fields = plot_fields(args, targets, log=str(log))
     runs.begin(run_id, fields)

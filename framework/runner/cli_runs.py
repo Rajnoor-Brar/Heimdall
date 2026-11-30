@@ -201,7 +201,10 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         raise HeimdallError(f"{named}'s work dir is not there" + (f": {work}" if work else ""),
                             hint=f"run it again by hand from its work dir: heimdall {' '.join(command)}")
     new = new or runs.new_id()
-    env = {**os.environ, runs.ID_VAR: new, paths.WORK_VAR: work}
+    found = runs.entries()
+    attempts = runs.chain_of(found, entry)
+    env = {**os.environ, runs.ID_VAR: new, paths.WORK_VAR: work,       # its chain's next attempt (doc:runs-listing)
+           runs.CHAIN_VAR: f"{runs.chain_id(found, entry)} {max(len(attempts), max((e.attempt or 0) for e in attempts)) + 1}"}
     if from_snapshot:
         config_root, config_name = resume_snapshot(entry, ref)
         command[1] = config_name

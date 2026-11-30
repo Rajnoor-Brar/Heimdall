@@ -114,8 +114,7 @@ def queue_run(request, errand, configured: list) -> int:
     if len(configured) > 1:                                 # a sweep: its chain, its head queued to that run
         return queue_sweep(request, errand, configured, target.id, attach=False)
     keys = [each.key for each in configured]
-    given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume-queue's new run
-    run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
+    run_id = runs.given_id()                                # heimdall runs --resume-queue's new run
     log = runs.log_file(run_id)
     configured[0].id = run_id
     first = request.priority
@@ -290,8 +289,7 @@ def background(request, errand, configured: list, *, attach: bool) -> int:
     (--detach) left once it has taken its
     entry over. Its id is $HEIMDALL_RUN_ID when that is a free one (`heimdall runs --resume` gives it), taken out of the
     environment its worker inherits."""
-    given = os.environ.pop(runs.ID_VAR, "")                 # heimdall runs --resume's new run
-    run_id = given if runs.ID.fullmatch(given) and runs.entry(given) is None else runs.new_id()
+    run_id = runs.given_id()                                # heimdall runs --resume's new run
     log = runs.log_file(run_id)
     keys = [each.key for each in configured]
     configured[0].id = run_id

@@ -68,6 +68,10 @@ ID_VAR = "HEIMDALL_RUN_ID"
 #: The paused entry a resumed job resumes: marked `resumed_by` before it starts, and cleared again by its
 #: worker when the job never runs (a config error: exit 2), so the pause stays live.
 RESUMES_VAR = "HEIMDALL_RESUMES"
+#: The chain a relaunched attempt belongs to, "<chain> <attempt>" (doc:runs-listing): set beside ID_VAR, taken out of the
+#: environment with it (given_id), and written into the entry its id begins.
+CHAIN_VAR = "HEIMDALL_CHAIN"
+_given_chains: dict[str, tuple[str, int]] = {}
 
 
 @dataclass(frozen=True)
@@ -140,6 +144,8 @@ class RunEntry:
     point_cores: int | None = None
     resumed_by: str | None = None
     resumed: float | None = None
+    chain: str | None = None
+    attempt: int | None = None
     forgotten: float | None = None
     jobs: list | None = None
     submission: str | None = None
@@ -358,11 +364,57 @@ def begin(run_id: str, fields: dict) -> str | None:
     The id, or None when nothing could be written."""
     if cluster_job() and fields.get("kind", "run") == "run":
         return None
-    data = {"v": VERSION, "id": run_id, "kind": "run", **here(), "started": round(time.time(), 3), **fields}
+    chain, attempt = _given_chains.pop(run_id, (run_id, 1))
+    data = {"v": VERSION, "id": run_id, "kind": "run", **here(), "started": round(time.time(), 3),
+            "chain": chain, "attempt": attempt, **fields}
     if not _write(folder() / f"{run_id}.json", data):
         return None
     prune()
     return run_id
+
+
+def given_id() -> str:
+    """The id a relaunched run is given ($HEIMDALL_RUN_ID, when it is a free one), else a new one; both it and
+    $HEIMDALL_CHAIN are taken out of the environment, so no process this one starts inherits them. The chain is kept
+    for the entry `begin` writes under that id."""
+    given = os.environ.pop(ID_VAR, "")
+    chained = os.environ.pop(CHAIN_VAR, "").split()
+    if not (ID.fullmatch(given) and entry(given) is None):
+        return new_id()
+    if len(chained) == 2 and ID.fullmatch(chained[0]) and chained[1].isdigit() and int(chained[1]) > 1:
+        _given_chains[given] = (chained[0], int(chained[1]))
+    return given
+
+
+def chain_of(found: list[RunEntry], one: RunEntry) -> list[RunEntry]:
+    """The attempts of the run `one` is an attempt of, in the order they began (doc:runs-listing): those whose `chain` is
+    its chain's id, and an old entry's (one with no `chain`) by its `resumed_by` links, walked both ways."""
+    key = _chain_keys(found)
+    mine = key.get(one.id, one.id)
+    return sorted((e for e in found if key.get(e.id, e.id) == mine), key=lambda e: (e.started or 0, e.attempt or 0))
+
+
+def chain_id(found: list[RunEntry], one: RunEntry) -> str:
+    """A run's id: its first attempt's (doc:runs-listing)."""
+    return _chain_keys(found).get(one.id, one.chain or one.id)
+
+
+def _chain_keys(found: list[RunEntry]) -> dict[str, str]:
+    """Each entry's chain id: its `chain`, else its first predecessor's by `resumed_by` (that one's `chain`, else
+    its id)."""
+    by_id = {e.id: e for e in found}
+    before = {e.resumed_by: e.id for e in found if e.resumed_by}
+    keys = {}
+    for e in found:
+        if e.chain:
+            keys[e.id] = e.chain
+            continue
+        first, seen = e, {e.id}
+        while first.id in before and before[first.id] in by_id and before[first.id] not in seen:
+            first = by_id[before[first.id]]
+            seen.add(first.id)
+        keys[e.id] = first.chain or first.id
+    return keys
 
 
 def take_over(run_id: str, fields: dict) -> str | None:

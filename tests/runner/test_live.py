@@ -179,6 +179,7 @@ def test_resume_starts_its_own_command_detached_in_its_work_dir(capsys, mixed, m
         assert paths.config_file(command[2]) == latest / "config" / "P" / "b.v2.toml"
     after = runs.entry(mixed["pause"])
     assert after.resumed_by == env[runs.ID_VAR] and after.state == "paused"
+    assert env[runs.CHAIN_VAR] == f"{mixed['pause']} 2"                    # its chain's second attempt
     assert "b" not in names(cli_out(capsys))                         # it left the current list
     assert runs.ID_VAR not in os.environ
 

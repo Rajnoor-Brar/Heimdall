@@ -41,6 +41,7 @@ Live doc: `docs/live/inert-keys.md` (`affects: identity, tool-contract, cards`, 
 - **Seam:** `tools.plan_point` with two `HEIMDALL_*` work roots under `forge/scratch/`.
 - **Blocked by:** P2.1.
 - **Log:**
+- 2026-11-30: **done**: `_portable_parts` takes the point's prepare dirs as tokens, longest first: `{prepared}` for the step's own, `{prepared:<tag>}` for another's (the developer's answer at P2.1). Test: test_identity_prepared (Sherpa's `single` and Herwig's `export` in two cache roots: one identity each; no cache path left; `{prepared}/Results`, `{prepared:herwig}/point.run`). Check: 5 passed. The golden file, compared read only: 192 entries moved, each by its inert lines and its prepare paths as tokens alone, and `Demo/whizard|single|point` unchanged: the note's list exactly.
 
 ## P2.4 The golden file (S)
 - **Acceptance:**

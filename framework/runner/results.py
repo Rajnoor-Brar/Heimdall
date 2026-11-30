@@ -20,8 +20,8 @@ from pathlib import Path
 from . import config as configmod
 from . import serials
 from .errors import HeimdallError
-from .paths import records_root
-from .record import check_format
+from .paths import records_root, results_root
+from .record import check_format, manifest_path
 from .tools_point import run_dir
 
 
@@ -70,14 +70,16 @@ def load(config: str, configuration: str | None = None) -> list[Point]:
         raise HeimdallError("this configuration has no results yet", where=str(path), hint="heimdall run it first")
     data = json.loads(path.read_text(encoding="utf-8"))
     check_format(data, path)
+    records = path.parent                                  # the Run's folder in each tree
+    results = results_root() / records.relative_to(records_root())
     out = []
     for entry in data.get("points", []):
         out.append(Point(
             name=entry["name"], index=entry.get("index", 0),
             values={q: Value(v.get("tag", ""), v.get("label", ""), v.get("value"), bool(v.get("swept")))
                     for q, v in entry.get("values", {}).items()},
-            products={name: Path(p) for name, p in entry.get("products", {}).items()},
-            results=Path(entry.get("results", "")), output=Path(entry.get("output", "")),
+            products={name: manifest_path(results, p) for name, p in entry.get("products", {}).items()},
+            results=manifest_path(results, entry.get("results", "")), output=manifest_path(records, entry.get("output", "")),
             complete=bool(entry.get("complete")), identity=entry.get("identity", ""), seed=entry.get("seed"),
             page=tuple(entry.get("page", []))))
     return out

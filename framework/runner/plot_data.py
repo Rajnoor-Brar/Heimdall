@@ -15,7 +15,7 @@ from pathlib import Path
 from . import hepfiles
 from .errors import HeimdallError
 from .paths import apps_dir, log_settings, resolve
-from .record import check_format, recorded_identity
+from .record import check_format, manifest_path, recorded_identity
 from .status import clean_text, digest
 from .sweep import tag_of
 from .tools_point import run_folders
@@ -195,7 +195,8 @@ def recorded(errand, configuration) -> list[Member]:
         point = made.get(entry.get("name"))
         if point is None:                      # not a point this configuration makes (an edited snapshot)
             continue
-        yoda = next((Path(p) for p in entry.get("products", {}).values() if str(p).endswith(".yoda")), None)
+        yoda = next((manifest_path(here.results, p) for p in entry.get("products", {}).values()
+                     if str(p).endswith(".yoda")), None)
         out.append(Member(point, {**static, **point.choice}, here, yoda, dict(entry.get("texts", {})), {},
                           entry.get("identity", ""), marker(point.name)))
     if not configuration.combine:

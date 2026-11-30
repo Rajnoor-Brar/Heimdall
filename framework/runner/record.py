@@ -66,6 +66,14 @@ RECORD_FILES = 15
 JOURNAL_LINE = 204
 
 
+def manifest_path(run_folder: Path, text: str) -> Path:
+    """A path points.json names, read: a relative one (format 3) joined to its Run's folder in its own tree, the
+    results Run folder for `products` and `results`, the records one for `output`; an absolute one (format 2) as it
+    is (doc:live-records)."""
+    path = Path(text)
+    return path if path.is_absolute() else run_folder / path
+
+
 def check_format(data, where: str | Path) -> None:
     """Refuse a record file with no `format` (made before records had one), or written by a newer Heimdall than this
     one reads (its `format` above FORMAT)."""

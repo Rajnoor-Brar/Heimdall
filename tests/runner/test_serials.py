@@ -97,6 +97,26 @@ def test_a_serial_in_the_suffix_numbers_the_folder_at_its_place(scratch, trees_o
     assert other.configuration.serial == 2 and other.every[0].folders.record.name == "single_02_MSTW08lo"
 
 
+def test_a_configuration_no_serial_names_has_one_run_and_a_changed_baseline_is_refused_there(scratch, trees_of_its_own):
+    import pytest
+    from runner import plotdoc
+    from runner.errors import HeimdallError
+    path = numbered(scratch, V3.replace('[cfgs.single]\n', '[cfgs.single]\nprefix = []\n'))
+    first = _planned(path, "single")
+    assert not first.configuration.serial_auto and first.every[0].folders.record.name == "single"
+    _ran(first)
+    changed = _planned(path, "single", sets=["errand.events=20"])
+    assert changed.every[0].folders.record.name == "single"                    # one Run: no new number
+    with pytest.raises(HeimdallError, match="would overwrite them") as refused:
+        session_plan.refuse_overwrites(changed, RunRequest(config=path))
+    assert 'prefix = ["serial"]' in refused.value.hint and "--overwrite" in refused.value.hint
+    session_plan.refuse_overwrites(changed, RunRequest(config=path, overwrite=True))       # replaces the points
+    session_plan.refuse_overwrites(changed, RunRequest(config=path, rerun=True))           # reruns them
+    with pytest.raises(HeimdallError, match="has one Run"):
+        serials.approve(RunRequest(config=path, new_serial=True), changed.errand, changed.configuration)
+    assert plotdoc.run_label("single") == "single"
+
+
 def test_a_run_of_this_baseline_with_other_points_gives_a_new_serial_and_a_run_without_one_is_named(scratch, trees_of_its_own):
     path = numbered(scratch)
     _ran(_planned(path, "pdf"))

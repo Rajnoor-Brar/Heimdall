@@ -166,16 +166,22 @@ def configured_plan(request, key: str, alone: bool = True) -> Planned:
 
 def refuse_overwrites(planned: Planned, request, stages=None) -> None:
     """A set serial's promise: a changed configuration never overwrites what it made, unless --rerun says to."""
-    changed = [] if request.rerun else overwrites(planned, stages)
+    c = planned.configuration
+    changed = [] if request.rerun or (request.overwrite and not c.numbered) else overwrites(planned, stages)
     if changed:
-        c = planned.configuration
         names = ", ".join(s.point.name if hasattr(s, "point") else "pre" for s in changed[:4]) + (", …" if len(changed) > 4 else "")
         where = c.origins.get("serial", "[errand]")
         raise HeimdallError(f"configuration '{c.key}': {len(changed)} of its points in {tools_point.run_dir(planned.errand, c)} were "
                        f"made from other inputs ({names}); running would overwrite them",
                        where=f"{planned.errand.path}: {where}",
-                       hint=f"serial = {c.serial + 1} gives a fresh folder; or leave serial out and the runner numbers it; "
-                            f"--rerun replaces them; --why says what changed")
+                       hint=f"{_fresh(c)}; --rerun replaces them; --why says what changed")
+
+
+def _fresh(configuration) -> str:
+    """What gives a configuration's changed points a folder of their own: another serial, or one in its name."""
+    if not configuration.numbered:
+        return 'prefix = ["serial"] numbers its folders, one for each baseline; --overwrite replaces the points'
+    return f"serial = {configuration.serial + 1} gives a fresh folder; or leave serial out and the runner numbers it"
 
 
 def journal_path(errand, configuration) -> Path:
@@ -271,8 +277,9 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
     if not configuration.serial_auto:
         changed = record.overwritten([s for s in (pre_plan, *plans) if s is not None])
         if changed:
+            fresh = f"serial = {configuration.serial + 1}" if configuration.numbered else 'prefix = ["serial"], --overwrite'
             print(f"warning: {len(changed)} of these were made from other inputs: running refuses to overwrite them "
-                  f"(serial = {configuration.serial + 1}, or --rerun)")
+                  f"({fresh}, or --rerun)")
     if configuration.seed != "identity":
         print(f"seeds: {config_model.seed_parts(configuration.seed)[0]}")
     if pre_plan is not None and configuration.library != "existing_only":

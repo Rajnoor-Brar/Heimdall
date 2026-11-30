@@ -340,7 +340,10 @@ def approve(request, errand, configuration, *, ask: bool = True, stdin=None, out
     if len(given) > 1:
         raise HeimdallError("--overwrite and --new-serial answer one question two ways", hint="give one")
     offer = configuration.serial_offer
-    if given and not configuration.serial_auto:
+    if given and not configuration.numbered and given[0] == "n":
+        raise HeimdallError(f"--new-serial gives a Run a new serial, and configuration '{configuration.key}' has one Run: "
+                            "no serial names its folder", hint='prefix = ["serial"] numbers its folders, one for each baseline')
+    if given and configuration.numbered and not configuration.serial_auto:
         raise HeimdallError(f"--{'overwrite' if given[0] == 'o' else 'new-serial'} answers the question a Run the runner "
                             f"numbers asks, and configuration '{configuration.key}' sets its serial ({configuration.serial})",
                             hint="leave it out, or leave the serial out of the configuration")

@@ -275,7 +275,7 @@ class Configuration:
                                                         # swept quantity's seeds), or every point's seed
     origins: dict = field(default_factory=dict)         # key → where its value came from (--show-config, V56)
     cluster: dict = field(default_factory=dict)         # [cluster], this configuration's over the run's (V114); never in an identity
-    serial_auto: bool = False                           # v3 without a serial: the runner numbers its folder (doc:errand-file)
+    serial_auto: bool = False                           # numbered, with no serial set: the runner numbers its folder (doc:errand-file)
     stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
     draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set
     chosen: dict = field(default_factory=dict)          # an axis's value indices, from its points spec; absent: all
@@ -293,6 +293,11 @@ class Configuration:
     suffix: list = field(default_factory=list)                 # its Run folder, <prefix>_<folder>_<suffix> (tools_point.name_of)
     appendix_tags: dict = field(default_factory=dict)          # each appended quantity's tag, and events' count
     appendix_notes: list = field(default_factory=list)         # what reading them says at --plan
+
+    @property
+    def numbered(self) -> bool:
+        """Whether a serial names its Run folders (doc:errand-file); without one, the configuration has one Run."""
+        return SERIAL in (*self.prefix, *self.suffix)
 
 
 @dataclass(slots=True)

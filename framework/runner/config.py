@@ -23,7 +23,7 @@ from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
-    _read_quantity, check_mark, unknown_table)
+    SERIAL, _read_quantity, check_mark, unknown_table)
 from .config_chain import (
     CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors)
@@ -405,7 +405,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     tools, keep, prelim = shared.tools, shared.keep, shared.prelim
     configuration = Configuration(
         key=key, folder=table.get("folder") or key, serial=serial, serial_mode=serial_mode,        # V45
-        serial_auto=serial is None,
+        serial_auto=serial is None and SERIAL in (*prefix, *suffix),
         run_folder=inherited("name") or shared.errand.get("name", ""),                           # V46
         swept=table.get("swept", True), title=table.get("title", key),
         seed=inherited("seed"),

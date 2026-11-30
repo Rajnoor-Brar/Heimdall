@@ -59,6 +59,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Seam:** `serials` choosing over Run folders made on disk under the scratch root, as a run makes them.
 - **Blocked by:** P1.3.
 - **Log:**
+- 2026-11-30: **done**: `serials_taken` took `name_pattern` in P1.3; `house_clean.older_serials` takes it now (its own `\d{2,}_<folder>` regex gone). Tests: test_serials (`prefix = [], suffix = ["serial", "pdf"]`: `single_01_MSTW08lo`, again 01 for the same baseline, 02 for another), test_house (an older serial found by the pattern; another pdf's folder is not one). Check: 46 passed. **Found:** `house_status` shows a registry entry's configurations as `NN_<key>` (house_status.py:318): the key, not the folder, so with the serial elsewhere or other appendixes it is not the folder's name. The registry records no folder name (the recorder holds labels but writes only serials): out of P1.4's files, for the round's review.
 
 ## P1.5 A configuration with no serial (S)
 - **Acceptance:**

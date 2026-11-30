@@ -1049,3 +1049,14 @@ def test_the_queue_lock_is_this_user_s_a_day_old_temporary_file_is_pruned_and_th
         assert hub.greeting["registry"] == str(tmp_path / "relative-runs")
     finally:
         hub.close()
+
+
+def test_a_field_written_from_outside_survives_the_recorder_s_next_write():
+    run_id = runs.new_id()
+    runs.begin(run_id, {"configuration_serials": {}})
+    recorder = runs_recorder.Recorder(run_id)
+    recorder.plan({"": 3})                                            # a write of its own
+    runs.update(run_id, held=True)                                    # another writer's field
+    recorder.plan({"": 4})
+    entry = runs.entry(run_id)
+    assert entry.held and entry.points_total == 4

@@ -42,7 +42,6 @@ class Recorder:
         self.stage: str | None = None                       # plotting, measuring or reporting, while a stage goes
         self.step: dict | None = None                       # … its latest step's count
         self._staged = False                                # a stage was heard: the entry says its stage (None after)
-        self._kept: dict | None = None                      # the entry as last written
         self._written = 0.0                                 # when (time.monotonic)
         self._timer: threading.Timer | None = None
         self._closed = False
@@ -107,13 +106,12 @@ class Recorder:
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
-        if self._kept is None:
-            self._kept = _entry_dict(self.run_id)
-            if self._kept is None:                          # nothing recorded (a read-only root): nothing kept
-                self.run_id = None
-                return
-        self._kept.update(self.progress())
-        _write(folder() / f"{self.run_id}.json", self._kept)
+        kept = _entry_dict(self.run_id)                     # read fresh: what another writer put there stays
+        if kept is None:                                    # nothing recorded (a read-only root, pruned): no more writes
+            self.run_id = None
+            return
+        kept.update(self.progress())
+        _write(folder() / f"{self.run_id}.json", kept)
         self._written = time.monotonic()
 
     def close(self) -> dict:

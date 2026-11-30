@@ -41,7 +41,8 @@ def test_the_shards_are_technical_and_the_product_is_the_tables(scratch):
     errand, conf, p = plan(sharded(3), scratch)
     assert plot_data.yoda_of(p) == p.res / "jets.yoda"
     manifest = record.points_manifest([p], errand, conf)
-    assert manifest["points"][0]["products"] == {"jets.yoda": str(p.res / "jets.yoda")}
+    products = manifest["points"][0]["products"]
+    assert {k: record.manifest_path(p.folders.results, v) for k, v in products.items()} == {"jets.yoda": p.res / "jets.yoda"}
 
 
 def test_sharding_does_not_move_the_seeds(scratch):

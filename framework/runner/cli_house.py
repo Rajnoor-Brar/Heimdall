@@ -15,7 +15,7 @@ from .cli_runs import compact_line
 from .errors import HeimdallError
 from .paths import cache_root, records_root, results_root
 from .request import RunRequest
-from .watch import PlainView
+from .watch import PlainView, show
 
 
 def cmd_log(args) -> int:
@@ -46,6 +46,7 @@ def cmd_log(args) -> int:
                 continue
         shown = PlainView(stream=sys.stdout, every=float("inf"))
         compacted = any(e.get("k") == "point" and "tools" in e for e in events)    # a clean run's (RunLog)
+        told: list = []
         try:
             for event in events:
                 if compacted and event.get("k") == "point":
@@ -53,7 +54,7 @@ def cmd_log(args) -> int:
                 elif compacted and event.get("k") == "run" and event.get("state") == "finished":
                     shown.say(f"{event.get('verdict', '')}")
                 else:
-                    shown.event(event)
+                    show(shown, event, told)
             shown.screen.drain(timeout=60.0)
         finally:
             shown.end()

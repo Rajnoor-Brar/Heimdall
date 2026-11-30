@@ -33,6 +33,19 @@ from .status import clean_text
 from .watch_reducer import State, _Point, duration, grid, rate
 
 
+NEWER = "(a newer Heimdall's stream: shown as far as it is understood)"
+
+
+def show(shown, event: dict, told: list) -> None:
+    """`event` to the view; before the first a newer Heimdall wrote (its `v` above events.VERSION), NEWER said once
+    (`told` keeps that it was)."""
+    from .events import VERSION
+    if not told and isinstance(event.get("v"), int) and event["v"] > VERSION:
+        told.append(True)
+        shown.say(NEWER)
+    shown.event(event)
+
+
 def _count(value) -> str:
     if value is None:
         return "?"
@@ -590,7 +603,7 @@ def follow(source, *, plain: bool = False, keys: int | None = None, on_key=None,
     selector = selectors.DefaultSelector()
     if keys is not None:
         selector.register(keys, selectors.EVENT_READ, "keys")
-    sock, lines = None, Lines()
+    sock, lines, told = None, Lines(), []
     try:
         while True:
             if sock is None:
@@ -626,7 +639,7 @@ def follow(source, *, plain: bool = False, keys: int | None = None, on_key=None,
                     if event.get("k") == "dropped":
                         return "dropped"
                     if event.get("k") != "hello":
-                        shown.event(event)
+                        show(shown, event, told)
     except OSError as error:
         shown.say(f"the run's watch socket went away ({error})")
         return "ended"
@@ -649,11 +662,11 @@ def tail(path: Path, lines: int = 40) -> list[str]:
 
 def follow_events(events, *, plain: bool = False) -> int:
     """Drive a view from an iterator of events (a watch socket's) until it ends."""
-    shown = view(plain)
+    shown, told = view(plain), []
     try:
         for event in events:
             if event.get("k") != "hello":
-                shown.event(event)
+                show(shown, event, told)
     except KeyboardInterrupt:
         pass
     except OSError as error:
@@ -671,7 +684,7 @@ def follow_file(journal: Path, *, plain: bool = False, idle_exit: float = 0.0) -
     shown = view(plain)
     appended = journal.name != "run.jsonl"          # a run.jsonl holds one run: from its start, no scan
     offset, last = (last_run(journal)[0] if appended and journal.exists() else 0), time.monotonic()
-    begun = 0.0
+    begun, told = 0.0, []
     try:
         while True:
             size = journal.stat().st_size if journal.exists() else 0
@@ -689,7 +702,7 @@ def follow_file(journal: Path, *, plain: bool = False, idle_exit: float = 0.0) -
                         event = json.loads(line)
                     except ValueError:
                         continue
-                    shown.event(event)
+                    show(shown, event, told)
                     if event.get("k") == "run" and event.get("state") == "started":
                         begun = event.get("t", begun)
                     if event.get("k") == "run" and event.get("state") == "finished":

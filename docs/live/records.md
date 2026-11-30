@@ -16,6 +16,7 @@ issue: I-203
 - **`roots`** in `points.json`: the absolute records and results Run folders as written, for post tools (`{points}`, `post.py`'s docstring); Heimdall never reads it. `{points}` keeps its path, so no post stage's identity moves.
 - **`config_file`** in `points.json` is portable (`paths.portable`), shown through `paths.unportable`.
 - **`--plan` states what the run will write** (`session_plan.writes_line`), after its count line: `records and logs: about <size> in <files> files`, from `record.RECORD_BYTES` (40,000) and `RECORD_FILES` (15) a point, measured on a Pythia → Rivet point (audit 07 §2; `tests/integration/test_record_volume.py` holds them within a factor of two). With `logs` kept it adds `, and each tool's whole output`; with `journal`, `; the journal: about <size> for a Pythia chain`, points × events ÷ 100 ÷ threads × `record.JOURNAL_LINE` (204 B). Nothing is refused. `--journal`'s help and `KEEP_WORDS["journal"]` state its rate: about 2 MB a point per million events at one thread.
+- **A newer stream is said to be newer:** `watch` (live, and `--file`) and `heimdall log` show an event of a newer Heimdall's stream (its `v` above `events.VERSION`) as far as they understand it, saying `(a newer Heimdall's stream: shown as far as it is understood)` once, before the first (`watch.show`).
 - **What a stream keeps** of a point's σ, messages and heartbeats: doc:live-event-volume.
 
 ## No longer holds

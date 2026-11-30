@@ -234,3 +234,20 @@ def test_the_run_logs_compact_is_true_or_false(scratch):
     assert paths.log_values({"compact": False}, "w") == {"compact": False}
     with pytest.raises(paths.HeimdallError, match="compact is true or false"):
         paths.log_values({"compact": 1}, "w")
+
+
+def test_a_newer_stream_is_shown_as_far_as_it_is_understood_and_said_once(trees, capsys):
+    from runner.watch import NEWER, follow_file
+    record = records_root() / "Demo" / "jets" / "02_newer"
+    record.mkdir(parents=True)
+    events = [{"v": 1, "k": "run", "state": "started", "points": 1, "title": "newer"},
+              {"v": 2, "k": "say", "msg": "from a newer Heimdall"}, {"v": 2, "k": "say", "msg": "again"},
+              {"v": 1, "k": "run", "state": "finished", "verdict": "done"}]
+    (record / "run.jsonl").write_text("".join(json.dumps({"t": 1.0, "point": "", "tool": "", **e}) + "\n" for e in events),
+                                      encoding="utf-8")
+    assert cli.main(["log", "Demo/jets/02_newer"]) == 0
+    out = capsys.readouterr().out
+    assert out.count(NEWER) == 1 and "from a newer Heimdall" in out and "again" in out
+    assert follow_file(record / "run.jsonl", plain=True) == 0
+    out = capsys.readouterr().out
+    assert out.count(NEWER) == 1 and "again" in out

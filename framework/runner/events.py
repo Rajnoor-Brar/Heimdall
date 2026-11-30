@@ -31,8 +31,8 @@ runs.py: the user, 2026-10-23). Who hears the bus:
   the stream follows from run to run by itself. Only this user's processes may connect (V181:
   SO_PEERCRED on Linux, the 0700 folder elsewhere); when the run ends, every watcher gets its last
   events before the stream ends;
-* the **Journal**, only with `--journal`: the same events in records/…/status.jsonl, appended run after run,
-  for replay (`heimdall watch --file`) and tests;
+* the **Journal**, only with `--journal`: the same events in records/…/status.jsonl, the last run's only (the runs
+  before it in log/status-<t>.jsonl), for replay (`heimdall watch --file`) and tests;
 * the **RunLog**, always (V202): records/…/run.jsonl, the run's own account, appended run after run: every event
   but a tool's latest line (`line`), and a tool's progress, or a step's count, at most once a minute. `heimdall log RECORD` prints it
   as the plain view would; `heimdall watch --file` follows it.
@@ -173,12 +173,19 @@ class RunBus:
 
 
 class Journal:
-    """--journal: every event of one run in its status.jsonl, appended to what earlier runs wrote (V202). With
-    `run`, only that run's events (a pipelined sweep's runs share one bus, V75)."""
+    """--journal: every event of one run in its status.jsonl, the last run's only (V467): the run before is moved to
+    log/status-<when it began>.jsonl beside it first, and log/ keeps `runs - 1` of them (`[run] log.runs`; 0 keeps
+    every one). With `run`, only that run's events (a pipelined sweep's runs share one bus, V75)."""
 
-    def __init__(self, path: Path, run: str | None = None):
+    PREFIX = "status-"
+
+    def __init__(self, path: Path, run: str | None = None, runs: int = 0):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path, self.run = path, run
+        try:
+            kept_before(path, runs, prefix=self.PREFIX)
+        except OSError:
+            pass
         self.handle = open(path, "a", encoding="utf-8")
 
     def event(self, event: dict) -> None:
@@ -291,10 +298,11 @@ def earlier_runs(path: Path) -> Path:
     return path.parent / "log"
 
 
-def kept_before(path: Path, runs: int) -> Path | None:
-    """`path` (a run.jsonl), when it holds a run, moved to log/<t>.jsonl, <t> its first event's time (local,
-    %Y%m%d-%H%M%S; -2, -3, … when taken); then log/ cut to its newest `runs - 1` (`runs` counts the run starting;
-    0 keeps every one). A file of many runs, written before one file was a run's, moves whole. Where it went."""
+def kept_before(path: Path, runs: int, prefix: str = "") -> Path | None:
+    """`path` (a run.jsonl, or with `prefix` "status-" a status.jsonl), when it holds a run, moved to
+    log/<prefix><t>.jsonl, <t> its first event's time (local, %Y%m%d-%H%M%S; -2, -3, … when taken); then log/'s files
+    of that prefix cut to the newest `runs - 1` (`runs` counts the run starting; 0 keeps every one). A file of many
+    runs, written before one file was a run's, moves whole. Where it went."""
     if not path.is_file() or path.stat().st_size == 0:
         return None
     try:
@@ -305,25 +313,25 @@ def kept_before(path: Path, runs: int) -> Path | None:
     folder = earlier_runs(path)
     folder.mkdir(exist_ok=True)
     stem = time.strftime("%Y%m%d-%H%M%S", time.localtime(began))
-    target, number = folder / f"{stem}.jsonl", 1
+    target, number = folder / f"{prefix}{stem}.jsonl", 1
     while target.exists():
         number += 1
-        target = folder / f"{stem}-{number}.jsonl"
+        target = folder / f"{prefix}{stem}-{number}.jsonl"
     os.replace(path, target)
     if runs > 0:
-        for old in kept_runs(path)[:-(runs - 1) or None]:
+        for old in kept_runs(path, prefix)[:-(runs - 1) or None]:
             old.unlink(missing_ok=True)
     return target
 
 
-def kept_runs(path: Path) -> list[Path]:
-    """A run.jsonl's earlier runs in log/, oldest first."""
+def kept_runs(path: Path, prefix: str = "") -> list[Path]:
+    """A run.jsonl's earlier runs in log/ (with `prefix` "status-", a status.jsonl's), oldest first."""
     folder = earlier_runs(path)
 
-    def when(file: Path) -> tuple:                  # <date>-<time>[-<n>]: by the time, then the n
-        parts = file.stem.split("-")
+    def when(file: Path) -> tuple:                  # [<prefix>]<date>-<time>[-<n>]: by the time, then the n
+        parts = file.stem[len(prefix):].split("-")
         return "-".join(parts[:2]), int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
-    return sorted(folder.glob("*.jsonl"), key=when) if folder.is_dir() else []
+    return sorted(folder.glob(f"{prefix}[0-9]*.jsonl"), key=when) if folder.is_dir() else []
 
 
 def last_run(path: Path) -> tuple[int, float]:

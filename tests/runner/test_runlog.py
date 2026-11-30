@@ -46,18 +46,24 @@ def test_the_run_log_keeps_every_event_but_lines_and_progress_once_a_minute(scra
     assert [e.get("msg") for e in lines_of(next((scratch / "log").glob("*.jsonl")))][-1] == "hello"
 
 
-def test_the_journal_appends_and_watch_starts_at_the_last_run(scratch):
-    path = scratch / "status.jsonl"
-    for title in ("first", "second"):
-        journal = Journal(path)
-        journal.event({"k": "run", "state": "started", "title": title, "t": 1.0 if title == "first" else 2.0})
-        journal.event({"k": "run", "state": "finished", "verdict": "done"})
+def test_the_journal_holds_one_run_and_log_keeps_the_runs_before_it(scratch):
+    """I-184: status.jsonl is one file a run; the run before is moved to log/status-<t>.jsonl, apart from run.jsonl's."""
+    path, began = scratch / "status.jsonl", 1_800_000_000.0
+    RunLog(scratch / "run.jsonl").close()
+    (scratch / "run.jsonl").write_text(json.dumps({"k": "run", "state": "started", "t": began}) + "\n", encoding="utf-8")
+    RunLog(scratch / "run.jsonl", runs=3).close()                       # one run.jsonl run kept in log/
+    for number in range(1, 6):
+        journal = Journal(path, runs=3)
+        journal.event({"k": "run", "state": "started", "title": f"run {number}", "t": began + number})
+        journal.event({"k": "run", "state": "finished", "verdict": "done", "t": began + number})
         journal.close()
-    offset, when = last_run(path)
-    with open(path, "rb") as handle:
-        handle.seek(offset)
-        assert json.loads(handle.readline())["title"] == "second" and when == 2.0
-    assert last_run(scratch / "status.jsonl") != (0, 0.0)
+    assert [e.get("title") for e in lines_of(path)] == ["run 5", None]
+    from runner.events import kept_runs
+    kept = kept_runs(path, prefix="status-")
+    assert [f.name.startswith("status-") for f in kept] == [True, True]
+    assert [lines_of(f)[0]["title"] for f in kept] == ["run 3", "run 4"]
+    assert len(kept_runs(scratch / "run.jsonl")) == 1                     # each its own: neither cuts the other's
+    assert last_run(path)[0] == 0
 
 
 def test_the_recorder_counts_a_runs_points(scratch):

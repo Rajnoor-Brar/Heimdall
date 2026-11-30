@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import io
 import json
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,6 +18,7 @@ import pytest
 
 from runner import cli, cli_parse, identity, session, session_plan, session_queue
 from runner.errors import HeimdallError
+from runner.events import Journal
 from runner.watch import PlainView, follow_file
 
 from helpers import parse, plan, raw, file_text
@@ -193,6 +196,36 @@ def test_watch_follows_one_run_to_the_next(scratch, monkeypatch):
     text = captured.getvalue()
     assert text.index("run 01 - a -") < text.index("── point 1/1: p ── ok after 5.0s") < text.index("run 02 - b -")
     assert "── point 1/1: q ── ok after 2.5s" in text
+
+
+def test_watch_follows_on_to_a_journal_begun_afresh(scratch, monkeypatch):
+    """I-184: the next run's journal still holds its run before; its run begins it afresh, moving that one away."""
+    first, second = scratch / "a" / "status.jsonl", scratch / "b" / "status.jsonl"
+    for path in (first, second):
+        path.parent.mkdir(parents=True)
+    old = [{"k": "run", "state": "started", "points": 1, "title": "old", "header": "the old run", "t": 50.0},
+           {"k": "say", "msg": "x" * 2000, "t": 50.0}, {"k": "run", "state": "finished", "verdict": "old", "t": 51.0}]
+    second.write_text("".join(json.dumps({"point": "", "tool": "", **m}) + "\n" for m in old), encoding="utf-8")
+    first.write_text("".join(json.dumps({"point": "", "tool": "", **m}) + "\n" for m in [
+        {"k": "run", "state": "started", "points": 0, "title": "t · a", "header": "run 01 - a -", "t": 100.0},
+        {"k": "run", "state": "finished", "verdict": "0 done", "next": str(second), "t": 106.0}]), encoding="utf-8")
+
+    def next_run():
+        time.sleep(0.6)
+        journal = Journal(second)
+        for m in ({"k": "run", "state": "started", "points": 0, "title": "t · b", "header": "run 02 - b -", "t": 107.0},
+                  *({"k": "say", "msg": "y" * 100, "t": 107.0} for _ in range(30)),
+                  {"k": "run", "state": "finished", "verdict": "0 done", "t": 110.0}):
+            journal.event({"point": "", "tool": "", "v": 1, **m})
+        journal.close()
+    writer = threading.Thread(target=next_run)
+    captured = io.StringIO()
+    monkeypatch.setattr("runner.watch.view", lambda plain=False: PlainView(stream=captured))
+    writer.start()
+    assert follow_file(first, plain=True, idle_exit=10) == 0
+    writer.join()
+    text = captured.getvalue()
+    assert "run 02 - b -" in text and "the old run" not in text
 
 
 def test_an_unchanged_toml_is_planned_once(sweep_file, monkeypatch):

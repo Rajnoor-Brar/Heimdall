@@ -25,13 +25,17 @@ issue: I-203
 - **A newer stream is said to be newer:** `watch` (live, and `--file`) and `heimdall log` show an event of a newer Heimdall's stream (its `v` above `events.VERSION`) as far as they understand it, saying `(a newer Heimdall's stream: shown as far as it is understood)` once, before the first (`watch.show`).
 - **`events.KINDS` is the event contract:** every kind, with the fields it must carry beyond the envelope. `Bus.emit` checks each emit against it when `$HEIMDALL_CHECK_EVENTS` is set (`tests/conftest.py` sets it), raising `ValueError` naming the kind and the fields missing; a tool's own status line, passed on through the status fd, is not checked (`events.foreign`), since the status protocol lets a tool's kinds grow.
 - **One encoder for events:** the Journal, the RunLog and the Hub write each event with `fileio.encode`, so a `Path` or any other object reaches a file or a watcher as text. The Hub's serving thread ends a watcher on any error, never the run, and says so: through `Hub.tell`, the `say` of the run's bus (`session`, `cli_plot` set it), else to stderr.
+- **`status.jsonl` is one file a run** (`--journal`, V467): the Journal moves the run before to `log/status-<t>.jsonl` (`events.kept_before(path, runs, prefix="status-")`), apart from `run.jsonl`'s `log/<t>.jsonl`, and keeps `[run] log.runs - 1` of them; `kept_runs` takes the same prefix, so neither cuts the other's. `watch --file` reads the one run a file holds (an older file of many runs from its last run), and when a sweep's next journal is begun afresh after it went there (another file at that path), reads the new one from its start.
 - **What a stream keeps** of a point's σ, messages and heartbeats: doc:live-event-volume.
 
 ## No longer holds
 
+- `status.jsonl` appends run after run.
 - `points.json` names absolute paths.
 
 ## Decisions
+
+- **V467** `status.jsonl` holds one run, as `run.jsonl` does (I-184): the runs before it are in `log/` beside it, named `status-<t>.jsonl`, cut by `[run] log.runs`.
 
 - **V466** `fileio` is the one writer and reader of records, at rank 0 with nothing of the runner imported, so every rank may use it.
 

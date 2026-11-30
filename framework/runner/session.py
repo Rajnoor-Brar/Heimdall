@@ -294,7 +294,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
 def not_run(path: Path | None, title: str, message: str, following: Path | None, bus=None) -> None:
     """A run that could not be planned at its turn still says so: to the watchers, and in its journal
     (--journal), so heimdall watch --file moves on."""
-    journal = Journal(path) if path is not None else None
+    journal = Journal(path, runs=paths.log_settings()["runs"]) if path is not None else None
     for event in ({"k": "run", "state": "started", "points": 0, "title": title, "header": title},
                   {"k": "run", "state": "finished", "verdict": f"not run: {message}",
                    **({"next": str(following)} if following else {})}):
@@ -420,7 +420,7 @@ def _listeners(request, planned: Planned, bus, tally) -> list:
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
     run_log = RunLog(tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
                      runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"])
-    journal = Journal(plans[0].folders.journal, run=getattr(bus, "run", None)) \
+    journal = Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]) \
         if plans and paths.keeping("journal") else None
     return [shown, tally, run_log, *([journal] if journal else [])]
 

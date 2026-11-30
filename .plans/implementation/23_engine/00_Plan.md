@@ -65,3 +65,4 @@ As [mpl_common.md](../mpl_common.md), and: the statistics of every set equal to 
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-01: built to the ⏸ after P2.7. P0 (`16d44d7` and the goldens), P1 (`aeae42f`, `f75c3a2`, `0e9490c`, `fc6f84e`, `8dee026`, `7e77184`), P2 (`c4bc68f`, `dbcea08`, `82b5b84`, `e462fd5`, `a6a2ba6`, `412d7cc`, `1c575e5`); P2.7 on the copy in scratch: 984 of 984 mpl pages and all statistics equal P0.4's. Round's end: fast suite 3764 passed, 3 skipped, 1 failed, `test_docs` on the stable `plot-backends.md`, which names the deleted `mpl/transforms.py` (the developer's to order, Notes.md); slow suite 181 passed, 5 failed: P2.6's default, fixed in `1c575e5`, and those 5 then passed alone. Lint and types clean. **⏸ The developer compares the copy; round 24 waits for the word.** Deviations in [Implementation_Notes.md](Implementation_Notes.md).

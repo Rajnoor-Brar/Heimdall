@@ -25,6 +25,14 @@ An entry leaves when the developer has read it: a decision accepted is already i
 
 ## Rounds
 
+### Round 23, the engine, 2026-12-01: ⏸ at P2.7, the copy to compare (stage 3)
+- **Where:** `~/Himinbjorg/forge/scratch/mpl-only/` (scratch, never committed). `copy/` is a copy of a real study's Run with its points; `env.sh` points every `HEIMDALL_*` root into it and names the Run as `$REL`. Source it, then any command reads the copy, never your work dir. `both.toml` is the copy's own `[plot]` with `backend = ["root", "mpl"]`, given by `--with`.
+- **What was done:** drawn and measured by the old code (P0.4: `hashes.txt`, `stats_before/`), then again by this round's (P2.7, `draw_new.sh`). `compare_full.py` compares the two: all 984 mpl pages are byte-identical to P0.4's, and the three sets' `statistics.csv` are byte-identical (`statistics.json`'s numbers too). The engine against Paint's answers: 0 differences on the 492 pages and the 88 goldens (`compare.py`).
+- **Times** (`times.txt`): drawing root+mpl 146 s, as before (145 s); `stats --restat` 175 s, as before (about 176 s). Paint's `--ranges-only` is gone from it (Paint took 67 s for the 492 pages' numbers, the engine 0.6 s), so the restat's time goes elsewhere; where was not measured (the 495 bar graphs are the likely part, round 26's subject).
+- **To compare:** the pages under `copy/results/$REL/plots/<set>/` (`root/` beside `mpl/`, and `index.html`); each set's `summary.pdf` under `copy/results/$REL/statistics/`, and `stats_before/` for the old; `heimdall rank $REL` with `env.sh` sourced. The fixture's two changed pages (P2.2, the data page's ratio window, now Paint's) are listed in `changed.txt`, the old ones in `fixture_mpl_old/`.
+- **A stable page is out of date:** `docs/stable/internals/plot-backends.md` names `framework/plot/mpl/transforms.py`, deleted in P2.2, so `test_docs::test_the_code_a_page_names_exists[stable/internals/plot-backends.md]` fails. Stable pages are yours to order changed; recommended: crystallise it at round 24, when Paint goes and the page changes anyway.
+- **Round 24 waits for your word.**
+
 ### Round 21, the records, 2026-11-30 (stages 3 to 5)
 - **Source:** the records audit (R1–R21, with its volume file) and I-203, I-197, I-184, as the design plan `15_records` (approved 2026-11-30, two gates). The audit, the plan and the round are in git at this entry's commit's parent: `.plans/audits/records/`, `.plans/design_plans/15_records/`, `.plans/implementation/21_records/`.
 - **Commits:** `b71f6f4` to `b807da5`, 31 commits. P1 `b71f6f4`, `3415609`; P2 `d24b0ac`, `002ef90`, `55e9e04`, `f6ed6f6`, `c3b0936`, `566f796`; P3 `cdef609`, `f032a64`, `24c7924`; P4 `8fa3a62`, `36acca4`, `844aea7`, `15bf0f7`; P5 `3f1a2be`; P6 `98bab9f`, `8274ec6`, `139dd4a`, `669bc2a`; P7 `4ccfcd0`, `68ed853`; P8 `c749c2a`, `c16cd58`.

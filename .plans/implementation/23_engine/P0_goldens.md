@@ -24,7 +24,7 @@ From [design plan 16's P0](../../design_plans/16_mpl_only/P0_goldens.md), its st
 - **Files:** `forge/scratch/mpl-only/goldens.py` (outside the repo's package, so not committed).
 - **Seam:** Paint's command line.
 - **Blocked by:** the gate.
-- **Log:**
+- **Log:** 2026-12-01: `goldens.py` written; one page's JSON read by `json.tool`. Paint's `nan`/`-nan`/`inf` read as NaN/±Infinity, its text kept as `raw`. Writes `forge/scratch/` only.
 
 ### P0.2 Pages that cover every branch (M)
 - **Acceptance:**
@@ -54,7 +54,7 @@ From [design plan 16's P0](../../design_plans/16_mpl_only/P0_goldens.md), its st
 | a heat map (ranges `{heatmap: true}`, its refusal) | `heatmapRefusal` | |
 | a metric page (`/statistic/…`, converted) | `plot.metric_pages` | |
 | an overlay figure, a merged figure, a scan figure | `plot_pages` | |
-- **Log:**
+- **Log:** 2026-12-01: 88 pages by a scratch generator (Implementation_Notes); every row of the table covered (the README lists them). The overlay, merged and scan figures come from `repo:tests/reference/` inputs.
 
 ### P0.3 The fixtures' goldens committed (S)
 - **Acceptance:**
@@ -64,7 +64,7 @@ From [design plan 16's P0](../../design_plans/16_mpl_only/P0_goldens.md), its st
 - **Files:** `tests/golden/paint/`.
 - **Seam:** none (data).
 - **Blocked by:** P0.2.
-- **Log:**
+- **Log:** 2026-12-01: `c090626`; `git diff --stat` listed only `tests/golden/paint/`.
 
 ### P0.4 The real Run's copy (S)
 - **Acceptance:**
@@ -75,7 +75,7 @@ From [design plan 16's P0](../../design_plans/16_mpl_only/P0_goldens.md), its st
 - **Files:** scratch only.
 - **Seam:** the plot and stats stages, run on the copy.
 - **Blocked by:** P0.1.
-- **Log:**
+- **Log:** 2026-12-01: copy made (778 MB), `env.sh` written; 492 pages answered on cores 6–7 in 3m40s. Drawing with both backends and the stats restat: see `times.txt` (in progress at this writing).
 
 ### P0.5 Determinism, so hashes compare (XS)
 - **Acceptance:**
@@ -84,4 +84,4 @@ From [design plan 16's P0](../../design_plans/16_mpl_only/P0_goldens.md), its st
 - **Files:** `framework/plot/mpl/backend.py`.
 - **Seam:** `tests/runner/test_plot.py` (a new test: two draws, same bytes).
 - **Blocked by:** none (before P0.4, so the copy's hashes are stable).
-- **Log:**
+- **Log:** 2026-12-01: `16d44d7`. A PDF's `CreationDate` and an SVG's `Date` dropped, SVG ids salted; the new test fails on the old backend (`CreationDate` present) and passes now.

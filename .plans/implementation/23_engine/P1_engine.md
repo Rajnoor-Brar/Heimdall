@@ -19,7 +19,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `framework/plot/engine/__init__.py`, `series.py`, `load.py`; `tests/runner/test_engine_load.py`.
 - **Seam:** `load.series` against golden `loaded`.
 - **Blocked by:** P0.3.
-- **Log:**
+- **Log:** 2026-12-01: `aeae42f`. 84 pages' `loaded` equal exactly (heat maps and refusals aside).
 
 ### P1.2 Void, align, normalise, envelope (S)
 - **Acceptance:**
@@ -29,7 +29,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/transform.py`; the test file.
 - **Seam:** each function on the goldens' `loaded` inputs, against `ranges.voided`, `data_bins` and `data_x`.
 - **Blocked by:** P1.1.
-- **Log:**
+- **Log:** 2026-12-01: `f75c3a2`; the golden comparisons in `7e77184`.
 
 ### P1.3 Ranges (S)
 - **Acceptance:**
@@ -38,7 +38,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/ranges.py`; the test file.
 - **Seam:** golden `ranges.x`, `y`, `largest`, `x_tool`, `y_tool`.
 - **Blocked by:** P1.2.
-- **Log:**
+- **Log:** 2026-12-01: `0e9490c`; the golden comparisons in `7e77184`.
 
 ### P1.4 Scales (XS)
 - **Acceptance:**
@@ -48,7 +48,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/scales.py`; the test file.
 - **Seam:** values against the C++ test's numbers.
 - **Blocked by:** none.
-- **Log:**
+- **Log:** 2026-12-01: `fc6f84e`.
 
 ### P1.5 Ratio and statistics (M)
 - **Acceptance:**
@@ -58,7 +58,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/ratio.py`, `engine/stats.py`; test files.
 - **Seam:** golden `ratio` and `stats`, to 1e-12.
 - **Blocked by:** P1.2.
-- **Log:**
+- **Log:** 2026-12-01: `8dee026`; the golden comparisons in `7e77184`.
 
 ### P1.6 The `auto` legend place (XS)
 - **Acceptance:**
@@ -68,7 +68,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/legend.py`; the test file.
 - **Seam:** golden `ranges.legend` for `auto` pages.
 - **Blocked by:** P1.3, P1.4.
-- **Log:**
+- **Log:** 2026-12-01: `7e77184` with P1.7.
 
 ### P1.7 `PageNumbers` and `numbers(page)` (M)
 - **Acceptance:**
@@ -79,7 +79,7 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** `engine/page.py`; the test file.
 - **Seam:** the page document → its JSON files, the seam stats/ and mpl read today.
 - **Blocked by:** P1.1–P1.6.
-- **Log:**
+- **Log:** 2026-12-01: `7e77184`. 435 engine tests pass; P1's fast suite: 3763 passed, 3 skipped (7m07s). ruff clean.
 
 ### P1.8 The copy compared, and timed (S)
 - **Acceptance:**
@@ -90,4 +90,4 @@ From [design plan 16's P1](../../design_plans/16_mpl_only/P1_engine.md), its ste
 - **Files:** scratch.
 - **Seam:** the copy.
 - **Blocked by:** P1.7, P0.4.
-- **Log:**
+- **Log:** 2026-12-01: `compare.py`: 0 differences in 492 pages (and 0 in the 88 goldens). Engine 0.59 s against Paint `--ranges-only` 67.33 s for the 492 (one process a page), load about 2: no vectorising needed.

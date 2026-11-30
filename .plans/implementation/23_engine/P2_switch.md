@@ -19,7 +19,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `framework/runner/plot_pages.py` (`:542-546`, `:647`, `:725`), `plot.py:135`.
 - **Seam:** a page document written for the fixture work dir.
 - **Blocked by:** P1.7.
-- **Log:**
+- **Log:** 2026-12-01: `c4bc68f`.
 
 ### P2.2 mpl reads `PageNumbers` (M)
 - **Acceptance:**
@@ -30,7 +30,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `framework/plot/mpl/backend.py`.
 - **Seam:** a page drawn → its bytes.
 - **Blocked by:** P2.1.
-- **Log:**
+- **Log:** 2026-12-01: `dbcea08`. 32 of the fixture's 34 mpl pages byte-identical; the 2 that change are the data page's ratio window (V472, Paint's own).
 
 ### P2.3 The plot stage calls the engine (M)
 - **Acceptance:**
@@ -41,7 +41,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `framework/runner/plot.py` (`_draw`, `_with_statistics`), `plot_figures.Page` (a `numbers` field in place of `ranges`).
 - **Seam:** the plot stage on the fixture work dir.
 - **Blocked by:** P2.2.
-- **Log:**
+- **Log:** 2026-12-01: `82b5b84`.
 
 ### P2.4 Heat maps and metric pages (S)
 - **Acceptance:**
@@ -51,7 +51,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `engine/heat.py`, `framework/runner/plot.py:91-145`.
 - **Seam:** a heat map page and a metric page drawn.
 - **Blocked by:** P2.3.
-- **Log:**
+- **Log:** 2026-12-01: `e462fd5`.
 
 ### P2.5 The stats stage calls the engine (S)
 - **Acceptance:**
@@ -61,7 +61,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `framework/runner/measure.py`, `statstable.py:28`.
 - **Seam:** a set measured → `statistics.csv`.
 - **Blocked by:** P2.3.
-- **Log:**
+- **Log:** 2026-12-01: `a6a2ba6`.
 
 ### P2.6 No new ROOT merges (S)
 - **Acceptance:**
@@ -71,7 +71,7 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** `framework/runner/plot_pages.py:81-98`, `:177`, `:604-607`; `plot_figures.backends` (default `mpl`).
 - **Seam:** the plot stage's outputs.
 - **Blocked by:** P2.3, P2.4.
-- **Log:**
+- **Log:** 2026-12-01: `412d7cc`. Fast suite: 3764 passed, 2 failed (docs): the MAP, regenerated in the commit, and `stable/internals/plot-backends.md`, which names the deleted `mpl/transforms.py` (a stable page: left for the developer, see the ⏸).
 
 ### P2.7 The copy, end to end (S)
 - **Acceptance:**
@@ -82,6 +82,6 @@ From [design plan 16's P2](../../design_plans/16_mpl_only/P2_switch.md), its ste
 - **Files:** scratch; `.plans/Notes.md`.
 - **Seam:** the copy.
 - **Blocked by:** P2.1–P2.6.
-- **Log:**
+- **Log:** 2026-12-01: scratch only (`draw_new.sh`, `compare_full.py`). 984 of 984 mpl pages equal P0.4's hashes; `statistics.csv` byte-identical in all 3 sets, `statistics.json` equal; plot 146 s, restat 175 s (`times.txt`). Note in `.plans/Notes.md`.
 
 **⏸ Here.** The developer compares; P3 waits for the word.

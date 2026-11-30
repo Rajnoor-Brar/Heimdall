@@ -34,6 +34,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
     failed, what it wrote kept. (the rows written or kept, the sets failed)."""
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
+    drawing = statstable.bars_wanted(errand)                    # [stats] bars, --no-stat-bars (V468)
     counted, images, tables, failed = 0, 0, [], 0
     measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
     total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
@@ -44,7 +45,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
         stamp = statstable.stamp_of(pages_, errand, set_, plot_figures.formats_of(errand.plot),
-                                    measured=lambda page: outcomes[str(page.config)][0])
+                                    measured=lambda page: outcomes[str(page.config)][0], bars=drawing)
         stamped = numbers / statstable.STAMP
         if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
                 and stamped.read_text(encoding="utf-8").strip() == stamp):
@@ -73,7 +74,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
                                                 ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
                                                 work=_summary_work(pages_), say=say,
                                                 density=((errand.stats or {}).get("summary") or {}).get("density", "normal"),
-                                                preset=plot._preset_given(errand, "ranking"))
+                                                preset=plot._preset_given(errand, "ranking"), bars=drawing)
         except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
             say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
             failed += 1
@@ -87,19 +88,30 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             counted += count
             tables.append(numbers)
             images += drawn
-            say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {images} bar graph(s)")
+            say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {_imaged(images, drawing)}")
         else:                                                   # a set with no rows: its pages read, none drawn
             say.count("stats", done)
     also = f", {len(kept)} set(s) kept" if kept else ""
     if counted:
         shown = tables[0] if len(tables) == 1 else tables[0].parent
-        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {images} bar graph(s){also} → {shown}")
+        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {_imaged(images, drawing)}{also} → {shown}")
     elif kept:
         say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
     elif measured_:
         say.end("stats")
     return counted + sum(kept), failed
 
+
+def _imaged(images: int, drawing: bool) -> str:
+    """The images a measuring made, as its lines say them: the bar graphs and summary, or the summary alone."""
+    return f"{images} bar graph(s)" if drawing else f"{images} summary image(s), bar graphs off"
+
+
+def bars_line(errand) -> str | None:
+    """--plan's line when the bar graphs are off, naming what turned them off; None when they are drawn."""
+    if statstable.bars_wanted(errand):
+        return None
+    return "bar graphs: off (--no-stat-bars)" if statstable.BARS.get() is False else "bar graphs: off ([stats] bars = false)"
 
 
 def _summary_work(pages_: list) -> Path:
@@ -230,6 +242,8 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     newest = max((p.stat().st_mtime for p in inputs), default=0.0)
     lines = [f"{plot._run_name(errand, configuration)} · {configuration.folder}: {len(complete)} of {len(plans)} "
              f"point(s) complete"]
+    if (off := bars_line(errand)) is not None:
+        lines.append(off)
     for name in names:
         stamp = complete[0].folders.statistics / name / statstable.STAMP if complete else None
         if stamp is None:

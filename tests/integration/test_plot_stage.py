@@ -66,7 +66,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                density="normal", counted=None, phase=None) -> int:
+                density="normal", counted=None, phase=None, bars=True) -> int:
     """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return 0
@@ -917,6 +917,27 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
     out = heimdall_plot()
     assert "stats: statistics of" in out and "unchanged since" not in out
     assert (numbers / "totality" / statstable.STAMP).read_text(encoding="utf-8") != stamp
+
+
+@pytest.mark.report
+def test_a_set_measured_without_bars_is_measured_again_with_them_and_no_restat(stage, capsys):
+    """--no-stat-bars (design 16 § B): the tables and summary without bars/; then a measuring with bars on is not
+    "kept", since whether bars were drawn is in the stamp, and draws them."""
+    from runner import cli_parse, cli_plot
+    errand, configuration, plans = stage
+    staged(errand, configuration, plans, lambda line: None, names=())
+    folder, numbers = str(plans[0].folders.results), plans[0].folders.statistics / "totality"
+    with statstable.bars_off():
+        assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
+        assert "bar graphs: off (--no-stat-bars)" in capsys.readouterr().out
+        assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    assert "bar graphs off" in capsys.readouterr().out
+    assert (numbers / "statistics.csv").is_file() and (numbers / "statistics.json").is_file()
+    assert (numbers / "summary.html").is_file() and not (numbers / "bars").exists()
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
+    out = capsys.readouterr().out
+    assert "stats: statistics of" in out and "unchanged since" not in out
+    assert any((numbers / "bars").iterdir())
 
 
 @pytest.mark.report

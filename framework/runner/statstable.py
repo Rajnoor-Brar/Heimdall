@@ -47,11 +47,11 @@ def code_hash() -> str:
     return digest.hexdigest()
 
 
-def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None) -> str:
+def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, bars: bool = True) -> str:
     """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
     sha256 of the `stats.json` Paint wrote for it (None when it wrote none, or `measured(page)` is false: a page
     Paint failed on this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
-    formats its bar graphs are made in; the statistics code (code_hash). Style alone (a colour, a title) is in none
+    formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash). Style alone (a colour, a title) is in none
     of these: Paint's numbers are what it measured, not how a page looks."""
     listed = []
     for page in sorted(pages, key=lambda p: p.name):
@@ -60,13 +60,16 @@ def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None) 
         listed.append([page.name, hashlib.sha256(path.read_bytes()).hexdigest() if ok else None])
     body = {"pages": listed, "stats": dict(getattr(errand, "stats", None) or {}),
             "ranking": dict(getattr(errand, "ranking", None) or {}), "own": own_ranking(errand, set_),
-            "formats": list(formats), "code": code_hash()}
+            "formats": list(formats), "bars": bool(bars), "code": code_hash()}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
 
 
 def bars():
     """framework/plot/figures/bars.py, loaded (V162): the bar graphs and the summary."""
     return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "bars.py", "bars")
+
+
+_bars_module = bars                                             # for write_set, whose `bars` is the switch
 
 
 def heading_of(numbers: Path) -> str:
@@ -171,7 +174,7 @@ def point_values(numbers: Path) -> dict:
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, density: str = "normal", preset=()) -> tuple[int, int]:
+              say=print, density: str = "normal", preset=(), bars: bool = True) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -179,7 +182,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     `module`: bars, loaded once by the caller; `counted(n)`: called as the n-th page with rows is drawn, and
     `phase("summary")` before the summary (bars.draw's); `work`: the set's working
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
-    is not on PATH. A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
+    is not on PATH; `bars` false: no page's bar graph (bars_wanted). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -196,7 +199,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     ranked = engine.rank(shown, engine.settings_of(table, flags, sources), page_weights or None, values)
     count = write_statistics(pages, numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, merged=merged, rows=rows,
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict()})
-    module = module or bars()
+    module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
-                         work=work, say=say, density=density, counted=counted, phase=phase)
+                         work=work, say=say, density=density, counted=counted, phase=phase, bars=bars)
     return count, images

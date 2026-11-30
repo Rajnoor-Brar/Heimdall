@@ -10,7 +10,9 @@ issue: none
 ## Now holds
 
 - **`[stats] bars`** (bool, default true): whether each page's bar graph is drawn into `statistics/<set>/bars/`.
-- **`--no-stat-bars`** on `plot`, `stats` and `report` turns them off for that job, whatever the key (`statstable.BARS`, a context variable `cli._main` sets around the handler; `statstable.bars_wanted` reads the flag, else the key). It is not a ranking flag: it is in no ranking's settings or method record.
+- **`--no-stat-bars`** on `plot`, `stats` and `report` turns them off for that job, whatever the key (`statstable.BARS`, a context variable `cli._main` sets around the handler; `statstable.bars_wanted` reads the flag, else the key). It is not a ranking flag: it is in no ranking's settings or method record. A detached job re-runs its own argv, so it takes the flag with no more.
+- **Off, a set's measuring** writes `statistics.csv`, `statistics.json` and the summary (its ranking tables' bars are TeX, drawn from the numbers); declared `metric` figures are drawn as before. No `statistics/<set>/bars/`: the measuring clears the set's folder first. Its lines say `bar graphs off`, and `--plan` says `bar graphs: off (--no-stat-bars)` or `([stats] bars = false)`; the plot stage's `--plan` names no `bars/`.
+- **The set's stamp holds whether bars were drawn** (`statstable.stamp_of`'s `bars`): a set measured without them is measured again, with no `--restat`, once they are on.
 
 ## Decisions
 

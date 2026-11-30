@@ -400,3 +400,21 @@ def test_bars_are_wanted_by_the_key_unless_the_flag_turns_them_off():
     with statstable.bars_off():
         assert statstable.bars_wanted(SimpleNamespace(stats={"bars": True})) is False
     assert statstable.BARS.get() is None
+
+
+def test_a_set_measured_without_bars_has_its_tables_and_summary_and_no_bars(tmp_path):
+    pages = [measured_page(tmp_path / "pages", name) for name in ("d01-x01-y01", "d02-x01-y01")]
+    numbers = tmp_path / "statistics" / "totality"
+    drawn = []
+    count, images = statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, bars=False,
+                                         counted=drawn.append)
+    assert count == 4 and images == 1 and drawn == []                     # the summary alone, no page counted
+    assert all((numbers / f).is_file() for f in ("statistics.csv", "statistics.json", "summary.html"))
+    assert not (numbers / "bars").exists()
+
+
+def test_a_sets_stamp_says_whether_its_bars_were_drawn(tmp_path):
+    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
+    on = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
+    assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=True) == on
+    assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=False) != on

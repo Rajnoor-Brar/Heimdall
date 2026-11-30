@@ -331,7 +331,7 @@ class Hub:
         self.name = self._bind(name)
         self.greeting = {"k": "hello", "v": VERSION, "pid": os.getpid(), "started": round(time.time(), 3),
                          "uid": os.getuid(), "host": socket.gethostname(), "pidns": namespace("pid"),
-                         "address": address(self.name), "registry": str(runs_folder()), **greeting}
+                         "address": address(self.name), "registry": str(runs_folder().resolve()), **greeting}
         self._server.listen(8)
         self._closed = False
         threading.Thread(target=self._accept, name="heimdall-watch-hub", daemon=True).start()

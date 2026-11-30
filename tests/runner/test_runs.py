@@ -1027,3 +1027,25 @@ def test_a_chains_id_names_its_latest_attempt_and_a_chain_is_pruned_whole():
     runs.prune(now)
     assert {e.id for e in runs.entries(now)} & {first, second, third} == set()
     assert runs.entry(lone) is not None
+
+
+def test_the_queue_lock_is_this_user_s_a_day_old_temporary_file_is_pruned_and_the_greeting_resolved(tmp_path, monkeypatch):
+    import os as osmod
+    with runs.queue_lock():
+        pass
+    assert (runs.folder() / f".queue.{osmod.getuid()}.lock").is_file()
+    old, fresh = runs.folder() / "x.json.1.2.tmp", runs.folder() / "y.json.1.2.tmp"
+    for left in (old, fresh):
+        left.write_text("{", encoding="utf-8")
+    two_days = time.time() - 2 * 86400
+    osmod.utime(old, (two_days, two_days))
+    runs.prune()
+    assert not old.exists() and fresh.exists()
+    fresh.unlink()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv(runs.RUNS_VAR, "relative-runs")
+    hub = Hub({}, name=f"heimdall-watch-test-{osmod.getpid()}-resolved")
+    try:
+        assert hub.greeting["registry"] == str(tmp_path / "relative-runs")
+    finally:
+        hub.close()

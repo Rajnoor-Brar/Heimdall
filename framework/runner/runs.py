@@ -471,7 +471,7 @@ def entries(now: float | None = None, mine: bool = True) -> list[RunEntry]:
 def prune(now: float | None = None) -> None:
     """This user's runs whose every attempt finished KEEP_DAYS ago (or begun KEEP_DAYS ago and never finished: a process
     killed), and what lies beside them (`<id>.log`, its control and queue asks); a log or an ask of this user's with
-    no entry, by its age."""
+    no entry, by its age; a temporary file of this user's (`*.tmp`, a write killed before its rename) a day old."""
     now = time.time() if now is None else now
     edge = now - KEEP_DAYS * 86400
     where = folder()
@@ -496,6 +496,10 @@ def prune(now: float | None = None) -> None:
                 entry_file = where / f"{left.name.removesuffix(suffix)}.json"
                 if info.st_uid == os.getuid() and not entry_file.exists() and info.st_mtime < edge:
                     left.unlink(missing_ok=True)
+        for left in where.glob("*.tmp"):
+            info = left.stat()
+            if info.st_uid == os.getuid() and info.st_mtime < now - 86400:
+                left.unlink(missing_ok=True)
     except OSError:
         pass
 
@@ -643,13 +647,19 @@ QUEUE_POLL = 5.0
 BEGIN_WAIT = 60.0
 
 
+def lock_file(where: Path) -> Path:
+    """This user's queue lock in the registry `where`."""
+    return where / f".queue.{os.getuid()}.lock"
+
+
 @contextlib.contextmanager
 def queue_lock():
-    """The queue's lock: an exclusive flock on <runs folder>/.queue.lock, held while a queue's last run is read and the
-    run queued behind it written, so two acceptances at once never queue behind the same run (a fork)."""
+    """The queue's lock: an exclusive flock on <runs folder>/.queue.<uid>.lock, held while a queue's last run is read and
+    the run queued behind it written, so two acceptances at once never queue behind the same run (a fork). A user's
+    own: a queue is one user's, and another's lock file would not open on a shared registry."""
     where = folder()
     where.mkdir(parents=True, exist_ok=True)
-    with open(where / ".queue.lock", "a", encoding="utf-8") as handle:
+    with open(lock_file(where), "a", encoding="utf-8") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
             yield

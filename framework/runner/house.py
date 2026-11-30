@@ -8,6 +8,7 @@ doc:everyday. The house commands are one module each: `house_explain`, `house_st
 from __future__ import annotations
 
 import tomllib
+from pathlib import Path
 
 from . import config as configmod
 from . import config_chain, config_imports

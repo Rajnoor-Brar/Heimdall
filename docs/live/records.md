@@ -28,6 +28,16 @@ issue: I-203
 - **`status.jsonl` is one file a run** (`--journal`, V467): the Journal moves the run before to `log/status-<t>.jsonl` (`events.kept_before(path, runs, prefix="status-")`), apart from `run.jsonl`'s `log/<t>.jsonl`, and keeps `[run] log.runs - 1` of them; `kept_runs` takes the same prefix, so neither cuts the other's. `watch --file` reads the one run a file holds (an older file of many runs from its last run), and when a sweep's next journal is begun afresh after it went there (another file at that path), reads the new one from its start.
 - **What a stream keeps** of a point's σ, messages and heartbeats: doc:live-event-volume.
 
+### The rules
+
+- **Formats:** JSON for a record a program reads (`points.json`, `identity.json`, `provenance.json`, a registry entry), JSON lines for anything appended (`run.jsonl`, `status.jsonl`, `attempts.jsonl`, the library's `points.jsonl`), TOML for what a person reads or edits (a configuration, `mark`, `workdirs.toml`), CSV for tables (`stats.table`), text for logs.
+- **Versions:** a record a reader acts on is refused when newer or unversioned (`record.check_format`, `record.FORMAT`; `mark` holds it too). A registry entry of a newer Heimdall is listed and never acted on (`RunEntry.newer`). A stream or log is shown as far as it is understood and said to be newer (`watch.show`). A table is refused when its format differs (`stats.table.FORMAT`).
+- **Paths:** a work dir's record names paths relative to its tree (`points.json`, read by `record.manifest_path`), or portable (`paths.portable`); the registry, the machine's, names absolute ones.
+- **Times:** ISO 8601 in UTC, to the second, in a record (`record.now`); epoch seconds in a live stream or a registry entry (`t`); local time in a file's name (`log/<t>.jsonl`). One helper each way, `fileio.iso(t)` and `fileio.epoch(text)`, an ISO time without a zone read as UTC; `record.now`, `plotdoc`'s `written` and the attempts' times shown (`house_status._local`) go through them. A day (`workdirs.toml`'s `recognised`, a setup's `date`) is a date, not a time.
+- **Writers:** `fileio` writes and reads them (above); `shellrc` and `record_snapshot`'s staged folder keep their own.
+- **Ownership:** a point's outcome is told in five places, each with one question: `.complete` and `identity.json` (is it done, for which inputs; the last success), `provenance.json` (how the last success was made), `attempts.jsonl` (each try), `run.jsonl` (what the run did, in order; `log.runs` runs), `points.json`'s `state` and `cause` (its state now, for a reader that should not need the layout; rewritten each run).
+- **Costs:** about 40 kB in 15 files of records and logs a point (`record.RECORD_BYTES`, `RECORD_FILES`), and the journal's 204 B a line (`record.JOURNAL_LINE`), as `--plan` says above; the run log keeps a tool's progress and running σ once a minute (doc:live-event-volume).
+
 ## No longer holds
 
 - `status.jsonl` appends run after run.
@@ -43,7 +53,10 @@ issue: I-203
 
 ## Stable pages need
 
+- `outputs`: `mark`, not `tag`, and the layout's `folder`.
+- `events`: `KINDS`, the one encoder, `status.jsonl` a run, what the run log and the hub keep.
+- `live-runs`: `configuration_folders`, the one-writer rule, the queue lock a user.
 - `runner`: `fileio.py`'s row is in its rank table already (the developer's order, 2026-11-30); its jobs as above.
 
-- `provenance`: format 3; `points.json`'s `folder`, `roots`, relative paths and portable `config_file`.
+- `provenance`: format 3; `points.json`'s `folder`, `roots`, relative paths and portable `config_file`; `mark`'s format, `record.FORMAT`; the rules above.
 - `paths` (guide): `{points}`'s contract, paths relative to `roots`.

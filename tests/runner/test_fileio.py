@@ -4,6 +4,7 @@ read back with what was passed over counted."""
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -40,3 +41,13 @@ def test_a_path_encodes_as_text_and_a_line_is_appended_whole(scratch):
     fileio.append_line(path, {"n": 2})
     assert fileio.encode({"at": Path("/x")}) == '{"at": "/x"}'
     assert [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] == [{"at": "/x/y"}, {"n": 2}]
+
+
+def test_a_time_goes_to_a_record_and_back():
+    stamp = fileio.iso(1_800_000_000.0)
+    assert stamp == "2027-01-15T08:00:00+00:00"
+    assert fileio.epoch(stamp) == 1_800_000_000.0
+    assert fileio.epoch("2027-01-15T08:00:00") == 1_800_000_000.0        # one without a zone is UTC
+    assert abs(fileio.epoch(fileio.iso()) - time.time()) < 5
+    with pytest.raises(ValueError):
+        fileio.epoch("not a time")

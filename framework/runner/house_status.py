@@ -9,7 +9,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import config_imports, palettes, runs, tools_point
+from . import config_imports, fileio, palettes, runs, tools_point
 from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
@@ -750,8 +750,7 @@ STATES = ("complete", "stale", "running", "failed", "stopped", "incomplete", "to
 
 def _local(stamp: str) -> str:
     """An attempt's time (ISO, UTC) as local "YYYY-mm-dd HH:MM"; as given when it is not one."""
-    from datetime import datetime
     try:
-        return datetime.fromisoformat(stamp).astimezone().strftime("%Y-%m-%d %H:%M")
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(fileio.epoch(stamp)))
     except (TypeError, ValueError):
         return str(stamp)

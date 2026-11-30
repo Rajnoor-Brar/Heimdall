@@ -21,7 +21,6 @@ plot_checks.Member), so the page code is the same for a drawing from a document 
 from __future__ import annotations
 
 import re
-import datetime
 import hashlib
 import sys
 from dataclasses import dataclass, field
@@ -558,7 +557,7 @@ def known(errand, configuration, members: list) -> dict:
                    **({"labels": labels} if labels else {}),
                    **({"heimdall": revision} if revision else {}),
                    "presets": presets_written(errand),
-                   "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
+                   "written": fileio.iso()},
         "axes": {"vary": _sweeps(configuration), "plot_points": list(configuration.plot_points),
                  "combine": list(configuration.combine), **_chosen(configuration, errand.quantities),
                  "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(configuration.fixed)},
@@ -876,7 +875,7 @@ def write_across(errand) -> tuple[Path | None, bool]:
         return target, False
     plot, stats = across_chosen(errand)
     made = {"source": {"format": FORMAT, "config": config_name(errand), "errand": target.parent.name, "assignment": errand.assignment, "level": "name",
-                       "presets": presets_written(errand), "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
+                       "presets": presets_written(errand), "written": fileio.iso()},
             "from": from_of(errand), "plot": plot}
     if stats:
         made["stats"] = stats

@@ -150,7 +150,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-library-modes](live/library-modes.md): library takes true, false, "fill_only" (the old "only") and "existing_only", which links what the library holds and generates nothing; a point it lacks is recorded absent (2 KB)
 - [live-points-grammar](live/points-grammar.md): points is one expression, a product {} or a sum [] of value specs; a product is axes, a sum one listed group filled from fixed; vary and exclude retired (4 KB)
 - [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)
-- [live-records](live/records.md): what a Run's records, logs and channels hold and how they are written: folder names, relative manifests, one writer, the event contract (8 KB)
+- [live-records](live/records.md): what a Run's records, logs and channels hold and how they are written: folder names, relative manifests, one writer, the event contract (10 KB)
 - [live-run-chains](live/run-chains.md): a run is a chain of attempts, its id its first attempt's; a resume and an --again add an attempt; history lists show a run once, with its attempts (3 KB)
 - [live-static-checks](live/static-checks.md): the dev tools (ruff, mypy, pytest-xdist, jsonschema) in a venv of their own on the base's Python (3 KB)
 - [live-suites](live/suites.md): the fast suite runs from the repo's root, integration's unmarked tests with it; the slow suite alone; -n gives each xdist worker its own scratch root (2 KB)

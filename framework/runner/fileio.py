@@ -15,6 +15,7 @@ import fcntl
 import json
 import os
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -68,3 +69,16 @@ def read_lines(path: Path) -> tuple[list[dict], int]:
         elif number < len(lines) - 1:
             bad += 1
     return out, bad
+
+
+def iso(t: float | None = None) -> str:
+    """A time as a record names it: ISO 8601, UTC, to the second ("2026-11-30T12:00:00+00:00"); now, without `t`."""
+    when = datetime.now(timezone.utc) if t is None else datetime.fromtimestamp(t, timezone.utc)
+    return when.isoformat(timespec="seconds")
+
+
+def epoch(text: str) -> float:
+    """A record's ISO time as epoch seconds, as a live stream and an entry name them; one without a zone is UTC.
+    ValueError when it is not one."""
+    when = datetime.fromisoformat(str(text))
+    return (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).timestamp()

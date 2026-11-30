@@ -33,7 +33,6 @@ import secrets
 import socket
 import subprocess
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
@@ -529,7 +528,7 @@ def _tag(errand, name: str, index: int) -> str:
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return fileio.iso()
 
 
 def points_manifest(plans: list[PointPlan], errand, configuration, known: dict | None = None) -> dict:

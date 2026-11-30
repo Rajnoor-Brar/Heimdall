@@ -220,7 +220,7 @@ def check_label_key(key, where: str | None = None) -> str:
 
 def read_labels(record: Path) -> dict[str, str] | None:
     """A Run's labels, `mark` among them, from records/<A>/<E>/<R>/mark: None when the Run has never had any. The file is
-    TOML (`format = 1`, `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
+    TOML (`format`, `record.FORMAT`; `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
     its configuration's `mark` key does not give it again)."""
     from .config_model import check_mark
     where = str(record / MARK_FILE)

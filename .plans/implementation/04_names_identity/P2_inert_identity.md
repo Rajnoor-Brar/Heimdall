@@ -62,3 +62,4 @@ Live doc: `docs/live/inert-keys.md` (`affects: identity, tool-contract, cards`, 
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P2.4.
 - **Log:**
+- 2026-11-30: **done**: `docs/live/inert-keys.md` complete: what holds, V460–V461, and the stable pages it needs (`identity`'s card section, `tool-contract`'s `[card]` keys and the card sidecar, `tools-pythia`'s list). `cards.md` is no page (Implementation_Notes). I-135 recorded done there, for the close. Check: test_docs passed.

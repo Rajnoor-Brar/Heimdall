@@ -51,7 +51,7 @@ def test_extends_takes_the_parents_keys_but_not_its_folder_or_title(scratch):
     big = errand.configurations["big"]
     assert big.vary == ["pdf"] and big.events == 900 and big.chain == [["pythia", "rivet"]]
     assert big.folder == "big" and big.title == "big"                  # its own label and title
-    assert big.origins["vary"] == "[cfgs.base]"
+    assert big.origins["points"] == "[cfgs.base]"
 
 
 def test_extends_chains_and_refuses_a_circle_or_a_missing_parent(scratch):
@@ -471,5 +471,5 @@ def test_show_config_names_only_the_files_own_keys(scratch):
     errand = config.load("Demo/jets")
     text = "\n".join(session.show_config(errand, list(errand.configurations)))
     shown = {line.split()[0] for line in text.splitlines()[1:] if line.startswith("  ") and " = " in line}
-    assert {"events", "chain", "vary", "folder", "seed"} & shown and not {"event_count", "tools", "sweeps", "label", "seed_type"} & shown
+    assert {"events", "chain", "points", "folder", "seed"} & shown and not {"event_count", "tools", "sweeps", "label", "seed_type"} & shown
     assert "errand.cfgs" not in text and "[static]" not in text

@@ -384,7 +384,7 @@ def _values_of(doc, name: str, value) -> str:
             return f"all but {label_of(quantity, tags.index(text[1:]))}"
         return text
     if value == "all":
-        shown = [label_of(quantity, i) for i in range(len(tags)) if i + 1 not in quantity.exclude]
+        shown = [label_of(quantity, i) for i in range(len(tags))]
         return ", ".join(shown) if len(shown) <= NAMED else f"all {len(shown)}"
     if isinstance(value, list):
         shown = [one(v) for v in value]

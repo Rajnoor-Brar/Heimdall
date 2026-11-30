@@ -26,28 +26,28 @@ description = "One run at 7 TeV, both analysis paths"
 
 [cfgs.masswindow]
 description = "Mass-window scan through both paths: four points, each its own generation (V9)"
-vary        = ["masstol"]
+points      = "masstol"
 
 [cfgs.costheta]
 description = "Does the decay-angle cut buy anything the mass window does not?"
-vary        = ["costheta"]
+points      = "costheta"
 
 [cfgs.cuts_grid]
 description = "Mass window x decay angle: one page per angle cut, mass-window curves on it"
-vary        = ["masstol", "costheta"]
+points      = { masstol = "all", costheta = "all" }
 plot_points = ["costheta"]
 
 [cfgs.sets]
 description = "The three candidate sets as curves on one page (SET is a DecayRiv option; the module books all three anyway)"
-vary        = ["set"]
+points      = "set"
 
 [cfgs.energy]
 description = "Lambda yield against collision energy"
-vary        = ["sqrts"]
+points      = "sqrts"
 
 [cfgs.replicas]
 description = "Three statistically equivalent runs at 7 TeV, for a stability check"
-vary        = ["replica"]
+points      = "replica"
 
 [tools.pythia]
 card        = "decay.cmnd"

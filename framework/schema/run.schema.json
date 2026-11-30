@@ -172,9 +172,13 @@
      "description": "every configuration's tools, unless it gives its own",
      "type": "array"
     },
-    "vary": {
-     "description": "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
-     "type": "array"
+    "points": {
+     "description": "the configuration's points, one expression: a quantity's name is all its values (`points = \"pdf\"`); a table is a product, every combination, the first key slowest (`{ pdf = \"all\", sqrts = [\"low\", \"high\"] }`); a list is a sum, its terms in turn (`[{ pdf = \"lo\" }, { pdf = \"ct18\", ptref = \"all\" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `\"!tag\"`, a value, `\"#N\"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point",
+     "type": [
+      "string",
+      "array",
+      "object"
+     ]
     },
     "plot_points": {
      "description": "swept quantities whose grid makes the pages\n\nthe swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead",
@@ -373,9 +377,13 @@
        }
       ]
      },
-     "vary": {
-      "description": "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point",
-      "type": "array"
+     "points": {
+      "description": "the configuration's points, one expression: a quantity's name is all its values (`points = \"pdf\"`); a table is a product, every combination, the first key slowest (`{ pdf = \"all\", sqrts = [\"low\", \"high\"] }`); a list is a sum, its terms in turn (`[{ pdf = \"lo\" }, { pdf = \"ct18\", ptref = \"all\" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `\"!tag\"`, a value, `\"#N\"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point",
+      "type": [
+       "string",
+       "array",
+       "object"
+      ]
      },
      "plot_points": {
       "description": "swept quantities whose grid makes the pages\n\nthe swept quantities whose values make the pages: each combination is a cell, with a page per object, and the other swept quantities become its curves. Left out, every point is on one page. `[plot].sets` chooses cells by hand instead",
@@ -1874,10 +1882,6 @@
      "bundles": {
       "description": "named groups of values, for a set, `fixed` or `--points` to name: `lo = [\"mstw\", \"nnpdf_*\"]`, a list of specs (a tag, a glob, `\"#N\"`, a value, `\"!tag\"` leaving out), or `{ tags = [...], include = [...] }`, which takes the bundles it includes first, in the order named (`\"all\"` among them), then its tags; each value once. Refused, naming the bundle: a name that is `all` or a tag, an include naming no bundle of the quantity, bundles including each other, a bundle holding no value",
       "type": "object"
-     },
-     "exclude": {
-      "description": "points a vary leaves out, by their **1-based** place (as `fixed = \"#2\"` and `--points 2` count): `exclude = [2]` varies the others. The remaining points keep their names and identities and are numbered 1… over what is varied. In an entangled group, a point any member excludes leaves the group. `fixed` may still pick an excluded point. Refused: a place outside the points, or none left",
-      "type": "array"
      },
      "points": {
       "description": "the points, one row each: `{ tag, value, label, style }`; `value` is required, `tag` names the point's folder",

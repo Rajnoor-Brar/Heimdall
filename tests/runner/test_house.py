@@ -59,7 +59,7 @@ def test_explain_speaks_the_files_names(capsys):
     """`heimdall explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
     (V402: a retired name meets the ordinary error)."""
     from runner import cli, cli_house, cli_parse
-    for key, title in (("cfgs.vary", "[cfgs.<name>].vary"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
+    for key, title in (("cfgs.points", "[cfgs.<name>].points"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
         assert cli.main(["explain", key]) == 0
         assert capsys.readouterr().out.splitlines()[0] == title
     with pytest.raises(HeimdallError, match="no key 'errand.event_count'") as caught:

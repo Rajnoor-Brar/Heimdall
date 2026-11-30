@@ -102,7 +102,7 @@ description = "One point, at the fixed beams and PDF"
 
 [cfgs.pdf]
 description = "Two proton PDFs at the fixed beams"
-vary        = ["pdf"]              # 2 points
+points      = "pdf"                # 2 points
 
 [quantities.energies]              # the vocabulary knows it: Pythia's Beams:eA, Beams:eB
 fixed  = "27x920"                  # the point a configuration that does not vary it takes

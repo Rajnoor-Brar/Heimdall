@@ -18,14 +18,14 @@ from . import schema
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root
 from .quantities import check_shapes
-from .values import read_bundles
+from .values import one, read_bundles
 from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
     _read_quantity, check_mark, unknown_table)
 from .config_chain import (
-    CFGS, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _sweeps, _unset,
+    CFGS, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors)
 from .config_imports import (
     _clash, _folder_list, _form, _imported_files, _loaded, _own_folders, _own_of, _toml, _with_imports, _with_own,
@@ -177,7 +177,7 @@ def _check_used(errand: Errand) -> None:
             continue
         raise HeimdallError(f"quantity '{name}' is declared but neither varied nor fixed: it would change nothing",
                        where=f"{errand.path}: [quantities.{name}]",
-                       hint="give it fixed = \"<tag>\", vary it in a configuration (vary = [...]), or remove it")
+                       hint="give it fixed = \"<tag>\", name it in a configuration's points (points = \"<q>\"), or remove it")
 
 
 def parse(raw: dict, path: Path) -> Errand:
@@ -188,11 +188,11 @@ def parse(raw: dict, path: Path) -> Errand:
     file_config = raw.get("file", {})
     errand, cfgs, families, sweep_on = _errand_table(raw, path, where)
     prelim = {"commands": errand.pop("commands")} if "commands" in errand else {}   # the points' [prelim] (doc:connections)
-    quantities, static = _quantities(raw, errand, cfgs, where)
+    quantities, static, compound = _quantities(raw, errand, cfgs, where)
     tools, keep = _tools(raw, extras, where)
     cluster = raw.get("cluster", {})
     _cluster_rules(cluster, f"{where}: [cluster]")
-    shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster)
+    shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound)
     configurations = {key: _configuration(key, chain, shared, where) for key, chain in _layers(cfgs, where).items()}
     _check_runs(errand, configurations, sweep_on, where)
     plot, stats, ranking = _checked_rules(raw, where)
@@ -240,9 +240,10 @@ def _errand_table(raw: dict, path: Path, where: str) -> tuple[dict, dict, dict, 
     return errand, cfgs, families, sweep_on
 
 
-def _quantities(raw: dict, errand: dict, cfgs: dict, where: str) -> tuple[dict[str, Quantity], dict]:
+def _quantities(raw: dict, errand: dict, cfgs: dict, where: str) -> tuple[dict[str, Quantity], dict, dict]:
     """[quantities]: each table read (a compound's fields its quantities too, its words laid into [errand] and the
-    configurations), then each made a Quantity and checked: (quantities, each quantity's own fixed point)."""
+    configurations), then each made a Quantity and checked: (quantities, each quantity's own fixed point, each
+    compound quantity's fields, lead first)."""
     read: dict[str, dict] = {}
     fixed: dict = {}
     compound: dict[str, list[str]] = {}                 # a compound quantity → its fields' quantities, lead first
@@ -258,11 +259,11 @@ def _quantities(raw: dict, errand: dict, cfgs: dict, where: str) -> tuple[dict[s
         fixed.update(given)
     if compound:
         _compounds([errand, *cfgs.values()], compound)
-    return {name: _quantity(name, table, f"{where}: [quantities.{name}]") for name, table in read.items()}, fixed
+    return {name: _quantity(name, table, f"{where}: [quantities.{name}]") for name, table in read.items()}, fixed, compound
 
 
 def _quantity(name: str, table: dict, at: str) -> Quantity:
-    """One read quantity table made a Quantity, its lists, exclusions, looks and shape checked."""
+    """One read quantity table made a Quantity, its lists, looks, bundles and shape checked."""
     table = dict(table)
     silent = table.pop("silent", False)
     if "values" not in table or not table["values"]:
@@ -273,19 +274,12 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
             raise HeimdallError(f"'{listed}' must have one entry per value ({len(values)})", where=f"{at}.{listed}")
     for i, look in enumerate(table.get("styles", []), start=1):
         check_curve_style(look, f"{at}.styles[{i}]")
-    exclude = table.get("exclude", [])
-    for index in exclude:
-        if isinstance(index, bool) or not isinstance(index, int) or not 1 <= index <= len(values):
-            raise HeimdallError(f"exclude names {index!r}, which is not a value's place", where=f"{at}.exclude",
-                           hint=f"1-based: 1 to {len(values)}, as fixed = \"#2\" and --points 2 count")
-    if len(set(exclude)) == len(values):
-        raise HeimdallError("exclude leaves no value to sweep", where=f"{at}.exclude")
     quantity = Quantity(name=name, values=values, tags=[str(t) for t in table.get("tags", [])],
                                 labels=[str(l) for l in table.get("labels", [])], key=table.get("key"),
                                 styles=[{k: v for k, v in s.items() if v != DEFAULT} for s in table.get("styles", [])],
                                 shape=table.get("shape", ""),
                                 target=_as_list(table.get("target")), format=table.get("format", ""),
-                                description=table.get("description", ""), exclude=sorted(set(exclude)),
+                                description=table.get("description", ""),
                                 silent=silent)
     quantity.bundles = read_bundles(quantity, table.get("bundles", {}), at)
     check_shapes(quantity, at)                                          # V58: the vocabulary's shape
@@ -343,6 +337,7 @@ class _Shared:
     prelim: dict
     static: dict
     cluster: dict
+    compound: dict                                    # a compound quantity → its fields' quantities, lead first
 
 
 class _Layered:
@@ -386,19 +381,19 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     if tools_entries is None:
         raise HeimdallError("a configuration needs chain = [...]", where=at,
                        hint="here, in the configuration it extends, or in [errand]")
-    vary, plot_points, combine = _axes(inherited, at, shared.quantities)
     local_static = layered.merged("fixed", {})
     for name in local_static:
         if name not in shared.quantities:
             raise HeimdallError(f"fixed sets '{name}', which is not a [quantities.<q>] table", where=f"{at}.fixed",
                            hint=did_you_mean(name, shared.quantities))
+    static_values = {k: v for k, v in _deep(shared.static, local_static).items() if v != DEFAULT}   # top-level "default": unset
+    vary, chosen, plot_points, combine = _axes(inherited, at, shared.quantities, shared.compound, static_values)
     for _, layer in chain:
         if "cluster" in layer:
             _cluster_rules(layer["cluster"], f"{at}.cluster")
     events = inherited("events")
     if events is None:
         raise HeimdallError("no events: set it here or in [errand]", where=at)
-    static_values = {k: v for k, v in _deep(shared.static, local_static).items() if v != DEFAULT}   # top-level "default": unset
     if mark := inherited("mark", ""):                                # "": none, over [errand]'s
         check_mark(mark, f"{where}: {origins['mark']}.mark")
     serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
@@ -412,7 +407,7 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         description=inherited("description", ""), events=int(events),
         threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
         parallelism_auto=inherited("parallelism") == "auto",
-        vary=vary, plot_points=list(plot_points), combine=list(combine),
+        vary=vary, chosen=chosen, plot_points=list(plot_points), combine=list(combine),
         chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
         post=_groups(inherited("post", []), f"{at}.post", tools),
         pre=_groups(inherited("pre", []), f"{at}.pre", tools),
@@ -426,10 +421,26 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     return configuration
 
 
-def _axes(inherited, at: str, quantities: dict) -> tuple[list, list, list]:
-    """A configuration's vary, plot_points and combine, each checked against the others: (vary, plot_points,
-    combine)."""
-    vary = _sweeps(inherited("vary", []), f"{at}.vary", quantities)
+def _axes(inherited, at: str, quantities: dict, compound: dict, fixed: dict) -> tuple[list, dict, list, list]:
+    """A configuration's points, read into the sweep's axes (`vary` inside the code), checked with plot_points and
+    combine: (vary, chosen, plot_points, combine). One product is its axes, a quantity each (a compound's fields one
+    entangled group), `chosen` the value indices each takes; a sum of terms is one Listed group, a quantity a row
+    leaves out taking its fixed value (Q6), a row given twice kept once (its `collapsed`)."""
+    listed = _points(inherited("points", []), f"{at}.points", quantities, compound)
+    chosen: dict[str, list[int]] = {}
+    if listed is None:
+        vary: list = []
+    elif len(listed.terms) == 1:
+        vary = [fields[0] if len(fields) == 1 else list(fields) for fields, _ in listed.terms[0]]
+        chosen = {fields[0]: list(found) for fields, found in listed.terms[0]}
+    else:
+        given = {n: one(quantities[n], fixed[n], f"{at}.fixed.{n}") for n in listed if n in fixed}
+        rows: list[dict] = []
+        collapsed: list[dict] = []
+        for row in listed.rows:
+            full = {n: row[n] if n in row else given[n] for n in listed if n in row or n in given}
+            (collapsed if full in rows else rows).append(full)
+        vary = [Listed(list(listed), rows, collapsed)]
     swept = {n for entry in vary for n in (entry if isinstance(entry, list) else [entry])}
     plot_points = inherited("plot_points", [])
     for name in plot_points:
@@ -439,7 +450,7 @@ def _axes(inherited, at: str, quantities: dict) -> tuple[list, list, list]:
         for entry in (e for e in vary if isinstance(e, Listed) and name in e):     # V154
             if missing := [n for n, row in enumerate(entry.rows, start=1) if name not in row]:
                 raise HeimdallError(f"plot_points names '{name}', which listed point {missing[0]} leaves out",
-                               where=f"{at}.plot_points", hint=f"set {name} in every listed point, or page by another")
+                               where=f"{at}.plot_points", hint=f"set {name} in every term, fix it, or page by another")
     combine = inherited("combine", [])
     axes = {entry for entry in vary if isinstance(entry, str)}
     for name in combine:                                                # C14
@@ -450,7 +461,7 @@ def _axes(inherited, at: str, quantities: dict) -> tuple[list, list, list]:
         if name in plot_points:
             raise HeimdallError(f"'{name}' is both combined and a page axis (plot_points)", where=f"{at}.combine",
                            hint="a combined quantity's points become one curve: it cannot also make pages")
-    return vary, plot_points, combine
+    return vary, chosen, plot_points, combine
 
 
 def _check_runs(errand: dict, configurations: dict, sweep_on: bool, where: str) -> None:

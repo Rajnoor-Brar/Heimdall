@@ -38,7 +38,7 @@ def test_the_events_a_fixed_value_and_a_binary_are_in_it(scratch, monkeypatch):
 
 def test_what_only_draws_or_names_a_run_is_not_in_it(scratch):
     first = fingerprint(scratch / "a", V3)
-    drawn = V3.replace('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\ntitle = "PDFs"\ndescription = "another"')
+    drawn = V3.replace('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pdf"\ntitle = "PDFs"\ndescription = "another"')
     assert fingerprint(scratch / "b", drawn + '\n[plot.output]\nformats = ["png"]\n') == first
     assert fingerprint(scratch / "c" / "deeper", V3, name="other.toml") == first          # the file's name and path
     assert fingerprint(scratch / "d", V3.replace('tag = "NNPDF23lo"', 'tag = "nnpdf"')) == first   # a tag

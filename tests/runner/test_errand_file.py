@@ -97,7 +97,7 @@ points = [
 description = "One run at the fixed point"
 
 [cfgs.pdf]
-vary = ["pdf"]
+points = "pdf"
 """
 
 
@@ -136,8 +136,8 @@ def test_interfaces_are_inferred_from_the_chain(scratch):
 
 def test_a_compound_quantity_sweeps_its_fields_together(scratch):
     """doc:errand-file example 2: one row per point, a value per field; the points are named by its tags."""
-    text = V3.replace('[cfgs.pdf]\nvary = ["pdf"]', '''[cfgs.nuclei]
-vary = ["collision"]
+    text = V3.replace('[cfgs.pdf]\npoints = "pdf"', '''[cfgs.nuclei]
+points = "collision"
 
 [quantities.collision]
 fields = { energies = "energies", nucleus = { pythia = "PDF:nPDFBeamA" }, npdf = { pythia = "PDF:useHardNPDFA" } }
@@ -158,7 +158,7 @@ points = [{ tag = "18x275", value = [275, 18], label = "18x275 GeV" }]
 
 
 def test_events_as_a_list_make_one_configuration_per_count(scratch):
-    errand = load(scratch, V3.replace('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary   = ["pdf"]\nevents = [100, 2500]'))
+    errand = load(scratch, V3.replace('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pdf"\nevents = [100, 2500]'))
     assert errand.runs("pdf") == ["pdf_100", "pdf_2.5k"]
     assert [errand.configurations[k].events for k in errand.runs("pdf")] == [100, 2500]
     assert errand.configurations["pdf_2.5k"].folder == "pdf_2.5k"
@@ -185,9 +185,9 @@ def test_the_seed_is_one_key(scratch):
 @pytest.mark.parametrize("change, message", [
     (('card   = "ep.cmnd"', 'tool = "pythia"\ncard   = "ep.cmnd"'), "unknown key 'tool'"),
     (('card   = "ep.cmnd"', 'baseconfig = "ep.cmnd"'), "unknown key 'baseconfig'"),
-    (('vary = ["pdf"]', 'sweeps = ["pdf"]'), "unknown key 'sweeps'"),
+    (('points = "pdf"', 'sweeps = ["pdf"]'), "unknown key 'sweeps'"),
     (('fixed  = "MSTW08lo"\n', 'fixed  = "MSTW08lo"\ntags = ["x"]\n'), "unknown key 'tags'"),
-    (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = []'), "'pdf' is declared but neither varied nor fixed"),
+    (('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = []'), "'pdf' is declared but neither varied nor fixed"),
 ])
 def test_a_v2_key_is_an_unknown_key(scratch, change, message):
     text = V3.replace(*change)
@@ -231,9 +231,9 @@ def test_an_imported_tool_table_merges_key_by_key(scratch):
     """doc:errand-file: a v3 file changes one key of an imported tool, not the whole table (v2 replaced it)."""
     common = scratch / "common.toml"
     common.write_text(V3.replace('[cfgs.single]\ndescription = "One run at the fixed point"\n', "")
-                      .replace('[cfgs.pdf]\nvary = ["pdf"]\n', ""), encoding="utf-8")
+                      .replace('[cfgs.pdf]\npoints = "pdf"\n', ""), encoding="utf-8")
     mine = f'[file]\nimport = ["{common}"]\n\n[errand]\nassignment = "Demo"\nname = "mine"\nconfiguration = "one"\n\n' \
-           '[tools.rivet]\nanalyses = ["photo_eic:R=0.7"]\n\n[cfgs.one]\nvary = ["pdf"]\n'
+           '[tools.rivet]\nanalyses = ["photo_eic:R=0.7"]\n\n[cfgs.one]\npoints = "pdf"\n'
     errand = load(scratch, mine, "mine.toml")
     assert errand.tools["rivet"].extra["analyses"] == ["photo_eic:R=0.7"]
     assert errand.tools["rivet"].output == ["jets.yoda"] and errand.tools["rivet"].input == ["events.hepmc"]
@@ -251,8 +251,8 @@ def test_the_card_shows_where_each_line_comes_from(scratch, capsys):
 
 @pytest.mark.parametrize("change, message", [
     (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nthreads  = 4'), "'threads' belongs in \\[errand\\] \\(or a configuration\\)"),
-    (('[cfgs.pdf]\nvary = ["pdf"]', '[cfgs.pdf]\nvary = ["pdf"]\nformats = ["png"]'), "'formats' belongs in \\[plot\\.output\\]"),
-    (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\nvary = ["pdf"]'), "'vary' belongs in \\[errand\\] \\(or a configuration\\)"),
+    (('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pdf"\nformats = ["png"]'), "'formats' belongs in \\[plot\\.output\\]"),
+    (('analyses = ["photo_eic"]', 'analyses = ["photo_eic"]\npoints = "pdf"'), "'points' belongs in \\[errand\\] \\(or a configuration\\)"),
 ])
 def test_a_key_in_the_wrong_table_names_its_table(scratch, change, message):
     """doc:plots, 06_Plan's row: `threads = 4` in a tool table says where threads goes."""
@@ -359,11 +359,11 @@ def test_a_set_serial_refuses_to_overwrite_other_inputs(scratch, trees_of_its_ow
 
 
 def test_a_numbered_folder_is_one_configurations(scratch):
-    text = V3 + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\nvary   = ["pdf"]\n'
+    text = V3 + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\npoints = "pdf"\n'
     with pytest.raises(HeimdallError, match="'pdf' and 'other' would both write Demo/pair/NN_pdf"):
         load(scratch, text)
     with pytest.raises(HeimdallError, match="would both write Demo/pair/01_pdf"):
-        load(scratch, V3.replace("[cfgs.pdf]", "[cfgs.pdf]\nserial = 1") + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\nvary   = ["pdf"]\n', "two.toml")
+        load(scratch, V3.replace("[cfgs.pdf]", "[cfgs.pdf]\nserial = 1") + '\n[cfgs.other]\nfolder = "pdf"\nserial = 1\npoints = "pdf"\n', "two.toml")
 
 
 def test_default_is_the_layer_below_and_native_the_tools_own(scratch):
@@ -394,9 +394,9 @@ def test_an_imports_only_and_drop_take_v3_names(scratch):
 
 
 def test_a_dotted_key_is_the_files_own(scratch):
-    """-D names a key as the file writes it: cfgs.<name>.vary, errand.events; v2's errand.event_count is unknown."""
+    """-D names a key as the file writes it: cfgs.<name>.points, errand.events; v2's errand.event_count is unknown."""
     path = written(scratch, V3)
-    errand = config.load(str(path), sets=["cfgs.pdf.vary=[]", "errand.events=5"])
+    errand = config.load(str(path), sets=["cfgs.pdf.points=[]", "errand.events=5"])
     assert len(sweep.points(errand, errand.pick("pdf"))) == 1 and errand.raw["errand"]["events"] == 5
     with pytest.raises(HeimdallError, match="unknown key 'event_count'") as caught:
         config.load(str(path), sets=["errand.event_count=5"])

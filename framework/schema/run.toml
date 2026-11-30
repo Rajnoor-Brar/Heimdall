@@ -218,10 +218,10 @@ type    = "list"
 inherit = true
 doc     = "every configuration's tools, unless it gives its own"
 
-[errand.vary]
-type    = "list"
+[errand.points]
+type    = "str|list|table"
 inherit = true
-doc     = "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point"
+doc     = "the configuration's points, one expression: a quantity's name is all its values (`points = \"pdf\"`); a table is a product, every combination, the first key slowest (`{ pdf = \"all\", sqrts = [\"low\", \"high\"] }`); a list is a sum, its terms in turn (`[{ pdf = \"lo\" }, { pdf = \"ct18\", ptref = \"all\" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `\"!tag\"`, a value, `\"#N\"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point"
 
 [errand.plot_points]
 type    = "list"
@@ -366,9 +366,9 @@ items      = "str"
 default_ok = true
 doc        = "as [errand].draw, for this configuration: the sets its Run draws"
 
-[cfg.vary]
-type = "list"
-doc  = "A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point"
+[cfg.points]
+type    = "str|list|table"
+doc     = "the configuration's points, one expression: a quantity's name is all its values (`points = \"pdf\"`); a table is a product, every combination, the first key slowest (`{ pdf = \"all\", sqrts = [\"low\", \"high\"] }`); a list is a sum, its terms in turn (`[{ pdf = \"lo\" }, { pdf = \"ct18\", ptref = \"all\" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `\"!tag\"`, a value, `\"#N\"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point"
 
 [cfg.plot_points]
 type  = "list"
@@ -473,10 +473,6 @@ doc  = "what the quantity is"
 [quantity.bundles]
 type = "table"
 doc  = "named groups of values, for a set, `fixed` or `--points` to name: `lo = [\"mstw\", \"nnpdf_*\"]`, a list of specs (a tag, a glob, `\"#N\"`, a value, `\"!tag\"` leaving out), or `{ tags = [...], include = [...] }`, which takes the bundles it includes first, in the order named (`\"all\"` among them), then its tags; each value once. Refused, naming the bundle: a name that is `all` or a tag, an include naming no bundle of the quantity, bundles including each other, a bundle holding no value"
-
-[quantity.exclude]
-type = "list"
-doc  = "points a vary leaves out, by their **1-based** place (as `fixed = \"#2\"` and `--points 2` count): `exclude = [2]` varies the others. The remaining points keep their names and identities and are numbered 1… over what is varied. In an entangled group, a point any member excludes leaves the group. `fixed` may still pick an excluded point. Refused: a place outside the points, or none left"
 
 [quantity.points]
 type = "list"

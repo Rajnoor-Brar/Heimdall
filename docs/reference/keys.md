@@ -31,7 +31,7 @@ errand.mark | string | -
 errand.sweep_runs | true or false or list of strings | false
 errand.notify | string | "none"
 errand.chain | list | -
-errand.vary | list | -
+errand.points | string or list or table | -
 errand.plot_points | list of strings | -
 errand.combine | list of strings | -
 errand.pre | list | -
@@ -52,7 +52,7 @@ cfgs.<name>.parallelism | integer or string | -
 cfgs.<name>.library | true or false or string | -
 cfgs.<name>.stages | list of strings | -
 cfgs.<name>.draw | list of strings | -
-cfgs.<name>.vary | list | -
+cfgs.<name>.points | string or list or table | -
 cfgs.<name>.plot_points | list of strings | -
 cfgs.<name>.combine | list of strings | -
 cfgs.<name>.chain | list | -
@@ -69,7 +69,6 @@ quantities.<q>.to | string or table | -
 quantities.<q>.format | string | -
 quantities.<q>.description | string | -
 quantities.<q>.bundles | table | -
-quantities.<q>.exclude | list | -
 quantities.<q>.points | list | -
 quantities.<q>.fixed | string or integer or number | -
 quantities.<q>.fields | table | -

@@ -51,7 +51,7 @@ parallelism   = 2
 library       = false                # its points differ in name only: each runs
 
 [cfgs.one]
-vary  = ["fail"]
+points = "fail"
 chain = ["sleepy"]
 
 [tools.sleepy]

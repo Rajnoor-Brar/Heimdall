@@ -33,15 +33,15 @@ chain         = ["inproc", "yd2rt"]   # every configuration's, unless it says it
 
 [cfgs.default]
 description = "Proton-PDF comparison at 27.5x920 GeV e+p against ZEUS 2012, in one process"
-vary        = ["pdf"]
+points      = "pdf"
 
 [cfgs.ptref]
 description = "MPI pT0Ref scan, 2.8–3.4 GeV, at 27.5x920 GeV e+p, in one process"
-vary        = ["pt0ref"]
+points      = "pt0ref"
 
 [cfgs.mpi]
 description = "Multiparton interactions on vs off, at the fixed pT0Ref, in one process"
-vary        = ["mpi"]
+points      = "mpi"
 
 [cfgs.single]
 description = "One run at the fixed point, in one process"

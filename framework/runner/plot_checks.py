@@ -96,9 +96,9 @@ def check_figures(errand, configuration) -> None:
                     raise HeimdallError(f"{at}.{key} names {name}, which is not a curve axis of {configuration.key}",
                                    where=f"{errand.path}: {at}.{key}", hint=hint)
                 if name in listed:
-                    raise HeimdallError(f"{at}.{key} names {name}, a quantity of listed points (vary's {{ points = … }})",
+                    raise HeimdallError(f"{at}.{key} names {name}, a quantity of a sum of points' terms",
                                    where=f"{errand.path}: {at}.{key}",
-                                   hint="listed points are not a grid to band or merge across: sweep it as an axis of its own")
+                                   hint="a sum's points are not a grid to band or merge across: write points as one product")
         if set(band if isinstance(band, list) else []) & set(over):
             raise HeimdallError(f"{at} both merges and bands {sorted(set(band) & set(over))[0]}", where=f"{errand.path}: {at}.curves.band",
                            hint="a merged axis is one curve already: band another, or merge less")

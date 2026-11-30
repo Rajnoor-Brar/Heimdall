@@ -29,12 +29,12 @@ chain         = [["pythia", "rivet"]]   # every configuration's, unless it says 
 
 [cfgs.default]
 description = "Proton-PDF comparison at 27.5x920 GeV e+p against ZEUS 2012: 5 seeds per PDF, merged"
-vary        = ["pdf", "replica"]
+points      = { pdf = "all", replica = "all" }
 combine     = ["replica"]
 
 [cfgs.spread]
 description = "The same points, one page per PDF with a curve per seed"
-vary        = ["pdf", "replica"]
+points      = { pdf = "all", replica = "all" }
 plot_points = ["pdf"]
 
 [tools.pythia]

@@ -4,14 +4,15 @@ groups, the serial, the sweeps' selectors, and `-D`'s sets (`apply_sets`).
 
 from __future__ import annotations
 
+import itertools
 import os
 import tomllib
 
 from . import schema
 from .config_model import Configuration, DEFAULT
 from .errors import HeimdallError, did_you_mean
-from .quantities import select
 from .sweep import Listed
+from .values import resolve
 
 
 # ── checking ───────────────────────────────────────────────────────────────────────────────────
@@ -245,64 +246,55 @@ def check_selectors(configuration: "Configuration", quantities: dict, tools: dic
                 raise
 
 
-def _listed(entry, where: str, quantities: dict) -> Listed:
-    """`{ points = [{ generator = "py8", pdf = "nn23" }, { generator = "hw7" }] }`: listed combinations (V154), each
-    row naming one point of each quantity it sets, by tag, value or "#N"; a quantity left out of a row is not set
-    there. Equal rows are refused; a quantity's exclude does not apply (the rows are explicit)."""
-    form = 'vary = [{ points = [{ <quantity> = "<tag>", … }, …] }]'
-    if not isinstance(entry, dict) or set(entry) != {"points"} or not isinstance(entry["points"], list) or not entry["points"]:
-        raise HeimdallError("a table in vary lists combinations: { points = [...] }, a row of quantities each", where=where,
-                       hint=form)
-    members: list[str] = []
+#: A product inside a product's values (Q7).
+NO_PRODUCT = "a product holds no product: write the quantities that move together as a compound quantity"
+
+
+def _points(expression, where: str, quantities: dict, compound: dict | None = None) -> Listed | None:
+    """`points` (doc:sweeps): a sum `[term, …]` of products `{ <quantity> = <value spec>, … }` and names (`"pdf"` is
+    `{ pdf = "all" }`). A Listed of the expression's quantities, in first-appearance order, and its rows, each
+    {quantity: value index}: a sum's terms in turn, a product's combinations the first key slowest; its `terms`, each
+    term's axes as (fields, value indices). A compound quantity's name sets each of its fields (`compound`), moving
+    together. None: one point (`[]` or no key)."""
+    compound = compound or {}
+    if expression is None or expression == []:
+        return None
+    terms = expression if isinstance(expression, list) else [expression]
+    names: list[str] = []
     rows: list[dict[str, int]] = []
-    for number, row in enumerate(entry["points"], start=1):
-        if not isinstance(row, dict) or not row:
-            raise HeimdallError(f"listed point {number} is not a table naming a point of each quantity it sets", where=where,
-                           hint=form)
-        indices = {}
-        for name, ref in row.items():
-            if name not in quantities:
-                raise HeimdallError(f"listed point {number} sets '{name}', which is not a [quantities.<q>] table", where=where,
-                               hint=did_you_mean(name, quantities) or f"declare [quantities.{name}]")
-            indices[name] = select(quantities[name], ref, f"{where}: listed point {number}")
-            if name not in members:
-                members.append(name)
-        if indices in rows:
-            raise HeimdallError(f"listed points {rows.index(indices) + 1} and {number} are the same point", where=where)
-        rows.append(indices)
-    return Listed(members, rows)
-
-
-def _sweeps(entries: list, where: str, quantities: dict) -> list:
-    """C3: every entry names a declared quantity; an inner list is one entangled group; a table lists
-    combinations (V154). No quantity is in two entries."""
-    seen: set[str] = set()
-    out = []
-    for entry in entries:
-        if isinstance(entry, dict):
-            listed = _listed(entry, where, quantities)
-            if twice := sorted(set(listed) & seen):
-                raise HeimdallError(f"'{twice[0]}' is swept twice", where=where)
-            seen |= set(listed)
-            out.append(listed)
-            continue
-        members = entry if isinstance(entry, list) else [entry]
-        for name in members:
-            if not isinstance(name, str):
-                raise HeimdallError(f"vary's entries are quantity names, got {name!r}", where=where)
-            if name not in quantities:
-                raise HeimdallError(f"vary names '{name}', which is not a [quantities.<q>] table", where=where,
-                               hint=did_you_mean(name, quantities) or f"declare [quantities.{name}]")
-            if name in seen:
-                raise HeimdallError(f"'{name}' is swept twice", where=where)
-            seen.add(name)
-        if isinstance(entry, list):
-            counts = {name: len(quantities[name].values) for name in members}
-            if len(set(counts.values())) > 1:
-                raise HeimdallError("entangled quantities need equal value counts", where=where,
-                               hint=", ".join(f"{n}: {c}" for n, c in counts.items()))
-        out.append(list(members) if isinstance(entry, list) else entry)
-    return out
+    shapes: list[list[tuple[list[str], list[int]]]] = []
+    for number, term in enumerate(terms, start=1):
+        at = f"{where}[{number}]" if isinstance(expression, list) else where
+        if isinstance(term, str):
+            term = {term: "all"}
+        if not isinstance(term, dict) or not term:
+            raise HeimdallError(f"a term of points is a quantity's name or a product {{ <quantity> = <values>, … }}, "
+                                f"got {term!r}", where=at, hint=NO_PRODUCT if isinstance(term, list) else None)
+        axes = []
+        shape = []
+        for name, spec in term.items():
+            if name not in quantities and name not in compound:
+                raise HeimdallError(f"points names '{name}', which is not a [quantities.<q>] table", where=at,
+                                    hint=did_you_mean(name, [*quantities, *compound]) or f"declare [quantities.{name}]")
+            if isinstance(spec, dict) or (isinstance(spec, list) and any(isinstance(s, (dict, list)) for s in spec)):
+                raise HeimdallError(f"points: {name}'s values are a value spec, not a table", where=f"{at}.{name}",
+                                    hint=NO_PRODUCT)
+            fields = compound.get(name, [name])
+            found = resolve(quantities[fields[0]], spec, f"{at}.{name}", said="points names")
+            if not found:
+                raise HeimdallError(f"points: {name} = {spec!r} leaves no value", where=f"{at}.{name}")
+            axes.append([{field: index for field in fields} for index in found])
+            shape.append((fields, found))
+            names += [f for f in fields if f not in names]
+        shapes.append(shape)
+        for combination in itertools.product(*axes):
+            row: dict[str, int] = {}
+            for part in combination:
+                row.update(part)
+            rows.append(row)
+    listed = Listed(names, rows)
+    listed.terms = shapes
+    return listed
 
 
 def _resolved_threads(value: int) -> int:

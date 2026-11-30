@@ -157,7 +157,7 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
             qname, q = (name if n == 0 else f"{name}_{field_name}"), {"key": binding}
         else:
             raise HeimdallError(f"field {field_name} is bound by a vocabulary word or {{ tool = \"key\" }}", where=f"{where}.fields")
-        q.update({k: v for k, v in common.items() if k in ("description", "exclude", "bundles")})
+        q.update({k: v for k, v in common.items() if k in ("description", "bundles")})
         q.update({"values": [row[field_name] for row in rows], "tags": tags})
         if n == 0:
             q["labels"] = labels
@@ -174,26 +174,9 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
 
 
 def _compounds(tables: list[dict], compound: dict[str, list[str]]) -> None:
-    """A compound quantity's name where a configuration (or [errand]) uses it: in vary its fields, swept together;
-    in fixed each field; in plot_points and combine its lead field (the one that names the points)."""
-    def swept(entries):
-        if not isinstance(entries, list):
-            return entries
-        result = []
-        for entry in entries:
-            if isinstance(entry, str) and entry in compound:
-                result.append(list(compound[entry]))
-            elif isinstance(entry, list):
-                result.append([m for e in entry for m in (compound.get(e, [e]) if isinstance(e, str) else [e])])
-            elif isinstance(entry, dict) and isinstance(entry.get("points"), list):   # listed points (V154): each field
-                result.append({**entry, "points": [{f: ref for k, ref in row.items() for f in compound.get(k, [k])}
-                                                   if isinstance(row, dict) else row for row in entry["points"]]})
-            else:
-                result.append(entry)
-        return result
+    """A compound quantity's name where a configuration (or [errand]) uses it: in fixed each field; in plot_points and
+    combine its lead field (the one that names the points). In points it stays its own name, read with its fields."""
     for table in tables:
-        if "vary" in table:
-            table["vary"] = swept(table["vary"])
         if isinstance(table.get("fixed"), dict):
             table["fixed"] = {f: v for k, v in table["fixed"].items() for f in compound.get(k, [k])}
         for key in ("plot_points", "combine"):
@@ -259,7 +242,6 @@ class Quantity:
     target: list[str] = field(default_factory=list)
     format: str = ""
     description: str = ""
-    exclude: list[int] = field(default_factory=list)   # 1-based value indices a sweep leaves out (V42)
     silent: bool = False                               # a compound quantity's later field: not in point names (v3)
     derived_from: str | None = None                    # a derived axis's source (doc:plots-sets): plot-time only
     bundles: dict = field(default_factory=dict)        # [quantities.<q>.bundles]: a name → its value indices, resolved
@@ -273,7 +255,7 @@ class Configuration:
     description: str
     events: int                                     # [cfgs.<cfg>].events, one count (a list made a family)
     threads: int
-    vary: list                                      # [cfgs.<cfg>].vary: entries str | list[str]
+    vary: list                                      # [cfgs.<cfg>].points as axes: str, an entangled list[str], or one Listed (a sum)
     plot_points: list[str]
     chain: list[list[str]]                          # [cfgs.<cfg>].chain: its groups of tool tags
     post: list[list[str]]
@@ -294,6 +276,7 @@ class Configuration:
     serial_auto: bool = False                           # v3 without a serial: the runner numbers its folder (doc:errand-file)
     stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
     draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set
+    chosen: dict = field(default_factory=dict)          # an axis's value indices, from its points spec; absent: all
     library: object = False                             # [errand].library: pool the generation points (false, true, "fill_only", "existing_only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)
     serial_mode: str = "append_last"                    # SERIAL_MODES: how the runner numbers a new Run (serial = { auto_mode })

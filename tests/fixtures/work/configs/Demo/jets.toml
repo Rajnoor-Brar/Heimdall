@@ -31,53 +31,53 @@ description = "One run at the fixed point (27x920 e+p)"
 [cfgs.pdf]
 serial      = 1
 description = "Proton-PDF comparison at the fixed beams"
-vary        = ["pdf"]
+points      = "pdf"
 
 [cfgs.energies]
 serial      = 2
 description = "Beam-energy comparison at the fixed PDF"
-vary        = ["energies"]
+points      = "energies"
 
 [cfgs.energy_pdf]
 serial      = 3
 description = "Beams x PDF grid: one page per energy, PDF curves on each"
-vary        = ["energies", "pdf"]
+points      = { energies = "all", pdf = "all" }
 plot_points = ["energies"]
 
 [cfgs.mpi]
 serial      = 4
 description = "MPI pT0Ref scan at 18x275 with MPI on"
-vary        = ["pt0ref"]
+points      = "pt0ref"
 fixed       = { energies = "18x275" }
 
 [cfgs.mpi_onoff]
 serial      = 5
 description = "MPI on vs off at 18x275"
-vary        = ["mpi"]
+points      = "mpi"
 fixed       = { energies = "18x275" }
 
 [cfgs.mpi_grid]
 serial      = 6
 description = "pT0Ref x MPI grid: one page per MPI setting, pT0Ref curves on each"
-vary        = ["pt0ref", "mpi"]
+points      = { pt0ref = "all", mpi = "all" }
 plot_points = ["mpi"]
 fixed       = { energies = "18x275" }
 
 [cfgs.pthatmin]
 serial      = 7
 description = "Generation-cut stability at the fixed beams"
-vary        = ["pthatmin"]
+points      = "pthatmin"
 
 [cfgs.process]
 serial      = 8
 description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card"
-vary        = ["process"]
+points      = "process"
 fixed       = { energies = "18x275" }
 
 [cfgs.radius]
 serial      = 9
 description = "Jet radius R at 18x275 (three points, three generations: V9)"
-vary        = ["radius"]
+points      = "radius"
 fixed       = { energies = "18x275" }
 
 [cfgs.inproc]
@@ -94,7 +94,7 @@ chain       = ["pythia_file", "delphes", "jets_reco"]
 [cfgs.replicas]
 serial      = 10
 description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post)"
-vary        = ["replica"]
+points      = "replica"
 chain       = [["pythia", "rivet"]]
 post        = ["merge"]
 

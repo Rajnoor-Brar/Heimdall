@@ -50,14 +50,57 @@ def test_every_eic_configuration_plans_and_its_seed_blocks_are_disjoint():
     assert all(a[1] <= b[0] or a[2] == b[2] for a, b in zip(unique, unique[1:]))
 
 
-def test_entangled_quantities_move_together_and_axes_form_a_grid(scratch):
-    data = raw(errand__cfgs__one__sweeps=["pdf", ["a", "b"]],
-               quantities__a={"values": [1, 2, 3], "tags": ["a1", "a2", "a3"], "key": {"pythia": "A:x"}},
-               quantities__b={"values": [4, 5, 6], "tags": ["b1", "b2", "b3"], "key": {"pythia": "B:y"}})
+def _q(tags: str, key: str) -> dict:
+    return {"values": list(range(len(tags.split()))), "tags": tags.split(), "key": {"pythia": key}}
+
+
+def test_a_sum_of_products_fills_names_and_orders_its_points(scratch):
+    """The design plan's example: two terms, each missing a quantity the other names, filled from fixed (Q6)."""
+    data = raw(errand__cfgs__one__sweeps=[{"pdf": ["a", "b", "c"], "ptref": ["e", "f"]}, {"pdf": ["g", "h"], "pthat": ["i", "j"]}],
+               quantities__pdf=_q("a b c g h", "PDF:pSet"), quantities__ptref=_q("e f", "A:x"),
+               quantities__pthat=_q("i j", "B:y"), static={"ptref": "e", "pthat": "i"})
     errand = parse_at(data, scratch / "t.toml")
     points = sweep.points(errand, errand.pick(None))
-    assert len(points) == 2 * 3
-    assert [p.name for p in points[:3]] == ["MSTW08lo_a1_b1", "MSTW08lo_a2_b2", "MSTW08lo_a3_b3"]
+    assert " ".join(p.name for p in points) == "a_e_i a_f_i b_e_i b_f_i c_e_i c_f_i g_e_i g_e_j h_e_i h_e_j"
+    assert [p.index for p in points] == list(range(1, 11))
+
+
+def test_a_sum_s_points_rank_by_pdf_with_a_marginal_a_value_over_the_points_that_have_it(scratch):
+    """A non-grid's marginals: ranked by pdf, each of the five pdf values gets a row, its level the mean ℓ over its own points."""
+    import math
+    from stats import ranking
+    data = raw(errand__cfgs__one__sweeps=[{"pdf": ["a", "b", "c"], "ptref": ["e", "f"]}, {"pdf": ["g", "h"], "pthat": ["i", "j"]}],
+               quantities__pdf=_q("a b c g h", "PDF:pSet"), quantities__ptref=_q("e f", "A:x"),
+               quantities__pthat=_q("i j", "B:y"), static={"ptref": "e", "pthat": "i"})
+    errand = parse_at(data, scratch / "t.toml")
+    points = sweep.points(errand, errand.pick(None))
+    values = {p.name: {q: errand.quantities[q].tags[i] for q, i in p.choice.items()} for p in points}
+    loss = {p.name: 1.0 + 0.5 * "abcgh".index(p.name[0]) + 0.1 * p.index for p in points}
+    ranked = [ranking.PointLoss(cell="c", point=name, loss=value) for name, value in loss.items()]
+    settings = ranking.settings_of({"metrics": ["chi2_ndf"], "by": ["pdf"], "trim": 0.0})
+    (pdf,) = ranking.marginals(ranked, values, settings)[0]
+    rows = {r.value: r for r in pdf.rows}
+    assert set(rows) == set("abcgh")
+    for value, row in rows.items():
+        mine = [math.log(ranking.DELTA + loss[n]) for n in loss if n.startswith(value)]
+        assert row.level == pytest.approx(sum(mine) / len(mine))
+
+
+@pytest.mark.parametrize("form", ["pdf", ["pdf"], {"pdf": "all"}, [{"pdf": "all"}]])
+def test_four_forms_make_the_same_axes(scratch, form):
+    conf = parse_at(raw(errand__cfgs__one__sweeps=form), scratch / "t.toml").pick(None)
+    assert conf.vary == ["pdf"] and conf.chosen == {"pdf": [0, 1]}
+
+
+def test_a_product_is_axes_and_a_sum_one_listed_group(scratch):
+    grid = parse_at(raw(errand__cfgs__one__sweeps=["pdf", "pt0ref"], quantities__pt0ref=THREE), scratch / "a.toml").pick(None)
+    assert grid.vary == ["pdf", "pt0ref"]
+    terms = [{"pdf": "MSTW08lo"}, {"pdf": "NNPDF23lo", "pt0ref": "pt3*"}]
+    summed = parse_at(raw(errand__cfgs__one__sweeps=terms, quantities__pt0ref=THREE, static={"pt0ref": "pt30"}),
+                      scratch / "b.toml").pick(None)
+    (group,) = summed.vary
+    assert isinstance(group, sweep.Listed) and list(group) == ["pdf", "pt0ref"]
+    assert group.rows == [{"pdf": 0, "pt0ref": 0}, {"pdf": 1, "pt0ref": 0}, {"pdf": 1, "pt0ref": 1}, {"pdf": 1, "pt0ref": 2}]
 
 
 def test_pages_are_the_plot_points_grid():
@@ -154,7 +197,7 @@ def test_points_selects_by_tag_index_and_quantity():
         sweep.select_points(errand, conf, points, "nothing")
 
 
-# ── exclude (V42): values a sweep leaves out, by their 1-based place ───────────────────────────
+# ── a product's values: a value spec (in place of exclude) ─────────────────────────────────────
 
 THREE = {"values": [3.0, 3.2, 3.4], "tags": ["pt30", "pt32", "pt34"], "key": {"pythia": "MultipartonInteractions:pT0Ref"}}
 
@@ -164,46 +207,31 @@ def swept(scratch, **changes):
     return sweep.points(errand, errand.pick(None))
 
 
-def test_exclude_leaves_values_out_of_the_sweep(scratch):
-    got = swept(scratch, quantities__pt0ref={**THREE, "exclude": [2]}, errand__cfgs__one__sweeps=["pdf", "pt0ref"])
+def test_a_value_left_out_leaves_the_sweep(scratch):
+    got = swept(scratch, quantities__pt0ref=THREE, errand__cfgs__one__sweeps=[{"pdf": "all", "pt0ref": ["!pt32"]}])
     assert [p.name for p in got] == ["MSTW08lo_pt30", "MSTW08lo_pt34", "NNPDF23lo_pt30", "NNPDF23lo_pt34"]
     assert [p.index for p in got] == [1, 2, 3, 4]                     # numbered over what is swept
     assert got[1].choice == {"pdf": 0, "pt0ref": 2}                    # the value keeps its own place
 
 
-def test_an_entangled_group_loses_the_value_any_of_its_quantities_excludes(scratch):
-    alphas = {"values": [0.118, 0.130], "tags": ["as118", "as130"], "key": {"pythia": "SigmaProcess:alphaSvalue"},
-              "exclude": [1]}
-    got = swept(scratch, quantities__alphas=alphas, errand__cfgs__one__sweeps=[["pdf", "alphas"]])
-    assert [p.name for p in got] == ["NNPDF23lo_as130"]
-
-
-def test_a_static_value_may_still_be_an_excluded_one(scratch):
-    _, _, p = plan(raw(quantities__pt0ref={**THREE, "exclude": [2]}, static={"pt0ref": "pt32"}), scratch)
+def test_a_fixed_value_need_not_be_among_the_points(scratch):
+    _, _, p = plan(raw(quantities__pt0ref=THREE, static={"pt0ref": "pt32"}), scratch)
     assert p.values["pt0ref"] == 1
 
 
-def test_exclude_changes_no_remaining_point(scratch):
+def test_leaving_values_out_changes_no_remaining_point(scratch):
     _, _, before = plan(raw(quantities__pt0ref=THREE, errand__cfgs__one__sweeps=["pt0ref"]), scratch)
-    _, _, after = plan(raw(quantities__pt0ref={**THREE, "exclude": [2, 3]}, errand__cfgs__one__sweeps=["pt0ref"]), scratch)
+    _, _, after = plan(raw(quantities__pt0ref=THREE, errand__cfgs__one__sweeps=[{"pt0ref": ["!pt32", "!pt34"]}]), scratch)
     assert (before.point.name, before.identity) == (after.point.name, after.identity)
 
 
-@pytest.mark.parametrize("exclude, message", [
-    ([0], "not a value's place"), ([4], "not a value's place"), ([True], "not a value's place"),
-    (["pt32"], "not a value's place"), ([1, 2, 3], "leaves no value"),
+@pytest.mark.parametrize("spec, message", [
+    ("pt99", "points names pt0ref = 'pt99', which is no value of it"), (["!*"], "leaves no value"),
+    ("#4", "points names pt0ref = '#4', which is no value of it"),
 ])
-def test_what_exclude_refuses(scratch, exclude, message):
+def test_what_a_products_values_refuse(scratch, spec, message):
     with pytest.raises(HeimdallError, match=message):
-        swept(scratch, quantities__pt0ref={**THREE, "exclude": exclude}, errand__cfgs__one__sweeps=["pt0ref"])
-
-
-def test_an_entangled_group_with_nothing_left_is_refused(scratch):
-    alphas = {"values": [0.118, 0.130], "tags": ["as118", "as130"], "key": {"pythia": "SigmaProcess:alphaSvalue"},
-              "exclude": [2]}
-    with pytest.raises(HeimdallError, match="no value"):
-        swept(scratch, quantities__alphas=alphas, quantities__pdf={**raw()["quantities"]["pdf"], "exclude": [1]},
-              errand__cfgs__one__sweeps=[["pdf", "alphas"]])
+        swept(scratch, quantities__pt0ref=THREE, errand__cfgs__one__sweeps=[{"pt0ref": spec}])
 
 
 def test_a_set_entry_names_its_folder():

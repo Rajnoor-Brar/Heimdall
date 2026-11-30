@@ -45,59 +45,59 @@ description = "One run at the fixed point (27x920 e+p), in one process"
 [cfgs.pdf]
 serial      = 1
 description = "Proton-PDF comparison at the fixed beams, in one process"
-vary        = ["pdf"]
+points      = "pdf"
 
 [cfgs.energies]
 serial      = 2
 description = "Beam-energy comparison at the fixed PDF, in one process"
-vary        = ["energies"]
+points      = "energies"
 
 [cfgs.energy_pdf]
 serial      = 3
 description = "Beams x PDF grid: one page per energy, PDF curves on each, in one process"
-vary        = ["energies", "pdf"]
+points      = { energies = "all", pdf = "all" }
 plot_points = ["energies"]
 
 [cfgs.mpi]
 serial      = 4
 description = "MPI pT0Ref scan at 18x275 with MPI on, in one process"
-vary        = ["pt0ref"]
+points      = "pt0ref"
 fixed       = { energies = "18x275" }
 
 [cfgs.mpi_onoff]
 serial      = 5
 description = "MPI on vs off at 18x275, in one process"
-vary        = ["mpi"]
+points      = "mpi"
 fixed       = { energies = "18x275" }
 
 [cfgs.mpi_grid]
 serial      = 6
 description = "pT0Ref x MPI grid: one page per MPI setting, pT0Ref curves on each, in one process"
-vary        = ["pt0ref", "mpi"]
+points      = { pt0ref = "all", mpi = "all" }
 plot_points = ["mpi"]
 fixed       = { energies = "18x275" }
 
 [cfgs.pthatmin]
 serial      = 7
 description = "Generation-cut stability at the fixed beams, in one process"
-vary        = ["pthatmin"]
+points      = "pthatmin"
 
 [cfgs.process]
 serial      = 8
 description = "Photon:ProcessType 0 vs 1 at 18x275: a null comparison with this card, in one process"
-vary        = ["process"]
+points      = "process"
 fixed       = { energies = "18x275" }
 
 [cfgs.radius]
 serial      = 9
 description = "Jet radius R at 18x275, in one process (the option reaches Rivet through the context file)"
-vary        = ["radius"]
+points      = "radius"
 fixed       = { energies = "18x275" }
 
 [cfgs.replicas]
 serial      = 10
 description = "Three seed replicas at the fixed point, merged after them by rivet-merge (post), in one process"
-vary        = ["replica"]
+points      = "replica"
 chain       = ["inproc"]
 post        = ["merge"]
 

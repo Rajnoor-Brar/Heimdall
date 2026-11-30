@@ -36,9 +36,23 @@ def raw(**changes) -> dict:
 
 
 #: The model's keys (what config.parse reads) → an errand file's, per table (runner/v3.py reads the file into the model).
-_ERRAND = {"event_count": "events", "tools": "chain", "sweeps": "vary"}
+_ERRAND = {"event_count": "events", "tools": "chain", "sweeps": "points"}
 _CFG = {**_ERRAND, "label": "folder", "static": "fixed"}
 _TOOL = {"baseconfig": "card", "output_file": "output"}
+
+
+def _points(sweeps):
+    """A model's sweeps (names, each an axis) as the `points` expression that makes the same grid: one name, or a
+    product of every value of each; `[{ "points": rows }]`, its rows. Anything else is written as given."""
+    if not isinstance(sweeps, list) or not all(isinstance(s, str) for s in sweeps):
+        if isinstance(sweeps, list) and len(sweeps) == 1 and isinstance(sweeps[0], dict) and set(sweeps[0]) == {"points"}:
+            return sweeps[0]["points"]
+        return sweeps
+    return [] if not sweeps else sweeps[0] if len(sweeps) == 1 else {name: "all" for name in sweeps}
+
+
+def _table(table: dict, keys: dict) -> dict:
+    return {keys.get(k, k): _points(v) if k == "sweeps" else v for k, v in _seed(table).items()}
 
 
 def _seed(table: dict) -> dict:
@@ -62,11 +76,11 @@ def as_file(data: dict) -> dict:
     if "errand" in data:
         errand = data.pop("errand")
         cfgs = errand.pop("cfgs", {})
-        out["errand"] = {_ERRAND.get(k, k): v for k, v in _seed(errand).items()}
+        out["errand"] = _table(errand, _ERRAND)
         if prelim.get("commands"):
             out["errand"]["commands"] = prelim["commands"]
         if cfgs:
-            out["cfgs"] = {name: {_CFG.get(k, k): v for k, v in _seed(cfg).items()} for name, cfg in cfgs.items()}
+            out["cfgs"] = {name: _table(cfg, _CFG) for name, cfg in cfgs.items()}
     if "tools" in data:
         out["tools"] = {}
         for tag, table in data.pop("tools").items():

@@ -23,7 +23,7 @@ description = "One point at 18x275 e+p, LO, no MPI (the card's Amisic note)"
 [cfgs.pdf]
 serial      = 1
 description = "Proton-PDF comparison at 18x275"
-vary        = ["pdf"]
+points      = "pdf"
 
 [tools.sherpa]
 card        = "ep.sherpa.yaml"

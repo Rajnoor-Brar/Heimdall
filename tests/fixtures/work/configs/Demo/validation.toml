@@ -17,7 +17,7 @@ chain         = [["pythia", "rivet"], "yd2rt"]   # every configuration's, unless
 
 [cfgs.default]
 description = "Proton-PDF comparison at 27.5x920 GeV e+p against ZEUS 2012 (built-in Rivet analysis)"
-vary        = ["pdf"]
+points      = "pdf"
 
 [cfgs.single]
 description = "One run at the fixed point"

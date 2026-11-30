@@ -19,10 +19,10 @@ GONE = re.compile(r"errand\.cfgs|event_count|\bsweeps\b|\bstatic\b|\[prelim\]|se
 
 @pytest.mark.parametrize("old, new", [
     ("threads = 1", 'threads = "one"'),                                                # [errand]
-    ('vary = ["pdf"]', 'vary = ["pdff"]'),                                             # [cfgs.pdf]
+    ('points = "pdf"', 'points = "pdff"'),                                             # [cfgs.pdf]
     ('description = "One run at the fixed point"', 'fixed = { pdf = "CT18" }'),        # [cfgs.single]
     ('output   = "jets.yoda"', 'output   = "jets.yoda"\nshards = 0'),                  # [tools.rivet]
-    ('fixed  = "MSTW08lo"', 'fixed  = "MSTW08lo"\nexclude = [9]'),                     # [quantities.pdf]
+    ('fixed  = "MSTW08lo"', 'fixed  = "MSTW08lo"\nbundles = { all = ["#1"] }'),        # [quantities.pdf]
     ("[errand]", "[file]\npresets = 3\n\n[errand]"),                                   # [file]
 ])
 def test_an_error_names_the_files_key(scratch, old, new):

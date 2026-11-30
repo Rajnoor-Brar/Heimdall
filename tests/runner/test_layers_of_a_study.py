@@ -103,7 +103,7 @@ threads = 1
 
 [cfgs.one]
 chain = ["fit"]
-vary  = ["window"]
+points = "window"
 
 [tools.fit]
 uses        = "fit"

@@ -1,5 +1,5 @@
 """A point's identity does not depend on how its inputs are written: the order of the [quantities.*] tables and of a
-configuration's `vary`, a card's comments, blank lines and the order of its commuting lines. One physics, one identity,
+the order of a configuration's `points`, a card's comments, blank lines and the order of its commuting lines. One physics, one identity,
 so a rewritten config or card reruns nothing: the identity hashes each tool's final config (doc:identity)."""
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def reordered(trees):
     text = (configs / "jets.toml").read_text(encoding="utf-8")
     energies, pdf = _block(text, "energies"), _block(text, "pdf")
     swapped = text.replace(energies, "\0").replace(pdf, energies).replace("\0", pdf)        # the two tables trade places
-    vary = text.replace('vary        = ["energies", "pdf"]', 'vary        = ["pdf", "energies"]')
+    vary = text.replace('points      = { energies = "all", pdf = "all" }', 'points      = { pdf = "all", energies = "all" }')
     variants = {"swapped": swapped, "vary": vary}
     for name, body in variants.items():
         assert body != text

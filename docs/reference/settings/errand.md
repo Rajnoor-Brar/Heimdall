@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`vary`](#vary) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -183,13 +183,13 @@ Default for configurations: a short name kept with the Run (its record's `mark` 
 
 Every configuration's tools, unless it gives its own. A configuration inherits it from `[errand]`.
 
-## `vary`
+## `points`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | — | — |
+| string or list or table | — | — |
 
-A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point. A configuration inherits it from `[errand]`.
+The configuration's points, one expression: a quantity's name is all its values (`points = "pdf"`); a table is a product, every combination, the first key slowest (`{ pdf = "all", sqrts = ["low", "high"] }`); a list is a sum, its terms in turn (`[{ pdf = "lo" }, { pdf = "ct18", ptref = "all" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `"!tag"`, a value, `"#N"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point. A configuration inherits it from `[errand]`.
 
 ## `plot_points`
 
@@ -249,7 +249,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`vary`](#vary-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -369,13 +369,13 @@ As [errand].stages, for this configuration.
 
 As [errand].draw, for this configuration: the sets its Run draws.
 
-## `vary`
+## `points`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | — | — |
+| string or list or table | — | — |
 
-A string is an independent axis, and the points are the grid of the axes. An array is an entangled group: its quantities move together, value i with value i, so they need equal point counts. `{ points = [...] }` lists combinations by hand, one row a point. The order decides point names and running order. `[]` is one point.
+The configuration's points, one expression: a quantity's name is all its values (`points = "pdf"`); a table is a product, every combination, the first key slowest (`{ pdf = "all", sqrts = ["low", "high"] }`); a list is a sum, its terms in turn (`[{ pdf = "lo" }, { pdf = "ct18", ptref = "all" }]`). A product's values are a value spec: `all`, a bundle, a tag, a glob, `"!tag"`, a value, `"#N"`, or a list of those. A quantity a term leaves out takes its fixed value, and with none the card's own; a point is named by every quantity the expression names, in first-appearance order; a point given twice is kept once. A product holds no product: quantities that move together are a compound quantity. `[]` or no key is one point.
 
 ## `plot_points`
 
@@ -467,7 +467,7 @@ Merged over the errand file's `[cluster]`, key by key, for this configuration's 
 
 # `[quantities.<q>]`
 
-[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`bundles`](#bundles) · [`exclude`](#exclude) · [`points`](#points) · [`fixed`](#fixed-1) · [`fields`](#fields)
+[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`bundles`](#bundles) · [`points`](#points-2) · [`fixed`](#fixed-1) · [`fields`](#fields)
 
 ## `shape`
 
@@ -508,14 +508,6 @@ What the quantity is.
 | table | — | — |
 
 Named groups of values, for a set, `fixed` or `--points` to name: `lo = ["mstw", "nnpdf_*"]`, a list of specs (a tag, a glob, `"#N"`, a value, `"!tag"` leaving out), or `{ tags = [...], include = [...] }`, which takes the bundles it includes first, in the order named (`"all"` among them), then its tags; each value once. Refused, naming the bundle: a name that is `all` or a tag, an include naming no bundle of the quantity, bundles including each other, a bundle holding no value.
-
-## `exclude`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| list | — | — |
-
-Points a vary leaves out, by their **1-based** place (as `fixed = "#2"` and `--points 2` count): `exclude = [2]` varies the others. The remaining points keep their names and identities and are numbered 1… over what is varied. In an entangled group, a point any member excludes leaves the group. `fixed` may still pick an excluded point. Refused: a place outside the points, or none left.
 
 ## `points`
 

@@ -61,6 +61,7 @@ class DocConfiguration:
     fixed: dict                   # quantity → "#N" (sweep.select's), the fixed values; the document writes the tag
     serial: int | None = None
     title: str = ""
+    chosen: dict = field(default_factory=dict)    # an axis's value indices, from its points spec; absent: all
 
 
 @dataclass
@@ -148,6 +149,14 @@ def rekey(results: Path, keys: dict[str, str]) -> int:
 
 
 # ── writing ─────────────────────────────────────────────────────────────────────────────────────
+
+def _chosen(configuration, quantities: dict) -> dict:
+    """`[axes].chosen`: each axis that takes other than all its values in order, its values' tags (none: {})."""
+    from .sweep import tag_of
+    out = {q: [tag_of(quantities[q], i) for i in found] for q, found in getattr(configuration, "chosen", {}).items()
+           if list(found) != list(range(len(quantities[q].values)))}
+    return {"chosen": out} if out else {}
+
 
 def _sweeps(configuration) -> list:
     out = []
@@ -292,8 +301,6 @@ def _quantity(q) -> dict:
     from .sweep import label_of, tag_of
     indices = range(len(q.values))
     out = {"points": _rows(list(q.values), [tag_of(q, i) for i in indices], [label_of(q, i) for i in indices], list(q.styles))}
-    if q.exclude:
-        out["exclude"] = list(q.exclude)
     if q.silent:
         out["silent"] = True
     if q.bundles:                                         # resolved, as tags: the document's sets name them alone
@@ -301,7 +308,7 @@ def _quantity(q) -> dict:
     return out
 
 
-#: A document's [quantities.<q>]'s keys.
+#: A document's [quantities.<q>]'s keys: `exclude`, an older document's, is read as its [axes].chosen.
 QUANTITY_KEYS = ("points", "exclude", "silent", "bundles")
 
 
@@ -315,7 +322,7 @@ def _quantity_of(name: str, table: dict, where: str = "") -> Quantity:
     styles = [dict(r.get("style", {})) for r in rows]
     quantity = Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
                         labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
-                        exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
+                        silent=bool(table.get("silent", False)))
     quantity.bundles = values.read_bundles(quantity, dict(table.get("bundles", {})), f"{where}[quantities.{name}]")
     return quantity
 
@@ -439,7 +446,7 @@ def known(errand, configuration, members: list) -> dict:
                    "presets": presets_written(errand),
                    "written": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")},
         "axes": {"vary": _sweeps(configuration), "plot_points": list(configuration.plot_points),
-                 "combine": list(configuration.combine),
+                 "combine": list(configuration.combine), **_chosen(configuration, errand.quantities),
                  "fixed": {q: f"#{i + 1}" for q, i in static.items()} if static else dict(configuration.fixed)},
         "quantities": {q: _quantity(errand.quantities[q]) for q in errand.quantities if q in names},
         "members": {m.point.name: _member(m) for m in members},
@@ -597,10 +604,14 @@ def load(path: Path, folders: RunFolders | None = None) -> tuple[Doc, DocConfigu
     places = {name: {tag: i for i, tag in enumerate(_tags(table))} for name, table in data.get("quantities", {}).items()}
     fixed = {q: f"#{places[q][mark] + 1}" if isinstance(mark, str) and q in places and mark in places[q] else mark
              for q, mark in dict(axes.get("fixed", {})).items()}
+    chosen = {q: [places[q][t] for t in tags if t in places.get(q, {})] for q, tags in dict(axes.get("chosen", {})).items()}
+    for name, table in data.get("quantities", {}).items():          # an older document's exclude: the values it kept
+        if table.get("exclude") and name not in chosen:
+            chosen[name] = [i for i in range(len(_tags(table))) if i + 1 not in set(table["exclude"])]
     configuration = DocConfiguration(source.get("configuration", ""), source.get("label", source.get("configuration", "")),
                                      _sweeps_of(axes.get("vary", [])), list(axes.get("plot_points", [])),
                                      list(axes.get("combine", [])), fixed, source.get("serial"),
-                                     source.get("title", ""))
+                                     source.get("title", ""), chosen)
     tables, gave = with_presets(data, source, path)
     doc = Doc(path, source.get("assignment", ""), source.get("errand", ""), tables["plot"], tables["stats"],
               quantities, configuration, dict(source), ranking=tables["ranking"], included=gave)

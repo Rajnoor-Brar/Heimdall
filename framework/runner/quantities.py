@@ -253,8 +253,8 @@ def consumer_table(errand, master: dict, active: list[str], tags: list[str],
                 raise HeimdallError(f"{point}: [quantities.{name}] is varied, but no tool of this point reads it "
                                f"({', '.join(tags)}): its points would differ only by their seeds",
                                where=f"{errand.path}: [quantities.{name}]",
-                               hint=f"list the combinations, leaving {name} out of this point's row (vary = [{{ points = "
-                                    "[...] }], docs/stable/guide/sweeps.md), or vary it in a configuration of its own")
+                               hint=f"write points as a sum, {name} only in the terms whose tools read it (points = "
+                                    "[{ … }, { … }], docs/stable/guide/sweeps.md), or vary it in a configuration of its own")
             table[name] = []
             continue
         if not found:

@@ -1,10 +1,10 @@
-"""Points and pages from `vary` and `plot_points` (rank 1).
+"""Points and pages from a configuration's `points` and `plot_points` (rank 1).
 
-doc:sweeps–5.2. A string entry of `vary` is an independent axis; a list
-entry is an entangled group that moves together (value i with value i); a `Listed` entry is listed
-combinations of quantities, a row each, a row setting some of them (V154). The points are the grid of
-the axes, in `vary` order. Pages are the grid of the `plot_points` axes, and every other swept
-quantity becomes the curves on a page.
+doc:sweeps–5.2. `points`, read by config, is the sweep's axes (`vary` inside the code): one product is a string
+entry per quantity, an independent axis taking the values its spec chose (`chosen`), a compound quantity's fields
+a list entry, an entangled group that moves together; a sum of terms is one `Listed` entry, a row a point, a row
+setting some of the quantities (V154). The points are the grid of the axes, in their order. Pages are the grid of
+the `plot_points` axes, and every other swept quantity becomes the curves on a page.
 """
 
 from __future__ import annotations
@@ -26,13 +26,15 @@ class Point:
 
 
 class Listed(list):
-    """A `vary` entry of listed combinations (V154): the quantities it sets, in the order they first appear in
-    its rows (the list itself, so the code that reads a group as its names reads this too), and its rows, each
-    {quantity: value index} for the quantities that row sets. A row may leave a quantity out: that point sets
-    nothing for it."""
-    def __init__(self, members, rows: list[dict[str, int]]):
+    """A configuration's points (doc:sweeps): the quantities its expression names, in the order they first appear
+    (the list itself, so the code that reads a group as its names reads this too), and its rows, each
+    {quantity: value index}, a row's left-out quantities filled from fixed. A row may still leave a quantity out
+    (none fixed): that point sets nothing for it, the card's own value stands. `collapsed`: rows given twice, kept
+    once."""
+    def __init__(self, members, rows: list[dict[str, int]], collapsed: list[dict[str, int]] | None = None):
         super().__init__(members)
         self.rows = rows
+        self.collapsed = list(collapsed or [])
 
 
 def axes(configuration) -> list[list[str]]:
@@ -78,24 +80,14 @@ def group_labels(quantities: dict, group, choice: dict) -> list[str]:
     return [label_of(quantities[group[0]], choice[group[0]])]
 
 
-def kept(errand, group: list[str]) -> list[int]:
-    """The value indices an axis varies: all but those its quantities `exclude` (1-based, V42). An
-    entangled group moves together, so a value excluded by any of its quantities leaves the group."""
-    dropped = {i - 1 for name in group for i in errand.quantities[name].exclude}
-    indices = [i for i in range(len(errand.quantities[group[0]].values)) if i not in dropped]
-    if not indices:
-        raise HeimdallError(f"exclude leaves the entangled group {group} no value", where=f"{errand.path}",
-                       hint="its quantities' exclude lists together cover every value")
-    return indices
-
-
 #: Names a point may not have: what lives beside the points in a configuration's folder.
 RESERVED = ("plots", "pre", "post", "cluster")
 
 
 def points(errand, configuration) -> list[Point]:
     groups = axes(configuration)
-    ranges = [range(len(group.rows)) if isinstance(group, Listed) else kept(errand, group) for group in groups]
+    ranges = [range(len(group.rows)) if isinstance(group, Listed)
+              else configuration.chosen.get(group[0], range(len(errand.quantities[group[0]].values))) for group in groups]
     page_groups = split_axes(configuration)[0]
     out: list[Point] = []
     for number, combination in enumerate(itertools.product(*ranges), start=1):

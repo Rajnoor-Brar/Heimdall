@@ -133,7 +133,7 @@ events = 1
 threads = 1
 
 [cfgs.two]
-vary  = ["q"]
+points = "q"
 chain = ["make"]
 
 [tools.make]

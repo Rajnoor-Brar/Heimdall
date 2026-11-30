@@ -32,7 +32,7 @@ events        = 1
 parallelism   = 2
 
 [cfgs.c]
-vary  = ["q"]
+points = "q"
 chain = ["x"]
 
 [tools.x]
@@ -196,7 +196,7 @@ def test_a_paused_sweep_begins_no_more_configurations(errand, stages, verdict):
     begun."""
     path, marks = errand
     text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
-    path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
+    path.write_text(text + '\n[cfgs.e]\npoints = "q"\nchain = ["x"]\n', encoding="utf-8")
     helper = signal_when_running(marks, presses=1, go=True)
     assert cli.main(["run", str(path), "--plain", *stages]) == 6
     helper.join(5)
@@ -212,7 +212,7 @@ def test_a_pause_while_it_plans_runs_nothing_and_is_paused(errand, monkeypatch, 
     path, marks = errand
     if sweep:
         text = path.read_text(encoding="utf-8").replace('configuration = "c"\n', 'configuration = "c"\nsweep_runs    = ["c", "e"]\n')
-        path.write_text(text + '\n[cfgs.e]\nvary  = ["q"]\nchain = ["x"]\n', encoding="utf-8")
+        path.write_text(text + '\n[cfgs.e]\npoints = "q"\nchain = ["x"]\n', encoding="utf-8")
     planned = session_plan.build_plans
 
     def build_plans(args, key, ask=False):

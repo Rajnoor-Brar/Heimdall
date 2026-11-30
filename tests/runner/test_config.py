@@ -25,8 +25,8 @@ def test_the_base_config_parses(scratch):
 
 
 def test_c1_an_unknown_key_suggests_the_right_one(scratch):
-    error = fails(raw(errand__cfgs__one__varyy=["pdf"]), scratch, "unknown key 'varyy'")
-    assert "vary" in error.hint
+    error = fails(raw(errand__cfgs__one__pointss="pdf"), scratch, "unknown key 'pointss'")
+    assert "points" in error.hint
 
 
 def test_the_names_before_i112_are_unknown(scratch):
@@ -126,9 +126,9 @@ def test_c3_sweeps_name_declared_quantities(scratch):
     fails(raw(errand__cfgs__one__sweeps=["pfd"]), scratch, "not a \\[quantities")
 
 
-def test_c3_entangled_groups_have_equal_lengths(scratch):
-    data = raw(errand__cfgs__one__sweeps=[["pdf", "other"]], quantities__other={"values": [1, 2, 3]})
-    fails(data, scratch, "equal value counts")
+def test_c3_a_product_holds_no_product(scratch):
+    error = fails(raw(errand__cfgs__one__sweeps=[{"pdf": {"energies": "all"}}]), scratch, "a value spec, not a table")
+    assert "compound quantity" in error.hint
 
 
 def test_c4_plot_points_must_be_swept(scratch):

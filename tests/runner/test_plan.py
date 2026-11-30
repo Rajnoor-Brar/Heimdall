@@ -282,7 +282,7 @@ fixed  = "pt30"
 points = [{ tag = "pt30", value = 3.0 }, { tag = "pt32", value = 3.2 }]
 
 [cfgs.grid]
-vary = ["pdf", "pt0ref"]
+points = { pdf = "all", pt0ref = "all" }
 """
 
 

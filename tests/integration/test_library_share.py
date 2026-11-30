@@ -45,7 +45,7 @@ points = [
 ]
 
 [cfgs.one]
-vary = ["pdf"]
+points = "pdf"
 """
 
 

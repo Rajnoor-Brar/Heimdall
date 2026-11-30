@@ -35,6 +35,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Seam:** `config.load` of files written in the test. These forms make the same rows: `points = "pdf"`, `["pdf"]`, `{ pdf = "all" }` and `[{ pdf = "all" }]`. A `vary` key is refused as an unknown key.
 - **Blocked by:** P1.
 - **Log:**
+- 2026-11-30: blocked on assumption 1 (a grid became one listed group); the developer chose product → axes (Implementation_Notes). **done**: `_points`, `_axes`, the schema; the four forms make the same axes; runner tests pass.
 
 ## P2.2 Rows, filling, names and collapsing (M)
 - **Acceptance:**
@@ -54,6 +55,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Seam:** `sweep.points` over a real `Errand` from `config.load`.
 - **Blocked by:** P2.1.
 - **Log:**
+- 2026-11-30: **done**: rows, filling from fixed, names, collapsing; `sweep.kept` deleted; the design plan's example plans its 10 points in order.
 
 ## P2.3 The readers of `vary` (M)
 - **Acceptance:** each of the 13 sites (00_Plan, Found while planning) is read and left right:
@@ -67,6 +69,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Seam:** each at its own function, with real plans and members.
 - **Blocked by:** P2.2.
 - **Log:**
+- 2026-11-30: **done**: the readers take a product's axes as before and a sum's `Listed` as names; V151's hint names `points`. A two-term sum ranked by pdf gives a marginal per pdf value over its own points (test_sweeps).
 
 ## P2.4 Strings, hints and the live doc (S)
 - **Acceptance:**
@@ -76,6 +79,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py tests/runner/test_config.py`.
 - **Blocked by:** P2.3.
 - **Log:**
+- 2026-11-30: **done**: messages, hints and docstrings name `points`; `docs/live/points-grammar.md` (V453–V455).
 
 ## P2.5 The rewrite script, and the fixtures (M)
 - **Acceptance:**
@@ -100,6 +104,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
   - The dry run's `before-<time>.json` must be taken by the old code. So the script's dry run on the fixtures runs at the commit before P2.1. The step writes the script first, runs that dry run on a checkout of that commit (`git worktree add forge/scratch/cf03-old <commit>`), and keeps the record.
 - **Blocked by:** P2.4.
 - **Log:**
+- 2026-11-30: **done**: the script written, the record taken at 01204a3, the 8 fixtures rewritten, `--verify` passes; test_identity_golden passes unchanged.
 
 ## P2.6 ⏸ The dry run over the work dirs (S)
 - **Acceptance:**

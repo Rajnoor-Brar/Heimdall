@@ -17,7 +17,7 @@ threads       = 4                   # Pythia's; Herwig and Sherpa run one proces
 
 [cfgs.compare]
 description = "Pythia 8, Herwig 7 and Sherpa 3 on pp → QCD 2→2 at 13 TeV, jets above 20 GeV"
-vary        = ["generator"]
+points      = "generator"
 chain       = [["@generator", "spectra"], "yd2rt"]
 
 [tools.pythia]

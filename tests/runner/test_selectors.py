@@ -75,7 +75,7 @@ fields = { a = { first = "PartonLevel:MPI" }, b = { other = "PartonLevel:ISR" } 
 points = [{ tag = "on", a = "on", b = "on" }, { tag = "off", a = "off", b = "off" }]
 
 [cfgs.all]
-vary = ["gen", "mpi"]
+points = { gen = "all", mpi = "all" }
 """
 
 
@@ -152,7 +152,7 @@ points = [{ tag = "18x275", value = [275, 18] }]
 points = [{ tag = "mstw", value = "MSTW2008lo68cl" }, { tag = "nnpdf", value = "LHAPDF6:NNPDF23_lo_as_0130_qed" }]
 
 [cfgs.all]
-vary = ["gen", "pdf"]
+points = { gen = "all", pdf = "all" }
 """
 
 
@@ -223,7 +223,7 @@ output     = "d.dat"
 points = POINTS
 
 [cfgs.all]
-vary = ["var"]
+points = "var"
 """
 
 
@@ -261,7 +261,7 @@ output   = "jets.yoda"
 points = [{ tag = "together", value = [["pythia", "rivet"]] }, { tag = "after", value = ["pythia", "rivet"] }]
 
 [cfgs.all]
-vary = ["var"]
+points = "var"
 """
 
 
@@ -300,7 +300,7 @@ def test_a_value_no_point_runs_is_checked_too(scratch):
     text = '[{ tag = "ok", value = "e" }, { tag = "typo", value = ["cc"] }]'
     path = scratch / "pieces.toml"
     path.write_text(PIECES.replace("CHAIN", '["@var", "d"]').replace("POINTS", text)
-                    .replace('vary = ["var"]', 'fixed = { var = "ok" }'), encoding="utf-8")
+                    .replace('points = "var"', 'fixed = { var = "ok" }'), encoding="utf-8")
     with pytest.raises(HeimdallError, match="'cc' is not a"):
         config.load(str(path))
 
@@ -326,19 +326,18 @@ def test_listed_points_set_some_quantities_each(scratch):
     assert "MultipartonInteractions:pT0Ref = 3.4" in card.splitlines()
 
 
-@pytest.mark.parametrize("rows, sweeps, message", [
-    ([{"gen": "py"}, {"gen": "py"}], None, "listed points 1 and 2 are the same point"),
-    ([{"gen": "py", "pt0": "p30"}], None, "sets 'pt0', which is not a"),
-    ([{"gen": "py", "pt0ref": "p31"}], None, "'p31' is not a value of"),
-    ([{"gen": "py"}], ["gen"], "'gen' is swept twice"),
-    ([], None, "lists combinations"),
+@pytest.mark.parametrize("rows, message", [
+    ([{"gen": "py", "pt0": "p30"}], "points names 'pt0', which is not a"),
+    ([{"gen": "py", "pt0ref": "p31"}], "points names pt0ref = 'p31', which is no value of it"),
 ])
-def test_listed_points_are_checked_with_the_file(scratch, rows, sweeps, message):
-    data = listed(rows)
-    if sweeps:
-        data["errand"]["cfgs"]["one"]["sweeps"] = sweeps + data["errand"]["cfgs"]["one"]["sweeps"]
+def test_listed_points_are_checked_with_the_file(scratch, rows, message):
     with pytest.raises(HeimdallError, match=message):
-        parse(data, scratch)
+        parse(listed(rows), scratch)
+
+
+def test_a_point_given_twice_is_kept_once(scratch):
+    conf = parse(listed([{"gen": "py"}, {"gen": "ot"}, {"gen": "py"}]), scratch).pick("one")
+    assert conf.vary[0].rows == [{"gen": 0}, {"gen": 1}] and conf.vary[0].collapsed == [{"gen": 0}]
 
 
 def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
@@ -355,7 +354,7 @@ def test_a_page_axis_may_be_one_quantity_of_listed_points(scratch):
     assert [p["page"] for p in record.points_manifest(plans, errand, conf)["points"]] == [["py"], ["py"], ["ot"]]
     with pytest.raises(HeimdallError, match="plot_points names 'pt0ref', which listed point 3 leaves out"):
         parse(listed(rows, errand__cfgs__one__plot_points=["pt0ref"]), scratch)
-    with pytest.raises(HeimdallError, match="names pt0ref, a quantity of listed points"):
+    with pytest.raises(HeimdallError, match="names pt0ref, a quantity of a sum of points' terms"):
         plot_checks.check_figures(parse(listed(rows, plot={"curves": {"band": ["pt0ref"]}}), scratch), conf)
 
 
@@ -378,12 +377,12 @@ points = [
 ]
 
 [cfgs.all]
-vary = VARY
+points = VARY
 """
 
 
-@pytest.mark.parametrize("vary, names", [('["setup"]', ["AE", "BE", "BG", "CF"]),
-                                          ('[{ points = [{ setup = "BG" }, { setup = "#1" }] }]', ["BG", "AE"])])
+@pytest.mark.parametrize("vary, names", [('"setup"', ["AE", "BE", "BG", "CF"]),
+                                          ('[{ setup = "BG" }, { setup = "#1" }]', ["BG", "AE"])])
 def test_coupled_selectors_choose_their_tools_together(scratch, vary, names):
     tables = "".join(f'[tools.{t}]\nuses       = "exec"\nexecutable = "/bin/true"\noutput     = "{t}.dat"\n\n' for t in "abcefg")
     path = scratch / "coupled.toml"

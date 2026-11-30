@@ -45,7 +45,7 @@ description = "One run at the fixed point"
 
 [cfgs.pdf]
 description = "Two proton PDFs: a curve each on every page"
-vary        = ["pdf"]
+points      = "pdf"
 
 [plot]
 objects = ["/MC_JETS/[!_]*"]           # not the _ ones: Rivet's intermediates, as rivet-mkhtml skips them

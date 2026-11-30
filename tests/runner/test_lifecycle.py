@@ -101,7 +101,7 @@ def test_a_reserved_name_is_refused(scratch):
     """plots, pre, post and cluster live beside the points."""
     from runner import config, sweep
     text = ('[errand]\nname = "r"\nassignment = "Demo"\nconfiguration = "c"\nevents = 1\n\n'
-            '[cfgs.c]\nvary = ["q"]\nchain = ["x"]\n\n[tools.x]\nuses = "exec"\nexecutable = "path:true"\n'
+            '[cfgs.c]\npoints = "q"\nchain = ["x"]\n\n[tools.x]\nuses = "exec"\nexecutable = "path:true"\n'
             'consumes = ["q"]\n\n[quantities.q]\npoints = [{ tag = "plots", value = 1 }, { tag = "b", value = 2 }]\n')
     path = scratch / "reserved.toml"
     path.write_text(text, encoding="utf-8")

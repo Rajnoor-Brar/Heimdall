@@ -70,8 +70,6 @@ def test_combining_everything_is_one_group_named_combined(scratch):
 @pytest.mark.parametrize("changes, message", [
     ({"errand__cfgs__one__combine": ["pdf"], "errand__cfgs__one__sweeps": ["replica"]}, "not swept here"),
     ({"errand__cfgs__one__plot_points": ["replica"]}, "both combined and a page axis"),
-    ({"errand__cfgs__one__sweeps": [["pdf", "replica"]], "quantities__replica": {**REPLICA, "values": [1, 2],
-                                                                       "tags": ["s1", "s2"]}}, "axis of its own"),
 ])
 def test_what_cannot_be_combined_is_refused(scratch, changes, message):
     with pytest.raises(HeimdallError, match=message):

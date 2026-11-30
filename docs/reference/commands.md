@@ -33,7 +33,7 @@ plan and run a configuration
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
-| `--journal` | also write every status event to records/…/status.jsonl (for heimdall watch --file and replay) |
+| `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall watch --file and replay): about 2 MB a point per million events at one thread, for Pythia |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 

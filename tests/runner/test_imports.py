@@ -213,3 +213,25 @@ def test_the_stats_table_imports_only_the_standard_library_at_module_level():
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             found.append((node.module or "").split(".")[0])
     assert set(found) <= stdlib, sorted(set(found) - stdlib)
+
+
+ENGINE = REPO / "framework" / "plot" / "engine"
+
+
+def test_the_engine_imports_numpy_yoda_and_runner_errors_and_never_draws():
+    """Round 23 P1: framework/plot/engine computes a page's numbers for any backend: the standard library, numpy, yoda
+    (read inside its loader), runner.errors and runner.hepfiles, its own modules; never matplotlib or ROOT."""
+    allowed = {"numpy", "yoda", "runner"} | set(sys.stdlib_module_names)
+    violations = []
+    for path in sorted(ENGINE.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                names = [(a.name, a.name.split(".")[0]) for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [(node.module, node.module.split(".")[0])]
+            else:
+                continue
+            for full, top in names:
+                if top not in allowed or (top == "runner" and full not in ("runner.errors", "runner.hepfiles")):
+                    violations.append(f"{path.name} imports {full}")
+    assert not violations, "\n".join(violations)

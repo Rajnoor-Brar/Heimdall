@@ -71,6 +71,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Seam:** `session_plan.build_plans` over a Run folder that holds a points.json of another baseline.
 - **Blocked by:** P1.4.
 - **Log:**
+- 2026-11-30: **done**: `Configuration.numbered` (a serial in either appendix); `serial_auto` is `serial is None and numbered`. `session_plan.refuse_overwrites` lets `--overwrite` through for a configuration with one Run, and its hint (`_fresh`) names `prefix = ["serial"]` there, `serial = N+1` for a set serial; `--plan`'s warning says the same, short. `serials.approve` refuses `--new-serial` for one Run, and refuses `--overwrite` only for a set serial in the name. `run_label("single")` is `single`, as for a folder with no digits. Test: test_serials (`prefix = []`: `single`, not auto; a changed baseline refused there with the hint; `--overwrite` and `--rerun` pass; `--new-serial` refused). The `--plan` warning kept its short form, so test_errand_file's expectation stands. Check: 51 passed. Not run: a real second run with `--overwrite` (the refusal is the seam; execution is the slow suite's).
 
 ## P1.6 The glossary, and the live doc (XS)
 - **Acceptance:**

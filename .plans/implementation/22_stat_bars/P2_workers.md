@@ -15,3 +15,4 @@ Live doc: `docs/live/drawing.md`, made here (`id: live-drawing`, `affects: plot-
   - `workers = 0` is refused.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30 `d94b373`: the pool test failed first on the old code (`assert [10] == [2]`); the check gave 2 passed. The refusal test is in `test_plot.py` (the schema's `min = 1` refuses it in `plot_checks.validate`), not `test_config.py`; the check's `-k workers` finds it.

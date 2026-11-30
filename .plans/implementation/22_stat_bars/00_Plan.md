@@ -60,3 +60,4 @@ As [mpl_common.md](../mpl_common.md), and: never change what a bar graph looks l
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-01: built, P1 (`7d11c97`, `0f02ed4`, `c407859`, `a0257c1`) and P2 (`d94b373`). Round's end: fast suite 3322 passed, 3 skipped (7m22s); slow suite 186 passed (17m50s), both under `taskset -c 0-5 nice -n 10`. Lint and types clean. Deviations in [Implementation_Notes.md](Implementation_Notes.md). Waiting for its review by another session.

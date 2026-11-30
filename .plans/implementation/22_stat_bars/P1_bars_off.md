@@ -14,6 +14,7 @@ Live doc: `docs/live/stat-bars.md`, made at P1.1 (`id: live-stat-bars`, `affects
   - `bars_wanted` under `bars_off()` is False whatever the key, False for `[stats] bars = false`, True by default, and `BARS` is None again after the block.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30 `7d11c97`: the three seam tests failed first (`AttributeError: … no attribute 'bars_wanted'`, no `no_stat_bars`); then 5 passed. The flag needs no entry in `complete.py`'s FREE: a switch takes no value, and the parser's options are offered (a test holds it for the three commands). `run.schema.json` was regenerated in P1.3's commit; the fast suite then found `test_flags` wanting the flag in `NOT_PREFERENCES` (`[stats] bars = false` its hint), fixed in `a0257c1`.
 
 ## P1.2 The stage honours it (S)
 - **Acceptance:**
@@ -28,6 +29,7 @@ Live doc: `docs/live/stat-bars.md`, made at P1.1 (`id: live-stat-bars`, `affects
   - on the fixture work dir, `heimdall stats … --no-stat-bars`, then `heimdall stats …` with no flag: the second measures again (says "measured", not "kept") and draws `bars/`.
 - **Blocked by:** P1.1.
 - **Log:**
+- 2026-11-30 `0f02ed4`: the unit tests failed first (`write_set` took no `bars`); the check gave 36 passed. Off the plan: `write_set`'s `bars` shadowed the module's `bars()`, so it calls `_bars_module` (Implementation_Notes). The lines say `N summary image(s), bar graphs off` when off.
 
 ## P1.3 Docs (XS)
 - **Acceptance:**
@@ -38,3 +40,4 @@ Live doc: `docs/live/stat-bars.md`, made at P1.1 (`id: live-stat-bars`, `affects
 - **Seam:** the docs tests.
 - **Blocked by:** P1.2.
 - **Log:**
+- 2026-11-30 `c407859`: MAP and the editor schema regenerated; `test_docs` 643 passed. The fast suite at P1's end: 1 failed (`test_flags::test_every_option_is_a_preference_or_says_why_it_is_not`), 3315 passed, 3 skipped (7 min 07 s); the flag put in `NOT_PREFERENCES`, `test_flags` and `test_one_cli` then 38 passed.

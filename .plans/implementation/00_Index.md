@@ -7,7 +7,7 @@ The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/
 | Round | Issues | Size | Ask-first inside | Status |
 |---|---|---|---|---|
 | 13 safety net | I-186, I-164, I-170, I-178, I-129, I-77, I-124, I-183, I-196, I-198, I-199, I-13, I-76 | L | dev tools (Q5) | closed 2026-11-30 ([Notes](../Notes.md)); I-178 open |
-| 21 records (built before 14; [design plan 15](../design_plans/15_records/00_Plan.md)) | I-203, I-197, I-184; the records audit's R1–R15 | M–L | none | not written; awaiting approval |
+| [21 records](21_records/00_Plan.md) (built before 14; [design plan 15](../design_plans/15_records/00_Plan.md)) | I-203, I-197, I-184; the records audit's R1–R21 | L, in 8 phases | none | written 2026-11-30; awaiting the order to build |
 | 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) | not written |
 | 15 session and CLI | I-187, I-188, I-189, I-190, I-132, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 (I-197, I-184 and I-203 moved to round 21) | M | none | not written |
 | 16 ranking | I-192, I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none | not written |

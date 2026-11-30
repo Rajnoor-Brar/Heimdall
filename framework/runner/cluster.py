@@ -150,6 +150,7 @@ def entry_fields(planned) -> dict:
     errand, configuration = planned.errand, planned.configuration
     return {"kind": "cluster", "config": str(errand.path), "configuration": configuration.key,
             "configurations": [configuration.key], "configuration_serials": {configuration.key: configuration.serial},
+            "configuration_folders": {configuration.key: tools_point.run_dir(errand, configuration).name},
             "records": [str(records_root() / tools_point.run_dir(errand, configuration))], "jobs": [],
             "work": str(work_root())}
 

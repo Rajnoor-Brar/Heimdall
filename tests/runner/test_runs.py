@@ -376,6 +376,27 @@ def test_the_recorder_reads_the_events_serial_before_the_folders_digits():
     assert runs.entry(run_id).configuration_serials == {"generator_pdf": 7, "pdf": 4}
 
 
+def test_the_recorder_keeps_each_configuration_s_folder_from_the_event_or_its_record():
+    """A `run started` names its folder; an older one, without it, is read from its record's last part."""
+    run_id = runs.new_id()
+    initial_serials = {"pdf": None, "mpi": None}
+    runs.begin(run_id, {"configuration_serials": initial_serials})
+    recorder = runs_recorder.Recorder(run_id, initial_serials, {"pdf": "pdf", "mpi": "mpi"})
+    recorder.event({"k": "run", "state": "started", "run": "pdf", "serial": 1, "folder": "pdf_01",
+                    "record": "/work/records/eic/zeus/pdf_01"})
+    recorder.event({"k": "run", "state": "started", "record": "/work/records/eic/zeus/04_mpi"})
+    assert runs.entry(run_id).configuration_folders == {"pdf": "pdf_01", "mpi": "04_mpi"}
+
+
+def test_status_names_a_configuration_by_its_folder_and_an_older_entry_as_before():
+    named = {"id": "20261031-1200-ab", "config": "/w/configs/Demo/t.toml", "work": "/w", "configurations": ["pdf"],
+             "configuration_serials": {"pdf": 1}, "started": 1.0, "finished": 2.0, "code": 0, "pid": 1, "host": runs.host()}
+    before = {**named, "configuration_serials": {"pdf": 3}}
+    lines = house_status.runs_listing([runs.RunEntry.parse({**named, "configuration_folders": {"pdf": "pdf_01"}}),
+                                       runs.RunEntry.parse(before)], [], {}, now=3.0, limit=5)
+    assert "    Demo/t · pdf_01" in lines and "    Demo/t · 03_pdf" in lines
+
+
 def test_heimdall_runs_historical_entry_uses_null_counts_without_active_count():
     entry = runs.RunEntry.parse({"id": "20261026-120000-pp-abcd", "kind": "run", "started": 0.0, "finished": 10.0,
                                  "verdict": "done", "config": "/w/configs/eic/zeus.toml", "configurations": ["generator_pdf"]})

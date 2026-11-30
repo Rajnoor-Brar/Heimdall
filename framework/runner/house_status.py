@@ -314,8 +314,9 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         what = _config_name(e.config or "", e.work)
         shown = _shown_config(e.config or "", e.work)
         keys = [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k]
-        serials, tags = e.configuration_serials or {}, e.configuration_tags or {}
-        made = ", ".join((f"{serials[key]:02d}_{key}" if isinstance(serials.get(key), int) else key)
+        serials, tags, folders = e.configuration_serials or {}, e.configuration_tags or {}, e.configuration_folders or {}
+        made = ", ".join((str(folders[key]) if folders.get(key) else                     # its folder, as named
+                          f"{serials[key]:02d}_{key}" if isinstance(serials.get(key), int) else key)    # an older entry's
                          + (f" [{tags[key]}]" if tags.get(key) else "") for key in keys)      # NN_ only when it is known
         prefix = (f"[{number}] " if number else "") + ("" if live_list else f"{e.id or '?'} ")
         queued = (f"queue {short_id(e.queue_id)} {places[e.id][0]} of {places[e.id][1]} | "     # before the config, which is cut first

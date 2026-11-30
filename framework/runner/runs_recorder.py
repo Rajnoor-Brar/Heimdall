@@ -29,6 +29,7 @@ class Recorder:
         self.configuration_serials = dict(configuration_serials or {})
         self.configuration_labels = dict(configuration_labels or {})
         self.configuration_tags: dict[str, str] = {}         # a configuration → its folder's tag (V223)
+        self.configuration_folders: dict[str, str] = {}      # … and its Run's folder, as named
         self.parallelism: int | None = None                 # points at once, as the latest run began (not in an identity)
         self.point_cores = 0                                # the most cores a point of any run keeps busy
         self.records: list[str] = []
@@ -70,6 +71,7 @@ class Recorder:
                 **({"point_cores": self.point_cores} if self.point_cores else {}),
                 "configuration_serials": self.configuration_serials,
                 **({"configuration_tags": self.configuration_tags} if self.configuration_tags else {}),
+                **({"configuration_folders": self.configuration_folders} if self.configuration_folders else {}),
                 **({"records": list(self.records)} if self.records else {}),
                 **({"stage": self.stage, "step": self.step} if self._staged else {})}
 
@@ -125,8 +127,9 @@ class Recorder:
 
     def _record_serial(self, event: dict) -> None:
         """A configuration's serial as the runner chose it (doc:errand-file): the event's `serial`, or (an older event's) the
-        number its record folder begins with; and its folder's tag, when the run gave it one (V223)."""
-        folder = Path(event.get("record") or "").name
+        number its record folder begins with; its folder, the event's `folder` or its record's last part; and its
+        folder's tag, when the run gave it one (V223)."""
+        folder = str(event.get("folder") or Path(event.get("record") or "").name)
         match = re.match(r"^(\d+)_", folder)
         serial = event["serial"] if isinstance(event.get("serial"), int) else int(match.group(1)) if match else None
         key = event.get("run") or ""
@@ -136,6 +139,8 @@ class Recorder:
                         if folder == label or folder.endswith(f"_{label}")), "")
         if key and serial is not None:
             self.configuration_serials[key] = serial
+        if key and folder:
+            self.configuration_folders[key] = folder
         if key and event.get("tag"):
             self.configuration_tags[key] = str(event["tag"])
 

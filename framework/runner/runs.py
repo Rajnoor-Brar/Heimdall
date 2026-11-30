@@ -102,7 +102,7 @@ class RunEntry:
     it was parsed from, key for key. Writers stay on dicts (`update`, `finish`): one field at a time is already safe.
 
     Who and where (`host` … `pstart`), when (`started`, `finished`), how it ended (`code`, `verdict`, `state`), what it
-    ran (`config`, `run`, `configurations`, `argv`, `work`, `checkout`, `log`), how far it is (`points_*`,
+    ran (`config`, `run`, `configurations` and each one's `configuration_folders`, `argv`, `work`, `checkout`, `log`), how far it is (`points_*`,
     `parallelism`, `point_cores`, `counts`, `verdicts`; a live run's `stage` and its latest `step`), what it wrote (`records`), what became of a pause
     (`resumed_by`, `resumed`, `forgotten`), a cluster submission's (`jobs`, `submission`, `points`) and its `queue`.
     `extra` keeps every key this version does not know, so an entry of a newer Heimdall is not mangled."""
@@ -128,6 +128,7 @@ class RunEntry:
     configurations: list | None = None
     configuration_serials: dict | None = None
     configuration_tags: dict | None = None
+    configuration_folders: dict | None = None
     argv: list | None = None
     work: str | None = None
     checkout: str | None = None

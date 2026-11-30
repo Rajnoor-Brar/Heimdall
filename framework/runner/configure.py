@@ -48,7 +48,8 @@ def entry_fields(request: RunRequest, errand, keys: list[str], *, detached: bool
     return {"config": str(errand.path), "run": _shown(errand), "configurations": keys, "argv": list(request.argv),
             "configuration_serials": {key: chosen[key].planned.configuration.serial if key in chosen
                                       else errand.configurations[key].serial for key in keys},
-            **({"records": [str(chosen[key].run) for key in keys if key in chosen]} if chosen else {}),
+            **({"records": [str(chosen[key].run) for key in keys if key in chosen],
+                "configuration_folders": {key: Path(chosen[key].run).name for key in keys if key in chosen}} if chosen else {}),
             "points_completed": 0, "points_total": None, "active_parallel_points": 0,
             "work": str(work) if work else None, "checkout": str(paths.heimdall_root()), "detached": detached, "log": log}
 

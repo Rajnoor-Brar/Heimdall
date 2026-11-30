@@ -104,12 +104,18 @@ def test_labels_come_from_the_rivet_plot_file_for_every_variant(work_built):
     assert plain["LogY"] == "1" and "E_T" in plain["XLabel"]
 
 
-# ── the mpl backend's transforms (framework/plot/mpl/transforms.py) ──────────────────────────────────────────────
+# ── the mpl backend on the engine's numbers (round 23 P2.2) ──────────────────────────────────────────────────────
 
 @pytest.fixture(scope="module")
-def mpl_transforms():
-    """framework/plot/mpl/transforms.py: what mpl does to the objects and the settings before it draws."""
-    return plot_figures.backend("mpl")._transforms()
+def mpl():
+    """framework/plot/mpl/backend.py, which draws the engine's numbers."""
+    return plot_figures.backend("mpl")
+
+
+def numbers(x, y, x_tool=False, y_tool=False):
+    from types import SimpleNamespace
+    from plot.engine.ranges import Range
+    return SimpleNamespace(x=Range(*map(float, x)), y=Range(*map(float, y)), x_tool=x_tool, y_tool=y_tool)
 
 
 @pytest.mark.parametrize("root, latex", [
@@ -218,21 +224,14 @@ def test_data_marker_is_a_name_each_backend_draws_its_own_way(scratch):
             validated(scratch, data={"marker": wrong})
 
 
-def test_no_gutter_leaves_the_tool_its_own_range(mpl_transforms, scratch):
+def test_no_gutter_leaves_the_tool_its_own_range(mpl, scratch):
     validated(scratch, axes={"y": {"gutter": "default"}, "x": {"gutter": 0}},
               figures={"f": {"objects": ["d04*"], "axes": {"y": {"gutter": "default"}}}})
-    page = plot_figures.Page("d01", scratch / "d01.toml", scratch / "d01", object="/A/d01",
-                     document={"page": {"logx": False, "logy": False, "ratio": False}},
-                     style=plot_style.base_style(), ranges={"x": [0, 1], "y": [0, 2], "x_tool": False, "y_tool": True})
-    assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (None, None))
+    assert mpl._limits(numbers((0, 1), (0, 2), y_tool=True)) == ((0.0, 1.0), (None, None))
 
 
-def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl_transforms, scratch):
-    page = plot_figures.Page("d01", scratch / "d01.toml", scratch / "d01", object="/photo_eic/d01-x01-y01",
-                     document={"page": {"logx": False, "logy": False, "ratio": False}},
-                     style=plot_style.base_style(), ranges={"x": [0, 1], "y": [-2, 1], "largest": 100,
-                                                     "x_tool": False, "y_tool": False})
-    assert mpl_transforms.axis_limits(page) == ((0.0, 1.0), (-2.0, 1.0))
+def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl):
+    assert mpl._limits(numbers((0, 1), (-2, 1))) == ((0.0, 1.0), (-2.0, 1.0))
 
 
 def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
@@ -261,26 +260,6 @@ def test_a_style_file_is_checked_like_plots_look_keys(scratch):
     with pytest.raises(HeimdallError, match="place") as error:
         validated(scratch, style_file=str(scratch / "bad.toml"))
     assert "position" in error.value.hint                                  # the nearest spelling
-
-
-def test_references_are_cut_to_the_aligned_run_and_renamed(mpl_transforms):
-    yoda = pytest.importorskip("yoda")
-    from types import SimpleNamespace
-    try:
-        source = plot_data.data_source("rivet:ZEUS_2012_I1116258", SimpleNamespace(path="test", assignment="Demo"))
-    except HeimdallError:
-        pytest.skip("no Rivet reference data")
-    page = SimpleNamespace(object="/photo_eic:R=0.7/d01-x01-y01", ranges={"data_x": [17, 47]},
-                           data=(source, "/REF/ZEUS_2012_I1116258/d01-x01-y01"), document={"page": {}})
-    ref = mpl_transforms._reference(yoda, page)
-    whole = yoda.read(str(page.data[0]))[page.data[1]]
-    assert ref.path() == "/REF/photo_eic/d01-x01-y01"
-    assert list(ref.xEdges()) == [17, 21, 25, 29, 35, 41, 47] and len(whole.xEdges()) > 7
-    page.document["page"]["normalise"] = "area"                         # V68: the data as the curves
-    area = mpl_transforms._reference(yoda, page)
-    assert sum(b.val() * (b.xMax() - b.xMin()) for b in area.bins()) == pytest.approx(1.0)
-    assert [ref.bin(i).val() for i in range(1, 7)] == [whole.bin(i).val() for i in range(1, 7)]
-    assert ref.bin(1).errDownUp("stat") == whole.bin(1).errDownUp("stat")
 
 
 # ── "default": keep it as it is (V55): a child's is its parent's; [plot]'s sets nothing ──────────
@@ -519,15 +498,32 @@ def test_macros_are_expanded_by_us_in_and_out_of_math():
     ([[(0, 1, 8.0, 0.0)]], (0.5, 3.0)),                                     # never past the limits
     ([[(5, 6, 9.0, 0.0)]], (0.5, 1.5)),                                     # a bin outside x is not looked at
 ])
-def test_the_mpl_ratio_window_is_paint_s(mpl_transforms, curves, expected):
-    reference = [(0, 1, 1.0, 0.0), (1, 2, 1.0, 0.0), (5, 6, 1.0, 0.0)]
-    window = mpl_transforms.ratio_window(curves, reference, (0, 2), {"range": [0.5, 1.5], "limits": [0.0, 3.0]})
-    assert window == pytest.approx(expected)
+def test_the_mpl_ratio_window_is_paint_s(curves, expected):
+    """Draw.hh ratioRange, the engine's: each curve's ratio over the reference (here already the ratios)."""
+    from plot.engine import ratio
+    from plot.engine.series import Series
+    ratios = [Series(lo=[b[0] for b in c], hi=[b[1] for b in c], y=[b[2] for b in c], err=[b[3] for b in c],
+                     err_lo=[b[3] for b in c], err_hi=[b[3] for b in c]) for c in curves]
+    assert ratio.window(ratios, 0, 2, (0.5, 1.5), (0.0, 3.0)) == pytest.approx(expected)
 
 
-def test_the_ratio_pad_ticks_step_by_roots_rule(mpl_transforms):
+def test_a_best_legend_is_matplotlibs_own(mpl):
+    """Q7: legend.position = "best" is matplotlib's loc="best", not a place Paint chose."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    style = plot_style.base_style()
+    style["legend"]["position"] = "best"
+    fig, ax = plt.subplots()
+    line, = ax.plot([0, 1], [0, 1])
+    legend = mpl._legend(fig, ax, [line], ["a"], "", style, "best")
+    assert legend._loc == 0                                              # matplotlib's code for "best"
+    plt.close(fig)
+
+
+def test_the_ratio_pad_ticks_step_by_roots_rule(mpl):
     """ratio.divisions: the smallest 1, 2 or 5 × 10^k at least the width (ROOT's choice for n divisions)."""
-    assert [mpl_transforms._step(w) for w in (0.15, 0.2, 0.21, 0.5, 0.51, 1.0, 1.01)] == [0.2, 0.2, 0.5, 0.5, 1.0, 1.0, 2.0]
+    assert [mpl._step(w) for w in (0.15, 0.2, 0.21, 0.5, 0.51, 1.0, 1.01)] == [0.2, 0.2, 0.5, 0.5, 1.0, 1.0, 2.0]
 
 
 def test_mpl_takes_the_page_and_its_text_from_the_style():
@@ -634,14 +630,6 @@ def test_normalise_is_a_page_key_a_child_may_set(scratch):
         validated(scratch, curves={"normalise": "peak"})
 
 
-def test_mpl_normalises_as_paint(mpl_transforms):
-    import yoda
-    estimate = yoda.BinnedEstimate1D([0.0, 1.0, 3.0], "/x")
-    estimate.bin(1).setVal(2.0), estimate.bin(1).setErr(0.5), estimate.bin(2).setVal(1.0)
-    assert mpl_transforms._normalise(estimate)
-    assert [estimate.bin(i).val() for i in (1, 2)] == [0.5, 0.25] and estimate.bin(1).errDownUp("")[1] == 0.125
-
-
 def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
     """V66: a typo is refused at plan time, with what the points have."""
     from helpers import plan
@@ -685,16 +673,6 @@ def test_a_band_must_be_a_curve_axis(scratch):
         plot_checks.check_figures(errand, conf)
     errand, conf, _ = plan(raw(errand__cfgs__one__sweeps=["pdf"], plot={"curves": {"band": ["pdf"]}}), scratch)
     plot_checks.check_figures(errand, conf)
-
-
-def test_mpl_draws_the_envelope_as_the_errors(mpl_transforms):
-    import yoda
-    central, low, high = (yoda.BinnedEstimate1D([0.0, 1.0, 2.0], "/x") for _ in range(3))
-    for estimate, values in ((central, (2.0, 1.0)), (low, (1.5, float("nan"))), (high, (3.0, 1.0))):
-        for i, v in enumerate(values, start=1):
-            estimate.bin(i).setVal(v), estimate.bin(i).setErr(0.1)
-    assert mpl_transforms._envelope(central, [low, high])
-    assert central.bin(1).errDownUp("") == (-0.5, 1.0) and not central.bin(2).sources()   # a NaN member: no band
 
 
 def test_the_root_pages_get_an_index(scratch):

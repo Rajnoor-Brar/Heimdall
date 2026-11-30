@@ -143,9 +143,11 @@ def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
     assert done.returncode == 0, done.stderr
     ranges = json.loads(Path(f"{config}.ranges.json").read_text(encoding="utf-8"))
     variant = "/" + OBJECT
+    named = lambda entry, source: {**entry, "yoda": str(source.with_suffix(".yoda")), "path": variant}   # the engine's
     page = plot_figures.Page(name, config, where / f"mpl_{name}", object=variant, ranges=ranges,
                      style=plot_style.merge_style(plot_style.base_style(), style), data=(data.with_suffix(".yoda"), variant),
-                     document={"page": page_keys, "style": style, "curve": curve_list, "data": reference},
+                     document={"page": page_keys, "style": style, "curve": [named(e, c) for e, c in zip(curve_list, curves)],
+                               "data": named(reference, data)},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves),
                      bands=[[]] * len(curves))
     plot_figures.backend("mpl")._page(page, {})

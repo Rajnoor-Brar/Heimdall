@@ -1,18 +1,21 @@
 """One job: a page document drawn with matplotlib, in this process (`[plot] backend = "mpl"`).
 
 doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib from what Paint reads: the page
-document (its labels, titles, log axes, ratio, legend header, and Paint's --dump-ranges) and its style, base.toml
-with the page's layers over it (plot.style_of: Page.style). Every style key means what it means to Paint:
+document (its labels, titles, log axes, ratio, legend header) and its style, base.toml with the page's layers over it
+(plot.style_of: Page.style), and the page's numbers from the engine (plot.engine, round 23: Paint's arithmetic, ported).
+Every style key means what it means to Paint:
 
 * the page: output.size and output.dpi, output.font, output.margins around the frames, the text sizes (text.*);
-* the curves: the points' objects with the page's voids, normalisation and band envelopes (transforms.py,
-  applied in memory), made scatters by YODA's mkPlotFriendlyScatter; each a curve's own colour, line and width,
+* the curves: the engine's series, voided, aligned, normalised and enveloped as Paint's (`_Points` reads each as a
+  scatter: its errors below and above, a band curve's envelope); each a curve's own colour, line and width,
   else the next of curves.palette, at curves.width, its errors as curves.errors says (bars, a band, none);
 * the reference data: data.colour, marker, marker_size and x_bars;
 * the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_offset, label_offset, frame_width;
-* the legend: legend.position, inset, spacing, symbol and gap; outside the frame (V185) it is placed beside
+* the legend: legend.position ("auto" the engine's place, "best" matplotlib's own, Q7), inset, spacing, symbol and
+  gap; outside the frame (V185) it is placed beside
   what is drawn, and the page grows to hold it;
-* the ratio pad: ratio.heights, range and limits (Paint's window), divisions (ROOT's rule), decimals and gap,
+* the ratio pad: ratio.heights, range and limits (Paint's window, the engine's `ratio.window`), divisions (ROOT's
+  rule), decimals and gap,
   with every curve over the reference on its bins by `on_bins` (mkhtml's weighted mean) and YODA's safeDiv;
 * explicit numeric `y_range` ends: Paint's overflow marks, thin lines in a curve's colour 2 px beyond the
   frame (inside it where the ratio pad joins), split across a bin when several curves pass the same end.
@@ -24,18 +27,15 @@ The values are rounded to 7 digits. Pages go to results/…/plots/mpl/, laid out
 from __future__ import annotations
 
 import functools
-import importlib.util
 import math
 import os
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
 
 INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
-_TRANSFORMS = Path(__file__).with_name("transforms.py")
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
 _FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans"),
           "palatino": ("serif", "custom")}
@@ -67,16 +67,6 @@ def _markers() -> dict:
     """src/Apps/Paint/markers.toml: data.marker's names, each {"root", "mpl", "filled"} (the runner has checked the name)."""
     import tomllib
     return tomllib.loads((heimdall_root() / "src" / "Apps" / "Paint" / "markers.toml").read_text(encoding="utf-8"))
-
-
-@functools.cache
-def _transforms():
-    """transforms.py, loaded by path (a backend is a plugin, not a package): the voids, the normalisation, the
-    envelopes, the reference, the ratio window and the axes' limits."""
-    spec = importlib.util.spec_from_file_location("heimdall_mpl_transforms", _TRANSFORMS)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def draw(cells: dict, settings: dict, say) -> int:
@@ -168,17 +158,16 @@ def _page(page, settings: dict) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    import yoda
 
-    yb = _transforms()
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
     heat = bool(page.document["page"].get("heatmap"))
-    curves, reference, window = ([], None, None) if heat else _inputs(yb, yoda, page)
+    numbers = None if heat else _numbers(page)
+    curves, reference, window = ([], None, None) if heat else _inputs(numbers, page)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
         plt.rcParams.update(_rc(page.style))
-        fig = _heatmap(plt, page) if heat else _figure(plt, curves, reference, page, yb, window)
+        fig = _heatmap(plt, page) if heat else _figure(plt, curves, reference, page, numbers, window)
         formats = page.document["page"].get("formats", ["pdf"])                          # [plot.output]'s, as the page has them
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
@@ -218,52 +207,61 @@ def _rc(style: dict) -> dict:
     return out
 
 
-def _inputs(yb, yoda, page):
-    """The page's curves, each {"label", "scatter", "object", "look", "fill", "index", "band", "markers"}, in the document's
-    order; the reference ({"label", "scatter"}, or None); and the ratio pad's window (None without a pad)."""
-    import yoda.plotting.utils as putils
+def _numbers(page):
+    """The page's numbers from the engine (round 23): its curves as drawn, ranges, legend place and ratios."""
+    from plot.engine import page as engine
+    return engine.numbers(page)
+
+
+class _Points:
+    """An engine series as the drawing reads a scatter: its bins' edges, values, and each value's ends (its errors
+    below and above; a band curve's, its members' envelope, the value itself where the envelope is void)."""
+
+    def __init__(self, series, band: bool = False):
+        self.s, self.band = series, band
+
+    def xMins(self):
+        return self.s.lo.tolist()
+
+    def xMaxs(self):
+        return self.s.hi.tolist()
+
+    def yVals(self):
+        return self.s.y.tolist()
+
+    def yMins(self):
+        if self.band:
+            return [lo if math.isfinite(lo) else y for lo, y in zip(self.s.band_lo.tolist(), self.s.y.tolist())]
+        return (self.s.y - self.s.err_lo).tolist()
+
+    def yMaxs(self):
+        if self.band:
+            return [hi if math.isfinite(hi) else y for hi, y in zip(self.s.band_hi.tolist(), self.s.y.tolist())]
+        return (self.s.y + self.s.err_hi).tolist()
+
+
+def _inputs(numbers, page):
+    """The page's curves, each {"label", "scatter", "look", "fill", "index", "band", "markers"}, in the document's
+    order; the reference ({"label", "scatter"}, or None); and the ratio pad's window (None without a pad): all the
+    engine's (voided, aligned, normalised, enveloped), as Paint computed them."""
+    from plot.engine import ratio
 
     doc = page.document["page"]
-    area, markers = doc.get("normalise") == "area", bool(doc.get("markers"))
-    voided = page.ranges.get("voided", []) if not page.overlay else []
-    read: dict = {}
-
-    def objects(path):
-        if path not in read:
-            read[path] = yoda.read(str(path))
-        return read[path]
-
-    def prepared(path, variant):
-        copy = objects(path)[variant].clone()
-        if voided:
-            yb._void(copy, voided, path)
-        if area:
-            yb._normalise(copy)
-        return copy
-
+    markers = bool(doc.get("markers"))
     curves = []
-    bands = page.bands or [[]] * len(page.sources)
-    for index, (source, variant, members, curve) in enumerate(zip(page.sources, page.variants, bands, page.document["curve"])):
-        copy = prepared(source, variant)
-        if page.overlay:
-            copy.setPath(page.object)
-        if members:
-            yb._envelope(copy, [prepared(member, mvariant) for member, mvariant in members])
+    for index, (series, curve) in enumerate(zip(numbers.curves, page.document["curve"])):
         look = {k: v for k, v in curve.get("style", {}).items() if v != "default"}       # "default": the style's
-        curves.append({"label": _text(curve["label"]), "scatter": putils.mkPlotFriendlyScatter(copy), "object": copy, "look": look,
-                       "fill": _fill_of(curve, page.style), "index": index, "band": bool(members), "markers": markers})
+        curves.append({"label": _text(curve["label"]), "scatter": _Points(series, series.band), "look": look,
+                       "fill": _fill_of(curve, page.style), "index": index, "band": series.band, "markers": markers})
 
     reference = None
-    if page.data and page.ranges.get("data_bins", 0) > 0 and not page.overlay:
-        made = yb._reference(yoda, page)
-        reference = {"label": _text(page.document["data"]["label"]), "scatter": putils.mkPlotFriendlyScatter(made),
-                     "bins": yb._bins(made)}
+    if numbers.data is not None and not page.overlay:
+        reference = {"label": _text(page.document["data"]["label"]), "scatter": _Points(numbers.data)}
 
     window = None
     if doc["ratio"] and curves:
-        drawn = [yb._bins(c["object"]) for c in curves]
-        ref = reference["bins"] if reference is not None else drawn[0]
-        window = yb.ratio_window(drawn + ([ref] if reference is not None else []), ref, page.ranges["x"], page.style["ratio"])
+        style = page.style["ratio"]
+        window = ratio.window(numbers.ratios, numbers.x.lo, numbers.x.hi, style["range"], style["limits"])
     return curves, reference, window
 
 
@@ -356,7 +354,7 @@ def _rgba(name: str) -> tuple[float, float, float, float]:
     return tuple(parts + [1.0] * (4 - len(parts)))
 
 
-def _figure(plt, curves: list, reference: dict | None, page, yb, window):
+def _figure(plt, curves: list, reference: dict | None, page, numbers, window):
     """The page: its frames within output.margins (the main one over a ratio pad by ratio.heights, ratio.gap
     apart), the curves and the reference, the axes, the legend, the titles and the overflow marks."""
     import matplotlib as mpl
@@ -381,7 +379,7 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     scatters = [c["scatter"] for c in curves] + ([reference["scatter"]] if reference else [])
     sx, sy = _scale(doc, style, "x"), _scale(doc, style, "y")
     logy = sy == "log" and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
-    (xlo, xhi), y_given = yb.axis_limits(page)
+    (xlo, xhi), y_given = _limits(numbers)
     if xlo is None:
         xlo, xhi = min(min(s.xMins()) for s in scatters), max(max(s.xMaxs()) for s in scatters)
     ylim = y_given if y_given[0] is not None and not (logy and y_given[0] <= 0) else _ylim(scatters, logy)
@@ -407,7 +405,7 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
         rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style, centred=True))
         divisions = int(style["ratio"]["divisions"])
         n1, n2 = max(divisions % 100, 1), (divisions // 100) % 100
-        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(yb._step((hi - lo) / n1)))
+        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(_step((hi - lo) / n1)))
         rax.yaxis.set_minor_locator(mpl.ticker.AutoMinorLocator(n2) if n2 > 1 else mpl.ticker.NullLocator())
         rax.yaxis.set_major_formatter(mpl.ticker.ScalarFormatter(useOffset=False) if style["ratio"]["decimals"]
                                       else mpl.ticker.FormatStrFormatter("%g"))
@@ -427,13 +425,29 @@ def _figure(plt, curves: list, reference: dict | None, page, yb, window):
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
     legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style,
-                     page.ranges.get("legend") or "top-right")
+                     numbers.legend or "top-right")
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
         _outside(fig, ax, rax, legend, style)
     _right(fig, ax, rax, page)
     _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), rax)
     return fig
+
+
+def _limits(numbers) -> tuple[tuple, tuple]:
+    """The axes' ranges Paint drew: ((x low, x high), (y low, y high)), an axis (None, None) where the page leaves it
+    to the tool (no gutter: `x_tool`/`y_tool`), as ROOT chose it for Paint."""
+    out = []
+    for (lo, hi), tool in (((numbers.x.lo, numbers.x.hi), numbers.x_tool), ((numbers.y.lo, numbers.y.hi), numbers.y_tool)):
+        given = not tool and math.isfinite(lo) and math.isfinite(hi)
+        out.append((float(lo), float(hi)) if given else (None, None))
+    return out[0], out[1]
+
+
+def _step(width: float) -> float:
+    """The smallest 1, 2 or 5 × 10^k at least `width`: ROOT's choice for at most n divisions."""
+    power = 10.0 ** math.floor(math.log10(width))
+    return next(m * power for m in (1, 2, 5, 10) if m * power >= width * (1 - 1e-9))
 
 
 def _heatmap(plt, page):
@@ -570,7 +584,7 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
     steps (ROOT's: the smallest 1, 2 or 5 × 10^k giving at most N, 5 minor between; a log axis keeps its decades; the
     ratio pad's y is ratio.divisions'), and axes.grid under all else."""
     import matplotlib as mpl
-    step = _transforms()._step
+    step = _step
     lowest = rax if rax is not None else ax
     lowest.set_xlabel(_text(doc.get("x_label", "")), **_title_place("x", style))
     ax.set_ylabel(_text(doc.get("y_label", "")), **_title_place("y", style))
@@ -629,6 +643,8 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
         place = {"loc": "upper right", "bbox_to_anchor": (float(where[0]), float(where[1]))}
     elif where.startswith("out-"):
         place = {"loc": "upper right", "bbox_to_anchor": (1 - ix, 1 - iy)}              # _outside moves it
+    elif where == "best":                                                              # Q7: matplotlib's own
+        place = {"loc": "best"}
     else:
         v = "top" if "top" in where else "bottom" if "bottom" in where else "middle"
         h = "right" if "right" in where else "left" if "left" in where else "center"

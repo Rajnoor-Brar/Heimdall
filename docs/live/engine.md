@@ -17,12 +17,14 @@ issue: none
 - **Arithmetic as Paint's:** sums run in bin order in Python floats, and `cmath` gives C's `log10`, `pow` and `sqrt` (±inf, NaN where Python raises), so the answers equal Paint's.
 - **Imports:** the standard library, numpy, yoda (in the loader), `runner.errors` and `runner.hepfiles`; never matplotlib or ROOT (`test_imports`).
 - **A page as held names its inputs by YODA** (`Page.document`): each curve's `yoda` file and `path`, its `raw` (the `/RAW` twin's YODA path), each band member's and the data's `yoda` and `path`, beside the ROOT names Paint reads (`file`, `object`; Paint's raw name as `root_raw`, written to Paint's TOML as `raw` by `for_root`). The engine reads the YODA names only.
-- **Checked against** `tests/golden/paint/`: Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`). Nothing draws from the engine yet.
+- **mpl draws the engine's numbers** (`mpl/backend._page`): the curves, data and bands as the engine made them (voided, aligned, normalised, enveloped; `_Points` reads a series as a scatter, its errors below and above as loaded, a band curve's envelope), the axes' ranges and ROOT's choice (`_limits`), the ratio pad's window (`ratio.window`, Paint's `ratioRange`: each curve's weighted ratio inside x), and `auto`'s legend place. `best` is matplotlib's `loc="best"` (Q7). `mpl/transforms.py` is gone.
+- **Checked against** `tests/golden/paint/`: Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`).
 
 ## Decisions
 
 - **V470** The engine ports Paint, numbers and all; a number that changes is a later choice, never a porting slip (design 16). Its sums stay sequential, so its answers equal Paint's rather than fall within a tolerance.
 - **V471** A non-finite number in the engine's `ranges.json` is `null`, where Paint printed `-nan`, which no JSON reader takes.
+- **V472** mpl's ratio window is Paint's: each curve's ratio over the reference on the reference's bins (weighted), not the reference over itself, nor only bins whose edges match. The old rule could stop the window short of a curve and cut it off.
 
 ## Stable pages need
 

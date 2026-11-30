@@ -80,3 +80,14 @@ def ratio_of(curve: Series, reference: Series) -> Series:
                 band_lo[i], band_hi[i] = band_hi[i], band_lo[i]
     return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=band_lo, band_hi=band_hi, data=False,
                          label=curve.label)
+
+
+def window(ratios, x_lo: float, x_hi: float, shown: tuple, limits: tuple) -> tuple[float, float]:
+    """The ratio pad's y range (Draw.hh ratioRange): at least `shown` (ratio.range), widened to 0.9 × (r − err) and
+    1.1 × (r + err) of each curve's ratio on bins inside x, never past `limits` (ratio.limits, V48)."""
+    lo, hi = float(shown[0]), float(shown[1])
+    for r in ratios:
+        for a, b, v, e in zip(r.lo.tolist(), r.hi.tolist(), r.y.tolist(), r.err.tolist()):
+            if math.isfinite(v) and b > x_lo and a < x_hi:
+                lo, hi = min(lo, 0.9 * (v - e)), max(hi, 1.1 * (v + e))
+    return max(lo, float(limits[0])), min(hi, float(limits[1]))

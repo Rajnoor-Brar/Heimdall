@@ -126,6 +126,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Check:** `python forge/rewrites/cf03/rewrite.py --verify --work <each work dir>`.
 - **Blocked by:** P2.6 and the developer's order.
 - **Log:**
+- 2026-11-30: **done**, on the developer's order (both work dirs). `--files` named the 156 files of record 20261130-133458 (a file by hand outside them no longer blocks). Backups `forge/backups/cf03/workdir-{1,2}-20261130-133458.tgz` (293 and 1 files: the rewritten and the snapshot digests). `--verify`: every file reads back as the dry run expected; 79 configurations keep names, order, identities and baseline but `eic2/zeus_validation:validation`, whose 48 renamed points the developer accepted. `heimdall check`: work dir 1 11 ok, 13 refused; work dir 2 1 ok, 3 refused; each refusal one the old code gives (`eic/h1_diffraction`'s set checked by the old code on the backup's file). The 7 files by hand are left as they were.
 
 ## P2.8 Pages of the new points, end to end (S)
 - **Acceptance:** a slow integration test, at most 5,000 events a point, runs the design plan's example on the Demo fixture with its real quantities (four points at most), and draws its totality set. The test asserts the points' names and the pages' cells.

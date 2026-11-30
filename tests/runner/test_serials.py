@@ -83,6 +83,20 @@ def test_several_runs_of_this_baseline_take_the_newest_and_none_takes_a_new_numb
     assert results.name == "01_pdf"
 
 
+#: `single` with its serial in the suffix, before its fixed pdf's tag: `single_NN_MSTW08lo`.
+SUFFIXED = V3.replace('[cfgs.single]\n', '[cfgs.single]\nprefix = []\nsuffix = ["serial", "pdf"]\n')
+
+
+def test_a_serial_in_the_suffix_numbers_the_folder_at_its_place(scratch, trees_of_its_own):
+    path = numbered(scratch, SUFFIXED)
+    first = _planned(path, "single")
+    assert first.every[0].folders.record.name == "single_01_MSTW08lo"
+    _ran(first)
+    assert _planned(path, "single").configuration.serial == 1                # the same baseline: the same folder
+    other = _planned(path, "single", sets=["errand.events=20"])
+    assert other.configuration.serial == 2 and other.every[0].folders.record.name == "single_02_MSTW08lo"
+
+
 def test_a_run_of_this_baseline_with_other_points_gives_a_new_serial_and_a_run_without_one_is_named(scratch, trees_of_its_own):
     path = numbered(scratch)
     _ran(_planned(path, "pdf"))

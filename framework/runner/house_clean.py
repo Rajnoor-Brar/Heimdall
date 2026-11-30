@@ -3,7 +3,6 @@ leftover; it never deletes from results/ but that, and it refuses while a job is
 
 from __future__ import annotations
 
-import re
 import shutil
 from pathlib import Path
 
@@ -33,14 +32,15 @@ KEEP_NAMES = {"plots", "pre", "post", "cluster", "compare", "plot"}
 
 
 def older_serials(planned: list) -> list[Path]:
-    """The Runs in records/ of a planned configuration's label that it does not plan into, `<A>/<E>/NN_<label>`: an
-    older serial of a configuration the runner numbers (doc:errand-file), whose logs/ a whole clean keeps."""
+    """The Runs in records/ of a planned configuration's label that it does not plan into, its folder's name with
+    another serial (tools_point.name_pattern): an older serial of a configuration the runner numbers
+    (doc:errand-file), whose logs/ a whole clean keeps."""
     found = []
     for p in planned:
         if not p.configuration.serial_auto:
             continue
         here = tools_point.run_folders(p.errand, p.configuration).record
-        numbered = re.compile(r"\d{2,}_" + re.escape(p.configuration.folder))
+        numbered = tools_point.name_pattern(p.configuration)
         found += [f for f in sorted(here.parent.iterdir()) if f != here and f.is_dir() and numbered.fullmatch(f.name)] \
             if here.parent.is_dir() else []
     return list(dict.fromkeys(found))

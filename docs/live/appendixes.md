@@ -17,6 +17,7 @@ issue: I-201
 - **A quantity the configuration varies** is left out, and `--plan` says `note: <q> varies here: left out of the folder's name`.
 - **Refused:** a name that is not a quantity, `serial` or `events` (with the nearest name), and a quantity with no tag here (neither fixed nor varied).
 - **Two configurations of a file share no folder:** the check compares the built names, the runner's serial taken as any number. So `suffix = ["pdf"]` in two configurations of one folder fixing other pdfs is no clash.
+- **The serial's place is a pattern** (`config_model.name_pattern`: every other tag literal, the serial two digits or more). Auto-serial reads the numbers taken by it, and a whole clean keeps the logs of a Run of the same pattern with another number. So `prefix = [], suffix = ["serial", "pdf"]` makes `<folder>_01_<pdf tag>`; the same baseline runs there again, and another takes `<folder>_02_<pdf tag>`.
 - Labels a person reads (the run registry's, a Run document's `[source].label`, the serial's lines and offer) are the built name, without the serial where it is not the point (`config_model.label_of`).
 - The appendixes are location, never identity: no point's identity or seed changes.
 

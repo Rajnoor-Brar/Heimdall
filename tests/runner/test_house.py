@@ -212,6 +212,21 @@ def test_a_whole_clean_keeps_the_logs_of_an_older_serial_of_a_planned_label(scra
     assert gone / "logs" in targets and older / "logs" not in targets
 
 
+def test_an_older_serial_is_found_by_the_folder_s_pattern_wherever_its_serial_is(scratch, monkeypatch):
+    """The serial in the suffix: `single_01_MSTW08lo` is an older serial of `single_02_MSTW08lo`; another pdf's is not."""
+    from test_errand_file import V3, _planned, _ran, written
+    from test_serials import SUFFIXED
+    for root in ("records", "cache", "results"):
+        monkeypatch.setenv(f"HEIMDALL_{root.upper()}", str(scratch / root))
+    path = written(scratch, SUFFIXED.replace('name    = "pair"', 'name    = "numbered"'), "numbered.toml")
+    _ran(_planned(path, "single"))
+    now = _planned(path, "single", sets=["errand.events=20"])
+    older = now.every[0].folders.record.with_name("single_01_MSTW08lo")
+    other = older.with_name("single_01_NNPDF23lo")
+    (other / "logs").mkdir(parents=True)
+    assert older.is_dir() and house_clean.older_serials([now]) == [older]
+
+
 def test_render_is_a_table_or_json_with_a_key_per_column():
     rows = [{"a": "x", "b": float("nan"), "c": ["p", "q"]}, {"a": "longer", "b": 2.5, "c": {"k": 1}}]
     columns = [("a", "A"), ("b", "B"), ("c", "C")]

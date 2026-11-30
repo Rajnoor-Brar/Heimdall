@@ -974,3 +974,23 @@ def test_a_history_list_shows_a_run_once_with_its_attempts():
     assert [(r["id"], r["chain"], r["attempt"]) for r in rows] == [(third, first, 3), (lone, lone, 1)]
     assert [(a["id"], a["state"]) for a in rows[0]["attempts"]] == [(first, "paused"), (second, "stopped"), (third, "done")]
     assert {"chain", "attempt", "attempts"} <= {key for key, _ in house_status.RUNS_COLUMNS}
+
+
+def test_a_chains_id_names_its_latest_attempt_and_a_chain_is_pruned_whole():
+    """`id:<t>` naming a run's id names its latest attempt; any other attempt's id names that attempt. A chain is pruned
+    once its last attempt ended KEEP_DAYS ago, never in part."""
+    now = time.time()
+    first, second, third, lone = _chain_of_three(now)
+    live = []
+    assert session_jobs.run_ref(f"id:{first}", live)[0].id == third
+    assert session_jobs.run_ref(first[-4:], live)[0].id == third             # its tail
+    assert session_jobs.run_ref(f"id:{second}", live)[0].id == second
+    month = runs.KEEP_DAYS * 86400
+    runs.update(first, started=now - month - 9000, finished=now - month - 8000)
+    runs.update(second, started=now - month - 6000, finished=now - month - 5000)
+    runs.prune(now)
+    assert {e.id for e in runs.entries(now)} >= {first, second, third}       # its last attempt is young: all kept
+    runs.update(third, started=now - month - 3000, finished=now - month - 2500)
+    runs.prune(now)
+    assert {e.id for e in runs.entries(now)} & {first, second, third} == set()
+    assert runs.entry(lone) is not None

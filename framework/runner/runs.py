@@ -467,7 +467,7 @@ def entries(now: float | None = None, mine: bool = True) -> list[RunEntry]:
 
 
 def prune(now: float | None = None) -> None:
-    """This user's entries finished KEEP_DAYS ago (or begun KEEP_DAYS ago and never finished: a process
+    """This user's runs whose every attempt finished KEEP_DAYS ago (or begun KEEP_DAYS ago and never finished: a process
     killed), and what lies beside them (`<id>.log`, its control and queue asks); a log or an ask of this user's with
     no entry, by its age."""
     now = time.time() if now is None else now
@@ -476,8 +476,14 @@ def prune(now: float | None = None) -> None:
     if not where.is_dir():
         return
     try:
-        for path, data in list(_own(where.glob("*.json"), mine=True)):
-            if (data.finished or data.started or now) < edge:
+        own = list(_own(where.glob("*.json"), mine=True))
+        keys = _chain_keys([data for _, data in own])
+        last: dict[str, float] = {}                          # a chain goes whole, once its last attempt is old
+        for _, data in own:
+            key = keys.get(data.id, data.id)
+            last[key] = max(last.get(key, 0.0), data.finished or data.started or now)
+        for path, data in own:
+            if last[keys.get(data.id, data.id)] < edge:
                 path.unlink(missing_ok=True)
                 path.with_suffix(".log").unlink(missing_ok=True)
                 control_file(path.stem).unlink(missing_ok=True)

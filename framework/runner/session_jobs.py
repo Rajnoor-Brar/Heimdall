@@ -65,7 +65,7 @@ def live_at(index: int, live: list | None = None) -> tuple[runs.RunEntry, runs.R
 def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, runs.RunState, int | None]:
     """A job named by its form alone (job_form, doc:run-queue), never by its size or by what is live: digits are the
     live [N] of `heimdall runs`; `pid:N` or `p:N` the live run of that worker; `id:<t>`, or text holding a letter or a
-    dash, the run whose id is <t> or ends in it. Anything else is refused with the forms. `live`: the watch sockets'
+    dash, the run whose id is <t> or ends in it (a chain's id: its latest attempt). Anything else is refused with the forms. `live`: the watch sockets'
     answer (house_status.live_runs), asked once here when not given. (entry, state, its live number or None)."""
     text = str(ref).strip()
     live = house_status.live_runs() if live is None else live
@@ -104,6 +104,8 @@ def run_ref(ref: str | int, live: list | None = None) -> tuple[runs.RunEntry, ru
                             + ", ".join(e.id for e in found[:5]),
                             hint="name more of it" if found else "its id as heimdall runs --week shows it, or its live [N]")
     entry = found[0]
+    if runs.chain_id(entries, entry) == entry.id:            # a run's id names its latest attempt (doc:runs-listing)
+        entry = runs.chain_of(entries, entry)[-1]
     by_pid = {hello.get("pid"): hello for _, hello in live}
     numbers = {id(e): n for n, (e, _) in enumerate(house_status.live_entries(entries, live), 1)}
     return entry, house_status._states([entry], by_pid)[0][1], numbers.get(id(entry))

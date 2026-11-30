@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import schema
 from .config_chain import CFGS, _as_list, _deep
-from .config_model import DEFAULT, DEFAULT_PRESETS, PRESET, TABLES, count_name, is_errand_file, unknown_table
+from .config_model import DEFAULT, DEFAULT_PRESETS, PRESET, TABLES, count_name, is_errand_file, name_of, unknown_table
 from .errors import HeimdallError, did_you_mean
 from .paths import configs_root, heimdall_root, in_record, resolve
 
@@ -406,25 +406,25 @@ def _imported_files(raw: dict, path: Path, assignment: str, chain: tuple[Path, .
 
 
 def _folder_list(errand) -> list[tuple[str, str]]:
-    """Each configuration's folder, <A>/<E>/<NN_><label> (as tools_point.run_dir makes it; NN_ literally
-    when the runner numbers it), with its key."""
+    """Each configuration's folder, <A>/<E>/<name> (as tools_point.run_dir makes it; NN in the serial's place when
+    the runner numbers it), with its key."""
     out = []
     for key, c in errand.configurations.items():
-        folder = f"{c.serial:02d}_{c.folder}" if c.serial is not None else f"NN_{c.folder}" if c.serial_auto else c.folder
+        folder = name_of(c, c.serial if c.serial is not None else "NN" if c.serial_auto else None)
         out.append((f"{errand.assignment}/{c.run_folder or errand.name}/{folder}", key))
     return out
 
 
+def _numbered(folder: str) -> re.Pattern:
+    """A folder's names on disk: an NN tag (the runner's serial) any number of two digits or more."""
+    return re.compile("".join(r"\d{2,}" if part == "NN" else re.escape(part) for part in re.split(r"([_/])", folder)))
+
+
 def _clash(one: str, other: str) -> bool:
-    """Two folders are one: the same, or a folder the runner numbers (NN_<label>) and any numbered one
-    of its label."""
-    if one == other:
-        return True
-    a, b = one.rsplit("/", 1), other.rsplit("/", 1)
-    if a[0] != b[0] or not (a[1].startswith("NN_") or b[1].startswith("NN_")):
-        return False
-    label = lambda name: name.split("_", 1)[1] if "_" in name and (name[:2] == "NN" or name.split("_", 1)[0].isdigit()) else None
-    return label(a[1]) is not None and label(a[1]) == label(b[1])
+    """Two folders are one: the same, or a folder the runner numbers (NN in its serial's place) and any of its
+    numbers."""
+    sample = lambda folder: re.sub(r"(?<![^_/])NN(?![^_/])", "00", folder)
+    return one == other or bool(_numbered(one).fullmatch(sample(other))) or bool(_numbered(other).fullmatch(sample(one)))
 
 
 def _own_folders(errand) -> None:
@@ -437,7 +437,7 @@ def _own_folders(errand) -> None:
     for i, (folder, key) in enumerate(mine):
         for other, other_key in mine[i + 1:]:
             if _clash(folder, other):
-                shown = folder if folder == other else f"{folder.rsplit('/', 1)[0]}/NN_{folder.rsplit('/', 1)[1].split('_', 1)[1]}"
+                shown = folder if folder == other or "NN" in re.split(r"[_/]", folder) else other
                 raise HeimdallError(f"configurations '{key}' and '{other_key}' would both write {shown}", where=f"{errand.path}",
                                hint="give one of them another folder (or name); a folder the runner numbers is one configuration's")
 

@@ -120,7 +120,7 @@ def run_command(request: RunRequest) -> int:
         recorder = runs_recorder.Recorder(
             entry,
             configuration_serials,
-            {key: errand.configurations[key].folder for key in keys},
+            {key: tools_point.label_of(errand.configurations[key]) for key in keys},
         )
         bus.subscribe(hub)
         bus.subscribe(recorder)

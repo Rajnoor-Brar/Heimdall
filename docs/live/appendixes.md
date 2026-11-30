@@ -1,0 +1,34 @@
+---
+id: live-appendixes
+summary: a Run's folder is <prefix tags>_<folder>_<suffix tags>: prefix and suffix name quantities, serial and events; unset, NN_<folder> as before
+affects: errand-file, outputs, run-flow, glossary
+issue: I-201
+---
+
+# A Run's folder named by its appendixes (live)
+
+## Now holds
+
+- **The appendixes**, `prefix` and `suffix` (in `[errand]`, inherited, and in `[cfgs.<name>]`), are lists of names whose tags name a Run's folder: `<prefix tags>_<folder>_<suffix tags>`, joined by `_` (`config_model.name_of`; `tools_point.run_dir` builds the path with it).
+  - A name is a quantity of the file, whose fixed value's tag is appended, or one of two honorary names: `serial` (the Run's `NN`) and `events` (its count, as a folder tags it: `10k`).
+  - Unset: `prefix = ["serial"]`, and `suffix = ["events"]` for a configuration whose `events` is a list. Every folder is named as before the appendixes: `NN_<folder>`, `NN_<folder>_<count>`.
+- **An events list's configuration keeps its `folder` bare** (`folder = "pdf"`, its count in the suffix); its key stays `<name>_<count>`.
+- **A name in both** is the suffix's. `--plan` says so (`note: <name> is in both prefix and suffix: it names the folder's end`) only when the configuration's own table names it in both.
+- **A quantity the configuration varies** is left out, and `--plan` says `note: <q> varies here: left out of the folder's name`.
+- **Refused:** a name that is not a quantity, `serial` or `events` (with the nearest name), and a quantity with no tag here (neither fixed nor varied).
+- **Two configurations of a file share no folder:** the check compares the built names, the runner's serial taken as any number. So `suffix = ["pdf"]` in two configurations of one folder fixing other pdfs is no clash.
+- Labels a person reads (the run registry's, a Run document's `[source].label`, the serial's lines and offer) are the built name, without the serial where it is not the point (`config_model.label_of`).
+- The appendixes are location, never identity: no point's identity or seed changes.
+
+## No longer holds
+
+- A Run's folder always `NN_<folder>`, and an events list's configuration's `folder` being `<name>_<count>`.
+
+## Decisions
+
+## Stable pages need
+
+- `errand-file`: the serial section gains the appendixes.
+- `outputs`: the folder layout.
+- `run-flow`: auto-serial, by the folder's pattern.
+- `glossary`: the entry "appendixes".

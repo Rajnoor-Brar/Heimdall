@@ -31,7 +31,7 @@ from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import SNAPSHOT, config_name
 from .tools import resolve as resolve_path
-from .tools_point import run_folders, serials_taken
+from .tools_point import label_of, name_of, run_folders, serials_taken
 from .tools_cards import executable_of, sha256_file
 from .tools_folders import folder_of
 
@@ -133,14 +133,13 @@ def choose(errand, configuration) -> None:
     start say)."""
     sha = baseline(errand, configuration)
     names = {p.name for p in sweep.points(errand, configuration)}
-    label = configuration.folder
     taken = sorted(serials_taken(errand, configuration))
     matching, bare, lines = [], [], []
     for number in taken:
         folder = run_folders(errand, dataclasses.replace(configuration, serial=number)).config
         recorded, points = _recorded(folder)
         if recorded is None:
-            bare.append(f"{number:02d}_{label}")
+            bare.append(name_of(configuration, number))
         elif recorded == sha:
             matching.append(((folder / "baseline.toml").stat().st_mtime, number, points))
     if bare:
@@ -151,11 +150,11 @@ def choose(errand, configuration) -> None:
         if points == names:
             configuration.serial = number
             configuration.serial_note = f"folder {number:02d}: made with this baseline"
-            configuration.serial_lines = [*lines, f"serial: {number:02d}_{label} has this baseline: its complete points are skipped"]
+            configuration.serial_lines = [*lines, f"serial: {name_of(configuration, number)} has this baseline: its complete points are skipped"]
             return
         new = _new_number(taken, configuration.serial_mode)
         order = [p.name for p in sweep.points(errand, configuration)]
-        configuration.serial_offer = Offer(number, label, new, configuration.serial_mode,
+        configuration.serial_offer = Offer(number, configuration, new, configuration.serial_mode,
                                            [n for n in order if n not in points], sorted(points - names))
     else:
         new = _new_number(taken, configuration.serial_mode)
@@ -218,8 +217,8 @@ def resolve(errand, configuration, reader: str = "plot") -> tuple[int | None, st
     if not mine:
         return None, ""
     number = max(mine)[1]
-    return number, (f"{reader}: no Run of {configuration.folder} has this baseline; drawing {number:02d}_"
-                    f"{configuration.folder}, where this file last ran")
+    return number, (f"{reader}: no Run of {label_of(configuration)} has this baseline; drawing "
+                    f"{name_of(configuration, number)}, where this file last ran")
 
 
 
@@ -273,17 +272,17 @@ def nearest(errand, configuration) -> str:
     if not near:
         return ""
     _, _, number, diff = min(near)
-    return (f"serial: no Run of {configuration.folder} has this baseline; nearest {number:02d}_{configuration.folder}: "
+    return (f"serial: no Run of {label_of(configuration)} has this baseline; nearest {name_of(configuration, number)}: "
             f"{', '.join(diff) or 'parts the TOML cannot tell apart'}")
 
 
 @dataclasses.dataclass
 class Offer:
-    """A Run of this baseline with other points (doc:errand-file): its number, its label, the new number an `n` gives,
+    """A Run of this baseline with other points (doc:errand-file): its number, its configuration, the new number an `n` gives,
     the points the config has that it has not (`more`, in the config's order) and those it has that the config has
     not (`fewer`)."""
     number: int
-    label: str
+    configuration: object
     new: int
     mode: str
     more: list
@@ -291,7 +290,12 @@ class Offer:
 
     @property
     def run(self) -> str:
-        return f"{self.number:02d}_{self.label}"
+        return name_of(self.configuration, self.number)
+
+    @property
+    def fresh(self) -> str:
+        """The Run folder a new serial makes."""
+        return name_of(self.configuration, self.new)
 
     @property
     def counts(self) -> str:
@@ -322,7 +326,7 @@ def prompt(offer: Offer, folders) -> list[str]:
         lines.append(f"{len(offer.fewer):>4} fewer:  {_names(offer.fewer)} ({len(offer.fewer)}: {pooled} pooled, "
                      f"{len(offer.fewer) - pooled} its own; {complete} complete)")
     acts = [*([f"remove the {len(offer.fewer)}"] if offer.fewer else []), *([f"append the {len(offer.more)}"] if offer.more else [])]
-    return [*lines, f"o  overwrite {offer.run}: {', '.join(acts)}", f"n  a new serial: {offer.new:02d}_{offer.label} ({offer.mode})",
+    return [*lines, f"o  overwrite {offer.run}: {', '.join(acts)}", f"n  a new serial: {offer.fresh} ({offer.mode})",
             "q  do not run"]
 
 
@@ -349,12 +353,12 @@ def approve(request, errand, configuration, *, ask: bool = True, stdin=None, out
     elif not ask:                                      # --plan, --why: nothing asked, nothing written
         configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}): "
                                           f"heimdall run asks; --overwrite or --new-serial answers it (planned here as a "
-                                          f"new serial, {offer.new:02d}_{offer.label})")
+                                          f"new serial, {offer.fresh})")
         return "n"
     elif not _a_terminal(stdin):
         answer = "n"
         configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}); no "
-                                          f"terminal to ask: a new serial, {offer.new:02d}_{offer.label} (--overwrite to overwrite)")
+                                          f"terminal to ask: a new serial, {offer.fresh} (--overwrite to overwrite)")
     else:
         for line in prompt(offer, folders):
             out(line)
@@ -377,7 +381,7 @@ def approve(request, errand, configuration, *, ask: bool = True, stdin=None, out
                                           f"{len(offer.more)} appended")
     elif given:
         configuration.serial_lines.append(f"serial: {offer.run} has this baseline, with other points ({offer.counts}): "
-                                          f"a new serial, {offer.new:02d}_{offer.label} (--new-serial)")
+                                          f"a new serial, {offer.fresh} (--new-serial)")
     return answer
 
 

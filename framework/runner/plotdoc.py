@@ -40,7 +40,7 @@ from .plot_figures import DEFAULT
 from .plot_style import style_file
 from .sweep import Listed, Point
 from .record import FORMAT, check_format
-from .tools_point import RunFolders
+from .tools_point import RunFolders, label_of
 
 FILE = "plot.toml"
 #: The tables a run rewrites, and those it writes once and keeps (the user's).
@@ -551,7 +551,7 @@ def known(errand, configuration, members: list) -> dict:
     labels = run_labels(members[0].folders.record) if members else {}
     return {
         "source": {"format": FORMAT, "config": config_name(errand) if hasattr(errand, "imported") else errand.source.get("config", ""),
-                   "configuration": configuration.key, "label": configuration.folder,
+                   "configuration": configuration.key, "label": label_of(configuration),
                    "title": getattr(configuration, "title", "") or "",
                    "errand": run_name(errand, configuration), "assignment": errand.assignment,
                    "folder": str(results.relative_to(results_root())) if results and results.is_relative_to(results_root()) else "",

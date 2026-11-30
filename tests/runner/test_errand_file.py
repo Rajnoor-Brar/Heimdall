@@ -161,7 +161,8 @@ def test_events_as_a_list_make_one_configuration_per_count(scratch):
     errand = load(scratch, V3.replace('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pdf"\nevents = [100, 2500]'))
     assert errand.runs("pdf") == ["pdf_100", "pdf_2.5k"]
     assert [errand.configurations[k].events for k in errand.runs("pdf")] == [100, 2500]
-    assert errand.configurations["pdf_2.5k"].folder == "pdf_2.5k"
+    assert errand.configurations["pdf_2.5k"].folder == "pdf"                     # its count is the suffix's
+    assert config_model.label_of(errand.configurations["pdf_2.5k"]) == "pdf_2.5k"
     with pytest.raises(HeimdallError, match="several configurations, one per event count"):
         errand.pick("pdf")
 

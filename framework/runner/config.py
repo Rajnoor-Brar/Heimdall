@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import schema
@@ -25,7 +25,7 @@ from .config_model import (
     Configuration, DEFAULT, Errand, PRESET, Quantity, TABLES, Tool, V2_TOOL_KEYS, _compounds, _read_cfgs,
     _read_quantity, check_mark, unknown_table)
 from .config_chain import (
-    CFGS, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
+    CFGS, _appendixes, _as_list, _deep, _generate_cards, _groups, _inferred, _layers, _resolved_threads, _serial, _points, _unset,
     apply_sets, check_selectors)
 from .config_imports import (
     _clash, _folder_list, _form, _imported_files, _loaded, _own_folders, _own_of, _toml, _with_imports, _with_own,
@@ -192,7 +192,7 @@ def parse(raw: dict, path: Path) -> Errand:
     tools, keep = _tools(raw, extras, where)
     cluster = raw.get("cluster", {})
     _cluster_rules(cluster, f"{where}: [cluster]")
-    shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound)
+    shared = _Shared(raw, errand, quantities, tools, keep, prelim, static, cluster, compound, families)
     configurations = {key: _configuration(key, chain, shared, where) for key, chain in _layers(cfgs, where).items()}
     _check_runs(errand, configurations, sweep_on, where)
     plot, stats, ranking = _checked_rules(raw, where)
@@ -338,6 +338,7 @@ class _Shared:
     static: dict
     cluster: dict
     compound: dict                                    # a compound quantity → its fields' quantities, lead first
+    families: dict = field(default_factory=dict)      # a configuration with several event counts → its configurations
 
 
 class _Layered:
@@ -397,6 +398,10 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
     if mark := inherited("mark", ""):                                # "": none, over [errand]'s
         check_mark(mark, f"{where}: {origins['mark']}.mark")
     serial, serial_mode = _serial(inherited("serial"), f"{where}: {origins.get('serial', '[errand]')}.serial")
+    swept = {n for entry in vary for n in ([entry] if isinstance(entry, str) else entry)}
+    prefix, suffix, appendix_tags, appendix_notes = _appendixes(
+        inherited("prefix"), inherited("suffix"), table, any(key in m for m in shared.families.values()), int(events),
+        swept, static_values, shared.quantities, at)
     tools, keep, prelim = shared.tools, shared.keep, shared.prelim
     configuration = Configuration(
         key=key, folder=table.get("folder") or key, serial=serial, serial_mode=serial_mode,        # V45
@@ -416,7 +421,8 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         prelim=_inferred(groups, tools, keep, prelim, shared.quantities),     # from the chain
         origins=origins, cluster=layered.merged("cluster", shared.cluster), stages=frozenset(inherited("stages")),
         draw=inherited("draw"), library=inherited("library", False),
-        inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark)
+        inference={"keep": keep, "base": prelim}, own=_own_of(shared.raw, key), mark=mark,
+        prefix=prefix, suffix=suffix, appendix_tags=appendix_tags, appendix_notes=appendix_notes)
     check_selectors(configuration, shared.quantities, tools, f"{at}.chain")
     return configuration
 

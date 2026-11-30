@@ -266,6 +266,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"note: {configuration.serial_note} (no serial set: the runner numbers the folder)")
     for line in configuration.serial_lines:
         print(line)
+    for note in configuration.appendix_notes:                        # the appendixes (doc:errand-file)
+        print(f"note: {note}")
     if not configuration.serial_auto:
         changed = record.overwritten([s for s in (pre_plan, *plans) if s is not None])
         if changed:

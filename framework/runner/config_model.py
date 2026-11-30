@@ -1,5 +1,6 @@
 """An errand file's typed model (rank 1): `Errand`, its `Configuration`s, `Tool`s and `Quantity`s, and the readers of
-its tables into them (doc:errand-file). config.parse builds it; every module reads it.
+its tables into them, and a configuration's Run folder named by its appendixes (doc:errand-file). config.parse
+builds it; every module reads it.
 """
 
 from __future__ import annotations
@@ -45,8 +46,9 @@ def count_name(n) -> str:
 
 
 def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]:
-    """[cfgs.<name>] (walked), a list-valued events made one configuration per count, <name>_<count> in the folder
-    <folder>_<count>. Returns the configurations, and each such family's members."""
+    """[cfgs.<name>] (walked), a list-valued events made one configuration per count, <name>_<count>, its folder the
+    family's (its count is the default suffix's tag, doc:errand-file). Returns the configurations, and each such family's
+    members."""
     out: dict[str, dict] = {}
     families: dict[str, list[str]] = {}
     for name, table in cfgs.items():
@@ -59,7 +61,7 @@ def _read_cfgs(cfgs, where: str) -> tuple[dict[str, dict], dict[str, list[str]]]
             raise HeimdallError("events lists different counts, one folder each", where=f"{at}.events")
         for count in counts:
             key = f"{name}_{count_name(count)}"
-            out[key] = {**copy.deepcopy(table), "events": count, "folder": f"{table.get('folder', name)}_{count_name(count)}"}
+            out[key] = {**copy.deepcopy(table), "events": count, "folder": table.get("folder") or name}
             families.setdefault(name, []).append(key)
     for key, table in out.items():
         if table.get("extends") in families:
@@ -287,6 +289,10 @@ class Configuration:
     inference: dict | None = None                       # v3: what infers a resolved chain's interfaces per point (V153)
     own: dict = field(default_factory=dict)             # V179: its own vars and data (OWN_TABLES), over the file's
     mark: str = ""                                      # its folder's mark when a run gives none and it has none (V223)
+    prefix: list = field(default_factory=lambda: ["serial"])   # the appendixes (doc:errand-file): names whose tags name
+    suffix: list = field(default_factory=list)                 # its Run folder, <prefix>_<folder>_<suffix> (tools_point.name_of)
+    appendix_tags: dict = field(default_factory=dict)          # each appended quantity's tag, and events' count
+    appendix_notes: list = field(default_factory=list)         # what reading them says at --plan
 
 
 @dataclass(slots=True)
@@ -361,3 +367,35 @@ PRESET = "heimdall:"
 
 #: The presets a file that names none is read with.
 DEFAULT_PRESETS = [PRESET + "default"]
+
+
+#: The honorary quantities an appendix may name besides a configuration's quantities (doc:errand-file).
+SERIAL, EVENTS = "serial", "events"
+
+
+def _appended(configuration, serial) -> list[str]:
+    """A Run folder's parts in order: the prefix's tags, the configuration's folder, the suffix's tags; the serial's tag
+    `serial` (an int, written NN; a str, as given), none when it is None."""
+    def tag(name: str) -> list[str]:
+        if name == SERIAL:
+            return [] if serial is None else [f"{serial:02d}" if isinstance(serial, int) else serial]
+        return [configuration.appendix_tags[name]]
+    return [t for n in configuration.prefix for t in tag(n)] + [configuration.folder] + \
+        [t for n in configuration.suffix for t in tag(n)]
+
+
+def name_of(configuration, serial) -> str:
+    """A Run's folder (doc:errand-file): `<prefix tags>_<folder>_<suffix tags>`, joined by `_`; by default `NN_<folder>`,
+    `NN_<folder>_<count>` for an events list."""
+    return "_".join(_appended(configuration, serial))
+
+
+def label_of(configuration) -> str:
+    """A configuration's Run folder without its serial: how it is named where its serial is not the point."""
+    return name_of(configuration, None)
+
+
+def name_pattern(configuration) -> re.Pattern:
+    """Its Run folders' names, the serial's place a group of digits (`(\\d{2,})`), every other tag literal."""
+    marker = "\x00"
+    return re.compile(re.escape(name_of(configuration, marker)).replace(re.escape(marker), r"(\d{2,})"))

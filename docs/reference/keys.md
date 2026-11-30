@@ -20,6 +20,8 @@ errand.name | string | -
 errand.assignment | string | -
 errand.configuration | string | -
 errand.serial | integer or table | -
+errand.prefix | list of strings | -
+errand.suffix | list of strings | -
 errand.events | integer | -
 errand.threads | integer | 1
 errand.parallelism | integer or string | 1
@@ -41,6 +43,8 @@ errand.seed | string or integer | "identity"
 errand.commands | list | -
 cfgs.<name>.extends | string | -
 cfgs.<name>.serial | integer or table | -
+cfgs.<name>.prefix | list of strings | -
+cfgs.<name>.suffix | list of strings | -
 cfgs.<name>.name | string | -
 cfgs.<name>.folder | string | -
 cfgs.<name>.title | string | -

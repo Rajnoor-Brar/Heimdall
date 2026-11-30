@@ -61,7 +61,7 @@ Descriptive: it never changes a point. Any key is free text for people (`author`
 
 # `[errand]`
 
-[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
+[`name`](#name) · [`assignment`](#assignment) · [`configuration`](#configuration) · [`serial`](#serial) · [`prefix`](#prefix) · [`suffix`](#suffix) · [`events`](#events) · [`threads`](#threads) · [`parallelism`](#parallelism) · [`library`](#library) · [`stages`](#stages) · [`draw`](#draw) · [`description`](#description) · [`mark`](#mark) · [`sweep_runs`](#sweep_runs) · [`notify`](#notify) · [`chain`](#chain) · [`points`](#points) · [`plot_points`](#plot_points) · [`combine`](#combine) · [`pre`](#pre) · [`post`](#post) · [`generate_cards`](#generate_cards) · [`seed`](#seed) · [`commands`](#commands)
 
 ## `name`
 
@@ -94,6 +94,22 @@ The configuration `heimdall run <file>` runs, a `[cfgs.<name>]` (C2). Under `swe
 | integer or table | — | — |
 
 The prefix `NN_` of each Run's folder, `<E>/NN_<folder>`: **location, never identity**. Left out, the runner numbers it: the newest folder made from these inputs, else a new one. Set, a changed configuration is refused there rather than overwrite what it made (`--rerun` overwrites) A configuration inherits it from `[errand]`.
+
+## `prefix`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+The **appendixes**, `prefix` and `suffix`, name a Run's folder `<prefix tags>_<folder>_<suffix tags>`: each a list of quantities, a fixed one's tag appended, and two honorary ones, `serial` (the Run's `NN`) and `events` (its count, `10k`). Unset: `prefix = ["serial"]`, and `suffix = ["events"]` for a configuration whose `events` is a list, today's `NN_<folder>_<count>`. A name in both is the suffix's; one the configuration varies is left out, and --plan says so; a quantity with no tag here is refused. With no `serial` in either, the configuration has one Run. Location, never identity. A configuration inherits it from `[errand]`.
+
+## `suffix`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+The appendixes after a Run's folder (see prefix); default `["events"]` when events is a list, else none. A configuration inherits it from `[errand]`.
 
 ## `events`
 
@@ -249,7 +265,7 @@ Argv arrays run in each point's output folder before its tools, in order; output
 
 # `[cfgs.<name>]`
 
-[`extends`](#extends) · [`serial`](#serial-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
+[`extends`](#extends) · [`serial`](#serial-1) · [`prefix`](#prefix-1) · [`suffix`](#suffix-1) · [`name`](#name-1) · [`folder`](#folder) · [`title`](#title) · [`description`](#description-1) · [`mark`](#mark-1) · [`events`](#events-1) · [`threads`](#threads-1) · [`parallelism`](#parallelism-1) · [`library`](#library-1) · [`stages`](#stages-1) · [`draw`](#draw-1) · [`points`](#points-1) · [`plot_points`](#plot_points-1) · [`combine`](#combine-1) · [`chain`](#chain-1) · [`generate_cards`](#generate_cards-1) · [`pre`](#pre-1) · [`post`](#post-1) · [`fixed`](#fixed) · [`vars`](#vars-1) · [`data`](#data) · [`cluster`](#cluster) · [`seed`](#seed-1)
 
 ## `extends`
 
@@ -268,6 +284,26 @@ Another configuration this one starts from (chains are followed; a circle is ref
 - `"default"`: the layer below's value, as if left out
 
 This configuration's `NN_`, over `[errand]`'s; left out in both, the runner numbers it.
+
+## `prefix`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+This configuration's appendixes before its folder, over `[errand]`'s (see [errand].prefix)
+
+## `suffix`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+- `"default"`: the layer below's value, as if left out
+
+This configuration's appendixes after its folder, over `[errand]`'s (see [errand].prefix)
 
 ## `name`
 

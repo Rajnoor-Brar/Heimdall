@@ -1,5 +1,5 @@
 """A configuration's layers and chain (rank 1): `extends` and `fixed` laid in order, the chain resolved into its tool
-groups, the serial, the sweeps' selectors, and `-D`'s sets (`apply_sets`).
+groups, the serial and the appendixes, the sweeps' selectors, and `-D`'s sets (`apply_sets`).
 """
 
 from __future__ import annotations
@@ -9,10 +9,10 @@ import os
 import tomllib
 
 from . import schema
-from .config_model import Configuration, DEFAULT
+from .config_model import EVENTS, SERIAL, Configuration, DEFAULT, count_name
 from .errors import HeimdallError, did_you_mean
 from .sweep import Listed
-from .values import resolve
+from .values import one, resolve, tag_of
 
 
 # ── checking ───────────────────────────────────────────────────────────────────────────────────
@@ -193,6 +193,47 @@ def resolve_chain(groups: list[list[str]], choose, tools: dict) -> list[list[str
 
 
 SERIAL_MODES = ("append_last", "occupy_first")
+
+
+#: An appendix's honorary names (doc:errand-file): the Run's serial and its event count.
+HONORARY = (SERIAL, EVENTS)
+
+
+def _appendixes(prefix, suffix, own: dict, listed: bool, events: int, swept: set, fixed: dict, quantities: dict,
+                at: str) -> tuple[list, list, dict, list]:
+    """A configuration's appendixes (doc:errand-file): `prefix` and `suffix` as layered (None: unset), its own table's
+    (`own`, for the note), whether its events came from a list, its count, the quantities it varies, its fixed specs:
+    (prefix, suffix, each appended name's tag, the notes --plan says). Unset, `prefix = ["serial"]` and, for an events
+    list, `suffix = ["events"]`. A name in both is the suffix's; one the configuration varies is left out; one not a
+    quantity, serial or events, or a quantity with no tag here, is refused."""
+    given = {"prefix": ["serial"] if prefix is None else list(prefix),
+             "suffix": (["events"] if listed else []) if suffix is None else list(suffix)}
+    notes, tags = [], {}
+    both = [n for n in given["prefix"] if n in given["suffix"]]
+    for name in both:
+        if name in (own.get("prefix") or []) and name in (own.get("suffix") or []):
+            notes.append(f"{name} is in both prefix and suffix: it names the folder's end")
+    given["prefix"] = [n for n in given["prefix"] if n not in both]
+    out = {}
+    for side, names in given.items():
+        kept = []
+        for name in dict.fromkeys(names):
+            if name not in quantities and name not in HONORARY:
+                raise HeimdallError(f"{side} names '{name}', which is not a quantity, serial or events", where=f"{at}.{side}",
+                                    hint=did_you_mean(name, [*quantities, *HONORARY]) or "an appendix names a quantity whose tag names the folder")
+            if name in swept:
+                notes.append(f"{name} varies here: left out of the folder's name")
+                continue
+            if name == "events":
+                tags[name] = count_name(events)
+            elif name in quantities:
+                if name not in fixed:
+                    raise HeimdallError(f"{side} names {name}, which has no tag here: it is neither fixed nor varied",
+                                        where=f"{at}.{side}", hint=f"fix it (fixed = {{ {name} = \"<tag>\" }}) or leave it out")
+                tags[name] = tag_of(quantities[name], one(quantities[name], fixed[name], f"{at}.fixed.{name}"))
+            kept.append(name)
+        out[side] = kept
+    return out["prefix"], out["suffix"], tags, notes
 
 
 def _serial(value, where: str) -> tuple[int | None, str]:

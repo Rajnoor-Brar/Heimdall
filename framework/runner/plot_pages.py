@@ -29,6 +29,7 @@ from .record import manifest_file
 from .sweep import group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .tools_cards import merge_files
+from .tools_point import label_of
 
 
 # ── pages ────────────────────────────────────────────────────────────────────────────────────
@@ -162,8 +163,8 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     records/<A>/<E>/compare/<name>/ and results/<A>/<E>/compare/<name>/<backend>/."""
     members, yodas = [], {}
     for number, (c, plans) in enumerate(sets):
-        label = figure.labels[number] if figure.labels else c.configuration.folder if c.own \
-            else f"{_errand_shown(c.errand)} {c.configuration.folder}"
+        shown = label_of(c.configuration) if hasattr(c.configuration, "prefix") else c.configuration.folder
+        label = figure.labels[number] if figure.labels else shown if c.own else f"{_errand_shown(c.errand)} {shown}"
         sources = point_yodas(c.errand, plans)
         for plan in plans:
             name = f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', c.ref)}_{plan.point.name}"

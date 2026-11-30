@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .config_model import SERIAL, label_of, name_of, name_pattern  # noqa: F401 (the folder's name, its callers')
 from .paths import cache_root, records_root, results_root
 from .tools_packages import Folder
 
@@ -182,22 +182,19 @@ class RunFolders:
         return self.cache.parent / "compare" / name, self.results.parent / "compare" / name
 
 
-def location(serial: int | None, name: str) -> str:
-    return f"{serial:02d}_{name}" if serial is not None else name
-
-
 def run_dir(errand, configuration) -> Path:
-    """<A>/<E>/<NN_><label> (V45, V46): `name` is [errand]'s, or the configuration's own; the
-    configuration's folder is its `label` (its table key when empty or unset), after one serial, the
-    configuration's if it has one, else [errand]'s."""
-    return Path(errand.assignment) / (configuration.run_folder or errand.name) / location(configuration.serial, configuration.folder)
+    """<A>/<E>/<name_of> (V45, V46): `name` is [errand]'s, or the configuration's own; the folder its appendixes'
+    tags around the configuration's folder (its table key when unset), with its serial when it has one."""
+    return Path(errand.assignment) / (configuration.run_folder or errand.name) / name_of(configuration, configuration.serial)
 
 
 def serials_taken(errand, configuration) -> set[int]:
-    """The numbers of a configuration's folders on disk, <A>/<E>/NN_<label>, in records/ and
-    results/: where a v3 configuration without a serial may already have run (doc:errand-file)."""
+    """The numbers of a configuration's folders on disk (name_pattern), in records/ and results/: where a
+    configuration without a serial may already have run (doc:errand-file)."""
+    if SERIAL not in (*configuration.prefix, *configuration.suffix):
+        return set()                                            # no serial names its folders: one Run
     parent = Path(errand.assignment) / (configuration.run_folder or errand.name)
-    numbered = re.compile(r"(\d{2,})_" + re.escape(configuration.folder))
+    numbered = name_pattern(configuration)
     found = set()
     for root in (records_root(), results_root()):
         if (root / parent).is_dir():

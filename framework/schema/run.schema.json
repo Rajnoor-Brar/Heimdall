@@ -73,6 +73,20 @@
       "object"
      ]
     },
+    "prefix": {
+     "description": "the appendixes before a Run's folder: quantities (and `serial`, `events`) whose tags name it, `<prefix>_<folder>_<suffix>`; default `[\"serial\"]`\n\nthe **appendixes**, `prefix` and `suffix`, name a Run's folder `<prefix tags>_<folder>_<suffix tags>`: each a list of quantities, a fixed one's tag appended, and two honorary ones, `serial` (the Run's `NN`) and `events` (its count, `10k`). Unset: `prefix = [\"serial\"]`, and `suffix = [\"events\"]` for a configuration whose `events` is a list, today's `NN_<folder>_<count>`. A name in both is the suffix's; one the configuration varies is left out, and --plan says so; a quantity with no tag here is refused. With no `serial` in either, the configuration has one Run. Location, never identity",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "suffix": {
+     "description": "the appendixes after a Run's folder (see prefix); default `[\"events\"]` when events is a list, else none",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
     "events": {
      "description": "every configuration's event count, unless it gives its own",
      "type": "integer",
@@ -247,6 +261,34 @@
          "integer",
          "object"
         ]
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "prefix": {
+      "description": "this configuration's appendixes before its folder, over `[errand]`'s (see [errand].prefix)",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "const": "default"
+       }
+      ]
+     },
+     "suffix": {
+      "description": "this configuration's appendixes after its folder, over `[errand]`'s (see [errand].prefix)",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        },
        {
         "const": "default"

@@ -1,0 +1,122 @@
+"""What makes a page readable, before its ranges (Transform.hh:37-128): the void, the data's alignment, the
+normalisation and a band's envelope. Each returns new curves; a warning is returned in Paint's words, never printed.
+
+* void: a bin zero in every curve (void_empty), or into which fewer than min_entries raw entries went in any curve,
+  is blanked in every curve; decided across the page, and only when the curves share one binning.
+* align: the data cut to its longest run of bins whose edges are all MC edges (to 1e-9), or dropped.
+* normalise: unit area, Σ y·Δx over the finite bins (V68).
+* envelope: a band curve's members' min–max, bin by bin (V69).
+
+Sums run in the bins' order, as Paint's loops do, so every number is Paint's to the last bit.
+"""
+
+from __future__ import annotations
+
+import math
+
+from .series import Series
+
+#: Paint's words for what a page's transforms leave out.
+DIFFERENT_BINNINGS = "curves differ in binning; nothing voided"
+DATA_DROPPED = "no reference bin lines up with the MC binning; data dropped"
+NO_BAND = "a band member's binning differs from its curve's; no band"
+
+
+def close(a: float, b: float) -> bool:
+    return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+
+def same_binning(a: Series, b: Series) -> bool:
+    if len(a) != len(b):
+        return False
+    return all(close(x, y) for x, y in zip(a.lo.tolist(), b.lo.tolist())) and \
+        all(close(x, y) for x, y in zip(a.hi.tolist(), b.hi.tolist()))
+
+
+def void_mask(curves: list[Series], void_empty: bool, min_entries: int) -> list[bool]:
+    """Which bins are voided on every curve; [] when nothing is asked, or the curves do not share one binning."""
+    if not curves or (not void_empty and min_entries <= 0):
+        return []
+    if not all(same_binning(c, curves[0]) for c in curves):
+        return []
+    n = len(curves[0])
+    mask = []
+    for i in range(n):
+        zero = void_empty and all(c.y[i] == 0.0 for c in curves)
+        sparse = min_entries > 0 and any(len(c.raw) == n and c.raw[i] < min_entries for c in curves)
+        mask.append(bool(zero or sparse))
+    return mask
+
+
+def apply_void(curves: list[Series], mask: list[bool]) -> list[Series]:
+    """Each curve of the mask's length with its voided bins NaN, their errors 0."""
+    out = []
+    for c in curves:
+        if len(c) != len(mask) or not any(mask):
+            out.append(c)
+            continue
+        y, err, lo_err, hi_err = c.y.copy(), c.err.copy(), c.err_lo.copy(), c.err_hi.copy()
+        for i, voided in enumerate(mask):
+            if voided:
+                y[i], err[i], lo_err[i], hi_err[i] = math.nan, 0.0, 0.0, 0.0
+        out.append(c.but(y=y, err=err, err_lo=lo_err, err_hi=hi_err))
+    return out
+
+
+def align_to(data: Series, mc: Series) -> Series | None:
+    """The data's longest run of consecutive bins whose edges are MC edges; None: no bin lines up (it is dropped)."""
+    edges = mc.lo.tolist() + (mc.hi.tolist()[-1:] if len(mc.hi) else [])
+    is_edge = lambda x: any(close(e, x) for e in edges)
+    lo, hi = data.lo.tolist(), data.hi.tolist()
+    best_start = best_length = start = length = 0
+    for j in range(len(data)):
+        ok = is_edge(lo[j]) and is_edge(hi[j])
+        continues = ok and length > 0 and close(lo[j], hi[j - 1])
+        if ok and (length == 0 or continues):
+            if length == 0:
+                start = j
+            length += 1
+        elif ok:
+            start, length = j, 1
+        else:
+            length = 0
+        if length > best_length:
+            best_start, best_length = start, length
+    if best_length == 0:
+        return None
+    cut = slice(best_start, best_start + best_length)
+    n = len(data)
+    return data.but(lo=data.lo[cut], hi=data.hi[cut], y=data.y[cut], err=data.err[cut], err_lo=data.err_lo[cut],
+                    err_hi=data.err_hi[cut], raw=data.raw[cut] if len(data.raw) == n else data.raw)
+
+
+def area_of(s: Series) -> float:
+    """Σ y·Δx over the finite bins, in order."""
+    area = 0.0
+    for y, lo, hi in zip(s.y.tolist(), s.lo.tolist(), s.hi.tolist()):
+        if math.isfinite(y):
+            area += y * (hi - lo)
+    return area
+
+
+def normalise(s: Series) -> Series:
+    """Unit area (V68); a curve with no positive finite area is left as it is."""
+    area = area_of(s)
+    if not (area > 0) or not math.isfinite(area):
+        return s
+    return s.but(y=s.y / area, err=s.err / area, err_lo=s.err_lo / area, err_hi=s.err_hi / area)
+
+
+def envelope(central: Series, members: list[Series]) -> Series | None:
+    """The curve with its members' min–max envelope (a bin not finite in any is NaN in the band); None: a member's
+    binning differs, and there is no band."""
+    if not all(same_binning(central, m) for m in members):
+        return None
+    low, high = central.y.tolist(), central.y.tolist()
+    for m in members:
+        for i, v in enumerate(m.y.tolist()):
+            if not math.isfinite(v) or not math.isfinite(low[i]):
+                low[i] = high[i] = math.nan
+                continue
+            low[i], high[i] = min(low[i], v), max(high[i], v)
+    return central.but(band_lo=low, band_hi=high)

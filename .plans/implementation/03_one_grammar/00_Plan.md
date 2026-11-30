@@ -108,3 +108,4 @@ Round 01's Never list holds besides.
 
 - 2026-11-30: written, not started.
 - 2026-11-30: P1 built (01204a3). Fast 3229 passed, 3 skipped; slow 183 passed, 1 failed (I-202, open). P2.5's script written and its fixture dry run taken at 01204a3, the commit before P2.1: `forge/scratch/cf03/before-20261130-094155-1.json` (names and baselines of 44 configurations; identities where the fixtures plan outside pytest, the rest the golden test's).
+- 2026-11-30: P2 built (af57940, 90b6bc8), the work dirs written on the developer's order (P2.7, 7943a27), P3 built (a5ab0c3). The round's suites at a5ab0c3: fast 3238 passed, 3 skipped (and the trimmed-document test, whose Run folder an earlier session left, passing once it starts fresh); slow 184 passed, 1 failed, I-202's `test_p_at_a_live_drawing_pauses_nothing_and_says_so` (open, older than this round). Closed but for the review.

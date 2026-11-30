@@ -15,6 +15,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Seam:** the across document's `@events` axis over members of 1.5M, 10M and 2500 events.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30: read, before any change: the plot documents of both work dirs (134 in work dir 1, none in work dir 2) hold 6 distinct event counts over 122 entries (members' `events`, `@events` values); `count_name` and `count_tag` give each the same tag. Not blocked.
 
 ## P1.2 The serial recorded (M)
 - **Acceptance:**

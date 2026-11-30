@@ -20,6 +20,8 @@ issue: I-201
 - **The serial's place is a pattern** (`config_model.name_pattern`: every other tag literal, the serial two digits or more). Auto-serial reads the numbers taken by it, and a whole clean keeps the logs of a Run of the same pattern with another number. So `prefix = [], suffix = ["serial", "pdf"]` makes `<folder>_01_<pdf tag>`; the same baseline runs there again, and another takes `<folder>_02_<pdf tag>`.
 - **A configuration no serial names** (`serial` in neither appendix, `Configuration.numbered` false) has one Run: its folder is `<folder>` with its other tags, and the runner numbers nothing (`serial_auto` false). A changed baseline there is refused, as a set serial's is, its hint naming `prefix = ["serial"]`; `--overwrite` replaces the points, `--rerun` reruns them, and `--new-serial` is refused. Readers take its one folder.
 - Labels a person reads (the run registry's, a Run document's `[source].label`, the serial's lines and offer) are the built name, without the serial where it is not the point (`config_model.label_of`).
+- **The serial is read from the record:** points.json (beside `run`) and the `run started` event carry `serial`. The run registry, a Run document's `[source].serial` (so `plotdoc.run_label`) and `--plan`'s head read it there, and an older record without the field is read by its folder's leading digits, as before.
+- **One count tag:** an `@events` axis and a report tag a count as a folder does (`config_model.count_name`: 1234 → `1.23k`).
 - The appendixes are location, never identity: no point's identity or seed changes.
 
 ## No longer holds
@@ -27,6 +29,10 @@ issue: I-201
 - A Run's folder always `NN_<folder>`, and an events list's configuration's `folder` being `<name>_<count>`.
 
 ## Decisions
+
+- **V457** A Run's folder is `<prefix tags>_<folder>_<suffix tags>`, built in one place (`config_model.name_of`, below `tools_point` so the config's own clash check can call it); `configuration.folder` is the bare label, an events list's count the default suffix's tag (Q9 as amended, form A: folder names alone, no Run axis).
+- **V458** A configuration that names no serial has one Run, and behaves as a set serial does: a changed baseline is refused there, unless `--overwrite` or `--rerun` says otherwise.
+- **V459** The serial is read from the record (points.json, the `run started` event, a Run document's `[source]`), the folder's digits only for a record older than the field; a record is never rewritten.
 
 ## Stable pages need
 

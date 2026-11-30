@@ -193,7 +193,7 @@ def test_existing_only_links_what_the_library_holds_and_runs_nothing(scratch):
     assert all(attempts(records / "library" / e / "attempts.jsonl") == 1 for e in entries)    # nothing generated
     assert sorted(p.name for p in (records / "library").iterdir() if p.is_dir()) == entries  # no entry made
     manifest = json.loads((records / "four" / "01_one" / "points.json").read_text(encoding="utf-8"))
-    states = {name: (p["state"], p.get("cause")) for name, p in manifest["points"].items()}
+    states = {p["name"]: (p["state"], p.get("cause")) for p in manifest["points"]}
     assert states == {"a": ("complete", None), "b": ("complete", None),
                       "c": ("absent", "not in the library"), "d": ("absent", "not in the library")}
     status = subprocess.run([str(HEIMDALL), "status", "T/four", "one"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},

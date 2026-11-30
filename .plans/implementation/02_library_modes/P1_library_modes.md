@@ -14,6 +14,8 @@ Live doc: `docs/live/library-modes.md` (`affects: identity, outputs, run-flow`, 
 - **Seam:** `config.load` of a fixture file with each choice.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30: the count found one file in work dir 1 setting `library = "only"`; blocked by the stop rule, the developer ordered the round built and that line rewritten (Implementation_Notes). Schema choices, every comparison and the tests read `"fill_only"`; `"only"` is refused naming the four. Check: `heimdall build --framework docs` 0; the targeted tests with test_library, test_stages, test_docs: 1142 passed (one session with round 03's). Commit deb94e6.
+- 2026-11-30: the ordered rewrite: the file backed up to `Himinbjorg/forge/backups/cf02_library_rename/`, its line 19 now `library = "fill_only"`, its comment kept (`diff`: that one line). `heimdall check` before and after: the same FAIL, `no file 'eic/zeus_validation' to import`, the file's import naming a file that is in `eic2/` and `legacy/`, not `eic/`; older than this round, and the developer's to fix. Its text loaded in memory with that import pointed at `eic2/`: every configuration's `library` is `fill_only`, and the old word is refused.
 
 ## P1.2 `existing_only` plans present points only (M)
 - **Acceptance:**
@@ -30,6 +32,7 @@ Live doc: `docs/live/library-modes.md` (`affects: identity, outputs, run-flow`, 
 - **Seam:** `build_plans` over a fixture whose library holds two entries, made by `library.link` and a `.complete` written as `execute` writes it, with no generator run. The plans are real `PointPlan`s.
 - **Blocked by:** P1.1.
 - **Log:**
+- 2026-11-30: `library.present`, `ABSENT`, `existing_line`; `PointPlan.absent`; `build_plans` marks absent plans and refuses `--rerun` and a configuration with none present; `record.state_of` gives `absent` first, and the manifest writes its cause. Check: test_library, test_library_key, test_stages pass (in the 1142). Commit deb94e6.
 
 ## P1.3 Its stages (S)
 - **Acceptance:**
@@ -43,6 +46,7 @@ Live doc: `docs/live/library-modes.md` (`affects: identity, outputs, run-flow`, 
 - **Seam:** `stages.run_stages` with a recording bus, the stages' names asserted.
 - **Blocked by:** P1.2.
 - **Log:**
+- 2026-11-30: `pre` is dropped under `existing_only` in `session.run_one` and `session_plan.refusals`; post and combined take the present plans. Check: test_stages, test_library pass. Commit deb94e6.
 
 ## P1.4 Status and the end to end (M)
 - **Acceptance:**
@@ -55,6 +59,7 @@ Live doc: `docs/live/library-modes.md` (`affects: identity, outputs, run-flow`, 
 - **Check:** `python -m pytest -q tests/integration/test_library_share.py`.
 - **Blocked by:** P1.3.
 - **Log:**
+- 2026-11-30: status counts `absent` and gives its cause on the point's line, and leaves the pre stage out. The slow test `test_existing_only_links_what_the_library_holds_and_runs_nothing`: a `fill_only` run of two points, then four under `existing_only` with stages `points` and `plot`; it asserts the `--plan` line, every library entry still at one attempt and no new entry (no generator ran), points.json's two complete and two absent with their cause, and status' "2 complete, 2 absent". Two curves drawn is shown by the plot stage passing, not counted. Commit deb94e6. Check: its first slow run failed in the test itself (points.json's `points` is a list of entries, read as a table); fixed, it passes (1 passed, 6.5 s), and the file's other slow tests pass (in the rerun below).
 
 ## P1.5 The live doc (XS)
 - **Acceptance:** `docs/live/library-modes.md` is complete. Its "Stable pages need" names `scale.md`'s library paragraph, `outputs.md`'s points library, and `identity.md`'s library key section.
@@ -62,3 +67,4 @@ Live doc: `docs/live/library-modes.md` (`affects: identity, outputs, run-flow`, 
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P1.4.
 - **Log:**
+- 2026-11-30: `docs/live/library-modes.md` with V449 and V450; its Stable pages need names scale, outputs and identity. Check: `heimdall build --framework docs` 0, test_docs passes. Commit deb94e6.

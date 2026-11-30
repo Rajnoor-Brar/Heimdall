@@ -107,3 +107,4 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 ## Progress
 
 - 2026-11-30: written, not started.
+- 2026-11-30: built, P1 and P2 (a08c416, b087d4d, fbc04ef, 526630a, f9fb6c7, 459f69a). Fast suite: 3197 passed, 2 failed (test_sizes, a flaky prune tail), both fixed and their reruns passing. Slow suite: 170 passed, 13 failed, every failure a config load in a subprocess reading round 03's code half-written in the tree during the run (`'list' object has no attribute 'read_bundles'`); the 13, rerun on a still tree with round 02 committed, pass (with test_library_share: 15 passed). Lesson: no framework edit while a slow suite runs. Closed but for the round-wide review.

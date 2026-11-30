@@ -19,6 +19,7 @@ Live doc: `docs/live/run-chains.md` (`affects: runs-listing, live-runs`, `issue:
 - **Seam:** `runs.chain_of` over entry dicts written by hand: a new-form chain of three, an old resumed pair, and an old `--again` with no link (a chain of one). Also `relaunch_entry` with `runs.relaunch` replaced by a function that records its `env`, of the real `CompletedProcess` type.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30, `a08c416`: the three new tests failed on the old code (no `chain_of`, no `given_id`, no `HEIMDALL_CHAIN` in the relaunch's env). The three pop sites of `HEIMDALL_RUN_ID` now call `runs.given_id`, which takes both variables out of the environment; `begin` writes the chain. Check: 240 passed. V447.
 
 ## P1.2 History lists, a block per run (M)
 - **Acceptance:**
@@ -37,6 +38,7 @@ Live doc: `docs/live/run-chains.md` (`affects: runs-listing, live-runs`, `issue:
 - **Seam:** `runs_listing` and `runs_rows` over parsed `RunEntry` values and an empty `live` list, `now` fixed.
 - **Blocked by:** P1.1.
 - **Log:**
+- 2026-11-30, `b087d4d`: failed first (all four attempts listed). Check: 273 passed. `-i JOB` shows the attempts line too, since it is not the current list.
 
 ## P1.3 References and pruning by chain (S)
 - **Acceptance:**
@@ -49,6 +51,7 @@ Live doc: `docs/live/run-chains.md` (`affects: runs-listing, live-runs`, `issue:
   - `prune(now=…)` over a chain whose first attempt is older than `KEEP_DAYS` and whose last is not: nothing removed. Both old: all removed.
 - **Blocked by:** P1.1.
 - **Log:**
+- 2026-11-30, `fbc04ef`: failed first (`id:<first>` named the first attempt). Check: 242 passed. Found at the round's fast suite: a 4-hex tail of digits reads as a live [N] (`run_ref`), so the test names a tail with a dash (`f9fb6c7`).
 
 ## P1.4 The live doc (XS)
 - **Acceptance:** `docs/live/run-chains.md` holds P1.1–P1.3's facts and the decision note. Its "Stable pages need" names `runs-listing.md`'s "Resuming and running again" and "The current list and its block", and `live-runs.md`'s entry fields.
@@ -56,3 +59,4 @@ Live doc: `docs/live/run-chains.md` (`affects: runs-listing, live-runs`, `issue:
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P1.3. The doc goes in each code commit as it grows; this step completes it.
 - **Log:**
+- 2026-11-30, `fbc04ef`: `docs/live/run-chains.md` complete; `test_docs` 603 passed.

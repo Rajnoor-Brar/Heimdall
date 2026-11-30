@@ -21,6 +21,7 @@ Live doc: `docs/live/assignment.md` (`affects: errand-file, paths, layout`, `iss
   - `./c.toml` with none is refused.
 - **Blocked by:** none.
 - **Log:**
+- 2026-11-30, `526630a`: both tests failed on the old code ("they must match"). Check: 721 passed with P2.2's and `test_docs`. `make schema` regenerates `run.schema.json`, which `test_docs` compares.
 
 ## P2.2 What took the folder for the assignment (S)
 - **Acceptance:**
@@ -34,6 +35,7 @@ Live doc: `docs/live/assignment.md` (`affects: errand-file, paths, layout`, `iss
 - **Seam:** `config.load` and `house.ls_rows` over the test's `configs/`.
 - **Blocked by:** P2.1.
 - **Log:**
+- 2026-11-30, `526630a`: no `BESIDE` resolve lacked `folder=` (`grep`), so only `paths.py`'s docstring changed. The cross-folder clash is `config._same_assignment`, run by the public `load` alone (an import's own load does not recurse). `ls` names a differing assignment on its line and in `--json`.
 
 ## P2.3 The live doc and the hints (XS)
 - **Acceptance:**
@@ -44,3 +46,4 @@ Live doc: `docs/live/assignment.md` (`affects: errand-file, paths, layout`, `iss
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py tests/runner/test_config.py`.
 - **Blocked by:** P2.2.
 - **Log:**
+- 2026-11-30, `526630a`: `docs/live/assignment.md`, V448. The hints meaning the file's place say `configs/<folder>/`; those meaning the assignment (`build/<A>/`, records) are kept.

@@ -31,11 +31,11 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from dataclasses import MISSING, dataclass, field, fields
 from pathlib import Path
 
+from . import fileio
 from .events import namespace as _namespace
 from .paths import RUNS_VAR, runs_folder
 
@@ -275,14 +275,10 @@ def here(pid: int | None = None) -> dict:
 def _write(path: Path, data: dict) -> bool:
     """One entry, whole: a temporary file of this process and thread, then a rename. False when it cannot be
     written (a read-only Himinbjorg)."""
-    temporary = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-        temporary.replace(path)
+        fileio.write_atomic(path, json.dumps(data, indent=1) + "\n")
         return True
     except OSError:
-        temporary.unlink(missing_ok=True) if temporary.parent.is_dir() else None
         return False
 
 

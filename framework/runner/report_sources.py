@@ -15,14 +15,13 @@ from __future__ import annotations
 
 import fnmatch
 import functools
-import os
 import re
 import tomllib
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import plotdoc
+from . import fileio, plotdoc
 from .config_model import count_name
 from . import config as configmod
 from . import config_check, config_imports, config_model, plot_pages
@@ -437,9 +436,7 @@ def write_recipe(errand, document: Path) -> Path:
               "# It is written again each time plot.toml is: edit the config (or its template), or copy this file",
               f"# into configs/ as a recipe of your own: heimdall report <A>/<E>.toml {address}"]
     target = document.with_name(RECIPE)
-    partial = target.with_name(f"{target.name}.{os.getpid()}.partial")
-    partial.write_text("\n".join(header) + "\n\n" + dumps(table), encoding="utf-8")
-    partial.replace(target)
+    fileio.write_atomic(target, "\n".join(header) + "\n\n" + dumps(table))
     return target
 
 

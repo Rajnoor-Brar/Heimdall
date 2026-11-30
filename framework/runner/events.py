@@ -55,6 +55,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import fileio
 from .paths import runs_folder
 
 VERSION = 1
@@ -232,15 +233,16 @@ class RunLog:
     def _compacted(self, finished: dict) -> None:
         """The run's file as its start, a line a point by index, its end: written beside it, then put in its place."""
         ended = sorted((r for r in self._points.values() if "k" in r), key=lambda r: r.get("index") or 0)
-        partial = self.path.with_name(self.path.name + ".partial")
         try:
-            partial.write_text("".join(json.dumps(e, default=str) + "\n" for e in (self._began, *ended, finished)),
-                               encoding="utf-8")
+            text = "".join(json.dumps(e, default=str) + "\n" for e in (self._began, *ended, finished))
             self.handle.close()
-            os.replace(partial, self.path)
-            self.handle = open(self.path, "a", encoding="utf-8")
+            fileio.write_atomic(self.path, text)
         except (OSError, ValueError):
-            partial.unlink(missing_ok=True)
+            pass
+        try:
+            self.handle = open(self.path, "a", encoding="utf-8")
+        except OSError:
+            pass
 
     def close(self) -> None:
         self.handle.close()

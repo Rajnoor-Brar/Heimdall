@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import cards
+from . import cards, fileio
 from .errors import HeimdallError
 from .paths import cache_root, keeping, placeholders
 from .sweep import tag_of
@@ -139,9 +139,7 @@ def check_cards(plan: PointPlan) -> None:
                     rejected = [json.loads(l) for l in done.stdout.splitlines() if l.startswith("{")]
                     _CHECKED[key] = rejected                       # this process's memo, kept or not
                     if kept:
-                        partial = cache.with_suffix(f".{os.getpid()}.tmp")
-                        partial.write_text(json.dumps(rejected) + "\n", encoding="utf-8")
-                        partial.replace(cache)
+                        fileio.write_atomic(cache, json.dumps(rejected) + "\n")
                 finally:
                     card.unlink(missing_ok=True)
                     if scratch is not None:

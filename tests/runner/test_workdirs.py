@@ -129,3 +129,22 @@ def test_a_command_probes_no_old_layout(registry, tmp_path, monkeypatch, capsys)
     cli.main(["ls"])
     said = capsys.readouterr().err
     assert "note:" not in said and "migrate" not in said
+
+
+def _recognise_each(folders: list[str]) -> None:
+    for folder in folders:
+        workdirs.record(Path(folder))
+
+
+def test_two_processes_recognising_at_once_keep_every_entry(registry, tmp_path):
+    """Each read-change-save holds the registry's lock: no save writes over another's entry."""
+    import multiprocessing
+    sides = [[str(a_work_dir(tmp_path / f"{side}{n}")) for n in range(25)] for side in ("left", "right")]
+    context = multiprocessing.get_context("fork")
+    workers = [context.Process(target=_recognise_each, args=(folders,)) for folders in sides]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(60)
+    assert all(worker.exitcode == 0 for worker in workers)
+    assert len(workdirs.load()) == 50

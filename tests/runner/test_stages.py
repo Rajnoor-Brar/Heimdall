@@ -164,13 +164,13 @@ def test_an_old_jobs_command_line_that_no_longer_parses_is_refused_untranslated(
 
 
 def test_the_across_document_the_cluster_scripts_and_a_sets_stamp_are_written_whole():
-    """V444: each of these writers goes through a temporary file and a rename (record.write_atomic, or `.partial`),
+    """V444: each of these writers goes through a temporary file and a rename (fileio.write_atomic),
     and a set's stamp is taken out before the set is measured, put in last. Read from their source: their tests run
     them, and these say how they write."""
     import inspect
     from runner import cluster, measure, plotdoc
     across = inspect.getsource(plotdoc.write_across)
-    assert ".partial" in across and "partial.replace(target)" in across and "target.write_text" not in across
+    assert "fileio.write_atomic(target" in across and "target.write_text" not in across
     assert "write_text(" not in inspect.getsource(cluster)
     tables = inspect.getsource(measure._tables)
     assert "fileio.write_atomic(numbers / statstable.STAMP" in tables and ".write_text(" not in tables

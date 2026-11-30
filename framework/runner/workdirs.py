@@ -13,13 +13,15 @@ reads the titles with sed (gjallarhorn's completion), so the file is written by 
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import fcntl
 import json
 import os
 import tomllib
 from pathlib import Path
 
-from . import paths
+from . import fileio, paths
 from .errors import HeimdallError, did_you_mean
 
 FILE_VAR = "HEIMDALL_WORKDIRS"
@@ -59,11 +61,23 @@ def save(entries: dict[str, dict]) -> Path:
         entry = entries[title]
         lines += ["", f"[{json.dumps(title, ensure_ascii=False)}]", f"path = {json.dumps(entry['path'], ensure_ascii=False)}",
                   f"recognised = {json.dumps(entry.get('recognised', ''))}"]
-    file.parent.mkdir(parents=True, exist_ok=True)
-    temporary = file.with_name(file.name + ".tmp")
-    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    temporary.replace(file)
+    fileio.write_atomic(file, "\n".join(lines) + "\n")
     return file
+
+
+@contextlib.contextmanager
+def edit():
+    """The registry's entries to change, saved when the block ends well and changed them; an flock on `workdirs.toml.lock` beside it
+    is held from the read to the write, so two commands recognising at once both keep their entry."""
+    file = registry_file()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with open(file.with_name(file.name + ".lock"), "a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        entries = load()
+        before = json.dumps(entries, sort_keys=True)
+        yield entries
+        if json.dumps(entries, sort_keys=True) != before:
+            save(entries)
 
 
 def enclosing(path: Path) -> Path | None:
@@ -84,22 +98,21 @@ def record(root: Path, title: str | None = None) -> tuple[str, str]:
     title = title or paths.work_meta(root)["name"]
     if not title.strip() or "\n" in title or '"' in title:
         raise HeimdallError(f"'{title}' cannot be a title", hint="a title is one line, without quotes: --as <title>")
-    entries = load()
-    held = next((t for t, e in entries.items() if Path(e["path"]) == root), None)
-    if held == title:
-        return title, "known"
-    if title in entries:
-        other = Path(entries[title]["path"])
-        if paths.is_work(other):
-            raise HeimdallError(f"the title '{title}' is another work dir's: {other}", where=str(root),
-                           hint=f"heimdall recognise {root} --as <another title>")
-        happened = f"moved from {other}"
-    else:
-        happened = f"renamed from {held}" if held else "recorded"
-    if held:
-        del entries[held]
-    entries[title] = {"path": str(root), "recognised": datetime.date.today().isoformat()}
-    save(entries)
+    with edit() as entries:
+        held = next((t for t, e in entries.items() if Path(e["path"]) == root), None)
+        if held == title:
+            return title, "known"
+        if title in entries:
+            other = Path(entries[title]["path"])
+            if paths.is_work(other):
+                raise HeimdallError(f"the title '{title}' is another work dir's: {other}", where=str(root),
+                                    hint=f"heimdall recognise {root} --as <another title>")
+            happened = f"moved from {other}"
+        else:
+            happened = f"renamed from {held}" if held else "recorded"
+        if held:
+            del entries[held]
+        entries[title] = {"path": str(root), "recognised": datetime.date.today().isoformat()}
     return title, happened
 
 
@@ -147,9 +160,8 @@ def path_of(title: str) -> Path:
 
 def forget(title: str) -> Path:
     """Take a title out of the registry; returns where it pointed."""
-    entries = load()
-    if title not in entries:
-        raise HeimdallError(f"no work dir titled '{title}'", hint=did_you_mean(title, entries) or "heimdall recognise --list")
-    where = Path(entries.pop(title)["path"])
-    save(entries)
+    with edit() as entries:
+        if title not in entries:
+            raise HeimdallError(f"no work dir titled '{title}'", hint=did_you_mean(title, entries) or "heimdall recognise --list")
+        where = Path(entries.pop(title)["path"])
     return where

@@ -29,7 +29,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import derived, schema, values
+from . import derived, fileio, schema, values
 from .config import check_read_for
 from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity, count_name
@@ -142,9 +142,7 @@ def rekey(results: Path, keys: dict[str, str]) -> int:
         return f'{match.group(1)}"{key}"'
     text = re.sub(r'^(identity\s*=\s*)"([0-9a-f]{64})"', swap, text, flags=re.M)
     if count:
-        partial = path.with_name(path.name + ".partial")
-        partial.write_text(text, encoding="utf-8")
-        partial.replace(path)
+        fileio.write_atomic(path, text)
     return count
 
 
@@ -614,9 +612,7 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
     if ranking:
         made["ranking"] = ranking
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".partial")
-    partial.write_text(HEADER + dumps(made), encoding="utf-8")
-    partial.replace(target)
+    fileio.write_atomic(target, HEADER + dumps(made))
     return target, notes
 
 
@@ -637,9 +633,7 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
         data.pop("ranking", None)
         if ranking:
             data["ranking"] = dict(ranking)
-    partial = target.with_name(target.name + ".partial")
-    partial.write_text((ACROSS_HEADER if "members" not in data and "from" in data else HEADER) + dumps(data), encoding="utf-8")
-    partial.replace(target)
+    fileio.write_atomic(target, (ACROSS_HEADER if "members" not in data and "from" in data else HEADER) + dumps(data))
 
 
 def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> None:
@@ -658,9 +652,7 @@ def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> No
         source["mark"] = mark
     if labels:
         source["labels"] = dict(labels)
-    partial = target.with_name(target.name + ".partial")
-    partial.write_text(HEADER + dumps(data), encoding="utf-8")
-    partial.replace(target)
+    fileio.write_atomic(target, HEADER + dumps(data))
 
 
 # ── reading ─────────────────────────────────────────────────────────────────────────────────────
@@ -891,9 +883,7 @@ def write_across(errand) -> tuple[Path | None, bool]:
     if ranking_chosen(errand):
         made["ranking"] = ranking_chosen(errand)
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".partial")
-    partial.write_text(ACROSS_HEADER + dumps(made), encoding="utf-8")
-    partial.replace(target)                                 # whole or not at all, as the other documents
+    fileio.write_atomic(target, ACROSS_HEADER + dumps(made))                                 # whole or not at all, as the other documents
     return target, True
 
 

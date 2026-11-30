@@ -14,6 +14,7 @@ Live doc: `docs/live/inert-keys.md` (`affects: identity, tool-contract, cards`, 
 - **Blocked by:** P1, and the developer's yes.
 - **Log:**
 - 2026-11-30: the list written (Implementation_Notes.md): 192 of 193 entries move (185 by inert lines, 8 by a prepare path, madgraph's by both); `Demo/whizard|single|point` stays. Counts by `grep -c`: `Init:` 154, `Next:` 185, `Print:` 29, `Stat:` 0, `{scratch}/cache/` 8. **⏸ Waiting for the developer's yes**, and for the probe's question; P2.2 onward not started.
+- 2026-11-30: **done**: the developer said yes, and `{prepared:<tag>}` for another step's prepare dir (P2.3).
 
 ## P2.2 Inert keys (M)
 - **Acceptance:**

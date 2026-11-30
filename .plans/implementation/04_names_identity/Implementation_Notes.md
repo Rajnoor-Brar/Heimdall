@@ -23,4 +23,4 @@ Read from the file, nothing run (at b71a39f). It has 193 entries (`<errand>|<con
   - `Demo/madgraph|single|point` moves under both.
 - **The grep check:** `grep -c` over the file counts lines, not entries, and the file is one entry a line: `Init:` 154, `Next:` 185, `Print:` 29, `Stat:` 0, `{scratch}/cache/` 8, `.cache/` 0 (masked), `{prepared}` 1 (madgraph's card). Every entry the counts reach is named above.
 - **What it costs on disk:** every recorded point of these tools reruns when next asked for (round 04's plan: 4,749 of work dir 1's 5,810 hold display keys). Old Runs stay drawable (V158).
-
+- **The developer's answers (2026-11-30):** yes, build P2. A prepare dir in another step's parts hashes as `{prepared:<tag>}` (the probe's, `{prepared:herwig}`), the step's own as `{prepared}`: no absolute cache path is left in an identity.

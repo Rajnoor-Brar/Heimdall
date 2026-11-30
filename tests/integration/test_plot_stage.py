@@ -188,6 +188,38 @@ def test_the_engine_reads_each_page_from_its_yoda_names_as_paint_reads_its_root_
             {k: v for k, v in paint.items() if k not in ("x", "y", "data_x", "largest")}, page.rel
 
 
+@pytest.mark.parametrize("stage", ["mpl"], indirect=True)
+def test_the_plot_stage_computes_each_pages_numbers_and_paint_draws_only(stage, monkeypatch):
+    """Round 23 P2.3: the engine computes every page in the plot stage, its ranges.json and stats.json beside the
+    document, Page.ranges from it; a drawing without Paint runs no Paint, and with Paint the files stay the engine's."""
+    from runner import plot_figures
+    errand, configuration, plans = stage
+    ran = []
+    real = plot._paint
+    monkeypatch.setattr(plot, "_paint", lambda *a, **k: ran.append(a[2]) or real(*a, **k))
+    drawn = []
+    mpl = plot_figures.backend("mpl")
+    real_draw = mpl.draw
+    monkeypatch.setattr(mpl, "draw", lambda cells, s, say: drawn.extend(p for c in cells.values() for p in c)
+                        or real_draw(cells, s, say))
+    monkeypatch.setattr(plot, "backend", lambda name: mpl)
+    said = []
+    assert painted(errand, configuration, plans, said.append, stats=False) == 0, said
+    assert ran == [] and drawn and all(p.computed is not None and p.ranges == p.computed.to_ranges() for p in drawn)
+    for page in drawn[:3]:
+        assert page.config.with_name(page.config.name + ".ranges.json").read_text(encoding="utf-8") == \
+            page.computed.to_ranges_json() + "\n"
+        assert page.config.with_name(page.config.name + ".stats.json").read_text(encoding="utf-8") == \
+            page.computed.to_stats_json() + "\n"
+    errand.plot["backend"] = ["root", "mpl"]
+    drawn.clear()
+    assert painted(errand, configuration, plans, said.append, stats=False) == 0, said
+    assert ran and all(mode == [] for mode in ran)                      # Paint draws; it measures nothing for us
+    page = drawn[0]
+    assert page.config.with_name(page.config.name + ".stats.json").read_text(encoding="utf-8") == \
+        page.computed.to_stats_json() + "\n"
+
+
 def test_incomplete_points_are_not_drawn(stage):
     errand, configuration, plans = stage
     record.complete_marker(plans[0]).unlink()

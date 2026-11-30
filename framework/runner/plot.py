@@ -70,13 +70,10 @@ def _shown(value: float) -> str:
     return "–" if value != value else f"{value:.3g}"
 
 
-def _with_statistics(paint: Path, todo: list[Page]) -> None:
-    """legend.metric (V160): Paint reads those pages first (--ranges-only writes their statistics), and each
-    curve's legend entry gains its number, in the page document every backend draws from."""
+def _with_statistics(todo: list[Page]) -> None:
+    """legend.metric (V160): each curve's legend entry gains its number, from the statistics the engine wrote
+    (`_computed`), in the page document every backend draws from."""
     asked = [p for p in todo if p.metric and not p.document["page"].get("heatmap")]
-    if not asked:
-        return
-    _paint(paint, [p.config for p in asked], ["--ranges-only"])
     for page in asked:
         rows = _rows_with(page, page.metric)
         if not rows:
@@ -522,20 +519,46 @@ def _ranges_of(page: Page) -> Path:
     return page.config.with_name(page.config.name + ".ranges.json")
 
 
+def _computed(todo: list[Page]) -> dict[str, str]:
+    """Each page's numbers from the engine (round 23), in this process, each file read once: Page.computed, its
+    ranges (Page.ranges) and ranges.json and stats.json beside its document, as Paint wrote them. A page the
+    engine refuses (explicit ends that leave no range) is left without; {its name: why}."""
+    from plot.engine import load, page as engine
+    reader, refused = load.Reader(), {}
+    for page in todo:
+        try:
+            page.computed = engine.numbers(page, reader)
+        except HeimdallError as error:
+            page.computed, page.ranges = None, {}
+            refused[page.name] = str(error)
+            continue
+        page.ranges = page.computed.to_ranges()
+        _written(page)
+    return refused
+
+
+def _written(page: Page) -> None:
+    """A page's ranges.json and stats.json, the engine's (a heat map: its ranges alone)."""
+    _ranges_of(page).write_text(page.computed.to_ranges_json() + "\n", encoding="utf-8")
+    if not page.computed.heatmap:
+        page.config.with_name(page.config.name + ".stats.json").write_text(page.computed.to_stats_json() + "\n",
+                                                                           encoding="utf-8")
+
+
 def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list | None = None) -> int:
     """Paint on these pages, then the other backends on the same pages, an index each (V164: plots/<set>/<backend>/,
     cleared first). `fallback`: see draw."""
     say = progress.of(say)
     names = backends(errand.plot)
     others = [n for n in names if n != "root"]
-    # One Paint for many pages (V64): it draws them (root) and writes each page's ranges beside its config
-    # for the other backends (--ranges), or only the ranges (--ranges-only, a yoda-only run).
+    # The engine computes every page's numbers (round 23); one Paint for many pages (V64) draws them (root).
     rescue = fallback is not None and "root" in names
-    mode = ["--ranges"] if (others or rescue) and "root" in names else ["--ranges-only"] if others else []
-    if rescue:
-        for page in todo:                                    # Paint's ranges of this pass alone say it read a page
-            _ranges_of(page).unlink(missing_ok=True)
+    refused = _computed(todo)
     failed = 0
+    if "root" not in names:                                  # Paint says a refused page's why when it draws
+        for name, why in refused.items():
+            failed += 1
+            say(f"plot: {name} failed: {why}")
     groups: dict[tuple, list[Page]] = {}                     # a set's pages: one folder each
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
@@ -543,26 +566,27 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list
         for name in names:
             _clear(root / name)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
-    _with_statistics(paint, todo)                            # V160: a legend's numbers, before any backend draws
+    _with_statistics(todo)                                   # V160: a legend's numbers, before any backend draws
     if "root" in names:
         say.step("plot (root)", len(todo), "page")
     warned: list[str] = []
-    outcomes = _paint(paint, [p.config for p in todo], mode, sets={str(p.config): p.set for p in todo},
-                      counted=(lambda n: say.count("plot (root)", n)) if "root" in names else None, warned=warned)
+    outcomes = _paint(paint, [p.config for p in todo], [], sets={str(p.config): p.set for p in todo},
+                      counted=lambda n: say.count("plot (root)", n), warned=warned) if "root" in names else {}
     rescued: list[Page] = []
-    for page in todo:
+    for page in todo if "root" in names else ():
         ok, why = outcomes[str(page.config)]
+        if page.computed is not None:
+            _written(page)                                   # Paint writes its stats.json as it draws: the engine's stay
         if not ok:
             failed += 1
             say(f"plot: {page.name} failed: {why}")
+            read = rescue and page.computed is not None
+            if read:
+                rescued.append(page)
+            else:
+                page.ranges = {}                             # not drawn by the others either, as before
             if rescue:
-                read = _ranges_of(page).is_file()
-                if read:
-                    page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
-                    rescued.append(page)
                 fallback.append((page.set, page.rel, FELL_BACK if read else "Paint did not read it"))
-        elif others:
-            page.ranges = json.loads(_ranges_of(page).read_text(encoding="utf-8"))
     if "root" in names:
         for line in dict.fromkeys(warned):                  # a page drawn, with what Paint warned of
             say(f"plot (root): {line}")

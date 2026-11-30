@@ -212,12 +212,22 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
 
 
 def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is_named_and_left_out(folder, monkeypatch):
-    """G6: Paint fails on two of the totality's pages drawn for the report, having read one (its ranges written) and
-    not the other. The first is drawn by mpl and marked so; the second is in no grid, and named with why; the report
-    is built, and the front page, index.html and --list say both."""
+    """G6: Paint fails on two of the totality's pages drawn for the report, the engine having read one (its numbers
+    computed) and not the other (round 23: it reads every page Paint did). The first is drawn by mpl and marked so;
+    the second is in no grid, and named with why; the report is built, and the front page, index.html and --list say
+    both."""
     from runner import plot
     errand, configuration, plans, address = folder
     real = plot._paint
+    computed = plot._computed
+
+    def unread(todo):
+        refused = computed(todo)
+        for page in todo:
+            if page.name == "totality/ep/d01-x01-y01":
+                page.computed, page.ranges = None, {}
+                refused[page.name] = "a refusal the test made"
+        return refused
 
     def failing(paint, configs, mode=(), sets=None, counted=None, warned=None):
         out = real(paint, configs, mode, sets, counted, warned)
@@ -226,12 +236,11 @@ def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is
             if (sets or {}).get(str(config)) == "totality" and page["name"] in ("totality/em/d01-x01-y01", "totality/ep/d01-x01-y01"):
                 for suffix in (".pdf", ".png"):                     # what Paint drew of them, as if it had failed
                     Path(page["output"] + suffix).unlink(missing_ok=True)
-                if page["name"].startswith("totality/ep/"):
-                    Path(f"{config}.ranges.json").unlink()           # it never read this one
                 out[str(config)] = (False, "a failure the test made")
         return out
 
     monkeypatch.setattr(plot, "_paint", failing)
+    monkeypatch.setattr(plot, "_computed", unread)
     plan = report_plan.planned(address, [])
     report.build(plan, lambda line: None)
     figures = {(f.set, f.page): f for s in plan.sections for g in s.grids for f in g.figures}

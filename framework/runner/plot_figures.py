@@ -87,7 +87,8 @@ class Page:
     variants: list = field(default_factory=list)    # … and its object there (options included)
     data: tuple | None = None                       # (reference YODA, its object path)
     overrides: set = field(default_factory=set)     # the keys its figure set
-    ranges: dict = field(default_factory=dict)      # Paint --dump-ranges, for other backends
+    ranges: dict = field(default_factory=dict)      # its ranges.json (the engine's), for other backends
+    computed: object = None                          # the engine's PageNumbers (round 23): what every backend draws
     style: dict = field(default_factory=dict)       # base.toml with the page's [style] over it
     overlay: str = ""                                # an overlay figure's name: curves are several objects (V51)
     bands: list = field(default_factory=list)        # per curve: its band members' (YODA, object), V69

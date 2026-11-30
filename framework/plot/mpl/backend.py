@@ -208,7 +208,10 @@ def _rc(style: dict) -> dict:
 
 
 def _numbers(page):
-    """The page's numbers from the engine (round 23): its curves as drawn, ranges, legend place and ratios."""
+    """The page's numbers from the engine (round 23): its curves as drawn, ranges, legend place and ratios; the plot
+    stage's (Page.computed), else computed here."""
+    if getattr(page, "computed", None) is not None:
+        return page.computed
     from plot.engine import page as engine
     return engine.numbers(page)
 

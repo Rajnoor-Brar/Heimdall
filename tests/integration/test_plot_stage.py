@@ -220,6 +220,22 @@ def test_the_plot_stage_computes_each_pages_numbers_and_paint_draws_only(stage, 
         page.computed.to_stats_json() + "\n"
 
 
+@pytest.mark.parametrize("stage", ["mpl"], indirect=True)
+def test_a_drawing_without_paint_merges_and_converts_nothing(stage, monkeypatch):
+    """Round 23 P2.6: only Paint reads a .root, so without the root backend no point is merged nor any data converted;
+    the documents name YODA alone, and the pages are drawn and measured."""
+    errand, configuration, plans = stage
+    for name in ("_merge", "_convert"):
+        monkeypatch.setattr(plot_data, name, lambda *a, name=name, **k: pytest.fail(f"{name} ran without Paint"))
+    said = []
+    assert painted(errand, configuration, plans, said.append) == 0, said
+    pages = plot_pages.pages(errand, configuration, plans)
+    assert pages and all("file" not in c for p in pages for c in p.document["curve"])
+    assert all("file" not in p.document["data"] for p in pages if "data" in p.document)
+    assert not list(plans[0].folders.pages.rglob("*.root"))
+    assert (plans[0].folders.plots / "totality" / "mpl" / "em" / "d01-x01-y01.png").is_file()
+
+
 def test_incomplete_points_are_not_drawn(stage):
     errand, configuration, plans = stage
     record.complete_marker(plans[0]).unlink()

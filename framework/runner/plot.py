@@ -115,7 +115,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
             continue
         kept = [r for r in rows if r[figure.metric] == r[figure.metric]]
         (where / f"{stem}.yoda").write_text(module.scatter(path, points), encoding="utf-8")
-        root = convert(where / f"{stem}.yoda", where / f"{stem}.root")
+        root = convert(where / f"{stem}.yoda", where / f"{stem}.root") if "root" in backends(errand.plot) else None
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
         table = layered(layered({"axes": {"y": {"label": f"{metric_label(figure.metric)}{compared}"}, "x": {"label": ""}}},
@@ -129,7 +129,8 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, look_of(override))
         document = {"page": settings_page, "style": layer,
-                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, "file": str(root), "object": root_name(path),
+                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, **({"file": str(root)} if root else {}),
+                               "object": root_name(path),
                                "label": metric_label(figure.metric)}]}
         config = where / f"{stem}.toml"
         config.parent.mkdir(parents=True, exist_ok=True)

@@ -235,7 +235,7 @@ def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl):
 
 
 def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
-    assert plot_figures.backends({}) == ["root"] and plot_figures.backends({"backend": "mpl"}) == ["mpl"]
+    assert plot_figures.backends({}) == ["mpl"] and plot_figures.backends({"backend": "root"}) == ["root"]   # round 23: mpl
     assert plot_figures.backends({"backend": ["mpl", "root", "mpl"]}) == ["root", "mpl"]
     (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
     validated(scratch, backend=["root", "mpl"], style_file=str(scratch / "talk.toml"),       # both read every key
@@ -272,7 +272,7 @@ DRAWING = {"backend": "default", "objects": "default", "style_file": "default", 
 
 def test_every_drawing_option_takes_default(scratch):
     errand = validated(scratch, **DRAWING)
-    assert plot_figures.backends(errand.plot) == ["root"] and plot_figures.formats_of(errand.plot) == ["pdf"]
+    assert plot_figures.backends(errand.plot) == ["mpl"] and plot_figures.formats_of(errand.plot) == ["pdf"]   # round 23
     assert plot_style.errand_style(errand) == {}                             # no style file
 
 

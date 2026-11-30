@@ -188,8 +188,8 @@ def backend(name: str):
 
 
 def backends(settings: dict) -> list[str]:
-    """[plot].backend: a name or a list of names. Paint's first when drawn."""
-    value = settings.get("backend", "root")
-    value = "root" if value == DEFAULT else value
+    """[plot].backend: a name or a list of names (mpl when none is set, round 23). Paint's first when drawn."""
+    value = settings.get("backend", "mpl")
+    value = "mpl" if value == DEFAULT else value
     names = [value] if isinstance(value, str) else list(value)
     return sorted(dict.fromkeys(names), key=lambda n: n != "root")

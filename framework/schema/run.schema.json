@@ -1985,7 +1985,7 @@
    "type": "object",
    "properties": {
     "backend": {
-     "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
+     "description": "mpl (matplotlib), root (Paint), or a list of them\n\n`\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
      "anyOf": [
       {
        "type": [
@@ -2004,7 +2004,7 @@
        "const": "default"
       }
      ],
-     "default": "root"
+     "default": "mpl"
     },
     "objects": {
      "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
@@ -3981,7 +3981,7 @@
         "type": "object",
         "properties": {
          "backend": {
-          "description": "root (Paint), mpl (matplotlib), or a list of them\n\n`\"root\"` (Paint), `\"mpl\"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
+          "description": "mpl (matplotlib), root (Paint), or a list of them\n\n`\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
           "anyOf": [
            {
             "type": [
@@ -4000,7 +4000,7 @@
             "const": "default"
            }
           ],
-          "default": "root"
+          "default": "mpl"
          },
          "objects": {
           "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",

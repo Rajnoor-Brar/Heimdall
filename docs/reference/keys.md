@@ -98,7 +98,7 @@ tools.<name>.settings | table | -
 tools.<name>.cores | integer | -
 tools.<name>.shards | integer | 1
 tools.<name>.keep | true or false | true
-plot.backend | string or list of strings | "root"
+plot.backend | string or list of strings | "mpl"
 plot.objects | list of strings | -
 plot.sets | list of integers or strings or lists or tables or table | -
 plot.looks | table | -

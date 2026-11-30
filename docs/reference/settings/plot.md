@@ -15,11 +15,11 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or list of strings | `"root"` | `"root"`, `"mpl"` |
+| string or list of strings | `"mpl"` | `"root"`, `"mpl"` |
 
 - `"default"`: the layer below's value, as if left out
 
-`"root"` (Paint), `"mpl"` (matplotlib, in-process, from the same page documents and style) or an array of them, from the same pages. `"yoda"` (rivet-mkhtml) and `"both"` are retired.
+`"mpl"` (matplotlib, in-process) or `"root"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `"root"` merges the points' YODAs into ROOT files, which Paint reads. `"yoda"` (rivet-mkhtml) and `"both"` are retired.
 
 ## `objects`
 

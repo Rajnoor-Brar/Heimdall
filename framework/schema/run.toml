@@ -677,12 +677,13 @@ doc     = "`false`: what it writes for a later group is a scratch file of the po
 type       = "str|list"
 items      = "str"
 choices    = ["root", "mpl"]
-default    = "root"
+default    = "mpl"
 default_ok = true
-doc        = "root (Paint), mpl (matplotlib), or a list of them"
+doc        = "mpl (matplotlib), root (Paint), or a list of them"
 notes = """\
-  `\"root\"` (Paint), `\"mpl\"` (matplotlib, in-process, from the same page documents and style) \
-  or an array of them, from the same pages. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired"""
+  `\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers \
+  (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` \
+  (rivet-mkhtml) and `\"both\"` are retired"""
 
 [plot.objects]
 type       = "list"

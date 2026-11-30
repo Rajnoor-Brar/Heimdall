@@ -132,7 +132,8 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, look_of(override))
         document = {"page": settings_page, "style": layer,
-                    "curve": [{"file": str(root), "object": root_name(path), "label": metric_label(figure.metric)}]}
+                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, "file": str(root), "object": root_name(path),
+                               "label": metric_label(figure.metric)}]}
         config = where / f"{stem}.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
         document_root = for_root(document)

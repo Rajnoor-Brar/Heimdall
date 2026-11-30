@@ -16,6 +16,7 @@ issue: none
 - **The legend:** `auto` is Paint's place; `best` is left to matplotlib and said `"best"`; a named place gives `""`.
 - **Arithmetic as Paint's:** sums run in bin order in Python floats, and `cmath` gives C's `log10`, `pow` and `sqrt` (±inf, NaN where Python raises), so the answers equal Paint's.
 - **Imports:** the standard library, numpy, yoda (in the loader), `runner.errors` and `runner.hepfiles`; never matplotlib or ROOT (`test_imports`).
+- **A page as held names its inputs by YODA** (`Page.document`): each curve's `yoda` file and `path`, its `raw` (the `/RAW` twin's YODA path), each band member's and the data's `yoda` and `path`, beside the ROOT names Paint reads (`file`, `object`; Paint's raw name as `root_raw`, written to Paint's TOML as `raw` by `for_root`). The engine reads the YODA names only.
 - **Checked against** `tests/golden/paint/`: Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`). Nothing draws from the engine yet.
 
 ## Decisions

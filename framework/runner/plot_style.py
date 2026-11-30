@@ -354,11 +354,14 @@ def lay_under(layer: dict, table: dict) -> dict:
 
 def for_root(document: dict) -> dict:
     """The page document Paint reads: every label through root_text (the in-memory document keeps the
-    labels as written, which the mpl backend converts its own way)."""
+    labels as written, which the mpl backend converts its own way); a curve's `raw` its ROOT twin's name, `root_raw`
+    in memory, where `raw` is the YODA path the engine reads."""
+    paint = lambda c: {**{k: v for k, v in c.items() if k != "root_raw"}, "label": tlatex(c["label"]),
+                       **({"raw": c["root_raw"]} if "root_raw" in c else {})}
     out = {**document, "page": {k: tlatex(v) if k in (*TITLE_KEYS, "x_label", "y_label") and isinstance(v, str)
                                 else {s: tlatex(t) for s, t in v.items()} if k == "titles" else v
                                 for k, v in document["page"].items()},
-           "curve": [{**c, "label": tlatex(c["label"])} for c in document["curve"]]}
+           "curve": [paint(c) for c in document["curve"]]}
     if "data" in document:
         out["data"] = {**document["data"], "label": tlatex(document["data"]["label"])}
     if "fill_between" in document:

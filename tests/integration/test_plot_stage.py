@@ -166,6 +166,28 @@ def test_each_pages_style_is_what_paint_merges(stage):
         assert done.returncode == 0, done.stderr
         assert tomllib.loads(done.stdout) == plot_style.style_of(document.get("style", {})) == page.style, page.rel
 
+def test_the_engine_reads_each_page_from_its_yoda_names_as_paint_reads_its_root_ones(stage):
+    """Round 23 P2.1: the page as held names each curve, band and data by YODA file and path; the engine, reading only
+    those, gives every page's ranges as Paint's --dump-ranges gives them from the ROOT names."""
+    from plot.engine import load, page as engine
+    errand, configuration, plans = stage
+    pages = plot_pages.pages(errand, configuration, plans)
+    assert any("data" in p.document for p in pages)
+    reader = load.Reader()
+    for page in pages:
+        done = subprocess.run([str(apps() / "Paint.exe"), str(page.config), "--dump-ranges"],
+                              capture_output=True, text=True, encoding="utf-8")
+        assert done.returncode == 0, done.stderr
+        paint, ours = json.loads(done.stdout), engine.numbers(page, reader).to_ranges()
+        if page.style["legend"]["position"] == "best":
+            paint["legend"] = ours["legend"] = "best"                                # Q7: matplotlib's own
+        for key in ("x", "y", "data_x", "largest"):
+            got, want = (ours[key], paint[key]) if key != "largest" else ([ours[key]], [paint[key]])
+            assert got == pytest.approx(want, rel=1e-9), (page.rel, key)
+        assert {k: v for k, v in ours.items() if k not in ("x", "y", "data_x", "largest")} == \
+            {k: v for k, v in paint.items() if k not in ("x", "y", "data_x", "largest")}, page.rel
+
+
 def test_incomplete_points_are_not_drawn(stage):
     errand, configuration, plans = stage
     record.complete_marker(plans[0]).unlink()
@@ -505,6 +527,11 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     first = tomllib.loads(pages[0].config.read_text(encoding="utf-8"))
     assert [c["object"] for c in first["curve"]] == ["r04/photo_eic__R-0.4/" + pages[0].rel, "r07/photo_eic__R-0.7/" + pages[0].rel]
     assert [c["raw"] for c in first["curve"]] == [c["object"].replace("/", "/RAW/", 1) for c in first["curve"]]
+    held = pages[0].document["curve"]                  # round 23 P2.1: the engine's names, YODA's, beside Paint's
+    assert [(c["yoda"], c["path"], c["raw"]) for c in held] == [
+        (str(plot_data.yoda_of(plan)), f"/photo_eic:R={r}/{pages[0].rel}", f"/RAW/photo_eic:R={r}/{pages[0].rel}")
+        for plan, r in zip(plans, ("0.4", "0.7"))]
+    assert [c["root_raw"] for c in held] == [c["raw"] for c in first["curve"]] and "root_raw" not in first["curve"][0]
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
 

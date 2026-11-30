@@ -539,12 +539,14 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     set_, rel, root, numbers = place_
     merged, base, yodas = p.merged, p.base, p.yodas
     document = {"page": page, "style": layer, "curve": [
-        {"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
-         **({"raw": f"{plan.point.name}/RAW/{root_name(full)}"} if "/RAW" + full in p.raws[plan.point.name] else {}),
+        {"yoda": str(yodas[plan.point.name]), "path": full,
+         **({"raw": "/RAW" + full, "root_raw": f"{plan.point.name}/RAW/{root_name(full)}"}
+            if "/RAW" + full in p.raws[plan.point.name] else {}),
+         "file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
          "label": label_of(plan, full, folded_members),
          **({"style": look} if (look := look_of(plan)) else {}),
-         **({"band": [{"file": str(merged), "object": f"{m.point.name}/{root_name(f)}"} for m, f in folded_members]}
-            if folded_members else {})}
+         **({"band": [{"yoda": str(yodas[m.point.name]), "path": f, "file": str(merged), "object": f"{m.point.name}/{root_name(f)}"}
+                      for m, f in folded_members]} if folded_members else {})}
         for plan, full, folded_members in folded]}
     if data_entry:
         document["data"] = data_entry
@@ -644,7 +646,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
         + (envelope if folded_members else ""),
         lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
         override, keys, here, (set_, rel, root, numbers),
-        data_entry={"file": str(data_file), "object": root_name(reference),
+        data_entry={"yoda": str(source), "path": reference, "file": str(data_file), "object": root_name(reference),
                     "label": canonical(fill(p.data.get("legend", "Data")))} if reference else None,
         data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
         between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, p.yodas, name, fill))]
@@ -722,8 +724,8 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
         if (scale := style_of(layer, base=base)["axes"][axis]["scale"]) in ("symlog", "logit"):
             raise HeimdallError(f'{name}: a heat map\'s {axis} axis is linear or log, not "{scale}"',
                                 hint=f'set axes.{axis}.scale = "auto" for this figure')
-    document = {"page": page, "style": layer, "curve": [{"file": str(merged), "object": f"{plan.point.name}/{root_name(full)}",
-                                                         "label": plan.point.name}]}
+    document = {"page": page, "style": layer, "curve": [{"yoda": str(yoda_of(plan)), "path": full, "file": str(merged),
+                                                         "object": f"{plan.point.name}/{root_name(full)}", "label": plan.point.name}]}
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
     rel = name.split("/", 1)[1] if set_name else name

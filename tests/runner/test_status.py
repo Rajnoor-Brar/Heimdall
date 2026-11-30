@@ -460,3 +460,18 @@ def test_a_repeated_message_is_said_once_then_counted():
     assert sum(count for count, _ in reader.signals("warn").values()) == 10_000
     repeats = reader.repeats("warn")                       # what the bus did not say, as the attempt counts it
     assert "WARN event 0 skipped" not in repeats and sum(repeats.values()) == 9_999
+
+
+def test_a_heartbeat_stays_in_the_reader():
+    """It moves the tool's last activity, which the stall detector reads, and puts nothing on the bus."""
+    read, write = os.pipe()
+    bus = Bus()
+    events = heard(bus)
+    state = ToolState("p", "pythia")
+    before = state.last_activity
+    reader = Reader(state, fd=read, out=None, rules=[], bus=bus)
+    time.sleep(0.01)
+    os.write(write, b'{"t": 1, "k": "heartbeat"}\n')
+    os.close(write)
+    reader.join()
+    assert events == [] and state.last_activity > before

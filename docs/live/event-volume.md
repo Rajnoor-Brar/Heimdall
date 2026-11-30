@@ -13,10 +13,12 @@ issue: none
 - **The hub keeps a running point's σ and messages as their latest** (`events.Hub._keep`): `xsec` is kept with `progress` and `line` as the latest for each tool; a running point's `log` events once each distinct `(tool, level, msg)`, at most `events.SIGNALS` (50, the number an attempt keeps, which `status` imports). A late watcher's backlog grows with points, not events.
 - **A repeated message is said once, then counted** (`status.Reader._emit`): a `log` message goes onto the bus only the first time its key is seen, the key its level and its text with each run of digits as `#` (`status.said_key`: "event 1234 skipped" and "event 1235 skipped" are one). Past `SIGNALS` distinct keys a level's messages are counted, not said. The attempt's counts (`Reader.signals`) are unchanged.
 - **The point's ending event carries the counts** the bus was not told: `repeats: {level: {tool: {message: count}}}` (`Reader.repeats`: a message said once and seen again, one whose key was said already, and `…` for those past `SIGNALS`), absent when there are none. The view (`watch_reducer`) sets its block's counts from it, so a block counts as the attempt does.
+- **Heartbeats stay in the reader** (`status.Reader._emit`): a `heartbeat` moves the tool's state (`last_activity`, which the stall detector reads) and goes on no bus, so neither a watcher, the run log nor `--journal` sees one.
 
 ## No longer holds
 
 - The run log writes every `xsec`: about 5,000 lines a point per million events at one thread for a Pythia chain.
+- A tool's `heartbeat`, twice a second from `Status.hh`, on the bus and in the journal.
 - Every repeat of a tool's warning or error goes onto the bus.
 - The hub keeps every `xsec` and `log` event of a running point for a late watcher.
 

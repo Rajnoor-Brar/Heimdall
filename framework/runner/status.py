@@ -153,6 +153,8 @@ class Reader:
                 keys.add(key)
                 self.said[level].add(text)
         apply(self.state, message)
+        if message.get("k") == "heartbeat":                         # the stall detector's, in the state alone
+            return
         if self.bus is not None and told:
             self.bus.emit(self.state.point, self.state.tag, message)
 

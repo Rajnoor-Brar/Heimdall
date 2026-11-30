@@ -110,6 +110,26 @@ def flagged(flags: dict):
         FLAGS.reset(token)
 
 
+#: `--no-stat-bars` (design 16 § B): False inside a command that turns the bar graphs off, None where [stats] bars
+#: decides. Not a FLAGS entry: FLAGS are ranking keys, and land in the ranking's settings and method record.
+BARS: ContextVar[bool | None] = ContextVar("stat_bars", default=None)
+
+
+@contextmanager
+def bars_off():
+    token = BARS.set(False)
+    try:
+        yield
+    finally:
+        BARS.reset(token)
+
+
+def bars_wanted(errand) -> bool:
+    """Whether each page's bar graph is drawn: the command's flag where given, else `[stats] bars` (default true)."""
+    flag = BARS.get()
+    return flag if flag is not None else bool((getattr(errand, "stats", None) or {}).get("bars", True))
+
+
 def sources_of(table: dict | None, over: dict | None, set_name: str, preset=()) -> dict:
     """Where each key of a set's ranking came from: "set <name>" for its own `ranking = {…}`, "[ranking]" for the errand's,
     "default" for one a preset gave it (`preset`: those keys)."""

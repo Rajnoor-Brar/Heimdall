@@ -13,6 +13,7 @@ stopped or paused, else 1 if any failed (or could not be planned at its turn), e
 from __future__ import annotations
 
 import argparse
+import contextlib
 import errno
 import os
 import shutil
@@ -427,7 +428,8 @@ def _main(argv: list[str]) -> int:
             print(f"heimdall: from [heimdall]: {' '.join(given)}", file=sys.stderr)
             _ask_keep(args)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
-        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}):
+        bars = statstable.bars_off() if getattr(args, "no_stat_bars", False) else contextlib.nullcontext()
+        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), bars:
             return HANDLERS[args.command](args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)

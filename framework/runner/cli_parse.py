@@ -168,6 +168,8 @@ def parser() -> argparse.ArgumentParser:
     draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
     draw.add_argument("--restat", action="store_true", dest="restat",
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    draw.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
+                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     add_keep(draw)
@@ -186,6 +188,8 @@ def parser() -> argparse.ArgumentParser:
     measuring.add_argument("--restat", action="store_true",
                            help="measure every set again, even one whose inputs are unchanged since it was last measured")
     measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
+    measuring.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
+                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                            help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
@@ -232,6 +236,8 @@ def parser() -> argparse.ArgumentParser:
     reported.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="report"))
     reported.add_argument("-o", "--output", metavar="DIR", help="build into DIR (default: its recipe's [report].output, "
                                                                 "else reports/<A>/<E>/<R>/ as results/ has its sources)")
+    reported.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
+                     help="measure without the per-page bar graphs (the tables and summary are kept)")
     reported.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                           help="its statistics play this page's curves pairwise (\"<cell>/<object>\", a page's name, or all)")
 

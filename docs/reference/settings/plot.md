@@ -570,7 +570,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`centres`](#centres)
+[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`bars`](#bars) · [`centres`](#centres)
 
 ## `sets`
 
@@ -651,6 +651,14 @@ Ids from `heimdall explain ranking`; each becomes a column of statistics.csv and
 | table | — | — |
 
 The summary's look: { density = "compact" | "dense" | "normal" | "roomy" | "spacious" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps.
+
+## `bars`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+`false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more.
 
 ## `centres`
 

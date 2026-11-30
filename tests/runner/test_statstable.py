@@ -391,3 +391,12 @@ def test_the_csv_and_its_sidecar_are_each_written_whole_then_renamed(tmp_path, m
     assert renamed == ["statistics.csv", statstable.SIDECAR]
     assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == ["statistics.csv", statstable.SIDECAR]
     assert statstable.read(tmp_path / "statistics.csv")
+
+
+def test_bars_are_wanted_by_the_key_unless_the_flag_turns_them_off():
+    from types import SimpleNamespace
+    assert statstable.bars_wanted(SimpleNamespace(stats=None)) is True
+    assert statstable.bars_wanted(SimpleNamespace(stats={"bars": False})) is False
+    with statstable.bars_off():
+        assert statstable.bars_wanted(SimpleNamespace(stats={"bars": True})) is False
+    assert statstable.BARS.get() is None

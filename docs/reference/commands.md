@@ -50,6 +50,7 @@ draw Runs' pages from their plot documents
 | `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
+| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
@@ -65,6 +66,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
+| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it) |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
@@ -110,6 +112,7 @@ a quick report of Runs' pages and numbers, built only when asked into reports/, 
 | `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
 | `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
+| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |
 
 ## `heimdall ls`

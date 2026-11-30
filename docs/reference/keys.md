@@ -168,6 +168,7 @@ stats.auto_range | true or false | -
 stats.range_pad | integer | -
 stats.metrics | list of strings | -
 stats.summary | table | -
+stats.bars | true or false | true
 stats.centres | string | "mid"
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"

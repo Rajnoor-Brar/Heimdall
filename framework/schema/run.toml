@@ -1135,6 +1135,15 @@ notes = """\
 type = "table"
 doc  = "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps"
 
+[stats.bars]
+type    = "bool"
+default = true
+doc     = "draw each page's bar graph into statistics/<set>/bars/ (false: the tables and summary alone, much faster)"
+notes = """\
+  `false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, \
+  the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's \
+  stamp, so turning them on again measures the set once more"""
+
 [stats.centres]
 type    = "str"
 choices = ["mid", "barycentre"]

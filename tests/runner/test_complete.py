@@ -294,3 +294,8 @@ def test_the_environment_wires_the_completion_in_and_quit_takes_it_out(tree):
               'quit >/dev/null; complete -p heimdall 2>/dev/null | grep -c _heimdall')
     done = subprocess.run(["bash", "--noprofile", "--norc", "-c", script], capture_output=True, text=True, check=False, timeout=60)
     assert done.stdout.split() == ["1", "0"], (done.stdout, done.stderr)
+
+
+def test_no_stat_bars_is_offered_to_the_measuring_commands():
+    for command in ("plot", "stats", "report"):
+        assert "--no-stat-bars" in ask(command, "--no-")[0]

@@ -215,3 +215,21 @@ def test_run_s_help_says_a_sweep_is_a_queue_on_a_terminal_and_one_process_withou
     text = " ".join(capsys.readouterr().out.split())
     assert "a sweep of runs ([errand].sweep_runs) is a queue: a job, an entry in heimdall runs and a log a configuration" in text
     assert "With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, it runs in this process: a sweep is one job" in text
+
+
+def test_no_stat_bars_is_a_flag_of_plot_stats_and_report_and_the_bars_are_off_only_inside_the_command():
+    """--no-stat-bars (design 16 § B): the three measuring commands take it; `_main` turns bars off for the handler alone."""
+    from runner import statstable
+    assert cli_parse.parse(["stats", "A/E", "--no-stat-bars"]).no_stat_bars
+    assert cli_parse.parse(["plot", "A/E/R", "--no-stat-bars"]).no_stat_bars
+    assert cli_parse.parse(["report", "A/E/R", "--no-stat-bars"]).no_stat_bars
+    assert not cli_parse.parse(["stats", "A/E"]).no_stat_bars
+    seen = []
+    old = cli.HANDLERS["stats"]
+    cli.HANDLERS["stats"] = lambda args: seen.append(statstable.BARS.get()) or 0
+    try:
+        cli._main(["stats", "A/E", "--no-stat-bars", "--plain"])
+        cli._main(["stats", "A/E", "--plain"])
+    finally:
+        cli.HANDLERS["stats"] = old
+    assert seen == [False, None] and statstable.BARS.get() is None

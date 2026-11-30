@@ -118,6 +118,7 @@ class ToolResult:
     warnings: dict = field(default_factory=dict)    # message → [count, first line] (status.Reader.signals)
     errors: dict = field(default_factory=dict)
     reported: dict = field(default_factory=dict)    # its summary and last σ (status.Reader.reported)
+    repeats: dict = field(default_factory=dict)     # level → message → count, what the bus was not told (Reader.repeats)
     cache: str = ""                      # a prepare step a cache entry held: the entry
 
     def kept(self) -> dict:
@@ -392,6 +393,7 @@ def run_group(plan: PointPlan, group: list[Step], *, bus, stopper: Stopper,
         kept = results.setdefault(entry.step.tag, ToolResult(entry.step.tag, entry.process.returncode))
         kept.warnings, kept.errors = entry.reader.signals("warn"), entry.reader.signals("error")
         kept.reported = entry.reader.reported()
+        kept.repeats = {level: said for level in ("warn", "error") if (said := entry.reader.repeats(level))}
         if entry.step.log is not None:                                                          # V201
             entry.reader.write_digest(entry.step.log, {"tag": entry.step.tag, "attempt": attempt or "",
                                                        "started": entry.begun, "exit": entry.process.returncode})
@@ -719,8 +721,12 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
                               "tools": {tag: r.kept() for tag, r in result.tools.items()}})
     except OSError as error:                       # a record that cannot be written: said, never the run's end
         bus.emit(plan.point.name, "", {"k": "note", "msg": f"   its attempt could not be recorded: {error}"})
+    repeats: dict = {}
+    for tag, tool in result.tools.items():                 # the messages said once, counted (doc:live-event-volume)
+        for level, said in tool.repeats.items():
+            repeats.setdefault(level, {})[tag] = said
     bus.emit(plan.point.name, "", {"k": "point", "state": "done" if result.ok else verdict, "cause": result.cause,
-                                   "msg": result.message, "res": str(plan.res),
+                                   "msg": result.message, "res": str(plan.res), **({"repeats": repeats} if repeats else {}),
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
 
 

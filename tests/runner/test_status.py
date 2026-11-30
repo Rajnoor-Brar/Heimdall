@@ -447,3 +447,16 @@ def test_the_hub_keeps_a_running_point_s_cross_section_and_messages_as_their_lat
         assert sum(e["k"] == "log" for e in kept) == 1
     finally:
         hub.close()
+
+
+def test_a_repeated_message_is_said_once_then_counted():
+    """Its key is its level and text, each run of digits as #: a per-event message is one message."""
+    bus, heard = Bus(), []
+    bus.subscribe(heard.append)
+    reader = Reader(ToolState("p", "pythia"), fd=None, out=None, rules=[{"match": r"^WARN", "emit": "warn"}], bus=bus)
+    for n in range(10_000):
+        reader.output(f"WARN event {n} skipped")
+    assert [e["msg"] for e in heard if e["k"] == "log"] == ["WARN event 0 skipped"]
+    assert sum(count for count, _ in reader.signals("warn").values()) == 10_000
+    repeats = reader.repeats("warn")                       # what the bus did not say, as the attempt counts it
+    assert "WARN event 0 skipped" not in repeats and sum(repeats.values()) == 9_999

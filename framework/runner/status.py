@@ -99,6 +99,12 @@ class ToolState:
     summary: dict = field(default_factory=dict)       # every `summary` message's fields, merged (V200)
 
 
+def said_key(text: str) -> str:
+    """A message as the bus tells it once: its text, each run of digits as # ("event 1234 failed" is "event 1235
+    failed")."""
+    return re.sub(r"\d+", "#", text)
+
+
 class Reader:
     """One process's status pipe (standard) and output pipe, read on a thread of its own until both end."""
 
@@ -120,6 +126,8 @@ class Reader:
         self.count = 0                    # the lines it printed (a counter's rewrites not counted)
         self.kept: dict[str, dict] = {"warn": {}, "error": {}}   # level → message → [count, first line] (V200)
         self.more = {"warn": 0, "error": 0}                       # … and those past SIGNALS distinct
+        self.told: dict[str, set] = {"warn": set(), "error": set()}   # level → the keys the bus was told (`said_key`)
+        self.said: dict[str, set] = {"warn": set(), "error": set()}   # … and the texts it was told
         self.reasons: list[str] = []      # what a failure is put down to: `reason` lines, the last REASONS (V203)
         self.facts: list[str] = []        # `fact` lines, the first FACTS
         self.stats: dict[str, int] = {}   # `stat` rows: a counts table, {what: count}
@@ -135,10 +143,17 @@ class Reader:
             self._thread.start()
 
     def _emit(self, message: dict) -> None:
+        told = True
         if message.get("k") == "log" and (level := LEVELS.get(str(message.get("level", "")))):
-            self._keep(level, str(message.get("msg", "")))
+            text = str(message.get("msg", ""))
+            self._keep(level, text)
+            key, keys = said_key(text), self.told[level]
+            told = key not in keys and len(keys) < SIGNALS          # said once, then counted (the attempt's counts)
+            if told:
+                keys.add(key)
+                self.said[level].add(text)
         apply(self.state, message)
-        if self.bus is not None:
+        if self.bus is not None and told:
             self.bus.emit(self.state.point, self.state.tag, message)
 
     def _loop(self) -> None:
@@ -243,6 +258,13 @@ class Reader:
         if self.more[level]:
             kept["…"] = [self.more[level], None]
         return kept
+
+    def repeats(self, level: str) -> dict:
+        """A level's messages the bus was not told as often as they came ({message: count}, `signals`' counts): a
+        repeat, a message whose key was told already, those past SIGNALS ("…"). The point's ending event carries
+        them, so a view counts as the attempt does."""
+        return {text: count for text, (count, _) in self.signals(level).items()
+                if count > (1 if text in self.said[level] else 0)}
 
     def reported(self) -> dict:
         """What the tool reported of itself (V200): its `summary` fields and its last cross section; what its

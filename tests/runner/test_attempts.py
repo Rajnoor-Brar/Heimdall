@@ -114,6 +114,16 @@ def test_a_stopped_point_says_so(trees):
     assert record.state_of(plan)[0] == "stopped" and record.cause_text(attempt) == "stopped"
 
 
+def test_a_point_s_ending_event_counts_the_messages_its_tools_repeated(trees):
+    p, plan, tag = fake("for i in 1 2 3; do echo 'Warning: careful'; done; echo 'Warning: once'")
+    result, events = run(p, plan)
+    assert result.ok and [e["msg"] for e in events if e["k"] == "log"] == ["Warning: careful", "Warning: once"]
+    (ended,) = [e for e in events if e["k"] == "point" and e.get("state") == "done"]
+    assert ended["repeats"] == {"warn": {tag: {"Warning: careful": 3}}}
+    quiet = fake("echo 'Warning: once'")
+    assert "repeats" not in next(e for e in run(*quiet[:2])[1] if e["k"] == "point" and e.get("state") == "done")
+
+
 def test_a_point_that_went_well_keeps_what_its_tools_reported(trees):
     p, plan, tag = fake('printf \'{"k":"summary","written":10}\\n{"k":"xsec","value_pb":1.5,"err_pb":0.1}\\n\' >&"$HEIMDALL_STATUS_FD";'
                         ' echo "Warning: careful"; echo "Warning: careful"', standard=True)
@@ -174,3 +184,17 @@ def test_a_block_lists_its_warnings_and_the_verdict_counts_them():
     assert "   errors: 2 (sherpa 2): Error in initialising ISR (e+ -> j). Ignoring process. (×2)" in text
     assert "   warnings: 1 (rivet 1): no histogram filled (0 of 13) in zeus.yoda" in text
     assert tally.warned() == 1 and tally.failures() == ["   b  [sherpa] sherpa:prepare was silent for 5200 s"]
+
+
+def test_a_block_counts_a_repeated_message_from_its_point_s_ending_event():
+    out = io.StringIO()
+    view, bus = PlainView(stream=out), Bus()
+    bus.subscribe(view)
+    bus.emit("", "", {"k": "run", "state": "started", "points": 1, "title": "t"})
+    bus.emit("a", "", {"k": "point", "state": "started", "index": 1})
+    bus.emit("a", "pythia", {"k": "tool", "state": "started"})
+    bus.emit("a", "pythia", {"k": "log", "level": "warn", "msg": "event 1 skipped"})          # said once
+    bus.emit("a", "", {"k": "point", "state": "done", "res": "r/a",
+                       "repeats": {"warn": {"pythia": {"event 2 skipped": 1, "…": 4}}}})
+    view.flush()
+    assert "   warnings: 6 (pythia 6): " in out.getvalue()

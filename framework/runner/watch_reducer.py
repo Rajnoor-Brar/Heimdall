@@ -207,6 +207,10 @@ class State:
             self.ended[word] = self.ended.get(word, 0) + 1
             part = self.points.pop(key, None) or _Point("── ", point, ended)
             seconds = ended - part.started
+            for level, tools in (event.get("repeats") or {}).items():     # what the bus said once, counted
+                for tool_tag, counted in tools.items():
+                    if level in part.said:
+                        part.said[level].update({(tool_tag, text): count for text, count in counted.items()})
             shown = {(s.tag, s.error) for s in part.states if s.exit not in (0, None) and s.error}   # on its exit line
             errors = {k: n for k, n in part.said["error"].items() if k not in shown}
             said = [line for name, kept in (("errors", errors), ("warnings", part.said["warn"]))

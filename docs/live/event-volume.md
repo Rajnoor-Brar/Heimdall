@@ -11,10 +11,13 @@ issue: none
 
 - **The run log keeps σ as it keeps progress** (`events.RunLog`): a running `xsec` (no `final`) is written at most once every `PROGRESS` seconds (60) for each point and tool, and the latest one not written is held. A final `xsec` is always written. At the tool's `exit`, its held `progress` and `xsec`, when newer than the last written, are written before the `exit`, so a rule-made σ (Sherpa's, no `final`) keeps its last value. Compaction is unchanged.
 - **The hub keeps a running point's σ and messages as their latest** (`events.Hub._keep`): `xsec` is kept with `progress` and `line` as the latest for each tool; a running point's `log` events once each distinct `(tool, level, msg)`, at most `events.SIGNALS` (50, the number an attempt keeps, which `status` imports). A late watcher's backlog grows with points, not events.
+- **A repeated message is said once, then counted** (`status.Reader._emit`): a `log` message goes onto the bus only the first time its key is seen, the key its level and its text with each run of digits as `#` (`status.said_key`: "event 1234 skipped" and "event 1235 skipped" are one). Past `SIGNALS` distinct keys a level's messages are counted, not said. The attempt's counts (`Reader.signals`) are unchanged.
+- **The point's ending event carries the counts** the bus was not told: `repeats: {level: {tool: {message: count}}}` (`Reader.repeats`: a message said once and seen again, one whose key was said already, and `…` for those past `SIGNALS`), absent when there are none. The view (`watch_reducer`) sets its block's counts from it, so a block counts as the attempt does.
 
 ## No longer holds
 
 - The run log writes every `xsec`: about 5,000 lines a point per million events at one thread for a Pythia chain.
+- Every repeat of a tool's warning or error goes onto the bus.
 - The hub keeps every `xsec` and `log` event of a running point for a late watcher.
 
 ## Decisions

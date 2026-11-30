@@ -1,6 +1,6 @@
 ---
 id: live-drawing
-summary: how mpl draws a Run's pages: its pool takes the cores of the process's affinity, capped by [plot] workers
+summary: how mpl draws a Run's pages: its pool takes the cores of the process's affinity, capped by [plot] workers; a redraw is the same bytes
 affects: plot-backends, settings-plot
 issue: none
 ---
@@ -10,6 +10,7 @@ issue: none
 ## Now holds
 
 - **mpl's pool** draws `min(pages, cores of the process's affinity, [plot] workers)` pages at once (`mpl/backend.draw`, `_cores`): under `taskset -c 0-5` at most six, whatever the machine has. `os.cpu_count()` stands in where there is no affinity (macOS). One worker draws in-process.
+- **Same numbers, same bytes:** mpl saves a PDF with no creation date and an SVG with no date and its ids from a fixed salt (`mpl/backend.save`), so a page's hash changes only when its drawing does.
 - **`[plot] workers`** (int, at least 1, default 4) caps it; 0 is refused at `check`, naming the key.
 
 ## Decisions

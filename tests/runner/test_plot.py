@@ -720,6 +720,25 @@ def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
     assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#000000"   # its alpha goes as alpha=
 
 
+def test_mpl_saves_the_same_bytes_each_time(scratch):
+    """Round 23 P0.5: a page drawn twice is the same file, PDF and SVG, so a hash says whether a drawing changed."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    mpl = plot_figures.backend("mpl")
+    for fmt in ("pdf", "svg"):
+        made = []
+        for n in (1, 2):
+            fig, ax = plt.subplots()
+            ax.plot([0, 1, 2], [1, 3, 2], label="a")
+            ax.legend()
+            mpl.save(fig, str(scratch / f"{n}.{fmt}"), fmt)
+            plt.close(fig)
+            made.append((scratch / f"{n}.{fmt}").read_bytes())
+        assert made[0] == made[1], fmt
+        assert b"CreationDate" not in made[0] and b"<dc:date>" not in made[0]
+
+
 @pytest.mark.parametrize(("y_range", "values", "expected_y"), [
     (["default", 1.0], [1.5, 5.0], 1),
     ([-1.0, "default"], [-2.0, -5.0], -1),

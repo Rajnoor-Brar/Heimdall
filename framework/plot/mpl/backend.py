@@ -186,9 +186,17 @@ def _page(page, settings: dict) -> None:
         ground = page.style["output"]["background"]                                          # "none": transparent
         under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
-            fig.savefig(f"{page.output}.{fmt}", format=fmt.upper(), **under,
-                        **({"bbox_inches": "tight"} if drawn or outside else {}))
+            save(fig, f"{page.output}.{fmt}", fmt, **under, **({"bbox_inches": "tight"} if drawn or outside else {}))
         plt.close(fig)
+
+
+def save(fig, path: str, fmt: str, **options) -> None:
+    """A page's file, the same bytes each time it is drawn from the same numbers: no creation date in a PDF or an SVG,
+    an SVG's ids from a fixed salt."""
+    import matplotlib
+    dated = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}.get(fmt.lower())
+    with matplotlib.rc_context({"svg.hashsalt": "heimdall"}):
+        fig.savefig(path, format=fmt.upper(), **options, **({"metadata": dated} if dated else {}))
 
 
 def _rc(style: dict) -> dict:

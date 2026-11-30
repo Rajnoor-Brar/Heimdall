@@ -123,9 +123,9 @@ Default for configurations: how many points run at once; `"auto"`: as many as th
 
 | Type | Default | Acceptable |
 |---|---|---|
-| true or false or string | `true` | `true`, `false`, `"only"` |
+| true or false or string | `true` | `true`, `false`, `"fill_only"`, `"existing_only"` |
 
-The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"only"`: the same, and the Run keeps no points folders, manifest or plot stage; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
+The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"fill_only"`: the same, and the Run keeps no points folders, manifest or plot stage; `"existing_only"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` ("not in the library") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
 
 ## `stages`
 
@@ -343,11 +343,11 @@ Points at once (`"auto"`: cores ÷ a point's cores); `--plan` and the job's titl
 
 | Type | Default | Acceptable |
 |---|---|---|
-| true or false or string | — | `true`, `false`, `"only"` |
+| true or false or string | — | `true`, `false`, `"fill_only"`, `"existing_only"` |
 
 - `"default"`: the layer below's value, as if left out
 
-As [errand].library, for this configuration: true, "only", false.
+As [errand].library, for this configuration: true, "fill_only", "existing_only", false.
 
 ## `stages`
 

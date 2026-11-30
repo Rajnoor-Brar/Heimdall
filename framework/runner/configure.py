@@ -99,7 +99,7 @@ def commit(configured: list[Configured], fields: list[dict], *, write: bool = Tr
         if planned.configuration.serial_removal:          # an o: the points the config has not, out of its Run
             remove_points(tools_point.run_folders(planned.errand, planned.configuration),
                                   planned.configuration.serial_removal)
-        if write and planned.every and planned.configuration.library != "only":
+        if write and planned.every and planned.configuration.library != "fill_only":
             record_snapshot.write_snapshot(planned.errand, planned.configuration, planned.every, given_stages(planned))
             planned.written = True
     if len(fields) == 1 and len(configured) > 1:          # a sweep run in one process: one entry

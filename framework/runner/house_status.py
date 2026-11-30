@@ -696,7 +696,7 @@ def status(planned: list, running: dict[str, list[str]]) -> list[str]:
     per point: its state, when it finished, its results' size, and why a failed or stopped one ended."""
     lines = []
     for p in planned:
-        stages = [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+        stages = [*([p.pre] if p.pre and p.configuration.library != "existing_only" else []), *p.every, *p.combined, *([p.post] if p.post else [])]
         found = [state_of(s) for s in stages]
         states = [state for state, _ in found]
         live = p.configuration.key in running.get(str(p.errand.path), [])
@@ -724,6 +724,8 @@ def _stage_rows(stages: list, found: list) -> list[dict]:
             when = f"({held_by(who)})"
         elif state in ("failed", "stopped") and last:
             when, why = _local(last.get("finished", "")), cause_text(last)
+        elif state == "absent":                         # library = "existing_only": never run
+            why = stage.absent
         rows.append({"point": stage.point.name, "state": state, "when": when,
                      "size": human_size(disk_size(stage.res)) if stage.res.exists() else "", "why": why})
     return rows
@@ -739,7 +741,7 @@ def status_rows(planned: list, running: dict[str, list[str]]) -> list[dict]:
     """`heimdall status --json`: status's lines as rows, a row a stage, each naming its configuration and Run."""
     rows = []
     for p in planned:
-        stages = [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]
+        stages = [*([p.pre] if p.pre and p.configuration.library != "existing_only" else []), *p.every, *p.combined, *([p.post] if p.post else [])]
         folder = tools_point.run_folders(p.errand, p.configuration).record
         named = {"config": str(p.errand.path), "configuration": p.configuration.key,
                  "run": str(tools_point.run_dir(p.errand, p.configuration)), "mark": run_mark(folder),
@@ -749,7 +751,7 @@ def status_rows(planned: list, running: dict[str, list[str]]) -> list[dict]:
 
 
 #: A point's states, in the order `heimdall status` counts them.
-STATES = ("complete", "stale", "running", "failed", "stopped", "incomplete", "to run")
+STATES = ("complete", "stale", "running", "failed", "stopped", "incomplete", "to run", "absent")
 
 
 def _local(stamp: str) -> str:

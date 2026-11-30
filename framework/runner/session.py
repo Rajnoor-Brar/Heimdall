@@ -229,7 +229,7 @@ def _runs(request, errand, keys: list[str], stopper: execute.Stopper, bus, recor
 def _drawn_document(request, planned: Planned) -> tuple | None:
     """A sweep member's plot document as its plot stage left it, when that stage was one of its stages: (doc, target,
     configuration, members), else None."""
-    if "plot" not in stages_of(request, planned.configuration) or planned.configuration.library == "only":
+    if "plot" not in stages_of(request, planned.configuration) or planned.configuration.library == "fill_only":
         return None
     target = plotdoc.path_of(tools_point.run_folders(planned.errand, planned.configuration).results)
     if not target.is_file():
@@ -340,7 +340,9 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
     `run finished` event so that heimdall watch --file follows on."""
     planned = planned or build_plans(request, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
-    names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "only" else set(stagesmod.STAGES))
+    names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "fill_only" else set(stagesmod.STAGES))
+    if configuration.library == "existing_only":            # nothing generated: no pre stage
+        names = names - {"pre"}
     title_line = header(number, configuration) if number else ""
     if request.why or request.plan or names == {"plot"}:
         return _shown_or_drawn(request, planned, names, title_line, number)
@@ -374,6 +376,8 @@ def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, fol
         if "points" in names:
             if own := library.own_line(every, configuration):
                 bus.say(f"   {own}")
+            if existing := library.existing_line(every, configuration):
+                bus.say(f"   {existing}")
             pool_points(plans, errand, request.rerun is True, bus)
         stagesmod.write_manifest(ctx)
         outcomes = stagesmod.run_stages(ctx, names)
@@ -401,7 +405,7 @@ def _shown_or_drawn(request, planned: Planned, names: frozenset, title_line: str
             return 0
         print_plan(errand, configuration, plans, planned.post, planned.pre, planned.combined,
                    mark=run_mark(request, errand, configuration),
-                   rerun=request.rerun is True and "points" in stages_of(request, configuration))
+                   rerun=request.rerun is True and "points" in stages_of(request, configuration), every=every)
         return 0
     give_mark(request, errand, configuration)
     return 1 if draw_run(errand, configuration, planned.combined or every, print,

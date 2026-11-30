@@ -90,6 +90,28 @@ def own_folder(plan: PointPlan) -> bool:
     return at.is_dir() and not at.is_symlink() and any(at.iterdir())
 
 
+#: Why an `existing_only` point the library lacks is planned and never run: its state `absent`'s cause.
+ABSENT = "not in the library"
+
+
+def present(plan: PointPlan) -> bool:
+    """Whether a point is there to link, for `library = "existing_only"`: complete for its plan (its Run's folder, or
+    its link), or its library entry's .complete holding its key."""
+    from .record import is_complete
+    if is_complete(plan):
+        return True
+    return bool(plan.library) and _complete_key(plan.folders.library_entry(plan.library)) == plan.library
+
+
+def existing_line(every: list[PointPlan], configuration) -> str:
+    """`library = "existing_only"`'s line, said by --plan and once a run: how many of its points the library holds."""
+    if configuration.library != "existing_only":
+        return ""
+    absent = sum(1 for p in every if p.absent)
+    return (f"library: {len(every) - absent} of {len(every)} in the library"
+            + (f"; {absent} not in it, not run" if absent else "") + " (existing_only: nothing is generated)")
+
+
 def own_line(plans: list[PointPlan], configuration) -> str:
     """The line said once a run and by --plan when the configuration pools and some points are the Run's own; "" else."""
     own = [p for p in plans if configuration.library and not p.library]
@@ -135,7 +157,7 @@ def unlink(folders, name: str) -> list[Path]:
 
 
 def unlink_run(plans: list[PointPlan]) -> None:
-    """A `library = "only"` run's end: its links into the library are removed, and the points/ folders of its records and
+    """A `library = "fill_only"` run's end: its links into the library are removed, and the points/ folders of its records and
     results with them once they are empty. The entries are never touched; the Run's logs and run.jsonl stay."""
     for plan in plans:
         if not plan.library:

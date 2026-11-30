@@ -77,9 +77,30 @@ def build_plans(request, key: str | None, ask: bool = False) -> Planned:
         configuration.parallelism = execute.auto_parallelism(plans)
     plot_checks.check_texts(errand, plans)              # a placeholder typo costs no point run (V66) …
     plot_checks.check_figures(errand, configuration)    # … nor a band's (V69), nor what a figure merges (V82)
-    return Planned(errand, configuration, plans, [p for p in plans if p.point.index in chosen],
-                   post.plan(errand, configuration, master, plans), pre_plan,
-                   post.plan_combined(errand, configuration, master, plans))
+    present = _present(request, errand, configuration, plans)
+    return Planned(errand, configuration, plans, [p for p in present if p.point.index in chosen],
+                   post.plan(errand, configuration, master, present), pre_plan,
+                   post.plan_combined(errand, configuration, master, present))
+
+
+def _present(request, errand, configuration, plans: list) -> list:
+    """The points a run takes: all of them; under `library = "existing_only"`, those the library holds, each other one
+    marked absent (planned, recorded "not in the library", never run). Refused: --rerun there (it would generate), and a
+    configuration none of whose points the library holds."""
+    if configuration.library != "existing_only":
+        return plans
+    where = f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'library')}"
+    if request.rerun:
+        raise HeimdallError("--rerun runs points again, and library = \"existing_only\" generates nothing", where=where,
+                            hint="library = true runs what is missing and --rerun what is there")
+    for plan in plans:
+        plan.absent = "" if library.present(plan) else library.ABSENT
+    found = [p for p in plans if not p.absent]
+    if not found:
+        raise HeimdallError(f"configuration '{configuration.key}': none of its {len(plans)} point(s) is in the library, "
+                            "and library = \"existing_only\" generates nothing", where=where,
+                            hint="library = true runs them into the library")
+    return found
 
 
 def _planned_points(errand, configuration, master, points):
@@ -112,8 +133,10 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     Configuration says them, before anything detaches or queues."""
     errand, configuration, post_plan, pre_plan = planned.errand, planned.configuration, planned.post, planned.pre
     stages = stages_of(request, configuration)
-    if configuration.library == "only":
+    if configuration.library == "fill_only":
         stages = stages & {"pre", "points"}
+    elif configuration.library == "existing_only":           # nothing generated: no pre stage
+        stages = stages - {"pre"}
     if request.restat and "stats" not in stages:
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint="leave --restat out, or name stats in --stages")
@@ -221,7 +244,8 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
-def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False) -> None:
+def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False,
+               every=None) -> None:
     print(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
     if mark[0]:
@@ -232,6 +256,8 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         print(f"note: {note}")
     if own := library.own_line(plans, configuration):
         print(own)
+    if existing := library.existing_line(every or plans, configuration):
+        print(existing)
     for line in rerun_lines(plans) if rerun else ():
         print(line)
     for warning in tools_packages.meta_notes(errand):                    # V97
@@ -247,7 +273,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
                   f"(serial = {configuration.serial + 1}, or --rerun)")
     if configuration.seed != "identity":
         print(f"seeds: {config_model.seed_parts(configuration.seed)[0]}")
-    if pre_plan is not None:
+    if pre_plan is not None and configuration.library != "existing_only":
         _print_stage("pre (before every point)", pre_plan, errand)
     for plan in plans:
         state = "complete" if record.is_complete(plan) else "to run"

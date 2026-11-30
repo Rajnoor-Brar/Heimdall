@@ -1,5 +1,5 @@
 """The points library through real runs (points-library P4): two Errands share a point, and the second
-runs nothing; `--rerun` reruns it in its entry; a `library = "only"` run keeps no points folders.
+runs nothing; `--rerun` reruns it in its entry; a `library = "fill_only"` run keeps no points folders.
 
 The test makes a small work dir of its own under its scratch folder, with Rivet's MC_JETS, so no fixture config is added.
 """
@@ -65,7 +65,7 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     (work / "heimdall.toml").write_text('[work]\nname = "Library"\n', encoding="utf-8")
     (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
     for name, library, tags in (("first", "true", ("mstw", "nnpdf")), ("second", "true", ("old_mstw", "old_nnpdf")),
-                                ("third", '"only"', ("a", "b"))):
+                                ("third", '"fill_only"', ("a", "b"))):
         (work / "configs" / "T" / f"{name}.toml").write_text(
             TEMPLATE.format(name=name, library=library, first=tags[0], second=tags[1]), encoding="utf-8")
     records, results = scratch / "records" / "T", scratch / "results" / "T"
@@ -104,7 +104,7 @@ def test_two_errands_share_a_point_and_the_second_runs_nothing(scratch):
     assert "--rerun replaces the library point" in again.stdout and "T/first/01_one" in again.stdout
     assert all(attempts(records / "library" / e / "attempts.jsonl") == 2 for e in entries)
 
-    only = run(work, scratch, "third")                                     # "only": the points are all in the library
+    only = run(work, scratch, "third")                                     # "fill_only": the points are all in the library
     assert only.returncode == 0, only.stdout[-2000:] + only.stderr[-2000:]
     assert not (records / "third" / "01_one" / "points").exists() and not (records / "third" / "01_one" / "points.json").exists()
     assert not (results / "third").exists() or not any((results / "third").rglob("points"))
@@ -164,3 +164,39 @@ def test_a_swept_value_changed_inside_a_run_reruns_its_point_in_place_relinked_o
         else:
             assert (point / ".complete").read_text(encoding="utf-8") != before                   # overwritten
         assert "NNPDF23_nlo" in (records / name / "01_one" / "config" / "mstw" / "pythia.cmnd").read_text(encoding="utf-8")
+
+
+def test_existing_only_links_what_the_library_holds_and_runs_nothing(scratch):
+    """`library = "existing_only"`: of four points, the two a `fill_only` run made are linked and drawn; the two the
+    library lacks are recorded absent, "not in the library", and no generator starts."""
+    work = scratch / "Library"
+    (work / "configs" / "T").mkdir(parents=True)
+    (work / "heimdall.toml").write_text('[work]\nname = "Library"\n', encoding="utf-8")
+    (work / "configs" / "T" / "ep.cmnd").write_bytes((REPO / "tests" / "fixtures" / "work" / "configs" / "Demo" / "ep.cmnd").read_bytes())
+    (work / "configs" / "T" / "fill.toml").write_text(
+        TEMPLATE.format(name="fill", library='"fill_only"', first="mstw", second="nnpdf"), encoding="utf-8")
+    four = (TEMPLATE.format(name="four", library='"existing_only"', first="a", second="b")
+            .replace('stages  = ["pre", "points", "combine", "post"]', 'stages  = ["points", "plot"]')
+            .replace("]\n\n[cfgs.one]", '  { tag = "c", value = "LHAPDF6:NNPDF23_nlo_as_0119_qed", label = "NNPDF 2.3 NLO" },\n'
+                     '  { tag = "d", value = "LHAPDF6:PDF4LHC21_40", label = "PDF4LHC21" },\n]\n\n[cfgs.one]'))
+    (work / "configs" / "T" / "four.toml").write_text(four, encoding="utf-8")
+    records = scratch / "records" / "T"
+    filled = run(work, scratch, "fill")
+    assert filled.returncode == 0, filled.stdout[-2000:] + filled.stderr[-2000:]
+    entries = sorted(p.name for p in (records / "library").iterdir() if p.is_dir())
+
+    plan = run(work, scratch, "four", "--plan")
+    assert plan.returncode == 0, plan.stdout[-2000:] + plan.stderr[-2000:]
+    assert "library: 2 of 4 in the library; 2 not in it, not run" in plan.stdout
+    linked = run(work, scratch, "four")
+    assert linked.returncode == 0, linked.stdout[-2000:] + linked.stderr[-2000:]
+    assert all(attempts(records / "library" / e / "attempts.jsonl") == 1 for e in entries)    # nothing generated
+    assert sorted(p.name for p in (records / "library").iterdir() if p.is_dir()) == entries  # no entry made
+    manifest = json.loads((records / "four" / "01_one" / "points.json").read_text(encoding="utf-8"))
+    states = {name: (p["state"], p.get("cause")) for name, p in manifest["points"].items()}
+    assert states == {"a": ("complete", None), "b": ("complete", None),
+                      "c": ("absent", "not in the library"), "d": ("absent", "not in the library")}
+    status = subprocess.run([str(HEIMDALL), "status", "T/four", "one"], cwd=work, env={**env(scratch), "HEIMDALL_WORK": str(work)},
+                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+    assert "2 complete, 2 absent" in status.stdout, status.stdout + status.stderr
+    assert "not in the library" in status.stdout

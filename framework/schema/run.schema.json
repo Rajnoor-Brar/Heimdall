@@ -97,7 +97,7 @@
      "default": 1
     },
     "library": {
-     "description": "pool the points in the Assignment's library: true, the default (a point another Errand made is linked, not rerun), \"only\" (and leave no Run), false\n\nthe points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `\"only\"`: the same, and the Run keeps no points folders, manifest or plot stage; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed",
+     "description": "pool the points in the Assignment's library: true, the default (a point another Errand made is linked, not rerun), \"fill_only\" (and leave no Run), \"existing_only\" (only what the library holds, nothing generated), false\n\nthe points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `\"fill_only\"`: the same, and the Run keeps no points folders, manifest or plot stage; `\"existing_only\"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` (\"not in the library\") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed",
      "type": [
       "boolean",
       "string"
@@ -105,7 +105,8 @@
      "enum": [
       true,
       false,
-      "only"
+      "fill_only",
+      "existing_only"
      ],
      "default": true
     },
@@ -317,7 +318,7 @@
       ]
      },
      "library": {
-      "description": "as [errand].library, for this configuration: true, \"only\", false",
+      "description": "as [errand].library, for this configuration: true, \"fill_only\", \"existing_only\", false",
       "anyOf": [
        {
         "type": [
@@ -327,7 +328,8 @@
         "enum": [
          true,
          false,
-         "only"
+         "fill_only",
+         "existing_only"
         ]
        },
        {

@@ -147,7 +147,7 @@ def test_a_page_document_of_a_planned_library_point_reads_back_complete(trees):
     assert entry["identity"] == plan.library
 
 
-# ── library = true | "only" (P4) ─────────────────────────────────────────────────────────────────────
+# ── library = true | "fill_only" | "existing_only" ─────────────────────────────────────────────────────────────────────
 
 import re
 from pathlib import Path
@@ -192,6 +192,13 @@ def test_the_setting_is_true_false_or_only(lib_configs):
     bad.write_text(bad.read_text(encoding="utf-8").replace("library = true", 'library = "yes"'), encoding="utf-8")
     with pytest.raises(HeimdallError, match="library must be one of"):
         config.load("Demo/lib_a")
+    bad.write_text(bad.read_text(encoding="utf-8").replace('library = "yes"', 'library = "only"'), encoding="utf-8")
+    with pytest.raises(HeimdallError, match="library must be one of") as caught:    # the old word: an unknown choice
+        config.load("Demo/lib_a")
+    assert "fill_only" in str(caught.value)
+    for word in ("fill_only", "existing_only"):
+        bad.write_text(re.sub(r'library = "[a-z_]+"', f'library = "{word}"', bad.read_text(encoding="utf-8")), encoding="utf-8")
+        assert config.load("Demo/lib_a").pick("pdf").library == word
 
 
 def test_two_errands_plan_one_physics_as_one_library_point(lib_configs):
@@ -563,3 +570,43 @@ def test_two_points_of_one_run_with_one_entry_run_it_once(trees, monkeypatch, pa
     other = next(name for name in (plan.point.name, twin.point.name) if name not in ran)
     said = [e for name, e in heard if name == other and e.get("state") == "skipped"]
     assert said and said[-1]["msg"].startswith("from the library") and "another session" not in said[-1]["msg"]
+
+
+EXISTING = ['errand.library="existing_only"']
+
+
+def _two_in_the_library() -> list:
+    """Demo/lib_a's first two points made into the library (linked, finished, their entries complete), no generator run."""
+    made = planned("Demo/lib_a", "pdf").every[:2]
+    for p in made:
+        library.link(p)
+        finished(p)
+        record.write_atomic(record.complete_marker(p), record.marker_text(p) + "\n")
+    return made
+
+
+def test_existing_only_plans_what_the_library_holds_and_marks_the_rest_absent(lib_configs, capsys):
+    """`library = "existing_only"`: a point the library holds is planned to link, one it lacks is planned absent (in
+    every, never run, recorded "not in the library"); nothing pre, nothing generated."""
+    made = _two_in_the_library()
+    other = planned("Demo/lib_b", "pdf", EXISTING)
+    assert len(other.every) > 2 and [p.library for p in other.plans] == [p.library for p in made]
+    absent = [p for p in other.every if p.absent]
+    assert len(absent) == len(other.every) - 2 and all(p.absent == "not in the library" for p in absent)
+    assert {record.state_of(p)[0] for p in absent} == {"absent"}
+    assert record._last(absent[0]) == {"state": "absent", "cause": "not in the library"}
+    assert cli.main(["run", "Demo/lib_b", "pdf", "--plan", "-D", EXISTING[0]]) == 0
+    out = capsys.readouterr().out
+    assert f"library: 2 of {len(other.every)} in the library; {len(absent)} not in it, not run" in out
+    assert "pre (before every point)" not in out
+
+
+def test_existing_only_refuses_a_rerun_and_a_library_that_holds_none(lib_configs):
+    with pytest.raises(HeimdallError, match="none of its .* is in the library") as caught:
+        planned("Demo/lib_b", "pdf", EXISTING)
+    assert caught.value.hint == "library = true runs them into the library"
+    _two_in_the_library()
+    from runner import session_plan
+    from runner.request import RunRequest
+    with pytest.raises(HeimdallError, match="--rerun runs points again"):
+        session_plan.build_plans(RunRequest(config="Demo/lib_b", overrides=tuple(EXISTING), rerun=True), "pdf")

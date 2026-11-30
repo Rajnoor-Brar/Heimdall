@@ -293,7 +293,7 @@ class Configuration:
     serial_auto: bool = False                           # v3 without a serial: the runner numbers its folder (doc:errand-file)
     stages: frozenset = frozenset({"pre", "points", "combine", "post", "plot", "stats"})   # [errand].stages: the stages a run walks
     draw: list | None = None                            # [errand].draw (V167): the sets its Run draws, else every set
-    library: object = False                             # [errand].library: pool the generation points (false, true, "only")
+    library: object = False                             # [errand].library: pool the generation points (false, true, "fill_only", "existing_only")
     serial_note: str = ""                               # why the runner chose the number it did (--plan)
     serial_mode: str = "append_last"                    # SERIAL_MODES: how the runner numbers a new Run (serial = { auto_mode })
     serial_lines: list = field(default_factory=list)    # what choosing the Run says, at --plan and the run's start

@@ -281,10 +281,12 @@ def cause_text(attempt: dict) -> str:
 
 
 def state_of(plan: PointPlan) -> tuple[str, dict | None]:
-    """A point's state and its last attempt (V200): running (a session holds its lock); complete; stale
+    """A point's state and its last attempt (V200): absent (`library = "existing_only"`, not in the library); running (a session holds its lock); complete; stale
     (complete for an earlier identity: a changed setup reruns it); failed or stopped (its last attempt's
     verdict); incomplete (begun, with no attempt recorded: before V200); to run (never begun, or its logs
     are gone)."""
+    if getattr(plan, "absent", ""):                  # library = "existing_only": planned, never run
+        return "absent", None
     if holder(plan) is not None:
         return "running", None
     made = attempts(plan)
@@ -557,6 +559,8 @@ def _counted(known: dict, plans: list[PointPlan]) -> dict:
 def _last(plan: PointPlan) -> dict:
     """A point's state and, when its last attempt failed, its cause (points.json, V200)."""
     state, last = state_of(plan)
+    if state == "absent":
+        return {"state": state, "cause": plan.absent}
     return {"state": state, **({"cause": cause_text(last)} if last and state in ("failed", "stopped") else {})}
 
 

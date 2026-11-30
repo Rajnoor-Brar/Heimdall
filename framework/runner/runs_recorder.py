@@ -155,7 +155,7 @@ class Recorder:
         elif kind == "run" and state == "started":
             if event.get("record") and event["record"] not in self.records:
                 self.records.append(event["record"])
-            for path in event.get("library") or []:          # an `only` run's records are its library entries
+            for path in event.get("library") or []:          # a `fill_only` run's records are its library entries
                 if path not in self.records:
                     self.records.append(path)
             with self._lock:

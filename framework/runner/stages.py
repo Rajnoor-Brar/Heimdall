@@ -71,7 +71,7 @@ class Context:
 
     @property
     def library_only(self) -> bool:
-        return self.planned.configuration.library == "only"
+        return self.planned.configuration.library == "fill_only"
 
 
 def halted(ctx: Context, stage: str) -> Outcome | None:
@@ -224,7 +224,7 @@ def _undrawn(ctx: Context, names: frozenset[str]) -> None:
     """A Run whose points and post stage ran and whose stages hold none of its document's: its plot document written
     all the same, and how to draw it said. A job of the points alone (a cluster's array task) writes none."""
     p = ctx.planned
-    if not {"points", "post"} <= names or set(names) & set(DOCUMENT_STAGES) or getattr(p.configuration, "library", False) == "only":
+    if not {"points", "post"} <= names or set(names) & set(DOCUMENT_STAGES) or getattr(p.configuration, "library", False) == "fill_only":
         return
     if _document(ctx) is not None:
         ctx.bus.say(f"plot: not drawn (no plot stage): heimdall plot {tools_point.run_dir(p.errand, p.configuration)} draws it")
@@ -249,7 +249,7 @@ def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str
             "cores": max((execute.cores(p) for p in plans), default=1),
             "record": str(records_root() / tools_point.run_dir(errand, configuration)),    # the registry's (V182)
             **({"library": [str(p.folders.library_entry(p.library)) for p in plans if p.library]}
-               if configuration.library == "only" else {}),
+               if configuration.library == "fill_only" else {}),
             **({"tag": mark} if mark else {}),     # an event keeps its key: the Run's mark
             **({"header": title_line} if title_line else {}), **({"constants": known} if known else {})}
 

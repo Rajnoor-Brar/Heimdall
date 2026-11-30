@@ -157,7 +157,7 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
             qname, q = (name if n == 0 else f"{name}_{field_name}"), {"key": binding}
         else:
             raise HeimdallError(f"field {field_name} is bound by a vocabulary word or {{ tool = \"key\" }}", where=f"{where}.fields")
-        q.update({k: v for k, v in common.items() if k in ("description", "exclude")})
+        q.update({k: v for k, v in common.items() if k in ("description", "exclude", "bundles")})
         q.update({"values": [row[field_name] for row in rows], "tags": tags})
         if n == 0:
             q["labels"] = labels
@@ -262,6 +262,7 @@ class Quantity:
     exclude: list[int] = field(default_factory=list)   # 1-based value indices a sweep leaves out (V42)
     silent: bool = False                               # a compound quantity's later field: not in point names (v3)
     derived_from: str | None = None                    # a derived axis's source (doc:plots-sets): plot-time only
+    bundles: dict = field(default_factory=dict)        # [quantities.<q>.bundles]: a name → its value indices, resolved
 
 
 @dataclass(slots=True)

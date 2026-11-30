@@ -29,7 +29,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import derived, schema
+from . import derived, schema, values
 from .config import check_read_for
 from .config_imports import preset_given, presets_named, run_name
 from .config_model import Quantity
@@ -296,24 +296,28 @@ def _quantity(q) -> dict:
         out["exclude"] = list(q.exclude)
     if q.silent:
         out["silent"] = True
+    if q.bundles:                                         # resolved, as tags: the document's sets name them alone
+        out["bundles"] = {name: [tag_of(q, i) for i in found] for name, found in q.bundles.items()}
     return out
 
 
 #: A document's [quantities.<q>]'s keys.
-QUANTITY_KEYS = ("points", "exclude", "silent")
+QUANTITY_KEYS = ("points", "exclude", "silent", "bundles")
 
 
 def _quantity_of(name: str, table: dict, where: str = "") -> Quantity:
-    """A document's [quantities.<q>]: its points (V172)."""
+    """A document's [quantities.<q>]: its points (V172), and its bundles as tags lists."""
     for key in table:
         if key not in QUANTITY_KEYS:
             raise HeimdallError(f"unknown key '{key}'", where=f"{where}[quantities.{name}]",
                                 hint=did_you_mean(key, QUANTITY_KEYS) or f"known keys: {', '.join(QUANTITY_KEYS)}")
     rows = list(table.get("points", []))
     styles = [dict(r.get("style", {})) for r in rows]
-    return Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
-                    labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
-                    exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
+    quantity = Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
+                        labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
+                        exclude=list(table.get("exclude", [])), silent=bool(table.get("silent", False)))
+    quantity.bundles = values.read_bundles(quantity, dict(table.get("bundles", {})), f"{where}[quantities.{name}]")
+    return quantity
 
 
 def with_derived(doc, members: list) -> None:

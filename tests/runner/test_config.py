@@ -381,3 +381,31 @@ def test_ls_names_an_assignment_other_than_its_folder(scratch):
         rows = house.ls_rows("x")
         assert {r["assignment"] for r in rows} == {"y"}
         assert house.ls("x")[0].startswith("x/t   run ") and "   assignment y" in house.ls("x")[0]
+
+
+def _pdf_bundles(bundles) -> dict:
+    pdf = {"values": ["NNPDF23lo", "NNPDF40_lo", "MSHT20lo_as130", "NNPDF31_qed", "LUXqed_qed", "CT18MC"],
+           "tags": ["NNPDF23lo", "NNPDF40_lo", "MSHT20lo_as130", "NNPDF31_qed", "LUXqed_qed", "CT18MC"],
+           "bundles": bundles}
+    return raw(quantities={"pdf": pdf}, static={"pdf": "#1"})
+
+
+def test_bundles_are_read_with_their_quantity(scratch):
+    errand = parse(_pdf_bundles({"lo": ["NNPDF23lo", "NNPDF40_lo", "MSHT20lo_as130"], "qed": ["*_qed"],
+                                 "nnpdf": {"include": ["lo", "qed"], "tags": ["!MSHT20lo_as130"]},
+                                 "no_mc": {"include": ["all"], "tags": ["!*MC*"]}}), scratch)
+    assert errand.quantities["pdf"].bundles == {"lo": [0, 1, 2], "qed": [3, 4], "nnpdf": [0, 1, 3, 4],
+                                                "no_mc": [0, 1, 2, 3, 4]}
+
+
+@pytest.mark.parametrize(("bundles", "match"), [
+    ({"all": ["NNPDF23lo"]}, "bundle 'all' of pdf takes the name of every value"),
+    ({"CT18MC": ["NNPDF23lo"]}, "bundle 'CT18MC' of pdf takes the name of a tag"),
+    ({"a": {"include": ["b"]}}, "bundle 'a' includes 'b', which is no bundle of pdf"),
+    ({"a": {"include": ["b"]}, "b": {"include": ["a"]}}, "include each other: a → b → a"),
+    ({"a": ["nnpdf*"]}, "bundle 'a' names pdf = 'nnpdf\\*'"),
+    ({"a": []}, "bundle 'a' of pdf holds no value"),
+    ({"a": {"include": ["all"], "tags": ["!*"]}}, "bundle 'a' of pdf holds no value"),
+])
+def test_a_bad_bundle_is_refused_naming_it(bundles, match, scratch):
+    fails(_pdf_bundles(bundles), scratch, match)

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import plugins, schema
+from . import plugins, schema, values
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root, resolve, tool_chains
 
@@ -157,22 +157,9 @@ def compatible(master: dict, tool_type: str) -> dict:
 
 
 def select(quantity, selector: Any, where: str) -> int:
-    """A fixed value or --points selector → a value index: a tag, then an exact value, then #N."""
-    if isinstance(selector, str):
-        if selector in quantity.tags:
-            return quantity.tags.index(selector)
-        if selector.startswith("#") and selector[1:].isdigit():
-            index = int(selector[1:]) - 1
-            if 0 <= index < len(quantity.values):
-                return index
-            raise HeimdallError(f"{selector} is outside 1..{len(quantity.values)}", where=where)
-    for index, value in enumerate(quantity.values):
-        if value == selector or (isinstance(value, (int, float)) and isinstance(selector, (int, float))
-                                 and not isinstance(value, bool) and float(value) == float(selector)):
-            return index
-    choices = quantity.tags or [str(v) for v in quantity.values]
-    raise HeimdallError(f"'{selector}' is not a value of [quantities.{quantity.name}]", where=where,
-                   hint=did_you_mean(str(selector), choices) or f"tags: {', '.join(choices)}")
+    """A fixed value or a listed row's selector → a value index (values.one): a tag, #N, an exact value, or a spec of
+    one value."""
+    return values.one(quantity, selector, where)
 
 
 def static_values(errand, configuration) -> dict[str, int]:

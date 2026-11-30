@@ -470,6 +470,10 @@ notes = """\
 type = "str"
 doc  = "what the quantity is"
 
+[quantity.bundles]
+type = "table"
+doc  = "named groups of values, for a set, `fixed` or `--points` to name: `lo = [\"mstw\", \"nnpdf_*\"]`, a list of specs (a tag, a glob, `\"#N\"`, a value, `\"!tag\"` leaving out), or `{ tags = [...], include = [...] }`, which takes the bundles it includes first, in the order named (`\"all\"` among them), then its tags; each value once. Refused, naming the bundle: a name that is `all` or a tag, an include naming no bundle of the quantity, bundles including each other, a bundle holding no value"
+
 [quantity.exclude]
 type = "list"
 doc  = "points a vary leaves out, by their **1-based** place (as `fixed = \"#2\"` and `--points 2` count): `exclude = [2]` varies the others. The remaining points keep their names and identities and are numbered 1… over what is varied. In an entangled group, a point any member excludes leaves the group. `fixed` may still pick an excluded point. Refused: a place outside the points, or none left"

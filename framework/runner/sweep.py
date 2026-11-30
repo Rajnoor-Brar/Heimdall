@@ -10,10 +10,10 @@ quantity becomes the curves on a page.
 from __future__ import annotations
 
 import itertools
-import re
 from dataclasses import dataclass, field
 
 from .errors import HeimdallError
+from .values import label_of, tag_of, resolve as resolve_values
 
 
 @dataclass
@@ -23,17 +23,6 @@ class Point:
     choice: dict[str, int] = field(default_factory=dict)   # swept quantity → value index
     page: tuple = ()                                # the plot_points part of the choice
     stage: str = ""                                 # "pre", "post", "combined" (a merged group, V35): not a point
-
-
-def tag_of(quantity, index: int) -> str:
-    if quantity.tags:
-        return quantity.tags[index]
-    text = re.sub(r"[^A-Za-z0-9.+-]+", "-", str(quantity.values[index])).strip("-")
-    return text or f"{quantity.name}{index + 1}"
-
-
-def label_of(quantity, index: int) -> str:
-    return quantity.labels[index] if quantity.labels else tag_of(quantity, index)
 
 
 class Listed(list):
@@ -140,7 +129,8 @@ def pages(configuration, point_list: list[Point]) -> dict[tuple, list[Point]]:
 
 
 def select_points(errand, configuration, point_list: list[Point], selector: str | None) -> list[Point]:
-    """--points: comma-separated tags, 1-based indices, point names or quantity=tag filters. A whole
+    """--points: comma-separated tags, 1-based indices, point names or quantity=<value spec> filters (a tag, a glob, a
+    bundle, `#N`: doc:sweeps). A whole
     point name picks that point alone (heimdall cluster's jobs name theirs, V114), before any tag match."""
     if not selector:
         return point_list
@@ -150,7 +140,8 @@ def select_points(errand, configuration, point_list: list[Point], selector: str 
             name, _, wanted = item.partition("=")
             if name not in errand.quantities:
                 raise HeimdallError(f"--points: '{name}' is not a quantity")
-            matched = [p for p in point_list if name in p.choice and tag_of(errand.quantities[name], p.choice[name]) == wanted]
+            found = resolve_values(errand.quantities[name], wanted, "--points", said="--points names")
+            matched = [p for p in point_list if name in p.choice and p.choice[name] in found]
         elif item.isdigit():
             matched = [p for p in point_list if p.index == int(item)]
         else:

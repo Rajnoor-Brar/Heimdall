@@ -145,6 +145,10 @@ def test_points_selects_by_tag_index_and_quantity():
     errand, conf, points, _ = plans_of("Demo/jets", "energy_pdf")
     assert [p.name for p in sweep.select_points(errand, conf, points, "MSTW08lo")][:1] == ["5x41_MSTW08lo"]
     assert len(sweep.select_points(errand, conf, points, "energies=18x275")) == 4
+    pick = lambda spec: [p.index for p in sweep.select_points(errand, conf, points, f"energies={spec}")]
+    assert len(pick("*")) == 16 and len(pick("#1")) == 4 and sorted(pick("#1") + pick("!#1")) == list(range(1, 17))
+    with pytest.raises(HeimdallError, match="--points names energies = 'nope'"):
+        sweep.select_points(errand, conf, points, "energies=nope")
     assert [p.index for p in sweep.select_points(errand, conf, points, "3,16")] == [3, 16]
     with pytest.raises(HeimdallError, match="matches no point"):
         sweep.select_points(errand, conf, points, "nothing")

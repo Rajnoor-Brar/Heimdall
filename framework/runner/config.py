@@ -18,6 +18,7 @@ from . import schema
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, configs_root
 from .quantities import check_shapes
+from .values import read_bundles
 from .sweep import Listed
 from .sweep_sets import check_curve_style
 from .config_model import (
@@ -286,6 +287,7 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
                                 target=_as_list(table.get("target")), format=table.get("format", ""),
                                 description=table.get("description", ""), exclude=sorted(set(exclude)),
                                 silent=silent)
+    quantity.bundles = read_bundles(quantity, table.get("bundles", {}), at)
     check_shapes(quantity, at)                                          # V58: the vocabulary's shape
     no_tlatex(quantity.labels, f"{at}.labels")
     return quantity

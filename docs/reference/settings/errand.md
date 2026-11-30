@@ -467,7 +467,7 @@ Merged over the errand file's `[cluster]`, key by key, for this configuration's 
 
 # `[quantities.<q>]`
 
-[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`exclude`](#exclude) · [`points`](#points) · [`fixed`](#fixed-1) · [`fields`](#fields)
+[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`bundles`](#bundles) · [`exclude`](#exclude) · [`points`](#points) · [`fixed`](#fixed-1) · [`fields`](#fields)
 
 ## `shape`
 
@@ -500,6 +500,14 @@ A Python format for the value: `"{}*GeV"`
 | string | — | — |
 
 What the quantity is.
+
+## `bundles`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+Named groups of values, for a set, `fixed` or `--points` to name: `lo = ["mstw", "nnpdf_*"]`, a list of specs (a tag, a glob, `"#N"`, a value, `"!tag"` leaving out), or `{ tags = [...], include = [...] }`, which takes the bundles it includes first, in the order named (`"all"` among them), then its tags; each value once. Refused, naming the bundle: a name that is `all` or a tag, an include naming no bundle of the quantity, bundles including each other, a bundle holding no value.
 
 ## `exclude`
 

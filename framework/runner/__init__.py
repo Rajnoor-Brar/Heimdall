@@ -9,7 +9,7 @@ RANKS = {
     "errors": 0, "cards": 0, "paths": 0, "schema": 0, "hepfiles": 0, "palettes": 0, "plugins": 0, "viewer": 0,
     "shellrc": 0, "image": 0,
     "config": 1, "config_model": 1, "config_chain": 1, "config_imports": 1, "config_check": 1, "request": 1,
-    "quantities": 1, "sweep": 1, "sweep_sets": 1, "labels": 1, "events": 1, "workdirs": 1, "runs": 1,
+    "quantities": 1, "values": 1, "sweep": 1, "sweep_sets": 1, "labels": 1, "events": 1, "workdirs": 1, "runs": 1,
     "runs_recorder": 1, "knowledge": 1, "progress": 1, "derived": 1,
     "tools": 2, "tools_packages": 2, "tools_folders": 2, "tools_cards": 2, "tools_point": 2, "tools_argv": 2,
     "tools_check": 2, "identity": 2,
@@ -25,4 +25,4 @@ RANKS = {
     "setup": 5, "doctor": 5, "bifrost": 5,
 }
 
-PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "labels", "hepfiles", "palettes"}
+PLUGINS_MAY_IMPORT = {"errors", "cards", "paths", "quantities", "values", "labels", "hepfiles", "palettes"}

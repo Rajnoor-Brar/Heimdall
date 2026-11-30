@@ -7,7 +7,7 @@ import fnmatch
 import re
 from dataclasses import dataclass, field, replace
 
-from . import schema
+from . import schema, values
 from .errors import HeimdallError, did_you_mean
 from .sweep import Listed, Point, axes, group_key, label_of, split_axes, tag_of
 
@@ -471,40 +471,15 @@ def values_of(member) -> dict:
 
 
 def resolve(errand, name: str, what, where: str) -> list[int]:
-    """A filter's value for one quantity as its value indices, in the order written: "all" (the quantity's
-    order), a tag, a glob of tags, a number (a value equal to it), a list of those; "!tag" leaves values out
-    (a list of only those: every other value). A tag or glob naming no value is refused, with the tags."""
+    """A filter's value for one quantity as its value indices, in the order written (values.resolve: "all", a bundle,
+    a tag, a glob, a number, "#N", "!…", a list of those); a styled value by its tag. A part naming no value is refused,
+    with the tags."""
     if name not in errand.quantities:
         raise HeimdallError(f"a set names '{name}', which is not a quantity", where=where,
                        hint=_tree_hint(name, where) or did_you_mean(name, list(errand.quantities))
                        or f"quantities: {', '.join(errand.quantities)}")
-    quantity = errand.quantities[name]
-    tags = [tag_of(quantity, i) for i in range(len(quantity.values))]
     items = [bare for i in (what if isinstance(what, list) else [what]) for bare in _bare(i)]
-    kept: list[int] = []
-    dropped: set[int] = set()
-    for item in items:
-        negated = isinstance(item, str) and item.startswith("!")
-        item = item[1:] if negated else item
-        if item == "all":
-            found = list(range(len(tags)))
-        elif isinstance(item, (int, float)):
-            found = [i for i, v in enumerate(quantity.values)
-                     if isinstance(v, (int, float)) and not isinstance(v, bool) and v == item]
-        elif any(c in item for c in "*?["):
-            found = [i for i, t in enumerate(tags) if fnmatch.fnmatchcase(t, item)]
-        else:
-            found = [i for i, t in enumerate(tags) if t == item]
-        if not found:
-            raise HeimdallError(f"a set names {name} = {item!r}, which is no value of it", where=where,
-                           hint=" ".join(filter(None, [did_you_mean(str(item), tags), f"{name}: {', '.join(tags)}"])))
-        if negated:
-            dropped |= set(found)
-        else:
-            kept += [i for i in found if i not in kept]
-    if not any(not (isinstance(i, str) and i.startswith("!")) for i in items):
-        kept = list(range(len(tags)))                        # only exclusions: every other value
-    return [i for i in kept if i not in dropped]
+    return values.resolve(errand.quantities[name], items, where, said="a set names")
 
 
 @dataclass

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .errors import HeimdallError
 from .paths import disk_size, human_size, records_root, results_root
-from .record import now, write_atomic
+from .record import now, relative_manifest, write_atomic
 from .identity import identity_parts
 from .sweep import tag_of
 from .tools_point import PointPlan
@@ -518,7 +518,7 @@ def adopt(run: str, apply: bool = False, documents=None, report=None) -> list[st
         report.count("adopt", len(listed))
         report.end("adopt")
     if apply and changed:
-        write_atomic(manifest_path, json.dumps(manifest, indent=1, default=str) + "\n")
+        write_atomic(manifest_path, json.dumps(relative_manifest(manifest, here, products), indent=1, default=str) + "\n")
         if documents is not None:
             done = documents(products, rekeyed)
             out.append(f"its plot document names the library keys of {done} member(s)" if done

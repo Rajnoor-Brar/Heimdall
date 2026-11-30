@@ -350,6 +350,22 @@ def test_adopt_files_a_runs_complete_points_under_the_key_a_plan_gives_and_links
     assert {e["coordinates"]["pdf"] for e in entries.values()} == {q.point.name for q in p.every}
 
 
+def test_adopt_writes_a_format_2_manifest_again_as_format_3_its_paths_through_the_links(lib_configs, capsys):
+    p, run = own_run("Demo/plain_a")
+    folders = p.every[0].folders
+    old = json.loads(folders.manifest.read_text(encoding="utf-8"))         # as a format-2 run wrote it: absolute
+    for entry, plan in zip(old["points"], p.every):
+        entry.update(products={"jets.yoda": str(plan.res / "jets.yoda")}, results=str(plan.res), output=str(plan.out))
+    folders.manifest.write_text(json.dumps({**old, "format": 2}), encoding="utf-8")
+    assert cli.main(["library", "adopt", run, "--yes"]) == 0
+    manifest = json.loads(folders.manifest.read_text(encoding="utf-8"))
+    assert manifest["format"] == 3 and manifest["roots"]["results"] == str(folders.results)
+    for entry, plan in zip(manifest["points"], p.every):
+        yoda = record.manifest_path(folders.results, entry["products"]["jets.yoda"])
+        assert entry["products"]["jets.yoda"] == f"points/{plan.point.name}/jets.yoda" and yoda.is_file()
+        assert yoda.resolve().is_relative_to((results_root() / "Demo" / "library").resolve())
+
+
 def test_an_adopted_run_stays_complete_for_its_own_config_that_does_not_pool(lib_configs, capsys):
     p, run = own_run("Demo/plain_a")
     assert cli.main(["library", "adopt", run, "--yes"]) == 0

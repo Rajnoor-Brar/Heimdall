@@ -574,6 +574,19 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             "constants": _counted(known, plans) if known else constants(plans, errand, configuration), "points": points}
 
 
+def relative_manifest(data: dict, records: Path, results: Path) -> dict:
+    """A points.json of any format written again as this one writes it (format 3): its points' paths relative to the
+    Run's `records` and `results` folders, `roots` and a portable `config_file` (library.adopt)."""
+    def entry(e: dict) -> dict:
+        return {**e, **({"products": {k: _under(manifest_path(results, v), results) for k, v in e["products"].items()}}
+                        if isinstance(e.get("products"), dict) else {}),
+                **({"results": _under(manifest_path(results, e["results"]), results)} if e.get("results") else {}),
+                **({"output": _under(manifest_path(records, e["output"]), records)} if e.get("output") else {})}
+    return {**data, "format": FORMAT, "roots": {"records": str(records), "results": str(results)},
+            **({"config_file": portable(data["config_file"])} if data.get("config_file") else {}),
+            "points": [entry(e) for e in data.get("points", [])]}
+
+
 def _under(path, folder: Path) -> str:
     """`path` relative to its Run's `folder` (format 3), as `manifest_path` reads it; absolute when it is elsewhere."""
     try:

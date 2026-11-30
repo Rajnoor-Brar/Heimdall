@@ -11,4 +11,5 @@ Live doc: `docs/live/records.md`. Now holds: the registry's one-writer rule and 
 - **Seam:** `test_runs.py`: a Recorder writes, `runs.update(id, held=True)` from outside, the Recorder writes again, and `held` is still there.
 - **Blocked by:** P4.1 (its writer).
 - **Log:**
+  - 2026-11-30, 3f1a2be: the test (a field `runs.update` sets meanwhile is kept) was written with the code; its first failure was not recorded. `_write_locked` reads `_entry_dict` fresh at each write; `_kept` gone. Its check passed.
   - 2026-11-30: blocked by P4.1.

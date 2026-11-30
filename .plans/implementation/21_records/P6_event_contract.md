@@ -12,6 +12,7 @@ Live doc: `docs/live/records.md`, plus `docs/live/event-volume.md` for what a ne
 - **Seam:** an emit of an unknown kind, and one missing a required field, raise under the variable and pass without it.
 - **Blocked by:** P2 (its new event fields: `repeats`).
 - **Log:**
+  - 2026-11-30, 98bab9f: the test failed first on the old code. A tool's own status line is passed on unchecked (`events.foreign`, around the status fd's emits), since `src/Status.hh` lets a tool's kinds grow and a test sends a `novel` kind. With the check on, the runner suite: 3095 passed, 3 skipped, no emit refused.
   - 2026-11-30: blocked by P4 (the plan's map).
 
 ## P6.2 One encoder (S) · R9
@@ -23,6 +24,7 @@ Live doc: `docs/live/records.md`, plus `docs/live/event-volume.md` for what a ne
 - **Seam:** an event holding a `Path`, emitted with a Journal, a RunLog and a connected hub client: each writes or receives it as text, and the run goes on.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30, 8274ec6: the test failed first on the P6.1 code (a `TypeError` in the encoder). `Hub.tell` is set to the bus's `say` by `session` and `cli_plot`. Check: 172 passed.
   - 2026-11-30: blocked by P4.1.
 
 ## P6.3 A newer stream is said to be newer (XS) · R11 for events
@@ -44,6 +46,7 @@ Live doc: `docs/live/records.md`, plus `docs/live/event-volume.md` for what a ne
 - **Seam:** two runs of one configuration with `--journal`: `status.jsonl` holds the second, and `log/status-<t>.jsonl` the first.
 - **Blocked by:** P6.2.
 - **Log:**
+  - 2026-11-30, 669bc2a: the journal test failed first (`Journal` took no `runs`). Found: a sweep's next journal is now replaced by a rename, and a new file larger than the old one was read from the old offset; `watch --file` now notices another file at the path (its inode), a test that failed without it. Earlier runs are `status-<t>.jsonl`, and `kept_runs` globs `[0-9]*` for run.jsonl's, so neither cuts the other's. Check: 304 passed.
   - 2026-11-30: blocked by P6.2.
 
 **At P6's end:** ruff, mypy, and the fast suite (00_Plan).

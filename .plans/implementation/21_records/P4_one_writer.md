@@ -18,7 +18,8 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
   - a `Path` encodes as text.
 - **Blocked by:** none.
 - **Log:**
-  - 2026-11-30: **blocked** (Implementation_Issues). `fileio.py` and `tests/runner/test_fileio.py` are written and uncommitted, `fileio` added to `RANKS` (uncommitted); `test_fileio.py` passes (3), and `test_docs.py`'s rank-table test fails: `runner.md` has no row for it, and a row is a stable page's edit, on a page at its size cap.
+  - 2026-11-30, 8fa3a62: unblocked by the developer's order (runner.md's row, with trims; the page at 11,995 bytes). `test_fileio.py` passes (its failure before the module was not recorded); `record.write_atomic` gone from framework and tests; `test_docs` passes.
+  - 2026-11-30: was **blocked** (Implementation_Issues). `fileio.py` and `tests/runner/test_fileio.py` are written and uncommitted, `fileio` added to `RANKS` (uncommitted); `test_fileio.py` passes (3), and `test_docs.py`'s rank-table test fails: `runner.md` has no row for it, and a row is a stable page's edit, on a page at its size cap.
 
 ## P4.2 The hand writers go through it (M) · R13, R6
 - **Acceptance:**
@@ -31,6 +32,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
 - **Seam:** `test_workdirs.py`: two processes (`multiprocessing`, real) each `recognise` a different work dir at once, and both entries are kept.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30, 36acca4: the workdirs race test failed first (a shared `.tmp` name, and 30 of 50 entries kept); `workdirs.edit()` holds the lock from the read to the write. The hand writers call `fileio.write_atomic`. Its check passed.
   - 2026-11-30: blocked by P4.1. Found: `shellrc` is loaded by its path from `recipes/build_stack.py`, so it keeps its own writer (Implementation_Notes).
 
 ## P4.3 The readers say what they passed over; attempts number by `n` (S) · R14, R3
@@ -43,6 +45,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
 - **Seam:** an `attempts.jsonl` with a bad middle line: the next attempt's `n` follows the last good one, and `heimdall status` says one line was not read.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30, 844aea7: the attempts test was written with the code; its first failure was not recorded. `record.read_attempts`; `heimdall log` and `show`'s point view say the lines not read. `events.last_run` and `watch --file` keep their own readers: one needs byte offsets, the other reads a growing file a chunk at a time (in records.md). Its check passed.
   - 2026-11-30: blocked by P4.1.
 
 ## P4.4 I-197: a lock for each user, old temporary files pruned, the greeting resolved (S) · R7
@@ -58,6 +61,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
   - the greeting of a hub made under a relative `HEIMDALL_RUNS` is absolute.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30, 15bf0f7: the test was written with the code; its first failure was not recorded. `runs.lock_file(where)`, `prune`'s day-old `*.tmp` (this user's), the greeting resolved. Its check passed.
   - 2026-11-30: blocked by P4.1.
 
 **At P4's end:** ruff, mypy, and the fast suite (00_Plan).

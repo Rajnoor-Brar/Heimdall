@@ -1,7 +1,7 @@
 # 15 Records, logs and channels
 
 Stage 2, for the developer. Source: the audit [records](../../audits/records/00_Index.md), at `5867e92`. Issues: I-203, I-197 and I-184 (the last two are in round 15 until the gate says otherwise).
-**Status:** gate answered 2026-11-30 (A–C and E took the recommendation; D stands as assumed). Awaiting the developer's approval to build.
+**Status:** both gates answered 2026-11-30 (A–C and E–I took the recommendation; D stands as assumed). Awaiting the developer's approval to build.
 
 ## What it does
 
@@ -73,7 +73,10 @@ Order: P1 first (your item), then P8 and P2 (the three high findings), then P3. 
 | C. The order | round 21, built next, before round 14 | the developer, 2026-11-30 |
 | D. I-197 and I-184 | into round 21, out of round 15 | not asked separately; assumed with C, stands unless corrected |
 | E. The status protocol | the reader's fix now; `Status.hh` filed for the next rebuild made for another reason | the developer, 2026-11-30 |
-| F–I | gate 2, on 07_volume's findings | asked 2026-11-30 |
+| F. σ in the run log | the latest each minute for each point and tool, and every final value | the developer, 2026-11-30 (gate 2) |
+| G. Repeated messages | said once, then counted; the count in the point's ending event and its attempt | the developer, 2026-11-30 (gate 2) |
+| H. The size | `--plan` states the expected size of records and logs; nothing is refused | the developer, 2026-11-30 (gate 2) |
+| I. `--journal` | every event but heartbeats; its rate stated in its help | the developer, 2026-11-30 (gate 2) |
 
 ## Not yet specified
 
@@ -106,5 +109,5 @@ Asked 2026-11-30 as A–E above, each with its recommendation.
 | Phase | Status |
 |---|---|
 | gate | answered 2026-11-30 |
-| gate 2 (F–I) | asked 2026-11-30 |
+| gate 2 (F–I) | answered 2026-11-30 |
 | P1–P8 | not started |

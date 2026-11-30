@@ -132,3 +132,4 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Check:** `python -m pytest -q tests/integration/test_sweep_points.py`.
 - **Blocked by:** P2.5.
 - **Log:**
+- 2026-11-30: **done**: a two-term sum of 4 points (200 events each) runs, fills pT0Ref and pT̂min from fixed, and draws a page per PDF of two curves each; passes in 20 s.

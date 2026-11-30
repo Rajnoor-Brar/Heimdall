@@ -30,6 +30,7 @@ Live doc: `docs/live/inert-keys.md` (`affects: identity, tool-contract, cards`, 
   - the written card holds the inert line, and `tests/fixtures/expected_cards/pythia_ep.cmnd` is unchanged.
 - **Blocked by:** P2.1.
 - **Log:**
+- 2026-11-30: **done**: `[card] inert` in `FOLDER_SECTIONS`; `tools_folders._check_inert` refuses it outside the append style and on an owned key. `cards.inert` (fnmatch on the normal key), `cards.identity_lines` (the identity's card, `tools_argv`), `cards.sidecar(merged, rules)` marks `"inert": true`, and `--plan --card` says `(inert: not in the identity)`. **The settings index (xmldoc/, read only):** every `Next:`, `Print:` and `Stat:` key prints, counts or resets statistics. `Init:plugins` (loads code) and `Init:reuse*` (stored MPI fits) change events, so Pythia's group is `Init:show*`, not `Init:*` (narrowed, as the step says): `inert = ["Init:show*", "Next:*", "Print:*", "Stat:*"]`. Seam: test_cards_tools (`Next:numberShowEvent` one identity and one seed, `PhaseSpace:pTHatMin` two; the card keeps the line; `pythia_ep.cmnd` unchanged, its test passes). Check (test_cards*, test_tool_path, as the named `test_tools_folders*` does not exist): 676 passed with test_docs. The golden file, compared read only: 185 entries moved, the note's, each by its inert lines alone; the 8 others unchanged. The live doc's `affects` names `tools-pythia`, not `cards`, which is no page.
 
 ## P2.3 `{prepared}` as a token (S)
 - **Acceptance:**

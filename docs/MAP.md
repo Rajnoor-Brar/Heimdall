@@ -145,7 +145,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-assignment](live/assignment.md): an errand's assignment names where its Runs go, not where its file is; left out, it is the file's folder under configs/ (2 KB)
 - [live-bundles](live/bundles.md): one value spec chooses a quantity's values everywhere (sets, fixed, --points q=); a quantity's bundles name groups of its values, read with it and written into the plot document (3 KB)
 - [live-disk](live/disk.md): a full disk is one line, not a traceback; a free-space floor refuses a run or a drawing first; a set's files written whole, its stamp out first and in last (4 KB)
-- [live-inert-keys](live/inert-keys.md): a tool folder's [card] inert keys (Pythia's display settings) stay in the card and out of the identity; a prepare dir's path hashes as {prepared} (2 KB)
+- [live-inert-keys](live/inert-keys.md): a tool folder's [card] inert keys (Pythia's display settings) stay in the card and out of the identity; a prepare dir's path hashes as {prepared} (3 KB)
 - [live-library-modes](live/library-modes.md): library takes true, false, "fill_only" (the old "only") and "existing_only", which links what the library holds and generates nothing; a point it lacks is recorded absent (2 KB)
 - [live-points-grammar](live/points-grammar.md): points is one expression, a product {} or a sum [] of value specs; a product is axes, a sum one listed group filled from fixed; vary and exclude retired (4 KB)
 - [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)

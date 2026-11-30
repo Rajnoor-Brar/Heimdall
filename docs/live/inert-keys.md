@@ -23,6 +23,9 @@ issue: I-201
 
 ## Decisions
 
+- **V460** Inert keys stay in the card and out of the identity: a tool folder declares them (`[card] inert`, the append style's alone), since only it knows which of its keys only show or count (Q12, Q13). Pythia's `Init:` group is `Init:show*`: `Init:plugins` and `Init:reuse*` change events.
+- **V461** A prepare step's `.cache/` path hashes as `{prepared}`, and as `{prepared:<tag>}` in another step's parts (the developer's answer, 2026-11-30), with the inert keys in one identity change (I-135).
+
 ## Stable pages need
 
 - `tool-contract`: `[card] inert` in the card keys' table, beside `owned`; the card sidecar's `inert` mark.

@@ -25,6 +25,25 @@ An entry leaves when the developer has read it: a decision accepted is already i
 
 ## Rounds
 
+### Round 21, the records, 2026-11-30 (stages 3 to 5)
+- **Source:** the records audit (R1–R21, with its volume file) and I-203, I-197, I-184, as the design plan `15_records` (approved 2026-11-30, two gates). The audit, the plan and the round are in git at this entry's commit's parent: `.plans/audits/records/`, `.plans/design_plans/15_records/`, `.plans/implementation/21_records/`.
+- **Commits:** `b71f6f4` to `b807da5`, 31 commits. P1 `b71f6f4`, `3415609`; P2 `d24b0ac`, `002ef90`, `55e9e04`, `f6ed6f6`, `c3b0936`, `566f796`; P3 `cdef609`, `f032a64`, `24c7924`; P4 `8fa3a62`, `36acca4`, `844aea7`, `15bf0f7`; P5 `3f1a2be`; P6 `98bab9f`, `8274ec6`, `139dd4a`, `669bc2a`; P7 `4ccfcd0`, `68ed853`; P8 `c749c2a`, `c16cd58`.
+- **Built** (in `docs/live/records.md` and `event-volume.md`):
+  - the Run's folder named in `points.json`, the run-started event and the registry, and `heimdall status` showing it (I-203);
+  - streams that grow with points, not events: σ once a minute in the run log, the hub's backlog bounded, a repeated message said once and counted in `repeats`, heartbeats kept in the reader (V463, V464);
+  - `points.json` relative to its Run, with `roots` and a portable `config_file`; every record format 3 (V465);
+  - `fileio`, the one writer and reader at rank 0; `workdirs.toml` changed under a lock; readers say what they passed over; a lock for each user, old `.tmp` files pruned, the greeting resolved (V466, I-197);
+  - the Recorder writing over a fresh read; `events.KINDS` checked in the suites; one encoder; a newer stream said; `status.jsonl` one file a run (V467, I-184);
+  - a cut status line resynchronised and counted (`status_lines_lost`);
+  - the rules written once in `records.md`; `library.INDEX_VERSION`.
+- **Suites:** at `b807da5`, fast 3306 passed, 3 skipped; slow, alone, 185 passed, 1 failed, I-202 (older than this round).
+- **Review:** quick, on the developer's order, by the session that planned and closed it, not a fresh one. Read: the risky diffs (the run log's throttle, the hub's keep, the repeat key and counts, the manifest's writer and reader, the Recorder's fresh read, the `_local` change). Every read of a manifest path goes through `record.manifest_path` (grep). **Verdict: no finding.** A fresh session's review of `b71f6f4..b807da5` is still possible.
+- **Filed:** I-204 (`Status.hh` and App_Pythia at the next rebuild, held). I-203, I-197, I-184 done.
+- **Done on your order:** `docs/stable/internals/runner.md` has `fileio.py`'s rank row, with three phrases tightened to keep it under its cap (11,995 bytes).
+- **Off-plan decisions awaiting your yes** (each in its live doc's Decisions, marked "Off the plan"):
+  - `repeats` keyed by level first (`event-volume.md`);
+  - `shellrc` keeps its own writer; a tool's own status line passes unchecked (`events.foreign`); `house_status._local` reads a zoneless time as UTC (`records.md`).
+
 ### The config forms, rounds 01–04, 2026-11-30 (stages 3 and 5)
 - **Source:** I-201, the developer's eight suggestions of 2026-11-29, as the design plan `14_config_forms` (approved 2026-11-30; in git at this entry's commit's parent, `.plans/design_plans/14_config_forms/`, the rounds beside it in `.plans/implementation/0{1..4}_*/`).
 - **Commits:**

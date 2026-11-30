@@ -49,6 +49,8 @@ issue: I-203
 
 - **V466** `fileio` is the one writer and reader of records, at rank 0 with nothing of the runner imported, so every rank may use it.
 
+- **Off the plan** (round 21's implementer, awaiting the developer's yes): `shellrc` keeps its own writer, since `recipes/build_stack.py` loads it by its path and it can import nothing of the package; a tool's own status line is passed on unchecked (`events.foreign`); `house_status._local` reads an ISO time without a zone as UTC, not local (a record always carries its zone).
+
 - **V465** `points.json` names `products`, `results` and `output` relative to the Run's folder in its own tree, and every record file is format 3 (gates A, B); `roots` keeps the absolute folders for post tools, which Heimdall never reads (gate J).
 
 ## Stable pages need

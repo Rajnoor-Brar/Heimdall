@@ -37,13 +37,14 @@ issue: I-201
 
 ## No longer holds
 
-- `vary = ["a", ["b", "c"]]`, its zip lists, its `{ points = [rows] }` entries, and `[quantities.q].exclude`: each is an unknown key. The fixtures were rewritten by `forge/rewrites/cf03/rewrite.py`, their names, order, identities and baselines unchanged; work dirs wait for the developer's order.
+- `vary = ["a", ["b", "c"]]`, its zip lists, its `{ points = [rows] }` entries, and `[quantities.q].exclude`: each is an unknown key. The fixtures and both work dirs were rewritten by `forge/rewrites/cf03/rewrite.py` (the work dirs on the developer's order, 2026-11-30), their names, order, identities and baselines unchanged but one sum's 48 point names, by first appearance (the developer accepted them); a file the old code already refused was left as it was.
 
 ## Decisions
 
 - **V453** A configuration's points are one expression, `{}` a product and `[]` a sum, every value chosen by the one value spec (V451).
 - **V454** A single product compiles to the sweep's axes, a quantity each with the values it chose; a sum of terms compiles to one listed group. A grid stays a grid for bands, totality and reports (the developer's answer, 2026-11-30).
 - **V455** A term's missing quantity takes its fixed value, and a point is named by every quantity the expression names: the points of different terms are told apart, and their identities are what the same choice made before.
+- **V462** Off the plan: a retired `vary` is refused by the schema's own unknown-key check, its did-you-mean by spelling (`vars`), not `points`. A hint naming `points` would be a one-line alias table, if wanted.
 
 ## Stable pages need
 

@@ -30,7 +30,7 @@ issue: I-201
 
 ## Decisions
 
-- **V457** A Run's folder is `<prefix tags>_<folder>_<suffix tags>`, built in one place (`config_model.name_of`, below `tools_point` so the config's own clash check can call it); `configuration.folder` is the bare label, an events list's count the default suffix's tag (Q9 as amended, form A: folder names alone, no Run axis).
+- **V457** A Run's folder is `<prefix tags>_<folder>_<suffix tags>`, built in one place (`config_model.name_of`, below `tools_point` so the config's own clash check can call it); `configuration.folder` is the bare label, an events list's count the default suffix's tag (Q9 as amended, form A: folder names alone, no Run axis). Off the plan: the round named `tools_point.name_of`; the import rank put it in `config_model`, which `tools_point` imports.
 - **V458** A configuration that names no serial has one Run, and behaves as a set serial does: a changed baseline is refused there, unless `--overwrite` or `--rerun` says otherwise.
 - **V459** The serial is read from the record (points.json, the `run started` event, a Run document's `[source]`), the folder's digits only for a record older than the field; a record is never rewritten.
 

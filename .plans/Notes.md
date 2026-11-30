@@ -13,10 +13,42 @@ An entry leaves when the developer has read it: a decision accepted is already i
   - `~/Himinbjorg/forge/scratch/`: `stats-profile/` (783 MB, I-168's, until it is done), a real study's tars (452 MB) and small ones (`05a/`, `05b/` and `grand-ranking/` deleted 2026-11-29 when the disk filled);
   - `~/heimdall-baselines/` (4.3 GB: `pre-adopt-*`, `pre-remake-20261110`, `pre-sync-20261111`, `pre-restructure`);
   - the canonical cards' remake left `.format1` copies in work dir 1.
+  - the config forms' work-dir writes (2026-11-30): `~/Himinbjorg/forge/backups/cf02_library_rename/` (round 02's one line) and `forge/backups/cf03/workdir-{1,2}-20261130-133458.tgz` (round 03's 293 and 1 files); `forge/rewrites/cf03/` (the script, its `.bak`, its records and report), and the old code's worktree `forge/scratch/cf03-old` (`git worktree remove forge/scratch/cf03-old`).
 - **256 library entries of work dir 1 fail `heimdall library verify`** (2026-11-10): no Run proves them, so their `identity.json` is the old form; each is linked only by points stale before the remake. A run of their Runs makes new entries, and `library prune` then removes the old ones.
 - **A real study's config fails `heimdall check`** on a set naming a pdf that is no value of `pdf` (`[plot].sets[12].curves[1].pdf`, seen 2026-11-15 and again 2026-11-29). It is the study's file, so Heimdall does not change it.
 
+## Facts about the developer's files (2026-11-30)
+
+- **Both work dirs were rewritten to the points grammar** on your order (round 03, P2.7): 156 files of work dir 1 (16 configs, 139 record snapshots and their digests) and 1 of work dir 2. Names, order, identities and baselines kept, but one configuration's 48 point names (a sum names by first appearance), which you accepted. 7 files the old code already refused were left by hand (I-181, I-180).
+- **Work dir 1's one `library = "only"`** is `"fill_only"` (round 02, on your order).
+- **Identities moved** (round 04, on your yes): every recorded point whose Pythia card holds display settings (4,749 of work dir 1's 5,810), and every Sherpa, Herwig and MadGraph point, generates again when next run or looked up in the library. Old Runs stay drawable.
+
 ## Rounds
+
+### The config forms, rounds 01–04, 2026-11-30 (stages 3 and 5)
+- **Source:** I-201, the developer's eight suggestions of 2026-11-29, as the design plan `14_config_forms` (approved 2026-11-30; in git at this entry's commit's parent, `.plans/design_plans/14_config_forms/`, the rounds beside it in `.plans/implementation/0{1..4}_*/`).
+- **Commits:**
+  - 01 runs and assignments: `a08c416`, `b087d4d`, `fbc04ef`, `526630a`, `f9fb6c7`, `459f69a`; log `22576cf`.
+  - 02 library modes: `deb94e6`; logs `22576cf`, `ce4b7d4`.
+  - 03 one grammar: `01204a3`, `af57940`, `90b6bc8`, `a5ab0c3`; logs `ce4b7d4`, `5f354d2`, `7e77a88`, `7943a27`, `af6d69e`.
+  - 04 names and identity: `59c2ae7`, `19b63c5`, `49512f0`, `f71ff6c`, `624e5a2`, `795861f`, `12ac6ae`, `57c93cf`, `a451c24`, `f42c6f9`; logs `af6d69e` to `72303b9`.
+- **Built** (each in its live doc):
+  - a run a chain of attempts, its id the first attempt's (V447, `run-chains.md`);
+  - an assignment apart from its folder (V448, `assignment.md`);
+  - `library = true | false | "fill_only" | "existing_only"`, `"only"` refused naming `"fill_only"` (V449, V450, `library-modes.md`);
+  - one value spec for sets, `fixed` and `--points q=`, and a quantity's bundles (V451, V452, `bundles.md`);
+  - `points`, one expression, `{}` a product and `[]` a sum; `vary`, its rows and `exclude` retired, fixtures and both work dirs rewritten (V453 to V455, V462, `points-grammar.md`);
+  - `[plot] only_import_used`: a Run's document keeps the looks and sets its points use (V456, `trimmed-document.md`);
+  - one count tag; the serial recorded in points.json and the run-started event; a Run's folder `<prefix tags>_<folder>_<suffix tags>`, the defaults giving every fixture's folder as before, a configuration no serial names having one Run (V457 to V459, `appendixes.md`);
+  - `[card] inert` (Pythia's `Init:show*`, `Next:*`, `Print:*`, `Stat:*`) out of the identity, and a prepare dir hashed as `{prepared}` or `{prepared:<tag>}`; the golden file regenerated, 192 of 193 entries moved, exactly those named before the change (V460, V461, `inert-keys.md`). I-135 done.
+- **Suites:** at round 04's last commit, fast 3268 passed, 3 skipped; slow, alone, 184 passed, 1 failed, I-202 (open, older than these rounds). Each round's own counts are in its plan, in git.
+- **Not reviewed:** closed on the developer's order (2026-11-30) before stage 4. A fresh session's review of `a08c416..72303b9` is still possible.
+- **Filed:** I-203 (`heimdall status` names a Run by its key); lines in I-130, I-133, I-180, I-181, I-202; the wrap-up gate's Q12 rename marked superseded in the implementation index.
+- **Off-plan decisions awaiting your yes** (each in its live doc, marked "Off the plan"):
+  - V457: the folder's name is built in `config_model.name_of`, not `tools_point` (the import rank);
+  - V462: a retired `vary` is refused by the schema's unknown-key check, whose did-you-mean is by spelling, not `points`.
+- **Other calls made alone, recorded:** design P8's open question answered (App_Pythia calls `stat()` after its sidecar is read, so no `Stat:` key changes its output); round 04's name list taken at `19b63c5`, the code just before it, not the plan's `aa09b36`; P2.5's `cards.md` is no page, so `tool-contract` is named.
+
 
 ### Round 13, the safety net, 2026-11-29 to 30 (stages 3 to 5)
 - **Source:** the wrap-up plan's round 13: I-186, I-164, I-170, I-178, I-129, I-77, I-124, I-183, I-196, I-198, I-199, I-13, I-76, and Q16.

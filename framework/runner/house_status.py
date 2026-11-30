@@ -14,6 +14,7 @@ from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
 from .paths import disk_size, himinbjorg, human_size, records_root, results_root, unportable
+from .record import read_attempts
 from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from .record_snapshot import read_labels, run_mark
 
@@ -488,15 +489,8 @@ def point_log(record: Path, point: str, tag: str | None = None, full: bool = Fal
     """`heimdall log RECORD/POINT[/TOOL]` (V202): a point's attempts (when, verdict, why), then each of its tools'
     digests (`full`: their whole logs), the latest attempt's or (`attempt`) an earlier one's from its history/;
     with `tag`, that tool's alone."""
-    logs, rows = record / "logs" / point, []
-    try:
-        for line in (record / "points" / point / "attempts.jsonl").read_text(encoding="utf-8").splitlines():
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                continue
-    except OSError:
-        pass
+    logs = record / "logs" / point
+    rows, unread = read_attempts(record / "points" / point / "attempts.jsonl")
     if not logs.is_dir() and not rows:
         names = sorted(p.name for p in (record / "logs").iterdir() if p.is_dir()) if (record / "logs").is_dir() else []
         raise HeimdallError(f"no point {point} in {record.name}", hint=did_you_mean(point, names) or
@@ -516,7 +510,8 @@ def point_log(record: Path, point: str, tag: str | None = None, full: bool = Fal
             raise HeimdallError(f"no {path.name} in {folder}", hint=f"there: {', '.join(there)}" if there else
                            ("--full needs a run with --logs" if full else "nothing was logged there"))
         return path.read_text(encoding="utf-8", errors="replace").splitlines()
-    out = [f"{point}: {len(rows)} attempt(s) recorded" + ("" if rows else " (it ran before attempts were recorded)")]
+    out = [f"{point}: {len(rows)} attempt(s) recorded" + ("" if rows else " (it ran before attempts were recorded)")
+           + (f" {unread_note(unread, 'attempts.jsonl')}" if unread else "")]
     for row in rows:
         out.append(f"  {row.get('n', '?'):>3}  {_local(row.get('finished', '')):16s}  {row.get('verdict', '?'):8s} "
                    f"{cause_text(row)}".rstrip())
@@ -539,16 +534,12 @@ def _json_of(path: Path) -> dict:
 
 
 def _attempt_rows(record: Path, point: str) -> list[dict]:
-    rows = []
-    try:
-        for line in (record / "points" / point / "attempts.jsonl").read_text(encoding="utf-8").splitlines():
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                continue
-    except OSError:
-        pass
-    return rows
+    return read_attempts(record / "points" / point / "attempts.jsonl")[0]
+
+
+def unread_note(count: int, name: str) -> str:
+    """What a reader passed over (fileio.read_lines), said: "(2 line(s) of attempts.jsonl not read)"."""
+    return f"({count} line(s) of {name} not read)"
 
 
 def _sigma(rows: list[dict]) -> tuple[list | None, str]:
@@ -591,7 +582,7 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
                 "parallelism": consts.get("parallelism"), "points": found,
                 "results": str(results_root() / Path(rel)), "records": str(record)}
     entry = next((e for e in table.get("points") or [] if e.get("name") == point), {})
-    rows = _attempt_rows(record, point)
+    rows, unread = read_attempts(record / "points" / point / "attempts.jsonl")
     if not entry and not rows and not (record / "points" / point).is_dir():
         names = sorted(e["name"] for e in table.get("points") or [])
         raise HeimdallError(f"no point {point} in {record.name}", hint=did_you_mean(point, names) or
@@ -613,7 +604,7 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
            "identity": prov.get("identity") or entry.get("identity"), "seed": prov.get("seed", entry.get("seed")),
            "events": prov.get("events"), "threads": prov.get("threads"),
            "values": {k: v.get("tag") or v.get("value") for k, v in (prov.get("values") or {}).items()},
-           "attempts": [{"n": r.get("n"), "finished": r.get("finished", ""), "verdict": r.get("verdict"),
+           "unread": unread, "attempts": [{"n": r.get("n"), "finished": r.get("finished", ""), "verdict": r.get("verdict"),
                          "cause": cause_text(r)} for r in rows],
            "tools": [{"tag": t.get("tag"), "tool": t.get("tool"), "version": t.get("version"),
                       "exit": (t.get("result") or {}).get("exit"), "seconds": (t.get("result") or {}).get("seconds")}
@@ -680,6 +671,8 @@ def show_lines(data: dict) -> list[str]:
         out.append(f"  tool {t['tag']}" + (f" ({version if version.startswith(t['tool']) else t['tool'] + ' ' + version})" if version else f" ({t['tool']})")
                    + f": exit {t['exit']} in {t['seconds']} s")
     out.append(f"  products: {', '.join(data['products'])}" if data["products"] else "  products: none recorded")
+    if data.get("unread"):
+        out.append(f"  {unread_note(data['unread'], 'attempts.jsonl')}")
     for a in data["attempts"]:
         out.append(f"  attempt {a['n']:>3}  {_local(a['finished']):16s}  {a['verdict'] or '?':8s} {a['cause']}".rstrip())
     prov = data["provenance"]

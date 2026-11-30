@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from .config_model import seed_parts
+from . import fileio
 from .fileio import write_atomic
 from .errors import HeimdallError
 from .paths import find_work, heimdall_root, portable, work_meta
@@ -243,29 +244,27 @@ def attempts_file(plan: PointPlan) -> Path:
 
 def attempts(plan: PointPlan) -> list[dict]:
     """A point's attempts, oldest first; [] for a record without the file (one older than V200). A line that
-    is not JSON (a write cut short) is passed over."""
+    is not JSON (a write cut short) is passed over (`read_attempts` counts them)."""
+    return read_attempts(attempts_file(plan))[0]
+
+
+def read_attempts(path: Path) -> tuple[list[dict], int]:
+    """An attempts.jsonl's attempts, oldest first, and how many of its lines were not read (fileio.read_lines); ([], 0)
+    when there is none."""
     try:
-        text = attempts_file(plan).read_text(encoding="utf-8")
+        return fileio.read_lines(path)
     except OSError:
-        return []
-    out = []
-    for line in text.splitlines():
-        try:
-            data = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(data, dict):
-            out.append(data)
-    return out
+        return [], 0
 
 
 def append_attempt(plan: PointPlan, data: dict) -> int:
-    """An attempt's line appended (under the point's lock: one writer); its number, from 1."""
-    number = len(attempts(plan)) + 1
+    """An attempt's line appended (under the point's lock: one writer); its number, the last read one's `n` + 1, from 1."""
+    rows = attempts(plan)
+    last = rows[-1].get("n") if rows else 0
+    number = (last if isinstance(last, int) and not isinstance(last, bool) else len(rows)) + 1
     path = attempts_file(plan)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"v": ATTEMPT_VERSION, "n": number, **data}, default=str) + "\n")
+    fileio.append_line(path, {"v": ATTEMPT_VERSION, "n": number, **data})
     return number
 
 

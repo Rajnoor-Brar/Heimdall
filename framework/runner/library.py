@@ -22,6 +22,7 @@ import os
 import shutil
 from pathlib import Path
 
+from . import fileio
 from .errors import HeimdallError
 from .paths import disk_size, human_size, records_root, results_root
 from .record import now, relative_manifest
@@ -234,16 +235,12 @@ def entries(assignment: str) -> dict[str, dict]:
     """The library's index folded: key → {key, coordinates, events, threads, seed, created, first_run, runs (in the order
     they came), reruns}. A line that is not JSON (a write cut short) is passed over."""
     try:
-        text = index_file(assignment).read_text(encoding="utf-8")
+        lines, _ = fileio.read_lines(index_file(assignment))
     except OSError:
         return {}
     out: dict[str, dict] = {}
-    for raw in text.splitlines():
-        try:
-            line = json.loads(raw)
-        except ValueError:
-            continue
-        key = line.get("key") if isinstance(line, dict) else None
+    for line in lines:
+        key = line.get("key")
         if not key:
             continue
         if line.get("kind") == "pruned":

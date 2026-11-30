@@ -198,3 +198,19 @@ def test_a_block_counts_a_repeated_message_from_its_point_s_ending_event():
                        "repeats": {"warn": {"pythia": {"event 2 skipped": 1, "…": 4}}}})
     view.flush()
     assert "   warnings: 6 (pythia 6): " in out.getvalue()
+
+
+def test_a_bad_middle_line_is_passed_over_said_and_the_next_attempt_follows_the_last_good_one(trees, capsys):
+    from runner import cli
+    p, plan, _ = fake("exit 1")
+    run(p, plan)
+    path = record.attempts_file(plan)
+    first = record.attempts(plan)[0]
+    path.write_text(path.read_text(encoding="utf-8") + "torn {\n" + json.dumps({**first, "n": 3}) + "\n", encoding="utf-8")
+    run(p, plan)
+    assert [a["n"] for a in record.attempts(plan)] == [1, 3, 4]                  # by the last n, not by the lines read
+    rel = plan.folders.record.relative_to(trees / "records")
+    assert cli.main(["show", f"{rel}/{plan.point.name}"]) == 0
+    assert "(1 line(s) of attempts.jsonl not read)" in capsys.readouterr().out
+    assert cli.main(["log", f"{rel}/{plan.point.name}"]) == 0
+    assert "(1 line(s) of attempts.jsonl not read)" in capsys.readouterr().out

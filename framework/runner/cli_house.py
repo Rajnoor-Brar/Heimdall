@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan
+from . import fileio, house, house_clean, house_explain, house_render, house_status, library, paths, progress, record, session_plan
 from . import config as configmod
 from .cli_runs import compact_line
 from .errors import HeimdallError
@@ -38,13 +38,10 @@ def cmd_log(args) -> int:
         if not path.is_file():
             raise HeimdallError("this record has no run.jsonl: it ran before Runs kept their own log", where=str(record_dir),
                            hint=f"heimdall log {args.target}/<point> shows a point's attempts and logs")
-        events = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            try:
-                events.append(json.loads(line))
-            except ValueError:
-                continue
+        events, unread = fileio.read_lines(path)
         shown = PlainView(stream=sys.stdout, every=float("inf"))
+        if unread:
+            shown.say(house_status.unread_note(unread, path.name))
         compacted = any(e.get("k") == "point" and "tools" in e for e in events)    # a clean run's (RunLog)
         told: list = []
         try:

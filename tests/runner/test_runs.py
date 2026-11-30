@@ -932,3 +932,45 @@ def test_a_given_id_carries_its_chain_into_its_entry(monkeypatch):
     other = runs.given_id()
     runs.begin(other, {})
     assert (runs.entry(other).chain, runs.entry(other).attempt) == (other, 1)
+
+
+def _chain_of_three(now: float) -> tuple[str, str, str, str]:
+    """A run paused, resumed (it stopped), then run again (done); and a run of one attempt."""
+    first, second, third, lone = (runs.new_id(now - s) for s in (9000, 6000, 3000, 2000))
+    runs.begin(first, {"config": "/w/configs/P/a.toml", "work": "/w", "started": now - 9000})
+    runs.finish(first, 6, state="paused")
+    runs.update(first, finished=now - 8000, resumed_by=second, resumed=now - 6000)
+    runs._given_chains[second] = (first, 2)
+    runs.begin(second, {"config": "/w/configs/P/a.toml", "work": "/w", "started": now - 6000})
+    runs.finish(second, 6)
+    runs.update(second, finished=now - 5000)
+    runs._given_chains[third] = (first, 3)
+    runs.begin(third, {"config": "/w/configs/P/a.toml", "work": "/w", "started": now - 3000})
+    runs.finish(third, 0)
+    runs.update(third, finished=now - 2500)
+    runs.begin(lone, {"config": "/w/configs/P/b.toml", "work": "/w", "started": now - 2000})
+    runs.finish(lone, 0)
+    runs.update(lone, finished=now - 1000)
+    return first, second, third, lone
+
+
+def test_a_history_list_shows_a_run_once_with_its_attempts():
+    """A history list is a list of runs: a chain's latest attempt, with an `attempts:` line under its time line; a run
+    of one attempt has none, and `--5` counts runs."""
+    now = time.time()
+    first, second, third, lone = _chain_of_three(now)
+    found = [runs.entry(i) for i in (first, second, third, lone)]
+    lines = house_status.runs_listing(found, [], {}, now=now, limit=5)
+    heads = [line.split()[0] for line in lines[1:] if line and not line.startswith(" ")]
+    assert heads == [third, lone]
+    stamp = lambda t: time.strftime("%m-%d %H:%M", time.localtime(t))   # noqa: E731
+    attempts = [line for line in lines if line.startswith("    attempts: ")]
+    assert attempts == [f"    attempts: 1 paused {stamp(now - 8000)} · 2 stopped {stamp(now - 5000)} · "
+                        f"3 done {stamp(now - 2500)}"]
+    assert lines.index(attempts[0]) == lines.index(next(line for line in lines if line.startswith(third))) + 2
+    one = house_status.runs_listing(found, [], {}, now=now, limit=1)                # --1 counts runs, not attempts
+    assert [line.split()[0] for line in one[1:] if line and not line.startswith(" ")] == [lone]
+    rows = house_status.runs_rows(found, [], {}, now=now, limit=5)
+    assert [(r["id"], r["chain"], r["attempt"]) for r in rows] == [(third, first, 3), (lone, lone, 1)]
+    assert [(a["id"], a["state"]) for a in rows[0]["attempts"]] == [(first, "paused"), (second, "stopped"), (third, "done")]
+    assert {"chain", "attempt", "attempts"} <= {key for key, _ in house_status.RUNS_COLUMNS}

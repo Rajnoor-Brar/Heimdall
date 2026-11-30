@@ -249,6 +249,16 @@ def ended_at(e: runs.RunEntry, state: runs.RunState) -> tuple[float | None, bool
     return e.started or 0, True
 
 
+def _when(end: float, guessed: bool) -> str:
+    """An attempt's end on its run's attempts line: `MM-DD HH:MM`, `~` before a guess."""
+    return ("~" if guessed else "") + time.strftime("%m-%d %H:%M", time.localtime(end))
+
+
+def attempts_of(entries: list[runs.RunEntry], e: runs.RunEntry, states: dict) -> list[tuple]:
+    """A run's attempts (runs.chain_of), each with its state (`states`, by id(entry)), in the order they began."""
+    return [(a, states.get(id(a)) or runs.state_of(a, {})) for a in runs.chain_of(entries, e)]
+
+
 def _end_stamp(state: runs.RunState, start: float, end: float | None, guessed: bool) -> str:
     """How a run ended and when, for its time line: `done 18:05` (`MM-DD HH:MM` on another day than it began; `~` before a
     guess); empty while it has no end."""
@@ -286,6 +296,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         return titles.get(work or "", "") or (Path(work).name if work else "")
 
     by_id = {e.id: e for e in entries if e.id}
+    states_now = {id(e): s for e, s in _states(entries, {hello.get("pid"): hello for _, hello in live})}
     places: dict[str, tuple[int, int]] = {}                 # a queued run's place in its queue, and the queue's length
     for queue in {e.queue_id for e in entries if e.queue_id}:
         chain = runs.queue_of(entries, queue)
@@ -305,6 +316,12 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         when = time.strftime("%m-%d %H:%M", time.localtime(started))
         stamp = _end_stamp(state, started, end, guessed)
         timing = f"    {when} · {span}" + (" · " + paint(stamp, STATE_STYLE.get(state.word, "dim"), color) if stamp else "")
+        chained = [] if live_list else attempts_of(entries, e, states_now)
+        if len(chained) > 1:
+            timing += "\n    attempts: " + " · ".join(
+                f"{n} " + paint(shown_word(s) + (" " + _when(*ended_at(a, s)) if ended_at(a, s)[0] is not None else ""),
+                                STATE_STYLE.get(shown_word(s), ""), color)
+                for n, (a, s) in enumerate(chained, 1))
         what = _config_name(e.config or "", e.work)
         shown = _shown_config(e.config or "", e.work)
         keys = [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k]
@@ -363,7 +380,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             tail.append("    " + paint(f"heimdall runs --again {e.id}", "cyan", color))
         if e.log:
             tail.append("    log " + link(paint(e.log, "dim", color), e.host or runs.host(), e.log, color))
-        return [head.rstrip(), timing, config_line.rstrip(), "    " + " · ".join(parts), *tail]
+        return [head.rstrip(), *timing.split("\n"), config_line.rstrip(), "    " + " · ".join(parts), *tail]
 
     if not selected:
         if states is not None and (limit is not None or days is not None or live_list):
@@ -395,6 +412,8 @@ def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:
         heading = "current"
     else:
         found = [(e, s) for e, s in _states(entries, by_pid) if plots or not e.drawing or _going(e, s)]
+        latest = {runs.chain_of(entries, e)[-1].id for e, _ in found}      # a run once: its latest attempt
+        found = [(e, s) for e, s in found if e.id in latest]
         unrecorded = _unrecorded(_states(entries, by_pid), by_pid)
 
         def last(item) -> tuple:                         # when it ended; one still going is the latest
@@ -419,7 +438,8 @@ def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:
 RUNS_COLUMNS = [("number", "#"), ("id", "id"), ("kind", "kind"), ("host", "host"), ("work", "work dir"),
                 ("config", "config"), ("configurations", "configurations"), ("records", "records"), ("state", "state"),
                 ("started", "started"), ("ended", "ended"), ("points_completed", "done"), ("points_total", "of"),
-                ("points_failed", "failed"), ("queue", "queue"), ("queued_to", "behind"), ("pid", "pid"), ("log", "log")]
+                ("points_failed", "failed"), ("queue", "queue"), ("queued_to", "behind"), ("pid", "pid"), ("log", "log"),
+                ("chain", "run"), ("attempt", "attempt"), ("attempts", "attempts")]
 
 
 def runs_rows(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles: dict[str, str],
@@ -428,16 +448,21 @@ def runs_rows(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles
     """`heimdall runs --json`: the runs runs_listing shows, in its order, a row each (RUNS_COLUMNS)."""
     now = time.time() if now is None else now
     selected, numbers, *_ = _listed(entries, live, now, limit, days, states, plots, None)
+    states_now = {id(e): s for e, s in _states(entries, {hello.get("pid"): hello for _, hello in live})}
     rows = []
     for e, state in selected:
         end, _ = ended_at(e, state)
+        chained = attempts_of(entries, e, states_now)
         rows.append({"number": numbers.get(id(e)), "id": e.id, "kind": e.kind, "host": e.host or runs.host(),
                      "work": titles.get(e.work or "", "") or e.work, "config": e.config,
                      "configurations": [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k],
                      "records": [r for r in (e.records or []) if isinstance(r, str)], "state": state.text,
                      "started": e.started, "ended": end, "points_completed": e.points_completed,
                      "points_total": e.points_total, "points_failed": e.points_failed, "queue": e.queue_id,
-                     "queued_to": e.queued_to, "pid": e.pid, "log": e.log})
+                     "queued_to": e.queued_to, "pid": e.pid, "log": e.log,
+                     "chain": runs.chain_id(entries, e), "attempt": next(n for n, (a, _) in enumerate(chained, 1) if a is e),
+                     "attempts": [{"id": a.id, "state": s.word, "started": a.started, "ended": ended_at(a, s)[0]}
+                                  for a, s in chained]})
     return rows
 
 

@@ -151,6 +151,24 @@ def test_the_sidecar_says_each_value_where_it_comes_from_and_what_it_overrode():
         "PDF:pSet": {"value": "8", "from": "[tools.pythia].settings", "overrode": [{"value": "13", "from": "base.cmnd:1"}]}}
 
 
+INERT = {**PYTHIA, "inert": ["Init:show*", "Next:*", "Print:*", "Stat:*"]}
+
+
+def test_an_inert_setting_leaves_the_identity_s_card_and_stays_in_the_written_one():
+    """doc:tool-contract: [card] inert, fnmatch patterns on the key, read as the tool reads a key (case and spaces)."""
+    merged = cards.merge([base(BASE + "next:NumberShowEvent = 5\nInit:plugins = {a::B}\n", INERT)], INERT)
+    assert "next:NumberShowEvent = 5" in cards.write(merged, INERT)
+    assert "next:NumberShowEvent = 5" not in cards.identity_lines(merged, INERT)
+    assert "Init:plugins = {a::B}" in cards.identity_lines(merged, INERT)         # Init:show* only: plugins change events
+    assert cards.identity_lines(merged, PYTHIA) == cards.write(merged, PYTHIA)    # no inert: the card is the identity's
+
+
+def test_the_sidecar_marks_an_inert_setting():
+    merged = cards.merge([base("Next:numberCount = 100\nPDF:pSet = 13\n", INERT)], INERT)
+    assert cards.sidecar(merged, INERT) == {"Next:numberCount": {"value": "100", "from": "base.cmnd:1", "inert": True},
+                                            "PDF:pSet": {"value": "13", "from": "base.cmnd:2"}}
+
+
 # ── trees (YAML) ──────────────────────────────────────────────────────────────────────────────
 
 def test_a_tree_refuses_a_key_twice_in_one_mapping():

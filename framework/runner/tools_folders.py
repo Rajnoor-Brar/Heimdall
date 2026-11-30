@@ -4,6 +4,7 @@ listing (`folder_rows`) and `heimdall tool new` (`new_folder`). This module neve
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import tomllib
@@ -18,7 +19,7 @@ FOLDER_SECTIONS = {
     "tool": {"category", "executable", "streamable", "status", "consumes_events", "produces_events", "config_file",
              "config_always", "template", "packages"},
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
-             "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "order", "leading", "group",
+             "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "leading", "group",
              "directives"},
     "command": {"argv", "env", "cwd", "display"},
     "options": None,                                      # free: the schema of tool-specific keys
@@ -91,9 +92,25 @@ def folders() -> dict[str, Folder]:
             style = spec.get("card", {}).get("style", "none")
             if style not in CARD_STYLES:
                 raise HeimdallError(f"[card].style must be one of {', '.join(CARD_STYLES)}", where=str(chain[0][1]))
+            _check_inert(spec.get("card", {}), style, str(chain[0][1]))
             found[name] = Folder(name, chain[0][1], spec, chain[0][0], tuple(chain))
         _FOLDERS = (chains, found)
     return _FOLDERS[1]
+
+
+def _check_inert(card: dict, style: str, where: str) -> None:
+    """`[card] inert` (doc:tool-contract): the append style's alone, since the runner parses no other card; and no key
+    the runner owns, which it sets."""
+    patterns = card.get("inert", [])
+    if not patterns:
+        return
+    if style != "append":
+        raise HeimdallError(f"[card].inert is the append style's, and this folder's style is {style}: the runner parses "
+                            "no other card", where=where, hint="leave inert out, or the inert keys stay in the identity")
+    norm = lambda key: "".join(key.split()).lower()
+    if both := [k for k in card.get("owned", []) if any(fnmatch.fnmatchcase(norm(k), norm(p)) for p in patterns)]:
+        raise HeimdallError(f"[card] {', '.join(both)} {'is' if len(both) == 1 else 'are'} both owned and inert: the "
+                            "runner sets an owned key", where=where, hint="narrow inert's patterns")
 
 
 #: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.

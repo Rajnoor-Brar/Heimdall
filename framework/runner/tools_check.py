@@ -32,7 +32,9 @@ def card_view(plan: PointPlan, tag: str) -> list[str]:
         raise HeimdallError(f"--card {tag}: {step.folder.name} has no card", hint="its values are flags, options or a config file")
     if step.card_final:                                  # style append: the final config, each line's source
         entries, overrode = step.card_final
-        rows = [(e.line, e.origin + "".join(f", over {o.origin}" for o in overrode.get(e.normal, []) if e.key)) for e in entries]
+        rules = step.folder.spec.get("card", {})
+        rows = [(e.line, e.origin + "".join(f", over {o.origin}" for o in overrode.get(e.normal, []) if e.key)
+                 + (" (inert: not in the identity)" if cards.inert(e, rules) else "")) for e in entries]
         width = min(max((len(line) for line, _ in rows), default=20), 64)
         return [f"{tag}'s card for point {plan.point.name}: {step.card_combined}", *(f"  {line:{width}}  ← {origin}" for line, origin in rows)]
     parse = card_parser(step.folder)

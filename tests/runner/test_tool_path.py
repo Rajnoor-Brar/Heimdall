@@ -152,3 +152,17 @@ points = [{{ tag = "a", value = 1 }}, {{ tag = "b", value = 2 }}]
     assert done.returncode == 0, done.stdout + done.stderr
     assert len(list((work / "results").rglob("x.txt"))) == 2
     assert sorted(p for p in SHIPPED.rglob("*") if "__pycache__" not in p.parts) == before
+
+
+def test_inert_is_refused_under_the_render_style_and_on_an_owned_key(roots):
+    """[card] inert (doc:tool-contract) is the append style's: the runner parses no rendered card. A key the runner
+    owns is set by it, so it is never inert."""
+    work, _ = roots
+    folder(work, "sherpa", 'extends = "sherpa"\n[card]\ninert = ["EVENT_DISPLAY*"]\n')
+    with pytest.raises(HeimdallError, match="inert.*append style"):
+        tools_folders.folders()
+    shutil.rmtree(work / "tools" / "sherpa")
+    folder(work, "pythia", 'extends = "pythia"\n[card]\ninert = ["Random:*"]\n')
+    with pytest.raises(HeimdallError, match="Random:seed.*both owned and inert"):
+        tools_folders.folders()
+

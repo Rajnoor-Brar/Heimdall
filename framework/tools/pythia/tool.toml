@@ -25,6 +25,9 @@ repeatable = ["onIfAny", "onIfAll", "onIfMatch", "offIfAny", "offIfAll", "offIfM
 # What the runner sets: a base card's value of these is never used (--plan says so, V59)
 owned      = ["Main:numberOfEvents", "Parallelism:numThreads", "Random:setSeed", "Random:seed",
               "Parallelism:seeds", "Beams:LHEF"]
+# What only shows or counts: written in the card, left out of the identity (doc:identity). Init:show* alone, since
+# Init:plugins loads code and Init:reuse* holds MPI fits (checked against the settings index, xmldoc/)
+inert      = ["Init:show*", "Next:*", "Print:*", "Stat:*"]
 bools   = ["on", "off"]
 # Seeds from the point's identity (doc:identity). Random:seed is always written, so a serial Pythia in an
 # integrated program is seeded too; PythiaParallel reads Parallelism:seeds (L4).

@@ -15,6 +15,7 @@ It knows no tool: what differs between tools is the `[card]` table it is handed.
 """
 from __future__ import annotations
 
+import fnmatch
 import re
 from dataclasses import dataclass, field
 
@@ -235,9 +236,20 @@ def write(merged: Merged, rules: dict) -> list[str]:
     return [entry.line for entry in final(merged, rules)]
 
 
-def sidecar(merged: Merged) -> dict[str, dict]:
-    """`cards/<tag>.json`: each setting's value, where it comes from, and what it overrode. A command
-    kept every time it is written (23:onIfMatch) is `<key> #2`, `#3` … after its first."""
+def inert(entry: Entry, rules: dict) -> bool:
+    """Whether a setting only shows or counts (`[card] inert`, doc:tool-contract): its key matches one of the folder's
+    fnmatch patterns, read as the tool reads a key (case and spaces aside)."""
+    return bool(entry.key) and any(fnmatch.fnmatchcase(entry.normal, normal(p)) for p in rules.get("inert", ()))
+
+
+def identity_lines(merged: Merged, rules: dict) -> list[str]:
+    """The final config's lines as an identity hashes them: the inert settings left out (doc:identity)."""
+    return [entry.line for entry in final(merged, rules) if not inert(entry, rules)]
+
+
+def sidecar(merged: Merged, rules: dict | None = None) -> dict[str, dict]:
+    """`cards/<tag>.json`: each setting's value, where it comes from, and what it overrode; an inert one marked so. A
+    command kept every time it is written (23:onIfMatch) is `<key> #2`, `#3` … after its first."""
     out: dict[str, dict] = {}
     for entry in merged.entries:
         if not entry.key:
@@ -249,6 +261,8 @@ def sidecar(merged: Merged) -> dict[str, dict]:
         row = {"value": entry.value, "from": entry.origin}
         if merged.overrode.get(entry.normal) and n == 1:
             row["overrode"] = [{"value": e.value, "from": e.origin} for e in merged.overrode[entry.normal]]
+        if rules and inert(entry, rules):
+            row["inert"] = True
         out[name] = row
     return out
 

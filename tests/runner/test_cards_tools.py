@@ -57,6 +57,28 @@ def test_pythia_reads_the_final_config_so_a_renamed_base_is_the_same_identity(sc
     assert identity.identity(q) == identity.identity(p)
 
 
+def test_a_display_setting_changes_no_identity_and_no_seed_and_stays_in_the_card(scratch):
+    """Pythia's [card] inert (doc:tool-contract): Next:numberShowEvent only prints; PhaseSpace:pTHatMin is physics."""
+    from runner import identity, record
+    def planned(**settings):
+        _, _, p = plan(raw(tools__pythia__settings=settings), scratch)
+        p.identity = identity.identity(p)
+        record.assign_seeds([p])
+        return p
+    plain, shown, cut = planned(), planned(**{"Next:numberShowEvent": 5}), planned(**{"PhaseSpace:pTHatMin": 7.0})
+    assert (shown.identity, shown.seed) == (plain.identity, plain.seed)
+    assert cut.identity != plain.identity and cut.seed != plain.seed
+    assert "Next:numberShowEvent = 5" in combined(shown, "pythia").splitlines()
+
+
+def test_the_card_view_says_which_settings_are_inert(scratch):
+    from runner import tools_check
+    _, _, p = plan(raw(), scratch)
+    view = tools_check.card_view(p, "pythia")
+    assert any(line.lstrip().startswith("Next:numberShowEvent") and "(inert: not in the identity)" in line for line in view)
+    assert not any(line.lstrip().startswith("Beams:") and "inert" in line for line in view)
+
+
 def test_a_pythia_key_twice_in_one_base_is_refused_at_plan_naming_both_lines(scratch):
     base = scratch / "twice.cmnd"
     base.write_text("HeavyIon:SigFitNGen = 200\n! a comment\nHeavyIon:SigFitNGen = 0\n", encoding="utf-8")

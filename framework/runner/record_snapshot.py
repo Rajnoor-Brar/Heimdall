@@ -13,7 +13,8 @@ from pathlib import Path
 from .errors import HeimdallError
 from .paths import config_name, heimdall_root, portable
 from .paths import SNAPSHOT as _SNAPSHOT
-from .record import FORMAT, check_format, git_state, now, write_atomic
+from .record import FORMAT, check_format, git_state, now
+from .fileio import write_atomic
 from .tools_point import PointPlan
 
 

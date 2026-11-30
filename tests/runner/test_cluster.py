@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from runner import cli, cli_parse, cluster, paths, record, record_snapshot, session_plan, sweep
+from runner import cli, cli_parse, cluster, fileio, paths, record, record_snapshot, session_plan, sweep
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from support import HEIMDALL
@@ -353,7 +353,7 @@ def test_a_whole_point_name_picks_that_point_alone():
 
 def _write_many(target: str, text: str) -> None:
     for _ in range(200):
-        record.write_atomic(Path(target), text)
+        fileio.write_atomic(Path(target), text)
 
 
 def test_writers_on_one_file_never_rename_each_others(scratch):

@@ -46,7 +46,8 @@ from .image import image_path
 from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
                     records_root, work_meta, work_root)
 from . import runs
-from .record import git_state, is_complete, write_atomic
+from .record import git_state, is_complete
+from .fileio import write_atomic
 
 #: A job's resources, as sbatch takes them: [cluster] key → option.
 OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import execute, post, quantities, record, sweep, tools
+from runner import execute, fileio, post, quantities, record, sweep, tools
 from runner import identity
 from runner.errors import HeimdallError
 from runner.events import Bus
@@ -70,7 +70,7 @@ def complete(plans, errand, configuration):
         product.write_text(f"yoda of {plan.point.name}\n", encoding="utf-8")
         record.complete_marker(plan).parent.mkdir(parents=True, exist_ok=True)
         record.complete_marker(plan).write_text(plan.identity + "\n", encoding="utf-8")
-    record.write_atomic(record.manifest_file(plans), json.dumps(record.points_manifest(plans, errand, configuration), default=str))
+    fileio.write_atomic(record.manifest_file(plans), json.dumps(record.points_manifest(plans, errand, configuration), default=str))
 
 
 def run_post(post_plan, plans, errand, configuration, rerun=False):

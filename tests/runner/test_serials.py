@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from runner import config, serials, session_plan, session_queue
+from runner import config, fileio, serials, session_plan, session_queue
 from runner.request import RunRequest
 
 from test_errand_file import V3, written
@@ -244,7 +244,7 @@ def test_a_worker_carries_the_answer_and_refuses_a_run_changed_since(wider_ran, 
     asked_for = RunRequest(config=wider_ran, configured=each.id, serial_seen=argv[argv.index("--serial-seen") + 1])
     executed = session_queue.from_configured(asked_for)
     assert executed.into == each.run and executed.configured_config == wider_ran and asked_for.into is None   # replaced, never changed
-    record.write_atomic(each.run / "config" / "extra" / "point.toml", "identity = \"x\"\n")   # another command's point
+    fileio.write_atomic(each.run / "config" / "extra" / "point.toml", "identity = \"x\"\n")   # another command's point
     with pytest.raises(HeimdallError, match="serial: 01_pdf changed since it was configured: heimdall run .* asks again"):
         session_queue.from_configured(asked_for)
 

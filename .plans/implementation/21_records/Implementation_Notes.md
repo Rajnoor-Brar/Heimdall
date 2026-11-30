@@ -9,3 +9,7 @@ The plan's form, `repeats: {tag: {msg: count}}`, has no level, and the view keep
 ## 2026-11-30, P4.2: `shellrc` keeps its own writer
 
 `recipes/build_stack.py` loads `shellrc.py` by its path (`spec_from_file_location`), so it can import nothing of the package: `from .fileio import …` would fail there. `shellrc._write` keeps its own body whole, and is one of `fileio`'s two named exceptions (its docstring, `docs/live/records.md`).
+
+## 2026-11-30, P4.1: `runner.md` edited, on the developer's order
+
+The developer chose (asked at the block, Implementation_Issues) to edit `docs/stable/internals/runner.md`: a row `| 0 | `fileio.py` | records' one writer and reader |`, and three phrases tightened without changing a claim so the page stays under its 12,000-byte cap ("with a declared rank" → "a declared rank"; "and the graph has no cycles" → "with no cycles"; "(a subpackage's too)" dropped; "the half whose layering was checked held" → "the checked half held"). 11,995 bytes.

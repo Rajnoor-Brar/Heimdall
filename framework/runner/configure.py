@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import house_status, library, paths, record, record_snapshot, runs, tools_point
+from . import fileio, house_status, library, paths, record, record_snapshot, runs, tools_point
 from .errors import HeimdallError
 from .request import RunRequest
 
@@ -129,7 +129,7 @@ def remove_points(folders, names: list[str]) -> list[str]:
     except (OSError, ValueError):
         return list(names)
     data["points"] = [e for e in data.get("points", []) if e.get("name") not in set(names)]
-    record.write_atomic(manifest, json.dumps(data, indent=1, default=str) + "\n")
+    fileio.write_atomic(manifest, json.dumps(data, indent=1, default=str) + "\n")
     return list(names)
 
 

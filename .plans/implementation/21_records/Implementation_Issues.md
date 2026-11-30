@@ -2,7 +2,7 @@
 
 Each finding left open: its output, its step, and what it blocks.
 
-## 2026-11-30, P4.1 blocked: `fileio.py` needs a row in a stable page that is full
+## 2026-11-30, P4.1 blocked (resolved the same day: the developer ordered the page's edit, Implementation_Notes): `fileio.py` needs a row in a stable page that is full
 
 **Step:** P4.1 (`framework/runner/fileio.py`, rank 0). The module and its test are written, uncommitted in the tree (`fileio.py`, `tests/runner/test_fileio.py`, `fileio` in `RANKS`); `test_fileio.py` passes.
 

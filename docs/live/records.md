@@ -16,6 +16,7 @@ issue: I-203
 - **`roots`** in `points.json`: the absolute records and results Run folders as written, for post tools (`{points}`, `post.py`'s docstring); Heimdall never reads it. `{points}` keeps its path, so no post stage's identity moves.
 - **`config_file`** in `points.json` is portable (`paths.portable`), shown through `paths.unportable`.
 - **`--plan` states what the run will write** (`session_plan.writes_line`), after its count line: `records and logs: about <size> in <files> files`, from `record.RECORD_BYTES` (40,000) and `RECORD_FILES` (15) a point, measured on a Pythia → Rivet point (audit 07 §2; `tests/integration/test_record_volume.py` holds them within a factor of two). With `logs` kept it adds `, and each tool's whole output`; with `journal`, `; the journal: about <size> for a Pythia chain`, points × events ÷ 100 ÷ threads × `record.JOURNAL_LINE` (204 B). Nothing is refused. `--journal`'s help and `KEEP_WORDS["journal"]` state its rate: about 2 MB a point per million events at one thread.
+- **One writer and reader for files** (`runner/fileio.py`, rank 0, the standard library alone): `write_atomic(path, text, mode=)` writes `<name>.<pid>.<thread>.tmp` beside the file and renames it over, removing it on any failure; `append_line(path, obj, lock=)` appends one JSON line in one write, under an flock when asked; `read_lines(path)` gives a JSON-lines file's objects and how many lines were not one, a torn last line uncounted; `encode(obj)` is `json.dumps(obj, default=str)`. `record.write_atomic` is gone: every writer of a record calls `fileio.write_atomic`. Two keep their own: `shellrc`, which recipes/build_stack.py loads by its path, and `record_snapshot`'s staged folder.
 - **A newer stream is said to be newer:** `watch` (live, and `--file`) and `heimdall log` show an event of a newer Heimdall's stream (its `v` above `events.VERSION`) as far as they understand it, saying `(a newer Heimdall's stream: shown as far as it is understood)` once, before the first (`watch.show`).
 - **What a stream keeps** of a point's σ, messages and heartbeats: doc:live-event-volume.
 
@@ -25,9 +26,13 @@ issue: I-203
 
 ## Decisions
 
+- **V466** `fileio` is the one writer and reader of records, at rank 0 with nothing of the runner imported, so every rank may use it.
+
 - **V465** `points.json` names `products`, `results` and `output` relative to the Run's folder in its own tree, and every record file is format 3 (gates A, B); `roots` keeps the absolute folders for post tools, which Heimdall never reads (gate J).
 
 ## Stable pages need
+
+- `runner`: `fileio.py`'s row is in its rank table already (the developer's order, 2026-11-30); its jobs as above.
 
 - `provenance`: format 3; `points.json`'s `folder`, `roots`, relative paths and portable `config_file`.
 - `paths` (guide): `{points}`'s contract, paths relative to `roots`.

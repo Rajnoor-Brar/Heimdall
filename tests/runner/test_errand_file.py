@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import pytest
 
-from runner import config, config_model, quantities, session_plan, sweep, tools
+from runner import config, config_model, fileio, quantities, session_plan, sweep, tools
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from helpers import plans_of
@@ -313,7 +313,7 @@ def _complete(planned) -> None:
         plan.out.mkdir(parents=True, exist_ok=True)
         if plan.library:
             library.link(plan)
-        record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
+        fileio.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
 def _ran(planned) -> None:

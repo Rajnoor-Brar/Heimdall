@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
-    execute, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools_point)
+    execute, fileio, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools_point)
 from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
@@ -287,7 +287,7 @@ def write_manifest(ctx: Context) -> None:
     """points.json: a points-only run (a cluster job) leaves it to the finish job."""
     if ctx.planned.plans and _keeps_a_run(ctx):
         p = ctx.planned
-        record.write_atomic(record.manifest_file(p.every), json.dumps(
+        fileio.write_atomic(record.manifest_file(p.every), json.dumps(
             record.points_manifest(p.every, p.errand, p.configuration, ctx.known), indent=1, default=str) + "\n")
 
 

@@ -14,7 +14,8 @@ from pathlib import Path
 from . import hepfiles
 from .errors import HeimdallError
 from .paths import log_settings, placeholders
-from .record import attempts, complete_marker, write_atomic
+from .record import attempts, complete_marker
+from .fileio import write_atomic
 from .status import clean_text, digest
 from .tools_argv import CONTEXT_FILE
 from .tools_cards import expand

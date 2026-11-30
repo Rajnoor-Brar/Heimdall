@@ -9,7 +9,7 @@ import shutil
 import pytest
 
 
-from runner import execute, house_status, identity, record, session, session_plan
+from runner import execute, fileio, house_status, identity, record, session, session_plan
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 from runner.paths import cache_root, records_root, results_root
@@ -36,7 +36,7 @@ def finished(plan) -> None:
     plan.res.mkdir(parents=True, exist_ok=True)
     record.provenance_file(plan).parent.mkdir(parents=True, exist_ok=True)
     record.provenance_file(plan).write_text(json.dumps({"seed": 1}), encoding="utf-8")
-    record.write_atomic(record.complete_marker(plan), plan.identity + "\n")
+    fileio.write_atomic(record.complete_marker(plan), plan.identity + "\n")
 
 
 def test_deleting_logs_and_cache_reruns_nothing(trees):

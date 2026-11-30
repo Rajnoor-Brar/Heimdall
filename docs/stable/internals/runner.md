@@ -6,7 +6,7 @@ code: framework/runner/__init__.py, framework/runner, src
 
 # The runner
 
-One flat package, `framework/runner/`, with a declared rank per module. A module imports only from its own rank or a lower one, and the graph has no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name (a subpackage's too), and holds the table below to it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`. v1's lesson: the half whose layering was checked held; the other had nine cycles.
+One flat package, `framework/runner/`, a declared rank per module. A module imports only from its own rank or a lower one, with no cycles. `RANKS` in `runner/__init__.py` is the one table: `tests/runner/test_imports.py` enforces it, by dotted name, and holds the table below to it. A name is imported from the module that owns it: no module re-exports another's, but `statstable`, the runner's reader of `stats.table`. v1's lesson: the checked half held; the other had nine cycles.
 
 A file that held several jobs is cut into a family of modules, one job each: its row names them all, and each module's docstring opens on its own part. A file over 800 lines opens "One job:" and names it, or is in `LEFT` with its reason (`tests/runner/test_sizes.py`).
 
@@ -21,6 +21,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `backend.py`, `provider.py`, the figures' plugins |
 | 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
 | 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, `heimdall image build` (heimdall.def filled, a clean copy of the checkout, `--fakeroot`) and the listing, the image a point runs in for provenance |
+| 0 | `fileio.py` | records' one writer and reader |
 | 0 | `shellrc.py` | the block Heimdall keeps in ~/.bashrc and ~/.zshrc: `gjallarhorn [title]` and `bifrost`, between marker lines |
 | 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |

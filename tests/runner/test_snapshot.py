@@ -14,7 +14,7 @@ import pytest
 
 from runner import (
     cli, library, measure, paths, plot, plot_checks, plot_data, record, record_snapshot, session, session_plan, stages)
-from runner import cli_parse, cli_plot
+from runner import cli_parse, cli_plot, fileio
 from runner.request import RunRequest
 from runner.errors import HeimdallError
 
@@ -38,7 +38,7 @@ def finished(plan) -> None:
         library.link(plan)
     plan.res.mkdir(parents=True, exist_ok=True)
     plot_data.yoda_of(plan).write_text("# a YODA\n", encoding="utf-8")
-    record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
+    fileio.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
 
 
 def recorded_run(name: str, key: str, sets=()):
@@ -46,7 +46,7 @@ def recorded_run(name: str, key: str, sets=()):
     p = planned(name, key, sets)
     for plan in p.every:
         finished(plan)
-    record.write_atomic(record.manifest_file(p.every), json.dumps(record.points_manifest(p.every, p.errand, p.configuration)))
+    fileio.write_atomic(record.manifest_file(p.every), json.dumps(record.points_manifest(p.every, p.errand, p.configuration)))
     record_snapshot.write_snapshot(p.errand, p.configuration, p.every)
     return p
 
@@ -112,7 +112,7 @@ def test_a_record_is_drawn_as_it_was_recorded(trees):
     assert [m.point.name for m in members] == [plan.point.name for plan in p.every]
     assert [m.yoda for m in members] == [plot_data.yoda_of(plan) for plan in p.every]
     assert plot_data.drawable(members) == (members, [])
-    record.write_atomic(record.complete_marker(p.every[1]), "another identity\n")
+    fileio.write_atomic(record.complete_marker(p.every[1]), "another identity\n")
     assert [m.point.name for m in plot_data.drawable(plot_data.recorded(p.errand, p.configuration))[0]] == \
         [plan.point.name for plan in p.every if plan is not p.every[1]]
 
@@ -281,7 +281,7 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
 
     def written(presets_key):
         source = {k: v for k, v in data["source"].items() if k != "presets"}
-        record.write_atomic(target, plotdoc.tomli_w.dumps({**data, "source": {**source, **presets_key}}))
+        fileio.write_atomic(target, plotdoc.tomli_w.dumps({**data, "source": {**source, **presets_key}}))
         return plotdoc.load(target)[0]
     assert written({}).stats["metrics"] == list(presets.stats_metrics())          # written before presets were
     off = written({"presets": False})

@@ -12,7 +12,7 @@ import sys
 import pytest
 
 
-from runner import cli, library, record, results, session
+from runner import cli, fileio, library, record, results, session
 from runner import house_clean
 from runner import house_status
 from runner.errors import HeimdallError
@@ -46,7 +46,7 @@ def test_a_point_complete_through_its_link_is_complete_for_every_run_with_its_ke
     library.link(first)
     assert not record.is_complete(first)
     finished(first)                                                   # writes through the links
-    record.write_atomic(record.complete_marker(first), record.marker_text(first) + "\n")
+    fileio.write_atomic(record.complete_marker(first), record.marker_text(first) + "\n")
     assert (first.folders.library_entry(first.library) / ".complete").read_text(encoding="utf-8").strip() == first.library
     assert record.is_complete(first) and record.recorded_identity(first) == first.identity
     other = pooled("Demo/jets", "pdf").every[0]                      # another Run's plan of the same point
@@ -106,7 +106,7 @@ def test_the_manifest_names_the_library_and_its_key_is_the_identity_it_holds(tre
     plan = p.every[0]
     library.link(plan)
     finished(plan)
-    record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
+    fileio.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
     made = record.points_manifest([plan], p.errand, p.configuration)
     entry = made["points"][0]
     assert entry["library"] == plan.library[:16] and entry["identity"] == plan.library and entry["complete"] is True
@@ -119,10 +119,10 @@ def test_every_reader_passes_through_a_linked_point(trees):
     plan = p.every[0]
     library.link(plan)
     finished(plan)
-    record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
+    fileio.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
     (plan.res / "x.yoda").write_text("BEGIN YODA_HISTO1D_V2 /A\nEND YODA_HISTO1D_V2\n", encoding="utf-8")
     manifest = record.points_manifest(p.every, p.errand, p.configuration)
-    record.write_atomic(p.every[0].folders.manifest, json.dumps(manifest))
+    fileio.write_atomic(p.every[0].folders.manifest, json.dumps(manifest))
     assert house_status.status([p], {})[0].endswith(f"1 complete, {len(p.every) - 1} to run")         # status
     shown = house_status.show_data(plan.folders.record, plan.point.name)                              # show
     assert shown["state"] == "complete" and shown["products"] == ["jets.root", "jets.yoda"]
@@ -140,7 +140,7 @@ def test_a_page_document_of_a_planned_library_point_reads_back_complete(trees):
     plan = p.every[0]
     library.link(plan)
     finished(plan)
-    record.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
+    fileio.write_atomic(record.complete_marker(plan), record.marker_text(plan) + "\n")
     (plan.res / "x.yoda").write_text("BEGIN YODA_HISTO1D_V2 /A\nEND YODA_HISTO1D_V2\n", encoding="utf-8")
     plan.interfaces = {}
     entry = plotdoc._member(plan)
@@ -212,7 +212,7 @@ def test_a_point_the_first_errand_made_is_complete_for_the_second_with_the_seed_
     first = planned("Demo/lib_a", "pdf").every[0]
     library.link(first)
     finished(first)                                                       # provenance seed 1
-    record.write_atomic(record.complete_marker(first), record.marker_text(first) + "\n")
+    fileio.write_atomic(record.complete_marker(first), record.marker_text(first) + "\n")
     second = planned("Demo/lib_b", "pdf")
     hit = second.every[0]
     assert record.is_complete(hit) and hit.seed == 1 and hit.seed_kept
@@ -226,7 +226,7 @@ def test_a_run_links_its_pooled_points_notes_the_library_and_names_who_a_rerun_r
     a = first.every[0]
     library.link(a)
     finished(a)
-    record.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
+    fileio.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
     library.note(a, first.errand, "created")
     second = planned("Demo/lib_b", "pdf")
     said = Said()
@@ -248,7 +248,7 @@ def test_plan_and_why_say_what_the_library_gives(lib_configs, capsys):
     a = planned("Demo/lib_a", "pdf").every[0]
     library.link(a)
     finished(a)
-    record.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
+    fileio.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
     library.note(a, planned("Demo/lib_a", "pdf").errand, "created")
     assert cli.main(["run", "Demo/lib_b", "pdf", "--why"]) == 0
     assert f"x_{a.point.name}   from the library (first by {a.folders.record.relative_to(records_root())})" in capsys.readouterr().out
@@ -261,7 +261,7 @@ def test_rerun_plan_names_the_other_runs_a_pooled_point_is_replaced_for(lib_conf
     a = first.every[0]
     library.link(a)
     finished(a)
-    record.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
+    fileio.write_atomic(record.complete_marker(a), record.marker_text(a) + "\n")
     library.note(a, first.errand, "created")
     run_a = a.folders.record.relative_to(records_root())
     assert cli.main(["run", "Demo/lib_b", "pdf", "--rerun", "--plan"]) == 0
@@ -316,9 +316,9 @@ def own_run(name: str):
     for plan in p.every:
         finished(plan)
         record.write_identity(plan)
-        record.write_atomic(record.complete_marker(plan), plan.identity + "\n")
+        fileio.write_atomic(record.complete_marker(plan), plan.identity + "\n")
         (plan.res / "jets.yoda").write_text("BEGIN YODA_HISTO1D_V2 /A\nEND YODA_HISTO1D_V2\n", encoding="utf-8")
-    record.write_atomic(p.every[0].folders.manifest, json.dumps(record.points_manifest(p.every, p.errand, p.configuration)))
+    fileio.write_atomic(p.every[0].folders.manifest, json.dumps(record.points_manifest(p.every, p.errand, p.configuration)))
     return p, str(p.every[0].folders.record.relative_to(records_root()))
 
 
@@ -567,7 +567,7 @@ def test_two_points_of_one_run_with_one_entry_run_it_once(trees, monkeypatch, pa
     def run(one, errand, configuration, **_):
         ran.append(one.point.name)
         time.sleep(0.3)
-        record.write_atomic(record.complete_marker(one), record.marker_text(one) + "\n")
+        fileio.write_atomic(record.complete_marker(one), record.marker_text(one) + "\n")
         return execute.PointResult(True)
 
     monkeypatch.setattr(execute, "_run_point", run)
@@ -597,7 +597,7 @@ def _two_in_the_library() -> list:
     for p in made:
         library.link(p)
         finished(p)
-        record.write_atomic(record.complete_marker(p), record.marker_text(p) + "\n")
+        fileio.write_atomic(record.complete_marker(p), record.marker_text(p) + "\n")
     return made
 
 

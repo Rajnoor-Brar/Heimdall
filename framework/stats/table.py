@@ -145,7 +145,7 @@ def write_statistics(todo: list, target: Path, names=None, *, ranking: dict | No
 
 
 def _whole(path: Path, text: str) -> None:
-    """Written whole, then renamed (as runner.record.write_atomic): a reader never sees half a table."""
+    """Written whole, then renamed (as runner.fileio.write_atomic): a reader never sees half a table."""
     partial = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     with open(partial, "w", encoding="utf-8", newline="") as handle:
         handle.write(text)

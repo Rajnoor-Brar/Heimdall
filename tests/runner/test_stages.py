@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from runner.request import RunRequest
-from runner import cli_parse, cli_plot, execute, runs_recorder, session_plan, stages
+from runner import cli_parse, cli_plot, execute, fileio, runs_recorder, session_plan, stages
 
 
 @dataclass
@@ -173,6 +173,6 @@ def test_the_across_document_the_cluster_scripts_and_a_sets_stamp_are_written_wh
     assert ".partial" in across and "partial.replace(target)" in across and "target.write_text" not in across
     assert "write_text(" not in inspect.getsource(cluster)
     tables = inspect.getsource(measure._tables)
-    assert "record.write_atomic(numbers / statstable.STAMP" in tables and ".write_text(" not in tables
+    assert "fileio.write_atomic(numbers / statstable.STAMP" in tables and ".write_text(" not in tables
     assert tables.index("stamped.unlink(missing_ok=True)") < tables.index("plot._clear(numbers)") \
         < tables.index("statstable.write_set(")

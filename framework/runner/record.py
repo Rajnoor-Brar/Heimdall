@@ -32,13 +32,13 @@ import platform
 import secrets
 import socket
 import subprocess
-import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
 from .config_model import seed_parts
+from .fileio import write_atomic
 from .errors import HeimdallError
 from .paths import find_work, heimdall_root, portable, work_meta
 from .image import inside
@@ -531,15 +531,6 @@ def _tag(errand, name: str, index: int) -> str:
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def write_atomic(path: Path, text: str) -> None:
-    """Written whole, then renamed: a reader never sees half of it. The temporary file is this process's
-    and thread's, so several runs on one tree (cluster jobs, V114) never rename each other's."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-    partial.write_text(text, encoding="utf-8")
-    partial.replace(path)
 
 
 def points_manifest(plans: list[PointPlan], errand, configuration, known: dict | None = None) -> dict:

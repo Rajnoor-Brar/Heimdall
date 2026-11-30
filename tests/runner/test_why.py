@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from runner import cli_parse, cli_plot, identity, record
+from runner import cli_parse, cli_plot, fileio, identity, record
 
 from helpers import plan, raw, file_text
 
@@ -23,7 +23,7 @@ def completed(data, scratch):
     p.identity = identity.identity(p)
     p.out.mkdir(parents=True, exist_ok=True)
     record.write_identity(p)
-    record.write_atomic(record.complete_marker(p), p.identity + "\n")
+    fileio.write_atomic(record.complete_marker(p), p.identity + "\n")
     return p
 
 

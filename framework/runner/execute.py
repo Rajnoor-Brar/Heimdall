@@ -60,7 +60,8 @@ from . import hepfiles, library
 from .errors import HeimdallError
 from .paths import keeping, log_settings, placeholders, portable
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
-                     is_complete, marker_text, now, stale, provenance, provenance_file, write_atomic, write_identity)
+                     is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
+from .fileio import write_atomic
 from .status import Reader, ToolState, clean_text, digest
 from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE

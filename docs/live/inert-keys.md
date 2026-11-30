@@ -14,10 +14,12 @@ issue: I-201
   - The sidecar (`cards/<tag>.json`) marks one `"inert": true`, and `--plan --card <tag>` shows it `(inert: not in the identity)`.
   - Refused when the folder loads: `inert` in a folder whose card style is not `append` (the runner parses no other card), and a key both `owned` and inert.
 - **Pythia's** are `["Init:show*", "Next:*", "Print:*", "Stat:*"]`. Every key of these groups in the stack's settings index (`xmldoc/`) prints, counts or resets statistics. `Init:*` is narrowed to `Init:show*`: `Init:plugins` loads code, and `Init:reuse*` holds stored MPI fits, and both change events.
+- **A prepare step's `.cache/` folder hashes as a token** (`tools._portable_parts`): `{prepared}` in its own step's parts, `{prepared:<tag>}` in another step's (an `exec` probe listing Herwig's `point.run` reads `{prepared:herwig}/point.run`). The folder's hash stays in the step's `prepare` part. So a moved work dir, another checkout or another cache root keeps every identity, and two clones' library entries pool.
 
 ## No longer holds
 
 - A Pythia point's identity holding its display settings (`Next:numberShowEvent`, `Init:showChangedSettings`, …).
+- A Sherpa, Herwig or MadGraph point's identity holding its absolute `.cache/` path (I-135).
 
 ## Decisions
 

@@ -333,21 +333,26 @@ def plan_point(errand, configuration, point, master: dict, *, post: dict | None 
     plan.groups = [[plan.rendered[tag] for tag in group] for group in groups_tags]
     plan.seed_range = seed_range_of(plan.rendered.values())
     text = identity_texts()                        # a fingerprint (and the seeds from it) names no folder (V137, V158)
-    for step in plan.rendered.values():
-        step.identity_parts = _portable_parts(step.identity_parts, plan, text)
+    prepared = {tag: str(s.prepare_dir) for tag, s in plan.rendered.items() if s.prepare_dir is not None}
+    for tag, step in plan.rendered.items():
+        tokens = sorted(((path, "{prepared}" if of == tag else f"{{prepared:{of}}}") for of, path in prepared.items()),
+                        key=lambda token: -len(token[0]))
+        step.identity_parts = _portable_parts(step.identity_parts, plan, text, tokens)
     return plan
 
 
-def _portable_parts(value, plan: PointPlan, text):
-    """A step's identity parts with the point's folders as {out} and {res}, and every other path under a
-    known root written with its placeholder: moving Himinbjorg or a work dir changes no
-    fingerprint and no seed."""
+def _portable_parts(value, plan: PointPlan, text, tokens=()):
+    """A step's identity parts with the point's folders as {out} and {res}, a prepare step's .cache/ folder as
+    {prepared} (another step's as {prepared:<tag>}, `tokens`), and every other path under a known root written
+    with its placeholder: moving Himinbjorg or a work dir changes no fingerprint and no seed (doc:identity)."""
     if isinstance(value, str):
+        for path, token in tokens:
+            value = value.replace(path, token)
         return text(value.replace(str(plan.out), "{out}").replace(str(plan.res), "{res}"))
     if isinstance(value, list):
-        return [_portable_parts(v, plan, text) for v in value]
+        return [_portable_parts(v, plan, text, tokens) for v in value]
     if isinstance(value, dict):
-        return {(_portable_parts(k, plan, text) if isinstance(k, str) else k): _portable_parts(v, plan, text)
+        return {(_portable_parts(k, plan, text, tokens) if isinstance(k, str) else k): _portable_parts(v, plan, text, tokens)
                 for k, v in value.items()}
     return value
 

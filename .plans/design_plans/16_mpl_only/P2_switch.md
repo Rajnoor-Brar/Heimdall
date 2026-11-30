@@ -5,7 +5,7 @@
 **Verified when:**
 - `PYT tests/runner tests/integration -m 'not slow'` passes with Paint still built.
 - The fixture work dir's mpl pages equal P0.5's hashes.
-- The copy, redrawn and re-measured: each mpl page matches P0.4's hash, and `statistics.csv` and `statistics.json`'s numbers match the old to 1e-12, with the same ranks.
+- The copy, redrawn and re-measured: each mpl page matches P0.4's hash (but `best` pages, listed), and `statistics.csv` and `statistics.json`'s numbers match the old to 1e-12, with the same ranks.
 
 ## Steps
 
@@ -22,7 +22,7 @@
 - **Acceptance:**
   - `backend._inputs` and `_figure` take the engine's arrays: curves, data, bands, voids, normalisation, windows, legend, ratios.
   - `transforms.py` is no longer imported, and `on_bins` and `ratio_window` call the engine.
-  - mpl's pages are byte-identical to P0.5's on the fixture work dir.
+  - mpl's pages are byte-identical to P0.5's on the fixture work dir, except pages with `legend.position = "best"`. Those now use matplotlib's `loc="best"` (Q7), are listed in `changed.txt`, and are read at the ⏸.
 - **Check:** `PYT tests/runner/test_plot.py tests/integration/test_one_meaning.py`, plus `sha256sum` against the recorded list.
 - **Files:** `framework/plot/mpl/backend.py`.
 - **Seam:** a page drawn → its bytes.

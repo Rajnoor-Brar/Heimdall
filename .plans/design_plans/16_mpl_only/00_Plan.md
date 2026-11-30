@@ -1,6 +1,6 @@
 # 16 · matplotlib only
 
-**Stage:** 2, design plan. **Status:** all four goals drafted to steps 2026-11-30; gates 1–3 (Q1–Q25) open. **Source:** the developer's request of 2026-11-30 (the four goals and the twelve items below).
+**Stage:** 2, design plan. **Status:** all four goals drafted to steps 2026-11-30; gates 1–3 answered 2026-11-30 (below); the developer's approval to build is pending. **Source:** the developer's request of 2026-11-30 (the four goals and the twelve items below).
 
 ## The request
 
@@ -97,7 +97,7 @@ Each phase file lists its steps as `P<phase>.<n>`, each with **acceptance** (at 
 | P4 | [P4_mpl_native.md](P4_mpl_native.md) | ROOT-worded keys in matplotlib's terms; the pool | untouched pages byte-identical; touched ones read; times logged | P3 | L (7 steps) | 25 |
 | P6 | [P6_statistics.md](P6_statistics.md) § A, C | the bars on the pool; items 11–12 | statistics identical; times logged | P4 | M | 26 |
 | P5a–e | [P5_expansion.md](P5_expansion.md) | items 1–10, five groups | each group's checks | P4 | M each | 27–31 |
-| P7 | [P7_catalogue.md](P7_catalogue.md) | picked ideas | per pick | P4, Q18 | per pick | after |
+| P7 | [P7_catalogue.md](P7_catalogue.md) | the picks (Q18): C1–C9 (one round), R1, F1, F5 with H6 | per pick | P4 | M each | 32–35 |
 
 **The frontier now:** B (it needs nothing of the rest, and it is the quickest saving: the bar graphs are 95 % of the stats stage). Then P0.
 
@@ -114,6 +114,19 @@ Each phase file lists its steps as `P<phase>.<n>`, each with **acceptance** (at 
 
 **What of ROOT in the stack?** Asked as Q10, from `RootVmpl.md`.
 - P3 deletes only what plotting uses: Paint, the plot stage's merges and conversions, the `root` backend. It does not touch App_yd2rt or ROOT in the stack.
+
+## The gates' answers (2026-11-30)
+
+Every question took its recommendation, except these four, in the developer's words:
+
+| Q | Answer | What it changed |
+|---|---|---|
+| Q7 | `best` uses matplotlib's own `loc="best"` | P1.6 ports `auto` only; P2.2 draws `best` pages with matplotlib's and lists them (they leave the byte parity); P4.6 is empty; Q19 is moot |
+| Q12 | several pads, each against a different reference (curves or data); the kinds (ratio, difference, pull) are welcome too | P5d.1: each pad has its own `reference`, `kind` defaulting to ratio |
+| Q13 | "translation" is where an integer value's bin sits ([n, n+1), (n−1, n], [n−½, n+½)), a reading of the bin, not a statistical shift | P5a.4: drawing only, for integer axes; the per-source `x_shift` is dropped |
+| Q14 | legend scaling is the legend's and its header's font sizes and spacing | P5b.2: `legend.scale` over `text.legend`, `text.header`, `legend.spacing`, `legend.header_gap`; no shrink-to-fit |
+
+So, among the rest: Paint must be matched before it goes (Q1); fixtures and one real Run's copy (Q2); no ROOT merges, `.root` through uproot (Q3); old keys renamed with today's looks as defaults (Q4); `backend` retired, pages at `plots/<set>/` (Q5); the work dirs rewritten by script, dry run first (Q6); four formats (Q8); Pagella as TrueType (Q9, Q17); ROOT stays in the stack for Delphes, yd2rt and plotmerge (Q10); iminuit for fits, its download named at P5e (Q11); fills solid, hatched, outline and stacked (Q14); items 11–12 in csv, html and the PDF's top pages (Q15); the drawing rewritten, the metrics only if measured (Q16); catalogue picks C1–C9, R1, F1, F5, H6 (Q18); data's errors averaged while porting (Q20); `--no-stat-bars` drops the per-page bar images only, named `[stats] bars` and `--no-stat-bars` (Q21, Q22); B first as round 22, then P0–P4 before round 17 (Q23); goldens in git (Q24); workers by affinity, `[plot] workers` default 4 (Q25).
 
 ## Gate 1: the questions
 
@@ -155,7 +168,7 @@ These depend little on gate 1, so they are asked now; any that do are marked.
 
 ## Gate 3: found while fleshing out (2026-11-30)
 
-- **Q19 `best`'s box.** Paint's `bestLegend` sizes the legend by counting characters (`Draw.hh:680-700`), not by measuring text. Recommend: **P1 ports the estimate verbatim** (parity), **P4 replaces it with matplotlib's measured extent** (`Legend.get_window_extent`), listing the pages whose corner moves.
+- **Q19 `best`'s box.** *Moot: Q7's answer.* Paint's `bestLegend` sizes the legend by counting characters (`Draw.hh:680-700`), not by measuring text. Recommend: **P1 ports the estimate verbatim** (parity), **P4 replaces it with matplotlib's measured extent** (`Legend.get_window_extent`), listing the pages whose corner moves.
 - **Q20 Data's asymmetric errors.** Paint averages a TGraph's low and high errors into one (`Draw.hh:71`), and every statistic uses that average. Recommend: **P1 keeps the average** (parity). The engine stores both, and C2 or a later round decides whether the statistics use them, which would move numbers on purpose.
 - **Q21 `--no-stat-bars`'s reach.** Recommend: it skips **the per-page bar graphs only** (`statistics/<set>/bars/`, the matplotlib images: I-168's 317 of 334 s). The summary keeps its tables and the small bars inside its ranking tables (TeX, cheap), and declared `metric` figures still draw. A set measured without bars has its old `bars/` cleared, so no stale image is left.
 - **Q22 Its names.** Recommend: `[stats] bars = true | false` (default true) in the TOML, and `--no-stat-bars` on every command whose stages include stats (`run`, `plot`, `stats`, as `--restat` and `--head-to-head` are), the flag beating the key for that job.
@@ -195,4 +208,5 @@ These depend little on gate 1, so they are asked now; any that do are marked.
 
 - 2026-11-30: goals 1–2 drafted (P0–P4); then the research read and goals 3–4 drafted (P5, P6). Gates 1 and 2 open.
 - 2026-11-30: P7, a catalogue of ideas beyond the request, from the research; Q18 added.
+- 2026-11-30: the gates answered (Q7, Q12, Q13, Q14 in the developer's words; the rest as recommended); P1, P2, P4, P5 changed accordingly.
 - 2026-11-30: fleshed out to steps (every phase file); B (`--no-stat-bars`) added; gate 3 (Q19–Q24) from reading Paint's load and legend code, the stats stage and the open rounds.

@@ -71,14 +71,8 @@
 - **Seam:** `pdffonts` output.
 - **Blocked by:** P4.2.
 
-### P4.6 `best` by measured extent (S, Q19)
-- **Acceptance:**
-  - `engine.legend.best` takes the legend box's size in axes fraction as an argument. mpl measures it from a drawn `Legend` (`get_window_extent`) before choosing, then places it.
-  - Pages whose corner moves are listed in `changed.txt`.
-- **Check:** `PYT tests/runner/test_engine_legend.py -k measured`.
-- **Files:** `engine/legend.py`, `mpl/backend.py:597-628`.
-- **Seam:** a page with a long label, whose old estimate was wrong.
-- **Blocked by:** P4.3.
+### P4.6 (moved) `best`
+- matplotlib's `loc="best"` draws `best` pages from P2.2 on (Q7), so nothing is left here. The step number is kept so the map's counts hold.
 
 ### P4.7 The copy, timed (S)
 - **Acceptance:**

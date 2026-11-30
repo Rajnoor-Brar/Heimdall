@@ -61,13 +61,14 @@ Each group is one round, after P4. Its keys' names below are the recommendation;
 - **Seam:** a fixture YODA with a string axis → its page and its statistics.
 - **Blocked by:** P5a.1.
 
-#### P5a.4 Integer axes and bin shifts, item 8 (M, Q13)
+#### P5a.4 Integer axes: where a value's bin sits, item 8 (S, Q13)
 - **Acceptance:**
-  - (a) `axes.x.integer = "off" | "left" | "right" | "centre"`: a `BinnedHisto<i>`, or a numeric object whose bins are all unit width at integer or half-integer edges, is drawn with *n* covering [n, n+1), (n−1, n] or [n−½, n+½), ticks on integers (`MaxNLocator(integer=True)`). This affects the drawing only. For a `BinnedHisto<i>` it is the default, `centre`.
-  - (b) a source's `x_shift` (a curve's or `[plot.data]`'s) is added to its edges at load, before the void and align steps, so alignment, ratio and statistics see the shifted edges. `--plan` names it, and the method record says it.
-- **Check:** `PYT tests/runner/test_engine_load.py -k integer tests/runner/test_engine_page.py -k shift`.
-- **Files:** `engine/load.py`, `engine/page.py`, `backend.py`, `run.toml`.
-- **Seam:** a data source binned [n−½, n+½) against MC binned [n, n+1): dropped without the shift, aligned with `x_shift = -0.5` on the MC.
+  - A discrete integer axis (`BinnedHisto<i>`, or an Estimate with an int axis) loads with each value *n* as one bin. `axes.x.integer = "centre" | "left" | "right"` (default `centre`) says the area it fills: [n−½, n+½), [n, n+1) or (n−1, n]. Ticks sit on integers (`MaxNLocator(integer=True)`).
+  - It is drawing only (answered 2026-11-30). Every bin's width is 1 under each rule, so areas, ratios and statistics are the same under all three. Sources on one page align by their integer values, never by drawn edges.
+  - A numeric (continuous) object is untouched: its edges already say where its bins are.
+- **Check:** `PYT tests/runner/test_engine_load.py -k integer tests/runner/test_mpl_drawing.py -k integer`. The three rules draw at the three spans, and `statistics.csv` is identical across them.
+- **Files:** `engine/load.py`, `engine/series.py`, `backend.py`, `base.toml`.
+- **Seam:** a fixture int-axis YODA, drawn three ways, measured once.
 - **Blocked by:** P5a.3.
 
 ### P5b · Legend: items 2, 9, 10
@@ -83,11 +84,11 @@ Each group is one round, after P4. Its keys' names below are the recommendation;
 
 #### P5b.2 Scaling, item 2 (S, Q14)
 - **Acceptance:**
-  - `legend.scale` (default 1) multiplies the legend's text, symbol, spacing and gap.
-  - `legend.fit = "none" | "shrink"`: with shrink, the scale steps down by 0.05 until the box fits its place (inside the frame and clear of `best`'s points), never below `legend.min_scale = 0.6`. A page that still does not fit gets a warning.
+  - `legend.scale` (default 1) multiplies the legend's font sizes (`text.legend`, `text.header`, which exist and stay the sizes at scale 1) and its spacings (`legend.spacing`, `legend.header_gap`), with the symbol and its gap kept in proportion (answered 2026-11-30: font size and spacing).
+  - A test shows scale 2 doubles each.
 - **Check:** `PYT tests/runner/test_mpl_drawing.py -k legend_scale`.
-- **Files:** `backend.py`, `engine/legend.py` (fit test), `base.toml`.
-- **Seam:** a page with 12 long labels.
+- **Files:** `backend.py:597-628`, `base.toml`.
+- **Seam:** the legend's drawn extents at scale 1 and 2.
 - **Blocked by:** P5b.1.
 
 #### P5b.3 Fill types, item 2 (M, Q14)
@@ -131,12 +132,12 @@ Each group is one round, after P4. Its keys' names below are the recommendation;
 
 ### P5d · Pads: item 6 (Q12)
 
-#### P5d.1 Pads as a list (M)
+#### P5d.1 Pads as a list, each against its own reference (M, Q12)
 - **Acceptance:**
-  - `[[plot.pads]]` entries `{kind = "ratio" | "difference" | "pull", reference = "data" | "<curve label>", curves = [...], range, height, label}`; the old `ratio = true` is one ratio pad.
+  - `[[plot.pads]]` entries `{reference = "data" | "<curve label>" | "fit:<label>" (once P5e lands), curves = [...], kind = "ratio" | "difference" | "pull", range, height, label}`, `kind` defaulting to `ratio`. Each pad divides by (or compares with) its own reference (answered 2026-11-30: pads against different references, with the kinds as well). The old `ratio = true` is one ratio pad against the page's reference.
   - The engine computes each pad's series. A pull is (curve − reference) / √(σc² + σr²), its window symmetric.
-  - Pads are laid out by `GridSpec` with `ratio.heights` extended per pad, sharing x, joined or apart by `ratio.gap`.
-- **Check:** `PYT tests/runner/test_engine_page.py -k pads tests/runner/test_mpl_drawing.py -k pads`.
+  - Pads are laid out by `GridSpec` with `ratio.heights` extended per pad, sharing x, joined or apart by `ratio.gap`. Each pad's y label names its reference by default ("MC / data", "/ Tune A").
+- **Check:** `PYT tests/runner/test_engine_page.py -k pads tests/runner/test_mpl_drawing.py -k pads`: three pads, against data, against a curve, and a pull.
 - **Files:** `engine/ratio.py` (difference, pull), `engine/page.py`, `backend.py:343-420`, `run.toml`, `plot_checks.py`.
 - **Seam:** a page with three pads: its numbers and its axes.
 - **Blocked by:** P5a.1 (edge labels per pad).

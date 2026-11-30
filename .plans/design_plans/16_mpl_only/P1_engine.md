@@ -53,13 +53,13 @@
 - **Seam:** golden `ratio` and `stats`, to 1e-12.
 - **Blocked by:** P1.2.
 
-### P1.6 Legend places (S)
+### P1.6 The `auto` legend place (XS)
 - **Acceptance:**
   - `legend.auto(ref, x, y, logx, logy)` as `autoLegend` (`Transform.hh:260-318`).
-  - `legend.best(drawn, x, y, logx, logy, style, header, labels, ratio)` as `bestLegend` (`Draw.hh:680-…`), with its character-count box estimate ported verbatim (Q19).
+  - `best` is not ported: matplotlib's own `loc="best"` places it from P2 on (Q7, answered 2026-11-30). `ranges.json`'s `legend` says `"best"` for such pages.
 - **Check:** `PYT tests/runner/test_engine_legend.py`.
 - **Files:** `engine/legend.py`; the test file.
-- **Seam:** golden `ranges.legend`.
+- **Seam:** golden `ranges.legend` for `auto` pages.
 - **Blocked by:** P1.3, P1.4.
 
 ### P1.7 `PageNumbers` and `numbers(page)` (M)

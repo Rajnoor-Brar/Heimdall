@@ -70,14 +70,14 @@ def test_an_identity_records_format_is_not_in_it_and_a_newer_one_is_refused(scra
     p = completed(raw(), scratch)
     file = record.identity_record(p)
     written = json.loads(file.read_text(encoding="utf-8"))
-    assert written["format"] == record.FORMAT == 2
+    assert written["format"] == record.FORMAT == 3
     record.complete_marker(p).unlink()                                     # a failed attempt: not complete, so --why compares the parts
     assert record.why(p) == ["nothing changed since it last ran: it did not complete (failed or stopped)"]
     file.write_text(json.dumps({k: v for k, v in written.items() if k != "format"}), encoding="utf-8")
     with pytest.raises(HeimdallError, match="this record has no format"):          # made before records had one
         record.why(p)
     file.write_text(json.dumps({**written, "format": record.FORMAT + 1}), encoding="utf-8")
-    with pytest.raises(HeimdallError, match="format 3") as caught:
+    with pytest.raises(HeimdallError, match="format 4") as caught:
         record.why(p)
     assert "update Heimdall" in caught.value.hint
 

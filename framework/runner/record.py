@@ -42,7 +42,7 @@ from .config_model import seed_parts
 from .errors import HeimdallError
 from .paths import find_work, heimdall_root, portable, work_meta
 from .image import inside
-from .tools_point import PointPlan, RunFolders, run_dir
+from .tools_point import PointPlan, RunFolders, run_dir, run_folders
 from .tools_packages import package_states, version_of
 from .identity import identity_parts, manual_seed_of, seed_basis, seed_of
 
@@ -55,8 +55,10 @@ def _run_name(errand, configuration) -> str:
 #: The layout version of a record file: points.json, provenance.json and identity.json carry it as `format`, plot.toml
 #: in [source]. A file without it is format 0 (before the key), read as it always was; a newer one is refused. 2: an
 #: identity hashes each tool's final config, with no base card hashes (doc:identity), so an older Heimdall, which would
-#: take every point as stale, refuses a record instead.
-FORMAT = 2
+#: take every point as stale, refuses a record instead. 3: points.json names its paths relative to the Run's folder in
+#: their tree (`manifest_path` reads both), so a copied Run reads its own files; an older Heimdall would join them
+#: to its own folder, so it refuses one instead.
+FORMAT = 3
 
 #: What a point's records and digests cost on disk, by default (`--plan` states it): bytes and files, measured on a
 #: Pythia → Rivet point (records/…/points/<p>/, logs/<p>/, its share of points.json; held by a slow test).
@@ -546,6 +548,7 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
     from .sweep import label_of, split_axes, tag_of
     page_names = [name for group in split_axes(configuration)[0] for name in group]    # a listed group's paged members (V154)
     points = []
+    folders = run_folders(errand, configuration)
     for plan in plans:
         quantity = errand.quantities
         points.append({
@@ -554,8 +557,9 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
                               "value": quantity[name].values[i], "swept": name in plan.point.choice}
                        for name, i in plan.values.items()},
             "page": [tag_of(quantity[name], plan.point.choice[name]) for name in page_names],
-            "products": {i.name: str(i.path) for i in plan.interfaces.values() if i.kind == "product" and not i.shard},
-            "results": str(plan.res), "output": str(plan.out),
+            "products": {i.name: _under(i.path, folders.results) for i in plan.interfaces.values()
+                         if i.kind == "product" and not i.shard},
+            "results": _under(plan.res, folders.results), "output": _under(plan.out, folders.record),
             "identity": marker_text(plan), "seed": plan.seed, "complete": is_complete(plan),     # a library point's: its key
             **({"library": plan.library[:16]} if plan.library else {}),
             "texts": {k: v for step in plan.rendered.values() for k, v in step.texts.items()},   # {opt:…} (V158)
@@ -565,8 +569,17 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             "folder": run_dir(errand, configuration).name,                         # the Run's folder, as named (doc:live-records)
             "project": errand.assignment, "configuration": configuration.key,
             **({"serial": configuration.serial} if configuration.serial is not None else {}),
-            "config_file": str(errand.path), "plot_points": configuration.plot_points,
+            "roots": {"records": str(folders.record), "results": str(folders.results)},   # for post tools alone
+            "config_file": portable(errand.path), "plot_points": configuration.plot_points,
             "constants": _counted(known, plans) if known else constants(plans, errand, configuration), "points": points}
+
+
+def _under(path, folder: Path) -> str:
+    """`path` relative to its Run's `folder` (format 3), as `manifest_path` reads it; absolute when it is elsewhere."""
+    try:
+        return str(Path(path).relative_to(folder))
+    except ValueError:
+        return str(path)
 
 
 def _counted(known: dict, plans: list[PointPlan]) -> dict:

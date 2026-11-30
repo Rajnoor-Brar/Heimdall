@@ -6,7 +6,9 @@ doc:run-flow, doc:sweeps (V15). `[cfgs.<name>].post` has the form of
 * it takes no quantities;
 * an `input` naming a product of the points (`input = "jets.yoda"`) reads that product of every
   point, spliced into argv by `{inputs}`;
-* `{points}` is the points manifest, points.json: every point's values, tags and product paths;
+* `{points}` is the points manifest, points.json: every point's values, tags and product paths. A path is relative
+  to the Run's folder in its tree (format 3): `products` and `results` to `roots.results`, `output` to
+  `roots.records`, which a post tool joins them to (an absolute path, format 2, is as it is);
 * its identity hashes its own tools and every point's identity, so it reruns when any point changes,
   and is skipped otherwise, like a point.
 

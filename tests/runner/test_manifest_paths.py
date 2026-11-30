@@ -43,3 +43,30 @@ def test_the_plot_stage_reads_a_relative_product_from_its_results_run_folder(tre
                                                                           for n in names]
     errand, configuration, here = manifest({n: f"/elsewhere/{n}.yoda" for n in names})       # format 2, in place
     assert [m.yoda for m in plot_data.recorded(errand, configuration)] == [Path(f"/elsewhere/{n}.yoda") for n in names]
+
+
+def test_a_copied_run_draws_its_own_yodas(trees, monkeypatch):
+    import shutil
+    from helpers import plans_of
+    errand, configuration, _, made = plans_of("Demo/jets", "pdf")
+    here = tools_point.run_folders(errand, configuration)
+    here.record.mkdir(parents=True, exist_ok=True)
+    data = record.points_manifest(made, errand, configuration)
+    assert data["format"] == 3 and data["roots"] == {"records": str(here.record), "results": str(here.results)}
+    here.manifest.write_text(json.dumps(data), encoding="utf-8")
+    for p in made:                                                     # its products, as a run leaves them
+        (p.res).mkdir(parents=True, exist_ok=True)
+        (p.res / "jets.yoda").write_text("", encoding="utf-8")
+    tail = here.record.relative_to(trees / "records")
+    for tree in ("records", "results"):                               # the Run copied, the original kept
+        shutil.copytree(trees / tree / tail, trees / "copy" / tree / tail)
+    monkeypatch.setenv("HEIMDALL_RECORDS", str(trees / "copy" / "records"))
+    monkeypatch.setenv("HEIMDALL_RESULTS", str(trees / "copy" / "results"))
+    yodas = [m.yoda for m in plot_data.recorded(errand, configuration)]
+    assert yodas and all(y.is_relative_to(trees / "copy" / "results") and y.is_file() for y in yodas)
+
+
+def test_a_newer_manifest_is_refused():
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match="format 4"):
+        record.check_format({"format": 4}, "points.json")

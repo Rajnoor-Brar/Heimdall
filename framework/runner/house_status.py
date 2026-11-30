@@ -13,7 +13,7 @@ from . import config_imports, palettes, runs, tools_point
 from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
-from .paths import disk_size, himinbjorg, human_size, records_root, results_root
+from .paths import disk_size, himinbjorg, human_size, records_root, results_root, unportable
 from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from .record_snapshot import read_labels, run_mark
 
@@ -586,7 +586,7 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
         consts = table.get("constants") or {}
         return {"view": "run", "record": rel, "mark": labels.get("mark") or "",
                 "labels": {k: v for k, v in labels.items() if k != "mark" and v},
-                "errand": table.get("run"), "configuration": table.get("configuration"), "config_file": table.get("config_file"),
+                "errand": table.get("run"), "configuration": table.get("configuration"), "config_file": unportable(str(table["config_file"])) if table.get("config_file") else None,
                 "events": consts.get("events"), "threads": consts.get("threads"), "seeds": consts.get("seeds"),
                 "parallelism": consts.get("parallelism"), "points": found,
                 "results": str(results_root() / Path(rel)), "records": str(record)}

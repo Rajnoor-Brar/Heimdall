@@ -26,11 +26,14 @@ sys.path.insert(0, str(REPO / "tests" / "runner"))
 from helpers import parse, raw  # noqa: E402
 
 SCRIPT = """
-import json, sys
+import json, os, sys
 manifest, output, *inputs = sys.argv[1:]
-points = json.load(open(manifest))["points"]
+data = json.load(open(manifest))
+results = data["roots"]["results"]                    # a product's path is relative to the results Run folder
+points = data["points"]
 json.dump({"inputs": inputs, "points": [{"name": p["name"], "pdf": p["values"]["pdf"]["tag"],
-                                           "products": p["products"], "complete": p["complete"]} for p in points]},
+                                           "products": {k: os.path.join(results, v) for k, v in p["products"].items()},
+                                           "complete": p["complete"]} for p in points]},
           open(output, "w"))
 """
 

@@ -1,7 +1,7 @@
 """The stats stage: a Run's statistics, measured from the pages its plot document defines (doc:plots-statistics).
 
-Paint reads the pages (`--ranges-only`: numbers, no images) into each set's statistics/<set>/: its table, bar graphs and
-summary, stamped so that a set whose inputs are unchanged is kept; then the metric figures, drawn from those numbers. The
+The engine reads the pages (plot.engine, Paint's arithmetic: numbers, no images) into each set's statistics/<set>/: its
+table, bar graphs and summary, stamped so that a set whose inputs are unchanged is kept; then the metric figures, drawn from those numbers. The
 plot stage draws the pages and measures nothing: this module imports `plot`, and `plot` never imports it (rank 4).
 """
 
@@ -13,7 +13,6 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import fileio, plot, plot_checks, plot_data, plot_figures, plot_pages, progress, statstable
-from .errors import HeimdallError
 from .paths import apps_dir
 
 
@@ -163,16 +162,14 @@ def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
 
 def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     """The statistics alone (V168): the pages [plot] defines (as `measured` reads them), their documents in the
-    working folder's stats/, read by Paint --ranges-only (numbers, no images); each set's statistics/<set>/,
-    its bar graphs, and the metric figures' pages. The pages Paint could not read."""
+    working folder's stats/, read by the engine (numbers, no images: their stats.json, as Paint wrote it); each set's
+    statistics/<set>/, its bar graphs, and the metric figures' pages. The pages the engine could not read."""
     if not errand.plot:
         return 0
     if measures_nothing(errand):
         say(NOTHING_MEASURED)
         return 0
-    paint = apps_dir() / "Paint.exe"
-    if not paint.exists():
-        raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
+    paint = apps_dir() / "Paint.exe"                    # a metric figure's pages, when Paint draws them
     numbers = measured(errand, picked)
     notes: list[str] = []
     todo = plot_pages.pages(numbers, configuration, plans, notes, documents="stats")
@@ -184,7 +181,8 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     if not todo:
         say("stats: no complete point has a YODA product to measure")
         return 0
-    outcomes = plot._paint(paint, [p.config for p in todo], ["--ranges-only"])
+    refused = plot._computed(todo)                     # round 23: the engine, in this process
+    outcomes = {str(p.config): (p.name not in refused, refused.get(p.name, "")) for p in todo}
     failed = 0
     for page in todo:
         ok, why = outcomes[str(page.config)]

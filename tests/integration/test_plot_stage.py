@@ -868,7 +868,7 @@ def test_a_document_holds_totality_and_draws_the_sets_it_picks(stage):
 
 @pytest.mark.report
 def test_statistics_alone_draw_no_page(stage):
-    """`draw = False`: the pages' numbers only (Paint --ranges-only on documents of their own), into
+    """`draw = False`: the pages' numbers only (the engine on documents of their own, round 23), into
     statistics/<set>/; no page drawn, the drawing's documents untouched."""
     import csv
     errand, configuration, plans = stage
@@ -880,6 +880,20 @@ def test_statistics_alone_draw_no_page(stage):
     assert not plans[0].folders.plots.exists() and any(line.startswith("stats: statistics of 68 curve(s)") for line in said)
     assert (plans[0].folders.pages / "stats" / "totality" / "em" / "d01-x01-y01.toml").is_file()
     assert not (plans[0].folders.pages / "totality").exists()
+
+
+def test_the_stats_stage_measures_with_the_engine_and_runs_no_paint(stage, monkeypatch):
+    """Round 23 P2.5: each page measured is the engine's numbers: its stats.json the engine's text, and Paint not run."""
+    errand, configuration, plans = stage
+    monkeypatch.setattr(plot, "_paint", lambda *a, **k: pytest.fail("the stats stage ran Paint"))
+    said = []
+    assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
+    from plot.engine import load, page as engine
+    document = plans[0].folders.pages / "stats" / "totality" / "em" / "d01-x01-y01.toml"
+    measured = [p for p in plot_pages.pages(measure.measured(errand), configuration, plans, [], documents="stats")
+                if p.config == document][0]
+    written = document.with_name(document.name + ".stats.json").read_text(encoding="utf-8")
+    assert written == engine.numbers(measured, load.Reader()).to_stats_json() + "\n"
 
 
 def test_a_stats_table_measures_otherwise_than_the_pages_draw(stage):

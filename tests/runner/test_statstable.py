@@ -289,6 +289,7 @@ def test_every_pattern_the_stamps_code_names_has_a_file():
     from runner.paths import heimdall_root
     import glob
     assert all(glob.glob(str(heimdall_root() / pattern)) for pattern in statstable.CODE_FILES)
+    assert heimdall_root() / "framework" / "plot" / "engine" / "stats.py" in statstable.code_files()   # round 23: it measures
 
 
 def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monkeypatch):

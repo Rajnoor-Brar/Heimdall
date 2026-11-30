@@ -47,7 +47,7 @@ def test_the_run_log_keeps_every_event_but_lines_and_progress_once_a_minute(scra
 
 
 def test_the_journal_holds_one_run_and_log_keeps_the_runs_before_it(scratch):
-    """I-184: status.jsonl is one file a run; the run before is moved to log/status-<t>.jsonl, apart from run.jsonl's."""
+    """status.jsonl is one file a run; the run before is moved to log/status-<t>.jsonl, apart from run.jsonl's."""
     path, began = scratch / "status.jsonl", 1_800_000_000.0
     RunLog(scratch / "run.jsonl").close()
     (scratch / "run.jsonl").write_text(json.dumps({"k": "run", "state": "started", "t": began}) + "\n", encoding="utf-8")

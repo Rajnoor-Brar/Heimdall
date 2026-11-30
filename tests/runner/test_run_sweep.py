@@ -199,7 +199,7 @@ def test_watch_follows_one_run_to_the_next(scratch, monkeypatch):
 
 
 def test_watch_follows_on_to_a_journal_begun_afresh(scratch, monkeypatch):
-    """I-184: the next run's journal still holds its run before; its run begins it afresh, moving that one away."""
+    """The next run's journal still holds its run before; its run begins it afresh, moving that one away."""
     first, second = scratch / "a" / "status.jsonl", scratch / "b" / "status.jsonl"
     for path in (first, second):
         path.parent.mkdir(parents=True)

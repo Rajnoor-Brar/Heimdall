@@ -787,6 +787,15 @@ notes = """\
   point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is \
   labelled by the quantities that differ on its page"""
 
+[plot.workers]
+type    = "int"
+min     = 1
+default = 4
+doc     = "the most processes that draw pages at once (also bounded by the cores this process may use)"
+notes = """\
+  mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most \
+  six whatever the machine has; 1 draws in-process"""
+
 [plot.style_file]
 path = "style_file"
 type       = "str"

@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `backend`
 
@@ -94,6 +94,14 @@ The names of the sets `heimdall plot` draws when it is given none (`--sets`), ev
 | integer | — | at least 1 |
 
 At most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page. A figure may override it.
+
+## `workers`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `4` | at least 1 |
+
+Mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process.
 
 ## `style_file`
 

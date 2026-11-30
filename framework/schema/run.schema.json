@@ -2097,6 +2097,12 @@
      "type": "integer",
      "minimum": 1
     },
+    "workers": {
+     "description": "the most processes that draw pages at once (also bounded by the cores this process may use)\n\nmpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
+     "type": "integer",
+     "minimum": 1,
+     "default": 4
+    },
     "style_file": {
      "description": "a style file over base.toml (beside the errand file): base.toml's tables, the look keys it sets\n\na style file over base.toml, in base.toml's tables (`[curves] errors = \"band\"`), under `[plot]`'s own look keys",
      "anyOf": [
@@ -4086,6 +4092,12 @@
           "description": "at most this many points a page: each cell (or set) cut in order, <cell>-1, <cell>-2, …\n\nat most this many points on a page: each cell (a `plot_points` cell, or a set) cut into pages in point order, `<cell>-<k>` (`part<k>` with no cell): 24 points, `split = 3`, 8 pages. A curve is labelled by the quantities that differ on its page",
           "type": "integer",
           "minimum": 1
+         },
+         "workers": {
+          "description": "the most processes that draw pages at once (also bounded by the cores this process may use)\n\nmpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process",
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
          },
          "style_file": {
           "description": "a style file over base.toml (beside the errand file): base.toml's tables, the look keys it sets\n\na style file over base.toml, in base.toml's tables (`[curves] errors = \"band\"`), under `[plot]`'s own look keys",

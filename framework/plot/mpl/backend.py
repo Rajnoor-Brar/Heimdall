@@ -84,7 +84,7 @@ def draw(cells: dict, settings: dict, say) -> int:
     pages = [p for every in cells.values() for p in every]
     for page in pages:
         page.output.parent.mkdir(parents=True, exist_ok=True)
-    workers = max(1, min(len(pages), os.cpu_count() or 1))
+    workers = max(1, min(len(pages), _cores(), int((settings or {}).get("workers", 4))))     # [plot] workers (Q25)
     jobs = [(page, settings) for page in pages]
     count = getattr(say, "count", None)                      # a progress.Reporter: each page drawn, counted
     outcomes = []
@@ -108,6 +108,14 @@ def draw(cells: dict, settings: dict, say) -> int:
             say(f"plot (mpl): {page.name}: {again}")
     say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")
     return failed
+
+
+def _cores() -> int:
+    """The cores this process may run on (`taskset` narrows them), else the machine's (macOS has no affinity)."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:
+        return os.cpu_count() or 1
 
 
 def _one(job) -> str:

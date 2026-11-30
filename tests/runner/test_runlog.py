@@ -251,3 +251,26 @@ def test_a_newer_stream_is_shown_as_far_as_it_is_understood_and_said_once(trees,
     assert follow_file(record / "run.jsonl", plain=True) == 0
     out = capsys.readouterr().out
     assert out.count(NEWER) == 1 and "again" in out
+
+
+def test_a_path_in_an_event_reaches_the_journal_the_run_log_and_a_watcher_as_text(scratch):
+    import os
+    from pathlib import Path
+    from runner.events import Hub, connect
+    bus = Bus()
+    journal, log = Journal(scratch / "status.jsonl"), RunLog(scratch / "run.jsonl")
+    hub = Hub({}, name=f"heimdall-watch-test-{os.getpid()}-paths")
+    for listener in (journal, log, hub):
+        bus.subscribe(listener)
+    try:
+        stream = connect(hub.name)
+        next(stream)                                                   # the greeting
+        bus.emit("p", "", {"k": "note", "msg": "here", "at": Path("/x/y")})
+        assert next(stream)["at"] == "/x/y"
+        bus.say("the run goes on")
+    finally:
+        hub.close()
+        journal.close()
+        log.close()
+    for path in (scratch / "status.jsonl", scratch / "run.jsonl"):
+        assert [e.get("at") for e in lines_of(path)][:1] == ["/x/y"] and lines_of(path)[-1]["msg"] == "the run goes on"

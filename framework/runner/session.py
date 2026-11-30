@@ -123,6 +123,7 @@ def run_command(request: RunRequest) -> int:
             {key: tools_point.label_of(errand.configurations[key]) for key in keys},
         )
         bus.subscribe(hub)
+        hub.tell = bus.say
         bus.subscribe(recorder)
         if entry:
             control_thread(stopper, entry, bus, recorder)

@@ -184,7 +184,7 @@ class Journal:
     def event(self, event: dict) -> None:
         if self.run is not None and event.get("run") != self.run:
             return
-        self.handle.write(json.dumps(event) + "\n")
+        self.handle.write(fileio.encode(event) + "\n")
         self.handle.flush()
 
     def close(self) -> None:
@@ -246,7 +246,7 @@ class RunLog:
 
     def _write(self, event: dict) -> None:
         try:
-            self.handle.write(json.dumps(event, default=str) + "\n")
+            self.handle.write(fileio.encode(event) + "\n")
             self.handle.flush()
         except (OSError, ValueError):
             pass
@@ -272,7 +272,7 @@ class RunLog:
         """The run's file as its start, a line a point by index, its end: written beside it, then put in its place."""
         ended = sorted((r for r in self._points.values() if "k" in r), key=lambda r: r.get("index") or 0)
         try:
-            text = "".join(json.dumps(e, default=str) + "\n" for e in (self._began, *ended, finished))
+            text = "".join(fileio.encode(e) + "\n" for e in (self._began, *ended, finished))
             self.handle.close()
             fileio.write_atomic(self.path, text)
         except (OSError, ValueError):
@@ -354,6 +354,7 @@ class Hub:
 
     def __init__(self, greeting: dict, name: str | None = None, *, depth: int = 10000):
         self._depth = depth
+        self.tell = None                                # a `say` of the bus it hears (the run's log), set by its owner
         self._run: list[dict] = []                      # the current run's own events: run, its last SAYS says, step
         self._running: dict[tuple, list[dict]] = {}     # (run, point) → a running point's events since it started
         self._ended: dict[tuple, dict] = {}             # (run, point) → an ended point's ending event, with "started"
@@ -462,21 +463,27 @@ class Hub:
         try:
             with connection:
                 for event in backlog:
-                    connection.sendall((json.dumps(event) + "\n").encode())
+                    connection.sendall((fileio.encode(event) + "\n").encode())
                 while True:
                     try:
                         event = client.get(timeout=0.5)
                     except queue.Empty:
                         if id(client) in self._dropped:   # drained after being cut off: say so, then end
-                            connection.sendall((json.dumps({"k": "dropped", "v": VERSION, "t": round(time.time(), 3)})
+                            connection.sendall((fileio.encode({"k": "dropped", "v": VERSION, "t": round(time.time(), 3)})
                                                 + "\n").encode())
                             return
                         continue
                     if event is None:
                         return
-                    connection.sendall((json.dumps(event) + "\n").encode())
-        except OSError:
+                    connection.sendall((fileio.encode(event) + "\n").encode())
+        except OSError:                                 # the watcher went away
             pass
+        except Exception as error:                      # anything else ends this watcher, never the run: said
+            said = f"a watcher's stream ended: {type(error).__name__}: {error}"
+            if self.tell is not None:
+                self.tell(said)
+            else:
+                print(f"heimdall: {said}", file=sys.stderr)
         finally:
             with self._lock:
                 if client in self._clients:

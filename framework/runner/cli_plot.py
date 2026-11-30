@@ -261,6 +261,7 @@ def plot_worker(args, worker: str) -> int:
     shown = view(True, every=paths.log_settings()["worker_every"])      # its log: plain, one block a stage
     bus.subscribe(shown)
     bus.subscribe(hub)
+    hub.tell = bus.say
     bus.subscribe(recorder)
     voices: dict[Path, progress.Reporter] = {}
 

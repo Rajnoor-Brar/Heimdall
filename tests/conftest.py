@@ -101,6 +101,7 @@ os.environ["HEIMDALL_CACHE"] = str(SCRATCH / "cache")
 os.environ["HEIMDALL_REPORTS"] = str(SCRATCH / "reports")
 os.environ["HEIMDALL_WORKDIRS"] = str(SCRATCH / "workdirs.toml")     # what heimdall recognise and setup record
 os.environ["HEIMDALL_RUNS"] = str(SCRATCH / "runs")                  # the run registry (V182)
+os.environ["HEIMDALL_CHECK_EVENTS"] = "1"                            # every emit meets events.KINDS
 os.environ.pop("HEIMDALL_CLUSTER_JOB", None)
 
 OURS = (REPO / "tests" / "fixtures", REPO / "tests" / "reference")         # must not change: content hashes

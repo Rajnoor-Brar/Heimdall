@@ -490,3 +490,16 @@ def test_a_cut_status_line_is_resynchronised_at_its_last_mark_and_the_loss_count
     reader.join()
     assert [e["k"] for e in events] == ["xsec"] and state.xsec == (7.0, 0.5)
     assert reader.reported()["status_lines_lost"] == 2
+
+
+def test_an_emit_of_an_unknown_kind_or_missing_a_field_raises_under_the_check(monkeypatch):
+    from runner import events
+    bus = Bus()
+    with pytest.raises(ValueError, match="unknown kind 'novel'"):
+        bus.emit("p", "", {"k": "novel"})
+    with pytest.raises(ValueError, match="'log' event without level, msg"):
+        bus.emit("p", "t", {"k": "log"})
+    with events.foreign():                                    # a tool's own message: passed on as data
+        bus.emit("p", "t", {"k": "novel"})
+    monkeypatch.delenv(events.CHECK_VAR)
+    bus.emit("p", "", {"k": "novel"})

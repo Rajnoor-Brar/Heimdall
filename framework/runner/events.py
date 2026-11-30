@@ -2,18 +2,19 @@
 
 doc:events (V72). The executor, the stages and the CLI emit **events** onto
 one `Bus`; each is a dict with the stream's version `v`, the point and tool it is about (`""` for the run),
-the time `t`, and its kind `k`:
+the time `t`, and its kind `k`. `KINDS` is the contract: every kind, with the fields it must carry. What they mean:
 
-    run    state = started (points, title, header) | finished (verdict)
-    point  state = started (index) | done | stopped | failed (cause, msg, res) | skipped; a stage's (pre, post,
-           a combined group) each with its `stage`
-    tool   state = started                     exit   code, seconds, error
-    phase, progress, xsec, log                  a tool's own status (src/Status.hh, or its filters)
+    run    a run starts (its points, title, header, constants, folder) or finishes (its verdict)
+    point  a point starts, or ends done, stopped, failed (cause, msg, res, repeats) or skipped; a stage's too (`stage`)
+    tool   a tool starts                       exit   it ends: code, seconds, error
+    phase, progress, xsec, log, summary         a tool's own status (src/Status.hh, or its filters); `heartbeat`
+                                                stays in the reader. A tool's kind Heimdall does not know is passed on
     line   a tool's latest output line (at most twice a second per tool)
     note   a line for the point's block        say    a line of the run's
-    step   state = started | counted | ended (stage, name, done, total, unit, extra, line): a stage's step
-           (progress.Reporter), its section named by `of`; an ended step with no name ends the stage
-    dropped  to one watcher, last: it fell too far behind and is cut off (V181)
+    step   a stage's step started, counted or ended (progress.Reporter), its section named by `of`; an ended
+           step with no name ends the stage
+    parallelism  a live --jobs: from, to
+    hello    a watch socket's greeting         dropped  to one watcher, last: it fell too far behind (V181)
     snapshot to a late watcher: `ended`, one record a point already ended (its ending event, with `started`, the
            `t` its start had, None for a skipped one), by index; `run` when they are one run's
 
@@ -43,6 +44,7 @@ drops a client that stops reading (it gets a `dropped` event, then the end). In 
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import json
 import os
@@ -59,6 +61,40 @@ from . import fileio
 from .paths import runs_folder
 
 VERSION = 1
+#: The event contract: each kind and the fields it must carry beyond the envelope (v, point, tool, t, k). `Bus.emit`
+#: checks every emit against it when $HEIMDALL_CHECK_EVENTS is set (the tests set it), but a tool's own message,
+#: passed on as data (`foreign`): the status protocol lets a tool's kinds grow.
+KINDS: dict[str, frozenset[str]] = {
+    "run": frozenset({"state"}), "point": frozenset({"state"}), "tool": frozenset({"state"}),
+    "exit": frozenset({"code"}), "phase": frozenset({"phase"}), "progress": frozenset({"done"}),
+    "xsec": frozenset(), "log": frozenset({"level", "msg"}), "summary": frozenset(), "heartbeat": frozenset(),
+    "line": frozenset({"msg"}), "note": frozenset({"msg"}), "say": frozenset({"msg"}),
+    "step": frozenset({"stage", "name", "state"}), "parallelism": frozenset({"from", "to"}),
+    "hello": frozenset({"pid"}), "snapshot": frozenset({"ended"}), "dropped": frozenset(),
+}
+CHECK_VAR = "HEIMDALL_CHECK_EVENTS"
+_FOREIGN = threading.local()
+
+
+@contextlib.contextmanager
+def foreign():
+    """What is emitted inside is a tool's own message, passed on as data: not checked against KINDS."""
+    _FOREIGN.on = True
+    try:
+        yield
+    finally:
+        _FOREIGN.on = False
+
+
+def check(event: dict) -> None:
+    """`event` against KINDS: a kind not there, or a field it must carry missing, raises ValueError."""
+    kind = event.get("k")
+    if kind not in KINDS:
+        raise ValueError(f"an event of an unknown kind {kind!r}: events.KINDS has none")
+    if missing := sorted(KINDS[kind] - set(event)):
+        raise ValueError(f"a {kind!r} event without {', '.join(missing)}")
+
+
 SIGNALS = 50                    # distinct warnings (and errors) a tool's attempt keeps (V200), and a watcher is sent
 PREFIX = "heimdall-watch-"                     # the socket's name: PREFIX + pid
 #: Abstract sockets are Linux's; elsewhere the sockets are files in one folder (a short path: 104 bytes on macOS).
@@ -104,6 +140,8 @@ class Bus:
 
     def emit(self, point: str, tool: str, message: dict) -> dict:
         event = {"v": VERSION, "point": point, "tool": tool, "t": round(time.time(), 3), **message}
+        if os.environ.get(CHECK_VAR) and not getattr(_FOREIGN, "on", False):
+            check(event)
         with self._lock:
             for subscriber in self._subscribers:
                 subscriber(event)

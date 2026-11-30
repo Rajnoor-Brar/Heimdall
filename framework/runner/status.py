@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .events import SIGNALS                # distinct warnings (and errors) a tool's attempt keeps (V200)
+from .events import SIGNALS, foreign                # distinct warnings (and errors) a tool's attempt keeps (V200)
 
 TAIL = 200                       # a tool's last lines, in its digest (V72, V201)
 HEAD = 100                       # its first lines, in its digest (V201)
@@ -209,7 +209,8 @@ class Reader:
                     mark = line.rfind(MARK, 1)
                     message = _parsed(line[mark:]) if mark > 0 else None
                 if isinstance(message, dict) and "k" in message:
-                    self._emit(message)
+                    with foreign():                         # the tool's own message: its kinds may grow
+                        self._emit(message)
             return
         held = b""
         if final and data.endswith(b"\r"):              # a counter the tool left on its line: its last state

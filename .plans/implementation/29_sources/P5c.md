@@ -1,0 +1,23 @@
+# P5c · Sources: item 3
+
+From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), moved here 2026-11-30 (this file owns these steps now). Shared rules: [mpl_common.md](../mpl_common.md). New keys go into `framework/plot/style/base.toml` (a look key) or `framework/schema/run.toml` (what is drawn), the explain pages, and `tests/runner/test_style_read.py`.
+
+
+### P5c.1 Rivet's reference data in `overlay` (S)
+- **Acceptance:**
+  - `overlay --ref ANALYSIS[:GLOB]` finds the reference file by `rivet.findAnalysisRefFile`, and draws its objects matching the overlaid objects' paths as data (`/REF/…` matched to `/…`).
+  - `--data FILE` takes any YODA as data. Not found: an error naming the analysis and the path searched.
+- **Check:** `PYT tests/runner/test_plot.py -k overlay_ref` (with a fixture analysis's ref file on `RIVET_DATA_PATH`).
+- **Files:** `framework/runner/overlay.py`, `cli_parse.py:213-219`.
+- **Seam:** `heimdall overlay` on a fixture YODA with `--ref`.
+- **Blocked by:** P3.5.
+- **Log:**
+
+### P5c.2 `rivet:` in `[plot.data].map` (S)
+- **Acceptance:**
+  - A map value `rivet:ANALYSIS` resolves as P5c.1 does, recorded in the page document as the resolved path and the Rivet version.
+- **Check:** `PYT tests/runner/test_plot.py -k data_map_rivet`.
+- **Files:** `framework/runner/plot_data.py:110-130` (`data_source`), `plot_checks.py:45-50`.
+- **Seam:** a page document's data entry.
+- **Blocked by:** P5c.1.
+- **Log:**

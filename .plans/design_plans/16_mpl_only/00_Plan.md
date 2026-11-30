@@ -1,6 +1,6 @@
 # 16 · matplotlib only
 
-**Stage:** 2, design plan. **Status:** all four goals drafted to steps 2026-11-30; gates 1–3 answered 2026-11-30 (below); the developer's approval to build is pending. **Source:** the developer's request of 2026-11-30 (the four goals and the twelve items below).
+**Stage:** 2, design plan. **Status:** all four goals drafted to steps 2026-11-30; gates 1–3 answered 2026-11-30 (below); approved 2026-11-30, and its steps moved into [implementation rounds 22–35](../../implementation/00_Index.md) the same day, which own them now. **Source:** the developer's request of 2026-11-30 (the four goals and the twelve items below).
 
 ## The request
 

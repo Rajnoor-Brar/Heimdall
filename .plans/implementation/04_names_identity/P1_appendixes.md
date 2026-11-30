@@ -81,3 +81,4 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P1.5.
 - **Log:**
+- 2026-11-30: **done**: `docs/live/appendixes.md` complete: what holds (P1.1–P1.5), V457–V459, and the four stable pages it needs (errand-file's serial section, outputs' folder layout, run-flow's auto-serial, the glossary's "appendixes", the close's). Check: test_docs 627 passed.

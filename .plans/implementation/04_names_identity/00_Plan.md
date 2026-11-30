@@ -115,3 +115,4 @@ Round 01's Never list holds besides.
 ## Progress
 
 - 2026-11-30: written, not started.
+- 2026-11-30: P1 done (P1.1–P1.6): the defaults give the 46 fixture configurations' folders of 19b63c5. The name is built in `config_model.name_of`, not `tools_point` (the rank rule: `config_imports` needs it). Found: `house_status` shows a registry entry as `NN_<key>` (P1.4's log). Next: P2.1, which stops for the developer's yes.

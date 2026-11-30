@@ -3,12 +3,17 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
 
+from paint_goldens import answers, page_of, same
+from plot.engine import load, page
 from plot.engine.series import Series
 from plot.engine.stats import statistics
+
+DRAWN = {n: g for n, g in answers().items() if "error" not in (g["ranges"] or {}) and not (g["ranges"] or {}).get("heatmap")}
 
 
 def series(edges, y, err):
@@ -35,3 +40,24 @@ def test_the_cxx_cases():
     v = statistics(voided, mc, 0, 4)
     assert v.bins == 3 and v.area == pytest.approx(9) and v.compared == 3
     assert statistics(mc, series([0.5, 1.5], [1.0], [0.0]), 0, 4).compared == 0
+
+
+@pytest.mark.parametrize("name", sorted(DRAWN))
+def test_the_ratio_and_the_statistics_are_paints(name):
+    golden = DRAWN[name]
+    numbers = page.numbers(page_of(golden), load.Reader())
+    nan = lambda rows: [[math.nan if v is None else v for v in row] for row in rows]
+    ratio = numbers.to_ratio()
+    assert all(same(a, b, 1e-12) for a, b in zip(nan(ratio["ratio"]), golden["ratio"]["ratio"]))
+    assert all(same(a, b, 1e-12) for a, b in zip(nan(ratio["error"]), golden["ratio"]["error"]))
+    got, want = json.loads(numbers.to_stats_json()), golden["stats"]
+    assert (got["reference"], len(got["curves"])) == (want["reference"], len(want["curves"]))
+    assert same(got["x"], want["x"], 1e-12)
+    for a, b in zip(got["curves"], want["curves"]):
+        for key, value in b.items():
+            if key == "measured":
+                assert len(a[key]) == len(value) and all(same(nan([x])[0], y, 1e-12) for x, y in zip(a[key], value))
+            elif isinstance(value, bool) or isinstance(value, int):
+                assert a[key] == value, key
+            else:
+                assert same([math.nan if a[key] is None else a[key]], [value], 1e-12), (key, a[key], value)

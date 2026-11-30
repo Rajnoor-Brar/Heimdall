@@ -1,0 +1,241 @@
+"""A page's numbers, in Paint's order (main.cc `one()`): what the drawing and the statistics read.
+
+`numbers(page, reader)` takes a page whose document names YODA inputs (each `[[curve]]`'s `yoda`, `path` and `raw`, its
+band members', `[data]`'s) and whose `style` is the merged style; it gives `PageNumbers`. `to_ranges_json` and
+`to_stats_json` are Paint's `<page>.ranges.json` and `<page>.stats.json`, field for field.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+
+from runner.errors import HeimdallError
+
+from . import legend as legends
+from . import load, ranges, transform
+from .ratio import ratio_of
+from .scales import scale_of, scaled
+from .series import Series
+from .stats import Statistics, statistics
+
+
+@dataclass(frozen=True)
+class PageNumbers:
+    """Everything a page's drawing and statistics take from its inputs. `curves`, `data` and `bands` are as drawn (voided,
+    aligned, normalised, a band curve's envelope in its `band_lo`, `band_hi`); `x`, `y` the axes' ranges; `span` the
+    statistics' x span (before the explicit ends, which only show); `legend` the place "auto" chose, "best" for
+    matplotlib's own, "" for a place the style names; `ratios` each curve over the reference on its bins; `statistics`
+    each curve's against the reference; `method`, each choice made, by name."""
+    name: str
+    curves: tuple = ()
+    data: Series | None = None
+    bands: tuple = ()
+    x: ranges.Range = ranges.Range(0.0, 1.0)
+    y: ranges.YRange = ranges.YRange(0.0, 1.0, 0.0)
+    span: ranges.Range = ranges.Range(0.0, 1.0)
+    largest: float = 0.0
+    voided: tuple = ()
+    data_bins: int = 0
+    data_x: tuple = (0.0, 0.0)
+    x_tool: bool = False
+    y_tool: bool = False
+    legend: str = ""
+    ratios: tuple = ()
+    statistics: tuple = ()
+    warnings: tuple = ()
+    method: dict = field(default_factory=dict)
+    heatmap: bool = False
+    logx: bool = False
+    reference: str = "first"
+
+    def to_ranges(self) -> dict:
+        """ranges.json as a dict (what Page.ranges held from Paint)."""
+        if self.heatmap:
+            return {"heatmap": True}
+        return json.loads(self.to_ranges_json())
+
+    def to_ranges_json(self) -> str:
+        """Paint's `rangesJson`: numbers at 10 digits (`%.10g`); a number that is not finite is null."""
+        if self.heatmap:
+            return '{"heatmap": true}'
+        g = lambda v: "%.10g" % v if math.isfinite(v) else "null"
+        voided = ", ".join(str(i + 1) for i in self.voided)
+        return (f'{{"x": [{g(self.x.lo)}, {g(self.x.hi)}], "y": [{g(self.y.lo)}, {g(self.y.hi)}], "largest": {g(self.largest)}, '
+                f'"voided": [{voided}], "data_bins": {self.data_bins}, "data_x": [{g(self.data_x[0])}, {g(self.data_x[1])}], '
+                f'"x_tool": {str(self.x_tool).lower()}, "y_tool": {str(self.y_tool).lower()}, "legend": "{self.legend}"}}')
+
+    def to_stats_json(self) -> str:
+        """Paint's `statisticsJson`: areas and χ² at 10 digits, the measured bins whole (`%.17g`), null for NaN."""
+        number = lambda v: "%.10g" % v if math.isfinite(v) else "null"
+        exact = lambda v: "%.17g" % v if math.isfinite(v) else "null"
+        rows = []
+        for c, s in enumerate(self.statistics):
+            measured = ", ".join("[" + ", ".join(exact(v) for v in row) + "]" for row in s.measured)
+            own = self.reference == "first" and c == 0
+            rows.append(f'{{"bins": {s.bins}, "area": {number(s.area)}, "area_err": {number(s.area_err)}, '
+                        f'"ref_area": {number(s.ref_area)}, "cmp_area": {number(s.cmp_area)}, "ratio_area": {number(s.ratio_area)}, '
+                        f'"ratio_sum": {number(s.ratio_sum)}, "ratio_width": {number(s.ratio_width)}, '
+                        f'"abs_area": {number(s.abs_area)}, "compared": {s.compared}, "chi2": {number(s.chi2)}, '
+                        f'"ndf": {s.ndf}, "measured": [{measured}], "reference": {str(own).lower()}}}')
+        return (f'{{"page": {json.dumps(self.name)}, "reference": "{self.reference}", '
+                f'"x": [{number(self.span.lo)}, {number(self.span.hi)}], "curves": [{", ".join(rows)}]}}')
+
+    def to_ratio(self) -> dict:
+        """`Paint.exe --dump-ratio`: each curve's ratio values and errors, None for a void bin."""
+        value = lambda v: v if math.isfinite(v) else None
+        return {"ratio": [[value(v) for v in r.y.tolist()] for r in self.ratios],
+                "error": [[value(e) if math.isfinite(v) else None for v, e in zip(r.y.tolist(), r.err.tolist())]
+                          for r in self.ratios]}
+
+
+def _gutter(settings: dict, key: str) -> float | None:
+    value = settings.get(key)
+    if value is None or value == "default":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        raise HeimdallError(f'[page].{key} must be a number >= 0 or "default"')
+    return float(value)
+
+
+def _ends(settings: dict, key: str) -> tuple[float | None, float | None]:
+    value = settings.get(key)
+    if value is None:
+        return None, None
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise HeimdallError(f"[page].{key} must be [minimum, maximum]")
+    out = []
+    for v in value:
+        if v == "default":
+            out.append(None)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+            out.append(float(v))
+        else:
+            raise HeimdallError(f'[page].{key} entries must be finite numbers or "default"')
+    return out[0], out[1]
+
+
+def _style(style: dict, *keys, default=None):
+    for key in keys:
+        if not isinstance(style, dict) or key not in style:
+            return default
+        style = style[key]
+    return style
+
+
+def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
+    """The page's numbers, in Paint's order. Refused, as Paint refuses the page: explicit ends that leave no increasing
+    range (or a lower end ≤ 0 on a log axis)."""
+    reader = reader or load.Reader()
+    document, style = page.document, getattr(page, "style", None) or {}
+    settings = document.get("page", {})
+    name = settings.get("name", getattr(page, "name", "page"))
+    if settings.get("heatmap"):
+        return PageNumbers(name, heatmap=True, method={"heatmap": True})
+    linear = float(_style(style, "axes", "symlog_linear", default=1.0))
+    sx = scale_of(_style(style, "axes", "x", "scale", default="auto"), bool(settings.get("logx")), linear)
+    sy = scale_of(_style(style, "axes", "y", "scale", default="auto"), bool(settings.get("logy")), linear)
+    logx, logy = sx.kind == "log", sy.kind == "log"
+    method: dict = {"order": "load, void, align, normalise, envelope, x range, span, x ends, logit x, y range, y ends, "
+                             "logit y, legend, statistics, ratio"}
+    warnings: list[str] = []
+
+    entries = document.get("curve", [])
+    curves = [load.series(reader, c["yoda"], c["path"], raw=c.get("raw"), label=c.get("label", "")) for c in entries]
+    members = [[load.series(reader, m["yoda"], m["path"]) for m in c.get("band", [])] for c in entries]
+    data = None
+    if document.get("data"):
+        d = document["data"]
+        data = load.series(reader, d["yoda"], d["path"], data=True, label=d.get("label", ""))
+
+    void_empty, min_entries = bool(settings.get("void_empty")), int(settings.get("min_entries", 0))
+    mask = transform.void_mask(curves, void_empty, min_entries)
+    if (void_empty or min_entries > 0) and not mask and len(curves) > 1:
+        warnings.append(transform.DIFFERENT_BINNINGS)
+    curves = transform.apply_void(curves, mask)
+    members = [transform.apply_void(band, mask) for band in members]
+    method["void"] = {"void_empty": void_empty, "min_entries": min_entries,
+                      "voided": [i + 1 for i, v in enumerate(mask) if v], "shared_binning": bool(mask) or len(curves) < 2}
+
+    if data is not None:
+        aligned = transform.align_to(data, curves[0])
+        method["align"] = "kept" if aligned is not None and len(aligned) == len(data) else \
+            "trimmed" if aligned is not None else "dropped"
+        if aligned is None:
+            warnings.append(transform.DATA_DROPPED)
+        data = aligned
+
+    area = settings.get("normalise")
+    if area not in (None, False, "area"):
+        raise HeimdallError('[page].normalise must be "area" or false')
+    if area == "area":
+        curves = [transform.normalise(c) for c in curves]
+        members = [[transform.normalise(m) for m in band] for band in members]
+        data = transform.normalise(data) if data is not None else None
+    method["normalise"] = "area" if area == "area" else False
+
+    banded = []
+    for c, band in enumerate(members):
+        if band:
+            made = transform.envelope(curves[c], band)
+            if made is None:
+                warnings.append(transform.NO_BAND)
+            else:
+                curves[c] = made
+                banded.append(c)
+    method["bands"] = banded
+
+    every = list(curves) + [m for c in banded for m in members[c]] + ([data] if data is not None else [])
+    auto_range, pad = bool(settings.get("auto_range")), int(settings.get("range_pad", 0))
+    x = ranges.auto(every, pad) if auto_range else ranges.full(every)
+    if not math.isfinite(x.lo) or not math.isfinite(x.hi):
+        x = ranges.full(every)
+    x_gutter = _gutter(settings, "x_gutter")
+    x = ranges.x_with_gutter(x, x_gutter, logx)
+    span = x
+    x_ends = _ends(settings, "x_range")
+    lo, hi, ok = ranges.limited(x.lo, x.hi, *x_ends, logx)
+    if not ok:
+        raise HeimdallError("[page].x_range must leave an increasing range (positive on log x)")
+    x = ranges.Range(lo, hi)
+    if sx.kind == "logit":
+        x = ranges.inside_logit(x, every, False)
+    y_gutter = _gutter(settings, "y_gutter")
+    y = ranges.y_range(every, x, y_gutter, logy)
+    y_ends = _ends(settings, "y_range")
+    lo, hi, ok = ranges.limited(y.lo, y.hi, *y_ends, logy)
+    if not ok:
+        raise HeimdallError("[page].y_range must leave an increasing range (positive on log y)")
+    y = ranges.YRange(lo, hi, y.largest, y.tool)
+    if sy.kind == "logit":
+        inside = ranges.inside_logit(ranges.Range(y.lo, y.hi), every, True)
+        y = ranges.YRange(inside.lo, inside.hi, y.largest, y.tool)
+    method["x"] = {"rule": "auto_range" if auto_range else "full", "range_pad": pad, "gutter": x_gutter,
+                   "ends": list(x_ends), "scale": sx.kind}
+    method["y"] = {"rule": "ROOT's choice" if y.tool else "gutter", "gutter": y_gutter, "ends": list(y_ends), "scale": sy.kind}
+
+    corner = _style(style, "legend", "position", default="auto")
+    where = ""
+    if corner == "auto" and (curves or data is not None):
+        seen = scaled(data if data is not None else curves[0], sx, sy)
+        dx, dy = ranges.Range(sx.to(x.lo), sx.to(x.hi)), ranges.Range(sy.to(y.lo), sy.to(y.hi))
+        where = legends.auto(seen, dx, dy, logx, logy)
+    elif corner == "best":
+        where = "best"
+    method["legend"] = {"position": corner if isinstance(corner, str) else list(corner), "placed": where}
+
+    reference = data if data is not None else (curves[0] if curves else None)
+    ratios = tuple(ratio_of(c, reference) for c in curves) if reference is not None else ()
+    numbers_ = tuple(statistics(c, reference, span.lo, span.hi, logx) for c in curves) if reference is not None else ()
+    x_tool = x_ends == (None, None) and x_gutter is None and not auto_range and sx.kind != "logit"
+    y_tool = y_ends == (None, None) and y.tool and sy.kind != "logit"
+    return PageNumbers(name, tuple(curves), data, tuple(tuple(m) for m in members), x, y, span, y.largest,
+                       tuple(i for i, v in enumerate(mask) if v), len(data) if data is not None else 0,
+                       (float(data.lo[0]), float(data.hi[-1])) if data is not None else (0.0, 0.0), x_tool, y_tool,
+                       where, ratios, numbers_, tuple(warnings), method, False, logx,
+                       "data" if data is not None else "first")
+
+
+def statistics_of(numbers_: PageNumbers) -> list[Statistics]:
+    return list(numbers_.statistics)

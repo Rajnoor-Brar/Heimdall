@@ -1,0 +1,28 @@
+---
+id: live-engine
+summary: the numpy engine: a page's numbers (curves as drawn, ranges, legend place, ratios, statistics) as Paint computes them, for any backend
+affects: paint, plot-backends
+issue: none
+---
+
+# The engine (live)
+
+## Now holds
+
+- **`framework/plot/engine/`**, imported as `plot.engine`, computes what Paint computed for a page, in Paint's order: load → void → align → normalise → envelope → x range and gutter → the statistics' span → explicit x ends → logit x → y range → explicit y ends → logit y → legend → statistics → ratio.
+- **`page.numbers(page, reader)`** takes a page (its `document`, the curves and data by YODA file and path, and its `style`) and gives a frozen `PageNumbers`: the curves, data and bands as drawn, `x`, `y`, `span`, `largest`, `voided`, `data_bins`, `data_x`, `x_tool`, `y_tool`, `legend`, `ratios`, `statistics`, `warnings` (Paint's words, returned, never printed) and `method`, each choice by name.
+- **Its files:** `to_ranges_json()` and `to_stats_json()` write Paint's `ranges.json` and `stats.json` field for field, at Paint's digits (`%.10g`; the measured bins `%.17g`). A number that is not finite is `null` in both: Paint printed `-nan` in `ranges.json`, which is not JSON. `to_ratio()` is `--dump-ratio`.
+- **Loading** (`load.series`) gives what App_yd2rt and Paint gave: an Estimate1D's value (NaN as 0) and the mean of its total error's sizes; a Histo1D's sum of weights and √sumW2, not divided by width; a Scatter2D's points, `err` the mean of the low and high y errors (Q20), both kept in `err_lo` and `err_hi`. A `Reader` reads each file once, keyed by path and modification time.
+- **The legend:** `auto` is Paint's place; `best` is left to matplotlib and said `"best"`; a named place gives `""`.
+- **Arithmetic as Paint's:** sums run in bin order in Python floats, and `cmath` gives C's `log10`, `pow` and `sqrt` (±inf, NaN where Python raises), so the answers equal Paint's.
+- **Imports:** the standard library, numpy, yoda (in the loader), `runner.errors` and `runner.hepfiles`; never matplotlib or ROOT (`test_imports`).
+- **Checked against** `tests/golden/paint/`: Paint's frozen answers for 88 pages (`tests/runner/test_engine_*.py`). Nothing draws from the engine yet.
+
+## Decisions
+
+- **V470** The engine ports Paint, numbers and all; a number that changes is a later choice, never a porting slip (design 16). Its sums stay sequential, so its answers equal Paint's rather than fall within a tolerance.
+- **V471** A non-finite number in the engine's `ranges.json` is `null`, where Paint printed `-nan`, which no JSON reader takes.
+
+## Stable pages need
+
+- `paint`: the engine computes what Paint did. `plot-backends`: mpl reads the engine from round 23 P2.

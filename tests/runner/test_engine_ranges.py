@@ -1,11 +1,42 @@
-"""The engine's ranges (round 23 P1.3), as Transform.hh:130-206 and main.cc `limited`."""
+"""The engine's ranges (round 23 P1.3), as Transform.hh:130-206 and main.cc `limited`: every golden's x, y and largest
+to 1e-9 (Paint writes them at 10 digits), and its tool flags."""
 
 from __future__ import annotations
 
 import math
 
-from plot.engine import ranges
+import pytest
+
+from paint_goldens import answers, page_of
+from plot.engine import load, page, ranges
 from plot.engine.series import Series
+from runner.errors import HeimdallError
+
+DRAWN = {n: g for n, g in answers().items() if "error" not in (g["ranges"] or {}) and not (g["ranges"] or {}).get("heatmap")}
+REFUSED = {n: g for n, g in answers().items() if "error" in (g["ranges"] or {})}
+
+
+def _equal(got, want) -> bool:
+    if want is None or (isinstance(want, float) and math.isnan(want)):
+        return got is None or (isinstance(got, float) and math.isnan(got))
+    return got == pytest.approx(want, rel=1e-9, abs=1e-300)
+
+
+@pytest.mark.parametrize("name", sorted(DRAWN))
+def test_the_ranges_are_paints(name):
+    golden = DRAWN[name]["ranges"]
+    got = page.numbers(page_of(DRAWN[name]), load.Reader()).to_ranges()
+    for key in ("x", "y"):
+        assert all(_equal(a, b) for a, b in zip(got[key], golden[key])), (key, got[key], golden[key])
+    assert _equal(got["largest"], golden["largest"])
+    assert (got["x_tool"], got["y_tool"]) == (golden["x_tool"], golden["y_tool"])
+
+
+@pytest.mark.parametrize("name", sorted(REFUSED))
+def test_ends_that_leave_no_range_are_refused_as_paint_refuses_them(name):
+    axis = "x_range" if "x_range" in REFUSED[name]["ranges"]["error"] else "y_range"
+    with pytest.raises(HeimdallError, match=axis):
+        page.numbers(page_of(REFUSED[name]), load.Reader())
 
 
 def test_roots_choice_and_a_logit_axis_inside_zero_to_one():

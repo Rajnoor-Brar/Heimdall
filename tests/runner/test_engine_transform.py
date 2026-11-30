@@ -6,7 +6,8 @@ import math
 
 import pytest
 
-from plot.engine import transform
+from paint_goldens import answers, page_of
+from plot.engine import load, transform
 from plot.engine.series import Series
 
 
@@ -49,3 +50,14 @@ def test_a_band_is_the_members_min_max_and_another_binning_gives_none():
     assert band.band_lo.tolist()[:2] == [1.0, 1.0] and band.band_hi.tolist()[:2] == [3.0, 4.0]
     assert math.isnan(band.band_lo[2]) and math.isnan(band.band_hi[2])
     assert transform.envelope(s([1.0] * 4), [s([1.0, 1.0], edges=(0.0, 2.0, 4.0))]) is None
+
+
+@pytest.mark.parametrize("name", [n for n, g in answers().items() if "error" not in (g["ranges"] or {}) and not (g["ranges"] or {}).get("heatmap")])
+def test_the_voided_bins_and_the_datas_alignment_are_paints(name):
+    from plot.engine import page
+    golden = answers()[name]
+    numbers = page.numbers(page_of(golden), load.Reader())
+    assert [i + 1 for i in numbers.voided] == golden["ranges"]["voided"]
+    assert numbers.data_bins == golden["ranges"]["data_bins"]
+    if numbers.data_bins:
+        assert list(numbers.data_x) == pytest.approx(golden["ranges"]["data_x"], rel=1e-9)

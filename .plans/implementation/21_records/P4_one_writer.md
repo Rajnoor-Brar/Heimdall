@@ -18,6 +18,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
   - a `Path` encodes as text.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30: **blocked** (Implementation_Issues). `fileio.py` and `tests/runner/test_fileio.py` are written and uncommitted, `fileio` added to `RANKS` (uncommitted); `test_fileio.py` passes (3), and `test_docs.py`'s rank-table test fails: `runner.md` has no row for it, and a row is a stable page's edit, on a page at its size cap.
 
 ## P4.2 The hand writers go through it (M) · R13, R6
 - **Acceptance:**
@@ -30,6 +31,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
 - **Seam:** `test_workdirs.py`: two processes (`multiprocessing`, real) each `recognise` a different work dir at once, and both entries are kept.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30: blocked by P4.1. Found: `shellrc` is loaded by its path from `recipes/build_stack.py`, so it keeps its own writer (Implementation_Notes).
 
 ## P4.3 The readers say what they passed over; attempts number by `n` (S) · R14, R3
 - **Acceptance:**
@@ -41,6 +43,7 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
 - **Seam:** an `attempts.jsonl` with a bad middle line: the next attempt's `n` follows the last good one, and `heimdall status` says one line was not read.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30: blocked by P4.1.
 
 ## P4.4 I-197: a lock for each user, old temporary files pruned, the greeting resolved (S) · R7
 - **Acceptance:**
@@ -55,5 +58,6 @@ Live doc: `docs/live/records.md`. Now holds: `fileio` as the one writer and read
   - the greeting of a hub made under a relative `HEIMDALL_RUNS` is absolute.
 - **Blocked by:** P4.1.
 - **Log:**
+  - 2026-11-30: blocked by P4.1.
 
 **At P4's end:** ruff, mypy, and the fast suite (00_Plan).

@@ -13,6 +13,7 @@ Live doc: `docs/live/event-volume.md`. Now holds: a cut status line is resynchro
   - a bad line with no mark: one lost, nothing emitted.
 - **Blocked by:** P2 (the same function, after P2.3–P2.4).
 - **Log:**
+  - 2026-11-30, 4ccfcd0: the test failed first (no `xsec` read). One test holds both seams: a cut line then a whole `xsec`, then a bad line with no mark; `status_lines_lost` is 2. A blank status line is skipped, not lost. Check: 66 passed.
 
 ## P7.2 The source's fixes filed (XS)
 - **Acceptance:** `.plans/Issues.md` gains I-204, "`Status.hh` and App_Pythia at the next rebuild", P3, open, held until a rebuild of App_Pythia is made for another reason (the invariants). It asks for three things:
@@ -26,3 +27,4 @@ Live doc: `docs/live/event-volume.md`. Now holds: a cut status line is resynchro
 - **Seam:** none (a record).
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, 68ed853: I-204 filed in `.plans/Issues.md` under Session and CLI, beside I-203. `test_docs`: 637 passed, 2 failed — the blocker's rank table (uncommitted `fileio` in `RANKS`) and a stale map, regenerated in the same commit.

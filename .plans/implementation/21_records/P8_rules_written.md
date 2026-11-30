@@ -28,6 +28,7 @@ Live doc: `docs/live/records.md`, completed here.
 - **Seam:** `fileio.iso`/`epoch` round-trip; `test_docs` for the live doc.
 - **Blocked by:** P1–P7.
 - **Log:**
+  - 2026-11-30: blocked by P4.1.
 
 ## P8.2 The attempts' and the library index's `v` read by the rule (XS) · R11
 - **Acceptance:**
@@ -38,5 +39,6 @@ Live doc: `docs/live/records.md`, completed here.
 - **Seam:** an `attempts.jsonl` and a `points.jsonl`, each with a `v: 2` line.
 - **Blocked by:** P4.3.
 - **Log:**
+  - 2026-11-30: blocked by P4.1.
 
 **The round's end:** the fast suite, then the slow suite alone. Both counts in Progress, and the one report (00_Plan).

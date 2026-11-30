@@ -146,3 +146,4 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
 - 2026-11-30: ordered; building. P1 done (b71f6f4, 3415609). P2 done (d24b0ac, 002ef90, 55e9e04, f6ed6f6, c3b0936, 566f796); fast suite 3285 passed, 3 skipped after the docs fix.
+- 2026-11-30: P3 done (cdef609, f032a64, 24c7924). **P4.1 blocked** (Implementation_Issues): `fileio.py` needs a row in `docs/stable/internals/runner.md`, a stable page at its size cap. Done meanwhile: P6.3 (139dd4a), P7.1 (4ccfcd0), P7.2 (68ed853). Blocked behind P4.1: P4.2–P4.4, P5, P6.1, P6.2, P6.4, P8. In the tree, uncommitted: `framework/runner/fileio.py`, `tests/runner/test_fileio.py`, `fileio` in `RANKS`. Waiting for the developer's word on the runner page.

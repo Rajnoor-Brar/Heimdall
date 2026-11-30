@@ -16,6 +16,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Blocked by:** none.
 - **Log:**
 - 2026-11-30: read, before any change: the plot documents of both work dirs (134 in work dir 1, none in work dir 2) hold 6 distinct event counts over 122 entries (members' `events`, `@events` values); `count_name` and `count_tag` give each the same tag. Not blocked.
+- 2026-11-30: **done**: `plotdoc.count_tag` deleted; `@events` and `report_sources` call `config_model.count_name`. A count past three significant digits now tags as a folder does (1234 → 1.23k; test_snapshot's expectation moved with it). Seam: `test_across.py`'s @events over 1.5M, 10M and 2500.
 
 ## P1.2 The serial recorded (M)
 - **Acceptance:**

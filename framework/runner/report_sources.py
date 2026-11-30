@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import plotdoc
+from .config_model import count_name
 from . import config as configmod
 from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
@@ -99,7 +100,7 @@ class Source:
             n = self.events()
             if not n:
                 raise HeimdallError(f"{self.address}: no event count", hint='its points say none; label = "folder" labels it by its folder')
-            return plotdoc.count_tag(n)
+            return count_name(n)
         return self.name
 
     def complete(self) -> list:
@@ -161,7 +162,7 @@ class Source:
                 "heimdall": str(given.get("heimdall", ""))[:12], "written": str(given.get("written", "")),
                 "points": len(self.members), "complete": len(complete),
                 "incomplete": [m.point.name for m in self.members if m not in complete],
-                "events": plotdoc.count_tag(n) if (n := self.events()) else "", "against": against,
+                "events": count_name(n) if (n := self.events()) else "", "against": against,
                 "stale": bool(yodas and drawn and max(yodas) > min(drawn))}
 
 

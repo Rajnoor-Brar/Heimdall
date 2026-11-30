@@ -297,6 +297,15 @@ def test_a_pdf_sweep_and_an_events_sweep_meet_on_a_pdf_by_events_page(scratch):
         "01_pdfs__MSTW08lo", "01_pdfs__NNPDF23lo", "02_events__n10000"]
 
 
+def test_the_events_axis_tags_its_counts_as_a_folder_does(scratch):
+    """@events's tags are config_model.count_name's, the tags an events list's Run folders end with."""
+    where = folder_of("counts")
+    an_events_run(where, "01_events", [1_500_000, 10_000_000, 2500])
+    doc, _, _ = together(where)
+    assert doc.quantities["@events"].tags == ["2.5k", "1.5M", "10M"]
+    assert doc.quantities["@events"].labels == ["2.5k events", "1.5M events", "10M events"]
+
+
 def test_a_quantity_a_run_never_names_is_unset_there_not_guessed(scratch):
     """The second Run says nothing of the generator (not in its members' values): across gives its members the value
     `unset` ("not set"), so they page apart from the Run that fixed it and are not taken for the same points."""

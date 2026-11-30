@@ -295,9 +295,9 @@ def test_a_document_names_its_presets_and_is_read_with_them_as_they_are_now(tree
 
 
 def test_an_event_count_is_a_tag():
-    from runner.plotdoc import count_tag
-    assert [count_tag(n) for n in (10_000_000, 100_000, 10_000, 1_500_000, 2_000_000_000, 500, 1234)] == \
-        ["10M", "100k", "10k", "1.5M", "2G", "500", "1234"]
+    from runner.config_model import count_name
+    assert [count_name(n) for n in (10_000_000, 100_000, 10_000, 1_500_000, 2_000_000_000, 500, 1234)] == \
+        ["10M", "100k", "10k", "1.5M", "2G", "500", "1.23k"]               # one tag: a folder's and a document's
 
 
 def test_a_sync_keeps_a_runs_own_totality(trees, capsys):

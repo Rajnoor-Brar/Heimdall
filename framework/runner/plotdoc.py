@@ -32,7 +32,7 @@ import tomli_w
 from . import derived, schema, values
 from .config import check_read_for
 from .config_imports import preset_given, presets_named, run_name
-from .config_model import Quantity
+from .config_model import Quantity, count_name
 from .errors import HeimdallError, did_you_mean
 from .paths import cache_root, config_name, records_root, results_root
 from .plot_data import Member, data_source, yoda_of
@@ -840,15 +840,6 @@ def across_path(assignment: str, errand: str) -> Path:
     return results_root() / assignment / errand / FILE
 
 
-def count_tag(events: int) -> str:
-    """10000000 → 10M, 100000 → 100k, 1500000 → 1.5M: an event count as a tag."""
-    for unit, size in (("G", 10 ** 9), ("M", 10 ** 6), ("k", 10 ** 3)):
-        if events >= size and events % (size // 10) == 0:
-            value = events / size
-            return f"{value:g}{unit}"
-    return str(events)
-
-
 def across_chosen(errand) -> tuple[dict, dict]:
     """The Name level's [plot] and [stats], from an errand file: its [plot] (resolved as a run's) with its
     [plot.across] sets as the sets, and its [stats]."""
@@ -1021,8 +1012,8 @@ def _quantities_across(across: _Across) -> None:
                        for name, have in across.tags.items()})
     quantities["@run"] = Quantity("@run", [r for r, *_ in loaded], tags=[r for r, *_ in loaded],
                                   labels=[run_label(r, run_marks[r]) for r, *_ in loaded])
-    quantities["@events"] = Quantity("@events", counts, tags=[count_tag(n) for n in counts],
-                                     labels=[f"{count_tag(n)} events" for n in counts])
+    quantities["@events"] = Quantity("@events", counts, tags=[count_name(n) for n in counts],
+                                     labels=[f"{count_name(n)} events" for n in counts])
     quantities["@configuration"] = Quantity("@configuration", configurations, tags=configurations,
                                             labels=[labels[k] for k in configurations])
     if marked:                                               # V224: only when a run is marked

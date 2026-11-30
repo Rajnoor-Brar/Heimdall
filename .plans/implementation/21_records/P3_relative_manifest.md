@@ -13,6 +13,7 @@ Live doc: `docs/live/records.md`. Now holds: the manifest's paths relative to th
 - **Seam:** `record.manifest_path` on a relative path and on an absolute one; `plot_data.recorded` over a manifest with relative products.
 - **Blocked by:** none.
 - **Log:**
+  - 2026-11-30, cdef609: the readers of a manifest's path: `results.load` (products, results, output) and `plot_data.recorded` (products), both through `record.manifest_path` now; `house_status`'s point view reads only `products`' names; `configure` (a dropped point's line), `stages.dropped_points` and `library.adopt` read names and identities; `overlay` reads the copy a ROOT file embeds, tags only. The seam's test was written with the code (on the old code the relative YODA stays relative). Check (+ the new file): 273 passed.
 
 ## P3.2 The writer: relative paths, `roots`, a portable `config_file`, format 3 (M)
 - **Acceptance:**
@@ -30,6 +31,7 @@ Live doc: `docs/live/records.md`. Now holds: the manifest's paths relative to th
   - `check_format` on a format-4 manifest refuses.
 - **Blocked by:** P3.1.
 - **Log:**
+  - 2026-11-30, f032a64: `test_why.py` held `FORMAT == 2`, moved to 3 with the code. `{points}` appears in `docs/stable/guide/paths.md` (not `stages` or `run-flow`), named in the live doc's Stable pages need. Check (+ `test_manifest_paths.py`, `test_why.py`, `test_house.py`): 285 passed.
 
 ## P3.3 Every writer of a manifest writes format 3 (XS)
 - **Acceptance:**
@@ -40,3 +42,4 @@ Live doc: `docs/live/records.md`. Now holds: the manifest's paths relative to th
 - **Seam:** `test_library.py`'s adopt test: the adopted Run's manifest is format 3, with relative paths that resolve to the library entry through the links.
 - **Blocked by:** P3.2.
 - **Log:**
+  - 2026-11-30, 24c7924: the test failed first (format 2 kept). `record.relative_manifest` rewrites any format's entries relative, adds `roots` and a portable `config_file`. Check: 37 passed.

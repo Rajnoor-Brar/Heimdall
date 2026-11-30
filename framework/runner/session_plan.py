@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import (
-    config_chain, config_imports, config_model, execute, identity, library, plot_checks, plot_figures, plotdoc, post,
+    config_chain, config_imports, config_model, execute, identity, library, paths, plot_checks, plot_figures, plotdoc, post,
     record, runs, schema, serials, sweep, tools, tools_argv, tools_check, tools_packages, tools_point)
 from . import record_snapshot, sweep_sets
 from . import config as configmod
@@ -250,10 +250,25 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
     return count, f", and {len(others)} more set(s) ({', '.join(others)})" if others else ""
 
 
+def writes_line(points: int, configuration, kept: set[str]) -> str:
+    """What `points` points of `configuration` write to records/ by default, and with `logs` and `journal` kept
+    (doc:live-records): stated, never refused."""
+    line = (f"records and logs: about {paths.human_size(points * record.RECORD_BYTES)} in "
+            f"{points * record.RECORD_FILES:,} files")
+    if "logs" in kept:
+        line += ", and each tool's whole output"
+    if "journal" in kept:
+        events = configuration.events if isinstance(configuration.events, int) else 0
+        size = points * events // 100 // max(1, configuration.threads or 1) * record.JOURNAL_LINE
+        line += f"; the journal: about {paths.human_size(size)} for a Pythia chain"
+    return line
+
+
 def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, combined=(), mark=(None, ""), rerun=False,
                every=None) -> None:
     print(f"run {config_imports.run_name(errand, configuration)} ({errand.path}) · configuration {configuration.key}: {len(plans)} point(s), "
           f"{configuration.events} events, {configuration.threads} threads" + parallel_note(configuration, plans))
+    print(writes_line(len(plans), configuration, paths.keep()))
     if mark[0]:
         print(f"mark: {mark[0]} ({mark[1]})")
     if crowded(configuration, plans):

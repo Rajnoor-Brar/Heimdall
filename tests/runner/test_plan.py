@@ -371,3 +371,17 @@ def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):
     capsys.readouterr()
     text = (heimdall_root() / "src" / "Apps" / "Paint" / "base.toml").read_text(encoding="utf-8")
     assert len(asked) > 1 and parsed.count(text) == 1, (len(asked), parsed.count(text))
+
+
+def test_plan_states_what_the_run_will_write(scratch, capsys):
+    from types import SimpleNamespace
+    from runner import record
+    configuration = SimpleNamespace(events=1_000_000, threads=1)
+    assert session_plan.writes_line(10_000, configuration, set()) == "records and logs: about 400.0 MB in 150,000 files"
+    line = session_plan.writes_line(10_000, configuration, {"journal", "logs"})
+    assert line.endswith(", and each tool's whole output; the journal: about 20.4 GB for a Pythia chain")
+    assert record.RECORD_BYTES == 40_000 and record.RECORD_FILES == 15
+    from helpers import plans_of
+    errand, conf, _, plans = plans_of("Demo/jets", "pdf")
+    session_plan.print_plan(errand, conf, plans)
+    assert session_plan.writes_line(len(plans), conf, set()) in capsys.readouterr().out.splitlines()

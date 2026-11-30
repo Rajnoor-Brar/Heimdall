@@ -58,6 +58,13 @@ def _run_name(errand, configuration) -> str:
 #: take every point as stale, refuses a record instead.
 FORMAT = 2
 
+#: What a point's records and digests cost on disk, by default (`--plan` states it): bytes and files, measured on a
+#: Pythia → Rivet point (records/…/points/<p>/, logs/<p>/, its share of points.json; held by a slow test).
+RECORD_BYTES = 40_000
+RECORD_FILES = 15
+#: A journal's `xsec` line, as App_Pythia sends one a chunk of 100 events a thread (measured: its mean).
+JOURNAL_LINE = 204
+
 
 def check_format(data, where: str | Path) -> None:
     """Refuse a record file with no `format` (made before records had one), or written by a newer Heimdall than this

@@ -25,6 +25,7 @@ issue: none
 ## Decisions
 
 - **V463** A stream grows with points, not events (gates F, G): the run log keeps a running σ once a minute for each point and tool, plus every final value; a repeated message is said once, then counted, the count in the point's ending event and its attempt.
+- **V464** `--journal` keeps every event but heartbeats, and its help states its rate (gate I): it is for replay and tests, so it keeps what a watcher sees; its cost is said, not bounded.
 
 ## Stable pages need
 

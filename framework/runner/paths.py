@@ -77,7 +77,8 @@ DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
 KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always)",
-              "journal": "every status event (status.jsonl, for heimdall watch --file)",
+              "journal": "every event but heartbeats (status.jsonl, for heimdall watch --file): about 2 MB a point per "
+                         "million events at one thread, for Pythia",
               "work": "a finished point's whole working folder (scratch files, shards, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
 WORK_TABLES = ("cluster",)

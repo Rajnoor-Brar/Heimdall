@@ -145,7 +145,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--wait", action="store_true",
                      help="a point another session is running: wait for it (default: skip it, naming who runs it)")
     run.add_argument("--journal", action="store_true",
-                     help="also write every status event to records/…/status.jsonl (for heimdall watch --file and replay)")
+                     help="also write every event but heartbeats to records/…/status.jsonl (for heimdall watch --file and "
+                          "replay): about 2 MB a point per million events at one thread, for Pythia")
     run.add_argument("--logs", action="store_true",
                      help="keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept)")
     add_keep(run)

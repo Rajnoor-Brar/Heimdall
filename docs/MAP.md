@@ -23,7 +23,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (25 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (36 KB)
+- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (37 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (11 KB)
@@ -45,14 +45,14 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB) ⟵ live: live-assignment
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
-- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (4 KB)
+- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (4 KB) ⟵ live: live-trimmed-document
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-bundles, live-points-grammar
 - [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB)
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (8 KB)
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
-- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB)
+- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB) ⟵ live: live-trimmed-document
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB)
 - [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB)
@@ -108,7 +108,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-disk, live-run-chains, live-test-scope
 - [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (7 KB)
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages from one look, with Paint's ranges (2 KB)
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-trimmed-document
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB)
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-library-modes, live-points-grammar
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB) ⟵ live: live-queue-asks, live-run-chains
@@ -151,3 +151,4 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-static-checks](live/static-checks.md): the dev tools (ruff, mypy, pytest-xdist, jsonschema) in a venv of their own on the base's Python (3 KB)
 - [live-suites](live/suites.md): the fast suite runs from the repo's root, integration's unmarked tests with it; the slow suite alone; -n gives each xdist worker its own scratch root (2 KB)
 - [live-test-scope](live/test-scope.md): a watch socket counts for the registry its greeting names, so a test's listing never shows a user's run; every subprocess read as text names UTF-8 (3 KB)
+- [live-trimmed-document](live/trimmed-document.md): a Run's plot.toml keeps only the looks and sets its points use ([plot] only_import_used, default true); a kept document gains new values' looks and never changes one written (2 KB)

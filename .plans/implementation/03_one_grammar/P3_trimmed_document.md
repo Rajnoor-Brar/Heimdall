@@ -9,6 +9,7 @@ Live doc: `docs/live/trimmed-document.md` (`affects: plot-stage, plots, plots-cu
   - If `test_key_spelling` refuses the name, the step is `blocked` by the stop rule: the name is the developer's.
 - **Blocked by:** P2.
 - **Log:**
+- 2026-11-30: **done**: `[plot.only_import_used]`, bool, default true; test_key_spelling takes the name.
 
 ## P3.2 Trimmed at each write (M)
 - **Acceptance:**
@@ -32,6 +33,7 @@ Live doc: `docs/live/trimmed-document.md` (`affects: plot-stage, plots, plots-cu
   3. a third write with nothing changed: no "differs" note.
 - **Blocked by:** P3.1.
 - **Log:**
+- 2026-11-30: **done**: `plotdoc.trim`, `plotdoc.gained`, in `write` (trimmed against trimmed) and `write_chosen`; `tests/runner/test_trimmed_document.py`: 8 looks, 4 used, 4 written and a set selecting none left out and said; a fifth value's look gained, a hand edit kept, no false differs note; `false` writes the whole [plot]. Its Run folders are removed first: the results root outlives a session.
 
 ## P3.3 The live doc (XS)
 - **Acceptance:** `docs/live/trimmed-document.md` is complete. Its "Stable pages need" names `plot-stage.md`'s document section and `plots.md`.
@@ -39,3 +41,4 @@ Live doc: `docs/live/trimmed-document.md` (`affects: plot-stage, plots, plots-cu
 - **Check:** `heimdall build --framework docs && python -m pytest -q tests/runner/test_docs.py`.
 - **Blocked by:** P3.2.
 - **Log:**
+- 2026-11-30: **done**: `docs/live/trimmed-document.md` (V456).

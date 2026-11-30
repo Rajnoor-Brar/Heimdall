@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`draw`](#draw) · [`split`](#split) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `backend`
 
@@ -70,6 +70,14 @@ Sets of the Runs of this errand together, as `[plot.sets.<name>]` are of one Run
 | table | — | — |
 
 The Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = "last"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s.
+
+## `only_import_used`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+At each write of a Run's `plot.toml`: `[plot.looks.<q>]` keeps the tags its points use, a set whose filters select none of its points (or that names a quantity the Run has not) is left out, `totality` never, and a `curves` value's look of an unused tag goes. A kept document gains the looks of values new to it, said; a look already written is never changed. `[quantities]` keeps every value.
 
 ## `draw`
 

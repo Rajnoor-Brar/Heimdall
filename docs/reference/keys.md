@@ -101,6 +101,7 @@ plot.looks | table | -
 plot.derived | table | -
 plot.across | table | -
 plot.across_from | table | -
+plot.only_import_used | true or false | true
 plot.draw | list of strings | -
 plot.split | integer | -
 plot.style_file | string | -

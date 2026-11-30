@@ -2038,6 +2038,11 @@
      "additionalProperties": false,
      "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
     },
+    "only_import_used": {
+     "description": "a Run's plot document keeps only the looks and sets its points use (`false`: the config's whole [plot])\n\nat each write of a Run's `plot.toml`: `[plot.looks.<q>]` keeps the tags its points use, a set whose filters select none of its points (or that names a quantity the Run has not) is left out, `totality` never, and a `curves` value's look of an unused tag goes. A kept document gains the looks of values new to it, said; a look already written is never changed. `[quantities]` keeps every value",
+     "type": "boolean",
+     "default": true
+    },
     "draw": {
      "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",
      "type": "array",
@@ -4017,6 +4022,11 @@
           },
           "additionalProperties": false,
           "description": "which Runs the sets across them take and how (runs, prefer, ignore): the drawing's [from]\n\nthe Runs together's `[from]`: written into `results/<A>/<E>/plot.toml` over its defaults (every Run, `prefer = \"last\"`) when a job writes that document, and by `heimdall plot <A>/<E>/across --with <config> --keep style`; without this table a sync leaves the document's `[from]` as it is. Its keys are `[plot.across_from]`'s"
+         },
+         "only_import_used": {
+          "description": "a Run's plot document keeps only the looks and sets its points use (`false`: the config's whole [plot])\n\nat each write of a Run's `plot.toml`: `[plot.looks.<q>]` keeps the tags its points use, a set whose filters select none of its points (or that names a quantity the Run has not) is left out, `totality` never, and a `curves` value's look of an unused tag goes. A kept document gains the looks of values new to it, said; a look already written is never changed. `[quantities]` keeps every value",
+          "type": "boolean",
+          "default": true
          },
          "draw": {
           "description": "the sets a drawing draws (default: every one): their names, totality included\n\nthe names of the sets `heimdall plot` draws when it is given none (`--sets`), every set by default; a job writes `[errand].draw` here. A name no set has is refused",

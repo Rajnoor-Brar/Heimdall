@@ -420,6 +420,122 @@ def chosen_of(errand, configuration, members: list, picks=None) -> tuple[dict, d
     return plot, unpreset(errand, "stats", getattr(errand, "stats", None))
 
 
+#: [plot]'s key that trims a Run's document to what its points use (doc:plots).
+TRIM_KEY = "only_import_used"
+#: A set's filters, each a table or (pages, curves) a list of tables: the union.
+SET_FILTERS = ("where", "pages", "curves", "reference")
+
+
+def _used(quantities: dict, members: dict) -> dict[str, set[int]]:
+    """quantity → the value indices a document's members use (their choice and values, swept and fixed)."""
+    out: dict[str, set[int]] = {}
+    for entry in members.values():
+        for name, index in {**entry.get("choice", {}), **entry.get("values", {})}.items():
+            if name in quantities and isinstance(index, int):
+                out.setdefault(name, set()).add(index)
+    return out
+
+
+def _selects(table: dict, read: dict, members: dict) -> bool | None:
+    """Whether a filter matches a member: each quantity's value among the indices it names. None: it names a quantity the
+    document has not, or a value no quantity has (the drawing says which)."""
+    from .sweep_sets import _bare
+    found = {}
+    for name, what in table.items():
+        if name not in read:
+            return None
+        items = [bare for i in (what if isinstance(what, list) else [what]) for bare in _bare(i)]
+        try:
+            found[name] = set(values.resolve(read[name], items, "", said="a set names"))
+        except HeimdallError:
+            return None
+    return any(all({**m.get("choice", {}), **m.get("values", {})}.get(n) in idx for n, idx in found.items())
+               for m in members.values())
+
+
+def trim(plot: dict, quantities: dict, members: dict) -> tuple[dict, list[str]]:
+    """A document's [plot] with only what its members use (only_import_used, doc:plots): each [plot.looks.<q>] the tags
+    they use (a quantity the document has not, gone; a derived axis's, kept), the sets whose filters select one of
+    them (one naming a quantity the document has not, gone; totality kept), and a curves filter's value looks of
+    used tags. (the trimmed [plot], the sets left out). [quantities] is not trimmed: sets resolve against it."""
+    from .sweep_sets import TOTALITY
+    read = {name: _quantity_of(name, table) for name, table in quantities.items()}
+    used = _used(quantities, members)
+    derived_axes = set(plot.get("derived") or {})
+    out = dict(plot)
+    if isinstance(plot.get("looks"), dict):
+        out["looks"] = {}
+        for name, looks in plot["looks"].items():
+            if name in derived_axes or not isinstance(looks, dict):
+                out["looks"][name] = looks
+            elif name in read:
+                tags = {read[name].tags[i] for i in used.get(name, ())}
+                if kept := {tag: look for tag, look in looks.items() if tag in tags}:
+                    out["looks"][name] = kept
+    dropped = []
+    if isinstance(plot.get("sets"), dict):
+        out["sets"] = {}
+        for name, spec in plot["sets"].items():
+            if name == TOTALITY or not isinstance(spec, dict):
+                out["sets"][name] = spec
+                continue
+            selects = True
+            for key in SET_FILTERS:
+                given = spec.get(key)
+                tables = [t for t in (given if isinstance(given, list) else [given]) if isinstance(t, dict)]
+                if tables:
+                    said = [_selects({q: v for q, v in t.items() if q not in derived_axes}, read, members) for t in tables]
+                    selects = selects and any(said)
+            merges = spec.get("merge")
+            for entry in merges if isinstance(merges, list) else [merges] if merges else []:
+                if isinstance(entry, dict) and any(k not in read and k not in derived_axes
+                                                   for k in entry if k not in ("how", "label", "tag", "band", "settings")):
+                    selects = False
+            if not selects:
+                dropped.append(name)
+                continue
+            out["sets"][name] = _curve_looks(spec, read, used)
+    if dropped and isinstance(out.get("draw"), list):
+        out["draw"] = [name for name in out["draw"] if name not in dropped]
+    return out, dropped
+
+
+def _curve_looks(spec: dict, read: dict, used: dict) -> dict:
+    """A set's curves filters without the value looks ({ tag = …, colour = … }) of tags no member uses; a quantity's
+    filter that would be left empty stays as written."""
+    curves = spec.get("curves")
+    if not curves:
+        return spec
+    def kept(table):
+        if not isinstance(table, dict):
+            return table
+        out = {}
+        for name, what in table.items():
+            if name not in read or not isinstance(what, list):
+                out[name] = what
+                continue
+            tags = {read[name].tags[i] for i in used.get(name, ())}
+            left = [i for i in what if not (isinstance(i, dict) and "tags" not in i and str(i.get("tag", "")) not in tags
+                                            and "tag" in i)]
+            out[name] = left or what
+        return out
+    return {**spec, "curves": [kept(t) for t in curves] if isinstance(curves, list) else kept(curves)}
+
+
+def gained(kept: dict, trimmed: dict) -> tuple[dict, list[str]]:
+    """A kept document's [plot] with the looks of used values it has none for, from the trimmed config's: a look already
+    kept is never changed. (the [plot], the tags given a look)."""
+    added, looks = [], {q: dict(t) if isinstance(t, dict) else t for q, t in (kept.get("looks") or {}).items()}
+    for name, given in (trimmed.get("looks") or {}).items():
+        if not isinstance(given, dict) or not isinstance(looks.get(name, {}), dict):
+            continue
+        for tag, look in given.items():
+            if tag not in looks.setdefault(name, {}):
+                looks[name][tag] = look
+                added.append(tag)
+    return ({**kept, "looks": looks} if added else kept), added
+
+
 def known(errand, configuration, members: list) -> dict:
     """The tables a run rewrites: [source], [axes], [quantities], [members]."""
     from .quantities import static_values
@@ -464,6 +580,13 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
     made = known(errand, configuration, members)
     notes = []
     plot, stats = chosen_of(errand, configuration, members)
+    trimming = plot.get(TRIM_KEY, True) is not False
+    if trimming:
+        draw = list(plot.get("draw") or [])
+        plot, dropped = trim(plot, made["quantities"], made["members"])
+        drawn = [name for name in dropped if name in draw]
+        if drawn:
+            notes.append(f"plot: {', '.join(drawn)} in draw select(s) none of this Run's points: left out")
     ranking = ranking_chosen(errand)
     if target.is_file():
         import tomllib
@@ -473,7 +596,12 @@ def write(errand, configuration, members: list) -> tuple[Path | None, list[str]]
             raise HeimdallError(f"the plot document cannot be read: {error}", where=str(target),
                            hint="fix it, or remove it: the next run writes it again from the config") from None
         if "plot" in kept or "stats" in kept:
-            if (kept.get("plot", {}), kept.get("stats", {})) != (plot, stats):
+            if trimming and "plot" in kept:
+                kept["plot"], added = gained(kept["plot"], plot)
+                if added:
+                    notes.append(f"plot: {len(added)} new value(s) take their look from the config: {', '.join(added)}")
+            mine = trim(kept.get("plot", {}), made["quantities"], made["members"])[0] if trimming else kept.get("plot", {})
+            if (mine, kept.get("stats", {})) != (plot, stats):
                 rel = made["source"]["folder"] or str(target.parent)
                 notes.append(f"the config's [plot] differs from {rel}/{FILE}'s, which is drawn: heimdall plot {rel} "
                              f"--with {made['source']['config']} --keep style takes the config's")
@@ -499,6 +627,8 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
     data = tomllib.loads(target.read_text(encoding="utf-8"))
     if wanted is not None:
         data["from"] = dict(wanted)
+    if "members" in data and plot.get(TRIM_KEY, True) is not False:
+        plot = trim(plot, data.get("quantities", {}), data["members"])[0]
     data["plot"] = plot
     data.pop("stats", None)
     if stats:

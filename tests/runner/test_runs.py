@@ -983,7 +983,7 @@ def test_a_chains_id_names_its_latest_attempt_and_a_chain_is_pruned_whole():
     first, second, third, lone = _chain_of_three(now)
     live = []
     assert session_jobs.run_ref(f"id:{first}", live)[0].id == third
-    assert session_jobs.run_ref(first[-4:], live)[0].id == third             # its tail
+    assert session_jobs.run_ref(first[-6:], live)[0].id == third             # its tail (a dash: never a [N])
     assert session_jobs.run_ref(f"id:{second}", live)[0].id == second
     month = runs.KEEP_DAYS * 86400
     runs.update(first, started=now - month - 9000, finished=now - month - 8000)

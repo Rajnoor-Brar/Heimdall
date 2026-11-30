@@ -1,6 +1,5 @@
 """What a Run is and was, read-only (rank 5): `heimdall status` (`status`), `heimdall runs`' listing (`runs_listing`),
-`heimdall show` (`show_data`, `show_lines`), `heimdall log` (`log_target`, `point_log`) and `heimdall mark`'s lines,
-with the live runs and the states' colours."""
+`heimdall show` (`show_data`, `show_lines`) and `heimdall log` (`log_target`, `point_log`), with the live runs and the states' colours."""
 
 from __future__ import annotations
 
@@ -249,16 +248,6 @@ def ended_at(e: runs.RunEntry, state: runs.RunState) -> tuple[float | None, bool
     return e.started or 0, True
 
 
-def _when(end: float, guessed: bool) -> str:
-    """An attempt's end on its run's attempts line: `MM-DD HH:MM`, `~` before a guess."""
-    return ("~" if guessed else "") + time.strftime("%m-%d %H:%M", time.localtime(end))
-
-
-def attempts_of(entries: list[runs.RunEntry], e: runs.RunEntry, states: dict) -> list[tuple]:
-    """A run's attempts (runs.chain_of), each with its state (`states`, by id(entry)), in the order they began."""
-    return [(a, states.get(id(a)) or runs.state_of(a, {})) for a in runs.chain_of(entries, e)]
-
-
 def _end_stamp(state: runs.RunState, start: float, end: float | None, guessed: bool) -> str:
     """How a run ended and when, for its time line: `done 18:05` (`MM-DD HH:MM` on another day than it began; `~` before a
     guess); empty while it has no end."""
@@ -316,12 +305,12 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         when = time.strftime("%m-%d %H:%M", time.localtime(started))
         stamp = _end_stamp(state, started, end, guessed)
         timing = f"    {when} · {span}" + (" · " + paint(stamp, STATE_STYLE.get(state.word, "dim"), color) if stamp else "")
-        chained = [] if live_list else attempts_of(entries, e, states_now)
-        if len(chained) > 1:
-            timing += "\n    attempts: " + " · ".join(
-                f"{n} " + paint(shown_word(s) + (" " + _when(*ended_at(a, s)) if ended_at(a, s)[0] is not None else ""),
-                                STATE_STYLE.get(shown_word(s), ""), color)
-                for n, (a, s) in enumerate(chained, 1))
+        chained = [] if live_list else runs.chain_states(entries, e, states_now)
+        if len(chained) > 1:                                     # a run of attempts: each's state and end
+            ends = [ended_at(a, s) for a, s in chained]
+            timing += "\n    attempts: " + " · ".join(f"{n} " + paint(shown_word(s) + ("" if end is None else " " + (
+                "~" * guessed) + time.strftime("%m-%d %H:%M", time.localtime(end))), STATE_STYLE.get(shown_word(s), ""), color)
+                for n, ((a, s), (end, guessed)) in enumerate(zip(chained, ends), 1))
         what = _config_name(e.config or "", e.work)
         shown = _shown_config(e.config or "", e.work)
         keys = [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k]
@@ -452,7 +441,7 @@ def runs_rows(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles
     rows = []
     for e, state in selected:
         end, _ = ended_at(e, state)
-        chained = attempts_of(entries, e, states_now)
+        chained = runs.chain_states(entries, e, states_now)
         rows.append({"number": numbers.get(id(e)), "id": e.id, "kind": e.kind, "host": e.host or runs.host(),
                      "work": titles.get(e.work or "", "") or e.work, "config": e.config,
                      "configurations": [k for k in (e.configurations or ([e.configuration] if e.configuration else [])) if k],
@@ -491,53 +480,6 @@ def log_target(target: str) -> tuple[Path, str | None, str | None]:
         rest = rest[1:]
     tag = rest[1].removesuffix(".log").removesuffix(".full") if len(rest) > 1 else None
     return record, (rest[0] if rest else None), tag
-
-
-def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
-    """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
-    (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
-    `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
-    mark that stays cleared, so its configuration's `mark` key does not give it again."""
-    from .config_model import check_mark
-    from .plotdoc import path_of, write_mark
-    from .record_snapshot import check_label_key, read_labels, write_labels
-    rel = record.relative_to(records_root())
-    words = list(words or [])
-    if clear and words:
-        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall mark {rel} --clear")
-    had = read_labels(record)
-    shown = {k: v for k, v in (had or {}).items() if v}
-    if not words and not clear:
-        return [f"{rel}: " + ", ".join(f"{k}={v}" if k != "mark" else str(v) for k, v in shown.items()) if shown else f"{rel} has no mark"]
-    labels = dict(had or {})
-    said = []
-    for word in words:
-        key, equals, value = word.partition("=")
-        if not equals:                                       # a bare word: the mark
-            was = labels.get("mark")
-            labels["mark"] = check_mark(word, "heimdall mark WORD")
-            said.append(f"marked {word}" + (f" (was {was})" if was and was != word else ""))
-            continue
-        if key != "mark":
-            check_label_key(key, f"heimdall mark {word}")
-        if value:
-            labels[key] = check_mark(value, f"heimdall mark {word}")
-            said.append(f"{key} = {value}")
-        else:
-            labels.pop(key, None)
-            said.append(f"{key} removed")
-        if key == "mark" and not value:
-            labels["mark"] = ""
-    if clear:
-        labels = {"mark": ""}
-    write_labels(record, labels)
-    document = path_of(results_root() / rel)
-    if document.is_file():
-        write_mark(document, labels.get("mark"), {k: v for k, v in labels.items() if k != "mark"})
-    if clear:
-        gone = [f"its mark {shown['mark']}" if k == "mark" else f"{k}={v}" for k, v in shown.items()]
-        return [f"{rel}: " + ", ".join(gone) + " removed" if shown else f"{rel} has no mark"]
-    return [f"{rel}: " + ", ".join(said)]
 
 
 def point_log(record: Path, point: str, tag: str | None = None, full: bool = False,

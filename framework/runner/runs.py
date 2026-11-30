@@ -394,6 +394,11 @@ def chain_of(found: list[RunEntry], one: RunEntry) -> list[RunEntry]:
     return sorted((e for e in found if key.get(e.id, e.id) == mine), key=lambda e: (e.started or 0, e.attempt or 0))
 
 
+def chain_states(found: list[RunEntry], one: RunEntry, states: dict) -> list[tuple[RunEntry, RunState]]:
+    """A run's attempts (chain_of), each with its state: `states`' (by id(entry)), else state_of's."""
+    return [(a, states.get(id(a)) or state_of(a, {})) for a in chain_of(found, one)]
+
+
 def chain_id(found: list[RunEntry], one: RunEntry) -> str:
     """A run's id: its first attempt's (doc:runs-listing)."""
     return _chain_keys(found).get(one.id, one.chain or one.id)

@@ -1,4 +1,5 @@
-"""`heimdall ls` (rank 5, V74): a work dir's configurations, which import which, and the tools none uses.
+"""`heimdall ls` (rank 5, V74): a work dir's configurations, which import which, and the tools none uses; and
+`heimdall mark`'s lines (`mark_lines`).
 
 doc:everyday. The house commands are one module each: `house_explain`, `house_status` (and `runs`, `show`, `log`),
 `house_clean`, with the terminal's colours in `house_render`. Nothing in them runs a tool.
@@ -11,7 +12,7 @@ import tomllib
 from . import config as configmod
 from . import config_chain, config_imports
 from .errors import HeimdallError
-from .paths import configs_root
+from .paths import configs_root, records_root, results_root
 
 
 # ── heimdall ls ─────────────────────────────────────────────────────────────────────────────────────
@@ -114,3 +115,52 @@ def ls(assignment: str | None = None) -> list[str]:
     if found:
         lines.append("reports: " + ", ".join(found) + "   (heimdall report <recipe>.toml <source>)")
     return lines
+
+
+# ── heimdall mark ───────────────────────────────────────────────────────────────────────────────────
+
+def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
+    """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
+    (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
+    `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
+    mark that stays cleared, so its configuration's `mark` key does not give it again."""
+    from .config_model import check_mark
+    from .plotdoc import path_of, write_mark
+    from .record_snapshot import check_label_key, read_labels, write_labels
+    rel = record.relative_to(records_root())
+    words = list(words or [])
+    if clear and words:
+        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall mark {rel} --clear")
+    had = read_labels(record)
+    shown = {k: v for k, v in (had or {}).items() if v}
+    if not words and not clear:
+        return [f"{rel}: " + ", ".join(f"{k}={v}" if k != "mark" else str(v) for k, v in shown.items()) if shown else f"{rel} has no mark"]
+    labels = dict(had or {})
+    said = []
+    for word in words:
+        key, equals, value = word.partition("=")
+        if not equals:                                       # a bare word: the mark
+            was = labels.get("mark")
+            labels["mark"] = check_mark(word, "heimdall mark WORD")
+            said.append(f"marked {word}" + (f" (was {was})" if was and was != word else ""))
+            continue
+        if key != "mark":
+            check_label_key(key, f"heimdall mark {word}")
+        if value:
+            labels[key] = check_mark(value, f"heimdall mark {word}")
+            said.append(f"{key} = {value}")
+        else:
+            labels.pop(key, None)
+            said.append(f"{key} removed")
+        if key == "mark" and not value:
+            labels["mark"] = ""
+    if clear:
+        labels = {"mark": ""}
+    write_labels(record, labels)
+    document = path_of(results_root() / rel)
+    if document.is_file():
+        write_mark(document, labels.get("mark"), {k: v for k, v in labels.items() if k != "mark"})
+    if clear:
+        gone = [f"its mark {shown['mark']}" if k == "mark" else f"{k}={v}" for k, v in shown.items()]
+        return [f"{rel}: " + ", ".join(gone) + " removed" if shown else f"{rel} has no mark"]
+    return [f"{rel}: " + ", ".join(said)]

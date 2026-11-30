@@ -91,7 +91,7 @@ def cmd_mark(args) -> int:
     if point is not None:
         raise HeimdallError(f"'{args.target}' names a point: a mark is a configuration folder's",
                             hint=f"heimdall mark {folder.relative_to(records_root())} [NAME]")
-    for line in house_status.mark_lines(folder, args.words, args.clear):
+    for line in house.mark_lines(folder, args.words, args.clear):
         print(line)
     return 0
 

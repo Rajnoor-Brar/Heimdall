@@ -152,8 +152,8 @@ class Journal:
 
 class RunLog:
     """records/…/run.jsonl (V202): a run's own account, always written, the last run's only: every event of the
-    run (with `run`, that run's alone) but its tools' latest lines, and a tool's progress at most once every
-    PROGRESS seconds. The run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
+    run (with `run`, that run's alone) but its tools' latest lines, and a tool's progress and running σ (`xsec`) at
+    most once every PROGRESS seconds each, the latest held one written before the tool's `exit`; a final σ always. The run before is moved to log/<when it began>.jsonl beside it first, and log/ keeps `runs - 1`
     of them (`[run] log.runs`; 0 keeps every one). With `compact` (`[run] log.compact`), a run whose points all ended
     done or skipped is rewritten at its `run finished` to three parts: its `run started`, a line a point (its ending
     event, with its index, `started` and `tools`: each exit's tool, code and seconds), its `run finished`. A run with a
@@ -175,6 +175,7 @@ class RunLog:
             pass
         self.handle = open(path, "a", encoding="utf-8")
         self._last: dict[tuple, float] = {}
+        self._held: dict[tuple, dict] = {}              # (point, tool, kind) → its latest progress or σ not written
 
     def event(self, event: dict) -> None:
         if self.run is not None and event.get("run") != self.run:
@@ -184,18 +185,30 @@ class RunLog:
             return
         if self.compact:
             self._note(event)
-        if kind == "progress" or (kind == "step" and event.get("state") == "counted"):
+        running = kind == "progress" or (kind == "xsec" and not event.get("final"))
+        if running or (kind == "step" and event.get("state") == "counted"):
             key, at = (event.get("point", ""), event.get("tool", ""), kind), event.get("t", time.time())
             if at - self._last.get(key, float("-inf")) < self.PROGRESS:
+                if running:
+                    self._held[key] = event                 # the latest not written, for the tool's exit
                 return
             self._last[key] = at
+        if kind in ("progress", "xsec"):
+            self._held.pop((event.get("point", ""), event.get("tool", ""), kind), None)
+        if kind == "exit":                                  # the tool's latest progress and σ, before its exit
+            for held in ("progress", "xsec"):
+                if (last := self._held.pop((event.get("point", ""), event.get("tool", ""), held), None)) is not None:
+                    self._write(last)
+        self._write(event)
+        if self.compact and kind == "run" and event.get("state") == "finished" and self._clean and self._began:
+            self._compacted(event)
+
+    def _write(self, event: dict) -> None:
         try:
             self.handle.write(json.dumps(event, default=str) + "\n")
             self.handle.flush()
         except (OSError, ValueError):
             pass
-        if self.compact and kind == "run" and event.get("state") == "finished" and self._clean and self._began:
-            self._compacted(event)
 
     def _note(self, event: dict) -> None:
         """What compacting keeps: no more than the compacted file."""

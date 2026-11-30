@@ -78,6 +78,23 @@ def test_runs_lists_an_entrys_counts():
     assert lines[4] == "    failed · NULL/NULL · 14 done (5 with warnings), 2 failed"
 
 
+def test_the_run_log_keeps_a_running_cross_section_once_a_minute_and_every_final_one(scratch):
+    path = scratch / "run.jsonl"
+    log = RunLog(path)
+    for i in range(10_000):                                            # Pythia's rate: one every 0.2 s
+        log.event({"k": "xsec", "point": "p", "tool": "pythia", "value": float(i), "t": i * 0.2})
+    log.event({"k": "xsec", "point": "p", "tool": "pythia", "value": 1.5, "final": True, "t": 2000.0})
+    log.event({"k": "exit", "point": "p", "tool": "pythia", "code": 0, "t": 2000.1})
+    for value, at in ((7.0, 3000.0), (8.0, 3010.0)):                  # a rule-made one: no final, its last held
+        log.event({"k": "xsec", "point": "q", "tool": "sherpa", "value": value, "t": at})
+    log.event({"k": "exit", "point": "q", "tool": "sherpa", "code": 0, "t": 3011.0})
+    log.close()
+    kept = lines_of(path)
+    running = [e for e in kept if e["k"] == "xsec" and e["point"] == "p" and not e.get("final")]
+    assert len(running) == 34 and [e["k"] for e in kept if e["point"] == "p"][-2:] == ["xsec", "exit"]
+    assert [(e["k"], e.get("value")) for e in kept if e["point"] == "q"] == [("xsec", 7.0), ("xsec", 8.0), ("exit", None)]
+
+
 def test_a_worker_logs_progress_every_minute_unless_told_otherwise(trees, monkeypatch):
     assert paths.LOG_DEFAULTS["worker_every"] == 60 == paths.log_settings()["worker_every"] == RunLog.PROGRESS
     work = trees / "work"

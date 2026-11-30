@@ -48,6 +48,7 @@ Live doc: `docs/live/appendixes.md` (`affects: errand-file, outputs, run-flow, g
 - **Seam:** `config.load` of fixture errands, then `tools_point.run_dir`.
 - **Blocked by:** P1.1.
 - **Log:**
+- 2026-11-30: **done**: `[errand]`/`[cfgs]` `prefix` and `suffix` in the schema; `config_chain._appendixes` resolves them (defaults, NAND to the suffix, a swept one left out and said, refusals); `config_model.name_of`/`label_of`/`name_pattern` build the name (in `config_model`, not `tools_point`: `config_imports`, rank 1, needs it; `tools_point` imports it). `run_dir` uses it; `location` is gone. An events list's `folder` is bare. `config_imports._folder_list`/`_clash` compare built names, an `NN` tag at any place a serial. Readers of the folder as a label (the run registry, `[source].label`, the serial's lines and offer, a compare figure's curves) use `label_of`; the plot and stats stages read a document's `[source].label`, so they follow. `--plan` prints `appendix_notes`. The literal list was taken at 19b63c5 (the code before this step), not aa09b36: 46 configurations of 11 fixture errands, the same before and after; an events list (1k, 2.5M; no serial and serial 3) gives the same names before and after too. Two expectations moved: `test_errand_file`'s events list (its `folder` is `pdf`, its label `pdf_2.5k`). Runner fast tests: 3044 passed.
 
 ## P1.4 Auto-serial and clean by the pattern (M)
 - **Acceptance:**

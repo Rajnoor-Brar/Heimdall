@@ -115,6 +115,7 @@ name       := "<quantity>"                   is { <quantity> = "all" }
 - **Check:** the report exists and lists each work dir's count of files and changes.
 - **Blocked by:** P2.5.
 - **Log:**
+- 2026-11-30: **in progress, not reported**. The first dry run at ce4b7d4 (`forge/scratch/cf03-old`, record 20261130-124442) is void: every errand's plan failed with "two Heimdalls" ($HEIMDALL names this checkout, not the worktree), so its record holds no names or identities. It also listed 155 files by hand, nearly all "varies pdf, whose exclude is in another file": the check was by name over the whole work dir. `rewrite.py` now reads each file's quantities after its imports merge, by the old code (`merged_of`; backup `rewrite.py.bak-20261130`). Next: set `HEIMDALL` to the worktree in `env_of`, dry-run again, and report. The fixture record's identities are missing where the fixture's modules are unbuilt (Decay, inproc, herwig); names and baselines are there.
 
 ## P2.7 The write, on the developer's order (S)
 - **Acceptance:**

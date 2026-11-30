@@ -234,6 +234,13 @@ def provenance_file(plan: PointPlan) -> Path:
 
 ATTEMPTS = "attempts.jsonl"
 ATTEMPT_VERSION = 1
+NEWER_LINES = "(a newer Heimdall's lines: shown as far as they are understood)"
+
+
+def newer_lines(rows: list[dict], version: int) -> bool:
+    """Whether a JSON-lines file's rows hold one of a newer Heimdall (its `v` above `version`): kept, read as far as
+    its fields are known, and said once (NEWER_LINES)."""
+    return any(isinstance(v := row.get("v"), int) and not isinstance(v, bool) and v > version for row in rows)
 
 
 def attempts_file(plan: PointPlan) -> Path:

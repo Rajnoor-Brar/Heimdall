@@ -14,7 +14,7 @@ from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
 from .paths import disk_size, himinbjorg, human_size, records_root, results_root, unportable
-from .record import read_attempts
+from .record import ATTEMPT_VERSION, NEWER_LINES, newer_lines, read_attempts
 from .record import cause_text, constants, constants_lines, held_by, holder, provenance_file, state_of
 from .record_snapshot import read_labels, run_mark
 
@@ -511,7 +511,8 @@ def point_log(record: Path, point: str, tag: str | None = None, full: bool = Fal
                            ("--full needs a run with --logs" if full else "nothing was logged there"))
         return path.read_text(encoding="utf-8", errors="replace").splitlines()
     out = [f"{point}: {len(rows)} attempt(s) recorded" + ("" if rows else " (it ran before attempts were recorded)")
-           + (f" {unread_note(unread, 'attempts.jsonl')}" if unread else "")]
+           + (f" {unread_note(unread, 'attempts.jsonl')}" if unread else "")
+           + (f" {NEWER_LINES}" if newer_lines(rows, ATTEMPT_VERSION) else "")]
     for row in rows:
         out.append(f"  {row.get('n', '?'):>3}  {_local(row.get('finished', '')):16s}  {row.get('verdict', '?'):8s} "
                    f"{cause_text(row)}".rstrip())
@@ -604,7 +605,7 @@ def show_data(record: Path, point: str | None = None, tag: str | None = None, pa
            "identity": prov.get("identity") or entry.get("identity"), "seed": prov.get("seed", entry.get("seed")),
            "events": prov.get("events"), "threads": prov.get("threads"),
            "values": {k: v.get("tag") or v.get("value") for k, v in (prov.get("values") or {}).items()},
-           "unread": unread, "attempts": [{"n": r.get("n"), "finished": r.get("finished", ""), "verdict": r.get("verdict"),
+           "unread": unread, "newer": newer_lines(rows, ATTEMPT_VERSION), "attempts": [{"n": r.get("n"), "finished": r.get("finished", ""), "verdict": r.get("verdict"),
                          "cause": cause_text(r)} for r in rows],
            "tools": [{"tag": t.get("tag"), "tool": t.get("tool"), "version": t.get("version"),
                       "exit": (t.get("result") or {}).get("exit"), "seconds": (t.get("result") or {}).get("seconds")}
@@ -673,6 +674,8 @@ def show_lines(data: dict) -> list[str]:
     out.append(f"  products: {', '.join(data['products'])}" if data["products"] else "  products: none recorded")
     if data.get("unread"):
         out.append(f"  {unread_note(data['unread'], 'attempts.jsonl')}")
+    if data.get("newer"):
+        out.append(f"  {NEWER_LINES}")
     for a in data["attempts"]:
         out.append(f"  attempt {a['n']:>3}  {_local(a['finished']):16s}  {a['verdict'] or '?':8s} {a['cause']}".rstrip())
     prov = data["provenance"]

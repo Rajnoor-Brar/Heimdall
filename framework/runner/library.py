@@ -25,7 +25,7 @@ from pathlib import Path
 from . import fileio
 from .errors import HeimdallError
 from .paths import disk_size, human_size, records_root, results_root
-from .record import now, relative_manifest
+from .record import NEWER_LINES, newer_lines, now, relative_manifest
 from .fileio import write_atomic
 from .identity import identity_parts
 from .sweep import tag_of
@@ -57,6 +57,7 @@ def key_of_recorded(parts: dict) -> str:
 
 FOLDER = "library"
 INDEX = "points.jsonl"
+INDEX_VERSION = 1                                       # a line's `v`: a newer one is folded as far as it is understood
 
 
 def link(plan: PointPlan) -> bool:
@@ -189,7 +190,7 @@ def note(plan: PointPlan, errand, kind: str) -> None:
     folds the lines (`entries`)."""
     path = index_file(plan.folders.assignment)
     path.parent.mkdir(parents=True, exist_ok=True)
-    line = {"v": 1, "kind": kind, "key": plan.library, "at": now(),
+    line = {"v": INDEX_VERSION, "kind": kind, "key": plan.library, "at": now(),
             "run": str(plan.folders.record.relative_to(records_root()))}
     if kind in ("created", "rerun"):
         line.update({"coordinates": {n: tag_of(errand.quantities[n], i) for n, i in plan.values.items() if n in errand.quantities},
@@ -209,7 +210,7 @@ def append(assignment: str, line: dict) -> None:
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
-        os.write(fd, (json.dumps({"v": 1, "at": now(), **line}, sort_keys=True) + "\n").encode("utf-8"))
+        os.write(fd, (json.dumps({"v": INDEX_VERSION, "at": now(), **line}, sort_keys=True) + "\n").encode("utf-8"))
     finally:
         os.close(fd)
 
@@ -231,15 +232,18 @@ def links(assignment: str) -> dict[str, list[tuple[Path, str]]]:
     return found
 
 
+def _index_lines(assignment: str) -> list[dict]:
+    try:
+        return fileio.read_lines(index_file(assignment))[0]
+    except OSError:
+        return []
+
+
 def entries(assignment: str) -> dict[str, dict]:
     """The library's index folded: key → {key, coordinates, events, threads, seed, created, first_run, runs (in the order
     they came), reruns}. A line that is not JSON (a write cut short) is passed over."""
-    try:
-        lines, _ = fileio.read_lines(index_file(assignment))
-    except OSError:
-        return {}
     out: dict[str, dict] = {}
-    for line in lines:
+    for line in _index_lines(assignment):
         key = line.get("key")
         if not key:
             continue
@@ -302,6 +306,8 @@ def list_lines(scope: str = "") -> list[str]:
     """`heimdall library list [A]`: each Assignment's entries (list_rows), two lines each."""
     out: list[str] = []
     rows = list_rows(scope)
+    if any(newer_lines(_index_lines(a), INDEX_VERSION) for a in assignments(scope)):
+        out.append(NEWER_LINES)
     for assignment in assignments(scope):
         mine = [row for row in rows if row["assignment"] == assignment]
         out.append(f"{assignment}: {len(mine)} library point(s)")

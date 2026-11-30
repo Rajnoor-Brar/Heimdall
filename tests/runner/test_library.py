@@ -101,6 +101,19 @@ def test_the_index_folds_its_lines_and_passes_over_a_cut_one(trees):
     assert len(library.entries("Demo")) == 1 and library.entries("Nowhere") == {}
 
 
+def test_a_newer_heimdalls_index_lines_are_folded_and_said_once(trees):
+    p = pooled()
+    plan, errand = p.every[0], p.errand
+    library.note(plan, errand, "created")
+    assert library.INDEX_VERSION == 1
+    library.append("Demo", {"kind": "used", "key": plan.library, "run": "Demo/x/01_y", "v": 2})
+    library.append("Demo", {"kind": "used", "key": plan.library, "run": "Demo/x/02_y", "v": 2})
+    assert library.entries("Demo")[plan.library]["runs"][1:] == ["Demo/x/01_y", "Demo/x/02_y"]
+    said = "(a newer Heimdall's lines: shown as far as they are understood)"
+    assert library.list_lines("Demo").count(said) == 1
+    assert said not in library.list_lines("Nowhere")
+
+
 def test_the_manifest_names_the_library_and_its_key_is_the_identity_it_holds(trees):
     p = pooled()
     plan = p.every[0]

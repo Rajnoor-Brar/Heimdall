@@ -214,3 +214,18 @@ def test_a_bad_middle_line_is_passed_over_said_and_the_next_attempt_follows_the_
     assert "(1 line(s) of attempts.jsonl not read)" in capsys.readouterr().out
     assert cli.main(["log", f"{rel}/{plan.point.name}"]) == 0
     assert "(1 line(s) of attempts.jsonl not read)" in capsys.readouterr().out
+
+
+def test_a_newer_heimdalls_attempt_is_kept_and_said_once(trees, capsys):
+    from runner import cli
+    p, plan, _ = fake("exit 1")
+    run(p, plan)
+    path = record.attempts_file(plan)
+    newer = {**record.attempts(plan)[0], "v": record.ATTEMPT_VERSION + 1, "n": 2, "novel": True}
+    path.write_text(path.read_text(encoding="utf-8") + json.dumps(newer) + "\n" + json.dumps({**newer, "n": 3}) + "\n",
+                    encoding="utf-8")
+    assert [a["n"] for a in record.attempts(plan)] == [1, 2, 3]
+    rel = plan.folders.record.relative_to(trees / "records")
+    for command in ("show", "log"):
+        assert cli.main([command, f"{rel}/{plan.point.name}"]) == 0
+        assert capsys.readouterr().out.count("(a newer Heimdall's lines: shown as far as they are understood)") == 1

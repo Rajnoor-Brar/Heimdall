@@ -16,14 +16,14 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## reference
 
-- [commands](reference/commands.md): every heimdall command and its arguments (24 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (24 KB) ⟵ live: live-stat-bars
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (12 KB)
 
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (27 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (37 KB)
+- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (37 KB) ⟵ live: live-stat-bars
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (10 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (11 KB)
@@ -49,7 +49,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-bundles, live-points-grammar
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB)
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB) ⟵ live: live-stat-bars
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (8 KB)
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB) ⟵ live: live-trimmed-document
@@ -152,6 +152,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)
 - [live-records](live/records.md): what a Run's records, logs and channels hold and how they are written: folder names, relative manifests, one writer, the event contract (11 KB)
 - [live-run-chains](live/run-chains.md): a run is a chain of attempts, its id its first attempt's; a resume and an --again add an attempt; history lists show a run once, with its attempts (3 KB)
+- [live-stat-bars](live/stat-bars.md): "[stats] bars = false or --no-stat-bars measures a set without its per-page bar graphs; the tables and summary are kept" (2 KB)
 - [live-static-checks](live/static-checks.md): the dev tools (ruff, mypy, pytest-xdist, jsonschema) in a venv of their own on the base's Python (3 KB)
 - [live-suites](live/suites.md): the fast suite runs from the repo's root, integration's unmarked tests with it; the slow suite alone; -n gives each xdist worker its own scratch root (2 KB)
 - [live-test-scope](live/test-scope.md): a watch socket counts for the registry its greeting names, so a test's listing never shows a user's run; every subprocess read as text names UTF-8 (3 KB)

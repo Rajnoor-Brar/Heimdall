@@ -3684,6 +3684,11 @@
      "description": "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps",
      "type": "object"
     },
+    "bars": {
+     "description": "draw each page's bar graph into statistics/<set>/bars/ (false: the tables and summary alone, much faster)\n\n`false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more",
+     "type": "boolean",
+     "default": true
+    },
     "centres": {
      "description": "where a bin sits in x for tilt and roughness: its middle, or the centre of gravity of the reference's local exponential",
      "type": "string",

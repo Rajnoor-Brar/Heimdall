@@ -73,4 +73,4 @@ As round 01's. Besides: **Never** write a library entry under `existing_only`. I
 ## Progress
 
 - 2026-11-30: written, not started.
-- 2026-11-30: built, P1.1–P1.5 (deb94e6, and the slow test's manifest read fixed after). Targeted fast tests 1142 passed; the slow `existing_only` test passes. Work dir 1's one `"only"` rewritten on order (P1.1's log). The round's full fast and slow suites run with round 03's P1, at its commit.
+- 2026-11-30: built, P1.1–P1.5 (deb94e6, and the slow test's manifest read fixed after). Targeted fast tests 1142 passed; the slow `existing_only` test passes. Work dir 1's one `"only"` rewritten on order (P1.1's log). The round's full suites, run at 01204a3 (round 03's P1 on top): fast 3229 passed, 3 skipped; slow 183 passed, 1 failed, I-202's `test_p_at_a_live_drawing_pauses_nothing_and_says_so` (open, older than this round). Closed but for the review.

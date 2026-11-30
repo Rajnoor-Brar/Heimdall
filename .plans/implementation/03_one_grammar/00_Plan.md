@@ -107,3 +107,4 @@ Round 01's Never list holds besides.
 ## Progress
 
 - 2026-11-30: written, not started.
+- 2026-11-30: P1 built (01204a3). Fast 3229 passed, 3 skipped; slow 183 passed, 1 failed (I-202, open). P2.5's script written and its fixture dry run taken at 01204a3, the commit before P2.1: `forge/scratch/cf03/before-20261130-094155-1.json` (names and baselines of 44 configurations; identities where the fixtures plan outside pytest, the rest the golden test's).

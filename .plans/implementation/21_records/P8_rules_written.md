@@ -28,6 +28,7 @@ Live doc: `docs/live/records.md`, completed here.
 - **Seam:** `fileio.iso`/`epoch` round-trip; `test_docs` for the live doc.
 - **Blocked by:** P1–P7.
 - **Log:**
+  - 2026-11-30, c749c2a: the round-trip test failed first (no `iso`). The time converters found: `record.now`, `plotdoc`'s two `written`, `house_status._local`; `date.today()` writers are days, left. `_local` now reads a zoneless time as UTC, not local (records always carry the zone). The rules are a `### The rules` part of Now holds. Check: 643 passed.
   - 2026-11-30: blocked by P4.1.
 
 ## P8.2 The attempts' and the library index's `v` read by the rule (XS) · R11
@@ -39,6 +40,7 @@ Live doc: `docs/live/records.md`, completed here.
 - **Seam:** an `attempts.jsonl` and a `points.jsonl`, each with a `v: 2` line.
 - **Blocked by:** P4.3.
 - **Log:**
+  - 2026-11-30, c16cd58: both tests failed first (no note; no `INDEX_VERSION`). `record.newer_lines` and `NEWER_LINES`; the note is in `heimdall show`'s and `heimdall log`'s point views and `library list`. The live doc went in by an amend of the same commit, its first edit having missed. Check: 78 passed.
   - 2026-11-30: blocked by P4.1.
 
 **The round's end:** the fast suite, then the slow suite alone. Both counts in Progress, and the one report (00_Plan).

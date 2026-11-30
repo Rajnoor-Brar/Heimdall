@@ -81,5 +81,5 @@ def test_a_sum_of_terms_runs_fills_from_fixed_and_draws_a_page_per_pdf(scratch):
     curves = lambda page: [c["label"] for c in tomllib.loads(page.read_text(encoding="utf-8"))["curve"]]
     assert len(curves(one)) == 2 and len(curves(other)) == 2
     assert any("pT0 3.4" in label for label in curves(one)) and any("pThat 5" in label for label in curves(other))
-    pngs = scratch / "results" / "T" / "summed" / "01_summed" / "plots" / "totality" / "root"
+    pngs = scratch / "results" / "T" / "summed" / "01_summed" / "plots" / "totality" / "mpl"
     assert {p.parent.name for p in pngs.rglob("*.png")} >= {"MSTW08lo", "NNPDF23lo"}

@@ -76,5 +76,5 @@ def test_listed_points_run_and_draw_a_page_per_pdf(scratch):
     assert [c["label"] for c in tomllib.loads(one.read_text(encoding="utf-8"))["curve"]] == ["pT0 3.0", "pT0 3.4"]
     other = pages / "NNPDF23lo" / one.relative_to(pages / "MSTW08lo")
     assert len(tomllib.loads(other.read_text(encoding="utf-8"))["curve"]) == 1
-    pngs = scratch / "results" / "T" / "listed" / "01_listed" / "plots" / "totality" / "root"
+    pngs = scratch / "results" / "T" / "listed" / "01_listed" / "plots" / "totality" / "mpl"
     assert {p.parent.name for p in pngs.rglob("*.png")} >= {"MSTW08lo", "NNPDF23lo"}

@@ -427,11 +427,13 @@ def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_star
 
 @needs_paint
 def test_p_at_a_live_drawing_pauses_nothing_and_says_so(drawable):
-    """On a terminal `heimdall plot` is a job followed here: `p` says a drawing has nothing to resume; it ends 0."""
+    """On a terminal `heimdall plot` is a job followed here: `p` says a drawing has nothing to resume; it ends 0. The
+    `p` is typed at once and waits in the terminal for the follower's first read: the drawing (the engine's numbers,
+    Paint drawing only) can end within half a second of its view, before a key typed on seeing it."""
     scratch, environment, address = drawable
     pid, master, read = at_a_terminal(environment, "plot", address)
-    wait_until(lambda: "leave it drawing" in read(), timeout=60)
     os.write(master, b"p")
+    wait_until(lambda: "leave it drawing" in read(), timeout=60)
     wait_until(lambda: "a drawing has nothing to resume" in read(), timeout=30)
     exited = []
 

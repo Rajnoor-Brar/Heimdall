@@ -1,7 +1,7 @@
 # 15 Records, logs and channels
 
 Stage 2, for the developer. Source: the audit [records](../../audits/records/00_Index.md), at `5867e92`. Issues: I-203, I-197 and I-184 (the last two are in round 15 until the gate says otherwise).
-**Status:** at its gate, 2026-11-30. Not approved.
+**Status:** gate answered 2026-11-30 (A–C and E took the recommendation; D stands as assumed). Awaiting the developer's approval to build.
 
 ## What it does
 
@@ -66,7 +66,11 @@ Order: P1 first (your item), then P2 (the high finding), then P3. P4 to P6 follo
 | Times keep their three forms | the rule written, one helper for each direction | Each form fits its use (R15); changing a stored form would cost a format bump for nothing. |
 | One writer at rank 0 | `framework/runner/fileio.py`: `write_atomic`, `append_line`, `read_lines` | `runs`, `events` and `workdirs` are rank 1, so the writer must sit below them. |
 
-The gate's answers are recorded here once given.
+| A. Paths in `points.json` | relative to the Run's folder in its tree | the developer, 2026-11-30 |
+| B. The format | `record.FORMAT` 3 for every record file | the developer, 2026-11-30 |
+| C. The order | round 21, built next, before round 14 | the developer, 2026-11-30 |
+| D. I-197 and I-184 | into round 21, out of round 15 | not asked separately; assumed with C, stands unless corrected |
+| E. The status protocol | the reader's fix now; `Status.hh` filed for the next rebuild made for another reason | the developer, 2026-11-30 |
 
 ## Not yet specified
 
@@ -98,5 +102,5 @@ Asked 2026-11-30 as A–E above, each with its recommendation.
 
 | Phase | Status |
 |---|---|
-| gate | asked 2026-11-30 |
+| gate | answered 2026-11-30 |
 | P1–P7 | not started |

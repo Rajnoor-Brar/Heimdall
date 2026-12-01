@@ -467,3 +467,21 @@ def test_the_bar_graphs_drawn_in_a_pool_are_the_same_bytes_in_the_same_order(tmp
         out[workers] = {p.relative_to(numbers): p.read_bytes() for p in sorted((numbers / "bars").iterdir())}
     assert pools == [{"max_workers": 2}]
     assert out[1] == out[2] and len(out[1]) == 6
+
+
+def test_a_pages_rows_come_from_the_engines_numbers_in_memory_as_from_its_file(tmp_path):
+    """Round 26 A.3: within a drawing, a page's rows are made from Page.computed (no stats.json read); they are the
+    rows its stats.json gives, as that file is the same text. Without Page.computed, the file (`--stages stats`)."""
+    from paint_goldens import answers, page_of
+    from plot.engine import load, page as engine
+    golden = next(g for _, g in sorted(answers().items())
+                  if "error" not in (g["ranges"] or {}) and not (g["ranges"] or {}).get("heatmap"))
+    computed = engine.numbers(page_of(golden), load.Reader())
+    drawn = page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)
+    stats = drawn.config.with_name(drawn.config.name + ".stats.json")
+    stats.write_text(computed.to_stats_json() + "\n", encoding="utf-8")
+    from_file = statstable.statistics_of(drawn)
+    stats.unlink()
+    assert statstable.statistics_of(drawn) is None
+    drawn.computed = computed
+    assert same(statstable.statistics_of(drawn), from_file) and from_file

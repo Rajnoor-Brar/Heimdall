@@ -58,12 +58,11 @@ def columns_for(names, run: bool = False) -> list[str]:
 
 def statistics_of(page, names=None) -> list[dict] | None:
     """A page's statistics, one row per curve (STATISTIC_COLUMNS, then the extra metrics in `names`: the defaults when
-    None), from the engine's <page>.toml.stats.json; None when it wrote none (a heat map, a page it could not read). The
+    None), from the engine's numbers (`_made`: in memory, else <page>.toml.stats.json); None when it wrote none (a heat map, a page it could not read). The
     extra metrics are NaN where the page's stats.json has no `measured` bins (written before they were measured)."""
-    path = page.config.with_name(page.config.name + ".stats.json")
-    if not path.is_file():
+    made = _made(page)
+    if made is None:
         return None
-    made = json.loads(path.read_text(encoding="utf-8"))
     curves = page.document.get("curve", [])
     data = page.document.get("data")
     reference = data["label"] if data and made.get("reference") == "data" else curves[0]["label"] if curves else ""
@@ -83,6 +82,17 @@ def statistics_of(page, names=None) -> list[dict] | None:
     if rows:
         _add_metrics(rows, made, page, [*REGISTRY_COLUMNS, *extra])
     return rows
+
+
+def _made(page) -> dict | None:
+    """A page's stats.json as a dict: from the engine's numbers in this process (Page.computed: the same text the file
+    holds, so the same numbers; round 26 A.3), else the file (`--stages stats`, an old Run); None for a heat map, or a
+    page with neither."""
+    computed = getattr(page, "computed", None)
+    if computed is not None:
+        return None if computed.heatmap else json.loads(computed.to_stats_json())
+    path = page.config.with_name(page.config.name + ".stats.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
 def _add_metrics(rows: list[dict], made: dict, page, names: list[str]) -> None:

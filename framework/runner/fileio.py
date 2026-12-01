@@ -1,7 +1,7 @@
 """Files written whole, lines appended whole, and lines read back: the one writer and reader of what Heimdall
 records (rank 0, the standard library alone).
 
-doc:live-records. A file is written to `<name>.<pid>.<thread>.tmp` beside it, then renamed over it, so a reader never
+doc:provenance. A file is written to `<name>.<pid>.<thread>.tmp` beside it, then renamed over it, so a reader never
 sees half of it and two writers on one tree never rename each other's; the temporary file goes on any failure. A JSON
 line is appended in one `write`, under an flock when asked. A reader of JSON lines takes each line that is an object
 and counts those that are not, a torn last line (a write still going, or cut short) passed over uncounted. Two

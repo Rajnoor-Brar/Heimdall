@@ -67,7 +67,7 @@ min_entries = 10                  # blank bins fewer raw entries went into, in a
 normalise   = "area"              # every curve, and the data, to unit area: compare shapes
 ```
 
-**One tree.** `[plot]` is a tree of tables by object: `output` (the file: formats, size, font, margins), `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`. A figure and a set take the same tables, over `[plot]`'s, key by key. What Paint's `src/Apps/Paint/base.toml` holds at a path is the look's ([style](plots-style.md)); the rest is Heimdall's.
+**One tree.** `[plot]` is a tree of tables by object: `output` (the file: formats, size, font, margins), `text`, `axes` with `axes.x`, `axes.y`, `axes.z`, `curves`, `data`, `ratio`, `legend`, `heat`. A figure and a set take the same tables, over `[plot]`'s, key by key. What `framework/plot/style/base.toml` holds at a path is the look's ([style](plots-style.md)); the rest is Heimdall's.
 
 **The order on a page:** void across the page → align the data to the MC bins → normalise → auto-range → gutters → `axes.x.range` → y-range over the visible x span → `axes.y.range` → draw. Each range end is resolved on its own: a figure's `["default", 10]` keeps `[plot]`'s minimum. Ranges only show and only cut what is drawn: statistics are taken over the range before them, and ratios from the curves' own values. Each pad cuts at its own frame, so an MC bin off the top of the main pad may still show in the ratio pad. A range leaving no increasing span, or an explicit minimum ≤ 0 on a log axis, fails that page (exit 1); a calculated range is never refused, so an empty log-y page still draws.
 
@@ -76,13 +76,13 @@ normalise   = "area"              # every curve, and the data, to unit area: com
 1. The Run's plot document is written: `results/<A>/<E>/<R>/plot.toml`. Every drawing reads this and the records, so a run replots even after its source cards change. A point that ran with other inputs than the config now gives is drawn as recorded, and named.
 2. Each complete point's YODA is merged into one file in `.cache/<A>/plots/<E>/<R>/`, rebuilt only when a point's YODA changes.
 3. One page document is written per page, with its labels, `[plot]` values, curves, mapped data and style.
-4. Each backend draws them. A failed page is counted and the job exits 1, but the others are still drawn. What Paint said is in the record's `logs/plot/`.
+4. matplotlib draws them from the engine's numbers. A failed page is counted and the job exits 1, but the others are still drawn. Its traceback is in the record's `logs/plot/`.
 
 ## Where things go
 
 | Tree | Holds |
 |---|---|
-| `results/<A>/<E>/<R>/plots/<set>/<backend>/` | the pages, with an `index.html`; `results/…/plots/index.html` links them all |
+| `results/<A>/<E>/<R>/plots/<set>/` | the pages, with an `index.html`; `results/…/plots/index.html` links them all |
 | `results/<A>/<E>/<R>/statistics/<set>/` | each page's numbers |
 | `.cache/<A>/plots/` | working files: page documents, the merged sweep, derived YODAs. `rm -rf .cache` is always safe |
 
@@ -90,7 +90,9 @@ Drawing a set replaces its own `plots/<set>/`, and its `statistics/<set>/` unles
 
 ## The plot document
 
-Every drawing reads `results/<A>/<E>/<R>/plot.toml` and the folder's `points/`, with no errand file, tool folder or stack beyond Paint. So the folder can be copied anywhere and drawn there. It holds what the Run knows (`[source]`, `[axes]`, `[quantities.<q>]`, `[members.<point>]`), rewritten each run, and what you choose (`[plot]`, `[stats]`), written once from the errand file and then kept. **Edit it to restyle that Run alone.**
+Every drawing reads `results/<A>/<E>/<R>/plot.toml` and the folder's `points/`, with no errand file, tool folder or stack beyond YODA's Python and matplotlib. So the folder can be copied anywhere and drawn there. It holds what the Run knows (`[source]`, `[axes]`, `[quantities.<q>]`, `[members.<point>]`), rewritten each run, and what you choose (`[plot]`, `[stats]`), written once from the errand file and then kept. **Edit it to restyle that Run alone.**
+
+**Only what its points use.** With `[plot] only_import_used` on (the default), each write trims the config's `[plot]` to the Run (`plotdoc.trim`): `[plot.looks.<q>]` keeps the tags its points use (a quantity the document has not goes; a derived axis's stays); a set goes when a filter (`where`, `pages`, `curves`, `reference`) selects none of its points, or it or its `merge` names a quantity the document has not (`totality` never); a `curves` filter's look of a tag no point uses goes, while a `{ tags, colours }` list stays whole. `[quantities]` is not trimmed. A set `draw` names that is trimmed leaves `draw` too, said once (`… in draw select(s) none of this Run's points: left out`). A kept document gains, from the trimmed config, the looks of used values it has none for, said (`N new value(s) take their look from the config`); a look already kept is never changed, your edits included. Off, the config's whole `[plot]` is written.
 
 A member's `choice` and `values` and `[axes].fixed` name each value by its **tag** (`pdf = "MSTW08lo"`), not its place in `[quantities.<q>].points`, so those points may be reordered and every member keeps its value and label. A point taken out of `[quantities.<q>]` (commented out, removed) leaves the members with that value out of the drawing and the statistics, and `heimdall plot` says so once (`N member(s) left out, a value not in the document's [quantities]: …`); the others are drawn as before. The next job on the folder rewrites `[quantities]` and `[members]`, so a point taken out by hand comes back then: to leave a value out of every drawing, use a set's filter or `--points SEL`. A document that names values by place (`pdf = 2`) reads as before, a place past its list refused naming the member.
 
@@ -119,6 +121,6 @@ What the Run knows is never touched. A Run whose points the config's `[plot]` ca
 
 ## Labels
 
-Titles and axis labels come from the analysis's Rivet `.plot` file, under a figure's own (`axes.x.label`, `axes.y.label`). They are LaTeX: Paint draws them through TLatex with math letters set italic. YODA's macros (`\GeV`, `\pT`) work in every backend, and `\newline` or `\\` breaks a line. The ratio pad reads `MC/Data` with data, and `Ratio` without.
+Titles and axis labels come from the analysis's Rivet `.plot` file, under a figure's own (`axes.x.label`, `axes.y.label`). They are LaTeX, drawn as matplotlib's mathtext. YODA's macros (`\GeV`, `\pT`) work, and `\newline` or `\\` breaks a line. The ratio pad reads `MC/Data` with data, and `Ratio` without.
 
 More: [plots-sets](plots-sets.md), [plots-figures](plots-figures.md), [plots-data](plots-data.md), [plots-curves](plots-curves.md), [plots-style](plots-style.md), [plots-statistics](plots-statistics.md), [ranking](ranking.md), [plots-summary](plots-summary.md), [plots-across](plots-across.md), [overlay](overlay.md), [reports](reports.md).

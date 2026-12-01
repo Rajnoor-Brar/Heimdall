@@ -59,3 +59,11 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V434** `--plan` writes nothing, a missing plot document included: it is said as one it would write and left out of the plan, not built in a scratch place to plan from, so a dry run of a work dir writes nothing there (round 08's wrote 42 documents).
 - **V435** A points-only run writes its snapshot: it ran the Run's points, so the Run is its; only a cluster's points tasks skip it, where the submission wrote it and N tasks would write it at once.
 - **V436** A point whose library entry another point of its run shares waits for the entry's lock, whoever holds it, this run or another session (2026-11-29), and then comes from the library: never skipped half-made. A point with no twin keeps `wait_held`'s rule.
+- **V441** A queue ask never replaces a pending one: the writer is refused, try again after the poll. A second slot would change the ask file's format, and a 5 s retry is cheap; `prioritise` already refused so.
+- **V442** A full disk is said, not traced: it is the user's to clear, and the file it stopped on is what they need to know.
+- **V443** A free-space floor, `[disk] free_gb`, default 1 GB, refuses a run or a drawing before it writes: a part-written run on a full disk costs more than a refusal. It is the machine's (one disk, one setting), not a work dir's.
+- **V444** A set's stamp goes out first and in last, and each of its files is written whole: `measure` keeps a set by its stamp, so a stamp left over a torn pair would keep it.
+- **V447** A run's id is its first attempt's, and a resume or an `--again` adds an attempt to it: one run, one name, however often it is paused or repeated. No second id (a UUID) is made: the first attempt's id is already unique.
+- **V465** `points.json` names `products`, `results` and `output` relative to the Run's folder in its own tree, and every record file is format 3 (gates A, B); `roots` keeps the absolute folders for post tools, which Heimdall never reads (gate J).
+- **V466** `fileio` is the one writer and reader of records, at rank 0 with nothing of the runner imported, so every rank may use it.
+- **V467** `status.jsonl` holds one run, as `run.jsonl` does (I-184): the runs before it are in `log/` beside it, named `status-<t>.jsonl`, cut by `[run] log.runs`.

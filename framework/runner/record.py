@@ -71,7 +71,7 @@ JOURNAL_LINE = 204
 def manifest_path(run_folder: Path, text: str) -> Path:
     """A path points.json names, read: a relative one (format 3) joined to its Run's folder in its own tree, the
     results Run folder for `products` and `results`, the records one for `output`; an absolute one (format 2) as it
-    is (doc:live-records)."""
+    is (doc:provenance)."""
     path = Path(text)
     return path if path.is_absolute() else run_folder / path
 
@@ -562,7 +562,7 @@ def points_manifest(plans: list[PointPlan], errand, configuration, known: dict |
             **_last(plan),                                                                     # V200
         })
     return {"format": FORMAT, "run": _run_name(errand, configuration),
-            "folder": run_dir(errand, configuration).name,                         # the Run's folder, as named (doc:live-records)
+            "folder": run_dir(errand, configuration).name,                         # the Run's folder, as named (doc:provenance)
             "project": errand.assignment, "configuration": configuration.key,
             **({"serial": configuration.serial} if configuration.serial is not None else {}),
             "roots": {"records": str(folders.record), "results": str(folders.results)},   # for post tools alone

@@ -16,14 +16,14 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## reference
 
-- [commands](reference/commands.md): every heimdall command and its arguments (24 KB) ⟵ live: live-stat-bars
+- [commands](reference/commands.md): every heimdall command and its arguments (24 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (12 KB)
 
 ## reference/settings
 
 - [settings-cluster](reference/settings/cluster.md): every key of [cluster], for running a job on Slurm (4 KB)
 - [settings-errand](reference/settings/errand.md): every key of an errand file's [file], [errand], [cfgs.*] and [quantities.*]: type, default, values, effect (27 KB)
-- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (37 KB) ⟵ live: live-drawing, live-stat-bars
+- [settings-plot](reference/settings/plot.md): every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect (37 KB)
 - [settings-report](reference/settings/report.md): every key of a report's recipe: [report] and [[report.section]] (9 KB)
 - [settings-stack](reference/settings/stack.md): every setting of the stack's build: what is built, with what, how many cores, nested as the file nests them (6 KB)
 - [settings-style](reference/settings/style.md): every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them (11 KB)
@@ -32,33 +32,33 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## stable/start
 
 - [everyday](stable/start/everyday.md): the everyday commands and what to write for the common needs, on one page (5 KB)
-- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB) ⟵ live: live-drawing
+- [first-run](stable/start/first-run.md): a first run from a new work dir to drawn pages, what to look at, and how a job behaves on a terminal (4 KB)
 - [model](stable/start/model.md): what Heimdall is, how a run works, the core vocabulary, and the three places files live (5 KB)
 
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (8 KB) ⟵ live: live-appendixes, live-assignment, live-bundles, live-drawing, live-points-grammar
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB)
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
-- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-drawing
-- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-appendixes, live-disk, live-drawing, live-library-modes, live-records
-- [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB) ⟵ live: live-drawing
-- [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB) ⟵ live: live-assignment
+- [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB)
+- [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB)
+- [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
+- [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB)
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
-- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (4 KB) ⟵ live: live-trimmed-document
+- [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (3 KB)
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB)
-- [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB) ⟵ live: live-drawing
-- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-bundles, live-points-grammar
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (7 KB) ⟵ live: live-drawing, live-stat-bars
-- [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (8 KB) ⟵ live: live-drawing
+- [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB)
+- [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB)
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB)
+- [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB)
 - [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB)
-- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (9 KB) ⟵ live: live-drawing, live-trimmed-document
+- [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank (10 KB)
-- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
+- [reports](stable/guide/reports.md): heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB)
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB)
-- [sweeps](stable/guide/sweeps.md): recipes for varying things: grids, zips, fixed values, native keys, analysis options, several configurations, listed points (4 KB) ⟵ live: live-bundles, live-points-grammar
+- [sweeps](stable/guide/sweeps.md): recipes for points: the points expression (products and sums), value specs and bundles, fixed values, native keys, analysis options, several configurations (6 KB)
 - [validation](stable/guide/validation.md): every rule checked at plan time, C1–C14, with an example message (4 KB)
 - [watching](stable/guide/watching.md): looking before running, subsets, reruns, following a job, and a Run's record as a config (6 KB)
 
@@ -72,7 +72,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [tools-module](stable/tools/module.md): the module tool: running a Module.hh program; its config, counts and integrated programs (1 KB)
 - [tools-overview](stable/tools/overview.md): the standard tools at a glance; tools, packages and libraries; what is not a tool (4 KB)
 - [tools-plotmerge](stable/tools/plotmerge.md): the plotmerge tool: the sweep in one file, as a copy elsewhere or a YODA version (0 KB)
-- [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB) ⟵ live: live-inert-keys
+- [tools-pythia](stable/tools/pythia.md): the pythia tool and App_Pythia: its card, what the runner owns, dealing events, the sidecar, what running it taught us (5 KB)
 - [tools-rivet](stable/tools/rivet.md): the rivet tool: analyses and options, shards and how many, counts; what running it taught us (3 KB)
 - [tools-sherpa](stable/tools/sherpa.md): the sherpa tool: YAML cards, what the plan owns, the cached integration, progress, several Sherpas for one curve (3 KB)
 - [tools-whizard](stable/tools/whizard.md): the whizard tool: SINDARIN point cards, beams by name, what the plan owns, its limits (2 KB)
@@ -94,68 +94,49 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## stable/internals
 
-- [build](stable/internals/build.md): make, heimdall build, the rules, // requires:, the flag cache, and what rebuilds what (4 KB)
+- [build](stable/internals/build.md): make, heimdall build, the rules, // requires:, the flag cache, and what rebuilds what (5 KB)
 - [caches](stable/internals/caches.md): the prepare cache: what it keeps, its key, what counts as a hit (2 KB)
 - [connections](stable/internals/connections.md): how tools connect: FIFOs, files, products, the rules checked at plan time, the context file, sharding (3 KB)
 - [cxx-kits](stable/internals/cxx-kits.md): writing C++ here: Module.hh, integrated programs, Status.hh and the status protocol, heimdallkit (6 KB)
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (4 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners, the views (12 KB) ⟵ live: live-event-volume, live-records
-- [extending](stable/internals/extending.md): how to add a standard tool, a plot backend or a figure class, and what each must touch (4 KB)
+- [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB)
+- [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
-- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB) ⟵ live: live-inert-keys, live-library-modes
-- [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB) ⟵ live: live-assignment
-- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-disk, live-event-volume, live-records, live-run-chains, live-test-scope
-- [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (7 KB) ⟵ live: live-drawing, live-engine
-- [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages from one look, with Paint's ranges (2 KB) ⟵ live: live-drawing, live-engine
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-drawing, live-trimmed-document
-- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB) ⟵ live: live-records
-- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-appendixes, live-library-modes, live-points-grammar, live-records
-- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB) ⟵ live: live-queue-asks, live-run-chains
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB) ⟵ live: live-drawing, live-queue-asks
-- [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (8 KB) ⟵ live: live-run-chains
+- [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB)
+- [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB)
+- [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (10 KB)
+- [plot-backends](stable/internals/plot-backends.md): how matplotlib, the one drawer, draws every page from the engine's numbers and one style; its pool, same bytes for the same page, its failures (3 KB)
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, page documents, the engine's numbers, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
+- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (7 KB)
+- [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (12 KB)
+- [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (10 KB)
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB)
+- [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (9 KB)
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (2 KB)
-- [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (5 KB) ⟵ live: live-static-checks, live-suites, live-test-scope
-- [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (11 KB) ⟵ live: live-inert-keys
+- [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (7 KB)
+- [tool-contract](stable/internals/tool-contract.md): what a tool folder holds, the search path, every tool.toml section and key, render.py, providers, and what the runner does per point (11 KB)
+- [views](stable/internals/views.md): the views of a run's event stream: one reducer and a renderer, the same in the run, in heimdall watch and over a journal (4 KB)
 
 ## stable/design/decisions
 
 - [decisions-architecture](stable/design/decisions/architecture.md): why Heimdall is shaped as it is: processes, one flat runner, no libraries, where things live (4 KB)
 - [decisions-chain](stable/design/decisions/chain.md): why tools connect and run as they do: FIFOs, stages, shards, context files, tool folders (2 KB)
-- [decisions-errand-file](stable/design/decisions/errand-file.md): why an errand file is read as it is: forms, imports, vars, defaults, paths (7 KB)
-- [decisions-identity](stable/design/decisions/identity.md): why identity, seeds and skipping work as they do (4 KB)
-- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: backends, labels, sets, plot documents, looks, the plot command (statistics and ranking: decisions-statistics) (11 KB)
+- [decisions-drawing](stable/design/decisions/drawing.md): why pages are drawn as they are: the backends there were, Paint and its retirement, one drawer and one style, the engine's port (4 KB)
+- [decisions-errand-file](stable/design/decisions/errand-file.md): why an errand file is read as it is: forms, imports, vars, defaults, paths (9 KB)
+- [decisions-identity](stable/design/decisions/identity.md): why identity, seeds and skipping work as they do (5 KB)
+- [decisions-plots](stable/design/decisions/plots.md): why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing) (9 KB)
 - [decisions-quantities](stable/design/decisions/quantities.md): why sweeps, quantities and points work as they do (2 KB)
 - [decisions-reports](stable/design/decisions/reports.md): why heimdall report works as it does (3 KB)
-- [decisions-run](stable/design/decisions/run.md): why a run plans and records as it does: records, logs, serials, stages, the command line (9 KB)
+- [decisions-run](stable/design/decisions/run.md): why a run plans and records as it does: records, logs, serials, stages, the command line (10 KB)
 - [decisions-stack](stable/design/decisions/stack.md): why the stack is built as it is: recipes, toolkits, the conda base, Himinbjorg, images, the cluster (3 KB)
-- [decisions-statistics](stable/design/decisions/statistics.md): why the statistics and the ranking work as they do: what is measured, the summary, the loss, gates, marginals, the method record (10 KB)
-- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (7 KB)
+- [decisions-statistics](stable/design/decisions/statistics.md): why the statistics and the ranking work as they do: what is measured, the summary, the loss, gates, marginals, the method record (11 KB)
+- [decisions-watching](stable/design/decisions/watching.md): why a run is shown and followed as it is: views, the event stream, the registry, workers, queues, pausing and stopping (8 KB)
 
 ## stable/design
 
-- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (5 KB) ⟵ live: live-appendixes
+- [glossary](stable/design/glossary.md): Heimdall's words beyond the model's core vocabulary; the core ones are in the model page (5 KB)
 - [history](stable/design/history.md): where Heimdall came from, in a dozen lines (1 KB)
 - [principles](stable/design/principles.md): the principles behind Heimdall's shape, each with what it buys and what it costs (4 KB)
 - [refused](stable/design/refused.md): what Heimdall deliberately does not do, and why (1 KB)
-
-## live
-
-- [live-appendixes](live/appendixes.md): a Run's folder is <prefix tags>_<folder>_<suffix tags>: prefix and suffix name quantities, serial and events; unset, NN_<folder> as before (5 KB)
-- [live-assignment](live/assignment.md): an errand's assignment names where its Runs go, not where its file is; left out, it is the file's folder under configs/ (2 KB)
-- [live-bundles](live/bundles.md): one value spec chooses a quantity's values everywhere (sets, fixed, --points q=); a quantity's bundles name groups of its values, read with it and written into the plot document (3 KB)
-- [live-disk](live/disk.md): a full disk is one line, not a traceback; a free-space floor refuses a run or a drawing first; a set's files written whole, its stamp out first and in last (4 KB)
-- [live-drawing](live/drawing.md): how mpl, the one drawer, draws a Run's pages at plots/<set>/: no [plot] backend; a pool bounded by the process's cores and [plot] workers; a redraw is the same bytes (7 KB)
-- [live-engine](live/engine.md): the numpy engine: a page's numbers (curves as drawn, ranges, legend place, ratios, statistics) as Paint computed them, for mpl, the one drawer (6 KB)
-- [live-event-volume](live/event-volume.md): the event streams grow with points, not events: σ throttled in the run log, the hub's backlog bounded, a repeated message said once and counted, heartbeats kept in the reader (4 KB)
-- [live-inert-keys](live/inert-keys.md): a tool folder's [card] inert keys (Pythia's display settings) stay in the card and out of the identity; a prepare dir's path hashes as {prepared} (3 KB)
-- [live-library-modes](live/library-modes.md): library takes true, false, "fill_only" (the old "only") and "existing_only", which links what the library holds and generates nothing; a point it lacks is recorded absent (2 KB)
-- [live-points-grammar](live/points-grammar.md): points is one expression, a product {} or a sum [] of value specs; a product is axes, a sum one listed group filled from fixed; vary and exclude retired (4 KB)
-- [live-queue-asks](live/queue-asks.md): a queue ask never replaces a pending one; every ask goes through jobqueue.ask, under the queue lock (2 KB)
-- [live-records](live/records.md): what a Run's records, logs and channels hold and how they are written: folder names, relative manifests, one writer, the event contract (11 KB)
-- [live-run-chains](live/run-chains.md): a run is a chain of attempts, its id its first attempt's; a resume and an --again add an attempt; history lists show a run once, with its attempts (3 KB)
-- [live-stat-bars](live/stat-bars.md): "[stats] bars = false or --no-stat-bars measures a set without its per-page bar graphs; the tables and summary are kept" (2 KB)
-- [live-static-checks](live/static-checks.md): the dev tools (ruff, mypy, pytest-xdist, jsonschema) in a venv of their own on the base's Python (3 KB)
-- [live-suites](live/suites.md): the fast suite runs from the repo's root, integration's unmarked tests with it; the slow suite alone; -n gives each xdist worker its own scratch root (2 KB)
-- [live-test-scope](live/test-scope.md): a watch socket counts for the registry its greeting names, so a test's listing never shows a user's run; every subprocess read as text names UTF-8 (3 KB)
-- [live-trimmed-document](live/trimmed-document.md): a Run's plot.toml keeps only the looks and sets its points use ([plot] only_import_used, default true); a kept document gains new values' looks and never changes one written (2 KB)

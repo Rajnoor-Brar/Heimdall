@@ -1,5 +1,5 @@
 """What one point writes to records/ by default (slow: a real Pythia → Rivet point): within a factor of two of the
-costs `--plan` states (`record.RECORD_BYTES`, `RECORD_FILES`; doc:live-records)."""
+costs `--plan` states (`record.RECORD_BYTES`, `RECORD_FILES`; doc:provenance)."""
 
 from __future__ import annotations
 

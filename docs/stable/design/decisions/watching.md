@@ -51,3 +51,6 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V399** Ctrl-C leaves a followed run running and `s` stops it, in its own view and in `heimdall watch`; a run nothing follows still stops on Ctrl-C.
 - **V400** A worker's progress line comes every 60 s by default (`worker_every`), as `run.jsonl`'s.
 - **V401** A step's count moves with the slow part: the statistics count by bar graph drawn, the summary a phase; `library adopt` and `verify` by point, `clean`'s scan by Run, the pre and post stages by tool.
+- **V445** A watch socket counts for the registry its greeting names: abstract sockets have no folder to scope them, and the registry is what a test already scopes (`HEIMDALL_RUNS`).
+- **V463** A stream grows with points, not events (gates F, G): the run log keeps a running σ once a minute for each point and tool, plus every final value; a repeated message is said once, then counted, the count in the point's ending event and its attempt.
+- **V464** `--journal` keeps every event but heartbeats, and its help states its rate (gate I): it is for replay and tests, so it keeps what a watcher sees; its cost is said, not bounded.

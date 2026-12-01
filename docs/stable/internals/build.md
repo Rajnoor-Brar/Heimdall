@@ -9,7 +9,7 @@ code: Makefile, framework/rules.mk, framework/work.mk, env/flags.sh, env/stack.t
 `make`, `env/flags.sh`, and `heimdall build` = `make all`. Two makefiles share `framework/rules.mk`:
 
 - **Heimdall's `Makefile`** (`heimdall build --framework`) builds apps and C++ tests. Intermediates are in `forge/make/`; outputs follow the loaded stack (`$HEIMDALL_APPS`, `$HEIMDALL_FORGE`), so apps link against the stack that runs them. **Rebuilding one changes identities:** see [invariants](../../rules/invariants.md).
-- **A work dir's `Makefile`** is `include $(HEIMDALL)/framework/work.mk`: its modules and plugins, all in its `build/`.
+- **A work dir's `Makefile`** is `include $(HEIMDALL)/framework/work.mk`: its modules and plugins, all in its `build/`. `make counts` prints how many module programs and Rivet plugins `make all` makes, two numbers, which `heimdall build` says before make's own lines (`cli._build_line`).
 
 Run make with the environment loaded: without it, `rules.mk` stops, as `$HEIMDALL` is unset.
 

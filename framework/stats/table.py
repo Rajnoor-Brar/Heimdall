@@ -25,7 +25,7 @@ STATISTIC_COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "i
                      "ref_area", "cmp_area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio",
                      "mean_abs_ratio_dev", "chi2", "ndf",
                      "chi2_ndf")
-#: The metrics among STATISTIC_COLUMNS: computed by the registry from the measured bins, as every metric is (I-148);
+#: The metrics among STATISTIC_COLUMNS: computed by the registry from the measured bins, as every metric is;
 #: the other numbers are the engine's measurements, read from stats.json.
 REGISTRY_COLUMNS = ("yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev", "chi2_ndf")
 #: The numbers of STATISTIC_COLUMNS a curve's legend entry may carry ([plot] legend_metric), besides the registry's.
@@ -76,7 +76,7 @@ def statistics_of(page, names=None) -> list[dict] | None:
                      "point": curve.get("point", ""), "reference": reference,
                      "is_reference": bool(numbers.get("reference")), "bins": numbers.get("bins", 0), **number,
                      **dict.fromkeys(REGISTRY_COLUMNS[:4], float("nan")), "ndf": numbers.get("ndf", 0),
-                     "chi2_ndf": float("nan")})                     # the five: the registry's, below (I-148)
+                     "chi2_ndf": float("nan")})                     # the five: the registry's, below
         if run := getattr(page, "runs", {}).get(rows[-1]["point"]):          # a table of Runs together: whose each is
             rows[-1]["run"] = run
     extra = [n for n in (default_metrics() if names is None else names) if n not in STATISTIC_COLUMNS]

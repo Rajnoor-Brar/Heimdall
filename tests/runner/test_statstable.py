@@ -15,7 +15,7 @@ from runner.errors import HeimdallError
 
 def binned(numbers: list[dict]) -> list[dict]:
     """The numbers with `measured` bins whose χ²/ndf is each curve's chi2/ndf: ndf bins, the reference 1 ± 0.5, the curve
-    above it by √(χ²/ndf ÷ 2) (σ² + σ_ref² = 0.5), so the registry's χ²/ndf is the totals' (I-148)."""
+    above it by √(χ²/ndf ÷ 2) (σ² + σ_ref² = 0.5), so the registry's χ²/ndf is the totals'."""
     out = []
     for n in numbers:
         bins_, step = n.get("ndf") or 11, math.sqrt((n["chi2"] or 0.0) / (n.get("ndf") or 11) * 0.5)
@@ -112,7 +112,7 @@ def test_the_default_metrics_are_columns_computed_from_the_measured_bins(tmp_pat
 
 
 def test_the_metrics_among_the_old_columns_are_the_registrys_from_the_measured_bins(tmp_path):
-    """I-148: the five ratios among STATISTIC_COLUMNS are computed once, by stats/ from the measured bins; the engine's
+    """The five ratios among STATISTIC_COLUMNS are computed once, by stats/ from the measured bins; the engine's
     totals (here saying 1.2, its bins 1.5) are measurements, kept as their own columns, never a second source."""
     from stats import bins, metrics
     page = measured_page(tmp_path / "pages", "d01-x01-y01", y_scale=1.5)

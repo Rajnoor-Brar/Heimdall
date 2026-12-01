@@ -1,4 +1,4 @@
-"""I-195: the style values no drawing can use are refused at `check`, naming their key (Paint refused them at its
+"""The style values no drawing can use are refused at `check`, naming their key (Paint refused them at its
 drawing; since round 24 matplotlib draws, and nothing else would)."""
 
 from __future__ import annotations

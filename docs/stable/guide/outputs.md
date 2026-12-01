@@ -8,7 +8,7 @@ code: framework/runner/tools.py, framework/runner/paths.py
 
 Each tree has one purpose. **`records/`** is what a run needs while it runs or is launched, and what traces it back. **`results/`** is what matters afterwards. **`.cache/`** is rebuilt on demand, and `rm -rf .cache` is always safe. A run writes nothing else, and nothing in Heimdall.
 
-`<E>` is the errand's name; `<R>` is `NN_<name>`, its serial and its configuration's folder ([paths](paths.md)). `<point>` is the swept tags joined by `_`, or `point`.
+`<E>` is the errand's name; `<R>` is the Run's folder, by default `NN_<folder>`, its serial and its configuration's folder: the appendixes name it otherwise ([errand-file](errand-file.md)). points.json and the `run started` event record its `serial` and `folder`. `<point>` is the swept tags joined by `_`, or `point`.
 
 ```
 records/<A>/library/<key16>/   a library point's records (the default), beside results/<A>/library/<key16>/ its products; index points.jsonl
@@ -33,23 +33,24 @@ results/<A>/<E>/<R>/
   report.toml           its report's recipe
   points/<point>/       the products only (a link into library/ for a library point)
   pre/, post/           the stages' products
-  plots/<set>/<backend>/[<cell>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
-  plots/<set>/<backend>/sheets/<figure>.{pdf,png}
+  plots/<set>/[<cell>/][<figure>/]<object>.<fmt>   pages, with index.html; plots/index.html links every set
+  plots/<set>/sheets/<figure>.{pdf,png}
   statistics/<set>/     statistics.csv, bars/, summary.pdf, summary.html, figures/, inputs.sha256 (what its numbers were made from)
-results/<A>/<E>/compare/<figure>/<backend>/   a compare figure's pages
+results/<A>/<E>/compare/<figure>/   a compare figure's pages
 
 reports/<A>/<E>/<R>/    figures/ stats/ tools/ report.tex report.pdf index.html
 
 .cache/<A>/plots/<E>/<R>/   the drawing's working files: the merged sweep, page documents, derived YODAs
 .cache/<A>/<tool>/<key>/    prepare caches (slow to rebuild: an integration)
-.cache/<A>/datasets/        reference data converted for Paint
 .cache/<A>/reproduce/<identity>/   heimdall reproduce's run
 build/                  compiled modules and Rivet plugins
 ```
 
+**Written whole.** A set's `statistics.csv` and `statistics.json`, its stamp `inputs.sha256`, the across document and a cluster submission's scripts are written to a side file and renamed (`fileio.write_atomic`), so a stop mid-write leaves the old file or none. Measuring takes a set's stamp out before it clears the set and writes it last: a measuring stopped between the set's files leaves no stamp, and the next drawing measures the set again. A run, `plot` or `stats` below the machine's free-space floor (`[disk] free_gb`) is refused before it writes.
+
 ## The points library
 
-By default (`[errand] library = true`) the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). `library = false` keeps every point in the Run's own folders. Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
+By default (`[errand] library = true`) the generation points of an Assignment are pooled: a point whose physics another Run or Errand of it already made is not run again, and its `points/<name>` is a link into the entry (`"fill_only"`: the run makes the entries alone, with no manifest, combine, post or plot, and removes its links at its end). `library = false` keeps every point in the Run's own folders. `"existing_only"` links the points the library holds and generates nothing, no `pre` stage either: a point it lacks stays in the sweep, its state `absent` in points.json with the cause `not in the library`, and `combine`, `post`, `plot` and `stats` take the present points, skipping an absent one as a failed one. `--plan` and the run say how many are in the library; `heimdall status` counts `absent`. `--rerun`, or a configuration none of whose points the library holds, is refused at planning. Nothing in an identity or a seed changes. [Identity](../internals/identity.md) says what the key is.
 
 - **A Run's own folders stay its own.** A point whose folder in its Run holds anything and is not a link is run, skipped and drawn as before, nothing of it moved, until `heimdall library adopt` pools it; a run and `--plan` say how many such points there are, naming `adopt`.
 - **Copying a Run:** a pooled point is a relative link into the library, so copy a Run's folder by following the links, `cp -rL results/<A>/<E>/<R> /somewhere/`.

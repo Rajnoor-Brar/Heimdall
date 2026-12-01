@@ -35,6 +35,8 @@ Every comma-separated OUTPUT gets every event. An OUTPUT `A+B+C` is a **deal gro
 
 **The sidecar**, `<first output>.json`, is written after outputs close: `tool`, `pythia_version`, `requested`, `attempted`, `accepted`, **`written`** (what the count check compares; it can be below `requested`), `write_failures`, `sigma_pb`, `sigma_err_pb`, `sum_w`, `threads`, `seeds`, `outputs`, **`written_per_output`** (a shard's check), `cards`, `stopped`.
 
+**Inert keys.** The folder's `[card] inert` is `Init:show*`, `Next:*`, `Print:*` and `Stat:*`: every key of these groups in the settings index prints, counts or resets statistics, so they stay in the card and out of the identity. `Init:*` is narrowed to `Init:show*`, since `Init:plugins` loads code and `Init:reuse*` holds stored MPI fits, and both change events. App_Pythia calls `stat()` once, after its sidecar's counts and σ are read, so no `Stat:` or `Print:` key changes the YODA or the sidecar.
+
 ## What running it taught us
 
 - **L1** σ over `PythiaParallel` instances is a ΣW-weighted mean, errors in quadrature. `PythiaParallel` exposes σ but no error.

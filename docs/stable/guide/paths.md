@@ -30,7 +30,7 @@ Every key that takes a path has one convention root. There is no search path and
 
 ## A Run's folder
 
-`<E>` is `[errand].name`; when that is left out, each configuration's `name` ([errand file](errand-file.md)). `<R>` is `NN_<folder>`, `<folder>` being the configuration's `folder`, or its table key. `<point>` is the varied tags joined by `_` in `vary` order, or `point`.
+`<E>` is `[errand].name`; when that is left out, each configuration's `name` ([errand file](errand-file.md)). `<R>` is `NN_<folder>` by default, `<folder>` being the configuration's `folder`, or its table key; `prefix` and `suffix` name it otherwise, `<prefix tags>_<folder>_<suffix tags>` ([errand file](errand-file.md)). `<point>` is the varied tags joined by `_` in `vary` order, or `point`.
 
 **The serial `NN`** is where results go, never part of an identity:
 
@@ -75,7 +75,7 @@ Two configurations of a file may not write one folder. Deleting a configuration'
 | `{analyses}` | rivet: `-a <analysis[:options]>` for each |
 | `{prepared}`, `{prepare_card}` | the prepare cache entry; the card its step reads |
 | `{context}`, `{context:<tag>.<key>}` | the point's context file; one value of it |
-| `{points}` | pre and post: `points.json` |
+| `{points}` | pre and post: `points.json`, its `products`, `results` and `output` relative to the Run's folders, which its `roots` give as absolute paths |
 | `{<option>}` | every key of the folder's `[options]` |
 
 `{var:name}` is a `[file.vars]` value, replaced when the file is read, before any of these.

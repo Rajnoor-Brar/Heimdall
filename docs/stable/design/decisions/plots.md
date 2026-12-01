@@ -1,33 +1,25 @@
 ---
 id: decisions-plots
-summary: why plots and figures work as they do: backends, labels, sets, plot documents, looks, the plot command (statistics and ranking: decisions-statistics)
+summary: why plots and figures work as they do: labels, sets, figures, plot documents, looks, the plot command (the drawer: decisions-drawing)
 ---
 
 # Decisions: plots
 
 The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 
-- **V10** YODA plotting was `rivet-mkhtml`. Superseded for new pages by V71; the backend is gone (V260).
 - **V11** Labels were TLatex. Superseded by V65.
 - **V25** The sweep in one file: every point's YODA merged, rebuilt only when one changes.
-- **V27** Paint looks like rivet-mkhtml by default, and its style is TOML.
-- **V28** (gone, V260) `backend = "both"`: one run draws both backends from the same page configs.
 - **V29** Gutters: `y_gutter = g` puts the top of the y axis at (1 + g) × the largest drawn value.
 - **V37** `"default"` for every drawing option. Its meaning in a child was replaced by V55.
 - **V41** Labels followed TLatex's rules in both backends. Superseded in part by V65.
 - **V44** `use_data = false` turns data off while `[plot.data]` stays in the file.
 - **V47** `.plot` titles with line breaks and YODA's macros, in every backend.
-- **V48** The yoda backend's ratio window is Paint's.
 - **V49** `legend.position = "best"`: Paint counts drawn points under the legend at each corner.
-- **V50** The yoda legend title follows `text.header`.
 - **V51** Titles, the legend header and overlays; a figure's value over `[plot]`'s.
-- **V64** Paint draws many pages in one process, starting ROOT once per batch.
 - **V65** One label language: every text a page carries is LaTeX, converted for Paint.
 - **V66** A page text may cite the points: `{cell}`, `{q:<quantity>}`, a tool's texts.
 - **V68** `normalise = "area"`: every curve and the data to unit area, after the void.
 - **V69** Bands: `band` folds curve axes into an envelope.
-- **V70** Paint's pages get an index: a section per cell.
-- **V71** The mpl backend draws mkhtml's pages in-process, from mkhtml's own library.
 - **V80** Figures: one table family, `class` and `type`, every page option overridable.
 - **V81** `[plot.overlay]` and `[plot.object]` are refused, with the figure to write.
 - **V82** A merged figure: pages whose curves are points merged over `over`.
@@ -54,13 +46,11 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V178** A set with no pages: a page per object, every curve the set chooses on it.
 - **V185** A legend outside the frame; a gap above the ratio pad.
 - **V219** `x_range`, `y_range`: each end a number or `"default"`.
-- **V220** Overflow marks past an explicit `y_range`; the yoda backend labelled deprecated.
 - **V224** Runs together by tag; quantities ignored across them.
 - **V233** A range only cuts what is drawn.
 - **V257** A set's `merge` turns a quantity's values into a curve by pooling or a mean. A merged file is not renormalised (the page does), errors are symmetric, a merge of merges weighs inner curves equally.
 - **V258** Across Runs a quantity a Run never names is `unset`, never matched to another's value: across does not guess. A Run's serial shows wherever Runs meet, so adding a Run changes no label.
 - **V259** A plot document names a member's values by tag; a value gone from `[quantities]` leaves its members out, with a note, rather than refusing the document. In memory members still hold indices.
-- **V260** The yoda backend and `both` are gone: a file naming them is refused and `migrate` rewrites it. mpl owns the transforms it borrowed; the YODA library stays. Supersedes V28 and V220's label.
 - **V261** A Run's tag is one label among `key=value` ones in the tag file; each key is an across axis `@key`, a Run without it `unlabelled`. `--tag` sets the tag alone, so labels survive a rerun.
 - **V311** `--no-stats` is refused with `--stats-only` and allowed with `--plan`, `--across`, `--sets` and `--style-sync --replot`. Superseded by V411: no `--no-stats`; `--stages` names the stages.
 - **V312** Under `--no-stats`, metric figures are not drawn: they are built from Paint's per-page numbers and written under `statistics/<set>/figures/`, which `--no-stats` leaves as it is. Under V408, a drawing without the stats stage.
@@ -75,21 +65,12 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V361** A list of `pages` makes each filter's cells in turn, a cell once.
 - **V362** `[ranking].by` refuses a derived axis for now: marginals are over a sweep's quantities.
 - **V363** A figure stays inline in a plot document when its line is at most 100 characters; the width decides, since the layout of the config is not read.
-- **V364** One opacity for every band, `curves.band_alpha`, 0.25 in both backends: the two had drawn the same band three ways.
 - **V365** A fill is a look's, beside its line: one value's curves may be filled and others not, and the style's `curves.fill` is every curve's default.
 - **V366** `fill = "zero"` on a log y axis is refused, not drawn to the frame's bottom: y = 0 is not on the axis, and `axis` says what is meant.
 - **V367** The fills go under all else, before the data: a curve's band and line keep the order they had, so a page without a fill is drawn as it was.
 - **V368** `fill_between`'s curves are found per page, not per set: its filters name values, and a page holds the curves its set gives it; a filter matching no curve or two is the page's error, never skipped.
 - **V369** The three title keys are slots of one `titles` table, refused under their old names in a config and read under them in a record: one way to write a page's text, and an older Run still draws.
 - **V370** The right slots are a column of their own beyond the frame and its legend, read downwards, its size `text.side`: they never cover the data or the legend.
-- **V385** Both backends draw one style, `base.toml` with the layers over it, and a key means the same in each (`test_one_meaning.py`). A difference left is a tool's signature, not a meaning.
-- **V386** mkhtml's look is the default in both backends (the developer, 2026-11-23); `heimdall:root` gives back Paint's look before it.
-- **V387** A colour is `#rrggbb`, or `#rrggbbaa` with an alpha, in every key and in both backends; an explicit alpha key wins over a colour's alpha, which wins over `base.toml`'s default. ROOT's names and numbers are gone.
-- **V388** A marker is a name from `src/Apps/Paint/markers.toml`, which gives each backend its own form; a ROOT marker number is gone.
-- **V389** Every colour drawn is data in `framework/plot/palettes.toml`, read by one loader: the curves' palettes (`distinct` the default, scored for contrast and colour-blindness by `test_palettes.py`), the grid's, the report's and the terminal's. A palette served past its end says so.
-- **V390** An axis's scale is `axes.<a>.scale` (linear, log, symlog, logit, or `auto`: the `.plot`'s own flag); `[plot] logx`, `logy` and `logz` are gone. Paint draws the axes ROOT cannot itself.
-- **V391** A width is in points in every format of both backends.
-- **V392** The ratio pad lays a curve on the reference's bins by the mean weighted by each bin's inverse relative variance, in both backends; the statistics keep their width-weighted integral.
 - **V408** The plot stage never measures, and the stats stage never draws a page: measuring after drawing costs one more Paint pass (`--ranges-only`), about 2–3 s of a statistics pass, and the numbers do not change.
 - **V412** `--with FILE` takes an errand file as well as a plot file: restyling Runs from the errand file that made them is the use `--style-sync` had in every work dir, and it reads that file's style tables alone (its configurations only to find the document's own).
 - **V423** `[plot]` is one tree by object: what is drawn and how it looks share a table, and base.toml holds the look's defaults at the same paths. Paint's page document stays its wire format, written from the tree.
@@ -98,3 +79,4 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V426** Axis labels are page keys, as every other key of an axis.
 - **V427** One spelling rule for keys, checked by a test over every schema file, with no allowlist.
 - **V439** A list of pages without `curves` orders a page's curves by the values that label them, not by point order: the list replaces sets that named their curves, and a page's first curve is its reference without data. A single filter of pages keeps point order, so no other set's reference moves.
+- **V456** A document's `[plot]` holds the looks and sets its points use; a look written is never changed. A value new to a kept document takes its look from the config, said (the design's Q4, form A).

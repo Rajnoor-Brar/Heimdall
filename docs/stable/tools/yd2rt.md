@@ -26,5 +26,5 @@ App_yd2rt.exe --merge OUT.root|OUT.yoda NAME=IN.yoda … [--keep-raw] [--select 
 | `Counter`, `Estimate0D` | a one-bin `TH1D` |
 
 - **Directories nest as the YODA path does.** A variant `/photo_eic:R=0.4/…` becomes `photo_eic__R-0.4/…`. Each object's title is its original path, and the `paths` TTree maps back.
-- **`/RAW`, `/TMP`** are skipped unless `--keep-raw`, which also writes `<name>__entries` per-bin raw counts, which Paint's `min_entries` reads.
+- **`/RAW`, `/TMP`** are skipped unless `--keep-raw`, which also writes `<name>__entries` per-bin raw counts, for a ROOT reader; the plot stage's `min_entries` reads the YODA's `/RAW` twins.
 - **`--merge`:** each input's objects go under a directory named for it. Into `.yoda`, the name is a path prefix.

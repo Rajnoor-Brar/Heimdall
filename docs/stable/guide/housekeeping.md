@@ -18,7 +18,7 @@ heimdall diff Demo/jets/01_a 02_b      # two Runs of one Errand: what differs
 ```
 
 - **`check`** exits 2 when any config is not well: use it before a long sweep, or as a pre-commit hook.
-- **`clean`** never removes a result. It lists first and asks (`--yes` elsewhere), and refuses while a job runs. A whole clean keeps the `logs/` of a planned configuration's older Runs, since a run may go back into them; another folder's Runs lose theirs.
+- **`clean`** never removes a result. It lists first and asks (`--yes` elsewhere), and refuses while a job runs. A whole clean keeps the `logs/` of a planned configuration's older Runs, since a run may go back into them; another folder's Runs lose theirs. An older drawing's page folders (`plots/<set>/root/`, `mpl/`, `yoda/`, and the same under `compare/` and `statistics/<set>/figures/`) are listed as kept, read by nothing now: remove them by hand.
 - **Which stack a study was made with:** `[file.meta] versions = { pythia8 = "8.317" }`. A different stack is a warning in `check` and `--plan`, never a refusal.
 - **`reproduce`** stops and says what changed when the setup no longer matches the provenance.
 - **A record of another format** is refused by the commands that read it ([provenance](../internals/provenance.md)): run it again.

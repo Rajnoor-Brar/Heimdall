@@ -1,6 +1,6 @@
 ---
 id: extending
-summary: how to add a standard tool, a plot backend or a figure class, and what each must touch
+summary: how to add a standard tool, a metric or a figure class, and what each must touch
 code: framework/tools, framework/plot, framework/schema/run.toml, framework/runner/plot.py
 ---
 
@@ -44,19 +44,13 @@ For a generator `gen` that reads a card and writes HepMC:
 
 These questions decide a folder's design: can it read a FIFO? Does it write σ into its events (Whizard does not)? Does it write exactly what it is asked? Is part of its work card-dependent but seed-independent (`[prepare]`)? Must its output path be relative (Sherpa prepends `./`)?
 
-## A plot backend
+## A metric or a mean
 
-`framework/plot/<name>/backend.py`, no `tool.toml`, loaded by `plot.backend(name)`:
-
-- `validate(settings, beside_root=False, curve_styles=())`: refuse at plan time every key it cannot honour.
-- `draw(cells, settings, say) -> int`: cells are folders of `plot_figures.Page`s; returns how many failed.
-- `INDEX = True`, optional: the runner writes the index.
-
-Add the name to `[plot.backend]`'s choices. A new metric or mean is an entry in `stats.metrics.REGISTRY` or `stats.means.REGISTRY` (a metric's category, polarity, scale, thresholds with their reason, a note, and whether it is `shown` or a `gate`; a mean its guard and error rule): the schema, `heimdall explain ranking` and the summary read the registries, so nothing else names it. To score it by default, add it to the default preset's `[ranking] metrics` (`framework/presets/default.toml`), and to `[stats] metrics` to compute it. The engine reads rows and writes nothing: `stats/ranking.py`, with the chi-square survival function coded there to keep scipy out. `mpl/backend.py` is the example. See [plot-backends](plot-backends.md).
+matplotlib is the one drawer ([drawing](plot-backends.md)); there is no backend to add. A new metric or mean is an entry in `stats.metrics.REGISTRY` or `stats.means.REGISTRY` (a metric's category, polarity, scale, thresholds with their reason, a note, and whether it is `shown` or a `gate`; a mean its guard and error rule): the schema, `heimdall explain ranking` and the summary read the registries, so nothing else names it. To score it by default, add it to the default preset's `[ranking] metrics` (`framework/presets/default.toml`), and to `[stats] metrics` to compute it. The engine reads rows and writes nothing: `stats/ranking.py`, with the chi-square survival function coded there to keep scipy out. 
 
 ## A figure class
 
-A class is a way to choose members and objects. Drawing stays one path, so a new class gets ratios, bands, data, styles, placeholders and every backend for free.
+A class is a way to choose members and objects. Drawing stays one path, so a new class gets ratios, bands, data, styles and placeholders for free.
 
 1. **Schema:** a table in `framework/schema/figure_classes.toml` (its rules, their messages' words and its `--plan` line; the file's header names the fields); `[figure.class]`'s choices are that file's tables. Any key of its own goes in `run.toml` as `[figure.<key>]`, listed in `schema.FIGURE_OWN`. Regenerate.
 2. **Rules:** what can be refused when the file is read is its table's data, applied by `config_check.check_figure`; what needs the configuration is `plot_checks.check_figures`'.

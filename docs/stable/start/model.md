@@ -15,7 +15,7 @@ The runner decides and supervises; the tools do the physics. No tool runs inside
 ```
 heimdall run Demo/jets energy_pdf
   ├─ load     configs/Demo/jets.toml, in the work dir
-  ├─ expand   vary = ["energies", "pdf"]  →  16 points
+  ├─ expand   points = { energies = "all", pdf = "all" }  →  16 points
   ├─ plan     per point: cards, argv, connections, identity, seeds; every check. Nothing has run yet
   ├─ accept   the Run its baseline chooses; its config/ and the job's entry written
   ├─ pre      tools run once before every point
@@ -39,9 +39,9 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 |---|---|
 | **assignment** | a folder of `configs/`, `<A>`: errand files and cards, with its `modules/<A>/`, `results/<A>/`, `records/<A>/` |
 | **errand** | one TOML under `configs/<A>/`, `<E>.toml`, with `[errand]` |
-| **configuration** | a named recipe in an errand (`[cfgs.<name>]`): what it varies (`vary`) and fixes (`fixed`), its `chain`, `events`, `threads`; a list of `events` is one configuration per count |
+| **configuration** | a named recipe in an errand (`[cfgs.<name>]`): its points (`points`) and what it fixes (`fixed`), its `chain`, `events`, `threads`; a list of `events` is one configuration per count |
 | **chain** | a configuration's tools in order, `chain = [...]`: an entry a tool table's name or a group of them; `[errand]`'s when the configuration gives none |
-| **vary** | the quantities a configuration's points move through: a string an axis, an array an entangled group, `{ points = [...] }` listed rows; `[]` one point |
+| **points** | a configuration's points as one expression: a quantity's name, a product `{ q = values }` (every combination), or a sum `[…]` (listed rows); none, one point |
 | **fixed** | the value a quantity takes where nothing varies it: its own `fixed = "<tag>"`, over which a configuration's `fixed = { quantity = "<tag>" }` wins |
 | **Run** | what one configuration made from one baseline (what it gives every point): `results/<A>/<E>/<R>/`, where `<R>` is `NN_<folder>`. `<A>/<E>/<R>` is its address |
 | **job** | one `heimdall run`: it makes or resumes Runs |

@@ -1,17 +1,17 @@
 ---
 id: plots-statistics
 summary: the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs
-code: framework/stats/, framework/runner/statstable.py, framework/presets/default.toml, framework/plot/figures/bars.py, src/Apps/Paint/Transform.hh
+code: framework/stats/, framework/runner/statstable.py, framework/presets/default.toml, framework/plot/figures/bars.py, framework/plot/engine/stats.py
 ---
 
 # Statistics of the pages
 
-Every page's curves get numbers, computed on the page (after voiding, alignment and normalisation, over the x span auto-range and gutters give), so every backend agrees with them. Paint writes the bins it measured, in each curve's `stats.json`; `framework/stats/` computes the metrics from them. They go in `results/…/statistics/<set>/statistics.csv`, a row per page and curve. How the rows become each point's loss and rank: [ranking](ranking.md); the document that shows them: [plots-summary](plots-summary.md).
+Every page's curves get numbers, computed on the page (after voiding, alignment and normalisation, over the x span auto-range and gutters give), so the drawing agrees with them. The engine writes the bins it measured, in each curve's `stats.json`; `framework/stats/` computes every metric from them ([engine](../internals/engine.md)). They go in `results/…/statistics/<set>/statistics.csv`, a row per page and curve. How the rows become each point's loss and rank: [ranking](ranking.md); the document that shows them: [plots-summary](plots-summary.md).
 
 ## When a set is measured
 
 - **The stats stage.** A run measures after its plot stage, unless its `stages` (`[errand] stages`, or `--stages`) leave `stats` out. `heimdall plot` draws only; `heimdall plot <AER> --stages plot,stats` draws and measures.
-- **Alone:** `heimdall stats <A>/<E>/<R>` measures without drawing, in a fraction of the time. Measuring is its own Paint pass (`--ranges-only`), so the numbers are those of the pages drawn.
+- **Alone:** `heimdall stats <A>/<E>/<R>` measures without drawing, in a fraction of the time. Measuring reads the pages with the engine, as drawing does, so the numbers are those of the pages drawn.
 - **Kept when unchanged.** After a set is measured, `statistics/<set>/inputs.sha256` is written last: the stamp of what its numbers were made from, the sha256 of each page's `stats.json`, the errand's `[stats]` and `[ranking]` and the set's own `ranking`, the bar graphs' formats, and the statistics code. At the next drawing, a set whose stamp is unchanged, `statistics.csv` there, is left as it is, byte for byte, and one line says `stats: <set>: unchanged since <time>: kept`. A title, a colour or any style alone changes no stamp; numbers that changed always do. `--restat` measures every set whatever its stamp; it is refused when the job's stages have no `stats`.
 - **Nothing to measure:** a config read with `presets = false` and no `[stats]` of its own draws its pages, says `stats: nothing measured: presets = false and no [stats]`, and leaves any `statistics/` there as it was.
 - **Read, not measured:** `heimdall rank <A>/<E>/<R>` ranks a table already measured: [ranking](ranking.md#heimdall-rank).
@@ -72,3 +72,5 @@ Its **polarity** says which way is better, a glyph in every header (ASCII on a t
 ## Bar graphs
 
 `statistics/<set>/bars/<cell>/<object>.<fmt>`: A4 portrait, a panel for each metric `[ranking].metrics` scores that the rows have a number for, grouped by category, a bar a curve. A bar 20 times the others' median or more is cut at the panel's end, its value written beside it. Colours above and below the base: blue and orange as drawn; violet and golden yellow when cut; pink and red when absurd (a million times the median, or infinite).
+
+**Without them.** `[stats] bars = false`, or `--no-stat-bars` on `plot`, `stats` and `report` for that job whatever the key, draws no `bars/`: the measuring still writes `statistics.csv`, `statistics.json` and the summary (its ranking tables' bars are TeX), and declared `metric` figures. Its lines say `bar graphs off`, and `--plan` says why. The flag is not a ranking setting: it is in no method record. A set's stamp holds whether bars were drawn, so a set measured without them is measured again once they are on.

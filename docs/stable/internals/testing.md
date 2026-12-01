@@ -6,14 +6,20 @@ code: tests/conftest.py, tests/support.py, tests/runner/helpers.py, pytest.ini
 
 # Testing
 
-Run with the stack loaded, one session at a time: `taskset -c 0-5 nice -n 10 python -m pytest -q -m "not slow"`. The slow suite (`-m slow`) alone. See [invariants](../../rules/invariants.md).
+Run with the stack loaded, one session at a time, from the repo's root, once `pgrep -af pytest` is empty: the fast suite is `taskset -c 0-5 nice -n 10 python -m pytest -q -m "not slow"`, which through `pytest.ini`'s `testpaths` holds `tests/runner` and `tests/integration`'s unmarked tests (about 22 min); the slow suite, `-m slow`, runs alone (about 50 min). See [invariants](../../rules/invariants.md).
+
+**`-n`.** `"$HEIMDALL_MACHINE/devtools/bin/python" -m pytest -q tests/runner -m 'not slow' -n 4`, at most 4 under `taskset -c 0-5`: each xdist worker's roots are its own, `forge/scratch/xdist-<worker id>/` (its work, its shadow Himinbjorg, every `HEIMDALL_*` root), the work's build made once by the controlling process and copied into each. It is one session, its workers inside it. Not yet reliable: a review saw 3 failures in 1 run of 4.
+
+## The dev tools
+
+`<Himinbjorg>/devtools` is a venv on the base's Python with `--system-site-packages` (V446), adding ruff, mypy, pytest-xdist and jsonschema pinned by `recipes/devtools.txt`; `env/devtools.sh` makes it, with the stack loaded, and leaves the base alone. `pyproject.toml` holds only the tools' settings. Ruff reads `framework/` as Python 3.11 at 120 columns, leaving out `forge/`, `tests/fixtures/` and `framework/tools/*/`: `E9` and `F` are enforced, `B`, `UP`, `SIM` and `RUF` only reported (`ruff check framework --select B`). mypy checks `runs.py`, `record.py` and `identity.py`. `make check` runs ruff, mypy, `test_imports.py` and the fast suite on the dev venv's Python, stopping at the first failure; it builds nothing, and with no dev venv says how to make one and exits 2. Run it light: `taskset -c 0-5 nice -n 10 make check`.
 
 Two markers (`pytest.ini`): `slow`, real processes for a while, and `report`. `tests/integration/test_plot_stage.py` leaves a set's report out unless a test is marked `report`: its autouse `no_report` fixture replaces `bars.draw` (the bar graphs and the summary, pdflatex and pdftoppm) with one that draws nothing, and stamps the sets with another code hash (`statstable.code_hash`), so a reported test never keeps a set drawn without its report. The numbers are measured as before. The report was about 10 s of every 13 s test there; the file takes about 2½ minutes, not 9.
 
 | Suite | Holds |
 |---|---|
 | `tests/runner/` | the runner, fast |
-| `tests/integration/` | real processes: App_Pythia, App_yd2rt, Paint, the plot stage, failure injection; the gates |
+| `tests/integration/` | real processes: App_Pythia, App_yd2rt, the plot stage, failure injection; the gates |
 | `tests/cxx/` | `Status.hh`, `Kit.hh`, the module kit |
 | `tests/fixtures/work/` | the tests' frozen work dir |
 | `tests/support.py`, `tests/runner/helpers.py` | `support.heimdall` runs `heimdall` in the scratch work; `helpers.raw(**changes)` (dotted keys as `__`), `parse`, `plan` |
@@ -35,9 +41,10 @@ Use the `scratch` fixture for files. A test needing its own work dir makes one t
 - Tests that prove a refusal still refuses (a FIFO into Delphes, an undeclared option).
 - A test that needs a tool skips cleanly when it is not on `PATH`.
 - A test that proves a fix fails on the old code first. A test names no issue and no plan: what a mark waits for is said in words.
-- A test of signals sets the disposition it needs (a pytest started under `nohup` ignores SIGHUP), and a test that numbers or stops live runs fakes `house_status.live_runs` to none, so a real run of the user's is never signalled.
+- A test of signals sets the disposition it needs (a pytest started under `nohup` ignores SIGHUP), and a test's registry is `forge/scratch/runs`, so `heimdall runs`, `stop`, `watch` and every listing see only the test's own runs: a watch socket counts only for the registry its greeting names (V445).
 - **L26** A test whose fakes have another type than the real thing hides bugs: Sherpa, Whizard and MadGraph sweeps crashed while their tests passed.
-- **L17** Reading a YODA resets `LC_ALL` to `C`, and `make` runs in an ASCII locale: name the encoding everywhere.
+- **L17** Reading a YODA resets `LC_ALL` to `C`, and `make` runs in an ASCII locale: name the encoding everywhere. Every subprocess in `framework/` that reads text names `encoding="utf-8"` (`errors="replace"` for a tool's free text); `tests/runner/test_encoding.py` walks the package and refuses one that does not.
+- The shell tests need a Python environment, a conda base's or a venv: `support.needs_env()`; only the zsh and ksh ones skip where those shells are missing.
 
 ## The docs are tested
 

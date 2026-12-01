@@ -52,7 +52,7 @@ heimdall status Demo/jets/01_pdf     # complete, or what changed since
 heimdall run Demo/jets/01_pdf        # what it misses, with the cards it ran with
 ```
 
-- **Your configs may move on.** Comment out half the PDFs, edit a card, rebuild the stack: the record still draws all its points. A drawing plans no tool, so it needs no stack but Paint.
+- **Your configs may move on.** Comment out half the PDFs, edit a card, rebuild the stack: the record still draws all its points. A drawing plans no tool, so it needs no stack but YODA's Python and matplotlib.
 - **Restyle it alone:** edit `results/<A>/<E>/<R>/plot.toml`'s `[plot]` and draw again, or use another file's: `heimdall plot Demo/jets/01_pdf --with Demo/talk_pages`.
 - **The live config's style on what was recorded:** `heimdall plot <A>/<E>/<R> --with <A>/<E>` draws the Run with the errand file's `[plot]`, `[stats]` and `[ranking]`; `--keep style` writes them into its document.
 - **A job that runs the same Run again replaces its record,** and says when recorded points are no longer in the config. A serial of its own keeps a Run whole.

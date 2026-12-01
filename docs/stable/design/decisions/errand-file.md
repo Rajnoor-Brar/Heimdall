@@ -56,3 +56,13 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V428** One word, one meaning: the word table above, applied to every key, help and message.
 - **V429** A Run's tag is its **mark**, keys, command, file and axis together, so `tag` keeps the one meaning a point's name is built from.
 - **V430** A merge entry keeps `tag`: the merged curve is a new value of its quantity, and the tag is that value's.
+- **V448** The assignment names what an errand makes (records, results, builds, library entries); the folder names where its file is. A study's files may be grouped by subject while their Runs stay in one assignment.
+- **V451** One resolver for every choice of values: a set, `fixed`, `--points` and the points grammar read one spec, so a word that works in one place works in all.
+- **V452** A bundle includes bundles, `all` among them, in the order named, then its own tags: a group is built from groups without restating them, and `!` trims what was included.
+- **V453** A configuration's points are one expression, `{}` a product and `[]` a sum, every value chosen by the one value spec (V451).
+- **V454** A single product compiles to the sweep's axes, a quantity each with the values it chose; a sum of terms compiles to one listed group. A grid stays a grid for bands, totality and reports (the developer's answer, 2026-11-30).
+- **V455** A term's missing quantity takes its fixed value, and a point is named by every quantity the expression names: the points of different terms are told apart, and their identities are what the same choice made before.
+- **V457** A Run's folder is `<prefix tags>_<folder>_<suffix tags>`, built in one place (`config_model.name_of`); `configuration.folder` is the bare label, an events list's count the default suffix's tag (Q9, form A: folder names alone, no Run axis).
+- **V458** A configuration that names no serial has one Run, and behaves as a set serial does: a changed baseline is refused there, unless `--overwrite` or `--rerun` says otherwise.
+- **V459** The serial is read from the record (points.json, the `run started` event, a Run document's `[source]`), the folder's digits only for a record older than the field; a record is never rewritten.
+- **V462** A retired `vary` is refused by the schema's own unknown-key check, its did-you-mean by spelling (`vars`), not `points`. Off the plan, awaiting the developer's yes; a hint naming `points` would be a one-line alias table.

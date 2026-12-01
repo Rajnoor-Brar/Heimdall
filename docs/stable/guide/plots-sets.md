@@ -10,7 +10,7 @@ Run once, then page the points as you like. A set is a folder of pages, `plots/<
 
 ## `totality`
 
-Every Run's document holds it first: every point. With `plot_points`, pages along them and curves along the rest. Without, curves along the axis whose number of values is in 4–7 and closest to 5 (else closest to 5; a tie goes earlier in `vary`), pages along every other axis with several values. The choice is written into the document.
+Every Run's document holds it first: every point. With `plot_points`, pages along them and curves along the rest. Without, curves along the axis whose number of values is in 4–7 and closest to 5 (else closest to 5; a tie goes to the quantity named first in `points`), pages along every other axis with several values. The choice is written into the document.
 
 ## Which are drawn
 
@@ -34,7 +34,7 @@ look      = { colour = "pdf", line = "generator" }
 objects   = ["d0[1-4]-*"]            # and any [plot] page key, for this set's pages
 ```
 
-- **A filter** is `{ quantity = what }`: `"all"`; a tag, glob or list; `"!tag"` to leave a value out; a number. One table is every combination of its quantities; a list is the union, in order. A combination no point has is absent.
+- **A filter** is `{ quantity = what }`, `what` a value spec ([sweeps](sweeps.md#choosing-values)): `"all"`; a bundle's name; a tag, glob or list; `"!tag"` or `"!glob"` to leave values out; a number; `"#N"`. One table is every combination of its quantities; a list is the union, in order. A combination no point has is absent.
 - **Pages:** a cell per combination, named by tags joined with `_`. With no `pages`, one cell, unless an axis the set does not name pages. `pages = "none"` says no axis pages at all: one page per object, every curve on it. A list of filters, `pages = [{ beam_e = "all" }, { beam_p = "all" }]`, makes each filter's cells in turn, a cell never twice; with `curves` left out, a cell's curves are its points, labelled by what varies among them, and sorted by those axes' values: by value when they are numbers (`E_e` 5, 9, 10, 18), else in the quantity's order. A single filter of pages keeps point order.
 - **`where`** keeps the points it matches, `where = { pdf = "X", generator = "py8" }`, before `pages`, and does nothing else: no page per value, nothing in a cell's name, and its quantities do not page by themselves. A one-valued `pages` filter still names the cell.
 - **Curves:** each table in turn, values as written, then point order. A point two tables match is drawn once. With no `curves`, every point of the cell.

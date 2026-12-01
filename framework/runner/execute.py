@@ -723,7 +723,7 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
     except OSError as error:                       # a record that cannot be written: said, never the run's end
         bus.emit(plan.point.name, "", {"k": "note", "msg": f"   its attempt could not be recorded: {error}"})
     repeats: dict = {}
-    for tag, tool in result.tools.items():                 # the messages said once, counted (doc:live-event-volume)
+    for tag, tool in result.tools.items():                 # the messages said once, counted (doc:events)
         for level, said in tool.repeats.items():
             repeats.setdefault(level, {})[tag] = said
     bus.emit(plan.point.name, "", {"k": "point", "state": "done" if result.ok else verdict, "cause": result.cause,

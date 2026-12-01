@@ -252,7 +252,7 @@ def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
 
 def writes_line(points: int, configuration, kept: set[str]) -> str:
     """What `points` points of `configuration` write to records/ by default, and with `logs` and `journal` kept
-    (doc:live-records): stated, never refused."""
+    (doc:provenance): stated, never refused."""
     line = (f"records and logs: about {paths.human_size(points * record.RECORD_BYTES)} in "
             f"{points * record.RECORD_FILES:,} files")
     if "logs" in kept:

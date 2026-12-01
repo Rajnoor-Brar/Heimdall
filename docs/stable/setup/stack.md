@@ -73,7 +73,7 @@ optional = { "root >=6.30" = ["-DWITH_RNTUPLE=ON"], hdf5 = ["-DWITH_HDF5={dir_hd
 
 ## The core packages
 
-`heimdall stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (Paint, App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
+`heimdall stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
 
 **Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph.url`. Delphes 3.5.1 works with ROOT 6.40 here, but upstream has not released against it. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
 

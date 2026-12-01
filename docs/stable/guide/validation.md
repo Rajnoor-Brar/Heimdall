@@ -12,7 +12,7 @@ All are checked at plan time. Every error names the file and key and gives a hin
 |---|---|---|
 | **C1** | An unknown table or key is an error, at any depth of an errand file or a plot document: every table is checked where the schema's tree (`run.toml`'s `[tree]`) places it, and a table it does not place is an unknown table. A tool-specific key is checked against its folder's `[options]`; a look key in the wrong table is sent to its own (`'errors' belongs in [plot.curves]`). | `unknown key 'min_entry'` · `did you mean 'min_entries'?` · `unknown table [cfgs.pdf.typo]` |
 | **C2** | `[errand].run`, and a configuration named on the command line, must name a `[cfgs.<name>]`. | `no configuration 'energy-pdf'` |
-| **C3** | Every `vary` entry names a declared quantity; entangled ones have equal point counts; none varied twice. | `entangled quantities need equal value counts` |
+| **C3** | Every name in `points` is a declared quantity, and a product holds no product. | `a product holds no product: write the quantities that move together as a compound quantity` |
 | **C4** | `plot_points` names only quantities varied here. | `plot_points names 'mpi', which is not swept here` |
 | **C5** | Every `chain`, `pre`, `post` entry is a tool table; groups nest one level; an `@q` entry's values make a valid chain. | `'pythya' is not a [tools.<tag>] table` |
 | **C6** | Connections: a FIFO within one group, one reader, a writer for every FIFO, none into a non-streamable tool; every input made or on disk; one writer per output. | `'delphes' cannot read a FIFO` |
@@ -27,4 +27,4 @@ All are checked at plan time. Every error names the file and key and gives a hin
 | **C15** | Every configuration has an errand folder: `[errand] name`, or its own `name`. | `errand.cfgs.scan_c has no errand folder` |
 | **C16** | A preset named exists and holds `[stats]`, `[ranking]`, `[report]`, `[plot]` alone; an old name (`[score]`, a purpose, an old metric id) is refused, naming the new. | `no preset 'heimdall:defualt'` |
 
-The plot checks have the same shape: an unknown backend, format, gutter, data, figure or style key; a data file without a map; a style key a backend cannot honour; a band or `over` that is not a curve axis; a figure's class rules; a TLatex label; a page text citing what the points lack; a quantity with two roles in a set (`where` and `pages`, `curves` or `merge`); a derived axis whose source has no list values.
+The plot checks have the same shape: an unknown format, gutter, data, figure or style key; a data file without a map; a style key the drawer cannot honour, or a value no drawing can use; a band or `over` that is not a curve axis; a figure's class rules; a TLatex label; a page text citing what the points lack; a quantity with two roles in a set (`where` and `pages`, `curves` or `merge`); a derived axis whose source has no list values.

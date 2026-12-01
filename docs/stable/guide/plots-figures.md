@@ -14,18 +14,18 @@ objects      = ["d04-*"]      # globs: the short name, the option-free path, or 
 axes.y.scale = "log"          # any key of [plot]'s tree but its Run's own: for these pages only
 ```
 
-A figure takes every page key of `[plot]`, each meaning what it means there; left out or `"default"` it is `[plot]`'s, and `"native"` the drawing tool's own. What concerns the whole Run stays in `[plot]`: `backend`, `output.formats`, `data`'s file, map and legend, `style_file`. Every key: [settings](../../reference/settings/plot.md).
+A figure takes every page key of `[plot]`, each meaning what it means there; left out or `"default"` it is `[plot]`'s, and `"native"` the drawing tool's own. What concerns the whole Run stays in `[plot]`: `output.formats`, `data`'s file, map and legend, `style_file`. Every key: [settings](../../reference/settings/plot.md).
 
 | Class | Built from | Pages |
 |---|---|---|
 | `defined` | an analysis object | `<cell>/<object>` |
 | `overlay` | several objects of each point | `<cell>/<name>` |
 | `merged` | points merged over an axis, for this figure only | `<cell>/<name>/<object>` |
-| `compare` | the same objects across configurations | `results/<A>/<E>/compare/<name>/<backend>/<cell>/<object>` |
+| `compare` | the same objects across configurations | `results/<A>/<E>/compare/<name>/<cell>/<object>` |
 | `derived` | a new object per point | `<cell>/<name>` |
 | `scan` | one number per point against a swept quantity | `<cell>/<name>` |
-| `sheet` | drawn pages, tiled | `plots/<set>/<backend>/sheets/<name>` |
-| `metric` | one metric per point | `statistics/<set>/figures/<backend>/<cell>/<name>/<object>` |
+| `sheet` | drawn pages, tiled | `plots/<set>/sheets/<name>` |
+| `metric` | one metric per point | `statistics/<set>/figures/<cell>/<name>/<object>` |
 
 ## `defined`
 
@@ -97,7 +97,7 @@ pages   = ["18x275/d02-x01-y01", "18x275/eta_algorithms", "*/r15"]   # globs of 
 columns = 3
 ```
 
-After a configuration's pages are drawn, tiled by pdflatex as vectors into `.pdf`, rendered to `.png` by pdftoppm. Paint's and mpl's pages. It takes no page keys, has no shared y title or legend, and does not take compare pages. A glob naming no page fails it.
+After a configuration's pages are drawn, tiled by pdflatex as vectors into `.pdf`, rendered to `.png` by pdftoppm. It takes no page keys, has no shared y title or legend, and does not take compare pages. A glob naming no page fails it.
 
 ## `metric`
 
@@ -109,7 +109,7 @@ objects   = ["d01-*", "d02-*"]
 sort      = true                 # the smallest first
 ```
 
-The page's curves as bins, each labelled under the axis, y its metric against the reference. Paint writes names under the axis; mpl draws bins by number.
+The page's curves as bins, each labelled under the axis, y its metric against the reference. matplotlib draws the bins by number.
 
 ## Types
 
@@ -119,4 +119,4 @@ The page's curves as bins, each labelled under the axis, y its metric against th
 | `Scatter2D` | a marker per bin with its error bar | a scan |
 | `HeatMap` | one 2D object coloured by value, its scale on the right (`z_label`, `axes.z.scale`, `heat.map`) | a 2D object |
 
-A heat map is per point of the cell, `<cell>/<object>/<point>`, in both backends, coloured by `heat.map` (`viridis` by default, or `cividis`; ROOT's viridis is the darker at its low end), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.
+A heat map is per point of the cell, `<cell>/<object>/<point>`, coloured by `heat.map` (`viridis` by default, or `cividis`), an empty bin blank, its z range the bins' least to greatest. Its x and y are linear or log: `symlog` and `logit` are refused. No ratio, data or voiding; its ranges are its own figure's alone. A 1D object as a HeatMap, a 2D as a Hist1D or Scatter2D, and a 2D in an overlay are refused; to see a 2D object in 1D, project it with a `derived` figure.

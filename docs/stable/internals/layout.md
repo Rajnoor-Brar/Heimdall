@@ -18,12 +18,12 @@ Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, n
 | `framework/bin/` | `heimdall`, `bifrost`, `run` |
 | `framework/runner/` | the runner, one flat package: [runner](runner.md) |
 | `framework/tools/<tool>/` | the tool folders: [tool-contract](tool-contract.md) |
-| `framework/plot/` | the backend besides Paint (`mpl/`) and the figures' plugins (`figures/`) |
-| `framework/stats/` | the metrics, means and ranking, from Paint's measured bins: [plots-statistics](../guide/plots-statistics.md). Imports numpy, the standard library and `runner.errors` only; runner modules import it inside functions, held by `tests/runner/test_imports.py` |
+| `framework/plot/` | the engine (`engine/`), the drawer (`mpl/`), the style (`style/`) and the figures' plugins (`figures/`) |
+| `framework/stats/` | the metrics, means and ranking, from the engine's measured bins: [plots-statistics](../guide/plots-statistics.md). Imports numpy, the standard library and `runner.errors` only; runner modules import it inside functions, held by `tests/runner/test_imports.py` |
 | `framework/schema/` | `run.toml` (every key, by the errand file's tables), `report.toml`, `quantities.toml` (the vocabulary), `latex.toml`; the editor's JSON schema, `run.schema.json`, generated |
 | `framework/templates/work/` | what `heimdall setup` lays down |
 | `framework/rules.mk`, `work.mk`, `heimdallkit.py` | the build's rules; a work dir's build; the kit for a Python exec tool |
-| `src/` | the C++: `Status.hh`, `Kit.hh`, `Module.hh`, `PythiaRun.hh`, `App_*.cc`, `Apps/Paint/` with `base.toml` |
+| `src/` | the C++: `Status.hh`, `Kit.hh`, `Module.hh`, `PythiaRun.hh`, `App_*.cc` |
 | `tests/` | `runner/`, `integration/`, `cxx/`, `fixtures/work/`, `reference/`: [testing](testing.md) |
 | `editor/` | VS Code tooling: `cmnd-syntax/`, `heimdall-contrast-theme/`, `heimdall-icons/`, `icon-bank/` |
 | `docs/`, `.plans/` | [writing](../../rules/writing.md), [work](../../rules/work.md) |
@@ -37,7 +37,7 @@ v1 is at High-Energy's tag `rework/v1-final`, and Heimdall's history before its 
 | `base/` | the conda base: `pixi.toml` (from `recipes/base.toml`), `pixi.lock`, `.pixi/envs/default/` (`$HEIMDALL_BASE`), `activate.sh`, `pkgconfig/` |
 | `stack/` | the installed stack: a folder per package, `.stamps/` |
 | `venv/` | with `base = "system"`, or in an older root: the Python environment |
-| `apps/` | compiled apps (`$HEIMDALL_APPS`): `App_*.exe`, `Paint.exe`, `Herwig/` |
+| `apps/` | compiled apps (`$HEIMDALL_APPS`): `App_*.exe`, `Herwig/` |
 | `forge/` | `$HEIMDALL_FORGE`, disposable: `downloads/`, `pixi/`, `src/`, `build/<pkg>/`, `logs/`, `make/`, `tests/`, `scratch/`, `retired/`, `docs/` |
 | `stacks/<toolkit>/` | an isolated toolkit's own stack, base, forge, apps and `gjallarhorn.sh` |
 | `machine.toml`, `machine.sh`, `recipes.toml`, `toolkits/`, `tools/` | this machine's settings, shell lines, recipes, toolkits and tool folders. **Live state**: see [invariants](../../rules/invariants.md) |
@@ -57,10 +57,12 @@ Made by `heimdall setup <dir>`. Its meaning for a user is in [outputs](../guide/
 |---|---|
 | `heimdall.toml`: the marker. `[work] name`, `[framework] expects`, `[cluster]`, `[run] keep` and `log`; any other key is refused | yes |
 | `Makefile`: one line, `include $(HEIMDALL)/framework/work.mk` | yes |
-| `configs/<A>/`, `modules/<A>/`, `datasets/` | yes |
+| `configs/<folder>/`, `modules/<A>/`, `datasets/` | yes |
 | `build/`, `records/`, `.cache/`, `results/`, `reports/` | no |
 
 ## How the roots are found
 
 - `heimdall_root()` is where the code is. A `$HEIMDALL` naming another folder is refused ("two Heimdalls"), so a shell loaded for one never runs another's code against its stack.
 - `work_root()` is `$HEIMDALL_WORK`, or the first folder up from here whose `heimdall.toml` has `[work]`. Markers under Heimdall's `tests/` are skipped. The answer is kept a process (`paths.find_work`); `paths.forget_work` forgets it once a marker is made or moved. Outside a work dir, a command that needs one fails, naming `heimdall setup`.
+
+An errand file's folder under `configs/` is where it is; its `[errand].assignment` (by default that folder's name) is where its Runs go: `records/<A>/`, `results/<A>/`, `build/<A>/`.

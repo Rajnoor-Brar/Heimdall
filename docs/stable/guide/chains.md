@@ -62,7 +62,7 @@ A quantity whose values are tool tables chooses the tool each point runs; everyt
 
 ```toml
 [cfgs.compare]
-vary  = ["generator"]
+points = "generator"
 chain = [["@generator", "spectra"], "yd2rt"]    # "@q": what the point's value names
 
 [quantities.generator]
@@ -76,14 +76,13 @@ points = [
 - **Setups of one tool** are tables of their own: `[tools.monash]`, `[tools.a14]`, both `uses = "pythia"`, chosen by `@tune`.
 - **Chains of different shapes:** a value may be a piece of chain, spliced where `@q` stands. `value = ["madgraph", "pythia"]` beside `value = "sherpa"`; `[["pythia", "rivet"]]` is a group of its own; `[]` leaves the step out.
 - **One PDF for every generator:** write the set's name (`"CT14lo"`). Each generator gets its spelling. A tune was fitted with its PDF: a fair comparison matches PDFs, and changing one changes what the tune means.
-- **A setting only some generators read:** a fixed one is fine. A varied one must be read by every point's tools, or some points would differ only by seeds, so the plan is refused. List the combinations instead:
+- **A setting only some generators read:** a fixed one is fine. A varied one must be read by every point's tools, or some points would differ only by seeds, so the plan is refused. Write a sum instead:
 
   ```toml
-  vary = [{ points = [
-    { generator = "py8", pt0ref = "p30" },
-    { generator = "py8", pt0ref = "p34" },
-    { generator = "hw7" },                   # Herwig at its own card's MPI
-  ] }]
+  points = [
+    { generator = "py8", pt0ref = ["p30", "p34"] },
+    { generator = "hw7" },                   # Herwig: pt0ref at its fixed value, which it does not read
+  ]
   ```
 - **Tools chosen together:** a quantity with fields, a field per selector, `chain = [["@gen", "@ana"]]`.
 - **Results from elsewhere:** a `compare` figure, or `heimdall overlay`.
@@ -92,8 +91,8 @@ points = [
 
 ```toml
 [cfgs.pdf]
-vary = ["pdf"]
-pre  = ["fetch"]                                  # once, before every point
+points = "pdf"
+pre    = ["fetch"]                                  # once, before every point
 
 [tools.fetch]
 uses       = "exec"

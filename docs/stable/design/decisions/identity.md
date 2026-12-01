@@ -29,3 +29,7 @@ summary: why identity, seeds and skipping work as they do
 - **V319** The own-folder line is said once a run (before the library's links are made) and by `--plan`, and names `heimdall library adopt`; nothing is adopted for the user.
 - **V320** `--rerun --plan` lists, from the index, the entries this rerun replaces for other Runs, an entry by its key's 16 digits; the run's start keeps its line a point.
 - **V321** `heimdall cluster` says the flock caveat once, for a submission and a dry run, when any configuration pools; `--status` and `--cancel` do not.
+- **V449** `existing_only` plans an absent point and never runs it: the sweep keeps its shape for sets, marginals and the plot document, and a later `library = true` run fills exactly those points.
+- **V450** `existing_only` generates nothing, a pre stage included: it is the mode for drawing what is already made, and a run that would make anything is refused rather than quietly turned into `true`.
+- **V460** Inert keys stay in the card and out of the identity: a tool folder declares them (`[card] inert`, the append style's alone), since only it knows which keys only show or count. Pythia's `Init:` is `Init:show*`: `Init:plugins` and `Init:reuse*` change events.
+- **V461** A prepare step's `.cache/` path hashes as `{prepared}`, and as `{prepared:<tag>}` in another step's parts (the developer's answer, 2026-11-30), with the inert keys in one identity change (I-135).

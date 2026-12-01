@@ -35,7 +35,7 @@ events      = 2_500_000            # each: 10M in all
 parallelism = 4
 
 [cfgs.generator_pdf]
-vary    = ["generator", "pdf", "replica"]
+points  = { generator = "all", pdf = "all", replica = "all" }
 combine = ["replica"]
 ```
 

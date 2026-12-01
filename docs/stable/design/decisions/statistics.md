@@ -61,3 +61,5 @@ The full account of the older ones is at tag `docs/pre-rebuild`, in `docs/07_Rec
 - **V409** `heimdall stats` is a command again, of the stats stage alone; a set's numbers are measured again only when its inputs changed or `--restat` says so (the old `plot --stats-only` measured every set every time).
 - **V437** A point past bad in integrity leaves the marginals by default, counted as broken, and the headline and record say so. Gates stay opt-in: the leaderboard is right without them, and only the marginals' means needed protecting.
 - **V438** A reversed thresholds pair is refused, not warned about: no study means a pair the wrong way round, and a warning scrolls past a cost that turns the ranking upside down.
+- **V477** A metric has one source, `stats/`' registry from the measured bins; the engine's totals are measurements beside them (the two agreed within 1e-9). Gave up: ratios on a page with totals and no bins.
+- **V468** The bar graphs' switch travels as its own context variable (`statstable.BARS`), not in `statstable.FLAGS`, whose entries are ranking keys and land in the ranking's method record.

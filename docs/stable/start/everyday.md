@@ -39,7 +39,7 @@ Every command: [commands](../../reference/commands.md).
 
 | To | Write | See |
 |---|---|---|
-| vary two things as a grid; zip two | `vary = ["energies", "pdf"]`; `vary = [["pdf", "alphas"]]` | [sweeps](../guide/sweeps.md) |
+| two things as a grid; chosen rows | `points = { energies = "all", pdf = "all" }`; `points = [{ pdf = "a", alphas = "x" }, …]` | [sweeps](../guide/sweeps.md) |
 | a page per value of one | `plot_points = ["energies"]` | [plots](../guide/plots.md) |
 | a value no tool knows by name | `to = { pythia = "MultipartonInteractions:pT0Ref" }` | [sweeps](../guide/sweeps.md) |
 | a Rivet option | `to = { "rivet/photo_eic" = "R" }` | [sweeps](../guide/sweeps.md) |

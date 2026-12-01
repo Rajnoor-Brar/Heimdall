@@ -26,7 +26,7 @@ HERAPDF20JetsNLOEig = { colour = "#008856", line = "dashed" }
 
 A colour is `#rrggbb`, or `#rrggbbaa` with an alpha; anything else is refused by the key that holds it. A look's keys are `colour`, `line`, `width`, `alpha` (its line, bars and markers), `fill` (`none`, `zero` down to y = 0, `axis` down to the frame's bottom), `fill_alpha` (0 to 1) and `fill_colour` (the curve's colour when left out), wherever a look is written: a quantity's `style`, `[plot.looks]`, a set's `look` and a curves filter's styled values, which go over it ([plots-sets](plots-sets.md)). `fill = "zero"` on a log or logit y (`axes.y.scale`) is refused: `axis` is what is meant. A fill changes no statistic.
 
-**Alphas**, one rule in both backends: a drawn thing's own key (a look's `alpha` or `fill_alpha`, a `curves.between` entry's `alpha`); else the style-wide key (`curves.alpha`, `data.alpha`, `curves.band_alpha`, `curves.fill_alpha`) where a layer above `base.toml` sets it; else its colour's `aa` / 255; else `base.toml`'s. So `"#3366FF80"` draws at 0.5 unless a config says otherwise. The reference's look is `data.colour` (`#000000`), `data.alpha` and `data.marker`, a name from `src/Apps/Paint/markers.toml` (`circle` by default; `square`, `triangle-up`, `triangle-down`, `diamond`, `cross`, `star`, `open-circle`, `open-square`, `open-triangle-up`).
+**Alphas**, one rule: a drawn thing's own key (a look's `alpha` or `fill_alpha`, a `curves.between` entry's `alpha`); else the style-wide key (`curves.alpha`, `data.alpha`, `curves.band_alpha`, `curves.fill_alpha`) where a layer above `base.toml` sets it; else its colour's `aa` / 255; else `base.toml`'s. So `"#3366FF80"` draws at 0.5 unless a config says otherwise. The reference's look is `data.colour` (`#000000`), `data.alpha` and `data.marker`, a name from `framework/plot/style/markers.toml` (`circle` by default; `square`, `triangle-up`, `triangle-down`, `diamond`, `cross`, `star`, `open-circle`, `open-square`, `open-triangle-up`).
 
 **Between two curves**, `curves.between`, a page key (`[plot]`, a set's, a figure's: the most specific list wins whole):
 
@@ -44,4 +44,4 @@ between = [{ from = { pdf = "MSTW08lo" }, to = { pdf = "NNPDF23lo" }, colour = "
 band = ["scale"]   # per value of the other curve axes, one curve (the scale's first value), min–max shaded around it
 ```
 
-The legend entry ends `(scale envelope)`. A band must be a curve axis: varied, not `plot_points`, not combined. Every backend draws it, at `curves.band_alpha`.
+The legend entry ends `(scale envelope)`. A band must be a curve axis: varied, not `plot_points`, not combined. It is drawn at `curves.band_alpha`.

@@ -1,4 +1,4 @@
-"""The one writer and reader of records (doc:live-records): a file written whole, a JSON line appended whole, lines
+"""The one writer and reader of records (doc:provenance): a file written whole, a JSON line appended whole, lines
 read back with what was passed over counted."""
 
 from __future__ import annotations

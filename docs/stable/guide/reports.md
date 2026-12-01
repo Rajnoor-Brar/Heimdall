@@ -92,7 +92,7 @@ plot  = { normalise = "area" }
 
 It goes to `.cache/<A>/reports/<its place>/.drawn/…`. **The source is only read.** It is done again only when the source, the section's keys or the drawing's code changed. `--plan` and the front page say what was drawn and why.
 
-**A page Paint failed on** is drawn by mpl from Paint's ranges (`<config>.ranges.json`) and marked, when Paint read it; one Paint did not read, or a heat map, is left out of its grid and named, `not drawn (Paint did not read it; heimdall plot <address> draws it)`. The front page, `index.html` and `--plan` name each; the list is kept as `fallen.json` in the drawing's folder. A statistics part with no CSV still refuses the build.
+**A page the report's own drawing fails on** is said with why, as in a Run's drawing, and the build is refused, naming how many figures or parts were not drawn; there is no rescue drawing. A statistics part with no CSV refuses the build alike.
 
 ## What comes first
 

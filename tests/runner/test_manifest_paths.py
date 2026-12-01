@@ -1,4 +1,4 @@
-"""points.json names its paths relative to its Run's folder in their tree (format 3; doc:live-records): a Run copied
+"""points.json names its paths relative to its Run's folder in their tree (format 3; doc:provenance): a Run copied
 under other roots reads its own files; a format-2 manifest's absolute paths are read in place."""
 
 from __future__ import annotations

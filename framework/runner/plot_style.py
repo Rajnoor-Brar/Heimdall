@@ -1,4 +1,4 @@
-"""A page's style (rank 4), doc:paint: framework/plot/style/base.toml, and over it only what is
+"""A page's style (rank 4), doc:plots-style: framework/plot/style/base.toml, and over it only what is
 changed: Himinbjorg's style.toml, the work dir's style.toml, the [plot].style_file, then [plot]'s look keys, then its
 figure's, each checked against base.toml's keys and types; the palettes, markers, fills and titles a page reads."""
 
@@ -77,7 +77,7 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-#: The values no drawing can use, refused at `check` (I-195): (the test, what it asks), for a value of the right kind.
+#: The values no drawing can use, refused at `check`: (the test, what it asks), for a value of the right kind.
 BOUNDS = {
     "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
     "output.dpi": (lambda v: v > 0, "must be above 0"),

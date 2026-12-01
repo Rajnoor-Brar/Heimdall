@@ -250,7 +250,7 @@ class State:
         return []
 
     def _step(self, event: dict) -> list[tuple]:
-        """A stage's section (doc:events): opened by its first step, `── <stage> · <Run>`, never counted among the
+        """A stage's section (doc:views): opened by its first step, `── <stage> · <Run>`, never counted among the
         run's points; each step a row (done of total, its rate, its extras' note under it); a step's last line kept
         for the block; the stage's end (a step with no name) makes the section a block."""
         stage, name, state, at = event.get("stage", ""), event.get("name", ""), event.get("state"), event.get("t", time.time())

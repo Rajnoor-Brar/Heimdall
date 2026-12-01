@@ -18,7 +18,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 0 | `schema.py` | the errand file's schema, `framework/schema/run.toml`: each key's type, choices, bounds, default, inheritance, doc and notes; its `[tree]`, where each table of an errand file and a plot document sits, checked in one pass by `schema.walk` (a table at no place refused where written; a tool table's unknown keys are its folder's options); the figure classes' rules (`framework/schema/figure_classes.toml`, `schema.figure_classes`) |
 | 0 | `hepfiles.py` | reading YODA text (1D and 2D objects, `/RAW` twins, counters; `.gz` too) and Rivet's data directories, once |
 | 0 | `palettes.py` | framework/plot/palettes.toml read once: the curves' palettes, the grid's, the report's colours, the terminal's styles; a colour checked by its key |
-| 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `backend.py`, `provider.py`, the figures' plugins |
+| 0 | `plugins.py` | loading a folder's Python by path, once: `render.py`, `provider.py`, the figures' plugins |
 | 0 | `viewer.py` | the viewer: a page of blocks of labelled panels, sizes and columns, ← →, with a front block (a report's sources, V208) and blocks of text (`body`: a report's tools' configurations, V210) |
 | 0 | `image.py` | Apptainer images: the system's runtime (`apptainer`, else `singularity`), an image by name in Himinbjorg's `images/` or by path, `heimdall image build` (heimdall.def filled, a clean copy of the checkout, `--fakeroot`) and the listing, the image a point runs in for provenance |
 | 0 | `fileio.py` | records' one writer and reader |
@@ -26,8 +26,8 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 1 | `config.py`, `config_model.py`, `config_chain.py`, `config_imports.py`, `config_check.py` | the errand file loaded as written (`[file].import`, `-D`, vars, presets) and parsed, a reader per table, into the model (`Tool`, `Quantity`, `Configuration`, `Errand`); a configuration's layers and chain; the checks across keys |
 | 1 | `request.py` | `RunRequest`: what `heimdall run` was asked, read once from the parsed command line (`RunRequest.of`), frozen; the run path reads it, not `args` |
 | 1 | `quantities.py` | the master TOML, fixed values and selectors, who consumes what (C7), provider checks (C10) |
-| 1 | `values.py`, `sweep.py`, `sweep_sets.py` | value specs and bundles (`values`); points from `vary` (grid, zip and listed rows: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point, `--points`; the page sets (`set_entries`, `set_cells`) |
-| 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → TLatex for Paint, TLatex → LaTeX for a label written in TLatex |
+| 1 | `values.py`, `sweep.py`, `sweep_sets.py` | value specs and bundles (`values`); points from the `points` expression (a product's axes, a sum's listed group: `Listed`, V154), point names, pages (`split_axes`: a listed group's paged members), a group's key, tag and labels at a point, `--points`; the page sets (`set_entries`, `set_cells`) |
+| 1 | `labels.py` | Rivet `.plot` keys, YODA's text macros, line breaks, LaTeX → matplotlib's mathtext, TLatex → LaTeX for a label written in TLatex |
 | 1 | `events.py` | the event stream: the bus, the watch socket (`Hub`), the `--journal` file, the run's own log (`RunLog`, V202) |
 | 1 | `workdirs.py` | the work dirs this machine knows, by title: `<Himinbjorg>/workdirs.toml` (`$HEIMDALL_WORKDIRS`) |
 | 1 | `runs.py`, `runs_recorder.py` | the run registry, `<Himinbjorg>/runs/` (`$HEIMDALL_RUNS`): an entry per run and cluster submission, written whole by one writer (`Recorder`) |
@@ -40,12 +40,12 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 3 | `status.py` | the status and output pipes, read on a thread per tool; the filter rules; each tool's digest |
 | 3 | `record.py`, `record_snapshot.py` | seeds assigned, skip, `--why`, provenance, `points.json`; a Run's snapshot, given cards and marks |
 | 3 | `library.py` | the points library: `records|results/<A>/library/<key16>/`, its key (the identity parts less the card comments), `list`, `verify`, `prune`, `adopt`, a run's lookups: [identity](identity.md) |
-| 3 | `jobqueue.py` | the job queue's rules: a queued run's worker waiting its turn (`wait_turn`), the asks another process writes to it (`ask_dispatch`, `ask_cancel`): [run-queue](run-queue.md) |
+| 3 | `jobqueue.py` | the job queue's rules: a queued run's worker waiting its turn (`wait_turn`), the asks another process writes to it (`ask`, their one writer): [run-queue](run-queue.md) |
 | 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py`, `watch_reducer.py` | the reducer of events (`State`), the live and plain views, `heimdall watch` |
-| 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the points' objects and the merged ROOT file, the figure checks, the pages, the drawing (Paint and the other backends); `heimdall overlay` on files |
-| 4 | `measure.py` | the stats stage: the pages read by Paint for their metrics (`--ranges-only`), each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
+| 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the points' objects, the figure checks, the pages, the engine's numbers and mpl's drawing; `heimdall overlay` on files |
+| 4 | `measure.py` | the stats stage: the pages read by the engine for their metrics, each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | the statistics table: a page's numbers as rows, a set's `statistics.csv` written and read back (`read`), its bar graphs and summary (`write_set`, through `figures/bars.py`) |
 | 4 | `rankcmd.py` | `heimdall rank`: a measured table's leaderboard, marginals and baseline, drawing nothing ([ranking](../guide/ranking.md)) |
@@ -66,8 +66,8 @@ A file that held several jobs is cut into a family of modules, one job each: its
 
 ## Plugins and dependencies
 
-- A tool plugin (`render.py`, `provider.py`) and a backend's `backend.py` may import only `PLUGINS_MAY_IMPORT`, and never another plugin. The figures' plugins import nothing of the runner.
-- The runner is standard library plus `tomli_w`. Lazily: `yaml` (Sherpa's plugin), `uproot` (the Delphes count, `heimdall overlay` on ROOT files), YODA's Python (figures, backends), PIL (sheets). `rich` is optional.
+- A tool plugin (`render.py`, `provider.py`) may import only `PLUGINS_MAY_IMPORT`, and never another plugin. The figures' plugins import nothing of the runner.
+- The runner is standard library plus `tomli_w`. Lazily: `yaml` (Sherpa's plugin), `uproot` (the Delphes count, `heimdall overlay` on ROOT files), YODA's Python (the engine, figures), PIL (sheets). `rich` is optional.
 
 ## The C++
 
@@ -82,4 +82,3 @@ No libraries and no namespace hierarchy: a few headers, and apps that each link 
 | `App_Pythia.cc` | Pythia → HepMC3, threaded, σ combined, sidecar | Pythia 8, HepMC3, zstd, zlib |
 | `App_PythiaCheck.cc` | the card check: Pythia's own reader on every line | Pythia 8 |
 | `App_yd2rt.cc` | YODA → ROOT; `--merge` | YODA, ROOT |
-| `Apps/Paint/` | pages from page TOMLs and the style, many per process | ROOT, toml++ |

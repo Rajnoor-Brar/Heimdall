@@ -2184,14 +2184,14 @@
        ]
       },
       "size": {
-       "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+       "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",
        "type": "string",
-       "default": "[4.67, 4.21]"
+       "default": "[4.67, \"auto\"]"
       },
       "aspect": {
-       "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+       "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with",
        "type": "string",
-       "default": "\"auto\""
+       "default": "0.8"
       },
       "background": {
        "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
@@ -2254,12 +2254,12 @@
       "legend": {
        "description": "legend entries (legend.fontsize)",
        "type": "string",
-       "default": "10.0"
+       "default": "9.0"
       },
       "header": {
        "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
        "type": "string",
-       "default": "10.0"
+       "default": "9.0"
       },
       "page_title": {
        "description": "the top_center title, centred above the frame",
@@ -2695,7 +2695,7 @@
       "heights": {
        "description": "the main pad to the ratio pad (mkhtml's 6:3)",
        "type": "string",
-       "default": "[2.0, 1.0]"
+       "default": "[5.0, 2.0]"
       },
       "range": {
        "description": "always shown; widened to the ratios drawn …",
@@ -2832,7 +2832,7 @@
       "symbol": {
        "description": "points: the width of the \"+\" beside each entry",
        "type": "string",
-       "default": "16.0"
+       "default": "12.0"
       },
       "gap": {
        "description": "points between the \"+\" and its text",
@@ -2962,14 +2962,14 @@
         "additionalProperties": false,
         "properties": {
          "size": {
-          "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+          "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",
           "type": "string",
-          "default": "[4.67, 4.21]"
+          "default": "[4.67, \"auto\"]"
          },
          "aspect": {
-          "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+          "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with",
           "type": "string",
-          "default": "\"auto\""
+          "default": "0.8"
          },
          "background": {
           "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
@@ -3032,12 +3032,12 @@
          "legend": {
           "description": "legend entries (legend.fontsize)",
           "type": "string",
-          "default": "10.0"
+          "default": "9.0"
          },
          "header": {
           "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
           "type": "string",
-          "default": "10.0"
+          "default": "9.0"
          },
          "page_title": {
           "description": "the top_center title, centred above the frame",
@@ -3494,7 +3494,7 @@
          "heights": {
           "description": "the main pad to the ratio pad (mkhtml's 6:3)",
           "type": "string",
-          "default": "[2.0, 1.0]"
+          "default": "[5.0, 2.0]"
          },
          "range": {
           "description": "always shown; widened to the ratios drawn …",
@@ -3637,7 +3637,7 @@
          "symbol": {
           "description": "points: the width of the \"+\" beside each entry",
           "type": "string",
-          "default": "16.0"
+          "default": "12.0"
          },
          "gap": {
           "description": "points between the \"+\" and its text",
@@ -4346,14 +4346,14 @@
             ]
            },
            "size": {
-            "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+            "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",
             "type": "string",
-            "default": "[4.67, 4.21]"
+            "default": "[4.67, \"auto\"]"
            },
            "aspect": {
-            "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+            "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with",
             "type": "string",
-            "default": "\"auto\""
+            "default": "0.8"
            },
            "background": {
             "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
@@ -4416,12 +4416,12 @@
            "legend": {
             "description": "legend entries (legend.fontsize)",
             "type": "string",
-            "default": "10.0"
+            "default": "9.0"
            },
            "header": {
             "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
             "type": "string",
-            "default": "10.0"
+            "default": "9.0"
            },
            "page_title": {
             "description": "the top_center title, centred above the frame",
@@ -4857,7 +4857,7 @@
            "heights": {
             "description": "the main pad to the ratio pad (mkhtml's 6:3)",
             "type": "string",
-            "default": "[2.0, 1.0]"
+            "default": "[5.0, 2.0]"
            },
            "range": {
             "description": "always shown; widened to the ratios drawn …",
@@ -4994,7 +4994,7 @@
            "symbol": {
             "description": "points: the width of the \"+\" beside each entry",
             "type": "string",
-            "default": "16.0"
+            "default": "12.0"
            },
            "gap": {
             "description": "points between the \"+\" and its text",
@@ -5124,14 +5124,14 @@
              "additionalProperties": false,
              "properties": {
               "size": {
-               "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height follows from aspect",
+               "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",
                "type": "string",
-               "default": "[4.67, 4.21]"
+               "default": "[4.67, \"auto\"]"
               },
               "aspect": {
-               "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with size = [width, \"auto\"]; the page grows by the margins and the ratio pad",
+               "description": "\"auto\" (size gives the height) | a number: the main frame's height over its width, with",
                "type": "string",
-               "default": "\"auto\""
+               "default": "0.8"
               },
               "background": {
                "description": "#rrggbb, #rrggbbaa (translucent) | \"none\" (a PNG with alpha, a PDF without a fill)",
@@ -5194,12 +5194,12 @@
               "legend": {
                "description": "legend entries (legend.fontsize)",
                "type": "string",
-               "default": "10.0"
+               "default": "9.0"
               },
               "header": {
                "description": "the legend's first line: legend.header (legend.fontsize, as mkhtml's title)",
                "type": "string",
-               "default": "10.0"
+               "default": "9.0"
               },
               "page_title": {
                "description": "the top_center title, centred above the frame",
@@ -5656,7 +5656,7 @@
               "heights": {
                "description": "the main pad to the ratio pad (mkhtml's 6:3)",
                "type": "string",
-               "default": "[2.0, 1.0]"
+               "default": "[5.0, 2.0]"
               },
               "range": {
                "description": "always shown; widened to the ratios drawn …",
@@ -5799,7 +5799,7 @@
               "symbol": {
                "description": "points: the width of the \"+\" beside each entry",
                "type": "string",
-               "default": "16.0"
+               "default": "12.0"
               },
               "gap": {
                "description": "points between the \"+\" and its text",

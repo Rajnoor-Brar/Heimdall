@@ -15,17 +15,17 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[4.67, 4.21]` | — |
+| list | `[4.67, "auto"]` | — |
 
-Inches: the PDF's page; the PNG is size × dpi pixels. [width, "auto"]: the height follows from aspect.
+Inches: the PDF's page; the PNG is size × dpi pixels. [width, "auto"]: the height.
 
 ## `aspect`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"auto"` | — |
+| number | `0.8` | — |
 
-"auto" (size gives the height) | a number: the main frame's height over its width, with size = [width, "auto"]; the page grows by the margins and the ratio pad.
+"auto" (size gives the height) | a number: the main frame's height over its width, with.
 
 ## `background`
 
@@ -111,7 +111,7 @@ Tick labels (xtick.labelsize, ytick.labelsize)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `10.0` | — |
+| number | `9.0` | — |
 
 Legend entries (legend.fontsize)
 
@@ -119,7 +119,7 @@ Legend entries (legend.fontsize)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `10.0` | — |
+| number | `9.0` | — |
 
 The legend's first line: legend.header (legend.fontsize, as mkhtml's title)
 
@@ -441,7 +441,7 @@ Line pitch, × the legend's text size.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `16.0` | — |
+| number | `12.0` | — |
 
 Points: the width of the "+" beside each entry.
 
@@ -469,7 +469,7 @@ Special: in a legend of several columns (out-top, out-bottom) the data's entry h
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[2.0, 1.0]` | — |
+| list | `[5.0, 2.0]` | — |
 
 The main pad to the ratio pad (mkhtml's 6:3)
 
@@ -501,9 +501,9 @@ Always shown; widened to the ratios drawn ….
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[0.1, 10.0]` | — |
+| list | `[0.001, 10.0]` | — |
 
-Base.toml's own, set by no style: on a log pad, the end taken for any end of range or limits at or below 0.
+Base.toml's own, set by no style: on a log pad, the end taken for any end of range or.
 
 ## `ticks`
 

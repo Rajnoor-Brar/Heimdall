@@ -239,8 +239,8 @@ tools.rivet.analyses | list | required
 tools.rivet.options | table | -
 tools.rivet.flags | list | -
 tools.yd2rt.select | list | -
-plot.output.size | list | [4.67, 4.21]
-plot.output.aspect | string | "auto"
+plot.output.size | list | [4.67, "auto"]
+plot.output.aspect | number | 0.8
 plot.output.background | string | "#ffffff"
 plot.output.dpi | integer | 300
 plot.output.font | string | "palatino"
@@ -250,8 +250,8 @@ plot.output.margins.top | number | 0.066
 plot.output.margins.bottom | number | 0.092
 plot.text.title | number | 10.0
 plot.text.labels | number | 8.0
-plot.text.legend | number | 10.0
-plot.text.header | number | 10.0
+plot.text.legend | number | 9.0
+plot.text.header | number | 9.0
 plot.text.page_title | number | 12.0
 plot.text.corner | number | 9.0
 plot.text.side | number | 9.0
@@ -288,14 +288,14 @@ plot.axes.z.scale | string | "auto"
 plot.legend.position | string | "auto"
 plot.legend.inset | list | [12.0, 12.0]
 plot.legend.spacing | number | 1.2
-plot.legend.symbol | number | 16.0
+plot.legend.symbol | number | 12.0
 plot.legend.gap | number | 5.0
 plot.legend.data_marker | string | "special"
-plot.ratio.heights | list | [2.0, 1.0]
+plot.ratio.heights | list | [5.0, 2.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]
 plot.ratio.scale | string | "linear"
-plot.ratio.log_limits | list | [0.1, 10.0]
+plot.ratio.log_limits | list | [0.001, 10.0]
 plot.ratio.ticks | string | "auto"
 plot.ratio.minor | string | "auto"
 plot.ratio.decimals | true or false | true

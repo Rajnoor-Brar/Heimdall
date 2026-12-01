@@ -198,7 +198,7 @@ def _plot_lines(parts: list[str]) -> list[str] | None:
         return None
     title = f"[{'.'.join(parts[:-1])}].{parts[-1]}"
     if found.get("look"):
-        return [f"{title} (a look key: src/Apps/Paint/base.toml's {found['look']}; a style file's too)",
+        return [f"{title} (a look key: framework/plot/style/base.toml's {found['look']}; a style file's too)",
                 f"  default  {found['default']}", *([f"  {found['doc']}"] if found.get("doc") else [])]
     return _key_lines(title, found)
 

@@ -1,5 +1,5 @@
 """The plot stage's plan-time checks and translations (P3 S2 row 5, V11), and the style layers over
-src/Apps/Paint/base.toml."""
+framework/plot/style/base.toml."""
 
 from __future__ import annotations
 
@@ -213,11 +213,13 @@ def test_every_drawn_colour_is_rrggbb_or_rrggbbaa_in_both_backends(scratch, back
 
 
 def test_data_marker_is_a_name_each_backend_draws_its_own_way(scratch):
-    """Round 08 P2.5: data.marker takes a name of markers.toml ("circle" by default), which Paint reads as ROOT's
-    style (20) and mpl as matplotlib's marker ("o"); a number or an unknown name is refused."""
+    """Round 08 P2.5: data.marker takes a name of markers.toml ("circle" by default), matplotlib's marker ("o"); a
+    number or an unknown name is refused. The style's files are framework/plot/style's (round 24 P3.1), with no ROOT
+    column."""
     names = plot_style.markers()
-    assert plot_style.base_style()["data"]["marker"] == "circle" and names["circle"] == {"root": 20, "mpl": "o"}
-    assert names["open-circle"] == {"root": 24, "mpl": "o", "filled": False}
+    assert plot_style.base_style()["data"]["marker"] == "circle" and names["circle"] == {"mpl": "o"}
+    assert names["open-circle"] == {"mpl": "o", "filled": False}
+    assert sorted(p.name for p in (REPO / "framework" / "plot" / "style").glob("*.toml")) == ["base.toml", "markers.toml"]
     validated(scratch, data={"marker": "square"})
     for wrong in (21, "squre"):
         with pytest.raises(HeimdallError, match="data.marker"):
@@ -1255,9 +1257,9 @@ def test_base_style_is_parsed_once_a_change(tmp_path, monkeypatch):
     import shutil
     import tomllib
     from runner.paths import heimdall_root
-    copy = tmp_path / "src" / "Apps" / "Paint" / "base.toml"
+    copy = tmp_path / "framework" / "plot" / "style" / "base.toml"
     copy.parent.mkdir(parents=True)
-    shutil.copy(heimdall_root() / "src" / "Apps" / "Paint" / "base.toml", copy)
+    shutil.copy(heimdall_root() / "framework" / "plot" / "style" / "base.toml", copy)
     monkeypatch.setattr(plot_style, "heimdall_root", lambda: tmp_path)
     plot_style._parsed_style.cache_clear()
     parsed, loads = [], tomllib.loads

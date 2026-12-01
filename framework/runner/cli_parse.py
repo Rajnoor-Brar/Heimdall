@@ -220,7 +220,7 @@ def parser() -> argparse.ArgumentParser:
     overlay.add_argument("--objects", nargs="+", default=[], metavar="GLOB", help="only these YODA paths")
     overlay.add_argument("--formats", default="pdf,png", help="pdf, png, svg, eps (default pdf,png)")
     overlay.add_argument("--ratio", action="store_true", help="a ratio panel against the first curve")
-    overlay.add_argument("--style", metavar="FILE", help="a style file over src/Apps/Paint/base.toml")
+    overlay.add_argument("--style", metavar="FILE", help="a style file over framework/plot/style/base.toml")
 
     reported = commands.add_parser("report", help="a quick report of Runs' pages and numbers, built only when asked into "
                                                   "reports/, where results/ has its sources (a folder's: its report.toml)")

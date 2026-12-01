@@ -64,9 +64,9 @@ def _served_again(page) -> str:
 
 @functools.cache
 def _markers() -> dict:
-    """src/Apps/Paint/markers.toml: data.marker's names, each {"root", "mpl", "filled"} (the runner has checked the name)."""
+    """framework/plot/style/markers.toml: data.marker's names, each {"mpl", "filled"} (the runner has checked the name)."""
     import tomllib
-    return tomllib.loads((heimdall_root() / "src" / "Apps" / "Paint" / "markers.toml").read_text(encoding="utf-8"))
+    return tomllib.loads((heimdall_root() / "framework" / "plot" / "style" / "markers.toml").read_text(encoding="utf-8"))
 
 
 def draw(cells: dict, settings: dict, say) -> int:

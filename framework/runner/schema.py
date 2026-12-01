@@ -615,7 +615,7 @@ def style_entries() -> list[tuple[str, str, str]]:
     """base.toml's keys in file order: (dotted key, default as written, comment). A comment-only line
     under a key, indented to its comment, continues that key's comment; a key without one has its
     table's (`[page.margins]   # fractions of the page`)."""
-    path = heimdall_root() / "src" / "Apps" / "Paint" / "base.toml"
+    path = heimdall_root() / "framework" / "plot" / "style" / "base.toml"
     text = path.read_text(encoding="utf-8")
     values = tomllib.loads(text)
     out: list[list[str]] = []

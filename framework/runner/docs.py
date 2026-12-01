@@ -129,7 +129,7 @@ SETTINGS = {
                  _table("`[stats]`", schema.keys("stats")),
                  _table("`[ranking]`", schema.keys("ranking"))]),
     "style": ("settings-style", "every look key of [plot]'s tables (a figure's, a set's, a style file's), nested as the tree nests them",
-              "From `src/Apps/Paint/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a "
+              "From `framework/plot/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a "
               "style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are "
               "the plot settings'.",
               lambda: _nested(schema.style_entries())),
@@ -143,7 +143,7 @@ SETTINGS = {
 }
 #: Where each settings page's facts live, for the drift report.
 SOURCES = {"errand": "framework/schema/run.toml", "tools": "framework/schema/run.toml, framework/tools",
-           "plot": "framework/schema/run.toml", "style": "src/Apps/Paint/base.toml", "report": "framework/schema/report.toml",
+           "plot": "framework/schema/run.toml", "style": "framework/plot/style/base.toml", "report": "framework/schema/report.toml",
            "cluster": "framework/schema/run.toml", "stack": "recipes/settings.toml"}
 
 
@@ -218,7 +218,7 @@ def commands_page() -> str:
 
 def keys_page() -> str:
     """One line a key, for grep: where it lives, its type and default."""
-    out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schema, src/Apps/Paint/base.toml, recipes/settings.toml")
+    out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schema, framework/plot/style/base.toml, recipes/settings.toml")
     out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall explain <key>`, or its settings page.", "", "```"]
     for prefix, entries in knowledge.key_lines():
         out += [f"{prefix}.{name} | {kind} | {default}" if prefix else f"{name} | {kind} | {default}" for name, kind, default in entries]

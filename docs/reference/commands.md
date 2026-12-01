@@ -99,7 +99,7 @@ overlay any YODA/ROOT files through Paint, with no errand file
 | `--objects GLOB…` | only these YODA paths |
 | `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
 | `--ratio` | a ratio panel against the first curve |
-| `--style FILE` | a style file over src/Apps/Paint/base.toml |
+| `--style FILE` | a style file over framework/plot/style/base.toml |
 
 ## `heimdall report`
 

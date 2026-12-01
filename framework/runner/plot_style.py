@@ -1,4 +1,4 @@
-"""A page's style (rank 4), doc:paint: src/Apps/Paint/base.toml, which Paint reads itself, and over it only what is
+"""A page's style (rank 4), doc:paint: framework/plot/style/base.toml, and over it only what is
 changed: Himinbjorg's style.toml, the work dir's style.toml, the [plot].style_file, then [plot]'s look keys, then its
 figure's, each checked against base.toml's keys and types; the palettes, markers, fills and titles a page reads."""
 
@@ -19,7 +19,7 @@ from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, is_colour
 from .sweep_sets import resolve as filter_values
 
 
-# ── the style: src/Apps/Paint/base.toml and the layers over it ─────────────────────────────
+# ── the style: framework/plot/style/base.toml and the layers over it ─────────────────────────────
 
 def _read_style(path: Path, checked: bool = False) -> dict:
     """A style file parsed (and with `checked`, its keys checked) once a content: the file is read each time, which is
@@ -38,8 +38,8 @@ def _parsed_style(where: str, text: str, checked: bool) -> dict:
 
 
 def base_style() -> dict:
-    """src/Apps/Paint/base.toml: every style key, with its default. Paint reads the same file."""
-    path = heimdall_root() / "src" / "Apps" / "Paint" / "base.toml"
+    """framework/plot/style/base.toml: every style key, with its default."""
+    path = heimdall_root() / "framework" / "plot" / "style" / "base.toml"
     try:
         return copy.deepcopy(_read_style(path))
     except (OSError, tomllib.TOMLDecodeError) as error:
@@ -64,9 +64,9 @@ def palette_of(value) -> list[str]:
 
 
 def markers() -> dict:
-    """src/Apps/Paint/markers.toml: each name data.marker takes, {"root": its ROOT style, "mpl": its matplotlib
-    marker, "filled": False for an open one}. Paint reads the same file."""
-    path = heimdall_root() / "src" / "Apps" / "Paint" / "markers.toml"
+    """framework/plot/style/markers.toml: each name data.marker takes, {"mpl": its matplotlib marker, "filled": False
+    for an open one}."""
+    path = heimdall_root() / "framework" / "plot" / "style" / "markers.toml"
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
@@ -87,7 +87,7 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             continue
         if key not in base:
             raise HeimdallError(f"the style has no key '{name}'", where=where,
-                           hint=did_you_mean(key, list(base)) or f"src/Apps/Paint/base.toml has: {', '.join(base)}")
+                           hint=did_you_mean(key, list(base)) or f"framework/plot/style/base.toml has: {', '.join(base)}")
         mine = base[key]
         if isinstance(mine, dict) or isinstance(value, dict):
             if not (isinstance(mine, dict) and isinstance(value, dict)):

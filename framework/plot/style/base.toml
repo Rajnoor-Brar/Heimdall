@@ -1,14 +1,14 @@
-# src/Apps/Paint/base.toml — Heimdall's base style: rivet-mkhtml's look (YODA's default.mplstyle, mkhtml's rules),
-# drawn alike by Paint (root) and matplotlib (mpl). Today's earlier Paint look is the preset heimdall:root.
+# framework/plot/style/base.toml — Heimdall's base style: rivet-mkhtml's look (YODA's default.mplstyle, mkhtml's
+# rules), drawn by matplotlib. The earlier look is the preset heimdall:root.
 #
 # Its tables are [plot]'s, by the object each describes (doc:plots-style): a look key here is [plot]'s at the same
 # path ([plot.curves] errors, [plot.axes.y] scale), and [plot]'s other keys there are the runner's (what is drawn).
-# Every ROOT page starts from this file; edit it to change them all. Over it, key by key, go:
+# Every page starts from this file; edit it to change them all. Over it, key by key, go:
 #   1. [plot].style_file = "file.toml"   a style file of the errand (beside its errand file, ./… from the work dir)
 #   2. [plot]'s look keys                 inline in the errand file
 #   3. [plot.figures.<figure>]'s          for a figure's pages
 # Each layer names only the keys it changes, in the same tables as here. A key that is not in this
-# file is an error. `Paint.exe PAGE.toml --dump-style` prints a page's style after the merge.
+# file is an error. A page's document holds what its layers set, as its [style].
 # Sizes are points (1/72 in) of the page unless said otherwise.
 
 [output]                     # the page as a file

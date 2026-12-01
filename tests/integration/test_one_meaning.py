@@ -1,4 +1,4 @@
-"""One key, one meaning (round 08 P2.1): every leaf key of src/Apps/Paint/base.toml changes what both backends draw.
+"""One key, one meaning (round 08 P2.1): every leaf key of framework/plot/style/base.toml changes what both backends draw.
 
 One page (data, two curves, a ratio pad, every title slot, a legend header) is drawn at output.dpi = 50 by Paint and by
 mpl, as base.toml has it and with one key changed to its CHANGED value. Each backend's PNG must differ between the
@@ -21,7 +21,7 @@ from test_paint import heat_drawn, paint, v1_curve
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(not (apps() / "Paint.exe").exists(), reason="Paint.exe not built (heimdall build --framework)")]
 
-BASE = Path(__file__).resolve().parents[2] / "src" / "Apps" / "Paint" / "base.toml"
+BASE = Path(__file__).resolve().parents[2] / "framework" / "plot" / "style" / "base.toml"
 OBJECT = "photo_eic/d01-x01-y01"
 TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top right", "right_up": "right up",
           "right_middle": "middle", "right_bottom": "bottom", "right_ratio": "ratio"}

@@ -194,7 +194,7 @@ def drift(found: list[Page] | None = None) -> list[tuple[str, list[str]]]:
 #: [plot]'s tables with keys of the runner's, in the tree's order (their look keys are base.toml's: LOOK).
 PLOT_TREE = ("output", "axes", "axes_x", "axes_y", "curves", "data", "ratio", "legend")
 #: The look keys' row: base.toml's, each at its path under [plot].
-LOOK = "[plot]: the look (src/Apps/Paint/base.toml)"
+LOOK = "[plot]: the look (framework/plot/style/base.toml)"
 
 
 def _tables() -> list[tuple[str, dict[str, dict]]]:

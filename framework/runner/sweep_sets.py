@@ -26,7 +26,7 @@ SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", 
 CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 
 
-#: What a curve's fill reaches down to (src/Apps/Paint/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
+#: What a curve's fill reaches down to (framework/plot/style/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
 CURVE_FILLS = ("none", "zero", "axis")
 
 

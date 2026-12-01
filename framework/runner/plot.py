@@ -14,7 +14,7 @@ doc:plots, doc:paint. After the points, from the complete ones:
 * one Paint config per page, records/…/plots/[<page>/]<object>.toml, drawn to
   results/…/plots/root/[<page>/]<object>.<fmt>; the mpl backend writes results/…/plots/mpl/, and
   backend = ["root", "mpl"] writes both from the same pages;
-* the style is src/Apps/Paint/base.toml, which Paint reads itself; a page's [style] holds only
+* the style is framework/plot/style/base.toml; a page's [style] holds only
   what is changed over it: Himinbjorg's style.toml, the work dir's style.toml, the
   [plot].style_file, then [plot]'s look keys, then its figure's, each checked against base.toml's
   keys and types.

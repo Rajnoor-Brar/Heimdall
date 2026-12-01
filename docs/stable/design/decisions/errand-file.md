@@ -65,4 +65,4 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V457** A Run's folder is `<prefix tags>_<folder>_<suffix tags>`, built in one place (`config_model.name_of`); `configuration.folder` is the bare label, an events list's count the default suffix's tag (Q9, form A: folder names alone, no Run axis).
 - **V458** A configuration that names no serial has one Run, and behaves as a set serial does: a changed baseline is refused there, unless `--overwrite` or `--rerun` says otherwise.
 - **V459** The serial is read from the record (points.json, the `run started` event, a Run document's `[source]`), the folder's digits only for a record older than the field; a record is never rewritten.
-- **V462** A retired `vary` is refused by the schema's own unknown-key check, its did-you-mean by spelling (`vars`), not `points`. Off the plan, awaiting the developer's yes; a hint naming `points` would be a one-line alias table.
+- **V462** A retired `vary` is refused by the schema's own unknown-key check, its did-you-mean by spelling (`vars`), not `points`. Accepted by the developer, 2026-12-01; a hint naming `points` would be a one-line alias table.

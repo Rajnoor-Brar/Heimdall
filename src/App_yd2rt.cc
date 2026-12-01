@@ -200,8 +200,8 @@ namespace {
             target->cd();
             if (auto* h = dynamic_cast<TH1*>(made)) h->SetDirectory(target);
             made->Write(nullptr, TObject::kOverwrite);
-            // A raw fill histogram also gets its per-bin entry counts, which a TH1D cannot carry: Paint's
-            // min_entries voiding reads them (doc:paint).
+            // A raw fill histogram also gets its per-bin entry counts, which a TH1D cannot carry, for a ROOT
+            // reader; the plot engine voids by min_entries from the YODA's /RAW twin instead (doc:engine).
             if (auto* raw = dynamic_cast<YODA::Histo1D*>(ao); raw && path.rfind("/RAW/", 0) == 0) {
                 TH1D* entries = fromHisto1D(*raw, name + "__entries");
                 for (size_t i = 0; i < raw->edges<0>().size() + 1; ++i) {

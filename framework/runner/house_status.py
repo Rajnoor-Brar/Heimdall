@@ -84,6 +84,7 @@ def _config_name(config: str, work: str | None) -> str:
     return str(path)
 
 
+RECENT_HOURS = 8                                       # `heimdall runs`: the runs ended this recently, after the current list
 CONFIG_WIDTH = 40                                       # a listed config's characters at most: its end kept
 
 
@@ -261,7 +262,8 @@ def _end_stamp(state: runs.RunState, start: float, end: float | None, guessed: b
 def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], titles: dict[str, str],
                  now: float | None = None, limit: int | None = None, days: int | None = None,
                  states: set[str] | None = None, color: bool = False, width: int | None = None,
-                 only: runs.RunEntry | None = None, plots: bool = False) -> list[str]:
+                 only: runs.RunEntry | None = None, plots: bool = False, recent: float | None = None,
+                 ended_within: float | None = None) -> list[str]:
     """`heimdall runs` (V182): the current list by default (the live runs, recorded or a live socket with no entry,
     unrecorded, as from inside an image; the queued, held and paused), each with its index [N] (live_entries); `limit`, the latest N
     of any state; `days`, all begun within that age (neither with a finished `heimdall plot` job unless `plots`: a
@@ -278,9 +280,18 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             pid P : heimdall watch pid:P · heimdall stop pid:P        (a pause's resume and forget, a failed or
             log <path>                                                 stopped one's --again, a cluster submission's)
     `color`: the state, the index, the commands and the log in colour (the caller says: wants_colour); `width`: the
-    first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first)."""
+    first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first). `recent`: after
+    the current list, the runs that ended within that many hours, as a history list names them (ended_within: that list
+    alone, none of the current list's)."""
     now = time.time() if now is None else now
+    if ended_within is not None:
+        days = ended_within / 24
     selected, numbers, heading, live_list, live_numbers = _listed(entries, live, now, limit, days, states, plots, only)
+    if ended_within is not None:                         # ended, and not a pause the current list still holds
+        selected = [(e, s) for e, s in selected if not _going(e, s) and id(e) not in live_numbers]
+        if not selected:
+            return []
+        heading = f"ended in the last {ended_within:g} hours"
 
     def where(work: str | None) -> str:
         return titles.get(work or "", "") or (Path(work).name if work else "")
@@ -373,7 +384,14 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             tail.append("    log " + link(paint(e.log, "dim", color), e.host or runs.host(), e.log, color))
         return [head.rstrip(), *timing.split("\n"), config_line.rstrip(), "    " + " · ".join(parts), *tail]
 
+    after = []
+    if live_list and recent and only is None:
+        after = runs_listing(entries, live, titles, now=now, states=states, color=color, width=width, plots=plots,
+                             ended_within=recent)
+        after = [""] + after if after else []
     if not selected:
+        if live_list and after:
+            return [f"nothing in the current list: no run live, queued or paused", *after]
         if states is not None and (limit is not None or days is not None or live_list):
             return [f"no {'/'.join(sorted(states))} runs here" + ("" if limit is None and days is None else " in that list")]
         if limit is None:
@@ -386,7 +404,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         if i:
             lines.append("")
         lines += row(entry, state, numbers.get(id(entry)))
-    return lines
+    return lines + after
 
 
 def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:

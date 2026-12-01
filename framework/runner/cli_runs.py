@@ -87,12 +87,25 @@ def cmd_runs(args) -> int:
             flag = "--" + given.replace("_", "-")
             raise HeimdallError(f"{flag} goes with -{needs[0]}", hint=f"heimdall runs -{needs[0]} {flag}"
                                 + (" EVENTS.JSONL" if given == "file" else " JOB"))
+    if args.queued_to is not None and args.resume is None and args.again is None:
+        raise HeimdallError("--queued-to goes with --resume or --again", hint="heimdall runs --again JOB --queued-to JOB")
+    if args.priority and args.queued_to is None:
+        raise HeimdallError("--priority goes with --queued-to", hint="heimdall runs --again JOB --queued-to JOB --priority")
+    if args.job is not None:                                 # `heimdall runs JOB` is `heimdall runs -i JOB`
+        acting = [name for name in ("limit", "days", "watch", "stop", "resume", "pause", "forget", "cancel", "dispatch",
+                                    "prioritise", "again", "resume_queue", "index", "jobs") if getattr(args, name) is not None]
+        if acting:
+            raise HeimdallError(f"a JOB alone is heimdall runs -i JOB: not with --{acting[0].replace('_', '-')}",
+                                hint=f"heimdall runs {args.job}, or heimdall runs --{acting[0].replace('_', '-')} … alone")
+        args.index = args.job
     if args.watch is not None:
         return watch_named(None if args.watch is True else args.watch, args.file, args.plain, session_queue.live(args))
     if args.stop is not None:
         return stop_named(None if args.stop is True else args.stop, args.hold, not args.no_wait)
     if args.resume is not None:
-        return resume_run(args.resume)
+        return resume_run(args.resume, args.queued_to, args.priority)
+    if args.pause is not None:
+        return pause_run(args.pause)
     if args.forget is not None:
         return session_jobs.forget_run(args.forget)
     if args.cancel is not None:
@@ -102,7 +115,7 @@ def cmd_runs(args) -> int:
     if args.prioritise is not None:
         return session_jobs.prioritise_run(args.prioritise)
     if args.again is not None:
-        return again_run(args.again)
+        return again_run(args.again, args.queued_to, args.priority)
     if args.resume_queue is not None:
         return resume_queue(args.resume_queue)
     from . import workdirs
@@ -125,7 +138,8 @@ def cmd_runs(args) -> int:
                                            states=states, plots=args.plots), house_status.RUNS_COLUMNS, as_json=True))
         return 0
     for line in house_status.runs_listing(runs.entries(), house_status.live_runs(), titles, limit=args.limit, days=args.days,
-                                   states=states, color=color, width=width, plots=args.plots):
+                                   states=states, color=color, width=width, plots=args.plots,
+                                   recent=house_status.RECENT_HOURS):
         print(line)
     return 0
 
@@ -175,13 +189,14 @@ def unparsed(command: list[str], named: str) -> None:
 
 
 def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: str | None = None,
-                   from_snapshot: bool = True, new: str | None = None, quiet: bool = False) -> int:
+                   from_snapshot: bool = True, new: str | None = None, quiet: bool = False, priority: bool = False) -> int:
     """A run's own command again (runs.again: its argv without --worker, detached), by its checkout's bin/heimdall,
     from its work dir ($HEIMDALL_WORK and $HEIMDALL said so), with the latest attempted Run's recorded config snapshot
     in place of live `configs/`, so it continues from its records, its complete points skipped. Its new run's id is
     chosen here ($HEIMDALL_RUN_ID). `resuming` (a pause, by its [N] in the current list): the paused entry points at it
     (`resumed_by`), leaving the current list; else (a finished run, by its id) the entry is left as it is.
-    A lost run of a queue is resumed the same way (`heimdall runs --resume-queue`). `after`: the run it is queued to (`--queued-to`). `from_snapshot` False: a run that never began has no record, so it runs
+    A lost run of a queue is resumed the same way (`heimdall runs --resume-queue`). `after`: the run it is queued to (`--queued-to`;
+    `priority`: in its queue's first place). `from_snapshot` False: a run that never began has no record, so it runs
     its own argv against today's `configs/`. `new`: the id it is given. `quiet`: the caller says what was done."""
     label = f"[{ref}]" if isinstance(ref, int) else ref
     named = f"{label} {entry.id}" if isinstance(ref, int) else entry.id
@@ -215,7 +230,7 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     if command[0] == "run" and _file_queues(command[1], config_root):             # a relaunch never waits for its file's queued-to; only
         command += ["-D", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
     if after:
-        command += ["--queued-to", after]
+        command += ["--queued-to", after] + (["--priority"] if priority else [])
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
         env[paths.HEIMDALL_VAR] = str(checkout)
     if not quiet:
@@ -253,8 +268,23 @@ def _file_queues(name: str, configs: Path) -> bool:
     return any(isinstance(t, dict) and "queued_to" in t for t in tables)
 
 
-def resume_run(ref: str | int) -> int:
-    """`heimdall runs --resume RUN`: a paused job resumed (relaunch_entry); a paused job is live, so any form names it."""
+def _queue_target(entry: runs.RunEntry, after: str | None) -> str | None:
+    """`--queued-to JOB` on a relaunch: the id of the run it names, which the relaunch's own `heimdall run --queued-to`
+    then checks as any queued run's (an ended one, a cluster submission). Refused: a run of the relaunched run's own chain,
+    which it would wait for for ever."""
+    if after is None:
+        return None
+    target, _, number = session_jobs.run_ref(after)
+    found = runs.entries()
+    if runs.chain_id(found, target) == runs.chain_id(found, entry):
+        raise HeimdallError(f"--queued-to {after} names {target.id}, an attempt of the run relaunched: it would wait for itself",
+                            hint="queue it to another run, or leave --queued-to out")
+    return target.id
+
+
+def resume_run(ref: str | int, after: str | None = None, priority: bool = False) -> int:
+    """`heimdall runs --resume RUN [--queued-to JOB [--priority]]`: a paused job resumed (relaunch_entry), at once or in
+    JOB's queue; a paused job is live, so any form names it."""
     entry, state, number = session_jobs.run_ref(ref)
     session_jobs.refuse_newer(entry)
     if entry.drawing:
@@ -264,12 +294,13 @@ def resume_run(ref: str | int) -> int:
         raise HeimdallError(f"{shown} is {state}, not paused: only a paused job is resumed",
                             hint=f"heimdall watch {number} follows it" if state.word == "live" and number else
                             "heimdall runs shows the current list")
-    return relaunch_entry(entry, number, True)
+    return relaunch_entry(entry, number, True, after=_queue_target(entry, after), priority=priority)
 
 
-def again_run(ref: str | int) -> int:
-    """`heimdall runs --again ID|N`: a failed, stopped or lost run's own command again (relaunch_entry); refused, with
-    its state, for a run that goes or is paused (heimdall runs --resume), and a cluster submission's."""
+def again_run(ref: str | int, after: str | None = None, priority: bool = False) -> int:
+    """`heimdall runs --again ID|N [--queued-to JOB [--priority]]`: a failed, stopped or lost run's own command again
+    (relaunch_entry), at once or in JOB's queue; refused, with its state, for a run that goes or is paused (heimdall runs
+    --resume), and a cluster submission's."""
     entry, state, number = session_jobs.run_ref(ref)
     session_jobs.refuse_newer(entry)
     shown = f"[{number}]" if number else entry.id
@@ -282,7 +313,32 @@ def again_run(ref: str | int) -> int:
     if house_status._going(entry, state) or entry.finished is None and state.word != "lost":
         raise HeimdallError(f"{shown} is {state}, not finished: only a run that ended is run again",
                             hint=f"heimdall watch {number} follows it" if number else "heimdall runs shows the current list")
-    return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=not entry.drawing)
+    return relaunch_entry(entry, entry.id if not number else number, False, from_snapshot=not entry.drawing,
+                          after=_queue_target(entry, after), priority=priority)
+
+
+def pause_run(ref: str | int) -> int:
+    """`heimdall runs --pause JOB` (`p` at `runs -i`): a running job paused as `p` in its view pauses it (SIGUSR1,
+    session_signals.catch_pause): no point more starts, its running points end, and it ends paused, for
+    `heimdall runs --resume`; a second one is a force pause, its running points stopped at once. Refused for what cannot
+    be signalled from here (refuse_unreachable), a drawing (it has nothing to resume) and a job that is not running."""
+    entry, state, number = session_jobs.run_ref(ref)
+    shown = f"[{number}]" if number else entry.id
+    session_jobs.refuse_unreachable(entry, shown)
+    if entry.drawing:
+        raise HeimdallError(f"{shown}: " + session_queue.NOTHING_TO_RESUME.format(entry.id),
+                            hint=f"heimdall stop {number or 'id:' + entry.id} ends it")
+    if state.word in ("queued", "held"):
+        raise HeimdallError(f"{shown} is {state}: it has not begun, so there is nothing to pause",
+                            hint=f"heimdall runs --cancel {number or entry.id} ends it unrun")
+    if state.word != "live" or not entry.pid:
+        raise HeimdallError(f"{shown} is {state}, not running: there is nothing to pause",
+                            hint=f"heimdall runs --resume {number} continues a pause" if number and runs.paused(entry) else
+                            "heimdall runs lists what runs")
+    os.kill(int(entry.pid), signal.SIGUSR1)
+    print(f"{shown} {entry.id}: pausing: no point more starts, its running points end first, then it is paused "
+          f"(heimdall runs --resume {number or 'id:' + entry.id}); --pause again stops its running points at once")
+    return 0
 
 
 def resume_queue(ref: str | int) -> int:
@@ -353,7 +409,8 @@ def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_read
 VERBS = {
     "running": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session_queue.live(None))),
                 ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True)),
-                ("j", "set jobs", None, _jobs_typed)),
+                ("j", "set jobs", None, _jobs_typed),
+                ("p", "pause", "pause", lambda e, n, plain, _: pause_run(n or e.id))),
     "drawing": (("w", "watch", None, lambda e, n, plain, _: watch_job(_found(e, n, "watched")[1], plain, not plain and session_queue.live(None))),
                 ("s", "stop", "stop", lambda e, n, plain, _: stop_job(*_found(e, n, "stopped"), False, True))),
     "queued": (("c", "cancel", "cancel", lambda e, n, plain, _: session_jobs.cancel_run(n or e.id)),

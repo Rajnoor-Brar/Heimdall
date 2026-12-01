@@ -147,7 +147,8 @@ def test_the_recorder_keeps_the_record_folders_and_verdicts():
 
 
 def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monkeypatch):
-    """An unrecorded live socket (a run from inside an image) is shown, but completed entries are not."""
+    """An unrecorded live socket (a run from inside an image) is shown in the current list; a completed entry is not
+    in it, only in the section of what ended in the last RECENT_HOURS after it."""
     done = runs.new_id(time.time() - 3600)
     runs.begin(done, {"config": "/w/configs/P/a.toml", "configurations": ["one"], "work": "/w", "log": "/l/x.log"})
     runs.finish(done, 0)
@@ -163,7 +164,9 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
     assert out[3].endswith("P/b · two")                                        # no serial: no NN_
     assert out[4].startswith("    running (unrecorded)")
     assert "heimdall watch pid:" in out[5] and " · heimdall stop pid:" in out[5]
-    assert done not in "\n".join(out) and "P/a · one" not in "\n".join(out)
+    recent = out.index(f"ended in the last {house_status.RECENT_HOURS:g} hours")
+    assert done not in "\n".join(out[:recent]) and "P/a · one" not in "\n".join(out[:recent])
+    assert done in "\n".join(out[recent:])
 
 
 @pytest.mark.parametrize(("flag", "count"), [("--5", 5), ("--10", 10), ("--20", 20), ("--50", 50)])
@@ -798,22 +801,22 @@ def _in_state(state: str) -> str:
 
 #: The audit's 3.7 table, as round 01 decided it: each (state, verb) either offered by the prompt (its key), or refused
 #: by the command with its way on (the hint's words). A cell the table leaves empty is neither offered nor tested.
-OFFERED = {"running": "wsj", "queued": "cdp", "held": "cdp", "paused": "rf", "failed": "a", "stopped": "a",
+OFFERED = {"running": "wsjp", "queued": "cdp", "held": "cdp", "paused": "rf", "failed": "a", "stopped": "a",
            "cancelled": ""}
-VERB_KEYS = {"watch": "w", "stop": "s", "jobs": "j", "cancel": "c", "dispatch": "d", "prioritise": "p", "resume": "r",
-             "forget": "f", "again": "a"}
 REFUSED = [("running", "cancel", "heimdall stop pid:"), ("running", "forget", "heimdall runs shows the current list"),
            ("running", "dispatch", "heimdall runs lists the queues"), ("running", "prioritise", None),
            ("running", "again", None),
            ("queued", "stop", "heimdall runs --cancel"), ("queued", "forget", "heimdall runs --cancel"),
            ("queued", "watch", "heimdall runs --dispatch"), ("held", "stop", "heimdall runs --cancel"),
-           ("paused", "stop", "heimdall runs --resume"), ("paused", "watch", "heimdall runs --resume")]
+           ("paused", "stop", "heimdall runs --resume"), ("paused", "watch", "heimdall runs --resume"),
+           ("queued", "pause", "heimdall runs --cancel"), ("paused", "pause", "heimdall runs --resume"),
+           ("failed", "pause", "heimdall runs lists what runs")]
 
 
 def _command(verb: str):
     """The command a verb is, called as `heimdall runs` calls it (`-s` and `-w` resolve their job by job_at)."""
     return {"cancel": session_jobs.cancel_run, "forget": session_jobs.forget_run, "dispatch": session_jobs.dispatch_run,
-            "prioritise": session_jobs.prioritise_run, "again": cli_runs.again_run,
+            "prioritise": session_jobs.prioritise_run, "again": cli_runs.again_run, "pause": cli_runs.pause_run,
             "stop": lambda ref: cli_runs.job_at(ref, "stopped"), "watch": lambda ref: cli_runs.job_at(ref, "watched")}[verb]
 
 
@@ -825,23 +828,25 @@ def test_the_prompt_offers_each_states_verbs_from_one_table_and_each_key_calls_i
     assert keys == [*OFFERED[state], "q"]
     called = []
     for name in ("watch_job", "stop_job", "set_jobs", "cancel_run", "dispatch_run", "prioritise_run", "resume_run",
-                 "forget_run", "again_run"):
+                 "forget_run", "again_run", "pause_run"):
         monkeypatch.setattr(session_jobs if hasattr(session_jobs, name) else cli_runs, name,
                             lambda *a, name=name, **k: called.append(name) or 0)
     monkeypatch.setattr(cli_runs, "_found", lambda *a: (entry, ("heimdall-watch-x", {})))     # the job and its socket
-    want = {"w": "watch_job", "s": "stop_job", "j": "set_jobs", "c": "cancel_run", "d": "dispatch_run",
-            "p": "prioritise_run", "r": "resume_run", "f": "forget_run", "a": "again_run"}
+    want = {"watch": "watch_job", "stop": "stop_job", "set jobs": "set_jobs", "cancel": "cancel_run",
+            "dispatch": "dispatch_run", "prioritise": "prioritise_run", "pause": "pause_run", "resume": "resume_run",
+            "forget": "forget_run", "run again": "again_run"}
     for key, verb, word, handler in cli_runs.VERBS[cli_runs.prompt_state(entry, shown, number)]:
         called.clear()
         assert handler(entry, number, True, lambda text: "2") == 0
-        assert called[-1] == want[key], (state, key)
+        assert called[-1] == want[verb], (state, key)
 
 
 @pytest.mark.parametrize("state, verb, hint", REFUSED)
 def test_a_verb_the_table_refuses_is_refused_with_its_way_on(state, verb, hint):
     run_id = _in_state(state)
     entry, shown, number = session_jobs.run_ref(run_id)
-    assert VERB_KEYS[verb] not in cli_runs.offered(entry, shown, number)
+    offered = {v for _, v, _, _ in cli_runs.VERBS[cli_runs.prompt_state(entry, shown, number)]}
+    assert {"again": "run again", "stop": "stop"}.get(verb, verb) not in offered      # by verb: p is pause or prioritise
     with pytest.raises(cli.HeimdallError) as refused:
         _command(verb)(run_id)
     if hint:
@@ -1060,3 +1065,70 @@ def test_a_field_written_from_outside_survives_the_recorder_s_next_write():
     recorder.plan({"": 4})
     entry = runs.entry(run_id)
     assert entry.held and entry.points_total == 4
+
+
+def test_runs_pause_sends_a_running_job_sigusr1_once(monkeypatch, capsys):
+    run_id = _in_state("running")
+    sent = []
+    monkeypatch.setattr(cli_runs.os, "kill", lambda pid, sig: sent.append((pid, sig)))
+    assert cli_runs.pause_run(run_id) == 0
+    assert [s for s in sent if s[1]] == [(os.getpid(), cli_runs.signal.SIGUSR1)]           # 0: the liveness probe
+    assert "pausing: no point more starts" in capsys.readouterr().out
+
+
+def test_a_job_alone_is_runs_i_and_is_refused_beside_an_action(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli_runs, "act_on", lambda ref, titles, plain=False: seen.append(ref) or 0)
+    assert cli.main(["runs", "3"]) == 0 and cli.main(["runs", "-i", "3"]) == 0 and seen == ["3", "3"]
+    assert cli.main(["runs", "3", "--5"]) != 0 and seen == ["3", "3"]
+
+
+@pytest.mark.parametrize("argv, said", [(["runs", "--queued-to", "2"], "--queued-to goes with --resume or --again"),
+                                        (["runs", "--again", "x-1", "--priority"], "--priority goes with --queued-to")])
+def test_queued_to_and_priority_on_runs_go_with_a_relaunch(argv, said, capsys):
+    assert cli.main(argv) != 0 and said in capsys.readouterr().err
+
+
+def test_again_and_resume_queue_the_relaunch_behind_the_named_run_never_its_own_chain(monkeypatch):
+    head = _in_state("running")
+    ended = _in_state("failed")
+    paused = _in_state("paused")
+    calls = []
+    monkeypatch.setattr(cli_runs, "relaunch_entry", lambda entry, ref, resuming, **k: calls.append((entry.id, resuming, k)) or 0)
+    assert cli_runs.again_run(ended, head, True) == 0
+    assert calls[-1][0] == ended and calls[-1][2]["after"] == head and calls[-1][2]["priority"] is True
+    assert cli_runs.resume_run(paused, "id:" + head) == 0
+    assert calls[-1][:2] == (paused, True) and calls[-1][2]["after"] == head and calls[-1][2]["priority"] is False
+    assert cli_runs.again_run(ended) == 0 and calls[-1][2]["after"] is None
+    with pytest.raises(cli.HeimdallError, match="it would wait for itself"):
+        cli_runs.resume_run(paused, paused)
+
+
+def test_relaunch_entry_hands_its_queue_and_priority_to_the_command(monkeypatch, tmp_path):
+    work = tmp_path / "w"
+    (work / "configs").mkdir(parents=True)
+    program = tmp_path / "co" / "framework" / "bin" / "heimdall"
+    program.parent.mkdir(parents=True)
+    program.write_text("", encoding="utf-8")
+    run_id = runs.new_id()
+    runs.begin(run_id, {"config": str(work / "configs/P/a.toml"), "configurations": ["c"], "work": str(work),
+                        "checkout": str(tmp_path / "co"), "argv": ["run", "P/a", "c"]})
+    runs.finish(run_id, 1)
+    ran = []
+    monkeypatch.setattr(runs, "relaunch", lambda argv, where, env: ran.append(argv) or subprocess.CompletedProcess(argv, 0))
+    entry = runs.entry(run_id)
+    assert cli_runs.relaunch_entry(entry, run_id, False, after="20261201-x-head", from_snapshot=False, priority=True) == 0
+    assert ran[-1][-3:] == ["--queued-to", "20261201-x-head", "--priority"]
+
+
+def test_the_current_list_is_followed_by_the_runs_ended_in_the_last_hours():
+    base = {"kind": "run", "config": "/w/configs/P/a.toml", "configurations": ["c"]}
+    now = time.mktime((2026, 12, 1, 18, 0, 0, 0, 0, -1))
+    recent = runs.RunEntry.parse({**base, "id": "20261201-120000-pp-aaaa", "started": now - 6 * 3600,
+                                  "finished": now - 3 * 3600, "verdict": "done"})
+    old = runs.RunEntry.parse({**base, "id": "20261201-010000-pp-bbbb", "started": now - 17 * 3600,
+                               "finished": now - 9 * 3600, "verdict": "failed"})
+    lines = house_status.runs_listing([recent, old], [], {}, now=now, recent=house_status.RECENT_HOURS)
+    assert lines[0].startswith("nothing in the current list") and "ended in the last 8 hours" in lines
+    assert any(line.startswith(recent.id) for line in lines) and not any(line.startswith(old.id) for line in lines)
+    assert house_status.runs_listing([recent, old], [], {}, now=now)[0].startswith("nothing in the current list on this machine")

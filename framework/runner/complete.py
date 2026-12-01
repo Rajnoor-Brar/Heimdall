@@ -44,8 +44,9 @@ KINDS = {
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "with_file"): "errand_file", ("watch", "file"): "file", ("runs", "file"): "file",
-    **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume")},
-    **{key: "run_going" for key in (("watch", "job"), ("stop", "job"), ("runs", "watch"), ("runs", "stop"), ("runs", "jobs"))},
+    **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume", "queued_to", "job")},
+    **{key: "run_going" for key in (("watch", "job"), ("stop", "job"), ("runs", "watch"), ("runs", "stop"), ("runs", "jobs"),
+                                              ("runs", "pause"))},
     ("run", "queued_to"): "run_going",
     ("runs", "state"): "states",
 }

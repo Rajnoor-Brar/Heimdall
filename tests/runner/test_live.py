@@ -92,8 +92,9 @@ def test_runs_lists_the_live_ones_indexed_in_the_order_they_began(capsys, mixed)
     assert out.splitlines()[0] == "current"
     assert [line.split()[0] for line in heads(out)] == ["[1]", "[2]", "[3]", "[4]"]
     assert names(out) == ["e", "b", "a", "old"]               # again, pause, running, old
+    current = out.split(f"ended in the last {house_status.RECENT_HOURS:g} hours")[0]   # what ended lately is listed after
     for gone in ("done", "forgotten", "resumed", "stopped"):
-        assert mixed[gone] not in out
+        assert mixed[gone] not in current
     assert "    paused · " in out and "    heimdall runs --resume 2 · heimdall runs --forget 2" in out
     assert out.count("    running · ") == 3
     listed = [e.id for e, _ in house_status.live_entries(runs.entries(), [])]
@@ -575,7 +576,7 @@ def test_i_prints_the_block_off_a_terminal_and_names_the_keys_that_fit(capsys, m
     out = capsys.readouterr().out
     assert out.startswith("run\n[2] ") and "paused" in out and "heimdall runs --resume 2" in out and "type " not in out
     assert cli_runs.act_on("3", {}, key_reader=lambda: "q") == 0
-    assert "w watch · s stop · j set jobs · q leave" in capsys.readouterr().out
+    assert "w watch · s stop · j set jobs · p pause · q leave" in capsys.readouterr().out
     assert cli_runs.act_on("2", {}, key_reader=lambda: "q") == 0
     assert "r resume · f forget · q leave" in capsys.readouterr().out
     assert cli_runs.act_on(failed_run, {}, key_reader=lambda: "q") == 0
@@ -592,7 +593,7 @@ def test_an_action_needs_its_word_typed_and_anything_else_cancels(capsys, mixed,
     assert cli_runs.act_on("2", {}, key_reader=lambda: "f", line_reader=lambda text: "forget") == 0
     assert "forgotten: [2]" in capsys.readouterr().out and not runs.paused(runs.entry(mixed["pause"]))
     assert cli_runs.act_on("2", {}, key_reader=lambda: "x") == 0                                 # a key that does not fit
-    assert "'x' is not one of: w s j q" in capsys.readouterr().out       # [2] is now the running one
+    assert "'x' is not one of: w s j p q" in capsys.readouterr().out       # [2] is now the running one
     launched = []
     monkeypatch.setattr(runs, "relaunch", lambda command, cwd, env: launched.append(command) or subprocess.CompletedProcess(command, 0))
     assert cli_runs.act_on(failed_run, {}, key_reader=lambda: "a", line_reader=lambda text: "run again") == 0

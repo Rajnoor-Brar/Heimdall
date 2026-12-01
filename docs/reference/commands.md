@@ -201,6 +201,7 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 
 | Argument | Meaning |
 |---|---|
+| `[JOB]` | a job's block and, on a terminal, its keys: heimdall runs -i JOB (a job: N, pid:N or id:<tail>, as heimdall runs lists them) |
 | `--5` | show the latest 5 jobs, including ended ones |
 | `--10` | show the latest 10 jobs, including ended ones |
 | `--20` | show the latest 20 jobs, including ended ones |
@@ -210,14 +211,17 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `-w, --watch JOB` | attach the live view to a running job (default: the latest job); with --file, a file's events instead |
 | `-s, --stop JOB` | stop a running job as s in its view does (default: your only running job in this work dir): its points end cleanly, a rerun resumes; a second stop kills its tools at once |
 | `--resume JOB` | resume a paused job: its own command again, detached, in its work dir and checkout (its complete points skipped) |
+| `--pause JOB` | pause a running job as p in its view does: no point more starts, its running points end, then heimdall runs --resume continues it; a second --pause stops them at once |
 | `--forget JOB` | drop a paused job from the current list (its entry is kept) |
 | `--cancel JOB` | end a queued or held job unrun: it leaves its queue, and the job behind it is then behind the one it was behind |
 | `--dispatch JOB` | start a queued or held job now, before its turn: it heads a queue of its own, the jobs behind it following it |
 | `--prioritise JOB` | move a queued or held job to its queue's first place, behind its head: the jobs it passes are then behind it |
 | `--again JOB` | run a failed, stopped or lost run's own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
 | `--resume-queue JOB` | relaunch the lost jobs of this job's queue, in their places, each behind the one before it, each from its Run's config/: what was configured |
-| `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, resume, run again, forget (the word typed to confirm) |
+| `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm) |
 | `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end) |
+| `--queued-to JOB` | with --resume or --again: queue the relaunch in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place, as heimdall run --queued-to does |
+| `--priority` | with --queued-to: in that queue's first place, behind its head |
 | `--file EVENTS.JSONL` | with -w: follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 | `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |

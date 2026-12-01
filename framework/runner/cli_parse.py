@@ -287,6 +287,8 @@ def parser() -> argparse.ArgumentParser:
     listed = commands.add_parser("runs", allow_abbrev=False,       # --1 is no --10
                                  help="the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 "
                                       "the latest jobs, with --week or --month jobs of the last 7 or 28 days")
+    listed.add_argument("job", nargs="?", type=job_ref, metavar="JOB",
+                        help=f"a job's block and, on a terminal, its keys: heimdall runs -i JOB ({JOB_HELP})")
     run_limits = listed.add_mutually_exclusive_group()
     for limit in (5, 10, 20, 50):
         run_limits.add_argument(f"--{limit}", dest="limit", action="store_const", const=limit,
@@ -304,6 +306,9 @@ def parser() -> argparse.ArgumentParser:
     run_limits.add_argument("--resume", metavar="JOB", type=job_ref,
                             help="resume a paused job: its own command again, detached, in its work dir and "
                                  "checkout (its complete points skipped)")
+    run_limits.add_argument("--pause", metavar="JOB", type=job_ref,
+                            help="pause a running job as p in its view does: no point more starts, its running points "
+                                 "end, then heimdall runs --resume continues it; a second --pause stops them at once")
     run_limits.add_argument("--forget", metavar="JOB", type=job_ref,
                             help="drop a paused job from the current list (its entry is kept)")
     run_limits.add_argument("--cancel", metavar="JOB", type=job_ref,
@@ -323,10 +328,15 @@ def parser() -> argparse.ArgumentParser:
                                  "one before it, each from its Run's config/: what was configured")
     run_limits.add_argument("-i", "--index", metavar="JOB", type=job_ref,
                             help="a job's block, and on a terminal a prompt of what "
-                                 "to do with it: watch, stop, resume, run again, forget (the word typed to confirm)")
+                                 "to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm)")
     run_limits.add_argument("--jobs", nargs=2, metavar=("JOB", "M"),
                             help="change a running job's points at once to M, while it runs (never stops a running "
                                  "point; lowering waits for them to end)")
+    listed.add_argument("--queued-to", metavar="JOB", type=job_ref, dest="queued_to",
+                        help=f"with --resume or --again: queue the relaunch in another's queue ({JOB_HELP}), in its last "
+                             "place, as heimdall run --queued-to does")
+    listed.add_argument("--priority", action="store_true",
+                        help="with --queued-to: in that queue's first place, behind its head")
     listed.add_argument("--file", metavar="EVENTS.JSONL", help="with -w: " + WATCH_FILE_HELP)
     listed.add_argument("--hold", action="store_true", help="with -s: " + STOP_HOLD_HELP)
     listed.add_argument("--no-wait", action="store_true", help="with -s: " + STOP_NO_WAIT_HELP)

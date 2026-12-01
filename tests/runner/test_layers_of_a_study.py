@@ -73,6 +73,10 @@ def test_the_work_dirs_latex_toml_adds_to_heimdalls(roots):
     (work / "latex.toml").write_text('[nope]\nx = "y"\n', encoding="utf-8")
     with pytest.raises(HeimdallError, match=r"latex.toml has no table \[nope\]"):
         labels.latex()
+    assert "tlatex" not in shipped                       # read by nothing once no label became TLatex (round 24)
+    (work / "latex.toml").write_text('[tlatex]\nle = "#leq"\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match=r"latex.toml has no table \[tlatex\]"):
+        labels.latex()
 
 
 def test_the_plot_code_is_in_framework_plot():

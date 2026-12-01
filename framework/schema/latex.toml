@@ -1,24 +1,9 @@
-# framework/schema/latex.toml — what the plot stage knows of LaTeX text (V61): read by runner/labels.py
-# (.plot labels to ROOT's TLatex, V11, V47, V48) and the mpl backend (TLatex to matplotlib mathtext).
+# framework/schema/latex.toml — what the plot stage knows of LaTeX text (V61): read by runner/labels.py and the mpl
+# backend (a label's LaTeX to matplotlib mathtext, V47, V48).
 # Literal strings ('…') keep the backslashes as written.
 
-# LaTeX command → TLatex, in math: what is not here becomes #<command> (\sigma → #sigma); "" drops it
-[tlatex]
-text   = ''
-mathrm = ''
-rm     = ''
-mathit = ''
-textrm = ''
-mathbf = '#bf'
-left   = ''
-right  = ''
-le     = '#leq'
-ge     = '#geq'
-to     = '#rightarrow'
-ell    = 'l'
-
-# YODA's own text macros (yoda/plotting/mlp_preprocessor.py), so a .plot file reads the same in both
-# backends: their value inside $…$ …
+# YODA's own text macros (yoda/plotting/mlp_preprocessor.py), so a .plot file reads as YODA's plotting reads
+# it: their value inside $…$ …
 [macros.math]
 GeV   = '\mathrm{GeV}'
 TeV   = '\mathrm{TeV}'

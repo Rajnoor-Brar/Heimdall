@@ -342,11 +342,9 @@ def style_of(*layers: dict, base: dict | None = None) -> dict:
 
 
 def log_ratio_ends(ratio: dict) -> tuple[list, list]:
-    """A log ratio pad's range and limits (the style's ratio table): each end at or below 0, which no log axis has,
-    is ratio.log_limits' end (base.toml's own)."""
-    fallback = ratio["log_limits"]
-    return ([float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["range"])],
-            [float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["limits"])])
+    """A log ratio pad's range and limits: plot.engine.ratio.log_ends (the engine's, which the drawing reads too)."""
+    from plot.engine.ratio import log_ends
+    return log_ends(ratio)
 
 
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:

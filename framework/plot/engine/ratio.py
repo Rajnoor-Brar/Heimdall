@@ -11,6 +11,14 @@ from .series import Series
 from .transform import close
 
 
+def log_ends(ratio: dict) -> tuple[list, list]:
+    """A log ratio pad's range and limits (the style's ratio table): each end at or below 0, which no log axis has,
+    is ratio.log_limits' end (base.toml's own)."""
+    fallback = ratio["log_limits"]
+    return ([float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["range"])],
+            [float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["limits"])])
+
+
 def _covers(lo_i: float, hi_i: float, lo: float, hi: float) -> bool:
     return not (lo_i < lo - 1e-9 * abs(lo) - 1e-12 or hi_i > hi + 1e-9 * abs(hi) + 1e-12)
 

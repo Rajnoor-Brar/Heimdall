@@ -1226,7 +1226,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert re.match(r"4 points, each a run of the generator with one choice of settings\. They are drawn on \d+ pages: "
                     r"17 observables \(objects\) (in each of|across) 2 page groups \(cells\)\.", document.facts[0])  # V197: up front
     sections = {s.key: s for s in document.sections}
-    assert [k for k in sections if not k in names] == ["leaderboard", "category-compatibility", "category-normalisation",
+    assert [k for k in sections if not k in names] == ["leaderboard", "pages", "category-compatibility", "category-normalisation",
                                                        "category-accuracy", "category-trend", "category-defects", "head-to-head"]
     items = {item.key: item for s in document.sections for item in s.items}
     assert [i.key for i in sections["category-compatibility"].items] == [

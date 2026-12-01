@@ -61,7 +61,7 @@ FREE = {
     ("plot", "draw_sets"), ("plot", "points"), ("plot", "keep"), ("plot", "stages"),
     ("stats", "draw_sets"), ("stats", "stages"), ("report", "stages"),
     ("stats", "worker"), ("stats", "keep"),
-    ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"),
+    ("rank", "draw_sets"), ("rank", "by"), ("rank", "baseline"), ("rank", "trim"), ("rank", "head_to_head"), ("rank", "by_page"),
     ("plot", "head_to_head"), ("stats", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"),
     ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("cluster", "points"), ("cluster", "overrides"),

@@ -26,4 +26,12 @@ def test_a_value_no_drawing_can_use_is_refused_naming_its_key(layer, key):
 def test_the_bounds_take_their_edges_and_the_defaults():
     plot_style.check_style({"ratio": {"gap": 0.0, "heights": [3, 1]}, "output": {"size": [4.0, "auto"], "dpi": 72},
                             "axes": {"frame_width": 0.1}}, "here")
-    plot_style.check_style(plot_style.base_style(), "here")
+    import copy
+    base = copy.deepcopy(plot_style.base_style())                          # all a style may set: base.toml's own out
+    for dotted in plot_style.BASE_ONLY:
+        *parents, last = dotted.split(".")
+        table = base
+        for part in parents:
+            table = table[part]
+        table.pop(last)
+    plot_style.check_style(base, "here")

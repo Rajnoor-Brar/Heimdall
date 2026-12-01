@@ -13,7 +13,7 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** `framework/plot/figures/bars.py:180-240`, `:1018-1040`.
 - **Seam:** a set's `bars/` bytes.
 - **Blocked by:** P4.3.
-- **Log:**
+- **Log:** 2026-12-02, c74b7e0: not on a `Canvas` (round 25 P4.3 was not built, by its fallback: a fresh figure per page); the bar graphs go to a process pool of `min(pages, affinity cores, [plot] workers)` instead (`bars._drawn`), the count moving page by page. Test `test_the_bar_graphs_drawn_in_a_pool_are_the_same_bytes_in_the_same_order` failed first (TypeError: no `workers`), passes. Copy: all 984 bar files byte-identical to `bars_p47` (PNGs and PDFs); stats 207 s → 144 s (load ~37 from elsewhere). The plot stage's fake `_unreported` took `workers` after (512fbe2).
 
 ### A.2 `bars.py` cut along its seams (M)
 - **Acceptance:**
@@ -23,7 +23,7 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** `framework/plot/figures/*.py`; `statstable.CODE_FILES`; the tests reaching private names.
 - **Seam:** the fast suite.
 - **Blocked by:** A.1.
-- **Log:**
+- **Log:** 2026-12-02, 512fbe2: `bars.py` → `bars_page.py` (211), `summary_tables.py` (321), `summary_model.py` (~600 now), `bars.py` (91, `draw` and the public names); the tests' and `report_place`'s private names made public (`rows_of`, `shown_value`, `page_figure`, …); `CODE_FILES` takes `bars*.py` and `summary_*.py`; `test_sizes.LEFT` empty. 242 unit tests and the plot-stage and report integration tests passed (in a worktree with the committed base.toml).
 
 ### A.3 Numbers in memory (S)
 - **Acceptance:**
@@ -32,7 +32,7 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** `framework/runner/statstable.py:52-60`, `framework/stats/table.py:55-80`.
 - **Seam:** a set's csv.
 - **Blocked by:** P2.5.
-- **Log:**
+- **Log:** 2026-12-02, acaf712: `stats/table._made` reads `Page.computed.to_stats_json()` (the file's text) within a drawing, the file otherwise. Test failed first (rows None without the file), passes. Copy: the three sets' `statistics.csv` identical after a full `plot,stats` drawing (`csv_a1` vs `csv_a3`).
 
 ### A.4 Measured, and only then vectorised (S, Q16)
 - **Acceptance:**
@@ -42,7 +42,7 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** possibly `framework/stats/metrics.py`.
 - **Seam:** `tests/runner/test_stats_metrics.py`, unchanged and passing.
 - **Blocked by:** A.1–A.3.
-- **Log:**
+- **Log:** 2026-12-02: measured, not needed. cProfile of the copy's `--stages stats --restat` (234 s wall, load ~34): `stats/metrics.py` 1.95 s, `stats/ranking.py` 0.42 s, `statistics_of` 2.3 s cumulative, against the pool's 378 s of drawing (cumulative over threads): metrics plus ranking ≈ 1 % of the stage, under Q16's 5 %.
 
 ## § C · Items 11 and 12 (after A)
 
@@ -55,7 +55,7 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** `framework/stats/ranking.py`, `framework/runner/statstable.py`, `rankcmd.py`, `summary_model.py`, `cli_parse.py`.
 - **Seam:** `rank` on a fixture csv → the table.
 - **Blocked by:** A.2.
-- **Log:**
+- **Log:** 2026-12-02, c3cd073: `ranking.best_by_value`, `[stats] best_n` (default 5), `best_by_value.csv`, the summary's Best by value, `rank --by-value`; the sidecar keeps `best_n`. Four tests failed first, pass. Copy: totality's csv written (e.g. pdf = NNPDF23lo's best 5). Then 801a4db, the developer's word: a marginal row's best point and loss, untrimmed, a column.
 
 ### C.2 Per page: leaderboard and marginals, item 12 (M)
 - **Acceptance:**
@@ -66,4 +66,4 @@ From [design plan 16's P6](../../design_plans/16_mpl_only/P6_statistics.md) § A
 - **Files:** `framework/stats/ranking.py`, `statstable.py`, `summary_model.py`, `webpage.py`, `framework/runner/plot.py` (`METRIC_LABELS`, `_with_statistics`).
 - **Seam:** a set's files, and one page's legend.
 - **Blocked by:** C.1.
-- **Log:**
+- **Log:** 2026-12-02, bbb889f: `ranking.page_board`, `page_marginals`, `pages_of`; `pages/<page>.csv`; the summary's Pages (html every page, PDF the 10 where the leader does worst, their leaderboards); `rank --by-page`; `legend.metric = "rank"`. Four tests failed first, pass. Copy: 492 page csvs, the three summaries typeset, `statistics.csv` identical.

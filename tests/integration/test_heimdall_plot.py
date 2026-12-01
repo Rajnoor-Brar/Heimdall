@@ -116,7 +116,8 @@ def test_a_style_file_lies_over_the_base(scratch, monkeypatch):
     from runner.plot_style import base_style
     width, _ = base_style()["output"]["size"]
     with Image.open(scratch / "pages" / "photo_eic" / "d01-x01-y01.png") as image:
-        assert abs(image.width - width * 50) < 1                             # 50 dpi, not the base's 300
+        assert abs(image.width - width * 50) < 0.05 * width * 50             # 50 dpi, not the base's 300 (the analysis's
+                                                                             # top-left title saves it tight: a few pixels)
 
 
 def test_mistakes_are_named(scratch):

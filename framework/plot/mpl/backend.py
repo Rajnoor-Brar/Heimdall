@@ -34,7 +34,6 @@ from concurrent.futures import ProcessPoolExecutor
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
-from runner.plot_style import log_ratio_ends
 
 INDEX = True                               # the core writes plots/<set>/index.html (V70's write_index)
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
@@ -282,7 +281,7 @@ def _inputs(numbers, page):
     if doc["ratio"] and curves:
         style = page.style["ratio"]
         log = style["scale"] == "log"
-        shown, limits = log_ratio_ends(style) if log else (style["range"], style["limits"])   # log: no end at or below 0
+        shown, limits = ratio.log_ends(style) if log else (style["range"], style["limits"])   # log: no end at or below 0
         window = ratio.window(numbers.ratios, numbers.x.lo, numbers.x.hi, shown, limits, log=log)
     return curves, reference, window
 

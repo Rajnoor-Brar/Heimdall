@@ -80,9 +80,6 @@ A member worker keeps `compares=True` (`stages.py:52`, `:163-164`), so once all 
 ### I-194 An old record's `tag` file is ignored; `[labels] tag` becomes a label · P3 · open
 `record_snapshot.read_labels` (`:220`) reads only `mark`, so a pre-round-10 record's `tag` file loses its mark and labels with nothing said, and `tag` passes `check_label_key`. No work dir holds such a file (checked 2026-11-29); a copied or cluster `records/` could. **Decided (2026-11-29):** both are refused when read, naming the file. **Done when:** so, tested.
 
-### I-195 The style takes values no drawing can use · P3 · open
-`check_style` (`plot_style.py:80`) bounds only the alphas, `axes.symlog_linear` and `output.aspect`. Paint refused `frame_width` ≤ 0, `dpi` or `size` ≤ 0, `ratio.heights` ≤ 0 and `ratio.gap` < 0 at its drawing; since round 24 nothing does, so such a configuration passes `check` and `--plan` and reaches matplotlib. **Done when:** each is refused at `check`, naming its key, with a test each.
-
 ### I-200 The reviews' dead and duplicated code · P3 · open
 - **Dead:** `swept` (`config.py:388` reads a key the schema refuses, so `Configuration.swept`, `config.py:446-448`, `config_model.py:359, 368` and `--show-config`'s `swept: True` are dead); `plot_style.without_look`; `complete.CD_DIRS`; `config_check.CLUSTER_JOB_KEYS`; read by tests only: `knowledge.PAGE_CAP`, `ROW_CAP`, `CONTEXT_CAP`, `plotdoc.KNOWN`, `report_sources.HEADLINE`.
 - **Twice:** the keep words (`cli_parse.KEEPS`, `paths.KEEP_WORDS`, `KEEP_HELP`); `library`'s actions in `choices` and its help; `schema.FIGURE_OWN` and `TABLES`, hand copies of `run.toml`; `config_check.DENSITIES`; defaults in code and `run.toml` (a tool's `shards`, a figure's class, the ranking's `cost`, `aggregate`, `trim_min`); the colour pattern (`sweep_sets.COLOUR`, `palettes.COLOUR`); `plotdoc.py:402-408` and `:712-718`.

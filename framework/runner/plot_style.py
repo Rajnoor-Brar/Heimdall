@@ -77,6 +77,16 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+#: The values no drawing can use, refused at `check` (I-195): (the test, what it asks), for a value of the right kind.
+BOUNDS = {
+    "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
+    "output.dpi": (lambda v: v > 0, "must be above 0"),
+    "output.size": (lambda v: v[0] > 0 and (v[1] == "auto" or v[1] > 0), "each side must be above 0 inches"),
+    "ratio.heights": (lambda v: all(h > 0 for h in v), "each height must be above 0"),
+    "ratio.gap": (lambda v: v >= 0, "must be 0 or more points"),
+}
+
+
 def check_style(layer: dict, where: str, base: dict | None = None, at: str = "") -> None:
     """A style layer names only keys base.toml has, each a value of the same kind: a number for a
     number, a pair for a pair, a list for the palette. legend.position is "auto", a corner or [x, y]."""
@@ -116,6 +126,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = type(value) is type(mine)
         if not ok:
             raise HeimdallError(f"style '{name}' = {value!r} is not of the kind base.toml gives it ({mine!r})", where=where)
+        if name in BOUNDS and not BOUNDS[name][0](value):
+            raise HeimdallError(f"style '{name}' = {value!r}: {BOUNDS[name][1]}", where=where)
         if name in STYLE_CHOICES and isinstance(value, str) and value not in STYLE_CHOICES[name]:
             raise HeimdallError(f"style '{name}' must be one of {', '.join(STYLE_CHOICES[name])}, not '{value}'", where=where)
         if name == "data.marker" and value not in markers():

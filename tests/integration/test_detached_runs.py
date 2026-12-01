@@ -347,7 +347,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import parse, raw  # noqa: E402
 from test_plot_stage import BUILT, LEGACY, completed  # noqa: E402
 
-needs_paint = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
+needs_built = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
 
 
 @pytest.fixture
@@ -376,7 +376,7 @@ def ended(scratch: Path, run_id: str, timeout=180.0) -> dict:
     return wait_until(lambda: next((e for e in entries(scratch) if e["id"] == run_id and "finished" in e), None), timeout)
 
 
-@needs_paint
+@needs_built
 def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(drawable):
     """`heimdall plot RUN --detach` returns once its entry has begun: a plot job, `plotting`, followed by `heimdall
     watch` to its blocks, `done` in its entry; out of the history lists unless --plots; `--resume` refused; `--again`
@@ -393,7 +393,7 @@ def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(dra
     took = time.monotonic() - started
     assert (entry["code"], entry["verdict"], entry["stage"], entry["step"]) == (0, "done", None, None), entry
     log = Path(entry["log"]).read_text(encoding="utf-8")
-    assert f"── plotting · {address} ── ok" in log and "plot (root): 34 of 34 page(s) drawn" in log, log
+    assert f"── plotting · {address} ── ok" in log and "plot (mpl): 34 of 34 page(s) drawn" in log, log
     assert entry["id"] not in heimdall(environment, "runs", "--5").stdout
     assert entry["id"] in heimdall(environment, "runs", "--5", "--plots").stdout
     refused = heimdall(environment, "runs", "--resume", entry["id"])
@@ -406,7 +406,7 @@ def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(dra
     print(f"the drawing, detached and watched: {took:.1f} s")
 
 
-@needs_paint
+@needs_built
 def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_starts_no_worker(drawable):
     """A plot job stopped (heimdall stop) ends `stopped`, its log naming the command that draws it again, its sets'
     folders named when it had cleared them; a drawing its configuration refuses starts no worker and writes no entry."""
@@ -415,21 +415,20 @@ def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_star
     assert refused.returncode == 2 and not entries(scratch), refused.stdout + refused.stderr
     assert heimdall(environment, "plot", address, "--detach").returncode == 0
     (entry,) = entries(scratch)
-    wait_until(lambda: "plot (root)" in json.dumps(entries(scratch)[0].get("step") or {}), timeout=60)   # Paint draws
+    wait_until(lambda: "plot (mpl)" in json.dumps(entries(scratch)[0].get("step") or {}), timeout=60)    # mpl draws
     done = heimdall(environment, "stop", f"pid:{entry['pid']}")
     assert done.returncode == 0, done.stdout + done.stderr
     entry = ended(scratch, entry["id"])
     assert (entry["code"], entry["verdict"], entry["stage"]) == (6, "stopped", None), entry
     log = Path(entry["log"]).read_text(encoding="utf-8")
     assert f"heimdall plot {address} draws them again" in log and "half drawn, their folders cleared: " in log, log
-    assert not subprocess.run(["pgrep", "-f", f"Paint.*{address}"], capture_output=True).stdout    # Paint ended with it
 
 
-@needs_paint
+@needs_built
 def test_p_at_a_live_drawing_pauses_nothing_and_says_so(drawable):
     """On a terminal `heimdall plot` is a job followed here: `p` says a drawing has nothing to resume; it ends 0. The
     `p` is typed at once and waits in the terminal for the follower's first read: the drawing (the engine's numbers,
-    Paint drawing only) can end within half a second of its view, before a key typed on seeing it."""
+    matplotlib drawing only) can end within half a second of its view, before a key typed on seeing it."""
     scratch, environment, address = drawable
     pid, master, read = at_a_terminal(environment, "plot", address)
     os.write(master, b"p")

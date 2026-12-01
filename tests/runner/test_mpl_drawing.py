@@ -1,0 +1,374 @@
+"""mpl's drawing, read back from what it saves (round 24 P3.6, from tests/integration/test_paint.py's drawing tests):
+the formats, a heat map's colours, a band's and a curve's alpha, the background, the aspect, symlog and logit axes, a
+fill with a voided bin, the seven title slots, the palette, and a page that cannot be drawn. Each page is a document
+naming YODA files, its numbers the engine's (`plot._computed`), drawn by `plot_figures.mpl()`. The arithmetic is the
+engine's own tests' (tests/runner/test_engine_*.py)."""
+
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+
+import pytest
+import tomli_w
+
+pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
+
+REPO = Path(__file__).resolve().parents[2]
+LEGACY = REPO / "tests" / "reference" / "legacy_run"
+PATH = "/photo_eic/d01-x01-y01"
+TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top right", "right_up": "right up",
+          "right_middle": "middle", "right_bottom": "bottom", "right_ratio": "ratio"}
+
+
+# ── pages ────────────────────────────────────────────────────────────────────────────────────────
+
+def histogram(where: Path, name: str, values, *, edges=(0.0, 1.0, 2.0, 3.0, 4.0), entries=None, errors=None) -> Path:
+    """A Rivet-shaped YODA file: `values` as an Estimate1D at PATH, its errors √value or `errors`, and its /RAW twin
+    when `entries` is given."""
+    yoda = pytest.importorskip("yoda")
+    estimate = yoda.BinnedEstimate1D(list(edges), PATH)
+    for index, value in enumerate(values, start=1):
+        estimate.bin(index).setVal(value)
+        estimate.bin(index).setErr(errors[index - 1] if errors else math.sqrt(abs(value)) if value else 0.0)
+    objects = [estimate]
+    if entries is not None:
+        raw = yoda.Histo1D(list(edges), "/RAW" + PATH)
+        for index, count in enumerate(entries):
+            for _ in range(count):
+                raw.fill((edges[index] + edges[index + 1]) / 2, 1.0)
+        objects.append(raw)
+    target = where / f"{name}.yoda"
+    yoda.write(objects, str(target))
+    return target
+
+
+def curve(yoda: Path, label: str = "", path: str = PATH, **extra) -> dict:
+    """A page document's curve: its YODA file and path, as the plot stage writes them."""
+    return {"yoda": str(yoda), "path": path, "label": label or yoda.stem, **extra}
+
+
+def page(where: Path, name: str, curves: list[dict], *, keys: dict | None = None, style: dict | None = None,
+         data: dict | None = None, fmt: str = "png"):
+    """A Page of these curves (and data), `keys` its page keys, `style` its layer over base.toml (100 dpi unless it
+    says), its numbers the engine's; its document written beside it, as the plot stage's."""
+    from runner import plot, plot_figures, plot_style
+    keys = {"ratio": False, "logx": False, "logy": False, "formats": [fmt], **(keys or {})}
+    layer = plot_style.merge_style({"output": {"dpi": 100}}, style or {})
+    document = {"page": {"name": name, **keys}, "style": layer, "curve": curves, **({"data": data} if data else {})}
+    config = where / f"{name}.toml"
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
+    made = plot_figures.Page(name, config, where / name, object=PATH, document=document,
+                             style=plot_style.style_of(layer), rel=name, root=where,
+                             sources=[Path(c["yoda"]) for c in curves], variants=[c["path"] for c in curves])   # as the stage's
+    refused = plot._computed([made])
+    assert not refused, refused
+    return made
+
+
+def drawn(where: Path, name: str, curves: list[dict], fmt: str = "png", **kwargs) -> Path:
+    """The page drawn by mpl: its file."""
+    from runner import plot_figures
+    plot_figures.mpl()._page(page(where, name, curves, fmt=fmt, **kwargs), {})
+    return where / f"{name}.{fmt}"
+
+
+def pixels(png: Path):
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    return np.asarray(Image.open(png).convert("RGB"), dtype=int)
+
+
+def heat_map(where: Path) -> Path:
+    yoda = pytest.importorskip("yoda")
+    h = yoda.Histo2D(4, 0, 4, 3, 0, 3, "/photo_eic/d90-x01-y01")
+    for i in range(60):
+        h.fill(i % 4 + 0.5, i % 3 + 0.5, 1.0 + i % 7)        # not one value: a map shows its colours
+    target = where / "h2.yoda"
+    if not target.exists():
+        yoda.write([h], str(target))
+    return target
+
+
+def heat_drawn(where: Path, name: str, style: dict, **keys) -> Path:
+    """The fixture heat map drawn by mpl with `style` over base.toml: its PNG."""
+    return drawn(where, name, [curve(heat_map(where), "h", "/photo_eic/d90-x01-y01")],
+                 keys={"heatmap": True, **keys}, style=style)
+
+
+# ── formats and failures ─────────────────────────────────────────────────────────────────────────
+
+def test_a_page_is_saved_in_every_format(scratch):
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
+    data = curve(LEGACY / "ydmrg" / "photo_eic_data.yoda", "data", "/REF/photo_eic/d01-x01-y01")
+    made = page(scratch, "every", curves, data=data,
+                keys={"formats": ["pdf", "png", "svg"], "ratio": True, "logy": True, "titles": {"top_center": r"$-3.5 < \eta < 3.5$"},
+                      "x_label": "$E_T$ [GeV]", "void_empty": True, "min_entries": 10, "auto_range": True, "range_pad": 1})
+    from runner import plot_figures
+    plot_figures.mpl()._page(made, {})
+    for fmt in ("pdf", "png", "svg"):
+        assert (scratch / f"every.{fmt}").stat().st_size > 1000
+
+
+def test_a_page_mpl_cannot_draw_is_counted_and_said_and_the_rest_are_drawn(scratch):
+    """In Paint's exit codes' place: draw() returns the pages not drawn, says each with why, and draws the others."""
+    from runner import plot_figures
+    good = page(scratch, "good", [curve(histogram(scratch, "a", [5.0, 3.0, 4.0, 2.0]))])
+    bad = page(scratch, "bad", [curve(histogram(scratch, "b", [4.0, 2.0, 3.0, 1.0]))])
+    bad.style = {**bad.style, "output": {**bad.style["output"], "font": object()}}      # nothing mpl can set
+    said: list[str] = []
+    assert plot_figures.mpl().draw({"": [good, bad]}, {"workers": 1}, said.append) == 1
+    assert (scratch / "good.png").is_file() and not (scratch / "bad.png").exists()
+    assert any(line.startswith("plot (mpl): bad failed: ") for line in said)
+    assert "plot (mpl): 1 of 2 page(s) drawn in 1 page set(s)" in said
+
+
+# ── colours and alphas ───────────────────────────────────────────────────────────────────────────
+
+def test_a_heat_map_is_drawn_in_heat_maps_colours(scratch):
+    """The heat map in viridis (the default) and in cividis: both drawn, and the two differ."""
+    import numpy as np
+    viridis, cividis = (pixels(heat_drawn(scratch, f"heat_{m}", {"heat": {"map": m}})) for m in ("viridis", "cividis"))
+    assert viridis.shape == cividis.shape and (np.abs(viridis - cividis).sum(axis=2) > 30).any()
+
+
+def band_pixels(png: Path, alpha: float) -> int:
+    """How many pixels are pure blue laid at `alpha` over the white page, coarsely: (255(1-a), 255(1-a), 255)."""
+    import numpy as np
+    rgb, level = pixels(png).astype(float), 255 * (1 - alpha)
+    return int(np.sum((abs(rgb[..., 0] - level) < 8) & (abs(rgb[..., 1] - level) < 8) & (rgb[..., 2] > 245)))
+
+
+def test_an_envelope_is_drawn_at_band_alpha_in_the_frame_and_the_ratio(scratch, monkeypatch):
+    """The envelope (a curve's band members) is a fill_between in both panels; each carries the style's band_alpha."""
+    from matplotlib.collections import PolyCollection
+    from runner import plot_figures
+    a = histogram(scratch, "a", [5.0, 0.0, 0.0, 2.0], entries=[50, 0, 0, 20])
+    b = histogram(scratch, "b", [4.0, 0.0, 3.0, 1.0], entries=[40, 0, 3, 10])
+    made = page(scratch, "band", [curve(a, "a", band=[{"yoda": str(b), "path": PATH}])],
+                keys={"ratio": True, "auto_range": True}, style={"curves": {"band_alpha": 0.5}})
+    backend, figures = plot_figures.mpl(), []
+    real = backend._figure
+    monkeypatch.setattr(backend, "_figure", lambda *args: figures.append(real(*args)) or figures[-1])
+    backend._page(made, {})
+    (figure,) = figures
+    alphas = [[c.get_alpha() for c in ax.collections if isinstance(c, PolyCollection)] for ax in figure.axes]
+    assert [set(x) for x in alphas if x] == [{0.5}, {0.5}]           # the frame's and the ratio's (a fill per run of bins)
+
+
+def flat(where: Path, name: str, style: dict, look: dict | None = None) -> Path:
+    """A flat blue curve without error bars into a PNG, `style` over base.toml and `look` its own."""
+    line = histogram(where, f"flat_{name}", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
+    style = {**style, "curves": {"errors": "none", **style.get("curves", {})}}      # no bar over the step
+    return drawn(where, name, [curve(line, "flat", **({"style": look} if look else {}))],
+                 keys={"y_range": [0.0, 5.0]}, style=style)
+
+
+@pytest.mark.parametrize("name, style, look, alpha, other", [
+    ("own", {"curves": {"palette": ["#0000FF80"], "width": 6.0}}, None, 128 / 255, 1.0),      # the colour's own
+    ("over", {"curves": {"palette": ["#0000FF80"], "width": 6.0, "alpha": 0.25}}, None, 0.25, 128 / 255),
+    ("look", {"curves": {"palette": ["#0000FF80"], "width": 6.0, "alpha": 0.25}}, {"alpha": 0.75}, 0.75, 0.25),
+    ("fill", {"curves": {"palette": ["#0000FF"], "fill": "zero", "fill_alpha": 0.6}}, None, 0.6, 128 / 255),
+    ("fill_own", {"curves": {"palette": ["#0000FF80"], "fill": "zero"}}, None, 128 / 255, 0.6),
+    ("fill_look", {"curves": {"palette": ["#0000FF80"], "fill": "zero", "fill_alpha": 0.9}}, {"fill_alpha": 0.25},
+     0.25, 0.9),                                   # (0.6 is the line at 0.5 over this fill)
+])
+def test_a_curve_is_drawn_at_its_alpha_by_one_rule(scratch, name, style, look, alpha, other):
+    """Round 08 P2.6: a line's (or a fill's) alpha is its own key; else the style's, where a layer above base.toml sets
+    it; else its colour's aa / 255; else base.toml's: the blue at that alpha over the white page."""
+    png = flat(scratch, name, style, look)
+    assert band_pixels(png, alpha) > 300 and band_pixels(png, other) < 50
+
+
+@pytest.mark.parametrize("ground, corner", [("none", 0), ("#ff000080", 128), ("#00ff00", 255)])
+def test_a_png_keeps_the_backgrounds_alpha(scratch, ground, corner):
+    """Round 08 P3.1: page.background fills the page: "none" leaves a PNG's corners transparent, an aa translucent."""
+    import numpy as np
+    Image = pytest.importorskip("PIL.Image")
+    png = flat(scratch, f"ground_{ground.strip('#')}", {"output": {"dpi": 300, "background": ground}})
+    rgba = np.asarray(Image.open(png).convert("RGBA"), dtype=int)
+    assert abs(rgba[2, 2, 3] - corner) <= 2 and rgba[2, 2, 3] == rgba[-3, -3, 3]
+    if corner:
+        assert abs(rgba[2, 2, :3] - np.array([int(ground[i:i + 2], 16) for i in (1, 3, 5)])).max() <= 2
+    assert (rgba[..., 3] == 255).sum() > 500             # the frame and the curve stay opaque over any background
+
+
+def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(scratch):
+    """Round 08 P4.1, P4.2: the default palette, `distinct`, by name in base.toml, is resolved from
+    framework/plot/palettes.toml: twelve curves stroke its twelve colours; with a thirteenth the palette is served
+    again from its start, and mpl says so."""
+    from runner import plot_figures, plot_style
+    curves = [curve(histogram(scratch, f"c{n:02d}", [4.0 + n, 9.0, 16.0, 9.0])) for n in range(13)]
+    stroked, said = {}, {}
+    for count in (12, 13):
+        lines: list[str] = []
+        made = page(scratch, f"palette_{count}", curves[:count], fmt="svg")
+        assert plot_figures.mpl().draw({"": [made]}, {"workers": 1}, lines.append) == 0, lines
+        text = (scratch / f"palette_{count}.svg").read_text(encoding="utf-8")
+        stroked[count], said[count] = {c.lower() for c in re.findall(r'stroke[=:]\s*"?(#[0-9a-fA-F]{6})', text)}, "\n".join(lines)
+    distinct = {c.lower() for c in plot_style.palettes()["distinct"]}
+    assert distinct <= stroked[12] and "served again" not in said[12]
+    assert "13 curves take the palette 'distinct', which holds 12: served again from its start" in said[13]
+
+
+# ── the page's shape: aspect, scales, fills ──────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("ratio", [False, True])
+def test_page_aspect_sets_the_height_from_the_frames_width(scratch, ratio):
+    """Round 08 P3.1: output.aspect with output.size = [width, "auto"]: the page as tall as a main frame aspect times its
+    width needs, with the margins and a ratio pad (ratio.heights, ratio.gap points apart)."""
+    from runner import plot_style
+    Image = pytest.importorskip("PIL.Image")
+    line = histogram(scratch, f"aspect_{ratio}", [4.0, 4.0, 4.0, 4.0], errors=[0.0] * 4)
+    png = drawn(scratch, f"aspect_{ratio}", [curve(line, "flat")], data=curve(line, "data"), keys={"ratio": ratio},
+                style={"output": {"size": [4.0, "auto"], "aspect": 0.75}})
+    base = plot_style.base_style()
+    m, r = base["output"]["margins"], base["ratio"]
+    frame = 0.75 * 4.0 * (1 - m["left"] - m["right"])
+    tall = frame * sum(r["heights"]) / r["heights"][0] + r["gap"] / 72 if ratio else frame
+    assert Image.open(png).size == (400, pytest.approx(100 * tall / (1 - m["top"] - m["bottom"]), abs=1))
+
+
+@pytest.mark.parametrize("scale, values", [
+    ("symlog", [-80.0, -2.0, 3.0, 90.0]),                   # both signs, across the linear part
+    ("logit", [0.01, 0.2, 0.7, 0.99]),                      # fractions, near both ends
+])
+def test_symlog_and_logit_axes_are_drawn(scratch, scale, values):
+    """Round 08 P3.3: axes.y.scale = "symlog" or "logit" draws the page, on its own axis, unlike its linear one; a
+    logit axis's ends are inside (0, 1), the engine's."""
+    import numpy as np
+    from runner import plot_figures
+    line = histogram(scratch, scale, values, errors=[0.05 * abs(v) for v in values])
+    shown = {}
+    for kind in ("linear", scale):
+        made = page(scratch, f"{scale}_{kind}", [curve(line, scale)], data=curve(line, "data"), keys={"ratio": True},
+                    style={"output": {"dpi": 50}, "axes": {"y": {"scale": kind}}})
+        plot_figures.mpl()._page(made, {})
+        shown[kind] = (pixels(scratch / f"{scale}_{kind}.png"), made.computed)
+    (linear, _), (drawn_, numbers) = shown["linear"], shown[scale]
+    assert linear.shape == drawn_.shape and (np.abs(linear - drawn_).sum(axis=2) > 30).any()
+    if scale == "logit":
+        assert 0 < numbers.y.lo < values[0] and values[-1] < numbers.y.hi < 1 and not numbers.y_tool
+
+
+def frame_of(rgb) -> tuple[int, int, int, int]:
+    """The frame's left, right, top and bottom pixels: the columns and rows that are grey or black (not white, not a
+    colour) over half the page; mpl's frame is a light grey where it meets a fill, and near black but tinted where a
+    fill overlaps a thin one."""
+    import numpy as np
+    dark = ((rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)) | (rgb.max(axis=2) < 60)
+    columns, rows = np.flatnonzero(dark.sum(axis=0) > 0.5 * rgb.shape[0]), np.flatnonzero(dark.sum(axis=1) > 0.5 * rgb.shape[1])
+    return columns[0], columns[-1], rows[0], rows[-1]
+
+
+def shaded_bins(png: Path, edges, x_range) -> list[bool]:
+    """Whether each bin is shaded just inside the frame's bottom edge: most of a patch a third of the way across it
+    (off its centre's error bar and the axis's ticks) is bluer than the white page."""
+    import numpy as np
+    rgb = pixels(png)
+    left, right, _, bottom = frame_of(rgb)
+    out = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        column = round(left + (lo + 0.35 * (hi - lo) - x_range[0]) / (x_range[1] - x_range[0]) * (right - left))
+        patch = rgb[bottom - 12:bottom - 1, column - 2:column + 3]
+        out.append(bool(np.mean(patch[..., 2] - patch[..., 0] > 30) > 0.5))
+    return out
+
+
+@pytest.mark.parametrize("to", ["axis", "zero"])
+def test_a_fill_shades_its_bins_and_a_voided_bin_is_a_gap(scratch, to):
+    """A curve with bins 2 and 3 voided (no entries), filled: bins 1 and 4 are shaded inside the frame's bottom edge,
+    and 2 and 3 are not."""
+    from runner import plot_figures
+    edges = (0.0, 1.0, 2.0, 3.0, 4.0)
+    line = histogram(scratch, "a", [5.0, 0.0, 0.0, 2.0], entries=[50, 0, 0, 20])
+    look = {"colour": "#0000FF", "fill": to, "fill_alpha": 0.5}
+    made = page(scratch, f"filled_{to}", [curve(line, "a", raw="/RAW" + PATH, style=look)],
+                keys={"auto_range": True, "min_entries": 10})
+    plot_figures.mpl()._page(made, {})
+    assert made.ranges["voided"] == [2, 3]                             # 1-based, as ranges.json says them
+    x = (made.computed.x.lo, made.computed.x.hi)
+    assert shaded_bins(scratch / f"filled_{to}.png", edges, x) == [True, False, False, True]
+
+
+# ── seven title slots ────────────────────────────────────────────────────────────────────────────
+
+def titled(where: Path, histograms: list[Path], titles: dict, name: str, *, legend="top-right", ratio=True):
+    """A page of two curves (the second the first's ratio), with `titles`: its PNG as an array."""
+    return pixels(drawn(where, name, [curve(h) for h in histograms], keys={"ratio": ratio, **({"titles": titles} if titles else {})},
+                        style={"legend": {"position": legend}}))
+
+
+def ink_box(a, b) -> tuple[int, int, int, int]:
+    """Where two drawings of one layout differ: left, right, top, bottom pixels. A page saved to its ink's extent
+    (mpl's bbox_inches="tight") can round a pixel apart when one text is blanked: the two are compared where both are."""
+    import numpy as np
+    assert abs(a.shape[0] - b.shape[0]) <= 1 and abs(a.shape[1] - b.shape[1]) <= 1, (a.shape, b.shape)
+    h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
+    a, b = a[:h, :w], b[:h, :w]
+    ys, xs = np.nonzero(np.abs(a - b).sum(axis=2) > 60)
+    assert len(xs), "no difference"
+    return xs.min(), xs.max(), ys.min(), ys.max()
+
+
+def frame_rows(rgb) -> list[float]:
+    """The rows of the frames' horizontal edges, top to bottom: the main frame's top, the joint, the ratio's bottom."""
+    import numpy as np
+    dark = (rgb.max(axis=2) - rgb.min(axis=2) < 20) & (rgb.sum(axis=2) < 690)
+    rows = np.flatnonzero(dark.sum(axis=1) > 0.5 * rgb.shape[1])
+    groups = np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1)
+    return [float(g.mean()) for g in groups]
+
+
+@pytest.fixture
+def two(scratch) -> list[Path]:
+    return [histogram(scratch, "a", [5.0, 3.0, 4.0, 2.0]), histogram(scratch, "b", [4.0, 2.0, 3.0, 1.0])]
+
+
+@pytest.mark.parametrize("legend", ["top-right", "out-right"])
+def test_all_seven_titles_are_drawn_where_named_and_none_is_cut(scratch, two, legend):
+    """Each slot's ink (the page with all seven against it with that one a space: one layout) is where it is named:
+    the top three above the frame, at its left, centre and right; the right four in one column past the frame and an
+    out-right legend, turned to read down, hung from the frame's top, at its middle, up from its bottom and at the
+    ratio pad's middle. No ink touches the page's edge."""
+    import numpy as np
+    every = titled(scratch, two, TITLES, "all", legend=legend)
+    box = {slot: ink_box(every, titled(scratch, two, {**TITLES, slot: " "}, slot, legend=legend)) for slot in TITLES}
+    left, right, *_ = frame_of(every)
+    top, joint, foot = frame_rows(every)[0], frame_rows(every)[1], frame_rows(every)[-1]
+    for slot in ("top_left", "top_center", "top_right"):
+        assert box[slot][3] < top, slot                                             # above the frame
+    assert abs(box["top_left"][0] - left) <= 6 and box["top_right"][1] >= right - 6
+    assert left < 0.5 * (box["top_center"][0] + box["top_center"][1]) < right
+    assert box["top_left"][1] < box["top_center"][0] and box["top_center"][1] < box["top_right"][0]
+    side = [box[s] for s in ("right_up", "right_middle", "right_bottom", "right_ratio")]
+    rest = np.abs(every - 255).sum(axis=2) > 60
+    for x0, x1, y0, y1 in side:
+        rest[y0:y1 + 1, x0:x1 + 1] = False
+    assert all(b[0] > right and b[3] - b[2] > b[1] - b[0] for b in side)          # past the frame, turned
+    assert max(b[0] for b in side) - min(b[0] for b in side) <= 5                 # one column, but for a descender
+    assert min(b[0] for b in side) > np.flatnonzero(rest[int(top):int(foot)].any(axis=0)).max()   # past all else
+    middle = lambda b: 0.5 * (b[2] + b[3])
+    assert abs(box["right_up"][2] - top) <= 6 and abs(box["right_bottom"][3] - joint) <= 6
+    assert abs(middle(box["right_middle"]) - 0.5 * (top + joint)) <= 6
+    assert abs(middle(box["right_ratio"]) - 0.5 * (joint + foot)) <= 6
+    ink = np.abs(every - 255).sum(axis=2) > 60
+    assert not (ink[0].any() or ink[-1].any() or ink[:, 0].any() or ink[:, -1].any())   # none cut
+
+
+def test_right_ratio_titles_nothing_on_a_page_without_a_ratio_pad(scratch, two):
+    import numpy as np
+    plain = titled(scratch, two, {}, "plain", ratio=False)
+    assert np.array_equal(plain, titled(scratch, two, {"right_ratio": "ratio"}, "lone", ratio=False))
+
+
+def test_the_top_titles_are_anchored_to_the_frame_beside_an_outside_legend(scratch, two):
+    """Round 08 P2.3: with an out-right legend, top_right ends at the frame's right edge and top_left starts at its
+    left (Paint once anchored them past the legend's column), to 6 px at 100 dpi."""
+    titles = {"top_left": "top left", "top_right": "top right"}
+    every = titled(scratch, two, titles, "anchored", legend="out-right")
+    left, right, *_ = frame_of(every)
+    tl = ink_box(every, titled(scratch, two, {**titles, "top_left": " "}, "no_left", legend="out-right"))
+    tr = ink_box(every, titled(scratch, two, {**titles, "top_right": " "}, "no_right", legend="out-right"))
+    assert abs(tl[0] - left) <= 6 and abs(tr[1] - right) <= 6, (left, right, tl, tr)

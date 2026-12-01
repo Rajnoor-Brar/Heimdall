@@ -1,4 +1,5 @@
-"""The engine's symlog and logit (round 23 P1.4): tests/cxx/test_paint_scale.cc's cases, ticks aside (matplotlib's)."""
+"""The engine's symlog and logit (round 23 P1.4): the deleted tests/cxx/test_paint_scale.cc's cases, ticks aside
+(matplotlib's)."""
 
 from __future__ import annotations
 

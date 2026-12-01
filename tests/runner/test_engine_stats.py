@@ -1,5 +1,5 @@
-"""The engine's ratio and statistics (round 23 P1.5): tests/cxx/test_paint_statistics.cc's cases, and every golden's
-`--dump-ratio` and stats.json to 1e-12, NaN for NaN."""
+"""The engine's ratio and statistics (round 23 P1.5): the deleted tests/cxx/test_paint_statistics.cc's cases, and every
+golden's `--dump-ratio` and stats.json to 1e-12, NaN for NaN."""
 
 from __future__ import annotations
 

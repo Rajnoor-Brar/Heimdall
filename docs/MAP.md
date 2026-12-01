@@ -106,7 +106,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB) ⟵ live: live-inert-keys, live-library-modes
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB) ⟵ live: live-assignment
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (8 KB) ⟵ live: live-disk, live-event-volume, live-records, live-run-chains, live-test-scope
-- [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (7 KB) ⟵ live: live-engine
+- [paint](stable/internals/paint.md): Paint inside: the order of a page's arithmetic, drawing, heat maps, dumps; what is load-bearing (7 KB) ⟵ live: live-drawing, live-engine
 - [plot-backends](stable/internals/plot-backends.md): how the backends beside Paint draw the same pages from one look, with Paint's ranges (2 KB) ⟵ live: live-drawing, live-engine
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, the merged sweep, page documents, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-drawing, live-trimmed-document
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB) ⟵ live: live-records

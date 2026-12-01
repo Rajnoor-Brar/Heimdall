@@ -1,4 +1,4 @@
-# heimdall:root — Paint's look before round 08 made rivet-mkhtml's the default: src/Apps/Paint/base.toml as it was
+# heimdall:root — Paint's look before round 08 made rivet-mkhtml's the default: the deleted src/Apps/Paint/base.toml as it was
 # at 0b39f5e, where it differs from today's. Name it after heimdall:default to draw a config's pages so:
 #
 #     [config]

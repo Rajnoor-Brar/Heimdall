@@ -1,7 +1,7 @@
 ---
 id: live-drawing
 summary: how mpl, the one drawer, draws a Run's pages at plots/<set>/: no [plot] backend; a pool bounded by the process's cores and [plot] workers; a redraw is the same bytes
-affects: plot-backends, settings-plot, plots-style, outputs, plots, plots-figures, plot-stage, first-run, housekeeping, reports, overlay, runner, plots-statistics, errand-file
+affects: paint, plot-backends, settings-plot, plots-style, outputs, plots, plots-figures, plot-stage, first-run, housekeeping, reports, overlay, runner, plots-statistics, errand-file
 issue: none
 ---
 
@@ -20,6 +20,7 @@ issue: none
 - **No program draws or reads a page** (round 24 P3.4, V476): Paint's path is gone from the runner (`plot._paint`, its batches, `PAINT_BATCH`, the `Paint.exe` checks; `plot_data.merge`, `convert`, `root_name`; `plot_style.for_root`; `labels.tlatex`, `root_text`). No sweep is merged into a `.root` and no data converted, so `App_yd2rt` is run by nothing in the plot stage.
 - **A page's document holds YODA's names and labels as written** (V476): a curve is `yoda`, `path`, `point`, `raw` (its `/RAW` twin's path) and `label`, a band member `yoda`, `path`, `point`; the data `yoda`, `path`, `label`; no `file`, `object` or `root_raw`. Its labels and titles are LaTeX, as the layers wrote them (a TLatex label read as LaTeX, V65); the file on disk is the document as held. A statistics row's `point` is the curve's `point`; a report's figure CSV reads `point` and `path` (an older document's `object` is read for its point).
 - **A report's drawing has no rescue** (G6 retired with Paint): a page the engine refuses is said failed and left out, as in a Run's drawing; `fallen.json`, a figure's `fallback` and the plan's `missing` are gone. A drawing's stamp (`drawn.key`) holds the plot code's hashes and no program's.
+- **Paint's sources and tests are deleted** (round 24 P3.6): `src/Apps/Paint/` (so `make` builds no Paint), `tests/cxx/test_paint_*.cc`, `test_paint.py`, `test_paint_bins.py`, `test_one_meaning.py`. Their drawing checks run against mpl in `tests/runner/test_mpl_drawing.py` (read back from the saved page), every `base.toml` key's effect in `tests/runner/test_style_read.py`, the line widths in `tests/runner/test_line_width.py`; their arithmetic is the engine's tests' (round 23 P1). A built `Paint.exe` is left in the apps folder, run by nothing here.
 - **`--plan` says `plot: N page(s) per object in totality …`**, with no backend (it called the retired `backends()` from P3.2 to P3.4).
 - **`[plot] workers`** (int, at least 1, default 4) caps it; 0 is refused at `check`, naming the key.
 
@@ -32,6 +33,7 @@ issue: none
 
 ## Stable pages need
 
+- `paint`: Paint is gone, its sources deleted; the engine and mpl hold its rules (its `code:` names the deleted files, so `test_docs` fails on it until crystallised; `plots-statistics` likewise names `Transform.hh`).
 - `plot-backends`: one drawer, no `[plot] backend` (its link to the settings' `#backend` breaks `test_docs` until crystallised); the pool's size. `settings-plot`: generated. `plots-style`: the style is `framework/plot/style/base.toml` (its `code:` names `src/Apps/Paint/base.toml`, so `test_docs` fails on it until it is crystallised).
 - `outputs`, `plots`, `plots-figures`, `plot-stage`, `first-run`: the page tree has no `<backend>` level (`plots/<set>/…`, `compare/<name>/…`, `statistics/<set>/figures/…`). `housekeeping`: `clean` lists an older drawing's folders and keeps them. `reports`: no `backend` section.
 - `overlay`, `runner`: overlay runs no program; a ROOT file is read with uproot, its objects as Scatter2Ds, with no raw entries.

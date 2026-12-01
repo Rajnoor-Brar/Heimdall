@@ -867,7 +867,7 @@ def _outside(fig, ax, rax, legend, style: dict) -> None:
 
 
 def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
-    """Paint's overflow marks (src/Apps/Paint/Draw.hh): a curve's bin past an explicit `y_range` end gets a
+    """Paint's overflow marks (the deleted src/Apps/Paint/Draw.hh): a curve's bin past an explicit `y_range` end gets a
     thin line in its colour 2 px beyond that frame edge, over the bin's part within x; curves past the same
     end in the same bin share its width, the nearest first. Where the figure has less room beyond the edge
     than the mark needs (the ratio pad `rax` joined to the frame), it is drawn 2 px inside instead. On a

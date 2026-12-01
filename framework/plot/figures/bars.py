@@ -43,7 +43,8 @@ layout = plugins.load(Path(__file__).with_name("layout.py"), "layout")
 SERIES = document.SERIES         # one series: the palette's first categorical slot
 INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
 
-#: What each summary page's number is and how Paint computes it (src/Apps/Paint/Transform.hh), as its footnote.
+#: What each summary page's number is and how the engine computes it (as Paint did, in the deleted
+#: src/Apps/Paint/Transform.hh), as its footnote.
 COMPARED = ("Each page as drawn (after voiding, alignment and normalisation), over its x span (after auto-range and the gutters), against its "
             "reference: the page's data, else its first curve. Compared bins: the reference's bins that the curve "
             "covers exactly, its own bins summed onto them.")

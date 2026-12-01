@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "runner"))
 from helpers import beside, file_text, parse, raw  # noqa: E402
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
-BUILT = all((apps() / name).exists() for name in ("Paint.exe", "App_yd2rt.exe"))
+BUILT = (apps() / "App_yd2rt.exe").exists()                # the merged sweep's ROOT file; matplotlib draws (round 24)
 
 pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
 

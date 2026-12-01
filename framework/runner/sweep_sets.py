@@ -25,7 +25,8 @@ OLDER_DRAWINGS = ("root", "mpl", "yoda")
 SET_KEYS = ("name", "points", "where", "pages", "curves", "merge", "reference", "look", "ranking")
 
 
-#: The line styles a curve may take (Paint's, src/Apps/Paint/Page.hh), in the order a look's line axis takes them.
+#: The line styles a curve may take (Paint's, the deleted src/Apps/Paint/Page.hh), in the order a look's line axis
+#: takes them.
 CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 
 

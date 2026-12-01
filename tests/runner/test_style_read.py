@@ -57,11 +57,14 @@ CHANGED: dict[str, tuple] = {
     "axes.tick_length": (20.0, {}),
     "axes.ticks_all_sides": (False, {}),
     "axes.titles_at_ends": (False, {}),
-    "axes.title_offset": ([2.0, 2.5], {}),
+    "axes.title_pad": ([12.0, 15.0], {}),
     "axes.label_offset": (12.0, {}),
     "axes.frame_width": (3.0, {}),
     "axes.x.ticks": (3, {}),
     "axes.y.ticks": (3, {}),
+    "axes.x.minor": (2, {"axes.x.ticks": 3}),
+    "axes.y.minor": (2, {"axes.y.ticks": 3}),
+    "axes.y.margin": (1.0, {}),                  # the page sets no gutter: matplotlib's room above
     "axes.grid": ("both", {}),
     "axes.x.scale": ("symlog", {}),
     "axes.y.scale": ("log", {}),
@@ -75,10 +78,12 @@ CHANGED: dict[str, tuple] = {
     "ratio.heights": ([1.0, 1.0], {}),
     "ratio.range": ([0.2, 3.0], {}),
     "ratio.limits": ([0.95, 1.05], {}),
-    "ratio.divisions": (505, {}),
+    "ratio.ticks": (3, {}),
+    "ratio.minor": (0, {}),
     "ratio.decimals": (False, {}),
     "ratio.gap": (12.0, {}),
     "heat.map": ("cividis", {}),
+    "heat.whole_bins": (False, {"page:x_range": [0.5, 3.5]}),   # ends inside bins
 }
 
 # key: the step that makes mpl draw it
@@ -122,10 +127,11 @@ def draw(sources, dotted: dict, name: str):
     heat.* key."""
     where, curves, data = sources
     style = nested({"output.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith("page:")}})
+    page_keys = {k[5:]: v for k, v in dotted.items() if k.startswith("page:")}
     if any(k.startswith("heat.") or k == "axes.z.scale" for k in dotted):
-        return pixels(heat_drawn(where, name, style))
+        return pixels(heat_drawn(where, name, style, **page_keys))
     keys = {"ratio": True, "titles": TITLES, "legend_header": "header", "x_label": "x", "y_label": "y",
-            "ratio_label": "Ratio", **{k[5:]: v for k, v in dotted.items() if k.startswith("page:")}}
+            "ratio_label": "Ratio", **page_keys}
     return pixels(drawn(where, name, [curve(c) for c in curves], data=curve(data, "data"), keys=keys, style=style))
 
 

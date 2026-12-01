@@ -2204,7 +2204,7 @@
        "default": "300"
       },
       "font": {
-       "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+       "description": "palatino (mkhtml's: TeX Gyre Pagella, else P052 or Palatino) | serif (matplotlib's serif, STIX math) | sans (DejaVu Sans) | mono (DejaVu Sans Mono)",
        "type": "string",
        "default": "\"palatino\""
       },
@@ -2334,10 +2334,10 @@
        "type": "string",
        "default": "true"
       },
-      "title_offset": {
-       "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+      "title_pad": {
+       "description": "x, y: points between an axis title and its tick labels (matplotlib's labelpad); \"auto\":",
        "type": "string",
-       "default": "[1.0, 0.0]"
+       "default": "[2.0, \"auto\"]"
       },
       "label_offset": {
        "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
@@ -2411,7 +2411,12 @@
          "default": "\"auto\""
         },
         "ticks": {
-         "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+         "description": "the labelled ticks: \"auto\" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "minor": {
+         "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a number of ticks, matplotlib's own otherwise",
          "type": "string",
          "default": "\"auto\""
         }
@@ -2478,6 +2483,16 @@
          "description": "as axes.x.ticks",
          "type": "string",
          "default": "\"auto\""
+        },
+        "minor": {
+         "description": "as axes.x.minor",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "margin": {
+         "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
+         "type": "string",
+         "default": "0.1"
         }
        }
       },
@@ -2597,9 +2612,9 @@
        "default": "\"none\""
       },
       "alpha": {
-       "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+       "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own",
        "type": "string",
-       "default": "1.0"
+       "default": "0.9"
       },
       "band_alpha": {
        "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
@@ -2648,10 +2663,15 @@
        "type": "string",
        "default": "[0.0, 3.0]"
       },
-      "divisions": {
-       "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+      "ticks": {
+       "description": "as axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)",
        "type": "string",
-       "default": "512"
+       "default": "12"
+      },
+      "minor": {
+       "description": "as axes.x.minor: each step cut into 5",
+       "type": "string",
+       "default": "5"
       },
       "decimals": {
        "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
@@ -2664,7 +2684,7 @@
        "default": "4.0"
       }
      },
-     "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+     "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
     },
     "legend": {
      "type": "object",
@@ -2756,9 +2776,14 @@
      "additionalProperties": false,
      "properties": {
       "map": {
-       "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+       "description": "viridis | cividis (matplotlib's own colour maps)",
        "type": "string",
        "default": "\"viridis\""
+      },
+      "whole_bins": {
+       "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
+       "type": "string",
+       "default": "true"
       }
      },
      "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
@@ -2881,7 +2906,7 @@
           "default": "300"
          },
          "font": {
-          "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+          "description": "palatino (mkhtml's: TeX Gyre Pagella, else P052 or Palatino) | serif (matplotlib's serif, STIX math) | sans (DejaVu Sans) | mono (DejaVu Sans Mono)",
           "type": "string",
           "default": "\"palatino\""
          },
@@ -3009,10 +3034,10 @@
           "type": "string",
           "default": "true"
          },
-         "title_offset": {
-          "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+         "title_pad": {
+          "description": "x, y: points between an axis title and its tick labels (matplotlib's labelpad); \"auto\":",
           "type": "string",
-          "default": "[1.0, 0.0]"
+          "default": "[2.0, \"auto\"]"
          },
          "label_offset": {
           "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
@@ -3093,7 +3118,12 @@
             "default": "\"auto\""
            },
            "ticks": {
-            "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+            "description": "the labelled ticks: \"auto\" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "minor": {
+            "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a number of ticks, matplotlib's own otherwise",
             "type": "string",
             "default": "\"auto\""
            }
@@ -3166,6 +3196,16 @@
             "description": "as axes.x.ticks",
             "type": "string",
             "default": "\"auto\""
+           },
+           "minor": {
+            "description": "as axes.x.minor",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "margin": {
+            "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
+            "type": "string",
+            "default": "0.1"
            }
           }
          },
@@ -3296,9 +3336,9 @@
           "default": "\"none\""
          },
          "alpha": {
-          "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+          "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own",
           "type": "string",
-          "default": "1.0"
+          "default": "0.9"
          },
          "band_alpha": {
           "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
@@ -3346,10 +3386,15 @@
           "type": "string",
           "default": "[0.0, 3.0]"
          },
-         "divisions": {
-          "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+         "ticks": {
+          "description": "as axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)",
           "type": "string",
-          "default": "512"
+          "default": "12"
+         },
+         "minor": {
+          "description": "as axes.x.minor: each step cut into 5",
+          "type": "string",
+          "default": "5"
          },
          "decimals": {
           "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
@@ -3460,9 +3505,14 @@
         "additionalProperties": false,
         "properties": {
          "map": {
-          "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+          "description": "viridis | cividis (matplotlib's own colour maps)",
           "type": "string",
           "default": "\"viridis\""
+         },
+         "whole_bins": {
+          "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
+          "type": "string",
+          "default": "true"
          }
         },
         "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"
@@ -4164,7 +4214,7 @@
             "default": "300"
            },
            "font": {
-            "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+            "description": "palatino (mkhtml's: TeX Gyre Pagella, else P052 or Palatino) | serif (matplotlib's serif, STIX math) | sans (DejaVu Sans) | mono (DejaVu Sans Mono)",
             "type": "string",
             "default": "\"palatino\""
            },
@@ -4294,10 +4344,10 @@
             "type": "string",
             "default": "true"
            },
-           "title_offset": {
-            "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+           "title_pad": {
+            "description": "x, y: points between an axis title and its tick labels (matplotlib's labelpad); \"auto\":",
             "type": "string",
-            "default": "[1.0, 0.0]"
+            "default": "[2.0, \"auto\"]"
            },
            "label_offset": {
             "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
@@ -4371,7 +4421,12 @@
               "default": "\"auto\""
              },
              "ticks": {
-              "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+              "description": "the labelled ticks: \"auto\" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "minor": {
+              "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a number of ticks, matplotlib's own otherwise",
               "type": "string",
               "default": "\"auto\""
              }
@@ -4438,6 +4493,16 @@
               "description": "as axes.x.ticks",
               "type": "string",
               "default": "\"auto\""
+             },
+             "minor": {
+              "description": "as axes.x.minor",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "margin": {
+              "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
+              "type": "string",
+              "default": "0.1"
              }
             }
            },
@@ -4557,9 +4622,9 @@
             "default": "\"none\""
            },
            "alpha": {
-            "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+            "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own",
             "type": "string",
-            "default": "1.0"
+            "default": "0.9"
            },
            "band_alpha": {
             "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
@@ -4608,10 +4673,15 @@
             "type": "string",
             "default": "[0.0, 3.0]"
            },
-           "divisions": {
-            "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+           "ticks": {
+            "description": "as axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)",
             "type": "string",
-            "default": "512"
+            "default": "12"
+           },
+           "minor": {
+            "description": "as axes.x.minor: each step cut into 5",
+            "type": "string",
+            "default": "5"
            },
            "decimals": {
             "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
@@ -4624,7 +4694,7 @@
             "default": "4.0"
            }
           },
-          "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+          "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
          },
          "legend": {
           "type": "object",
@@ -4716,9 +4786,14 @@
           "additionalProperties": false,
           "properties": {
            "map": {
-            "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+            "description": "viridis | cividis (matplotlib's own colour maps)",
             "type": "string",
             "default": "\"viridis\""
+           },
+           "whole_bins": {
+            "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
+            "type": "string",
+            "default": "true"
            }
           },
           "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
@@ -4841,7 +4916,7 @@
                "default": "300"
               },
               "font": {
-               "description": "palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)",
+               "description": "palatino (mkhtml's: TeX Gyre Pagella, else P052 or Palatino) | serif (matplotlib's serif, STIX math) | sans (DejaVu Sans) | mono (DejaVu Sans Mono)",
                "type": "string",
                "default": "\"palatino\""
               },
@@ -4969,10 +5044,10 @@
                "type": "string",
                "default": "true"
               },
-              "title_offset": {
-               "description": "x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)",
+              "title_pad": {
+               "description": "x, y: points between an axis title and its tick labels (matplotlib's labelpad); \"auto\":",
                "type": "string",
-               "default": "[1.0, 0.0]"
+               "default": "[2.0, \"auto\"]"
               },
               "label_offset": {
                "description": "points between an axis and its tick labels (matplotlib's xtick.major.pad)",
@@ -5053,7 +5128,12 @@
                  "default": "\"auto\""
                 },
                 "ticks": {
-                 "description": "at most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; \"auto\": each tool's own. A log axis keeps its decades",
+                 "description": "the labelled ticks: \"auto\" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "minor": {
+                 "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a number of ticks, matplotlib's own otherwise",
                  "type": "string",
                  "default": "\"auto\""
                 }
@@ -5126,6 +5206,16 @@
                  "description": "as axes.x.ticks",
                  "type": "string",
                  "default": "\"auto\""
+                },
+                "minor": {
+                 "description": "as axes.x.minor",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "margin": {
+                 "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
+                 "type": "string",
+                 "default": "0.1"
                 }
                }
               },
@@ -5256,9 +5346,9 @@
                "default": "\"none\""
               },
               "alpha": {
-               "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both",
+               "description": "0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own",
                "type": "string",
-               "default": "1.0"
+               "default": "0.9"
               },
               "band_alpha": {
                "description": "0 to 1: a band's opacity (errors = \"band\", an envelope), when its colour has no alpha",
@@ -5306,10 +5396,15 @@
                "type": "string",
                "default": "[0.0, 3.0]"
               },
-              "divisions": {
-               "description": "ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each",
+              "ticks": {
+               "description": "as axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)",
                "type": "string",
-               "default": "512"
+               "default": "12"
+              },
+              "minor": {
+               "description": "as axes.x.minor: each step cut into 5",
+               "type": "string",
+               "default": "5"
               },
               "decimals": {
                "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
@@ -5420,9 +5515,14 @@
              "additionalProperties": false,
              "properties": {
               "map": {
-               "description": "viridis | cividis (matplotlib's and ROOT's own, alike in both)",
+               "description": "viridis | cividis (matplotlib's own colour maps)",
                "type": "string",
                "default": "\"viridis\""
+              },
+              "whole_bins": {
+               "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
+               "type": "string",
+               "default": "true"
               }
              },
              "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"

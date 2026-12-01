@@ -400,7 +400,7 @@ def test_a_figures_weight_is_its_own_not_a_page_key(scratch):
 
 
 def test_a_style_default_falls_through_to_the_layer_below():
-    plot_style.check_style({"legend": {"position": "default"}, "ratio": {"divisions": "default"}}, "here")
+    plot_style.check_style({"legend": {"position": "default"}, "ratio": {"ticks": "default"}}, "here")
     merged = plot_style.merge_style({"legend": {"position": "top-left"}}, {"legend": {"position": "default"}})
     assert merged == {"legend": {"position": "top-left"}}
     assert plot_style.merge_style({}, {"legend": {"position": "default"}}) == {"legend": {}}
@@ -1039,11 +1039,18 @@ def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha)
     ({"axes": {"x": {"ticks": 0}}}, "axes.x.ticks"), ({"axes": {"y": {"ticks": "few"}}}, "axes.y.ticks"),
     ({"axes": {"x": {"ticks": 2.5}}}, "axes.x.ticks"), ({"axes": {"grid": "minor"}}, "axes.grid"),
     ({"output": {"aspect": 0}}, "output.aspect"), ({"output": {"background": "white"}}, "output.background"),
+    ({"ratio": {"ticks": 0}}, "ratio.ticks"), ({"ratio": {"ticks": []}}, "ratio.ticks"),
+    ({"axes": {"x": {"ticks": [0.5, "one"]}}}, "axes.x.ticks"), ({"axes": {"y": {"minor": -1}}}, "axes.y.minor"),
+    ({"ratio": {"minor": "few"}}, "ratio.minor"), ({"axes": {"title_pad": [1.0]}}, "axes.title_pad"),
+    ({"axes": {"title_pad": [1.0, -2.0]}}, "axes.title_pad"), ({"axes": {"y": {"margin": -0.1}}}, "axes.y.margin"),
+    ({"ratio": {"divisions": 512}}, "divisions"), ({"axes": {"title_offset": [1.0, 0.0]}}, "title_offset"),
 ])
 def test_ticks_grid_aspect_and_background_are_checked(scratch, style, message):
     """Round 08 P3.1, P3.2: an axis's ticks take "auto" or a whole N from 1 to 99, axes.grid none, major or both,
     output.aspect "auto" or a positive number, output.background a colour or "none"."""
-    validated(scratch, axes={"x": {"ticks": 3}, "y": {"ticks": "auto"}, "grid": "both"}, output={"background": "none"})
+    validated(scratch, axes={"x": {"ticks": 3, "minor": 0}, "y": {"ticks": [0.5, 1, 2], "minor": "auto", "margin": 0.2},
+                             "grid": "both", "title_pad": ["auto", 4.0]},
+              ratio={"ticks": [0.8, 1.0, 1.2], "minor": 2}, output={"background": "none"})
     with pytest.raises(HeimdallError, match=message):
         validated(scratch, **style)
 
@@ -1139,14 +1146,15 @@ def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept
 
 
 def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
-    """Round 08: axes.title_offset's y 0 is half a title's size from the tick labels, as ROOT's automatic offset; a
-    fixed offset keeps its old rule."""
+    """Round 08, round 25: axes.title_pad's y "auto" is half a title's size from the tick labels; a number is that
+    many points, and x's default is 2 points."""
     mpl = plot_figures.mpl()
     style = plot_style.base_style()
-    assert style["axes"]["title_offset"][1] == 0
+    assert style["axes"]["title_pad"] == [2.0, "auto"]
     assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.5 * style["text"]["title"])
-    style["axes"]["title_offset"] = [1.0, 1.55]
-    assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.55 * style["text"]["title"] + 2.0)
+    assert mpl._title_place("x", style)["labelpad"] == 2.0
+    style["axes"]["title_pad"] = [2.0, 7.5]
+    assert mpl._title_place("y", style)["labelpad"] == 7.5
 
 
 def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path, monkeypatch):

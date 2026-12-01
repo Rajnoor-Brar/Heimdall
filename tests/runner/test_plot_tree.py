@@ -63,7 +63,7 @@ OLD_TO_NEW = {
     "plot.style.axes.ticks_all_sides": "plot.axes.ticks_all_sides",
     "plot.style.axes.grid": "plot.axes.grid",
     "plot.style.axes.titles_at_ends": "plot.axes.titles_at_ends",
-    "plot.style.axes.title_offset": "plot.axes.title_offset",
+    "plot.style.axes.title_offset": "plot.axes.title_pad",
     "plot.style.axes.label_offset": "plot.axes.label_offset",
     "plot.style.axes.frame_width": "plot.axes.frame_width",
     "plot.style.axes.symlog_linear": "plot.axes.symlog_linear",
@@ -80,7 +80,7 @@ OLD_TO_NEW = {
     "plot.style.ratio.heights": "plot.ratio.heights",
     "plot.style.ratio.range": "plot.ratio.range",
     "plot.style.ratio.limits": "plot.ratio.limits",
-    "plot.style.ratio.divisions": "plot.ratio.divisions",
+    "plot.style.ratio.divisions": "plot.ratio.ticks",
     "plot.style.ratio.decimals": "plot.ratio.decimals",
     "plot.style.ratio.gap": "plot.ratio.gap",
     "plot.style.heat.map": "plot.heat.map",
@@ -101,6 +101,14 @@ OLD_TO_NEW = {
     "figure.legend_header": "figure.legend.header",
     "figure.x_label": "figure.axes.x.label",
     "figure.y_label": "figure.axes.y.label",
+}
+
+
+#: Round 25's renames in matplotlib's terms: a key of the tree above renamed again (its round-23 move in OLD_TO_NEW
+#: now lands on the new name), so kept apart, each table one-to-one.
+RENAMED_25 = {
+    "plot.axes.title_offset": "plot.axes.title_pad",                   # in points
+    "plot.ratio.divisions": "plot.ratio.ticks",                        # ticks and minor
 }
 
 
@@ -129,6 +137,14 @@ def test_each_new_path_is_explained_and_known_and_the_old_refused(old, new):
         assert schema.keys("plot")[old.rsplit(".", 1)[1]]["type"] == "table"
         return
     assert not known(old), old
+    with pytest.raises(HeimdallError):
+        house_explain.explain(explained(old))
+
+
+@pytest.mark.parametrize("old, new", RENAMED_25.items(), ids=list(RENAMED_25))
+def test_round_25s_renames_are_known_and_the_old_refused(old, new):
+    assert house_explain.explain(explained(new)), new
+    assert known(new) and not known(old), (old, new)
     with pytest.raises(HeimdallError):
         house_explain.explain(explained(old))
 

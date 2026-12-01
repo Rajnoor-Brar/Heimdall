@@ -138,9 +138,10 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
         why = heat.refusal(xs, ys, x_ends, y_ends, bool(settings.get("logx")), bool(settings.get("logy")))
         if why:
             raise HeimdallError(why)
-        x, y = heat.span(xs, *x_ends), heat.span(ys, *y_ends)
+        whole = bool(_style(style, "heat", "whole_bins", default=True))
+        x, y = heat.span(xs, *x_ends, whole=whole), heat.span(ys, *y_ends, whole=whole)
         return PageNumbers(name, x=ranges.Range(*x), y=ranges.YRange(*y, 0.0), heatmap=True,
-                           method={"heatmap": True, "x": {"ends": list(x_ends), "shown": list(x)},
+                           method={"heatmap": True, "whole_bins": whole, "x": {"ends": list(x_ends), "shown": list(x)},
                                    "y": {"ends": list(y_ends), "shown": list(y)}})
     linear = float(_style(style, "axes", "symlog_linear", default=1.0))
     sx = scale_of(_style(style, "axes", "x", "scale", default="auto"), bool(settings.get("logx")), linear)

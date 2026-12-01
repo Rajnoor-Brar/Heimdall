@@ -10,12 +10,13 @@ Every style key means what it meant to Paint:
   scatter: its errors below and above, a band curve's envelope); each a curve's own colour, line and width,
   else the next of curves.palette, at curves.width, its errors as curves.errors says (bars, a band, none);
 * the reference data: data.colour, marker, marker_size and x_bars;
-* the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_offset, label_offset, frame_width;
+* the axes: axes.tick_length (the minor half), ticks_all_sides, titles_at_ends, title_pad, label_offset, frame_width;
+  each axis's ticks and minor (`_ticks`: "auto", at most N a round step apart, or the values listed);
 * the legend: legend.position ("auto" the engine's place, "best" matplotlib's own, Q7), inset, spacing, symbol and
   gap; outside the frame (V185) it is placed beside
   what is drawn, and the page grows to hold it;
-* the ratio pad: ratio.heights, range and limits (Paint's window, the engine's `ratio.window`), divisions (ROOT's
-  rule), decimals and gap,
+* the ratio pad: ratio.heights, range and limits (Paint's window, the engine's `ratio.window`), ticks and minor (as
+  an axis's), decimals and gap,
   with every curve over the reference on its bins by `on_bins` (mkhtml's weighted mean) and YODA's safeDiv;
 * explicit numeric `y_range` ends: Paint's overflow marks, thin lines in a curve's colour 2 px beyond the
   frame (inside it where the ratio pad joins), split across a bin when several curves pass the same end.
@@ -395,7 +396,7 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     (xlo, xhi), y_given = _limits(numbers)
     if xlo is None:
         xlo, xhi = min(min(s.xMins()) for s in scatters), max(max(s.xMaxs()) for s in scatters)
-    ylim = y_given if y_given[0] is not None and not (logy and y_given[0] <= 0) else _ylim(scatters, logy)
+    ylim = y_given if y_given[0] is not None and not (logy and y_given[0] <= 0) else _ylim(scatters, logy, float(style["axes"]["y"]["margin"]))
     _set_scale(ax, "x", sx, style)
     _set_scale(ax, "y", "log" if logy else sy if sy != "log" else "linear", style)
 
@@ -416,13 +417,10 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
         lo, hi = window
         rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] else hi)
         rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style, centred=True))
-        divisions = int(style["ratio"]["divisions"])
-        n1, n2 = max(divisions % 100, 1), (divisions // 100) % 100
-        rax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(_step((hi - lo) / n1)))
-        rax.yaxis.set_minor_locator(mpl.ticker.AutoMinorLocator(n2) if n2 > 1 else mpl.ticker.NullLocator())
+        _ticks(rax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "linear")
         rax.yaxis.set_major_formatter(mpl.ticker.ScalarFormatter(useOffset=False) if style["ratio"]["decimals"]
                                       else mpl.ticker.FormatStrFormatter("%g"))
-        if float(style["axes"]["title_offset"][1]):           # a fixed offset: both titles in one column, as Paint's
+        if style["axes"]["title_pad"][1] != "auto":           # a fixed pad: both titles in one column
             fig.align_ylabels((ax, rax))
     if logy:
         ax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
@@ -458,7 +456,7 @@ def _limits(numbers) -> tuple[tuple, tuple]:
 
 
 def _step(width: float) -> float:
-    """The smallest 1, 2 or 5 × 10^k at least `width`: ROOT's choice for at most n divisions."""
+    """The smallest 1, 2 or 5 × 10^k at least `width`: the round step giving at most n ticks over a range n widths wide."""
     power = 10.0 ** math.floor(math.log10(width))
     return next(m * power for m in (1, 2, 5, 10) if m * power >= width * (1 - 1e-9))
 
@@ -545,12 +543,11 @@ def _below_joint(mpl, inner, ax, size: float):
 
 def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
     """An axis title's place: at its axis's end (the x title's right, the y title's top) or centred
-    (axes.titles_at_ends; the ratio pad's always, `centred`), axes.title_offset from the tick labels (ROOT's offsets:
-    1 is the axis's own; 0 half a title's size clear of them, as ROOT's automatic offset)."""
+    (axes.titles_at_ends; the ratio pad's always, `centred`), axes.title_pad points from the tick labels ("auto": half
+    the title's size)."""
     ends = style["axes"]["titles_at_ends"] and not centred
-    offset = float(style["axes"]["title_offset"][0 if axis == "x" else 1])
-    size = float(style["text"]["title"])
-    pad = 0.5 * size if offset == 0 else max(0.0, (offset - 1.0) * size + 2.0)
+    given = style["axes"]["title_pad"][0 if axis == "x" else 1]
+    pad = 0.5 * float(style["text"]["title"]) if given == "auto" else float(given)
     if axis == "x":
         return {"loc": "right" if ends else "center", "labelpad": pad}
     return {"loc": "top" if ends else "center", "labelpad": pad}
@@ -581,11 +578,8 @@ _GRID_WIDTH = 0.5                          # Draw.hh's gridWidth; the colours ar
 
 
 def _axes(ax, rax, doc: dict, style: dict) -> None:
-    """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.<axis>.ticks'
-    steps (ROOT's: the smallest 1, 2 or 5 × 10^k giving at most N, 5 minor between; a log axis keeps its decades; the
-    ratio pad's y is ratio.divisions'), and axes.grid under all else."""
-    import matplotlib as mpl
-    step = _step
+    """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.<axis>.ticks
+    and .minor (`_ticks`; the ratio pad's y is ratio.ticks and .minor), and axes.grid under all else."""
     lowest = rax if rax is not None else ax
     lowest.set_xlabel(_text(doc.get("x_label", "")), **_title_place("x", style))
     ax.set_ylabel(_text(doc.get("y_label", "")), **_title_place("y", style))
@@ -593,12 +587,8 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
         ax.tick_params(axis="x", which="both", labelbottom=False)
     for a in (ax, rax) if rax is not None else (ax,):
         a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
-    for n, axis, scale in ((style["axes"]["x"]["ticks"], ax.xaxis, ax.get_xscale()),
-                           (style["axes"]["y"]["ticks"], ax.yaxis, ax.get_yscale())):
-        if n != "auto" and scale == "linear":
-            lo, hi = sorted(axis.get_view_interval())
-            axis.set_major_locator(mpl.ticker.MultipleLocator(step((hi - lo) / int(n))))
-            axis.set_minor_locator(mpl.ticker.AutoMinorLocator(5))
+    for name, axis, scale in (("x", ax.xaxis, ax.get_xscale()), ("y", ax.yaxis, ax.get_yscale())):
+        _ticks(axis, style["axes"][name]["ticks"], style["axes"][name]["minor"], sorted(axis.get_view_interval()), scale)
     if style["axes"]["grid"] != "none":
         for a in (ax, rax) if rax is not None else (ax,):
             a.set_axisbelow(not doc.get("heatmap"))       # over a heat map's cells, as Paint's
@@ -607,9 +597,30 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
                 a.grid(True, which="minor", color=load_palettes().grid["minor"], linewidth=_GRID_WIDTH)
 
 
-def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
-    """The y range when the page leaves it to the tool (no gutter), as ROOT and mkhtml leave room: above the
-    largest value and down to 0 (linear), or a decade around the values (log)."""
+def _ticks(axis, ticks, minor, span, scale: str) -> None:
+    """One axis's ticks, one grammar for every axis (round 25): `ticks` "auto" leaves matplotlib's; N, on a linear axis,
+    a round step apart (`_step`: the smallest 1, 2 or 5 × 10^k giving at most N over `span`); a list, exactly those
+    values on any scale. `minor` N cuts each step into N on a linear axis, 0 (or 1) draws none; "auto" is 5 under a
+    number of ticks and matplotlib's own otherwise."""
+    import matplotlib as mpl
+    if isinstance(ticks, list):
+        axis.set_major_locator(mpl.ticker.FixedLocator([float(v) for v in ticks]))
+    elif ticks != "auto" and scale == "linear":
+        lo, hi = span
+        axis.set_major_locator(mpl.ticker.MultipleLocator(_step((hi - lo) / int(ticks))))
+    cuts = 5 if minor == "auto" and isinstance(ticks, int) and scale == "linear" else minor
+    if cuts == "auto":
+        return
+    if int(cuts) <= 1:
+        axis.set_minor_locator(mpl.ticker.NullLocator())
+    elif scale == "linear":
+        axis.set_minor_locator(mpl.ticker.AutoMinorLocator(int(cuts)))
+
+
+def _ylim(scatters: list, logy: bool, margin: float = 0.1) -> tuple[float, float]:
+    """The y range when the page leaves it to the tool (axes.y.gutter "native"), as mkhtml leaves room: `margin`
+    (axes.y.margin) of the largest value above it and down to 0 (linear; below a negative smallest by as much), or the
+    decades around the values widened by as much (log)."""
     import numpy as np
     values = np.concatenate([np.asarray(s.yVals(), dtype=float) for s in scatters])
     values = values[np.isfinite(values)]
@@ -617,11 +628,11 @@ def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
         return (0.1, 1.0) if logy else (0.0, 1.0)
     if logy:
         positive = values[values > 0]
-        top = 1.1 * 10 ** math.ceil(math.log10(positive.max()))
-        return float(0.9 * 10 ** math.floor(math.log10(positive.min()))), float(top)
+        top = (1 + margin) * 10 ** math.ceil(math.log10(positive.max()))
+        return float((1 - margin) * 10 ** math.floor(math.log10(positive.min()))), float(top)
     biggest, smallest = float(values.max()), float(values.min())
-    top = 1.1 * biggest if biggest > 0 else 0.9 * biggest
-    bottom = 0.0 if smallest > -1e-4 else 1.1 * smallest
+    top = (1 + margin) * biggest if biggest > 0 else (1 - margin) * biggest
+    bottom = 0.0 if smallest > -1e-4 else (1 + margin) * smallest
     return (bottom, top) if not math.isclose(bottom, top) else (bottom, bottom + 1.0)
 
 

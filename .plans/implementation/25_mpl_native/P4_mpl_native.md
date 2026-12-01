@@ -22,7 +22,7 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Files:** `framework/plot/mpl/backend.py:87`; `run.toml` (the key, if Q-gate keeps it; otherwise a constant).
 - **Seam:** `draw` with a patched `sched_getaffinity`.
 - **Blocked by:** none (it can ship with B).
-- **Log:**
+- **Log:** 2026-12-01, d076a8f: built in round 24 (V469: `_cores` by affinity, `[plot] workers` default 4); its test added here, `test_the_pool_is_bounded_by_the_processs_affinity_and_by_workers`: 1 passed. It cannot fail first on today's code; on the pre-round-24 `os.cpu_count()` it would (this machine has more than 2 cores).
 
 ### P4.2 No pyplot: `Figure`, `FigureCanvasAgg`, `rc_context` (S)
 - **Acceptance:**
@@ -33,7 +33,7 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Files:** `framework/plot/mpl/backend.py`, `framework/plot/figures/bars.py`.
 - **Seam:** a page's bytes.
 - **Blocked by:** P3.
-- **Log:**
+- **Log:** 2026-12-01, d076a8f: `test_no_drawer_imports_pyplot` failed on the old code (backend.py, bars.py named); after: test_plot + test_mpl_drawing 214 passed, 2 failed (the developer's palette change, b90097c, not this step). The copy: 984 pages byte-identical (hashes_before = hashes_p42; two draws before were identical too), 78 s against 95 s under loads ~6–9. Bars: 492 PNGs identical (HEAD worktree against new); the 492 bar PDFs differ on every run, as they carry a CreationDate (made dateless in P4.5).
 
 ### P4.3 One figure per layout per worker (M)
 - **Acceptance:**
@@ -44,7 +44,7 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Files:** `framework/plot/mpl/backend.py` (a `Canvas` class owning the figures).
 - **Seam:** a page's bytes, drawn in either order.
 - **Blocked by:** P4.2.
-- **Log:**
+- **Log:** 2026-12-01: not built, by the stop rule's fallback: a fresh figure per page. Figure and axes are ~3 % of a page's 1.1 s (Implementation_Notes); reuse is not worth the bytes' risk. No test added (nothing changed).
 
 ### P4.4 ROOT-worded keys redefined (M)
 - **Acceptance:**
@@ -65,7 +65,17 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Seam:** a style naming each new key → its drawn effect.
 - **Blocked by:** P4.3.
 - **Note:** with these defaults nothing visible changes, so Q4's "the one change visible" becomes opt-in. Recommended, since it keeps P4 byte-safe.
-- **Log:**
+- **Log:** done (2026-12-01).
+  - **The developer's mid-round word folded in:** "change how ratio or other axes ticks are determined / Division = settings feels unintuitive". One tick grammar for every axis instead of a rename of `divisions` alone: `ticks` = `"auto"` | N | a list of values, `minor` = `"auto"` | N gaps (0, 1: none), the same keys under `axes.x`, `axes.y` and `ratio` (`backend._ticks`).
+  - **Departure from the table:** a number N keeps today's locator (`MultipleLocator` at the round step of range/N, 1, 2 or 5 × 10^k), not `MaxNLocator`. Same marks for the defaults, so the pages stay byte-identical; `MaxNLocator` would move them.
+  - `ratio.divisions = 512` → `ratio.ticks = 12`, `ratio.minor = 5`. `axes.title_offset = [1.0, 0.0]` → `axes.title_pad = [2.0, "auto"]` in points (`"auto"`: half the title's size off the tick labels, today's rule); the ROOT preset's `[1.0, 1.55]` → `[2.0, 7.5]`.
+  - `axes.y.margin = 0.1` (`_ylim`'s 1.1 and 0.9 were this); `heat.whole_bins = true` (`heat.span(whole=)`, recorded in the method record); `output.font`'s words in matplotlib's terms.
+  - Old keys refused as unknown keys; `test_plot_tree.OLD_TO_NEW` gains both. Bad values refused (`test_plot.py`); each new key's drawn effect (`test_style_read.py` CHANGED rows); the grammar on real axes (`test_mpl_drawing.test_one_tick_grammar_for_every_axis`).
+  - **Byte parity:** the copy drawn (`draw25.sh p44`, 101 s): 2952 files, 0 differ from `hashes_before`.
+  - **Checks:** test_plot_tree, test_layers, test_mpl_drawing, test_style_read, test_plot, test_engine_ranges: 500 passed, 2 failed, both the developer's palette edits (Implementation_Issues). On the old code (the framework files stashed) 28 of the new and reworded tests fail.
+  - Round 25's two renames have their own table, `test_plot_tree.RENAMED_25`: the round-23 moves `plot.style.axes.title_offset` and `plot.style.ratio.divisions` now land on the new names, so one table would map two old paths onto one new one.
+  - Docs: `docs/live/mpl-native.md`; reference and schema regenerated. Stable `plots-style` lines 38, 49, 83 still name the old keys: listed under the live doc's "Stable pages need".
+  - Lint: framework clean. Pre-existing, not this round's: three F401s in `tests/runner/test_plot.py` (800, 822, 885) and mypy's `runs.py:722` union-attr, both in HEAD.
 
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**

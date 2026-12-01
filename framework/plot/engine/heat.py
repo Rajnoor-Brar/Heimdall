@@ -32,10 +32,12 @@ def refusal(xs: list[float], ys: list[float], x_ends: tuple, y_ends: tuple, logx
     return _one(xs, *x_ends, logx, "x_range") or _one(ys, *y_ends, logy, "y_range")
 
 
-def span(edges_: list[float], lo_given=None, hi_given=None) -> tuple[float, float]:
-    """An axis's shown range: each given end widened to the bin holding it, within the object's edges; None: the
-    object's end."""
+def span(edges_: list[float], lo_given=None, hi_given=None, whole: bool = True) -> tuple[float, float]:
+    """An axis's shown range: each given end widened to the bin holding it (`whole`, heat.whole_bins), else as given,
+    within the object's edges; None: the object's end."""
     lo, hi = edges_[0], edges_[-1]
+    if not whole:
+        return (lo if lo_given is None else max(lo_given, lo)), (hi if hi_given is None else min(hi_given, hi))
     if lo_given is not None:
         lo = edges_[max(bisect.bisect_right(edges_, max(lo_given, edges_[0])) - 1, 0)]
     if hi_given is not None:

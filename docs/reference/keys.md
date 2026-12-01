@@ -261,7 +261,7 @@ plot.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
 plot.curves.x_bars | true or false | true
 plot.curves.errors | string | "bars"
 plot.curves.fill | string | "none"
-plot.curves.alpha | number | 1.0
+plot.curves.alpha | number | 0.9
 plot.curves.band_alpha | number | 0.25
 plot.curves.fill_alpha | number | 0.25
 plot.data.colour | string | "#000000"
@@ -273,14 +273,17 @@ plot.axes.tick_length | number | 9.0
 plot.axes.ticks_all_sides | true or false | true
 plot.axes.grid | string | "major"
 plot.axes.titles_at_ends | true or false | true
-plot.axes.title_offset | list | [1.0, 0.0]
+plot.axes.title_pad | list | [2.0, "auto"]
 plot.axes.label_offset | number | 3.5
 plot.axes.frame_width | number | 0.6
 plot.axes.symlog_linear | number | 1.0
 plot.axes.x.scale | string | "auto"
 plot.axes.x.ticks | string | "auto"
+plot.axes.x.minor | string | "auto"
 plot.axes.y.scale | string | "auto"
 plot.axes.y.ticks | string | "auto"
+plot.axes.y.minor | string | "auto"
+plot.axes.y.margin | number | 0.1
 plot.axes.z.scale | string | "auto"
 plot.legend.position | string | "auto"
 plot.legend.inset | list | [12.0, 12.0]
@@ -290,10 +293,12 @@ plot.legend.gap | number | 5.0
 plot.ratio.heights | list | [2.0, 1.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]
-plot.ratio.divisions | integer | 512
+plot.ratio.ticks | integer | 12
+plot.ratio.minor | integer | 5
 plot.ratio.decimals | true or false | true
 plot.ratio.gap | number | 4.0
 plot.heat.map | string | "viridis"
+plot.heat.whole_bins | true or false | true
 stack.machine | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"

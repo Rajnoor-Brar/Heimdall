@@ -49,7 +49,7 @@ PNG resolution: 300 → 1400 × 1264 pixels.
 |---|---|---|
 | string | `"palatino"` | — |
 
-Palatino (mkhtml's: TeX Gyre Pagella; a PDF or EPS embeds Palatino through gs) | serif | sans | mono (ROOT's Times, Helvetica, Courier)
+Palatino (mkhtml's: TeX Gyre Pagella, else P052 or Palatino) | serif (matplotlib's serif, STIX math) | sans (DejaVu Sans) | mono (DejaVu Sans Mono)
 
 ## `margins`
 
@@ -203,9 +203,9 @@ Bars (at the bin centres) | band | none.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `1.0` | — |
+| number | `0.9` | — |
 
-0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both.
+0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own.
 
 ## `band_alpha`
 
@@ -269,7 +269,7 @@ The bin width as a horizontal bar.
 
 # `axes`
 
-[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_offset`](#title_offset) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width) · [`symlog_linear`](#symlog_linear)
+[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_pad`](#title_pad) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width) · [`symlog_linear`](#symlog_linear)
 
 ## `tick_length`
 
@@ -303,13 +303,13 @@ Ticks on the top and right edges too.
 
 The x title at the right end, the y title at the top; false centres them.
 
-## `title_offset`
+## `title_pad`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | `[1.0, 0.0]` | — |
+| list | `[2.0, "auto"]` | — |
 
-X, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)
+X, y: points between an axis title and its tick labels (matplotlib's labelpad); "auto":
 
 ## `label_offset`
 
@@ -337,7 +337,7 @@ Symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond.
 
 ## `x`
 
-[`scale`](#scale) · [`ticks`](#ticks)
+[`scale`](#scale) · [`ticks`](#ticks) · [`minor`](#minor)
 
 ### `scale`
 
@@ -353,11 +353,19 @@ Auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's:
 |---|---|---|
 | string | `"auto"` | — |
 
-At most N labelled ticks (ROOT's step: 1, 2 or 5 × 10^k), 5 minor between; "auto": each tool's own. A log axis keeps its decades.
+The labelled ticks: "auto" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed.
+
+### `minor`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+The gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto": 5 under a number of ticks, matplotlib's own otherwise.
 
 ## `y`
 
-[`scale`](#scale-1) · [`ticks`](#ticks-1)
+[`scale`](#scale-1) · [`ticks`](#ticks-1) · [`minor`](#minor-1) · [`margin`](#margin)
 
 ### `scale`
 
@@ -374,6 +382,22 @@ As axes.x.scale, by the .plot's LogY.
 | string | `"auto"` | — |
 
 As axes.x.ticks.
+
+### `minor`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+As axes.x.minor.
+
+### `margin`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.1` | — |
+
+With axes.y.gutter "native": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends.
 
 ## `z`
 
@@ -431,7 +455,7 @@ Points between the "+" and its text.
 
 # `ratio`
 
-[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`divisions`](#divisions) · [`decimals`](#decimals) · [`gap`](#gap-1)
+[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`ticks`](#ticks-2) · [`minor`](#minor-2) · [`decimals`](#decimals) · [`gap`](#gap-1)
 
 ## `heights`
 
@@ -457,13 +481,21 @@ Always shown; widened to the ratios drawn ….
 
 … but never past these.
 
-## `divisions`
+## `ticks`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | `512` | — |
+| integer | `12` | — |
 
-ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each.
+As axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)
+
+## `minor`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `5` | — |
+
+As axes.x.minor: each step cut into 5.
 
 ## `decimals`
 
@@ -483,10 +515,20 @@ Points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 # `heat`
 
+[`map`](#map) · [`whole_bins`](#whole_bins)
+
 ## `map`
 
 | Type | Default | Acceptable |
 |---|---|---|
 | string | `"viridis"` | `viridis`, `cividis` |
 
-(matplotlib's and ROOT's own, alike in both)
+(matplotlib's own colour maps)
+
+## `whole_bins`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+An explicit x or y range widened to the whole bins holding its ends; false: the ends given.

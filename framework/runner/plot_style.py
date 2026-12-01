@@ -77,6 +77,11 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+#: The keys of an axis's ticks, one grammar each (round 25): labelled ticks ("auto", at most N, or a list of values)
+#: and the gaps a step is cut into ("auto", N, 0 for none).
+TICKS = ("axes.x.ticks", "axes.y.ticks", "ratio.ticks")
+MINOR = ("axes.x.minor", "axes.y.minor", "ratio.minor")
+
 #: The values no drawing can use, refused at `check`: (the test, what it asks), for a value of the right kind.
 BOUNDS = {
     "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
@@ -84,6 +89,7 @@ BOUNDS = {
     "output.size": (lambda v: v[0] > 0 and (v[1] == "auto" or v[1] > 0), "each side must be above 0 inches"),
     "ratio.heights": (lambda v: all(h > 0 for h in v), "each height must be above 0"),
     "ratio.gap": (lambda v: v >= 0, "must be 0 or more points"),
+    "axes.y.margin": (lambda v: v >= 0, "must be 0 or more"),
 }
 
 
@@ -114,8 +120,13 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = _number(value) and value > 0
         elif name == "curves.palette":              # a palette's name, or the colours themselves
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
-        elif name in ("axes.x.ticks", "axes.y.ticks"):
-            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99)
+        elif name in TICKS:                         # "auto", at most N, or the values themselves (round 25)
+            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99) or (
+                isinstance(value, list) and bool(value) and all(_number(v) for v in value))
+        elif name in MINOR:
+            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
+        elif name == "axes.title_pad":              # points, or "auto", each side
+            ok = isinstance(value, list) and len(value) == 2 and all(v == "auto" or (_number(v) and v >= 0) for v in value)
         elif _number(mine):
             ok = _number(value)
         elif isinstance(mine, list):

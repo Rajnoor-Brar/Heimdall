@@ -436,3 +436,26 @@ def test_no_drawer_imports_pyplot():
             if any(n.startswith("matplotlib.pyplot") for n in names):
                 imported[path.name] = names
     assert not imported, imported
+
+
+def test_one_tick_grammar_for_every_axis():
+    """Round 25 P4.4: `ticks` "auto", at most N a round step apart, or the values listed; `minor` the gaps a step is cut
+    into (0: none; "auto": 5 under a number), the same for axes.x, axes.y and the ratio pad (ratio.ticks, ratio.minor)."""
+    import matplotlib as mpl
+    from plot.mpl import backend
+    fig = backend.new_figure(4.0, 3.0, 50.0)
+    ax = fig.add_subplot()
+    ax.set_xlim(0.0, 10.0)
+    seen = lambda locs: [float(v) for v in locs if 0.0 <= v <= 10.0]       # noqa: E731 (a locator marks past the view)
+    backend._ticks(ax.xaxis, 4, "auto", (0.0, 10.0), "linear")             # 10 / 4 = 2.5: the round step is 5
+    assert seen(ax.xaxis.get_majorticklocs()) == [0.0, 5.0, 10.0]
+    assert isinstance(ax.xaxis.get_minor_locator(), mpl.ticker.AutoMinorLocator)
+    assert len(seen(ax.xaxis.get_minorticklocs())) == 8                   # 5 gaps a step: 4 minor ticks in each
+    backend._ticks(ax.xaxis, [0.5, 1.0, 7.25], 0, (0.0, 10.0), "linear")
+    assert seen(ax.xaxis.get_majorticklocs()) == [0.5, 1.0, 7.25]
+    assert isinstance(ax.xaxis.get_minor_locator(), mpl.ticker.NullLocator)
+    ax.set_yscale("log")
+    ax.set_ylim(1.0, 1e3)
+    before = type(ax.yaxis.get_major_locator())
+    backend._ticks(ax.yaxis, 4, "auto", (1.0, 1e3), "log")                  # a log axis keeps its decades
+    assert type(ax.yaxis.get_major_locator()) is before

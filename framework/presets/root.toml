@@ -32,6 +32,10 @@ title_pad = [2.0, 7.5]        # points; fixed on y, both pads in one column (ROO
 frame_width  = 0.24          # one pixel at 300 dpi, as ROOT's frame was
 label_offset = 2.5
 
+[plot.ratio]
+ticks = { count = 12 }        # ROOT's 512 divisions: at most 12 labelled, each step cut into 5
+minor = 5
+
 [plot.legend]
 position = "top-right"
 inset    = [5.0, 5.0]

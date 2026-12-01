@@ -77,8 +77,9 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-#: The keys of an axis's ticks, one grammar each (round 25): labelled ticks ("auto", at most N, or a list of values)
-#: and the gaps a step is cut into ("auto", N, 0 for none).
+#: The keys of an axis's ticks, one grammar each (round 25): labelled ticks ("auto", or a table of `count`, at most N a
+#: round step apart, or `interval`, a step of its own; whichever is set last wins) and the gaps a step is cut into
+#: ("auto", N, 0 for none).
 TICKS = ("axes.x.ticks", "axes.y.ticks", "ratio.ticks")
 MINOR = ("axes.x.minor", "axes.y.minor", "ratio.minor")
 
@@ -105,6 +106,12 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             raise HeimdallError(f"the style has no key '{name}'", where=where,
                            hint=did_you_mean(key, list(base)) or f"framework/plot/style/base.toml has: {', '.join(base)}")
         mine = base[key]
+        if name in TICKS:                           # "auto" | {count = N} | {interval = x} (round 25)
+            if not ticks_ok(value):
+                raise HeimdallError(f"style '{name}' = {value!r} is not \"auto\", {{ count = N }} (1 to 99) or "
+                                    f"{{ interval = x }} (above 0)", where=where,
+                                    hint=f"{name} = {{ count = {value} }}" if isinstance(value, int) else "")
+            continue
         if isinstance(mine, dict) or isinstance(value, dict):
             if not (isinstance(mine, dict) and isinstance(value, dict)):
                 raise HeimdallError(f"style '{name}' must be {'a table' if isinstance(mine, dict) else 'a value'}", where=where)
@@ -120,9 +127,6 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = _number(value) and value > 0
         elif name == "curves.palette":              # a palette's name, or the colours themselves
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
-        elif name in TICKS:                         # "auto", at most N, or the values themselves (round 25)
-            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 99) or (
-                isinstance(value, list) and bool(value) and all(_number(v) for v in value))
         elif name in MINOR:
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
         elif name == "axes.title_pad":              # points, or "auto", each side
@@ -265,14 +269,39 @@ def _check_fills(name: str, document: dict, style: dict) -> None:
                                 where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or axes.y.scale = "linear"')
 
 
-def merge_style(*layers: dict) -> dict:
-    """Later layers win, key by key, into nested tables; a "default" value sets nothing."""
+def ticks_ok(value) -> bool:
+    """An axis's `ticks`: "auto", or a table of `count` (a whole 1 to 99), `interval` (a number above 0) or both."""
+    if value == "auto":
+        return True
+    if not isinstance(value, dict) or not value or set(value) - {"count", "interval"}:
+        return False
+    count, interval = value.get("count", 1), value.get("interval", 1.0)
+    return (isinstance(count, int) and not isinstance(count, bool) and 1 <= count <= 99
+            and _number(interval) and interval > 0)
+
+
+def last_ticks(value):
+    """`ticks` as set last: a table keeps only its last key (count or interval, as written), so a later layer's
+    either one overrides the other; "auto" overrides both."""
+    if isinstance(value, dict) and value:
+        key = list(value)[-1]
+        return {key: value[key]}
+    return value
+
+
+def merge_style(*layers: dict, at: str = "") -> dict:
+    """Later layers win, key by key, into nested tables; a "default" value sets nothing. An axis's `ticks` is
+    one value, never merged: the layer that sets it last wins whole (`last_ticks`)."""
     out: dict = {}
     for layer in layers:
         for key, value in layer.items():
+            name = f"{at}.{key}" if at else key
             if value == DEFAULT:
                 continue
-            out[key] = merge_style(out.get(key, {}), value) if isinstance(value, dict) else value
+            if name in TICKS:
+                out[key] = last_ticks(value)
+                continue
+            out[key] = merge_style(out.get(key, {}), value, at=name) if isinstance(value, dict) else value
     return out
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import hepfiles, plugins, schema
+from . import hepfiles, plot_style, plugins, schema
 from .errors import HeimdallError
 from .labels import canonical, labels_of
 from .paths import heimdall_root
@@ -47,6 +47,9 @@ def layered(below: dict, above: dict) -> dict:
     slot); a range's ends each over its own: `"default"` at one end is the layer below's end (V131)."""
     out = dict(below)
     for key, value in above.items():
+        if key == "ticks":                          # an axis's ticks: one value, the layer above's whole (round 25)
+            out[key] = plot_style.last_ticks(value)
+            continue
         out[key] = layered(below[key], value) if isinstance(value, dict) and isinstance(below.get(key), dict) else value
     for name in RANGES:
         if schema.has_path(above, name):

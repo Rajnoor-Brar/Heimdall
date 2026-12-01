@@ -77,6 +77,16 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
   - Docs: `docs/live/mpl-native.md`; reference and schema regenerated. Stable `plots-style` lines 38, 49, 83 still name the old keys: listed under the live doc's "Stable pages need".
   - Lint: framework clean. Pre-existing, not this round's: three F401s in `tests/runner/test_plot.py` (800, 822, 885) and mypy's `runs.py:722` union-attr, both in HEAD.
 
+### P4.4b The developer's ticks tables and the grid's layer (added 2026-12-02)
+- **Asked mid-round:** "have it be ticks = {count =, interval= }, whichever was set last overrides the other (both overriden by ticks = "auto") (by default ticks = "auto" similar to axes) (applicable to axes and ratio where ticks are)"; "make sure grid lines are layered *below* border and axes".
+- **Log:** done (2026-12-02).
+  - `ticks` = `"auto"` | `{ count = N }` | `{ interval = x }` on `axes.x`, `axes.y`, `ratio`; the list form and a bare N are gone (N refused with the table as its hint). `plot_style.last_ticks` keeps a table's last key; `merge_style` and `plot_pages.layered` take a `ticks` whole from the layer that sets it (a key-by-key merge kept a key's first place, so an older key could win). The JSON schema gives `ticks` its shape.
+  - `ratio.ticks`, `ratio.minor` default `"auto"` (visible: the ratio pad's ticks are matplotlib's own); the ROOT preset keeps `{ count = 12 }`, `minor = 5`.
+  - The grid (`backend._grid`): an artist a frame and a kind, drawing at the axis's ticks at draw time, at the axis's zorder less 0.1 (0.4 on a curve page, 2.4 over a heat map's cells), under the spines (2.5). matplotlib's own gridlines are off.
+  - `test_style_read`'s `axes.grid` row compares from `none` at 300 dpi: at 50 dpi a 0.5 pt line is a third of a pixel, within 30 of white, and the minor lines (`#f9f9f9`) are within 30 of white at any dpi. It passed before only because matplotlib's minor gridlines lightened the black tick marks, the overlap removed here. `test_mpl_drawing.test_the_grid_draws_the_major_lines_and_with_both_the_minor_too` compares none, major, both pixel for pixel.
+  - Tests that fail on the old code: the grammar, `test_ticks_set_last_win_whole` (7 cases), the grid's layer (curve page, heat map), the checks' table rows.
+  - **The copy** (`draw25.sh p44b`, 91 s): every current page changed, PNG and PDF (492 each).
+
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**
   - `pdf.fonttype = 42` and `ps.fonttype = 42`, with Pagella found by the font manager (Q9). Without it: one warning per drawing and DejaVu Serif.

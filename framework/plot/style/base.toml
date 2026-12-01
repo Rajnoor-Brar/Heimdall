@@ -69,10 +69,12 @@ symlog_linear   = 1.0        # symlog's linear region, ± this (matplotlib's lin
 
 [axes.x]                     # the x axis
 scale = "auto"               # auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log
-ticks = "auto"               # the labelled ticks: "auto" (matplotlib's own) | N: at most N, a round step apart (1, 2 or
-                             # 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed
+ticks = "auto"               # the labelled ticks: "auto" (matplotlib's own) | { count = N }: at most N, a round step
+                             # apart (1, 2 or 5 × 10^k) | { interval = x }: one every x. Whichever is set last wins
+                             # (a later layer's, or the later key in one table); "auto" overrides both. A log axis
+                             # keeps its decades
 minor = "auto"               # the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto":
-                             # 5 under a number of ticks, matplotlib's own otherwise
+                             # 5 under a count or an interval, matplotlib's own otherwise
 
 [axes.y]                     # the y axis; the ratio pad's are ratio.ticks and ratio.minor
 scale = "auto"               # as axes.x.scale, by the .plot's LogY
@@ -100,8 +102,8 @@ gap      = 5.0               # points between the "+" and its text
 heights   = [2.0, 1.0]       # the main pad to the ratio pad (mkhtml's 6:3)
 range     = [0.5, 1.5]       # always shown; widened to the ratios drawn …
 limits    = [0.0, 3.0]       # … but never past these
-ticks     = 12               # as axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)
-minor     = 5                # as axes.x.minor: each step cut into 5
+ticks     = "auto"           # as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)
+minor     = "auto"           # as axes.x.minor
 decimals  = true             # labels 1.0, 1.2, … rather than 1, 1.2, …
 gap       = 4.0              # points between the main frame and the ratio's: 0 joins them (mkhtml's)
 

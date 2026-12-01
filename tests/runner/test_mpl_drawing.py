@@ -439,26 +439,96 @@ def test_no_drawer_imports_pyplot():
 
 
 def test_one_tick_grammar_for_every_axis():
-    """Round 25 P4.4: `ticks` "auto", at most N a round step apart, or the values listed; `minor` the gaps a step is cut
-    into (0: none; "auto": 5 under a number), the same for axes.x, axes.y and the ratio pad (ratio.ticks, ratio.minor)."""
+    """Round 25 P4.4: `ticks` "auto", { count = N } (at most N a round step apart) or { interval = x }, the key written
+    last winning in one table; `minor` the gaps a step is cut into (0: none; "auto": 5 under a table), the same for
+    axes.x, axes.y and the ratio pad (ratio.ticks, ratio.minor)."""
     import matplotlib as mpl
     from plot.mpl import backend
     fig = backend.new_figure(4.0, 3.0, 50.0)
     ax = fig.add_subplot()
     ax.set_xlim(0.0, 10.0)
     seen = lambda locs: [float(v) for v in locs if 0.0 <= v <= 10.0]       # noqa: E731 (a locator marks past the view)
-    backend._ticks(ax.xaxis, 4, "auto", (0.0, 10.0), "linear")             # 10 / 4 = 2.5: the round step is 5
+    backend._ticks(ax.xaxis, {"count": 4}, "auto", (0.0, 10.0), "linear")  # 10 / 4 = 2.5: the round step is 5
     assert seen(ax.xaxis.get_majorticklocs()) == [0.0, 5.0, 10.0]
     assert isinstance(ax.xaxis.get_minor_locator(), mpl.ticker.AutoMinorLocator)
     assert len(seen(ax.xaxis.get_minorticklocs())) == 8                   # 5 gaps a step: 4 minor ticks in each
-    backend._ticks(ax.xaxis, [0.5, 1.0, 7.25], 0, (0.0, 10.0), "linear")
-    assert seen(ax.xaxis.get_majorticklocs()) == [0.5, 1.0, 7.25]
+    backend._ticks(ax.xaxis, {"interval": 2.5}, 0, (0.0, 10.0), "linear")
+    assert seen(ax.xaxis.get_majorticklocs()) == [0.0, 2.5, 5.0, 7.5, 10.0]
     assert isinstance(ax.xaxis.get_minor_locator(), mpl.ticker.NullLocator)
+    backend._ticks(ax.xaxis, {"interval": 2.5, "count": 2}, 0, (0.0, 10.0), "linear")    # count, written last, wins
+    assert seen(ax.xaxis.get_majorticklocs()) == [0.0, 5.0, 10.0]
+    with pytest.raises(ValueError, match="at most 99"):
+        backend._ticks(ax.xaxis, {"interval": 0.01}, 0, (0.0, 10.0), "linear")
     ax.set_yscale("log")
     ax.set_ylim(1.0, 1e3)
     before = type(ax.yaxis.get_major_locator())
-    backend._ticks(ax.yaxis, 4, "auto", (1.0, 1e3), "log")                  # a log axis keeps its decades
+    backend._ticks(ax.yaxis, {"count": 4}, "auto", (1.0, 1e3), "log")      # a log axis keeps its decades
     assert type(ax.yaxis.get_major_locator()) is before
+
+
+@pytest.mark.parametrize("layers, drawn", [
+    ([{"count": 12}, {"interval": 0.1}], {"interval": 0.1}),             # a later layer's interval overrides a count
+    ([{"interval": 0.1}, {"count": 5}], {"count": 5}),                   # and a count an interval
+    ([{"count": 12, "interval": 0.1}, {"count": 5}], {"count": 5}),
+    ([{"count": 5, "interval": 0.2}], {"interval": 0.2}),                 # in one table, the key written last
+    ([{"interval": 0.2, "count": 5}], {"count": 5}),
+    ([{"count": 5}, "auto"], "auto"),                                     # "auto" overrides both
+    (["auto", {"interval": 0.5}], {"interval": 0.5}),
+])
+def test_ticks_set_last_win_whole(layers, drawn):
+    """Round 25: an axis's ticks are one value, never merged key by key: whichever of count and interval is set last
+    wins, in the style's layers and in the page keys' (a set's over [plot]'s)."""
+    from runner import plot_pages, plot_style
+    styled = plot_style.style_of(*({"ratio": {"ticks": t}, "axes": {"y": {"ticks": t}}} for t in layers))
+    assert styled["ratio"]["ticks"] == styled["axes"]["y"]["ticks"] == drawn
+    paged: dict = {"axes": {"x": {"ticks": "auto"}}}
+    for t in layers:
+        paged = plot_pages.layered(paged, {"axes": {"x": {"ticks": t}}})
+    assert paged["axes"]["x"]["ticks"] == drawn
+
+
+@pytest.mark.parametrize("heatmap", [False, True])
+def test_the_grid_is_drawn_under_the_frame_and_the_axes(scratch, heatmap):
+    """Round 25: the grid lies below the frame's lines and the axes' ticks and labels (over a heat map's cells, under
+    a curve page's lines), drawn at the ticks the axis has when the page is drawn; matplotlib's own gridlines are off."""
+    from plot.mpl import backend
+    from runner import plot_style
+    style = plot_style.base_style()
+    style["axes"]["grid"] = "both"
+    fig = backend.new_figure(4.0, 3.0, 50.0)
+    ax = fig.add_subplot()
+    ax.set_xlim(0.0, 10.0)
+    ax.set_ylim(0.0, 3.0)
+    backend._axes(ax, None, {"heatmap": heatmap}, style)
+    grids = [a for a in ax.get_children() if type(a).__name__ == "Grid"]
+    assert len(grids) == 2
+    below = min(min(s.get_zorder() for s in ax.spines.values()), ax.xaxis.get_zorder(), ax.yaxis.get_zorder())
+    assert all(g.get_zorder() < below for g in grids)
+    assert not any(line.get_visible() for t in ax.xaxis.get_major_ticks() for line in [t.gridline])
+    fig.savefig(scratch / f"grid_{heatmap}.png")                         # the grid draws at the drawing's ticks
+
+
+def test_the_grid_draws_the_major_lines_and_with_both_the_minor_too():
+    """axes.grid none, major, both: each draws more than the one before, pixel for pixel (the minor lines are
+    #f9f9f9, too near white for a coarse comparison)."""
+    import matplotlib
+    import numpy as np
+    from plot.mpl import backend
+    from runner import plot_style
+
+    def frame(grid: str):
+        style = plot_style.base_style()
+        style["axes"]["grid"] = grid
+        with matplotlib.rc_context(backend._rc(style)):
+            fig = backend.new_figure(4.0, 3.0, 50.0)
+            ax = fig.add_subplot()
+            ax.set_xlim(0.0, 10.0)
+            ax.set_ylim(0.0, 3.0)
+            backend._axes(ax, None, {}, style)
+            fig.canvas.draw()
+            return np.asarray(fig.canvas.buffer_rgba())[..., :3].astype(int)
+    none, major, both = frame("none"), frame("major"), frame("both")
+    assert (none != major).any(axis=2).sum() > 100 and (major != both).any(axis=2).sum() > 100
 
 
 def embedded_truetype(pdf: bytes) -> bool:

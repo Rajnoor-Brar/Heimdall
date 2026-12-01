@@ -477,6 +477,10 @@ def _object(table: str, open_: bool = False) -> dict:
 
 def _look_json(entry: dict) -> dict:
     value = entry["default"]
+    if entry["look"].endswith(".ticks"):            # "auto" | {count = N} | {interval = x} (round 25)
+        return {"description": entry["doc"], "default": value, "anyOf": [{"enum": ["auto"]}, {
+            "type": "object", "additionalProperties": False, "minProperties": 1, "properties": {
+                "count": {"type": "integer", "minimum": 1, "maximum": 99}, "interval": {"type": "number", "exclusiveMinimum": 0}}}]}
     kind = ("boolean" if isinstance(value, bool) else "number" if isinstance(value, (int, float)) else
             "array" if isinstance(value, list) else "string")
     return {"description": entry["doc"], "type": kind, "default": value}

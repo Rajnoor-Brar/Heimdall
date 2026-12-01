@@ -353,7 +353,7 @@ Auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's:
 |---|---|---|
 | string | `"auto"` | — |
 
-The labelled ticks: "auto" (matplotlib's own) | N: at most N, a round step apart (1, 2 or 5 × 10^k) | [a, b, …]: exactly these values. A log axis keeps its decades unless listed.
+The labelled ticks: "auto" (matplotlib's own) | { count = N }: at most N, a round step apart (1, 2 or 5 × 10^k) | { interval = x }: one every x. Whichever is set last wins (a later layer's, or the later key in one table); "auto" overrides both. A log axis keeps its decades.
 
 ### `minor`
 
@@ -361,7 +361,7 @@ The labelled ticks: "auto" (matplotlib's own) | N: at most N, a round step apart
 |---|---|---|
 | string | `"auto"` | — |
 
-The gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto": 5 under a number of ticks, matplotlib's own otherwise.
+The gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto": 5 under a count or an interval, matplotlib's own otherwise.
 
 ## `y`
 
@@ -485,17 +485,17 @@ Always shown; widened to the ratios drawn ….
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | `12` | — |
+| string | `"auto"` | — |
 
-As axes.x.ticks, for the ratio pad's y: at most 12 labelled (0.1 apart on ~0.4–1.5)
+As axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)
 
 ## `minor`
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | `5` | — |
+| string | `"auto"` | — |
 
-As axes.x.minor: each step cut into 5.
+As axes.x.minor.
 
 ## `decimals`
 

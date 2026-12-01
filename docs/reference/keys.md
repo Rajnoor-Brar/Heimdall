@@ -293,8 +293,8 @@ plot.legend.gap | number | 5.0
 plot.ratio.heights | list | [2.0, 1.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]
-plot.ratio.ticks | integer | 12
-plot.ratio.minor | integer | 5
+plot.ratio.ticks | string | "auto"
+plot.ratio.minor | string | "auto"
 plot.ratio.decimals | true or false | true
 plot.ratio.gap | number | 4.0
 plot.heat.map | string | "viridis"

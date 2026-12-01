@@ -593,23 +593,56 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
     if style["axes"]["grid"] != "none":
         for a in (ax, rax) if rax is not None else (ax,):
             a.set_axisbelow(not doc.get("heatmap"))       # over a heat map's cells, as Paint's
-            a.grid(True, which="major", color=load_palettes().grid["major"], linewidth=_GRID_WIDTH)
-            if style["axes"]["grid"] == "both":
-                a.grid(True, which="minor", color=load_palettes().grid["minor"], linewidth=_GRID_WIDTH)
+            for which in ("major", "minor") if style["axes"]["grid"] == "both" else ("major",):
+                a.add_artist(_grid(a, which, load_palettes().grid[which]))
+
+
+def _grid(ax, which: str, colour: str):
+    """The grid of one frame, under its frame and its axes (round 25): matplotlib draws a gridline with its tick, at
+    the axis's zorder, so one could cross the other axis's ticks, and over a heat map tie with the frame's lines. These
+    are drawn just below the axis (its ticks and labels), at the ticks it has when the page is drawn."""
+    import matplotlib as mpl
+    from matplotlib.collections import LineCollection
+
+    class Grid(mpl.artist.Artist):
+        def draw(self, renderer):
+            for axis, transform, across in ((ax.xaxis, ax.get_xaxis_transform(), True),
+                                            (ax.yaxis, ax.get_yaxis_transform(), False)):
+                lo, hi = sorted(axis.get_view_interval())
+                slack = 1e-9 * max(abs(lo), abs(hi), hi - lo)
+                at = [float(v) for v in (axis.get_majorticklocs() if which == "major" else axis.get_minorticklocs())
+                      if lo - slack <= v <= hi + slack]
+                lines = LineCollection([[(v, 0.0), (v, 1.0)] if across else [(0.0, v), (1.0, v)] for v in at],
+                                       colors=colour, linewidths=_GRID_WIDTH, transform=transform, snap=True)
+                lines.set_figure(self.get_figure())
+                lines.draw(renderer)
+
+    grid = Grid()
+    grid.set_zorder(ax.xaxis.get_zorder() - 0.1)
+    return grid
+
+
+#: The most labelled ticks an `interval` may give over its axis's range.
+_MOST_TICKS = 99
 
 
 def _ticks(axis, ticks, minor, span, scale: str) -> None:
-    """One axis's ticks, one grammar for every axis (round 25): `ticks` "auto" leaves matplotlib's; N, on a linear axis,
-    a round step apart (`_step`: the smallest 1, 2 or 5 × 10^k giving at most N over `span`); a list, exactly those
-    values on any scale. `minor` N cuts each step into N on a linear axis, 0 (or 1) draws none; "auto" is 5 under a
-    number of ticks and matplotlib's own otherwise."""
+    """One axis's ticks, one grammar for every axis (round 25): `ticks` "auto" leaves matplotlib's; on a linear axis,
+    { count = N } at most N a round step apart (`_step`: the smallest 1, 2 or 5 × 10^k giving at most N over `span`),
+    { interval = x } a tick every x; a table holding both takes the key written last. A log axis keeps its decades.
+    `minor` N cuts each step into N on a linear axis, 0 (or 1) draws none; "auto" is 5 under a table and matplotlib's
+    own under "auto"."""
     import matplotlib as mpl
-    if isinstance(ticks, list):
-        axis.set_major_locator(mpl.ticker.FixedLocator([float(v) for v in ticks]))
-    elif ticks != "auto" and scale == "linear":
+    given = isinstance(ticks, dict) and bool(ticks)
+    if given and scale == "linear":
+        key = list(ticks)[-1]
         lo, hi = span
-        axis.set_major_locator(mpl.ticker.MultipleLocator(_step((hi - lo) / int(ticks))))
-    cuts = 5 if minor == "auto" and isinstance(ticks, int) and scale == "linear" else minor
+        step = float(ticks[key]) if key == "interval" else _step((hi - lo) / int(ticks[key]))
+        if (hi - lo) / step > _MOST_TICKS:
+            raise ValueError(f"ticks = {{ interval = {ticks[key]:g} }} marks {(hi - lo) / step:.0f} ticks over "
+                             f"{lo:g} to {hi:g}: at most {_MOST_TICKS}")
+        axis.set_major_locator(mpl.ticker.MultipleLocator(step))
+    cuts = 5 if minor == "auto" and given and scale == "linear" else minor
     if cuts == "auto":
         return
     if int(cuts) <= 1:

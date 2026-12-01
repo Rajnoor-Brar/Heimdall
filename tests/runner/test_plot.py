@@ -1040,17 +1040,22 @@ def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha)
     ({"axes": {"x": {"ticks": 2.5}}}, "axes.x.ticks"), ({"axes": {"grid": "minor"}}, "axes.grid"),
     ({"output": {"aspect": 0}}, "output.aspect"), ({"output": {"background": "white"}}, "output.background"),
     ({"ratio": {"ticks": 0}}, "ratio.ticks"), ({"ratio": {"ticks": []}}, "ratio.ticks"),
-    ({"axes": {"x": {"ticks": [0.5, "one"]}}}, "axes.x.ticks"), ({"axes": {"y": {"minor": -1}}}, "axes.y.minor"),
+    ({"axes": {"x": {"ticks": 3}}}, r"count = 3"), ({"axes": {"x": {"ticks": {}}}}, "axes.x.ticks"),
+    ({"axes": {"x": {"ticks": {"count": 0}}}}, "axes.x.ticks"), ({"axes": {"x": {"ticks": {"count": 2.5}}}}, "axes.x.ticks"),
+    ({"axes": {"y": {"ticks": {"interval": 0}}}}, "axes.y.ticks"), ({"ratio": {"ticks": {"interval": -0.1}}}, "ratio.ticks"),
+    ({"ratio": {"ticks": {"step": 0.1}}}, "ratio.ticks"), ({"axes": {"y": {"minor": -1}}}, "axes.y.minor"),
     ({"ratio": {"minor": "few"}}, "ratio.minor"), ({"axes": {"title_pad": [1.0]}}, "axes.title_pad"),
     ({"axes": {"title_pad": [1.0, -2.0]}}, "axes.title_pad"), ({"axes": {"y": {"margin": -0.1}}}, "axes.y.margin"),
     ({"ratio": {"divisions": 512}}, "divisions"), ({"axes": {"title_offset": [1.0, 0.0]}}, "title_offset"),
 ])
 def test_ticks_grid_aspect_and_background_are_checked(scratch, style, message):
-    """Round 08 P3.1, P3.2: an axis's ticks take "auto" or a whole N from 1 to 99, axes.grid none, major or both,
-    output.aspect "auto" or a positive number, output.background a colour or "none"."""
-    validated(scratch, axes={"x": {"ticks": 3, "minor": 0}, "y": {"ticks": [0.5, 1, 2], "minor": "auto", "margin": 0.2},
+    """Round 08 P3.1, P3.2, round 25: an axis's ticks take "auto" or a table of count (a whole 1 to 99) and interval
+    (above 0), axes.grid none, major or both, output.aspect "auto" or a positive number, output.background a colour or
+    "none"."""
+    validated(scratch, axes={"x": {"ticks": {"count": 3}, "minor": 0},
+                             "y": {"ticks": {"count": 4, "interval": 0.5}, "minor": "auto", "margin": 0.2},
                              "grid": "both", "title_pad": ["auto", 4.0]},
-              ratio={"ticks": [0.8, 1.0, 1.2], "minor": 2}, output={"background": "none"})
+              ratio={"ticks": {"interval": 0.1}, "minor": 2}, output={"background": "none"})
     with pytest.raises(HeimdallError, match=message):
         validated(scratch, **style)
 

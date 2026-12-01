@@ -60,12 +60,13 @@ CHANGED: dict[str, tuple] = {
     "axes.title_pad": ([12.0, 15.0], {}),
     "axes.label_offset": (12.0, {}),
     "axes.frame_width": (3.0, {}),
-    "axes.x.ticks": (3, {}),
-    "axes.y.ticks": (3, {}),
-    "axes.x.minor": (2, {"axes.x.ticks": 3}),
-    "axes.y.minor": (2, {"axes.y.ticks": 3}),
+    "axes.x.ticks": ({"count": 3}, {}),
+    "axes.y.ticks": ({"count": 3}, {}),
+    "axes.x.minor": (2, {"axes.x.ticks": {"count": 3}}),
+    "axes.y.minor": (2, {"axes.y.ticks": {"count": 3}}),
     "axes.y.margin": (1.0, {}),                  # the page sets no gutter: matplotlib's room above
-    "axes.grid": ("both", {}),
+    "axes.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),   # from none, its 0.5 pt lines whole pixels; the
+                                                    # minor (#f9f9f9) are within 30 of white: test_mpl_drawing has both over major
     "axes.x.scale": ("symlog", {}),
     "axes.y.scale": ("log", {}),
     "axes.z.scale": ("log", {}),                 # a heat map's, as heat.*
@@ -78,7 +79,7 @@ CHANGED: dict[str, tuple] = {
     "ratio.heights": ([1.0, 1.0], {}),
     "ratio.range": ([0.2, 3.0], {}),
     "ratio.limits": ([0.95, 1.05], {}),
-    "ratio.ticks": (3, {}),
+    "ratio.ticks": ({"interval": 0.25}, {}),
     "ratio.minor": (0, {}),
     "ratio.decimals": (False, {}),
     "ratio.gap": (12.0, {}),

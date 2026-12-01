@@ -51,3 +51,4 @@ As [mpl_common.md](../mpl_common.md), and: `statistics.csv` and every ranking id
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds 26 to 35, no pauses): A.1 `c74b7e0`, A.2 `512fbe2`, A.3 `acaf712`, C.1 `c3cd073`, the untrimmed best `801a4db` (the developer's word), C.2 `bbb889f`; fast-suite fixes `de8ff70`. Fast suite: 12 failed, 3754 passed; six fixed in `de8ff70`, the six left the known palette floors (round 25's open question, left as they are). Slow suite at `de8ff70`: 131 passed (27 min 43 s). Copy: bar files byte-identical, CSVs identical, the stats stage 207 s → 144 s. Closed.

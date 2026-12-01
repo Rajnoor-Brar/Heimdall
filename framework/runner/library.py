@@ -7,7 +7,7 @@ point's name, so two Errands that ask for the same physics run it once.
   results/<A>/library/<key16>/. A Run links them as its `points/<name>` (`link`, `link_into`, `unlink_run`).
 * **The index** (`note`, `append`, `entries`, `links`, `first`): records/<A>/library/points.jsonl, appended under an flock
   and folded by `entries`.
-* **`heimdall library`** (`assignments`, `list_lines`, `verify`, `prune`, `adopt`): reading and reorganising entries. Waiting
+* **`heimdall u-lib`** (`assignments`, `list_lines`, `verify`, `prune`, `adopt`): reading and reorganising entries. Waiting
   while a job of the work dir runs is the command's (`cli.cmd_library`); this module never imports `house` or `cli`.
 
 It imports `record` (the marker, lock and seed logic every point passes through), and `record` never imports it.
@@ -48,7 +48,7 @@ def key(plan: PointPlan) -> str:
 
 
 def key_of_recorded(parts: dict) -> str:
-    """The library key of a point from its recorded `identity.json` (its parts, `format` aside): what `heimdall library adopt`
+    """The library key of a point from its recorded `identity.json` (its parts, `format` aside): what `heimdall u-lib adopt`
     files a complete point under. Equal to `key(plan)` of the plan that made it."""
     return _hash(json.loads(json.dumps({k: v for k, v in parts.items() if k != "format"}, default=str)))
 
@@ -65,7 +65,7 @@ def link(plan: PointPlan) -> bool:
     links (`../../../library/<key16>`, within the Assignment) to the entry's folders, made if need be. So the paths every
     reader uses are the same, and what a run writes there goes into the entry. True when a link was made or changed.
     A link to another entry (the name now means other physics) is replaced; a folder of the Run's own is refused when it
-    holds anything (heimdall library adopt moves such a point in), and an empty one is replaced."""
+    holds anything (heimdall u-lib adopt moves such a point in), and an empty one is replaced."""
     if not plan.library:
         raise ValueError("the plan is not a library point")
     changed = False
@@ -78,7 +78,7 @@ def link(plan: PointPlan) -> bool:
 
 
 def linked(plan: PointPlan) -> bool:
-    """Whether the point's folder in its Run is a link into the library: a Run `heimdall library adopt` moved in, whose config
+    """Whether the point's folder in its Run is a link into the library: a Run `heimdall u-lib adopt` moved in, whose config
     may not pool. Its plan is a library point all the same, so it reads complete through the link (the entry's .complete
     holds the key, not the identity), and a run of it writes its own entry under the entry's lock, never through a link
     another Run shares."""
@@ -88,7 +88,7 @@ def linked(plan: PointPlan) -> bool:
 
 def own_folder(plan: PointPlan) -> bool:
     """Whether the point's folder in its Run is a folder of the Run's own holding anything (not a link): such a point
-    stays the Run's own under `library = true`, run, skipped and drawn as before, until `heimdall library adopt` pools it."""
+    stays the Run's own under `library = true`, run, skipped and drawn as before, until `heimdall u-lib adopt` pools it."""
     at = plan.folders.points / plan.point.name
     return at.is_dir() and not at.is_symlink() and any(at.iterdir())
 
@@ -121,7 +121,7 @@ def own_line(plans: list[PointPlan], configuration) -> str:
     if not own:
         return ""
     run = own[0].folders.record.relative_to(records_root())
-    return f"library: {len(own)} point(s) of this Run are its own, not pooled: heimdall library adopt {run} pools them"
+    return f"library: {len(own)} point(s) of this Run are its own, not pooled: heimdall u-lib adopt {run} pools them"
 
 
 def link_into(link: Path, entry: Path) -> bool:
@@ -138,7 +138,7 @@ def link_into(link: Path, entry: Path) -> bool:
             link.rmdir()
         else:
             raise HeimdallError(f"{link} is a folder of this Run's own, and the point is to be pooled",
-                                hint="heimdall library adopt moves a Run's complete points into the library")
+                                hint="heimdall u-lib adopt moves a Run's complete points into the library")
     try:
         link.symlink_to(target)
     except FileExistsError:                    # another session of this Run linked it meanwhile
@@ -264,7 +264,7 @@ def entries(assignment: str) -> dict[str, dict]:
     return out
 
 
-# ── what `heimdall library` does ─────────────────────────────────────────────────────────────────────
+# ── what `heimdall u-lib` does ─────────────────────────────────────────────────────────────────────
 
 def assignments(scope: str = "") -> list[str]:
     """The Assignments that have a points library (records/<A>/library/), or `scope`'s alone."""
@@ -283,13 +283,13 @@ def _complete_key(entry: Path) -> str | None:
     return marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
 
 
-#: `heimdall library list --json`'s keys: a row an entry.
+#: `heimdall u-lib list --json`'s keys: a row an entry.
 LIST_COLUMNS = [("assignment", "assignment"), ("entry", "entry"), ("coordinates", "coordinates"), ("events", "events"),
                 ("seed", "seed"), ("complete", "complete"), ("made_by", "made by"), ("linked_by", "linked by")]
 
 
 def list_rows(scope: str = "") -> list[dict]:
-    """`heimdall library list [A]`'s entries, a row each: its Assignment, its folder's name, the quantities' tags at the
+    """`heimdall u-lib list [A]`'s entries, a row each: its Assignment, its folder's name, the quantities' tags at the
     point, events and seed, whether it is complete, the Run that first made it and the Runs that link it now."""
     rows = []
     for assignment in assignments(scope):
@@ -303,7 +303,7 @@ def list_rows(scope: str = "") -> list[dict]:
 
 
 def list_lines(scope: str = "") -> list[str]:
-    """`heimdall library list [A]`: each Assignment's entries (list_rows), two lines each."""
+    """`heimdall u-lib list [A]`: each Assignment's entries (list_rows), two lines each."""
     out: list[str] = []
     rows = list_rows(scope)
     if any(newer_lines(_index_lines(a), INDEX_VERSION) for a in assignments(scope)):
@@ -321,7 +321,7 @@ def list_lines(scope: str = "") -> list[str]:
 
 
 def verify(scope: str = "", report=None) -> tuple[list[str], int]:
-    """`heimdall library verify [A]`: each entry complete for its key (its .complete begins with the folder's name and is the
+    """`heimdall u-lib verify [A]`: each entry complete for its key (its .complete begins with the folder's name and is the
     key its identity.json gives), its products there, each link resolving, and the index and the folders agreeing. Reports
     and fixes nothing. (the lines, the number of problems) `report`: a progress.Reporter, its step `verify` counted by
     entry."""
@@ -383,7 +383,7 @@ def _independent(duplicate: Path) -> str | None:
 
 
 def prune(scope: str = "", yes: bool = False, duplicates: bool = False) -> list[str]:
-    """`heimdall library prune [A] [--duplicates] [--yes]`: the entries no Run links (and not one a session holds), listed;
+    """`heimdall u-lib prune [A] [--duplicates] [--yes]`: the entries no Run links (and not one a session holds), listed;
     with `yes` removed, records and products, and the index told. `duplicates`: also the `<name>.adopted-duplicate` folders
     `adopt` left, but for one drawn with another seed than its entry (`_independent`): other events, which are kept. Without
     `yes` nothing is touched."""
@@ -439,11 +439,11 @@ DUPLICATE = ".adopted-duplicate"
 
 
 def adopt(run: str, apply: bool = False, documents=None, report=None) -> list[str]:
-    """`heimdall library adopt <A>/<E>/<R> [--yes]`: a Run's complete generation points (those its points.json lists, whose
+    """`heimdall u-lib adopt <A>/<E>/<R> [--yes]`: a Run's complete generation points (those its points.json lists, whose
     `.complete` is the hash of their recorded `identity.json`) moved into the Assignment's points library under their keys, and
     linked back as a Run that used the library has them: a reorganisation, nothing is run. A point whose key is already complete
     in the library is linked to that entry, and its own folders are kept beside the link as `<name>.adopted-duplicate`
-    (`heimdall library prune --duplicates` removes them). Without `apply` it says what it would do. The Run's points.json gets
+    (`heimdall u-lib prune --duplicates` removes them). Without `apply` it says what it would do. The Run's points.json gets
     `library` and the key as `identity` for each adopted point; `documents(products folder, {old identity: key})`, when given,
     does the same for the Run's plot document (`plotdoc.rekey`, which this rank cannot import), so its drawing finds them
     complete. `report`: a progress.Reporter, its step `adopt` counted by point."""

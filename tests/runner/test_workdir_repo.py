@@ -1,4 +1,4 @@
-"""A work dir's sources and its git repository (phase 5.2 and 5.3): datasets.toml, `heimdall setup
+"""A work dir's sources and its git repository (phase 5.2 and 5.3): datasets.toml, `heimdall utils setup
 --refresh`, and a work dir made in a git repository."""
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def test_a_hosting_sites_repo_keeps_its_files_and_commits_only_what_was_added(sc
     assert setup.GUIDE in added and "A Heimdall work dir" in (target / setup.GUIDE).read_text(encoding="utf-8")
     ignore = (target / ".gitignore").read_text(encoding="utf-8")
     assert ignore.startswith("*.pyc\n") and setup.BLOCK in ignore and "records/" in ignore and "logs/" not in ignore
-    assert git(target, "log", "--format=%s").splitlines()[0].startswith("heimdall setup: the work dir study")
+    assert git(target, "log", "--format=%s").splitlines()[0].startswith("heimdall utils setup: the work dir study")
     assert len(git(target, "log", "--format=%s").splitlines()) == 2
     committed = git(target, "show", "--name-only", "--format=", "HEAD").split()
     assert "heimdall.toml" in committed and ".gitignore" in committed and "README.md" not in committed
@@ -71,7 +71,7 @@ def test_a_hosting_sites_repo_keeps_its_files_and_commits_only_what_was_added(sc
 
 
 def test_a_repository_that_ignores_a_work_dirs_file_tracks_it(scratch, quiet, git_identity):
-    """GitHub's C++ .gitignore ignores `Makefile`, which a work dir needs: heimdall setup un-ignores what it
+    """GitHub's C++ .gitignore ignores `Makefile`, which a work dir needs: heimdall utils setup un-ignores what it
     wrote, in its marked block, and the commit takes it."""
     target = fresh_repo(scratch / "cpp")
     (target / ".gitignore").write_text("*.o\nMakefile\n.vscode/\n", encoding="utf-8")
@@ -108,7 +108,7 @@ def test_next_steps_say_git_add_when_not_committed(scratch, quiet):
     target = fresh_repo(scratch / "r")
     added = setup.setup(target, assignment="P", out=quiet[0])
     lines = setup.next_steps(target, added, "P", None)
-    assert "  heimdall check P/p" in lines and any(l.startswith("  git add -- ") for l in lines)
+    assert "  heimdall utils check P/p" in lines and any(l.startswith("  git add -- ") for l in lines)
 
 
 def test_datasets_are_fetched_from_the_manifest_and_checked(scratch, quiet):
@@ -119,7 +119,7 @@ def test_datasets_are_fetched_from_the_manifest_and_checked(scratch, quiet):
     setup.setup(target, out=quiet[0])
     (target / "datasets.toml").write_text(f'[files."zeus/2012.yoda"]\nurl = "{source.as_uri()}"\nsha256 = "{good}"\n',
                                           encoding="utf-8")
-    setup.setup(target, out=quiet[0])                                             # heimdall setup . in a clone
+    setup.setup(target, out=quiet[0])                                             # heimdall utils setup . in a clone
     assert (target / "datasets" / "zeus" / "2012.yoda").read_text(encoding="utf-8") == "BEGIN YODA\n"
     assert "/zeus/2012.yoda" in (target / "datasets" / ".gitignore").read_text(encoding="utf-8")
     assert any(l.startswith("fetched datasets/zeus/2012.yoda") for l in quiet[1])
@@ -144,14 +144,14 @@ def test_refresh_brings_the_framework_files_up_to_date_and_leaves_the_users(scra
 
 
 def test_an_example_is_a_working_project(scratch, quiet):
-    """7.2: `heimdall setup --example jets` copies the guide's Demo project into the reader's work dir,
+    """7.2: `heimdall utils setup --example jets` copies the guide's Demo project into the reader's work dir,
     and the next commands take it to a page."""
     target = scratch / "study"
     added = setup.setup(target, example="jets", out=quiet[0])
     assert (target / "configs" / "Demo" / "jets.toml").is_file() and (target / "modules" / "Demo" / "Rivet" / "photo_eic.cc").is_file()
     assert "configs/Demo/ep.cmnd" in added and any(a.startswith("datasets/") for a in added)
     lines = setup.next_steps(target, added, None, None, example="jets")
-    assert "  heimdall check Demo/jets" in lines and any(l.startswith("  heimdall run Demo/jets single") for l in lines)
+    assert "  heimdall utils check Demo/jets" in lines and any(l.startswith("  heimdall run Demo/jets single") for l in lines)
     (target / "configs" / "Demo" / "jets.toml").write_text("mine\n", encoding="utf-8")
     setup.setup(target, example="jets", out=quiet[0])                               # again: never over a file
     assert (target / "configs" / "Demo" / "jets.toml").read_text(encoding="utf-8") == "mine\n"

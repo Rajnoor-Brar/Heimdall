@@ -5,7 +5,7 @@ run (and a cluster submission), `<Himinbjorg>/runs/<id>.json` ($HEIMDALL_RUNS), 
 `<id>.log`: who (host, pid, uid, user, its PID and network namespaces, the boot, the pid's start time), where
 (the work dir, the checkout, the config, its configurations, the command line), when (started, finished),
 how it ended (exit code, verdict) and the record folders it wrote. `heimdall runs` lists them; `heimdall
-watch` and `heimdall stop` find a run's socket through them.
+watch` and `heimdall runs -s` find a run's socket through them.
 
 The one exception to "runtime state stays off disk" (V72): the user's ask. Each entry has one writer at a
 time (the run's own process; its client only when the worker died by a signal), written whole through a
@@ -595,7 +595,7 @@ class RunState:
     @property
     def holds(self) -> bool:
         """For a queued run behind this one: it is held (a pause that was forgotten; a plain pause is waited for). A
-        stopped run gives its turn: `heimdall stop --hold` holds the runs after it by a `hold` ask instead."""
+        stopped run gives its turn: `heimdall runs -s --hold` holds the runs after it by a `hold` ask instead."""
         return self.word == "paused" and self.forgotten
 
 
@@ -747,9 +747,11 @@ def again(data: RunEntry) -> list[str]:
     """A paused run's own command again, detached: its argv as typed, without a worker's `--worker <id>`, its
     `--configured <id>` and a `--detach`, then `--detach`; a `--rerun` becomes `--rerun-since <its start>`, so the
     points the paused job completed are not run again (one already resumed keeps its first start). [] when the entry
-    holds no `heimdall run`, `plot` or `stats` command (a plot or stats job's is its drawing again, whole)."""
+    holds no `heimdall run`, `plot` or `u-res stats` command (a plot or stats job's is its drawing again, whole)."""
     argv = [str(arg) for arg in data.argv or []]
-    if argv[:1] not in (["run"], ["plot"], ["stats"]):
+    if argv[:1] == ["stats"]:                      # stored before the groups (V487): again in its group's form
+        argv = ["u-res", *argv]
+    if argv[:1] not in (["run"], ["plot"]) and argv[:2] != ["u-res", "stats"]:
         return []
     out, skip = [], False
     since = any(arg == "--rerun-since" or arg.startswith("--rerun-since=") for arg in argv)

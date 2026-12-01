@@ -1,6 +1,6 @@
 """A module program's settings (src/Module.hh): every key of its
 config must be one it reads, refused before the first event with the nearest name; --describe lists
-them, and `heimdall explain <Name>.exe` shows them. On the scratch work's own Decay.exe."""
+them, and `heimdall utils explain <Name>.exe` shows them. On the scratch work's own Decay.exe."""
 
 from __future__ import annotations
 

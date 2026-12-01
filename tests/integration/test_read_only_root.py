@@ -18,7 +18,7 @@ import support
 from support import HEIMDALL, REPO, WORK, apps, env, folder
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
 
 
 def checkout_state() -> list[str]:

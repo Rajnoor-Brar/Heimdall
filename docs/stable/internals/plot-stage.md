@@ -10,9 +10,9 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
 
 ## Around a drawing
 
-**One drawing of a Run at a time.** Every drawing and measuring (`heimdall plot`, `heimdall stats`, a run's plot and stats stages) share `stages.on_document`, which takes the Run folder's drawing lock (`stages.drawing`): a kernel lock (`flock`) on `.drawing.lock` there, the errand folder's for `<A>/<E>/across`, once, around the plot and stats stages, never inside `plot.draw` (V314); the report stage builds after it is let go. A second drawing of the Run is refused at once, naming the holder by its `[N]` (`heimdall watch N follows it`) or its pid. The file holds one JSON line naming the last holder; the lock ends with its process. `--plan` and `heimdall rank` take none.
+**One drawing of a Run at a time.** Every drawing and measuring (`heimdall plot`, `heimdall u-res stats`, a run's plot and stats stages) share `stages.on_document`, which takes the Run folder's drawing lock (`stages.drawing`): a kernel lock (`flock`) on `.drawing.lock` there, the errand folder's for `<A>/<E>/across`, once, around the plot and stats stages, never inside `plot.draw` (V314); the report stage builds after it is let go. A second drawing of the Run is refused at once, naming the holder by its `[N]` (`heimdall runs -w N follows it`) or its pid. The file holds one JSON line naming the last holder; the lock ends with its process. `--plan` and `heimdall u-res rank` take none.
 
-**The steps.** `say` is a `progress.Reporter` ([events](events.md)): the drawing is the `plotting` stage, its steps `plot (mpl)` and `stats`, their lines labelled so (`plot (mpl): N of M page(s) drawn in K page set(s)`, `stats: statistics of …`). A run's plot stage (`draw_run`) gives the run's bus, so `heimdall watch` and the run log see it; `heimdall plot` in its own process prints every line.
+**The steps.** `say` is a `progress.Reporter` ([events](events.md)): the drawing is the `plotting` stage, its steps `plot (mpl)` and `stats`, their lines labelled so (`plot (mpl): N of M page(s) drawn in K page set(s)`, `stats: statistics of …`). A run's plot stage (`draw_run`) gives the run's bus, so `heimdall runs -w` and the run log see it; `heimdall plot` in its own process prints every line.
 
 **Ending in a report.** The `report` stage of a job (`[errand] stages` holding it, or `--stages …,report`) ends a whole drawing in the Run's report (`stages.report_after`), as the `reporting` section after `plotting` and `measuring` close, outside the lock. A drawing that failed a page or was narrowed (`--sets`, `--points`) makes none, said `report: skipped, …`; so does `--plan`. A failed report exits 1; the pages stay (V315).
 
@@ -45,7 +45,7 @@ code: framework/runner/plot.py, framework/runner/plotdoc.py, framework/runner/re
    - matplotlib draws the pages ([drawing](plot-backends.md)). A stop names the sets whose folders were cleared and not finished (`Reporter.cleared`, V352).
    - An `index.html` per set (`write_index`), and `plots/index.html` (`write_sets_index`).
    - Sheets tile what was drawn (`figures/layout.py`). A compare figure is drawn by each of its configurations' stages once all have complete points.
-   - A failed page is counted, the run exits 1, the others are drawn. A page mpl failed on leaves its traceback's digest in the record's `logs/plot/` (`plot_data.failure_log`; the folder is a ContextVar, as a sweep's runs draw on threads). `heimdall clean` keeps it.
+   - A failed page is counted, the run exits 1, the others are drawn. A page mpl failed on leaves its traceback's digest in the record's `logs/plot/` (`plot_data.failure_log`; the folder is a ContextVar, as a sweep's runs draw on threads). `heimdall u-rec clean` keeps it.
 
 ## Cells and statistics
 

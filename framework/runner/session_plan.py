@@ -185,7 +185,7 @@ def _fresh(configuration) -> str:
 
 
 def journal_path(errand, configuration) -> Path:
-    """records/<A>/<E>/<R>/status.jsonl: a --journal run's events, which heimdall watch --file follows."""
+    """records/<A>/<E>/<R>/status.jsonl: a --journal run's events, which heimdall runs -w --file follows."""
     return tools_point.run_folders(errand, configuration).journal
 
 
@@ -375,11 +375,11 @@ def stage_list(given: str) -> frozenset[str]:
 
 def run_mark(request, errand, configuration) -> tuple[str | None, str]:
     """A run's mark (V223) and where it comes from: --mark, else the one its folder's record has (a folder run again
-    keeps what heimdall mark gave it), else its configuration's `mark` key; (None, "") for none."""
+    keeps what heimdall u-rec mark gave it), else its configuration's `mark` key; (None, "") for none."""
     if request.mark:
         return request.mark, "--mark"
     if (kept := record_snapshot.run_mark(tools_point.run_folders(errand, configuration).record)) is not None:
-        return kept or None, "its folder's"                    # "": cleared by heimdall mark, the key no more
+        return kept or None, "its folder's"                    # "": cleared by heimdall u-rec mark, the key no more
     if configuration.mark:
         origin = configuration.origins.get("mark", "the configuration")
         return configuration.mark, origin.replace(f"[errand.{config_chain.CFGS}.", "[cfgs.")

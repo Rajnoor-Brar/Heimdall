@@ -1,4 +1,4 @@
-"""`heimdall report`'s sources and recipes (rank 4).
+"""`heimdall u-res report`'s sources and recipes (rank 4).
 
 * **Sources** are result folders holding a plot document (plot.toml): a configuration's, or a run's runs-together
   folder (V169). They are named `<A>/<E>/<R>`, `<A>/<E>` (each of its configurations, then its own when it
@@ -259,7 +259,7 @@ def recipe_of(name: str) -> Path | None:
 
 
 def recipes(assignment: str | None = None) -> list[str]:
-    """Every recipe of its own under configs/ ([report] alone), as <A>/<E>.toml (heimdall ls, check)."""
+    """Every recipe of its own under configs/ ([report] alone), as <A>/<E>.toml (heimdall utils ls, check)."""
     root = configs_root()
     return [p.relative_to(root).as_posix() for p in sorted(root.glob(f"{assignment or '*'}/*.toml")) if _is_recipe(p)]
 
@@ -409,7 +409,7 @@ def _named(path: Path) -> str:
 def write_recipe(errand, document: Path) -> Path:
     """results/<A>/<E>/<R>/report.toml (V209), beside the plot document just written: the errand file's [report]
     (its template laid under it), else the default report for the document's sets, its title's placeholders filled
-    in. Rewritten whole each time; `heimdall report <folder>` builds it."""
+    in. Rewritten whole each time; `heimdall u-res report <folder>` builds it."""
     data = _read(document)
     table = {k: v for k, v in (getattr(errand, "report", None) or {}).items()}
     own = plotdoc.unpreset(errand, "report", table)                          # the config's, without what a preset gave
@@ -428,10 +428,10 @@ def write_recipe(errand, document: Path) -> Path:
              else f"{config}'s [report]" + (f" and its template {', '.join(templates)}" if templates else "")
              + ("" if own.get("section") else ", its sections the default report's") if own
              else f"the default report ({config} has no [report])")
-    header = [f"# This folder's report (V209): `heimdall report {address}` builds it into reports/.",
+    header = [f"# This folder's report (V209): `heimdall u-res report {address}` builds it into reports/.",
               f"# The run wrote it from {given}.",
               "# It is written again each time plot.toml is: edit the config (or its template), or copy this file",
-              f"# into configs/ as a recipe of your own: heimdall report <A>/<E>.toml {address}"]
+              f"# into configs/ as a recipe of your own: heimdall u-res report <A>/<E>.toml {address}"]
     target = document.with_name(RECIPE)
     fileio.write_atomic(target, "\n".join(header) + "\n\n" + dumps(table))
     return target

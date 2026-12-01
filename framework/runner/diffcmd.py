@@ -1,4 +1,4 @@
-"""`heimdall diff`: what two Runs of one Errand did differently, read from their records, nothing run.
+"""`heimdall u-rec diff`: what two Runs of one Errand did differently, read from their records, nothing run.
 
 (a) The config each ran with (a record's snapshot): the errand file key by key, `old → new`, and the other files it read (cards,
 imports) by their hash, a text file's lines shown (the first `LINES`, all with `--full`). (b) Each point both Runs have, by name
@@ -31,10 +31,10 @@ def resolve(first: str, second: str) -> tuple[Path, Path]:
         second = f"{one.parent.relative_to(records_root())}/{second}"
     other, _, _ = log_target(second)
     if one == other:
-        raise HeimdallError("a Run is the same as itself", hint="heimdall diff <A>/<E>/<R1> <R2>")
+        raise HeimdallError("a Run is the same as itself", hint="heimdall u-rec diff <A>/<E>/<R1> <R2>")
     if one.parent != other.parent:
         raise HeimdallError(f"{one.relative_to(records_root())} and {other.relative_to(records_root())} are Runs of different Errands",
-                            hint="heimdall diff compares two Runs of one Errand")
+                            hint="heimdall u-rec diff compares two Runs of one Errand")
     return one, other
 
 
@@ -148,7 +148,7 @@ def points_diff(one: Path, two: Path, picked: list[str] | None, full: bool) -> t
 
 
 def diff(first: str, second: str, picked: list[str] | None = None, full: bool = False) -> dict:
-    """Everything `heimdall diff` says, as data."""
+    """Everything `heimdall u-rec diff` says, as data."""
     one, two = resolve(first, second)
     changed, only = points_diff(one, two, picked, full)
     both = len([n for n in _points(one) if n in _points(two)])

@@ -1,4 +1,4 @@
-"""`heimdall recognise` and the work dirs a machine knows by title (runner/workdirs.py, V143): the registry is
+"""`heimdall utils recognise` and the work dirs a machine knows by title (runner/workdirs.py, V143): the registry is
 $HEIMDALL_WORKDIRS here, a file in each test's own folder."""
 
 from __future__ import annotations

@@ -8,7 +8,7 @@ summary: why a run plans and records as it does: records, logs, serials, stages,
 The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 
 - **V23** `.complete` and provenance live with the record, not the products. Overturned V14. Layout now per V157.
-- **V74** `heimdall plot` and `heimdall overlay` each take only their own options; housekeeping commands and the Python kit.
+- **V74** `heimdall plot` and `heimdall u-res overlay` each take only their own options; housekeeping commands and the Python kit.
 - **V111** Provenance across two repositories: each revision and dirty flag, Heimdall's and the work dir's.
 - **V132** Work-dir output is split by lifecycle, with a point lock. Layout now per V157.
 - **V149** A run keeps little unless told: a finished point's working folder is trimmed.
@@ -46,7 +46,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V342** A reader of a config takes the Run of its baseline, so a plot after editing a config back draws the Run made with those inputs; where none matches, the file's last Run, said, rather than the largest number, which another file's run may hold.
 - **V343** "This file's last" is by the snapshot's `config` name and its time: a Run another config file made under the same folder is never drawn for this one.
 - **V344** `--why`'s nearest counts a tool's parts one by one, so a changed executable and a changed base card are two differences.
-- **V345** `heimdall diff` compares `config/`'s `point.toml` only when both Runs have it for that point; one of each falls back to `identity.json` for both, never one against the other.
+- **V345** `heimdall u-rec diff` compares `config/`'s `point.toml` only when both Runs have it for that point; one of each falls back to `identity.json` for both, never one against the other.
 - **V346** A whole clean keeps an older serial's logs: with the runner numbering Runs by baseline, an older serial is a Run the config may go back into, not another configuration's leftovers.
 - **V407** A job's stages are units with one outcome each (done, failed, halted), walked in order; only a failed `pre` stops the walk. `stages.py` never imports `cli`.
 - **V410** `[errand] stages` is the one key that chooses a run's stages; the per-configuration set pick stays, as `draw`, since sets are defined once for a file and drawn by the configurations they fit. A per-configuration list of measured sets is gone: `[stats].sets` says it for the file.

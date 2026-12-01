@@ -77,7 +77,7 @@ DISK_DEFAULTS = {"free_gb": 1}
 #: What a run keeps beyond records/ and results/ (V149); by default nothing more than a finished point's cards
 #: and configs, each tool's digest (V201), and the prepare caches.
 KEEP_WORDS = {"logs": "every tool's whole output (records/<A>/<E>/<R>/logs/<point>/<tool>.full.log; its digest, <tool>.log, always)",
-              "journal": "every event but heartbeats (status.jsonl, for heimdall watch --file): about 2 MB a point per "
+              "journal": "every event but heartbeats (status.jsonl, for heimdall runs -w --file): about 2 MB a point per "
                          "million events at one thread, for Pythia",
               "work": "a finished point's whole working folder (scratch files, shards, what its tools left)",
               "cache": "card checks, converted reference data, the plot stage's working files and skip markers"}
@@ -283,7 +283,7 @@ def find_work(start: Path | None = None) -> Path | None:
         root = Path(given).expanduser().resolve()
         if not is_work(root):
             raise HeimdallError(f"${WORK_VAR} = {root} is not a work dir",
-                           hint=f"a work dir has a {MARKER_FILE} with a [work] table: heimdall setup <dir>")
+                           hint=f"a work dir has a {MARKER_FILE} with a [work] table: heimdall utils setup <dir>")
     else:
         root = _search(str((start or Path.cwd()).resolve()))
     _FOUND[key] = root
@@ -299,7 +299,7 @@ def work_root() -> Path:
     root = find_work()
     if root is None:
         raise HeimdallError("not inside a work dir", where=str(Path.cwd()),
-                       hint="cd into one, or make one: heimdall setup <dir>")
+                       hint="cd into one, or make one: heimdall utils setup <dir>")
     return root
 
 
@@ -326,7 +326,7 @@ def records_root() -> Path:
     identity and .complete (`points/`, precious), their working folders (`logs/`: cards, configs,
     logs, FIFOs, scratch files; safe to delete), the page documents (`plots/`), the run's snapshot
     (`config/`), points.json and cluster submissions. $HEIMDALL_RECORDS (tests set it) or <work>/records;
-    `heimdall clean` takes only logs and leftovers unless told --records."""
+    `heimdall u-rec clean` takes only logs and leftovers unless told --records."""
     return _rooted(RECORDS_VAR, "records")
 
 
@@ -337,12 +337,12 @@ def cache_root() -> Path:
 
 
 def reports_root() -> Path:
-    """Where reports are built (heimdall report, V207–V211): $HEIMDALL_REPORTS (tests set it) or <work>/reports."""
+    """Where reports are built (heimdall u-res report, V207–V211): $HEIMDALL_REPORTS (tests set it) or <work>/reports."""
     return _rooted(REPORTS_VAR, "reports")
 
 
 def dataset_listed(path: Path) -> bool:
-    """Whether the work dir's datasets.toml lists this file of datasets/ (heimdall setup fetches it)."""
+    """Whether the work dir's datasets.toml lists this file of datasets/ (heimdall utils setup fetches it)."""
     import tomllib
     work = find_work()
     manifest = work / "datasets.toml" if work is not None else None

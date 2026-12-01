@@ -1,4 +1,4 @@
-"""`heimdall rank`: a Run's leaderboard, marginals and baselines, read from its statistics.csv with no page drawn.
+"""`heimdall u-res rank`: a Run's leaderboard, marginals and baselines, read from its statistics.csv with no page drawn.
 
 The numbers are stats/ranking.py's; this module finds the tables, lays settings over what each was ranked with, and prints.
 A Run's folder holds statistics/<set>/statistics.csv (and statistics.json: the `[ranking]` it was ranked with and each point's
@@ -73,7 +73,7 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
                 found.append(Table(shown, _serial(folder), csv.parent.name, csv))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
-                            hint="heimdall stats <run> measures them")
+                            hint="heimdall u-res stats <run> measures them")
     return found
 
 
@@ -328,7 +328,7 @@ def plain(value):
 
 
 def run(args) -> int:
-    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall u-res rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=value] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`; `<A>/<E>/across` is the errand's own statistics."""
     target, across = across_of(args.target)
     tables = tables_of(target, args.draw_sets, across)

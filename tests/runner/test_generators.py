@@ -113,7 +113,7 @@ def test_herwig_reads_once_and_runs_with_flag_seeds():
     try:
         [p] = plans("Demo/herwig")
     except HeimdallError as error:
-        pytest.skip(error.message)                                 # no repository: heimdall build
+        pytest.skip(error.message)                                 # no repository: heimdall utils build
     step = p.rendered["herwig"]
     assert step.argv[-6:] == ["-N", "2000", "-s", str(p.seed), "-d", "0"]
     assert "{seed}" in step.identity_parts["argv"]                # the identity is seed-free

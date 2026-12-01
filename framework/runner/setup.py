@@ -1,12 +1,12 @@
-"""`heimdall setup` and `heimdall where`: make a work dir, and say which Heimdall and work dir a shell sees (rank 5).
+"""`heimdall utils setup` and `heimdall u-env where`: make a work dir, and say which Heimdall and work dir a shell sees (rank 5).
 
 doc:layout. What a work dir gets is framework/templates/work/: a
 new file there is a template edit, never a code change. In the template, `{{name}}`, `{{revision}}`,
 `{{date}}`, `{{A}}` and `{{a}}` are filled in; nothing else is touched (JSON keeps its braces).
 
-    heimdall setup <dir> [--assignment A] [--git[=new]] [--adopt] [--name N]
-    heimdall setup <dir> --refresh [--yes]
-    heimdall where [--heimdall | --work]
+    heimdall utils setup <dir> [--assignment A] [--git[=new]] [--adopt] [--name N]
+    heimdall utils setup <dir> --refresh [--yes]
+    heimdall u-env where [--heimdall | --work]
 
 A work dir may be made in a git repository: a fresh one (only .git/ and a hosting site's
 README, LICENSE, .gitignore) needs no --adopt; its own README.md and CLAUDE.md are kept, Heimdall's
@@ -43,10 +43,10 @@ FRESH = (".git", "README.md", "README", "COPYING", ".gitignore", ".gitattributes
 #: The guide's names: a repository's own are kept, and Heimdall's goes in GUIDE beside them.
 GUIDES = ("README.md", "CLAUDE.md")
 GUIDE = "HEIMDALL.md"
-#: The marked block of ignores heimdall setup keeps in a .gitignore that is not the template's.
-BLOCK, BLOCK_END = "# Heimdall (heimdall setup): what the runner and the build make", "# /Heimdall"
+#: The marked block of ignores heimdall utils setup keeps in a .gitignore that is not the template's.
+BLOCK, BLOCK_END = "# Heimdall (heimdall utils setup): what the runner and the build make", "# /Heimdall"
 MANIFEST = "datasets.toml"
-#: `heimdall setup --example <name>`: a working assignment of the tests' own work dir, which the suite
+#: `heimdall utils setup --example <name>`: a working assignment of the tests' own work dir, which the suite
 #: keeps running, copied into the user's: name → (its assignment, what it says to run first).
 EXAMPLES = {"jets": ("Demo", "Demo/jets single")}
 EXAMPLE_WORK = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "work"
@@ -95,7 +95,7 @@ def _blocked(path: Path, wanted: list[str]) -> list[str]:
 
 
 def _kept(path: Path) -> list[str]:
-    """The `!` lines of a file's marked block: what heimdall setup un-ignored there."""
+    """The `!` lines of a file's marked block: what heimdall utils setup un-ignored there."""
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
     if BLOCK not in lines:
         return []
@@ -105,7 +105,7 @@ def _kept(path: Path) -> list[str]:
 
 
 def _unignore(target: Path, files: list[str], out=print) -> bool:
-    """A repository that ignores a file heimdall setup wrote (GitHub's C++ template ignores `Makefile`): `!`
+    """A repository that ignores a file heimdall utils setup wrote (GitHub's C++ template ignores `Makefile`): `!`
     lines for them in the .gitignore's marked block, so the work dir's own files are tracked. True when
     the block changed."""
     if not files or toplevel(target) is None:
@@ -137,7 +137,7 @@ def _fresh(target: Path) -> bool:
 
 
 def _heimdalls(path: Path) -> bool:
-    """A guide heimdall setup wrote (README.md, CLAUDE.md), not the repository's own."""
+    """A guide heimdall utils setup wrote (README.md, CLAUDE.md), not the repository's own."""
     return "heimdall work dir" in path.read_text(encoding="utf-8", errors="replace").lower()
 
 
@@ -154,7 +154,7 @@ def _guide(values: dict[str, str], readme: bool, claude: bool) -> str:
     """HEIMDALL.md: the template's README, and its CLAUDE.md's rules for coding agents, for a repository
     that keeps its own."""
     parts = [_fill((TEMPLATE / "README.md").read_text(encoding="utf-8"), values)] if readme else \
-        [f"# {values['name']}: Heimdall\n\nA Heimdall work dir (made by `heimdall setup` on {values['date']}).\n"]
+        [f"# {values['name']}: Heimdall\n\nA Heimdall work dir (made by `heimdall utils setup` on {values['date']}).\n"]
     if claude:
         body = _fill((TEMPLATE / "CLAUDE.md").read_text(encoding="utf-8"), values).split("\n", 1)[-1].strip()
         parts.append("## For coding agents\n\n" + body + "\n")
@@ -166,7 +166,7 @@ def setup(target: Path, *, assignment: str | None = None, git: bool = False, ado
     """Lay the template down in `target`; never overwrite. Returns what was added (paths relative to it)."""
     target = target.expanduser().resolve()
     if target.exists() and not target.is_dir():
-        raise HeimdallError(f"{target} is a file", hint="heimdall setup makes a work dir: give a folder")
+        raise HeimdallError(f"{target} is a file", hint="heimdall utils setup makes a work dir: give a folder")
     if target.is_dir() and any(target.iterdir()) and not is_work(target) and not adopt and not _fresh(target):
         raise HeimdallError(f"{target} is not empty and not a work dir",
                        hint="give an empty or new folder (a fresh git repository is one), or --adopt to make a work dir of this one")
@@ -179,7 +179,7 @@ def setup(target: Path, *, assignment: str | None = None, git: bool = False, ado
     making = not is_work(target)                                    # not completing a work dir: making one
     target.mkdir(parents=True, exist_ok=True)
     added: list[str] = []
-    changed: list[str] = []                                         # files of the user's that heimdall setup added to
+    changed: list[str] = []                                         # files of the user's that heimdall utils setup added to
     theirs: list[str] = []                                          # the repository's own guides, kept
 
     def put(src: Path, rel: Path) -> None:
@@ -272,7 +272,7 @@ def _example(target: Path, name: str, out=print) -> list[str]:
 
 
 def _commit(target: Path, files: list[str], values: dict[str, str], new: bool = False, out=print) -> None:
-    """`--git`: the files heimdall setup added or merged, committed alone (`git commit -- <paths>`: what
+    """`--git`: the files heimdall utils setup added or merged, committed alone (`git commit -- <paths>`: what
     the user had staged stays staged), in the repository the folder is in; `git init` first when it is
     in none. Inside a larger repository, a repository of its own only with --git=new."""
     def run(*args) -> subprocess.CompletedProcess:
@@ -291,7 +291,7 @@ def _commit(target: Path, files: list[str], values: dict[str, str], new: bool = 
     if done.returncode:
         raise HeimdallError(f"git add failed in {target}: {done.stderr.strip() or done.stdout.strip()}",
                        hint="the files are written; add and commit them yourself (git add -- <paths>)")
-    done = run("commit", "-q", "-m", f"heimdall setup: the work dir {values['name']} (Heimdall {values['revision'][:12] or 'unknown'})",
+    done = run("commit", "-q", "-m", f"heimdall utils setup: the work dir {values['name']} (Heimdall {values['revision'][:12] or 'unknown'})",
                "--", *files)
     if done.returncode:
         raise HeimdallError(f"git commit failed in {target}: {done.stderr.strip() or done.stdout.strip()}",
@@ -305,17 +305,17 @@ def next_steps(target: Path, added: list[str], assignment: str | None, git, exam
     lines = ["next:", *([f"  cd {here}"] if here != "." else [])]
     if example:
         first = EXAMPLES[example][1]
-        lines += ["  heimdall build                      # its module programs and Rivet plugins",
-                  f"  heimdall check {first.split()[0]}", f"  heimdall run {first}         # then open results/…/plots/index.html"]
+        lines += ["  heimdall utils build                      # its module programs and Rivet plugins",
+                  f"  heimdall utils check {first.split()[0]}", f"  heimdall run {first}         # then open results/…/plots/index.html"]
     elif assignment:
         name = f"{assignment}/{assignment.lower()}"
-        lines += [f"  heimdall check {name}", f"  heimdall run {name} --plan"]
+        lines += [f"  heimdall utils check {name}", f"  heimdall run {name} --plan"]
     else:
-        lines += ["  heimdall setup . --assignment <A>     # a starter errand file and card"]
+        lines += ["  heimdall utils setup . --assignment <A>     # a starter errand file and card"]
     files = [a for a in added if not a.endswith("/")]
     if not git and toplevel(target) is not None and files:
         lines += [f"  git add -- {' '.join(files[:6])}{' …' if len(files) > 6 else ''}",
-                  '  git commit -m "heimdall setup" -- <the same paths>    # or: heimdall setup --git, next time']
+                  '  git commit -m "heimdall utils setup" -- <the same paths>    # or: heimdall utils setup --git, next time']
     return lines
 
 
@@ -330,7 +330,7 @@ def _sha256(path: Path) -> str:
 def fetch_datasets(target: Path, out=print) -> list[str]:
     """datasets.toml: `[files."<name>"] url = …, sha256 = …`, each fetched into datasets/<name>
     when it is not there, its sha256 checked, and kept out of git by datasets/.gitignore's marked block
-    (small files are tracked as they are). Returns the files heimdall setup changed (the .gitignore)."""
+    (small files are tracked as they are). Returns the files heimdall utils setup changed (the .gitignore)."""
     manifest = target / MANIFEST
     if not manifest.is_file():
         return []
@@ -350,7 +350,7 @@ def fetch_datasets(target: Path, out=print) -> list[str]:
         if dest.is_file():
             if _sha256(dest) != entry["sha256"].lower():
                 raise HeimdallError(f"datasets/{rel} is not the file {MANIFEST} names (its sha256 differs)", where=where,
-                               hint="remove it, and heimdall setup fetches it again; or correct the manifest")
+                               hint="remove it, and heimdall utils setup fetches it again; or correct the manifest")
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         partial = dest.with_name(dest.name + ".partial")
@@ -371,13 +371,13 @@ def fetch_datasets(target: Path, out=print) -> list[str]:
 
 
 def refresh(target: Path, *, yes: bool = False, out=print, ask=None) -> int:
-    """`heimdall setup <dir> --refresh`: each framework-written file (the Makefile, .vscode/, Heimdall's
+    """`heimdall utils setup <dir> --refresh`: each framework-written file (the Makefile, .vscode/, Heimdall's
     README.md and CLAUDE.md or HEIMDALL.md) that differs from today's template, as a diff, then written
     (asked on a terminal unless --yes); the .gitignore's marked block brought up to date. The user's
     files are never touched: a README or CLAUDE.md that is not Heimdall's stays. Returns how many changed."""
     target = target.expanduser().resolve()
     if not is_work(target):
-        raise HeimdallError(f"{target} is not a work dir", hint="heimdall setup <dir> makes one")
+        raise HeimdallError(f"{target} is not a work dir", hint="heimdall utils setup <dir> makes one")
     meta = work_meta(target)
     values = {"name": meta["name"], "revision": revision(), "date": datetime.date.today().isoformat(), "A": "", "a": ""}
     changes: dict[Path, str] = {}
@@ -465,7 +465,7 @@ def where(which: str | None = None, out=print, err=None) -> int:
         return 0
     if which == "work":
         if work is None:
-            err("not inside a work dir (heimdall setup <dir> makes one)")
+            err("not inside a work dir (heimdall utils setup <dir> makes one)")
             return 2
         out(str(work))
         return 0

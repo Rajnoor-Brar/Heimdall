@@ -317,7 +317,7 @@ def test_clean_removes_a_runs_link_into_the_library_and_never_the_entry(lib_conf
     assert gone.folders.library_entry(gone.library).is_dir() and (plan.folders.library_entry(plan.library) / "provenance.json").is_file()
 
 
-# ── heimdall library (P5) ────────────────────────────────────────────────────────────────────────────
+# ── heimdall u-lib (P5) ────────────────────────────────────────────────────────────────────────────
 
 import shutil
 
@@ -503,7 +503,7 @@ def test_a_runs_own_folders_stay_its_own_when_the_library_is_turned_on_and_a_new
     again = planned("Demo/plain_a", "pdf")
     assert [bool(q.library) for q in again.every] == [False] * (len(again.every) - 1) + [True]
     assert all(record.is_complete(q) for q in again.every[:-1]) and not record.is_complete(again.every[-1])
-    line = f"library: {len(again.every) - 1} point(s) of this Run are its own, not pooled: heimdall library adopt {run} pools them"
+    line = f"library: {len(again.every) - 1} point(s) of this Run are its own, not pooled: heimdall u-lib adopt {run} pools them"
     assert library.own_line(again.every, again.configuration) == line
     assert cli.main(["run", "Demo/plain_a", "pdf", "--plan"]) == 0
     assert capsys.readouterr().out.count(line) == 1

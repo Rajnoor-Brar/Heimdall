@@ -7,7 +7,7 @@ generated: true
 
 # Commands
 
-Generated from the CLI's help; change it there.
+Generated from the CLI's help; change it there. The groups: `heimdall utils` (the work dir and its errand files: setup, checks, tools, the schema), `heimdall u-res` (results: statistics, rankings, reports and overlays of what Runs drew), `heimdall u-rec` (records: compare, mark, reproduce and clean what runs recorded), `heimdall u-lib` (the points library, and an assignment's archives), `heimdall u-env` (this machine: the stack, images, which Heimdall and work dir).
 
 ## `heimdall run`
 
@@ -22,8 +22,8 @@ plan and run a configuration
 | `--show-config` | print each configuration's resolved values and where each came from; run nothing |
 | `--card TOOL` | with --plan: that tool's card for the first point, each line with where its value comes from |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
-| `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
-| `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until heimdall runs --dispatch) |
+| `--detach` | start the job in the background and return: heimdall runs -w follows it, heimdall runs -s stops it (on a terminal, a job started without it leaves on d too) |
+| `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall runs -s --hold holds it until heimdall runs --dispatch) |
 | `--queue` | join the grand queue: it starts, detached, when one of the queue's slots is free, first in first out (heimdall runs --queue-slots K: how many at once) |
 | `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
@@ -34,7 +34,7 @@ plan and run a configuration
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
-| `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall watch --file and replay): about 2 MB a point per million events at one thread, for Pythia |
+| `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and replay): about 2 MB a point per million events at one thread, for Pythia |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 
@@ -54,88 +54,7 @@ draw Runs' pages from their plot documents
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
-| `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here |
-
-## `heimdall stats`
-
-measure Runs' statistics from their plot documents, drawing no page
-
-| Argument | Meaning |
-|---|---|
-| `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
-| `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
-| `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
-| `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
-| `--plan` | say each set, and whether it is kept or measured; read nothing |
-| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
-| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
-| `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it) |
-| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
-
-## `heimdall rank`
-
-a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
-
-| Argument | Meaning |
-|---|---|
-| `AE\|AER` | a Run, <A>/<E>/<R> (its folder NN_<label>); or <A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own: for <A>/<E>, a row for each of its Runs (their loss over the pages they share) |
-| `--sets NAMES` | these sets' statistics only (comma-separated; default: every set found) |
-| `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
-| `--baseline q=tag` | deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own |
-| `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |
-| `--head-to-head PAGE\|all` | play this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
-| `--detail` | each point's metric values too ([ranking].detail) |
-| `--method` | each table's whole record of how its numbers were made, and no table |
-| `--json` | the same numbers as JSON |
-
-## `heimdall overlay`
-
-overlay any YODA/ROOT files, with no errand file
-
-| Argument | Meaning |
-|---|---|
-| `FILE…` | YODA (.yoda, .yoda.gz) or ROOT files |
-| `-o, --output OUTPUT` | where the pages go (default results/plots/<first file>) |
-| `--labels LABELS` | legend labels, comma-separated, one per file |
-| `--objects GLOB…` | only these YODA paths |
-| `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
-| `--ratio` | a ratio panel against the first curve |
-| `--style FILE` | a style file over framework/plot/style/base.toml |
-
-## `heimdall report`
-
-a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)
-
-| Argument | Meaning |
-|---|---|
-| `RECIPE.toml\|SOURCE…` | sources alone: one folder's report.toml (else the default report), or the default over several: <A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), then its sources, which replace its [report].from |
-| `--plan` | say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written |
-| `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
-| `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
-| `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
-| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
-| `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |
-
-## `heimdall ls`
-
-every config and its configurations
-
-| Argument | Meaning |
-|---|---|
-| `[assignment]` | only this assignment's errand files |
-| `--json` | the rows as JSON: one object per row, keyed by the columns |
-
-## `heimdall explain`
-
-a key of an errand file: its type, default and meaning (the schema's)
-
-| Argument | Meaning |
-|---|---|
-| `key` | e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses |
-
-## `heimdall context`
-
-what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more
+| `--detach` | draw in the background: configured here, then a job of its own (heimdall runs lists it, heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here |
 
 ## `heimdall docs`
 
@@ -156,45 +75,6 @@ each configuration's points: complete, stale, running, failed or stopped (when, 
 | `[configuration]` | one configuration of it |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--json` | the rows as JSON: one object per row, keyed by the columns |
-
-## `heimdall reproduce`
-
-run a finished point again, from its provenance, beside it
-
-| Argument | Meaning |
-|---|---|
-| `provenance` | records/…/<point>/provenance.json |
-| `--anyway` | run it even though the setup changed since |
-
-## `heimdall clean`
-
-remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
-
-| Argument | Meaning |
-|---|---|
-| `[config]` | one config (default: every config, and the unused caches) |
-| `--plan` | say what it would do: what it would remove; remove nothing |
-| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-| `--yes` | delete without asking |
-| `--records` | also the records no plan has (provenance, identities, completion): asked for even with --yes |
-
-## `heimdall check`
-
-check errand files: every configuration loaded, validated and planned
-
-| Argument | Meaning |
-|---|---|
-| `CONFIG…` | configs to check (default: every configs/<folder>/*.toml with an [errand]) |
-| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
-
-## `heimdall watch`
-
-heimdall runs -w [JOB]: attach the live view to a running job
-
-| Argument | Meaning |
-|---|---|
-| `[JOB]` | the running job to watch (a job: N, pid:N or id:<tail>, as heimdall runs lists them; default: the latest job) |
-| `--file EVENTS.JSONL` | follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 
 ## `heimdall runs`
 
@@ -239,16 +119,6 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
 | `--json` | the listed runs as JSON: one object per run, keyed by the columns |
 
-## `heimdall mark`
-
-a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
-
-| Argument | Meaning |
-|---|---|
-| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>), or a path under records/ or results/ |
-| `WORD…` | a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |
-| `--clear` | remove its mark and labels |
-
 ## `heimdall log`
 
 a record's own account, a point's attempts and logs, or a tool's log
@@ -273,41 +143,6 @@ what a Run, a point or a tool did, read from its record: identity, seed, tools, 
 | `--full` | the whole logs (a job with --logs) instead of the digests |
 | `--attempt N` | an earlier attempt's logs, from the point's history/ |
 
-## `heimdall library`
-
-the points library: list its points, verify them, prune the unlinked, adopt a Run's points
-
-| Argument | Meaning |
-|---|---|
-| `action` | list: its points and who links them; verify: complete for their keys, links resolve (reports only); prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes) |
-| `[A\|AER]` | an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R> |
-| `--yes` | prune and adopt: do it (without it they only say what they would do) |
-| `--plan` | prune and adopt: say what they would do (the default); do nothing |
-| `--duplicates` | prune: also the <name>.adopted-duplicate folders adopt kept |
-| `--json` | list: the entries as JSON, one object per entry |
-
-## `heimdall diff`
-
-what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
-
-| Argument | Meaning |
-|---|---|
-| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>) |
-| `AER` | the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone |
-| `--points SEL` | these points only (names or globs, comma-separated) |
-| `--full` | every line of a file's or a point's difference |
-| `--json` | the same as JSON |
-
-## `heimdall stop`
-
-heimdall runs -s [JOB]: stop a running job as s in its view does: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
-
-| Argument | Meaning |
-|---|---|
-| `[JOB]` | the running job to stop (a job: N, pid:N or id:<tail>, as heimdall runs lists them; default: your only running job in this work dir) |
-| `--no-wait` | ask it to stop and return, without waiting for it to end |
-| `--hold` | hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
-
 ## `heimdall cluster`
 
 run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job
@@ -324,58 +159,13 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `--status` | the latest submission: each point's state (sacct, squeue) |
 | `--cancel` | scancel the latest submission's jobs |
 
-## `heimdall setup`
-
-make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
-
-| Argument | Meaning |
-|---|---|
-| `dir` | the work dir's folder: new, empty, or a work dir to complete |
-| `--assignment A` | also configs/<A>/ with a starter errand file and card, and modules/<A>/ |
-| `--git yes\|new` | commit what was added (only that), in the git repository the folder is in, or a new one when it is in none; --git=new: a repository of its own even inside another |
-| `--adopt` | make a work dir of a folder that has files but no heimdall.toml |
-| `--name NAME` | the work dir's name in heimdall.toml (default: the folder's) |
-| `--example NAME` | also a working example assignment to run first: jets (the guide's Demo assignment: Pythia → Rivet → pages against ZEUS data) |
-| `--refresh` | bring the framework's own files (Makefile, README/HEIMDALL.md, CLAUDE.md, .vscode, the .gitignore block) up to today's template, as a diff; never the user's files |
-| `--yes` | with --refresh: write without asking |
-
-## `heimdall tools`
-
-every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
-
-| Argument | Meaning |
-|---|---|
-| `NAME \| new NAME…` | a folder to show, or new and a folder to make |
-| `--json` | the rows as JSON: one object per row, keyed by the columns |
-| `--package RECIPE` | heimdall tools new: a recipe the tool runs ([tool] packages; again for more) |
-| `--runs COMMAND` | heimdall tools new: its program ([tool] executable) |
-| `--from SOURCE` | heimdall tools new: the folder it starts from (exec, module: a copy; any other: extends it) |
-
-## `heimdall build`
-
-compile the work dir's module programs and Rivet plugins (make all)
-
-| Argument | Meaning |
-|---|---|
-| `targets…` | make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so |
-| `--framework` | Heimdall's apps instead (framework/Apps/) |
-| `--tests` | with --framework: the C++ tests too |
-| `--clean` | empty the build first |
-| `--configure` | probe the toolchain again (rewrite flags.mk) |
-| `-j, --jobs N` | parallel jobs (default: every core) |
-| `--plan` | say what it would do: what make would do (make -n); build nothing |
-
-## `heimdall stack`
-
-this machine's stack: heimdall stack build|list|status|doctor [options]
-
 ## `heimdall help`
 
-a command's help: heimdall help <command>
+a command's help: heimdall help <command>, or <group> [command]
 
 | Argument | Meaning |
 |---|---|
-| `[command]` |  |
+| `command…` |  |
 
 ## `heimdall refresh`
 
@@ -388,18 +178,6 @@ leave this shell's environment (gjallarhorn.sh's shell function)
 ## `heimdall cd`
 
 cd to a work dir's folder: heimdall cd ASSIGNMENT [configs|modules|results|records|logs] (gjallarhorn.sh's shell function)
-
-## `heimdall recognise`
-
-record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
-
-| Argument | Meaning |
-|---|---|
-| `[path]` | a work dir, or a folder to search below (default: here) |
-| `--as TITLE` | record the work dir under this title instead |
-| `--list` | every title, its path, and whether it is still a work dir |
-| `--forget TITLE` | take a title out of the record |
-| `--path TITLE` | print the work dir of TITLE (gjallarhorn asks this) |
 
 ## `heimdall bifrost`
 
@@ -415,7 +193,258 @@ the environment's packages (conda-forge; -python: PyPI), added, dropped or shown
 | `--build` | -b, -build: the tools built here from their recipes; -b@<toolkit>: with its changes |
 | `--yes` | switch without asking (it reruns points and rebuilds) |
 
-## `heimdall image`
+## `heimdall utils context`
+
+what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more
+
+## `heimdall utils tools`
+
+every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
+
+| Argument | Meaning |
+|---|---|
+| `NAME \| new NAME…` | a folder to show, or new and a folder to make |
+| `--json` | the rows as JSON: one object per row, keyed by the columns |
+| `--package RECIPE` | heimdall utils tools new: a recipe the tool runs ([tool] packages; again for more) |
+| `--runs COMMAND` | heimdall utils tools new: its program ([tool] executable) |
+| `--from SOURCE` | heimdall utils tools new: the folder it starts from (exec, module: a copy; any other: extends it) |
+
+## `heimdall utils explain`
+
+a key of an errand file: its type, default and meaning (the schema's)
+
+| Argument | Meaning |
+|---|---|
+| `key` | e.g. plot.y_gutter, errand.events, cfgs.pdf.threads, quantities.<q>.points, rivet.analyses |
+
+## `heimdall utils check`
+
+check errand files: every configuration loaded, validated and planned
+
+| Argument | Meaning |
+|---|---|
+| `CONFIG…` | configs to check (default: every configs/<folder>/*.toml with an [errand]) |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
+
+## `heimdall utils ls`
+
+every config and its configurations
+
+| Argument | Meaning |
+|---|---|
+| `[assignment]` | only this assignment's errand files |
+| `--json` | the rows as JSON: one object per row, keyed by the columns |
+
+## `heimdall utils setup`
+
+make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
+
+| Argument | Meaning |
+|---|---|
+| `dir` | the work dir's folder: new, empty, or a work dir to complete |
+| `--assignment A` | also configs/<A>/ with a starter errand file and card, and modules/<A>/ |
+| `--git yes\|new` | commit what was added (only that), in the git repository the folder is in, or a new one when it is in none; --git=new: a repository of its own even inside another |
+| `--adopt` | make a work dir of a folder that has files but no heimdall.toml |
+| `--name NAME` | the work dir's name in heimdall.toml (default: the folder's) |
+| `--example NAME` | also a working example assignment to run first: jets (the guide's Demo assignment: Pythia → Rivet → pages against ZEUS data) |
+| `--refresh` | bring the framework's own files (Makefile, README/HEIMDALL.md, CLAUDE.md, .vscode, the .gitignore block) up to today's template, as a diff; never the user's files |
+| `--yes` | with --refresh: write without asking |
+
+## `heimdall utils recognise`
+
+record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
+
+| Argument | Meaning |
+|---|---|
+| `[path]` | a work dir, or a folder to search below (default: here) |
+| `--as TITLE` | record the work dir under this title instead |
+| `--list` | every title, its path, and whether it is still a work dir |
+| `--forget TITLE` | take a title out of the record |
+| `--path TITLE` | print the work dir of TITLE (gjallarhorn asks this) |
+
+## `heimdall utils build`
+
+compile the work dir's module programs and Rivet plugins (make all)
+
+| Argument | Meaning |
+|---|---|
+| `targets…` | make goals: all (the default), docs, or one source, <path>/<X>.exe or <path>/<x>.so |
+| `--framework` | Heimdall's apps instead (framework/Apps/) |
+| `--tests` | with --framework: the C++ tests too |
+| `--clean` | empty the build first |
+| `--configure` | probe the toolchain again (rewrite flags.mk) |
+| `-j, --jobs N` | parallel jobs (default: every core) |
+| `--plan` | say what it would do: what make would do (make -n); build nothing |
+
+## `heimdall u-res stats`
+
+measure Runs' statistics from their plot documents, drawing no page
+
+| Argument | Meaning |
+|---|---|
+| `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
+| `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
+| `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
+| `--plan` | say each set, and whether it is kept or measured; read nothing |
+| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
+| `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
+| `--detach` | measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it) |
+| `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
+
+## `heimdall u-res rank`
+
+a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
+
+| Argument | Meaning |
+|---|---|
+| `AE\|AER` | a Run, <A>/<E>/<R> (its folder NN_<label>); or <A>/<E>, each of an errand's Runs, or <A>/<E>/across, the errand's own: for <A>/<E>, a row for each of its Runs (their loss over the pages they share) |
+| `--sets NAMES` | these sets' statistics only (comma-separated; default: every set found) |
+| `--by QUANTITIES` | marginals by these quantities (comma-separated), over the table's own [ranking].by |
+| `--baseline q=tag` | deltas against a baseline: quantity=tag[,quantity=tag…], or a point's name, over the table's own |
+| `--trim ALPHA` | the marginals' trim α (0 to under 0.5), over the table's own [ranking].trim |
+| `--head-to-head PAGE\|all` | play this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
+| `--detail` | each point's metric values too ([ranking].detail) |
+| `--method` | each table's whole record of how its numbers were made, and no table |
+| `--json` | the same numbers as JSON |
+
+## `heimdall u-res report`
+
+a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)
+
+| Argument | Meaning |
+|---|---|
+| `RECIPE.toml\|SOURCE…` | sources alone: one folder's report.toml (else the default report), or the default over several: <A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), then its sources, which replace its [report].from |
+| `--plan` | say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written |
+| `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
+| `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
+| `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
+| `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |
+
+## `heimdall u-res overlay`
+
+overlay any YODA/ROOT files, with no errand file
+
+| Argument | Meaning |
+|---|---|
+| `FILE…` | YODA (.yoda, .yoda.gz) or ROOT files |
+| `-o, --output OUTPUT` | where the pages go (default results/plots/<first file>) |
+| `--labels LABELS` | legend labels, comma-separated, one per file |
+| `--objects GLOB…` | only these YODA paths |
+| `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
+| `--ratio` | a ratio panel against the first curve |
+| `--style FILE` | a style file over framework/plot/style/base.toml |
+
+## `heimdall u-rec diff`
+
+what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
+
+| Argument | Meaning |
+|---|---|
+| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>) |
+| `AER` | the other Run of it: <A>/<E>/<R2>, or its folder <R2> alone |
+| `--points SEL` | these points only (names or globs, comma-separated) |
+| `--full` | every line of a file's or a point's difference |
+| `--json` | the same as JSON |
+
+## `heimdall u-rec mark`
+
+a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
+
+| Argument | Meaning |
+|---|---|
+| `AER` | a Run, <A>/<E>/<R> (its folder NN_<label>), or a path under records/ or results/ |
+| `WORD…` | a mark to give it (a letter or digit, then letters, digits, . _ + -, at most 40), or key=value: a label an across page can draw as @key (key= removes it) |
+| `--clear` | remove its mark and labels |
+
+## `heimdall u-rec reproduce`
+
+run a finished point again, from its provenance, beside it
+
+| Argument | Meaning |
+|---|---|
+| `provenance` | records/…/<point>/provenance.json |
+| `--anyway` | run it even though the setup changed since |
+
+## `heimdall u-rec clean`
+
+remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
+
+| Argument | Meaning |
+|---|---|
+| `[config]` | one config (default: every config, and the unused caches) |
+| `--plan` | say what it would do: what it would remove; remove nothing |
+| `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
+| `--yes` | delete without asking |
+| `--records` | also the records no plan has (provenance, identities, completion): asked for even with --yes |
+
+## `heimdall u-lib list`
+
+the points library's points, and who links them
+
+| Argument | Meaning |
+|---|---|
+| `[A]` | an Assignment (default: every one) |
+| `--json` | the entries as JSON, one object per entry |
+
+## `heimdall u-lib verify`
+
+the library's points checked: complete for their keys, their links resolving (it reports only)
+
+| Argument | Meaning |
+|---|---|
+| `[A]` | an Assignment (default: every one) |
+
+## `heimdall u-lib prune`
+
+the library's points no Run links, removed (it only says what it would do unless --yes)
+
+| Argument | Meaning |
+|---|---|
+| `[A]` | an Assignment (default: every one) |
+| `--yes` | do it (without it, it only says what it would do) |
+| `--plan` | say what it would do (the default); do nothing |
+| `--duplicates` | also the <name>.adopted-duplicate folders adopt kept |
+
+## `heimdall u-lib adopt`
+
+a Run's complete points taken into the library (it only says what it would do unless --yes)
+
+| Argument | Meaning |
+|---|---|
+| `AER` | the Run <A>/<E>/<R> whose complete points it takes in |
+| `--yes` | do it (without it, it only says what it would do) |
+| `--plan` | say what it would do (the default); do nothing |
+
+## `heimdall u-lib archive`
+
+an assignment packed into archives/<A>-<date>.tar.gz (records with its library, results, reports, a copy of its configs and modules), read back, then cleared but its configs and modules
+
+| Argument | Meaning |
+|---|---|
+| `A` | the Assignment |
+| `--plan` | say what it would pack and clear; write nothing |
+| `--with-logs` | the records' working folders (logs/) too |
+| `--keep` | pack, and clear nothing |
+| `--yes` | do it without asking for the word archive |
+
+## `heimdall u-lib reinstate`
+
+an archive unpacked into a work dir whose assignment holds nothing (this one, or --into): each member checked before a byte is written
+
+| Argument | Meaning |
+|---|---|
+| `FILE` | the archive: its path, or its name in the work dir's archives/ |
+| `--into WORKDIR` | the work dir to unpack it into (default: this one) |
+| `--plan` | say what it would write; write nothing |
+| `--yes` | do it without asking for the word reinstate |
+
+## `heimdall u-env stack`
+
+this machine's stack: heimdall u-env stack build|list|status|doctor [options]
+
+## `heimdall u-env image`
 
 Apptainer images of Heimdall and a Himinbjorg: list them, or build one
 
@@ -426,7 +455,7 @@ Apptainer images of Heimdall and a Himinbjorg: list them, or build one
 | `--name NAME` | build: the image's name (default: the toolkit's) |
 | `--dirty` | build: take uncommitted changes as they are |
 
-## `heimdall where`
+## `heimdall u-env where`
 
 which Heimdall and which work dir this shell sees
 

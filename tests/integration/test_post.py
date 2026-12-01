@@ -213,7 +213,7 @@ def test_a_point_may_not_be_named_pre(scratch):
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
 
 
-@pytest.mark.skipif(not (apps() / "App_yd2rt.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_yd2rt.exe").exists(), reason="heimdall utils build --framework")
 @pytest.mark.parametrize("target", ["sweep.root", "sweep.yoda"])
 def test_plotmerge_puts_every_point_in_one_file(scratch, target):
     errand, configuration, master, plans = stage(scratch, name=f"plotmerge_{target.split('.')[1]}", errand__cfgs__one__post=["bundle"],

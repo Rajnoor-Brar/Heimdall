@@ -163,7 +163,7 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
     assert out[0] == "current" and out[1].startswith("[1] ") and out[1].endswith("| P/b")
     assert out[3].endswith("P/b · two")                                        # no serial: no NN_
     assert out[4].startswith("    running (unrecorded)")
-    assert "heimdall watch pid:" in out[5] and " · heimdall stop pid:" in out[5]
+    assert "heimdall runs -w pid:" in out[5] and " · heimdall runs -s pid:" in out[5]
     recent = out.index(f"ended in the last {house_status.RECENT_HOURS:g} hours")
     assert done not in "\n".join(out[:recent]) and "P/a · one" not in "\n".join(out[:recent])
     assert done in "\n".join(out[recent:])
@@ -224,7 +224,7 @@ def test_heimdall_runs_uses_title_and_configuration_serial_columns():
                          f"    {time.strftime('%m-%d %H:%M', time.localtime(entry.started))} · 1h 25m",
                          "    Demo/jets_more · 12_generator_pdf",           # its records' <A>/<E>, not the config's name
                          "    running · 2 ongoing · 3/7",
-                         f"    pid {pid} : heimdall watch pid:{pid} · heimdall stop pid:{pid}",
+                         f"    pid {pid} : heimdall runs -w pid:{pid} · heimdall runs -s pid:{pid}",
                          f"    log {entry.log}"]
 
 
@@ -803,7 +803,7 @@ def _in_state(state: str) -> str:
 #: by the command with its way on (the hint's words). A cell the table leaves empty is neither offered nor tested.
 OFFERED = {"running": "wsjp", "queued": "cdp", "held": "cdp", "paused": "rf", "failed": "a", "stopped": "a",
            "cancelled": ""}
-REFUSED = [("running", "cancel", "heimdall stop pid:"), ("running", "forget", "heimdall runs shows the current list"),
+REFUSED = [("running", "cancel", "heimdall runs -s pid:"), ("running", "forget", "heimdall runs shows the current list"),
            ("running", "dispatch", "heimdall runs lists the queues"), ("running", "prioritise", None),
            ("running", "again", None),
            ("queued", "stop", "heimdall runs --cancel"), ("queued", "forget", "heimdall runs --cancel"),
@@ -865,7 +865,7 @@ def test_the_alias_watch_and_stop_call_what_runs_w_and_runs_s_call(monkeypatch, 
     assert cli.main(alias) == 0 and cli.main(form) == 0
     assert len(calls) == 2 and calls[0] == calls[1], calls
     commands = cli_parse.parser()._subparsers._group_actions[0]
-    said = {c.dest: c.help for c in commands._choices_actions}
+    said = commands.helps                                  # watch and stop are out of the listing (V487)
     assert said[alias[0]].startswith(f"heimdall runs -{alias[0][0]} [JOB]: ")
 
 

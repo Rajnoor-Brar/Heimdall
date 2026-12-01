@@ -1,7 +1,7 @@
 """Heimdall in the user's shell: the block it keeps in ~/.bashrc and ~/.zshrc (rank 0).
 
 The block defines `gjallarhorn`, which loads Heimdall's environment (gjallarhorn.sh) and, given a title, goes
-to that work dir (`heimdall recognise` records them in <Himinbjorg>/workdirs.toml), and `bifrost`, the
+to that work dir (`heimdall utils recognise` records them in <Himinbjorg>/workdirs.toml), and `bifrost`, the
 environment's packages (framework/bin/bifrost), reachable before the environment is loaded. In bash,
 gjallarhorn sources gjallarhorn.sh into the shell itself; in zsh, which cannot hold the environment (it is
 bash), it opens launch.sh's bash. The block sits between two marker lines: written again in place, taken out
@@ -31,7 +31,7 @@ def block(shell: str, heimdall: Path, machine: Path) -> str:
     registry = shlex.quote(str(machine / "workdirs.toml"))
     lines = [BEGIN,
              "# Written by Heimdall (bifrost --shell install; --shell remove takes it out). `gjallarhorn` loads",
-             "# Heimdall's environment; `gjallarhorn <title>` also goes to that work dir (heimdall recognise --list",
+             "# Heimdall's environment; `gjallarhorn <title>` also goes to that work dir (heimdall utils recognise --list",
              "# shows them). `bifrost` adds packages to the environment (bifrost --help)."]
     bifrost = shlex.quote(str(heimdall / "framework" / "bin" / "bifrost"))
     if shell == "bash":

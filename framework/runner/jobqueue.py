@@ -130,7 +130,7 @@ def _cancelled(run_id: str, to: str, why: str) -> dict:
 def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     """A queued run's worker: its entry written as queued (`queue`, `queued_to`, `queued`), then its turn waited
     for, its predecessor's entry read every runs.QUEUE_POLL seconds. Done, failed, stopped, not run or lost: its turn.
-    A `hold` ask (`heimdall stop --hold` on its predecessor) holds it (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
+    A `hold` ask (`heimdall runs -s --hold` on its predecessor) holds it (`held`), until dispatched. Paused: it waits, and follows a resume to the run that resumed it. Forgotten in its
     queue (`left_queue`): it is queued to that run's own predecessor. Its queue is its predecessor's, so a split goes down
     the chain. `heimdall runs --dispatch` starts it now, heading a queue of its own; `--cancel`, or a SIGINT, ends it unrun
     (`cancelled`, `left_queue`), the run after it then waiting for its predecessor; a `behind` ask makes it wait for

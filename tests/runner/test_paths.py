@@ -91,7 +91,7 @@ def test_outside_a_work_dir_is_an_error_naming_heimdall_setup(monkeypatch, scrat
     monkeypatch.chdir(scratch)
     with pytest.raises(HeimdallError, match="not inside a work dir") as caught:
         paths.work_root()
-    assert "heimdall setup" in caught.value.hint
+    assert "heimdall utils setup" in caught.value.hint
 
 
 def test_markers_under_heimdalls_tests_are_skipped(monkeypatch, fresh):

@@ -1,5 +1,5 @@
 """Live runs by index: `heimdall runs` lists the running and the paused runs, each
-with an index [N] in the order they began (a resumed run in its pause's place); `heimdall watch -i N` follows the Nth,
+with an index [N] in the order they began (a resumed run in its pause's place); `heimdall runs -w -i N` follows the Nth,
 refused for a paused one; `heimdall runs --resume N` starts a paused run's own command again, detached, in its work
 dir, by its checkout's heimdall; `--forget N` drops a pause from the list. The registry is the tests' scratch one."""
 
@@ -309,7 +309,7 @@ def test_a_coloured_listing_carries_its_codes_and_says_the_same_words(mixed):
     assert "\x1b[1m[1]\x1b[0m" in out                              # the index, bold
     assert "\x1b[96mrunning\x1b[0m" in out and "\x1b[33mpaused\x1b[0m" in out        # bright cyan, yellow
     assert "\x1b[36mheimdall runs --resume 2 · heimdall runs --forget 2\x1b[0m" in out     # commands cyan
-    assert __import__("re").search(r"\x1b\[36mheimdall watch pid:\d+ · heimdall stop pid:\d+\x1b\[0m", out)
+    assert __import__("re").search(r"\x1b\[36mheimdall runs -w pid:\d+ · heimdall runs -s pid:\d+\x1b\[0m", out)
 
 
 def test_each_state_has_its_colour_and_a_finished_one_its_again():

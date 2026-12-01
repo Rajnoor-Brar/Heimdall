@@ -255,7 +255,7 @@ def test_a_tcl_comment_line_inside_braces_is_kept():
                                                                 "set X 1  # not a comment in Tcl"]
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
 def test_pythia_reads_the_card_and_a_rejected_line_names_its_source(scratch, monkeypatch):
     """V59: [checks] card. Pythia's own reader, so a nucleus or an id:new particle needs no list of ours."""
     from runner import tools, tools_check
@@ -311,7 +311,7 @@ def _grid(scratch, text: str):
     return session_plan.build_plans(RunRequest(config=path), "grid")
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
 def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_is_refused_there(scratch, monkeypatch):
     """Every value of every swept quantity is in some covering point, so a line one value writes is read there; the
     other points are marked for their start."""
@@ -330,7 +330,7 @@ def test_cards_are_checked_for_a_covering_set_in_configuration_and_a_bad_value_i
     assert len(calls) <= 2                                                     # configuration reads two cards, not four
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
 def test_a_worker_plans_its_run_as_configured_reading_each_points_checks_and_marking_a_changed_one(scratch, monkeypatch):
     """Execution plans into the Run configuration chose (`into`): no card read, each point's card_checked as its
     point.toml says, and a point whose identity is not the recorded one marked, not run."""

@@ -302,7 +302,7 @@ def show_config(errand, keys: list[str]) -> list[str]:
 
 def not_run(path: Path | None, title: str, message: str, following: Path | None, bus=None) -> None:
     """A run that could not be planned at its turn still says so: to the watchers, and in its journal
-    (--journal), so heimdall watch --file moves on."""
+    (--journal), so heimdall runs -w --file moves on."""
     journal = Journal(path, runs=paths.log_settings()["runs"]) if path is not None else None
     for event in ({"k": "run", "state": "started", "points": 0, "title": title, "header": title},
                   {"k": "run", "state": "finished", "verdict": f"not run: {message}",
@@ -347,7 +347,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
             planned: Planned | None = None, bus: Bus | None = None, compares: bool = True) -> int:
     """One run: its stages walked (stages.run_stages), said on `bus` (V72). In a sweep of runs, `number` is its place
     (a `run NN - <title> -` line first), and `following` is the next run's journal (--journal), named in this one's
-    `run finished` event so that heimdall watch --file follows on."""
+    `run finished` event so that heimdall runs -w --file follows on."""
     planned = planned or build_plans(request, key)
     errand, configuration, every, plans = planned.errand, planned.configuration, planned.every, planned.plans
     names = stages_of(request, configuration) & ({"pre", "points"} if configuration.library == "fill_only" else set(stagesmod.STAGES))

@@ -19,21 +19,21 @@ code: framework/runner/cli.py, framework/runner/watch.py, framework/runner/recor
 | a Run's pages as it ran | `heimdall plot <A>/<E>/<R>` |
 | only the post or pre tools | `--stages post`, `--stages pre` |
 | plain lines (logs, CI) | `--plain`, automatic when not a terminal |
-| to follow a job | `heimdall watch [CONFIG [CFG]]`, `heimdall watch N`, `pid:N` or `id:<tail>`; a `--journal` job's: `--file …` |
+| to follow a job | `heimdall runs -w [CONFIG [CFG]]`, `heimdall runs -w N`, `pid:N` or `id:<tail>`; a `--journal` job's: `--file …` |
 | to pause, and go on later | `p`; later `heimdall runs --resume N` |
 | to leave a job running | `d` or Ctrl-C; or start with `--detach` |
 | to stop the job you follow | `s` (a second: a hard stop, a third: a kill); a job nothing follows (`--plain`, a pipe) stops on Ctrl-C |
 | more or fewer names a row in the grids of points that ended before the view began | `machine.toml`'s `[watch] columns` (1 to 12, 5) |
-| to stop one from elsewhere | `heimdall stop [JOB]` (`N`, `pid:N` or `id:<tail>`; none: your only running job in this work dir), as `heimdall runs -s` |
+| to stop one from elsewhere | `heimdall runs -s [JOB]` (`N`, `pid:N` or `id:<tail>`; none: your only running job in this work dir) |
 | current jobs (live, queued, held, paused) | `heimdall runs`; `--forget N` drops a pause |
 | recent jobs of any state | `heimdall runs --5`, `--10`, `--20`, `--50`, `--week`, `--month`; `--state failed,stopped` keeps those states; `--state plotting` the live runs at that stage, `live` every live run; `--plots` adds finished `heimdall plot` jobs |
 | one job, and what to do with it | `heimdall runs -i JOB`: its block and, on a terminal, the keys its state takes: watch, stop, set jobs; cancel, dispatch, prioritise; resume, forget; run again (the word typed to confirm) |
 | a failed, stopped or lost run again | `heimdall runs --again ID`, from its record's config snapshot, its complete points skipped |
 | more or fewer points at once, while it runs | `heimdall runs --jobs JOB M` (or `j`) |
-| a run to start when another ends | `--queued-to JOB` (or `[heimdall.run] queued_to` in the file): last in JOB's queue, `--priority` first; a queued run starts early with `runs --dispatch`, moves up with `--prioritise`, or leaves with `--cancel`; `heimdall stop --hold` holds the runs behind a stopped one ([the queue](../internals/run-queue.md)) |
+| a run to start when another ends | `--queued-to JOB` (or `[heimdall.run] queued_to` in the file): last in JOB's queue, `--priority` first; a queued run starts early with `runs --dispatch`, moves up with `--prioritise`, or leaves with `--cancel`; `heimdall runs -s --hold` holds the runs behind a stopped one ([the queue](../internals/run-queue.md)) |
 | a queue a reboot lost | `heimdall runs --resume-queue N` |
 | a drawing in the background | `heimdall plot <A>/<E>/<R> --detach`; on a terminal, `d` while it draws |
-| a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall mark <A>/<E>/<R> nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
+| a name for a Run | `--mark nlo`, a configuration's `mark`, or later `heimdall u-rec mark <A>/<E>/<R> nlo`; `key=value` sets a label, `key=` removes it, `--clear` all |
 | a desktop notification at the end | `[errand] notify = "desktop"` |
 | a point faster | `shards = K` on Rivet; more Pythia threads alone do not help |
 | many points faster | `parallelism = K` or `"auto"` |

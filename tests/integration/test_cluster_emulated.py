@@ -14,7 +14,7 @@ import pytest
 from support import HEIMDALL, apps
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
 
 #: sbatch, emulated: job ids from 201; no dependency honoured, since the chain is submitted in its order.
 SBATCH = '''#!/usr/bin/env python3

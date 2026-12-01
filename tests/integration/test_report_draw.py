@@ -1,4 +1,4 @@
-"""heimdall report draws for itself (V211): what a run's folder has not drawn or measured, what it drew as
+"""heimdall u-res report draws for itself (V211): what a run's folder has not drawn or measured, what it drew as
 PNG alone, a section's plot keys and a set of a section's own, drawn by plot.draw and plot.measure from the folder's
 plot document into the report's cache; the folder's results/ and records/ byte for byte as they were.
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(REPO / "tests" / "integration"))
 from helpers import parse, raw  # noqa: E402
 from test_plot_stage import BUILT, BY_PDF, LEGACY, completed  # noqa: E402
 
-pytestmark = [pytest.mark.slow, pytest.mark.skipif(not BUILT, reason="heimdall build --framework"),
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(not BUILT, reason="heimdall utils build --framework"),
               pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex makes report.pdf")]
 
 def staged(errand, configuration, members, say, names=("plot", "stats", "report"), narrowed=None) -> int:

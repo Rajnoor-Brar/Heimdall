@@ -1,5 +1,5 @@
-"""`heimdall rank`: the leaderboard, marginals and baselines read from a statistics.csv with no page drawn, a row a Run for an
-Errand; `heimdall stats` measures them. The tables are written by hand, so each number is
+"""`heimdall u-res rank`: the leaderboard, marginals and baselines read from a statistics.csv with no page drawn, a row a Run for an
+Errand; `heimdall u-res stats` measures them. The tables are written by hand, so each number is
 checked against the engine's own."""
 
 from __future__ import annotations

@@ -55,7 +55,7 @@ def test_sherpa_sigma_matches_v1_and_the_integration_is_cached(scratch):
 
 
 @pytest.mark.skipif(not shutil.which("Herwig") or not (apps() / "Herwig" / "HerwigDefaults.rpo").exists(),
-                    reason="gjallarhorn and heimdall build --framework: Herwig and its repository")
+                    reason="gjallarhorn and heimdall utils build --framework: Herwig and its repository")
 def test_herwig_sigma_is_its_own_and_the_run_file_is_shared(scratch):
     heimdall_run(scratch, "Demo/herwig", "-D", "errand.events=500", "--keep", "work")     # Herwig's .out is read (V149)
     point = support.point_logs(scratch, folder("Demo/herwig"), "point")
@@ -73,7 +73,7 @@ def test_herwig_sigma_is_its_own_and_the_run_file_is_shared(scratch):
 
 
 def test_a_point_is_reproduced_from_its_provenance(scratch):
-    """V77: heimdall reproduce runs a finished point again (its --set overrides too) beside it, and its
+    """V77: heimdall u-rec reproduce runs a finished point again (its --set overrides too) beside it, and its
     products hold the same values (a sharded Rivet's bytes differ: merge order)."""
     heimdall_run(scratch, "Demo/jets", "single", "-D", "errand.events=400", "-D", "errand.threads=2")
     provenance = support.point_records(scratch, folder("Demo/jets", "single"), "point") / "provenance.json"

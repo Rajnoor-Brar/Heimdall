@@ -113,13 +113,13 @@ def _check_inert(card: dict, style: str, where: str) -> None:
                             "runner sets an owned key", where=where, hint="narrow inert's patterns")
 
 
-#: `heimdall tools`' columns, and its --json keys: `packages` a table of each package's state.
+#: `heimdall utils tools`' columns, and its --json keys: `packages` a table of each package's state.
 FOLDER_COLUMNS = [("tool", "tool"), ("from", "from"), ("category", "category"), ("status", "status"),
                   ("packages", "packages"), ("folder", "folder")]
 
 
 def folder_rows() -> list[dict]:
-    """`heimdall tools`: every tool folder, a row each: where the nearest comes from and what it extends, what it is,
+    """`heimdall utils tools`: every tool folder, a row each: where the nearest comes from and what it extends, what it is,
     its packages' states, its folder."""
     known = folders()
     rows = []
@@ -133,14 +133,14 @@ def folder_rows() -> list[dict]:
 
 
 def folder_lines(name: str) -> list[str]:
-    """`heimdall tools <name>`: one folder: where it is and what it extends, what it runs, its options (with
+    """`heimdall utils tools <name>`: one folder: where it is and what it extends, what it runs, its options (with
     their docs) and what the context file gives of it."""
     known = folders()
     if name not in known:
-        raise HeimdallError(f"no tool folder '{name}'", hint=did_you_mean(name, known) or "heimdall tools lists them")
+        raise HeimdallError(f"no tool folder '{name}'", hint=did_you_mean(name, known) or "heimdall utils tools lists them")
     folder = known[name]
     lines = [f"{name}: {folder.get('tool', 'category', '')}, from {folder.origin}"
-             + (" (a template: heimdall tools new <name> --from " + name + " copies it)" if folder.get("tool", "template") else ""),
+             + (" (a template: heimdall utils tools new <name> --from " + name + " copies it)" if folder.get("tool", "template") else ""),
              *(f"  folder   {d}  ({o})" for o, d in folder.chain or (("", folder.dir),)),
              "  runs     " + (folder.get("tool", "executable") or "the table's executable"),
              "  packages " + (", ".join(f"{n}: {s}" for n, s in package_states(folder.get("tool", "packages", [])).items())
@@ -161,24 +161,24 @@ def folder_lines(name: str) -> list[str]:
 
 
 def new_folder(name: str, source: str, packages: list[str] | None = None, runs: str = "") -> Path:
-    """`heimdall tools new <name> --from <tool> [--package <recipe>…] [--runs <command>]`: <work>/tools/<name>/
+    """`heimdall utils tools new <name> --from <tool> [--package <recipe>…] [--runs <command>]`: <work>/tools/<name>/
     tool.toml. From a template folder ([tool] template = true: exec, module) a copy, to make a tool of your own;
     from any other tool a folder that extends it, its tool.toml below as comments, so the keys you change
     override it and the rest stays Heimdall's. `packages` and `runs` fill [tool] packages and executable."""
     unknown = [n for n, s in package_states(packages or []).items() if s == "unknown"]
     if unknown:
-        raise HeimdallError(f"no recipe {', '.join(unknown)}", where="heimdall tools new --package",
+        raise HeimdallError(f"no recipe {', '.join(unknown)}", where="heimdall utils tools new --package",
                        hint="python3 recipes/build_stack.py --list; your own go in Himinbjorg's recipes.toml")
     from .paths import find_work
     work = find_work()
     if work is None:
-        raise HeimdallError("heimdall tools new makes a folder in a work dir's tools/: not inside a work dir",
-                       hint="cd into one (heimdall where --work)")
+        raise HeimdallError("heimdall utils tools new makes a folder in a work dir's tools/: not inside a work dir",
+                       hint="cd into one (heimdall u-env where --work)")
     if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
-        raise HeimdallError(f"'{name}' is not a tool name: lower case letters, digits and _", where="heimdall tools new")
+        raise HeimdallError(f"'{name}' is not a tool name: lower case letters, digits and _", where="heimdall utils tools new")
     known = folders()
     if source not in known:
-        raise HeimdallError(f"no tool folder '{source}' to start from", hint=did_you_mean(source, known) or "heimdall tools lists them")
+        raise HeimdallError(f"no tool folder '{source}' to start from", hint=did_you_mean(source, known) or "heimdall utils tools lists them")
     target = work / "tools" / name
     if target.exists():
         raise HeimdallError(f"{target} exists already", hint="edit it, or remove it first")
@@ -186,12 +186,12 @@ def new_folder(name: str, source: str, packages: list[str] | None = None, runs: 
     text = (origin.find("tool.toml") or origin.dir / "tool.toml").read_text(encoding="utf-8")
     target.mkdir(parents=True)
     if origin.get("tool", "template"):                              # [tool] template = true: copied whole
-        body = (f"# tools/{name}/tool.toml — a tool of this work dir, made from Heimdall's {source} folder (heimdall tools new).\n"
+        body = (f"# tools/{name}/tool.toml — a tool of this work dir, made from Heimdall's {source} folder (heimdall utils tools new).\n"
                 f"# Tables use it as tool = \"{name}\"; give it [options], a [card], a [context] … (doc:tool-contract).\n\n"
                 + "\n".join(line for line in text.splitlines() if not line.startswith(f"# framework/tools/{source}/"))
                 + "\n")
     else:
-        body = (f"# tools/{name}/tool.toml — this work dir's {source}, laid over Heimdall's (heimdall tools new): the keys here\n"
+        body = (f"# tools/{name}/tool.toml — this work dir's {source}, laid over Heimdall's (heimdall utils tools new): the keys here\n"
                 f"# win, the rest is {source}'s (doc:tool-contract). Its tool.toml, for reference:\n#\n"
                 + "".join(f"#   {line}\n" if line else "#\n" for line in text.splitlines())
                 + f"\nextends = \"{source}\"\n")
@@ -215,5 +215,5 @@ def folder_of(tool) -> Folder:
     known = folders()
     if tool.uses not in known:
         raise HeimdallError(f"tool = \"{tool.uses}\" is no tool folder", where=f"[tools.{tool.tag}]",
-                       hint=did_you_mean(tool.uses, known) or f"tool folders (heimdall tools): {', '.join(known)}")
+                       hint=did_you_mean(tool.uses, known) or f"tool folders (heimdall utils tools): {', '.join(known)}")
     return known[tool.uses]

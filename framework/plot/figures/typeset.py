@@ -79,7 +79,7 @@ class measured:
 # macros (\hd…), which the body uses alone. @FONT@, @ACCENT@, @SIZE@, @LINE@, @TITLE@ and the density's @TABLE@,
 # @TABLELINE@, @PARSKIP@, @DISPLAY@, @DISPLAYPLUS@ and @SHORT@ are filled by preamble().
 PREAMBLE = r"""\documentclass[a4paper]{article}
-%% Made by heimdall report: every file it names is in this folder, so it compiles here as it is (pdflatex, twice).
+%% Made by heimdall u-res report: every file it names is in this folder, so it compiles here as it is (pdflatex, twice).
 %% Its look is set here, once: the fonts, sizes, colours and spaces as macros (\hd…), which the body uses alone.
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}

@@ -63,7 +63,7 @@ The post stage runs only when every point is complete, and reruns when any chang
 
 ## The same point twice
 
-Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit. `"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall library adopt` pools it. [The library](outputs.md#the-points-library).
+Two Errands, or two Runs, that ask for the same physics (the point's name apart) run it once: the library is the default (`[errand] library`, or per configuration, inherited). The first makes the point into the points library, the others link it and say how many came from it and which Run made them. `--plan` and `--why` show a hit. `"fill_only"` makes the entries and nothing else, for a Run that only feeds the library; `"existing_only"` makes a Run of the points the library already holds and generates nothing, planning the rest as absent; `false` keeps a Run's points its own. A point already in its Run's own folder stays there until `heimdall u-lib adopt` pools it. [The library](outputs.md#the-points-library).
 
 ## Several event counts
 
@@ -84,7 +84,7 @@ points = [{ tag = "1001", value = 1001 }, { tag = "2001", value = 2001 }]
 
 - **An integer:** at `threads = 12` the point uses seed … seed + 11. Space varied seeds by at least `threads`: two points of one setup whose blocks overlap would repeat events, so the plan refuses them.
 - **`"random"`:** drawn each time a point runs. A complete point keeps its sample; `--rerun` draws again.
-- **Repeating a point:** `provenance.json` records its seed. `heimdall reproduce records/…/<point>/provenance.json` runs it again beside the original and compares the products; `--anyway` runs today's setup with the recorded seed.
+- **Repeating a point:** `provenance.json` records its seed. `heimdall u-rec reproduce records/…/<point>/provenance.json` runs it again beside the original and compares the products; `--anyway` runs today's setup with the recorded seed.
 
 ## On a Slurm cluster
 
@@ -116,7 +116,7 @@ heimdall cluster Demo/jets energy_pdf --cancel    # scancel the latest submissio
 
 - A configuration's `cluster = { … }` is over the errand file's, and `-D cluster.time=…` over everything.
 - `cpus` defaults to what a point keeps busy. `parallelism` is not used: `max_running` is.
-- A second submission is refused while the first still has jobs pending or running (`--status`, or `--cancel`). Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`. `heimdall watch` cannot reach a node: the logs and `--status` stand in.
+- A second submission is refused while the first still has jobs pending or running (`--status`, or `--cancel`). Scripts and logs are in `records/<A>/<E>/<R>/cluster/<stamp>/`. `heimdall runs -w` cannot reach a node: the logs and `--status` stand in.
 - Each script's last line is the `heimdall run` it makes, which can be typed by hand.
 - FIFOs and prepare caches' locks are on the shared filesystem: NFSv4 and Lustre take both.
 - `[cluster] image = "<name>"` runs every job in an Apptainer image. `heimdall cluster` itself still plans on the login node, outside it. Setting a cluster up: [cluster](../setup/cluster.md).

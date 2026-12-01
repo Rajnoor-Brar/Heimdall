@@ -5,7 +5,7 @@ code: framework/schema/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. Plot, tool and cluster keys have their own pages.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. Plot, tool and cluster keys have their own pages.
 
 # `[file]`
 
@@ -57,7 +57,7 @@ Dotted keys (`cfgs.default4`, `plot.figures.statistics`, `quantities.radius`, `t
 |---|---|---|
 | table | — | — |
 
-Descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = "8.317", rivet = "4.1.3" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.
+Descriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = "8.317", rivet = "4.1.3" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall utils check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.
 
 # `[errand]`
 
@@ -141,7 +141,7 @@ Default for configurations: how many points run at once; `"auto"`: as many as th
 |---|---|---|
 | true or false or string | `true` | `true`, `false`, `"fill_only"`, `"existing_only"` |
 
-The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"fill_only"`: the same, and the Run keeps no points folders, manifest or plot stage; `"existing_only"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` ("not in the library") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
+The points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `"fill_only"`: the same, and the Run keeps no points folders, manifest or plot stage; `"existing_only"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` ("not in the library") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall u-lib adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed. A configuration inherits it from `[errand]`.
 
 ## `stages`
 
@@ -173,7 +173,7 @@ What the errand is for.
 |---|---|---|
 | string | — | — |
 
-Default for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall mark` changes it); `""` is none. A configuration inherits it from `[errand]`.
+Default for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall u-rec mark` changes it); `""` is none. A configuration inherits it from `[errand]`.
 
 ## `sweep_runs`
 
@@ -343,7 +343,7 @@ What the configuration is for.
 |---|---|---|
 | string | — | — |
 
-The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
+The mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall u-rec mark <A>/<E>/<R>` shows or changes it. `""` gives none over `[errand]`'s. Never part of a point's identity.
 
 ## `events`
 

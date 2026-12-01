@@ -808,7 +808,7 @@ EXAMPLES = {"metrics": ["chi2_sigma", "tilt", "peak_pull2"], "cost": "median", "
             "weights": {"*d02*": 3.0}, "weights_by": "critic", "over_pages": "median", "veto_loss": 1.0, "gates": False,
             "aggregate": "fisher", "dominated": True, "trim": 0.0, "trim_min": 0, "by": ["a"], "baseline": {"b": "b1"},
             "head_to_head": "all", "detail": True}
-FLAGS = ("by", "baseline", "trim", "head_to_head", "detail")       # the flags of `heimdall rank` that reach the engine
+FLAGS = ("by", "baseline", "trim", "head_to_head", "detail")       # the flags of `heimdall u-res rank` that reach the engine
 
 
 def _keys():

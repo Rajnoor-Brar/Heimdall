@@ -661,7 +661,7 @@ def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_man
     board = item_of(document, "leaderboard")
     assert sum(1 for r in board.rows if r.only == "html") == 76 - 25
     (more,) = [r for r in board.rows if r.only == "pdf"]
-    assert more.band and more.label == "51 more points in the HTML page and heimdall rank --json"
+    assert more.band and more.label == "51 more points in the HTML page and heimdall u-res rank --json"
     lines = bars.typeset.table(board, {}, model, bars.layout.tex, bars.typeset.TEXT_W)
     first = lines[:lines.index("\\end{hdTable}")]                                 # the PDF's first column block
     shown = [r for r in board.rows if not r.band and r.only != "html"]

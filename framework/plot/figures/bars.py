@@ -590,7 +590,7 @@ def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
                 row.only = "html"
     more = passing - CUT_AT
     if more > 0:
-        out.insert(at, document.Row(f"{more} more point{'s' if more != 1 else ''} in the HTML page and heimdall rank --json",
+        out.insert(at, document.Row(f"{more} more point{'s' if more != 1 else ''} in the HTML page and heimdall u-res rank --json",
                                  band=True, only="pdf"))
     return out
 

@@ -1,5 +1,5 @@
-"""`heimdall ls` (rank 5, V74): a work dir's configurations, which import which, and the tools none uses; and
-`heimdall mark`'s lines (`mark_lines`).
+"""`heimdall utils ls` (rank 5, V74): a work dir's configurations, which import which, and the tools none uses; and
+`heimdall u-rec mark`'s lines (`mark_lines`).
 
 doc:everyday. The house commands are one module each: `house_explain`, `house_status` (and `runs`, `show`, `log`),
 `house_clean`, with the terminal's colours in `house_render`. Nothing in them runs a tool.
@@ -16,7 +16,7 @@ from .errors import HeimdallError
 from .paths import configs_root, records_root, results_root
 
 
-# ── heimdall ls ─────────────────────────────────────────────────────────────────────────────────────
+# ── heimdall utils ls ─────────────────────────────────────────────────────────────────────────────────────
 
 def importers() -> dict[str, list[str]]:
     """Every config another one imports ([config] or [file] import), with the configs that import it:
@@ -71,7 +71,7 @@ def config_names(assignment: str | None = None) -> list[str]:
     return names
 
 
-#: `heimdall ls --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
+#: `heimdall utils ls --json`'s keys: a row a configuration (a config that does not load: its `config` and `error` alone).
 LS_COLUMNS = [("config", "config"), ("assignment", "assignment"), ("run", "run"), ("sweep_runs", "sweep_runs"),
               ("configuration", "configuration"), ("runs", "runs"), ("about", "about"), ("error", "error")]
 
@@ -114,14 +114,14 @@ def ls(assignment: str | None = None) -> list[str]:
     from . import report_sources
     found = report_sources.recipes(assignment)                  # V207: the reports' recipes
     if found:
-        lines.append("reports: " + ", ".join(found) + "   (heimdall report <recipe>.toml <source>)")
+        lines.append("reports: " + ", ".join(found) + "   (heimdall u-res report <recipe>.toml <source>)")
     return lines
 
 
-# ── heimdall mark ───────────────────────────────────────────────────────────────────────────────────
+# ── heimdall u-rec mark ───────────────────────────────────────────────────────────────────────────────────
 
 def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False) -> list[str]:
-    """`heimdall mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
+    """`heimdall u-rec mark RECORD [WORD …] [--clear]` (V223): the folder's mark and labels, or them set or removed, in its record
     (records/<A>/<E>/<R>/mark, the source of truth) and, when the folder has one, its plot document's [source]. A word
     `key=value` sets that label, `key=` removes it, and a bare word is the mark (`mark=<word>`); `--clear` removes all, and a
     mark that stays cleared, so its configuration's `mark` key does not give it again."""
@@ -131,7 +131,7 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
     rel = record.relative_to(records_root())
     words = list(words or [])
     if clear and words:
-        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall mark {rel} --clear")
+        raise HeimdallError("a mark to give and --clear: one or the other", hint=f"heimdall u-rec mark {rel} --clear")
     had = read_labels(record)
     shown = {k: v for k, v in (had or {}).items() if v}
     if not words and not clear:
@@ -142,13 +142,13 @@ def mark_lines(record: Path, words: list[str] | None = None, clear: bool = False
         key, equals, value = word.partition("=")
         if not equals:                                       # a bare word: the mark
             was = labels.get("mark")
-            labels["mark"] = check_mark(word, "heimdall mark WORD")
+            labels["mark"] = check_mark(word, "heimdall u-rec mark WORD")
             said.append(f"marked {word}" + (f" (was {was})" if was and was != word else ""))
             continue
         if key != "mark":
-            check_label_key(key, f"heimdall mark {word}")
+            check_label_key(key, f"heimdall u-rec mark {word}")
         if value:
-            labels[key] = check_mark(value, f"heimdall mark {word}")
+            labels[key] = check_mark(value, f"heimdall u-rec mark {word}")
             said.append(f"{key} = {value}")
         else:
             labels.pop(key, None)

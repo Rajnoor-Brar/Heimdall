@@ -1,4 +1,4 @@
-"""`heimdall diff`: two Runs' records compared (across-axes). The records are written by hand: a snapshot with an errand file
+"""`heimdall u-rec diff`: two Runs' records compared (across-axes). The records are written by hand: a snapshot with an errand file
 and a card, and a point's identity parts as `run --why` reads them."""
 
 from __future__ import annotations

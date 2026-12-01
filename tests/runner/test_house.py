@@ -1,4 +1,4 @@
-"""Housekeeping (V74): `heimdall ls`, `heimdall explain`, `heimdall status`, `heimdall clean`, and `heimdall overlay` split from
+"""Housekeeping (V74): `heimdall utils ls`, `heimdall utils explain`, `heimdall status`, `heimdall u-rec clean`, and `heimdall u-res overlay` split from
 `heimdall plot`. Everything under the test's own output/ and results/."""
 
 from __future__ import annotations
@@ -49,14 +49,14 @@ def test_explain_reads_the_schema(key, shown):
 
 
 def test_explain_takes_errand_and_run_is_no_table():
-    """`heimdall explain errand.events`; `[run]` meets the ordinary error (V402: no "is now")."""
+    """`heimdall utils explain errand.events`; `[run]` meets the ordinary error (V402: no "is now")."""
     assert any("every configuration's event count" in line for line in house_explain.explain("errand.events"))
     with pytest.raises(HeimdallError, match=r"no key '\[run\]'"):
         house_explain.explain("[run]")
 
 
 def test_explain_speaks_the_files_names(capsys):
-    """`heimdall explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
+    """`heimdall utils explain` takes a key by the errand file's tables and names; an old name is refused with the nearest
     (V402: a retired name meets the ordinary error)."""
     from runner import cli, cli_house, cli_parse
     for key, title in (("cfgs.points", "[cfgs.<name>].points"), ("errand.events", "[errand].events"), ("tools.card", "[tools.<name>].card")):
@@ -152,7 +152,7 @@ def test_clean_asks_unless_told(trees, monkeypatch, capsys):
 def test_plot_takes_a_run_and_overlay_takes_files():
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
         cli_plot.cmd_plot(cli_parse.parse(["plot", "a.yoda"]))
-    assert "heimdall overlay" in caught.value.hint
+    assert "heimdall u-res overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a YODA or ROOT file"):
         cli_plot.cmd_overlay(argparse.Namespace(files=["a.yoda", "notes.txt"], output=None, labels=None, objects=[],
                                            formats="png", ratio=False, style=None))

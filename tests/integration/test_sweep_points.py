@@ -17,7 +17,7 @@ import support
 from support import HEIMDALL, REPO, apps, env
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
 
 SUMMED = """[errand]
 assignment = "T"

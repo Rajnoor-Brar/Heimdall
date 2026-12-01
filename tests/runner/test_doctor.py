@@ -1,4 +1,4 @@
-"""`heimdall stack doctor` and recipes/verify.py: a package's checks from its
+"""`heimdall u-env stack doctor` and recipes/verify.py: a package's checks from its
 recipe, the scan for libraries that no longer resolve, the report and the support matrix."""
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def test_the_report_and_the_support_matrix(tmp_path, monkeypatch):
 
 
 def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
-    """Audit 3, phase 3.2: `heimdall stack status` lists every recipe installed in the loaded stack, with no
+    """Audit 3, phase 3.2: `heimdall u-env stack status` lists every recipe installed in the loaded stack, with no
     list of its own; a package not built here shows no release (its version is the libraries' block's)."""
     monkeypatch.setenv("HEIMDALL_MACHINE", str(tmp_path))
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)

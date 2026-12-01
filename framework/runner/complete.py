@@ -23,9 +23,10 @@ import os
 import tomllib
 from pathlib import Path
 
+from . import groups
 from .errors import HeimdallError
 
-#: What a command's own argv is, where its parser says only "the rest" (`heimdall stack …`).
+#: What a command's own argv is, where its parser says only "the rest" (`heimdall u-env stack …`).
 REST = {"stack": ("build", "list", "status", "doctor")}
 
 #: (command, dest) → the kind of what that positional or option takes.
@@ -39,7 +40,8 @@ KINDS = {
     ("mark", "target"): "record", ("diff", "first"): "record", ("diff", "second"): "record_or_run",
     ("rank", "target"): "result", ("stats", "targets"): "result", ("report", "names"): "recipe", ("report", "init"): "result",
     ("report", "output"): "dir",
-    ("library", "scope"): "scope",
+    **{(action, "scope"): "scope" for action in ("list", "verify", "prune", "adopt")},
+    ("archive", "assignment"): "assignment", ("reinstate", "file"): "file", ("reinstate", "into"): "dir",
     ("reproduce", "provenance"): "provenance", ("overlay", "files"): "data_file", ("overlay", "style"): "file",
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
@@ -103,19 +105,34 @@ def complete(parser: argparse.ArgumentParser, cword: int, words: list[str]) -> t
     current = words[cword - 1] if 0 < cword <= len(words) else ""
     before = words[:max(cword - 1, 0)]
     commands = _commands(parser)
-    NAMES[:] = list(commands)
+    NAMES[:] = _listed(parser)                               # the listing's names: no hidden alias (V487)
     position = next((i for i, w in enumerate(before) if not w.startswith("-")), None)
     if position is None:
         if current.startswith("-"):
             return _with(_options(parser), current), "plain"
         return _with(NAMES, current), "plain"
     command = before[position]
+    if command in groups.GROUPS:                             # a group: its command is the next word
+        inner = next((i for i, w in enumerate(before[position + 1:], position + 1) if not w.startswith("-")), None)
+        if inner is None:
+            return _with(groups.GROUPS[command], current), "plain"
+        if before[inner] not in groups.GROUPS[command]:
+            return [], "plain"
+        command, position = before[inner], inner
     if command not in commands:
         return [], "plain"
     try:
         return _argument(command, commands[command], before[position + 1:], current)
     except (HeimdallError, OSError, ValueError, KeyError, tomllib.TOMLDecodeError):   # a reader that cannot: nothing to offer
         return [], "plain"
+
+
+def _listed(parser: argparse.ArgumentParser) -> list[str]:
+    """The names the top level's help lists: its commands and the groups."""
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return [a.dest for a in action._choices_actions]
+    return []
 
 
 def _commands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
@@ -384,7 +401,10 @@ def tool(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
 
 
 def command_name(current: str, typed: list[str], command: str) -> tuple[list[str], str]:
-    return _with(NAMES, current), "plain"
+    """`heimdall help`'s topic: a listed name, or after a group its commands."""
+    if typed and typed[0] in groups.GROUPS:
+        return (_with(groups.GROUPS[typed[0]], current), "plain") if len(typed) == 1 else ([], "plain")
+    return (_with(NAMES, current), "plain") if not typed else ([], "plain")
 
 
 def states(current: str, typed: list[str], command: str) -> tuple[list[str], str]:

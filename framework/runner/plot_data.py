@@ -53,7 +53,7 @@ def logs_of(plans) -> Path | None:
 
 def failure_log(name: str, text: str, header: dict, append: bool = False) -> Path | None:
     """A failure's output (a page mpl could not draw: its traceback), cleaned and digested (V204), as `name`.log in
-    the drawing's log folder; None when no drawing is under way (heimdall overlay)."""
+    the drawing's log folder; None when no drawing is under way (heimdall u-res overlay)."""
     folder = _LOGS.get()
     if folder is None:
         return None
@@ -102,8 +102,8 @@ def data_source(name: str, errand) -> Path:
     if not source.is_file():
         from .paths import dataset_listed
         raise HeimdallError("the reference data file does not exist", where=str(source),
-                       hint="datasets.toml lists it: `heimdall setup .` fetches it" if dataset_listed(source) else
-                       "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall setup to fetch; "
+                       hint="datasets.toml lists it: `heimdall utils setup .` fetches it" if dataset_listed(source) else
+                       "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall utils setup to fetch; "
                        "`rivet:<Analysis>` names Rivet's own reference data")
     return source
 

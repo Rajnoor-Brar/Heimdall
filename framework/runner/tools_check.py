@@ -126,7 +126,7 @@ def check_cards(plan: PointPlan) -> None:
                         for a in command]
                 checker = Path(argv[0])
                 if not checker.is_file():
-                    plan.notes.append(f"{step.tag}'s card is not checked: {checker.name} is not built (heimdall build --framework)")
+                    plan.notes.append(f"{step.tag}'s card is not checked: {checker.name} is not built (heimdall utils build --framework)")
                     continue
                 try:
                     card.parent.mkdir(parents=True, exist_ok=True)

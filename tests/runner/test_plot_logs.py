@@ -1,5 +1,5 @@
 """The plot stage's failure logs (V204): a failure's output, cleaned and digested, in records/<run>/logs/plot/;
-nothing written when no drawing is under way (heimdall overlay FILE). Since round 24 no program is run, so nothing in
+nothing written when no drawing is under way (heimdall u-res overlay FILE). Since round 24 no program is run, so nothing in
 the stage writes one (Implementation_Issues)."""
 
 from __future__ import annotations

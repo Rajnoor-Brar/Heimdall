@@ -329,7 +329,7 @@ def _provider(name: str):
     """<name>/provider.py (V60): a provider's checks, loaded by name, from the nearest folder that has one."""
     path = next((d / "provider.py" for _, d in tool_chains().get(name, []) if (d / "provider.py").is_file()), None)
     if path is None:
-        raise HeimdallError(f"no provider '{name}': no {name}/provider.py on the tool search path (heimdall tools)")
+        raise HeimdallError(f"no provider '{name}': no {name}/provider.py on the tool search path (heimdall utils tools)")
     return plugins.load(path, "provider")
 
 

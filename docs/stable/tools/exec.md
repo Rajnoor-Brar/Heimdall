@@ -8,7 +8,7 @@ code: framework/tools/exec/tool.toml, framework/heimdallkit.py
 
 Any executable: argv is `{exe} {config} {arguments}`. Status is `none` unless the table sets it. A recipe: [programs](../guide/programs.md).
 
-**A program as a tool of your own.** `heimdall tools new unfold --from exec --runs unfold-it --package root` writes `tools/unfold/tool.toml`, with `executable` and `packages` filled. Then, in it:
+**A program as a tool of your own.** `heimdall utils tools new unfold --from exec --runs unfold-it --package root` writes `tools/unfold/tool.toml`, with `executable` and `packages` filled. Then, in it:
 
 - `[card] style`: `none` (values become arguments or config), `append` (base cards, then the point's lines, with `line = "{key} = {value}"`), or `render`.
 - `[command] argv`: `{exe}`, `{card}`, `{config}`, `{input}`, `{partial:output}`, `{events}`, `{seed}`, and `[options]`.

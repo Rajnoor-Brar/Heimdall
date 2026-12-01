@@ -150,7 +150,7 @@ def map_text(found: list[Page] | None = None) -> str:
     found = pages() if found is None else found
     over = overlays(found)
     lines = ["# Map", "",
-             "Generated: `heimdall build --framework docs`. One line a page: what it holds, its size.",
+             "Generated: `heimdall utils build --framework docs`. One line a page: what it holds, its size.",
              "`⟵ live:` a live doc changes that page, and wins until crystallised (see `work`).", ""]
     folder = None
     for page in found:
@@ -284,7 +284,7 @@ def site_html(found: list[Page] | None = None) -> str:
 
 
 def context_text() -> str:
-    """What `heimdall context` prints: the page, without its frontmatter."""
+    """What `heimdall utils context` prints: the page, without its frontmatter."""
     return frontmatter((docs_root() / "client" / "CONTEXT.md").read_text(encoding="utf-8"))[1].lstrip()
 
 

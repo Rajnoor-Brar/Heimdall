@@ -118,7 +118,7 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
 
     def metric_name(name, at):
         if name not in metrics.REGISTRY:
-            raise HeimdallError(f"no metric '{name}'", where=at, hint=did_you_mean(name, known) or "metrics: heimdall explain ranking")
+            raise HeimdallError(f"no metric '{name}'", where=at, hint=did_you_mean(name, known) or "metrics: heimdall utils explain ranking")
 
     given = ranking.get("metrics")
     for name in (given if isinstance(given, list) else (given or {})):
@@ -141,7 +141,7 @@ def ranking_rules(ranking: dict, where: str, *, whole: bool = True) -> None:
             raise HeimdallError(f"the weight of '{glob}' is a number of zero or more", where=f"{where}.weights.{glob}", hint=f"got {weight!r}")
     mean = ranking.get("over_pages")
     if mean is not None and mean not in means.MEANS_BY_NAME:
-        raise HeimdallError(f"no mean '{mean}'", where=f"{where}.over_pages", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "means: heimdall explain ranking")
+        raise HeimdallError(f"no mean '{mean}'", where=f"{where}.over_pages", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "means: heimdall utils explain ranking")
     trim = ranking.get("trim")
     if isinstance(trim, (int, float)) and not isinstance(trim, bool) and trim >= 0.5:
         raise HeimdallError("[ranking].trim is under 0.5", where=f"{where}.trim", hint=f"got {trim!r}; 0.2 trims a fifth off each end")
@@ -157,7 +157,7 @@ def _check_stats_metrics(stats: dict, where: str) -> None:
         from stats import metrics
         for name in names:
             if name not in metrics.REGISTRY:
-                raise HeimdallError(f"no metric '{name}'", where=f"{where}.metrics", hint=did_you_mean(name, metrics.REGISTRY) or "metrics: heimdall explain ranking")
+                raise HeimdallError(f"no metric '{name}'", where=f"{where}.metrics", hint=did_you_mean(name, metrics.REGISTRY) or "metrics: heimdall utils explain ranking")
 
 
 #: What a report's section shows: exactly one of these (framework/schema/report.toml).

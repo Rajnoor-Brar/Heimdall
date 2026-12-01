@@ -133,7 +133,7 @@ def plans(name: str = "P/c", sets=()):
 def test_an_unknown_cluster_key_is_refused_with_its_nearest(work):
     work.config(cluster_lines='tme = "00:10:00"')
     done = work.heimdall("check", "P/c")
-    said = done.stdout + done.stderr                                    # heimdall check reports on stdout
+    said = done.stdout + done.stderr                                    # heimdall utils check reports on stdout
     assert done.returncode == 2 and "unknown key 'tme'" in said and "did you mean 'time'?" in said
 
 

@@ -41,6 +41,6 @@ This order is load-bearing.
 
 - **The plot stage** (`plot._computed`, in-process, one `Reader` a drawing): `Page.computed` holds the numbers and `Page.ranges` their `to_ranges()`; the files above are written. A page the engine refuses is said failed and not drawn.
 - **The stats stage** (`measure._measure`): its pages' `stats.json` are the engine's. `framework/plot/engine/*.py` is in the statistics' code hash (`statstable.CODE_FILES`).
-- **`heimdall overlay`**, the same way ([overlay](../guide/overlay.md)).
+- **`heimdall u-res overlay`**, the same way ([overlay](../guide/overlay.md)).
 
 The engine measures; `stats/` computes. A statistics row's totals (`area`, `area_err`, `ref_area`, `cmp_area`, `abs_area`, `chi2`, `ndf`) are the engine's; every metric, the five among the table's first columns too (`stats.table.REGISTRY_COLUMNS`), is the registry's, from the measured bins. The engine's ratio sums (`ratio_area`, `ratio_sum`, `ratio_width`) are written and read by no table.

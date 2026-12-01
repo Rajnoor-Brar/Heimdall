@@ -31,7 +31,7 @@ from helpers import beside, file_text, parse, raw  # noqa: E402
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
 BUILT = (apps() / "App_yd2rt.exe").exists()                # the merged sweep's ROOT file; matplotlib draws (round 24)
 
-pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
+pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall utils build --framework")
 
 def painted(errand, configuration, plans, say, stats=True, others=None, force=False) -> int:
     """The pages drawn (the plot stage) with the compare figures, then measured (the stats stage) unless `stats` is false."""
@@ -888,7 +888,7 @@ def test_the_plot_stage_measures_nothing_and_the_stats_stage_touches_no_page(sta
 
 
 def test_heimdall_stats_measures_a_runs_document(stage, capsys):
-    """`heimdall stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
+    """`heimdall u-res stats RUN`: the stats stage of its document, no page drawn; --plan says each set, kept or measured."""
     from runner import cli_parse, cli_plot
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
@@ -1026,7 +1026,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     assert sums() == before                                                   # nothing measured, nothing cleared
     assert sorted((plans[0].folders.plots / "totality").rglob("*.png")) == pages   # every page drawn
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / "statistics.csv").stat().st_mtime))
-    assert f"stats: kept as measured {when} (heimdall stats measures again)" in out and "stats: statistics of" not in out
+    assert f"stats: kept as measured {when} (heimdall u-res stats measures again)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])        # the legend's number, as before
     args.restat = True

@@ -1,4 +1,4 @@
-"""`heimdall stack doctor`: what this machine's stack and Heimdall can do, checked.
+"""`heimdall u-env stack doctor`: what this machine's stack and Heimdall can do, checked.
 
 The packages' checks are their recipes' (`[[packages.<name>.verify]]` in recipes/toolkits/, run by
 recipes/verify.py through recipes/build_stack.py), with a scan of every program and library for
@@ -61,7 +61,7 @@ def stack_rows() -> list[dict]:
 
 
 def stack_toml() -> str:
-    """`heimdall stack status --toml`: stack_rows as TOML, for scripts (generated each time)."""
+    """`heimdall u-env stack status --toml`: stack_rows as TOML, for scripts (generated each time)."""
     import tomli_w
     bs = builder()
     _, _, c = loaded(bs)
@@ -69,12 +69,12 @@ def stack_toml() -> str:
                           "packages": {r["package"]: {k: v for k, v in r.items() if k != "package"} for r in stack_rows()}})
 
 
-#: `heimdall stack status`' columns, and its --json keys (stack_rows'; `folder` the whole path in JSON).
+#: `heimdall u-env stack status`' columns, and its --json keys (stack_rows'; `folder` the whole path in JSON).
 STACK_COLUMNS = [("package", "package"), ("version", "release"), ("how", "state"), ("folder", "folder")]
 
 
 def stack_status() -> list[str]:
-    """`heimdall stack status`: every recipe installed in the loaded stack (its release, its state, its
+    """`heimdall u-env stack status`: every recipe installed in the loaded stack (its release, its state, its
     folder), then the libraries a module may require (env/stack.toml) with their versions."""
     from .house_render import render
     bs = builder()
@@ -87,7 +87,7 @@ def stack_status() -> list[str]:
     if not rows:
         out.append("  (nothing installed: python3 recipes/build_stack.py)")
     if any(row["how"] == "installed" for row in rows):
-        out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall stack doctor)")
+        out.append("  (installed: there, but not built by build_stack.py here; its version is below, or in heimdall u-env stack doctor)")
     out += ["", "libraries a module may require (env/stack.toml), and the programs' versions:"]
     out += ["  " + line for line in plugins.load(heimdall_root() / "env" / "stack.py", "stack").versions()]
     return out
@@ -125,7 +125,7 @@ def heimdall_rows() -> list[tuple[str, str, str, str]]:
         rows.append(("heimdall", "environment", "MISSING", "not loaded: source gjallarhorn.sh (or launch.sh on macOS)"))
     apps = sorted(apps_dir().glob("*.exe")) if apps_dir().is_dir() else []
     rows.append(("heimdall", "framework apps", "ok" if apps else "n/a",
-                 f"{len(apps)} built" if apps else "not built yet: heimdall build --framework"))
+                 f"{len(apps)} built" if apps else "not built yet: heimdall utils build --framework"))
     return rows
 
 
@@ -161,7 +161,7 @@ def record(rows: list[tuple[str, str, str, str]]) -> Path:
     """This machine's row of the support matrix: when, what, and what did not pass."""
     revision = first_line(["git", "-C", str(heimdall_root()), "rev-parse", "--short", "HEAD"])
     versions = {package: note for package, check, result, note in rows if check == "version" and result == "ok"}
-    lines = [f"# {support_file().name} — `heimdall stack doctor --record` on this machine; the support matrix's row (doc:stack)",
+    lines = [f"# {support_file().name} — `heimdall u-env stack doctor --record` on this machine; the support matrix's row (doc:stack)",
              f'date     = "{datetime.date.today().isoformat()}"',
              f'platform = "{next((n for p, c, r, n in rows if c == "os"), "")}"',
              f'heimdall = "{revision}"',
@@ -179,7 +179,7 @@ def record(rows: list[tuple[str, str, str, str]]) -> Path:
 def matrix() -> list[str]:
     files = sorted((heimdall_root() / "recipes" / "support").glob("*.toml"))
     if not files:
-        return ["no machine has recorded its checks yet: heimdall stack doctor --record"]
+        return ["no machine has recorded its checks yet: heimdall u-env stack doctor --record"]
     out = [f"{'machine':28} {'date':11} {'heimdall':9} {'ok':>4} {'FAIL':>5} {'MISSING':>8}  platform"]
     for file in files:
         data = tomllib.loads(file.read_text(encoding="utf-8"))

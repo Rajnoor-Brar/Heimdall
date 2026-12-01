@@ -5,7 +5,7 @@ code: framework/schema/run.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same.
 
 # `[cluster]`
 
@@ -113,7 +113,7 @@ Shell lines each job runs first, before it sources Heimdall's `gjallarhorn.sh` (
 |---|---|---|
 | string | — | — |
 
-The image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`"module load apptainer"`). `heimdall image build` makes one.
+The image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`"module load apptainer"`). `heimdall u-env image build` makes one.
 
 ## `sbatch`
 

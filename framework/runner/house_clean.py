@@ -1,4 +1,4 @@
-"""`heimdall clean` (rank 5): what the runner made and no plan uses: old serials, stage folders, a product's `.partial`
+"""`heimdall u-rec clean` (rank 5): what the runner made and no plan uses: old serials, stage folders, a product's `.partial`
 leftover; it never deletes from results/ but that, and it refuses while a job is running. Also what `heimdall runs
 --clean` selects of the runs registry (V485)."""
 
@@ -15,7 +15,7 @@ from .record import record_dir
 from .sweep_sets import OLDER_DRAWINGS
 
 
-# ── heimdall clean ──────────────────────────────────────────────────────────────────────────────────
+# ── heimdall u-rec clean ──────────────────────────────────────────────────────────────────────────────────
 
 def outs_stages(planned) -> list:
     return [s for p in planned for s in [*([p.pre] if p.pre else []), *p.every, *p.combined, *([p.post] if p.post else [])]]
@@ -67,7 +67,7 @@ def older_drawings(planned: list) -> list[Path]:
 
 
 def clean_targets(planned: list, everything: bool, records: bool = False, report=None) -> tuple[list[Path], list[Path]]:
-    """What `heimdall clean` removes, and the results it only lists, by lifecycle (V157): within each
+    """What `heimdall u-rec clean` removes, and the results it only lists, by lifecycle (V157): within each
     planned configuration's records/<A>/<E>/<R>/logs/ (ephemeral), the working folders no plan has, and `.partial`
     leftovers there and in results/<A>/<E>/<R>/. With `everything` (no config named: every config was planned):
     also the logs/ of an assignment's configuration folders no configuration has, and the prepare caches of

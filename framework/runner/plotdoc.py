@@ -122,7 +122,7 @@ def path_of(results: Path) -> Path:
 
 
 def rekey(results: Path, keys: dict[str, str]) -> int:
-    """A Run's document after `heimdall library adopt`: each member whose `identity` is one of `keys` (an identity the point
+    """A Run's document after `heimdall u-lib adopt`: each member whose `identity` is one of `keys` (an identity the point
     ran with → its library key) names the key, as a run writes it for a library point, so the drawing finds it complete
     through its link. Only those lines change, so the user's [plot] stays as written. The members re-keyed (0 when there
     is no document)."""
@@ -637,7 +637,7 @@ def write_chosen(target: Path, plot: dict, stats: dict, wanted: dict | None = No
 
 def write_mark(target: Path, mark: str | None, labels: dict | None = None) -> None:
     """A document's [source].mark and [source].labels set from its record's (None, {}: removed), the rest left as it is
-    (`heimdall mark`)."""
+    (`heimdall u-rec mark`)."""
     import tomllib
     try:
         data = tomllib.loads(target.read_text(encoding="utf-8"))
@@ -998,7 +998,7 @@ def _quantities_across(across: _Across) -> None:
     for key in across.label_keys:                            # `@shower` is an axis beside the quantities: not a quantity's name
         if key in across.tags:
             raise HeimdallError(f"a Run's label '{key}' is also a quantity of the Runs", where=str(across.path),
-                                hint=f"heimdall mark RUN {key}= removes the label, or give the label another name")
+                                hint=f"heimdall u-rec mark RUN {key}= removes the label, or give the label another name")
     across.label_values = {k: list(dict.fromkeys(found.get(k, "") for found in across.run_labels.values()))
                            for k in across.label_keys}
     counts, quantities = across.counts, across.quantities

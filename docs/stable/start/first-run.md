@@ -10,14 +10,14 @@ With the stack built ([fresh-machine](../setup/fresh-machine.md)):
 
 ```bash
 gjallarhorn                              # the environment
-heimdall setup ~/Study --example jets    # a work dir with the demo assignment
-cd ~/Study && heimdall build             # its Rivet analysis and module programs
-heimdall check Demo/jets                 # every configuration planned; nothing run
+heimdall utils setup ~/Study --example jets    # a work dir with the demo assignment
+cd ~/Study && heimdall utils build             # its Rivet analysis and module programs
+heimdall utils check Demo/jets                 # every configuration planned; nothing run
 heimdall run Demo/jets single --plan     # what would run
 heimdall run Demo/jets single -D errand.events=50000
 ```
 
-`--assignment A` instead of `--example` gives a starter of your own, and `--git` commits it. `heimdall recognise <dir>` records work dirs so `gjallarhorn <title>` finds them from anywhere.
+`--assignment A` instead of `--example` gives a starter of your own, and `--git` commits it. `heimdall utils recognise <dir>` records work dirs so `gjallarhorn <title>` finds them from anywhere.
 
 `single` is one point: App_Pythia generates 27.5 × 920 GeV e⁺p photoproduction into a FIFO, Rivet's `photo_eic` reads it, the YODA is converted to ROOT, and 17 pages are drawn, those ZEUS measured against its data. The terminal shows the running tools, then one block:
 
@@ -45,7 +45,7 @@ Run the same command again and nothing happens. Change a card, an event count or
 
 ```bash
 heimdall run Demo/jets energy_pdf        # 16 points: 4 beam energies × 4 PDFs
-heimdall watch                           # from another terminal
+heimdall runs -w                           # from another terminal
 heimdall plot Demo/jets energy_pdf       # redraw from what is on disk
 ```
 
@@ -58,6 +58,6 @@ A job on a terminal runs in the background, shown here.
 | `s` | stop. A second is a hard stop, a third a kill |
 | Ctrl-C | as `d`: the job goes on |
 
-`heimdall runs` lists current jobs as `[1]`, `[2]`, …: `heimdall watch 2` (or `pid:N`, `id:<tail>`) follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall stop` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
+`heimdall runs` lists current jobs as `[1]`, `[2]`, …: `heimdall runs -w 2` (or `pid:N`, `id:<tail>`) follows one, `heimdall runs --resume 2` restarts a paused one (complete points are skipped), `--forget 2` drops a pause. `heimdall runs -s` stops one; `--detach` starts one without showing it. With `--plain`, or off a terminal, a job runs in the shell's own process, as in a script.
 
 A detached job still ends when what holds its session ends: logging out where systemd ends a user's processes (`loginctl enable-linger` keeps them), an allocation's end on a cluster, an Apptainer shell started with `--pid` or `--containall`.

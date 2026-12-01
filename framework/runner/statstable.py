@@ -99,7 +99,7 @@ def ranking_of(errand, set_: str) -> dict:
     return table
 
 
-#: A command's flags over every ranking it writes or reads (`heimdall plot` and `heimdall report`'s `--head-to-head`), each
+#: A command's flags over every ranking it writes or reads (`heimdall plot` and `heimdall u-res report`'s `--head-to-head`), each
 #: the source "--<flag>" in the record.
 FLAGS: ContextVar = ContextVar("ranking_flags", default={})
 

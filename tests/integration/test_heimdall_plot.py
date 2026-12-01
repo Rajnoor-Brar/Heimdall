@@ -1,4 +1,4 @@
-"""`heimdall overlay FILE…` (V74; was `heimdall plot FILE…`): any YODA or ROOT files overlaid, the engine's numbers drawn
+"""`heimdall u-res overlay FILE…` (V74; was `heimdall plot FILE…`): any YODA or ROOT files overlaid, the engine's numbers drawn
 by matplotlib, with no run TOML (round 24); a ROOT file read with uproot, and the merged sweep file (App_yd2rt --merge)
 read back as one curve per point."""
 
@@ -82,7 +82,7 @@ def test_a_root_files_graph_is_read_with_its_errors(scratch, monkeypatch):
         [(1.0, 0.5, 0.5, 5.0, 0.1, 0.3), (3.0, 1.0, 1.0, 7.0, 0.2, 0.4)]
 
 
-@pytest.mark.skipif(not YD2RT, reason="heimdall build --framework: App_yd2rt makes the merged file")
+@pytest.mark.skipif(not YD2RT, reason="heimdall utils build --framework: App_yd2rt makes the merged file")
 def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))

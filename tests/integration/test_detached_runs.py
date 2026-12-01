@@ -1,5 +1,5 @@
 """Detached runs end to end (V183): a real worker started by --detach or by a live terminal run, followed by
-heimdall watch, stopped by heimdall stop, Ctrl-C, or left by d; the registry's entry each time (V182)."""
+heimdall runs -w, stopped by heimdall runs -s, Ctrl-C, or left by d; the registry's entry each time (V182)."""
 
 from __future__ import annotations
 
@@ -347,7 +347,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import parse, raw  # noqa: E402
 from test_plot_stage import BUILT, LEGACY, completed  # noqa: E402
 
-needs_built = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
+needs_built = pytest.mark.skipif(not BUILT, reason="heimdall utils build --framework")
 
 
 @pytest.fixture
@@ -408,7 +408,7 @@ def test_a_detached_drawing_is_a_plot_job_watched_to_its_end_and_drawn_again(dra
 
 @needs_built
 def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_starts_no_worker(drawable):
-    """A plot job stopped (heimdall stop) ends `stopped`, its log naming the command that draws it again, its sets'
+    """A plot job stopped (heimdall runs -s) ends `stopped`, its log naming the command that draws it again, its sets'
     folders named when it had cleared them; a drawing its configuration refuses starts no worker and writes no entry."""
     scratch, environment, address = drawable
     refused = heimdall(environment, "plot", address, "--detach", "--sets", "nosuch")

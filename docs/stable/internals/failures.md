@@ -44,4 +44,4 @@ One table, `Kit::Exit` in `src/Kit.hh`, and `heimdallkit.Exit`:
 | 2 | a config error before anything ran |
 | 6 | stopped or paused |
 
-`heimdall check` exits 2 when any config is not well.
+`heimdall utils check` exits 2 when any config is not well.

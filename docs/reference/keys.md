@@ -7,7 +7,7 @@ generated: true
 
 # Every key
 
-`key | type | default`. Generated. What each does: `heimdall explain <key>`, or its settings page.
+`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.
 
 ```
 file.master | string | -

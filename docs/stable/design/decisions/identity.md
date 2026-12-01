@@ -23,10 +23,10 @@ summary: why identity, seeds and skipping work as they do
 - **V273** A prepare cache keys on the final config, so it is rebuilt once after this change and never for a comment (developer, gate of 2026-11-09).
 - **V274** A tool reads its final config and nothing else: App_Pythia's argv is `{card}`. The base cards are the runner's sources, never the tool's input (developer, 2026-11-10).
 - **V275** A work dir's records are remade once into the new identities, proving each library entry against the Run that made it. Of entries that become one physics the most linked stays pooled; each other stays its Run's own (`<name>.adopted-duplicate`); unlinked entries go.
-- **V316** A point's own folder is decided at plan time, from its records folder (`points/<name>`), and keeps the point its Run's own until `heimdall library adopt` pools it; nothing is adopted automatically, and no library key changes.
+- **V316** A point's own folder is decided at plan time, from its records folder (`points/<name>`), and keeps the point its Run's own until `heimdall u-lib adopt` pools it; nothing is adopted automatically, and no library key changes.
 - **V317** A pooled point whose entry holds only its lock (`.lock`) is `to run`, not `incomplete`: the lock of a pooled point is in its entry, so taking it begins nothing.
 - **V318** `library` defaults to `true` (no flag, no migration): a key is a point's identity, unchanged, so nothing reruns because of the flip, and no file of an existing Run is moved.
-- **V319** The own-folder line is said once a run (before the library's links are made) and by `--plan`, and names `heimdall library adopt`; nothing is adopted for the user.
+- **V319** The own-folder line is said once a run (before the library's links are made) and by `--plan`, and names `heimdall u-lib adopt`; nothing is adopted for the user.
 - **V320** `--rerun --plan` lists, from the index, the entries this rerun replaces for other Runs, an entry by its key's 16 digits; the run's start keeps its line a point.
 - **V321** `heimdall cluster` says the flock caveat once, for a submission and a dry run, when any configuration pools; `--status` and `--cancel` do not.
 - **V449** `existing_only` plans an absent point and never runs it: the sweep keeps its shape for sets, marginals and the plot document, and a later `library = true` run fills exactly those points.

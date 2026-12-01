@@ -46,7 +46,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V421** Every table of a file is checked because the schema's tree places it, never because a caller remembered it. A table the tree does not place is refused where it is written.
 - **V422** A tool table's unknown keys are its folder's options: the walk passes them to `tools`, which checks them when it plans the tool.
 - **V402** Scorched earth: an errand file has one form, and a form retired is the schema's unknown key, table or value, with no rename table, no "is now" message and no rewriter in the package. The developer's work dirs were rewritten once, by a script outside it, dry run first.
-- **V403** A statistics table of another format is refused, hint `heimdall stats <AER> --restat measures it again`: a table is remade from its pages, which is its own way on.
+- **V403** A statistics table of another format is refused, hint `heimdall u-res stats <AER> --restat measures it again`: a table is remade from its pages, which is its own way on.
 - **V404** A record with no `format`, or no snapshot, is refused with "run it again"; nothing gives an old Run a snapshot, a format or a baseline after the fact.
 - **V405** The TLatex label check stays: it checks a value, not a retired name. Its hint is the LaTeX alone.
 - **V406** `migrate`, `records`, `score`, `deck`, `stats` and `setup --project` are deleted, not kept as stubs that name their successors.

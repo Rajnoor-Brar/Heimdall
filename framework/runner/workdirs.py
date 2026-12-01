@@ -1,7 +1,7 @@
 """The work dirs this machine knows: <Himinbjorg>/workdirs.toml (rank 1; doc:environment).
 
-`heimdall recognise` records a work dir there under a title, its heimdall.toml's [work] name (else its folder's
-name), and `gjallarhorn <title>` goes to it. `heimdall setup` records the work dir it makes. One table per title:
+`heimdall utils recognise` records a work dir there under a title, its heimdall.toml's [work] name (else its folder's
+name), and `gjallarhorn <title>` goes to it. `heimdall utils setup` records the work dir it makes. One table per title:
 
     ["Study"]
     path = "/home/me/Github/Study"
@@ -55,8 +55,8 @@ def load() -> dict[str, dict]:
 def save(entries: dict[str, dict]) -> Path:
     """The registry, written whole: titles in order, each a quoted header (gjallarhorn's completion reads them)."""
     file = registry_file()
-    lines = ["# workdirs.toml: the work dirs this machine knows, written by `heimdall recognise` and",
-             "# `heimdall setup`; `gjallarhorn <title>` goes to one. Edit with heimdall recognise --as / --forget."]
+    lines = ["# workdirs.toml: the work dirs this machine knows, written by `heimdall utils recognise` and",
+             "# `heimdall utils setup`; `gjallarhorn <title>` goes to one. Edit with heimdall utils recognise --as / --forget."]
     for title in sorted(entries, key=str.casefold):
         entry = entries[title]
         lines += ["", f"[{json.dumps(title, ensure_ascii=False)}]", f"path = {json.dumps(entry['path'], ensure_ascii=False)}",
@@ -106,7 +106,7 @@ def record(root: Path, title: str | None = None) -> tuple[str, str]:
             other = Path(entries[title]["path"])
             if paths.is_work(other):
                 raise HeimdallError(f"the title '{title}' is another work dir's: {other}", where=str(root),
-                                    hint=f"heimdall recognise {root} --as <another title>")
+                                    hint=f"heimdall utils recognise {root} --as <another title>")
             happened = f"moved from {other}"
         else:
             happened = f"renamed from {held}" if held else "recorded"
@@ -149,12 +149,12 @@ def path_of(title: str) -> Path:
     entries = load()
     if title not in entries:
         raise HeimdallError(f"no work dir titled '{title}'",
-                       hint=did_you_mean(title, entries) or ("heimdall recognise --list shows them" if entries
-                                                             else "record one: heimdall recognise <work dir>"))
+                       hint=did_you_mean(title, entries) or ("heimdall utils recognise --list shows them" if entries
+                                                             else "record one: heimdall utils recognise <work dir>"))
     where = Path(entries[title]["path"])
     if not paths.is_work(where):
         raise HeimdallError(f"'{title}' was {where}, which is {state(entries[title])} now",
-                       hint=f"heimdall recognise <its new place>, or heimdall recognise --forget {json.dumps(title)}")
+                       hint=f"heimdall utils recognise <its new place>, or heimdall utils recognise --forget {json.dumps(title)}")
     return where
 
 
@@ -162,6 +162,6 @@ def forget(title: str) -> Path:
     """Take a title out of the registry; returns where it pointed."""
     with edit() as entries:
         if title not in entries:
-            raise HeimdallError(f"no work dir titled '{title}'", hint=did_you_mean(title, entries) or "heimdall recognise --list")
+            raise HeimdallError(f"no work dir titled '{title}'", hint=did_you_mean(title, entries) or "heimdall utils recognise --list")
         where = Path(entries.pop(title)["path"])
     return where

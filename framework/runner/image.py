@@ -3,8 +3,8 @@
 The runtime is the system's: `apptainer`, else SingularityCE's `singularity` (setuid or user namespaces: an
 admin's, never Himinbjorg's). An image holds /opt/heimdall (a clean copy of this checkout) and
 /opt/himinbjorg (a Himinbjorg built inside it, by recipes/platforms/container/heimdall.def), and lives in
-Himinbjorg's images/. Work dirs stay outside, bound at their own paths. `heimdall image build` makes one,
-`heimdall image` lists them; `gjallarhorn --image` (launch.sh) and `[cluster] image` run in one.
+Himinbjorg's images/. Work dirs stay outside, bound at their own paths. `heimdall u-env image build` makes one,
+`heimdall u-env image` lists them; `gjallarhorn --image` (launch.sh) and `[cluster] image` run in one.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def image_path(name: str) -> Path:
     if not path.is_file():
         known = sorted(p.stem for p in images_dir().glob("*.sif"))
         raise HeimdallError(f"no image {path}", hint=did_you_mean(name, known) or
-                       (f"the images: {', '.join(known)}" if known else "heimdall image build makes one"))
+                       (f"the images: {', '.join(known)}" if known else "heimdall u-env image build makes one"))
     return path.resolve()
 
 
@@ -92,7 +92,7 @@ def copy_checkout(target: Path) -> None:
 
 def build(packages: str = "@primary", cores: str = "0", root_cores: str = "0", name: str = "",
           allow_dirty: bool = False, out=print) -> int:
-    """`heimdall image build`: <Himinbjorg>/images/<name>.sif from heimdall.def, with --fakeroot. It downloads
+    """`heimdall u-env image build`: <Himinbjorg>/images/<name>.sif from heimdall.def, with --fakeroot. It downloads
     Ubuntu and the stack and builds it (hours for a source-built set; minutes for an @…-conda one)."""
     command = runtime()
     if dirty() and not allow_dirty:
@@ -126,10 +126,10 @@ def labels(sif: Path) -> dict[str, str]:
 
 
 def listing() -> list[str]:
-    """`heimdall image`: the images of this Himinbjorg, with what they hold."""
+    """`heimdall u-env image`: the images of this Himinbjorg, with what they hold."""
     found = sorted(images_dir().glob("*.sif"))
     if not found:
-        return [f"no image in {images_dir()}: heimdall image build [packages=@kit] makes one"]
+        return [f"no image in {images_dir()}: heimdall u-env image build [packages=@kit] makes one"]
     rows = []
     for sif in found:
         held = labels(sif) if any(shutil.which(r) for r in RUNTIMES) else {}

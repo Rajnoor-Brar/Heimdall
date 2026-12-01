@@ -1,5 +1,5 @@
 """Provenance across two repos (doc:layout): a point records Heimdall's git state
-and its work dir's, which `heimdall reproduce` compares with today's."""
+and its work dir's, which `heimdall u-rec reproduce` compares with today's."""
 
 from __future__ import annotations
 

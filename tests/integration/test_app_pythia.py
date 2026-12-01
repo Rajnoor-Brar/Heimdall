@@ -27,7 +27,7 @@ Random:setSeed = on
 Random:seed = 4711
 """
 
-pytestmark = pytest.mark.skipif(not APP.exists(), reason="$HEIMDALL_APPS/App_Pythia.exe not built (heimdall build --framework)")
+pytestmark = pytest.mark.skipif(not APP.exists(), reason="$HEIMDALL_APPS/App_Pythia.exe not built (heimdall utils build --framework)")
 
 
 def run(*args, cwd: Path) -> subprocess.CompletedProcess:

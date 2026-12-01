@@ -483,7 +483,7 @@ def work_record() -> dict:
 
 def revision_changes(recorded: dict) -> list[str]:
     """How a provenance's git states ({"heimdall": …, "work": …}) differ from today's: a line for each
-    repo whose revision moved, or that had uncommitted changes then (`heimdall reproduce` warns, V77)."""
+    repo whose revision moved, or that had uncommitted changes then (`heimdall u-rec reproduce` warns, V77)."""
     now = {"heimdall": git_state(heimdall_root()), "work": git_state(Path(w["root"])) if (w := work_record()) else {}}
     out = []
     for repo in ("heimdall", "work"):

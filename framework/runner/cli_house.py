@@ -80,7 +80,7 @@ def cmd_show(args) -> int:
 
 
 def cmd_mark(args) -> int:
-    """`heimdall mark RECORD [NAME] [--clear]` (V223): a configuration folder's mark shown, set or removed, in its
+    """`heimdall u-rec mark RECORD [NAME] [--clear]` (V223): a configuration folder's mark shown, set or removed, in its
     record (the source of truth) and its plot document's [source].mark."""
     target, path = args.target, Path(args.target).expanduser().resolve()
     if path.is_relative_to(results_root()) and len(rel := path.relative_to(results_root()).parts) > 3:
@@ -88,7 +88,7 @@ def cmd_mark(args) -> int:
     folder, point, _ = house_status.log_target(target)
     if point is not None:
         raise HeimdallError(f"'{args.target}' names a point: a mark is a configuration folder's",
-                            hint=f"heimdall mark {folder.relative_to(records_root())} [NAME]")
+                            hint=f"heimdall u-rec mark {folder.relative_to(records_root())} [NAME]")
     for line in house.mark_lines(folder, args.words, args.clear):
         print(line)
     return 0
@@ -110,7 +110,7 @@ def _planned_all(names: list[str], configuration: str | None = None, sets=()) ->
 
 def cmd_status(args) -> int:
     """`heimdall status [CONFIG [CONFIGURATION]]` (V74): each configuration's points and stages. The loaded stack's
-    is `heimdall stack status` (V78, V123)."""
+    is `heimdall u-env stack status` (V78, V123)."""
     names = [args.config] if args.config else house.config_names()
     planned, failed = _planned_all(names, args.configuration, args.overrides)
     if args.json:                                       # what failed to plan: on stderr, the JSON alone on stdout
@@ -124,19 +124,19 @@ def cmd_status(args) -> int:
 
 
 def cmd_clean(args) -> int:
-    """`heimdall clean [CONFIG] [--plan] [--yes]` (V74): the output folders no plan uses, `.partial`
+    """`heimdall u-rec clean [CONFIG] [--plan] [--yes]` (V74): the output folders no plan uses, `.partial`
     leftovers and (with no config) unused run folders and prepare caches. It lists them first, and asks
     on a terminal (or needs --yes); results/ is never cleaned but for `.partial` leftovers."""
     if (going := house_status.runs_here(paths.work_root())):        # V182: this work dir's, this user's
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
-                       hint="clean when it has ended (heimdall runs lists it, heimdall watch shows it)")
+                       hint="clean when it has ended (heimdall runs lists it, heimdall runs -w shows it)")
     names = [args.config] if args.config else house.config_names()
     planned, failed = _planned_all(names, sets=args.overrides)
     if failed and not args.config:
         for line in failed:
             print(f"not planned: {line}")
         raise HeimdallError("every config must plan before a whole clean: one that does not might own what would go",
-                       hint="fix it, or clean one config: heimdall clean CONFIG")
+                       hint="fix it, or clean one config: heimdall u-rec clean CONFIG")
     if failed:
         raise HeimdallError(failed[0])
     records = args.records
@@ -176,21 +176,13 @@ def cmd_clean(args) -> int:
 
 
 def cmd_library(args) -> int:
-    """`heimdall library list | verify | prune | adopt` (points-library P5): `library.list_lines`, `verify`, `prune` and `adopt`. `prune`
-    and `adopt` change nothing without `--yes`; `verify` and `list` read only. `adopt` and a real prune wait while a job of
-    the work dir goes."""
+    """`heimdall u-lib list | verify | prune | adopt` (points-library P5; V487): `library.list_lines`, `verify`, `prune` and
+    `adopt`. `prune` and `adopt` change nothing without `--yes`; `verify` and `list` read only. `adopt` and a real prune
+    wait while a job of the work dir goes."""
     from .paths import work_root
+    args.action = args.command
     if args.yes and args.plan:
         raise HeimdallError("--yes and --plan: one or the other")
-    if args.json and args.action != "list":
-        raise HeimdallError("--json is list's", hint="heimdall library list --json")
-    if args.action in ("list", "verify") and (args.yes or args.duplicates):
-        raise HeimdallError(f"--yes and --duplicates are prune's and adopt's, not {args.action}'s")
-    if args.action == "adopt":
-        if not args.scope:
-            raise HeimdallError("adopt names the Run: heimdall library adopt <A>/<E>/<R>", hint="heimdall runs lists them")
-        if args.duplicates:
-            raise HeimdallError("--duplicates is prune's")
     if args.action in ("prune", "adopt") and args.yes and (going := house_status.runs_here(work_root())):
         raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
                             hint="change the library when it has ended (heimdall runs lists it)")
@@ -214,8 +206,96 @@ def cmd_library(args) -> int:
     return 0
 
 
+def _ask(word: str, text: str, yes: bool, line_reader=None) -> bool:
+    """Whether to go on: --yes, else the word typed (on a terminal; refused off one)."""
+    if yes:
+        return True
+    if line_reader is None and not sys.stdin.isatty():
+        raise HeimdallError(f"{text}: not done", hint="--yes to do it, --plan to only list")
+    return (line_reader or input)(f"{text}? type {word}: ").strip() == word
+
+
+def cmd_archive(args, line_reader=None) -> int:
+    """`heimdall u-lib archive A [--plan] [--with-logs] [--keep] [--yes]` (V488): the assignment's records, results and
+    reports, and a copy of its configs and modules, packed into archives/<A>-<date>.tar.gz and read back; then, unless
+    --keep, what it packed cleared but configs and modules, and A's .cache/. Refused while a job of the work dir goes."""
+    from . import archive
+    work = paths.work_root()
+    if (going := house_status.runs_here(work)):
+        raise HeimdallError(f"a job of this work dir is going (pid {going[0].get('pid')})",
+                            hint="archive it when it has ended (heimdall runs lists it)")
+    planned = archive.plan(work, args.assignment, with_logs=args.with_logs)
+    print(f"archive of {args.assignment}: {planned.path}")
+    for name, folder in planned.taken.items():
+        print(f"  {name:<8} {folder} ({paths.human_size(paths.disk_size(folder))})"
+              + (" · a copy, kept" if name in archive.KEPT else ""))
+    print(f"  {planned.files} files, {paths.human_size(planned.size)} before compression"
+          + (f"; {len(planned.skipped)} left out (records' logs/, .partial)" if planned.skipped else ""))
+    print("  then cleared: " + (", ".join(str(f) for f in planned.cleared) if not args.keep else "nothing (--keep)"))
+    if args.plan:
+        return 0
+    paths.check_free([planned.path.parent], f"the archive of {args.assignment}")
+    if not _ask("archive", f"pack {args.assignment}" + ("" if args.keep else " and clear what it packed"), args.yes, line_reader):
+        print("cancelled: nothing written")
+        return 0
+    manifest = archive.pack(planned, heimdall=record.git_state(paths.heimdall_root()).get("revision", ""))
+    wrong = archive.check(planned.path, manifest)
+    if wrong:
+        raise HeimdallError(f"{planned.path} does not read back whole: nothing cleared ({len(wrong)} differences: "
+                            + "; ".join(wrong[:3]) + ")", hint="the archive is kept for a look; delete it and try again")
+    print(f"written and read back: {planned.path} ({paths.human_size(planned.path.stat().st_size)}, "
+          f"{len(manifest['files'])} files)")
+    if args.keep:
+        return 0
+    freed = archive.clear(planned)
+    print(f"cleared {len(planned.cleared)} folder(s): {paths.human_size(freed)} freed; "
+          f"heimdall u-lib reinstate {planned.path.name} brings it back")
+    return 0
+
+
+def cmd_reinstate(args, line_reader=None) -> int:
+    """`heimdall u-lib reinstate FILE [--into WORKDIR] [--plan] [--yes]` (V488): an archive unpacked into a work dir (this
+    one by default) whose records/<A>/ and results/<A>/ hold nothing; configs/<A>/ and modules/<A>/ written where absent
+    (else put aside in archives/, said). Every member checked before a byte is written."""
+    from . import archive
+    work = Path(args.into).resolve() if args.into else paths.work_root()
+    if not paths.is_work(work):
+        raise HeimdallError(f"{work} is no work dir", hint="heimdall utils setup makes one")
+    path = Path(args.file)
+    if not path.is_file() and (work / archive.FOLDER / args.file).is_file():
+        path = work / archive.FOLDER / args.file
+    if not path.is_file():
+        raise HeimdallError(f"no archive {args.file}", hint=f"its path, or a name in {work / archive.FOLDER}")
+    manifest = archive.read_manifest(path)
+    assignment = manifest["assignment"]
+    where = archive.roots(work)
+    full = [str(where[n] / assignment) for n in ("records", "results") if (where[n] / assignment).exists()
+            and any((where[n] / assignment).iterdir())]
+    if full:
+        raise HeimdallError(f"{assignment} is not empty in {work}: {', '.join(full)}",
+                            hint=f"heimdall u-lib archive {assignment} there first, or reinstate into another work dir (--into)")
+    if (going := house_status.runs_here(work)):
+        raise HeimdallError(f"a job of {work} is going (pid {going[0].get('pid')})", hint="reinstate when it has ended")
+    checked = archive.members(path, manifest)
+    print(f"reinstate {assignment} from {path} into {work}: {len(manifest['files'])} files, written "
+          f"{manifest.get('written', '?')} by Heimdall {manifest.get('heimdall') or '?'}")
+    if args.plan:
+        return 0
+    if not _ask("reinstate", f"unpack {assignment} into {work}", args.yes, line_reader):
+        print("cancelled: nothing written")
+        return 0
+    written, aside = archive.unpack(path, work, manifest, checked)
+    print(f"written: {', '.join(f'{n}/{assignment}' for n in written)}")
+    for name in aside:
+        print(f"  {name}/{assignment} is there and differs: the archive's copy is in "
+              f"{work / archive.FOLDER / (path.name.removesuffix('.tar.gz') + '.configs') / name / assignment}")
+    if "modules" in written:
+        print("  its module sources are back: heimdall utils build compiles them, then heimdall status says what is complete")
+    return 0
+
+
 def cmd_reproduce(args) -> int:
-    """`heimdall reproduce records/…/<point>/provenance.json` (V77): the point again, exactly as it ran,
+    """`heimdall u-rec reproduce records/…/<point>/provenance.json` (V77): the point again, exactly as it ran,
     into .cache/<A>/reproduce/<identity>/ (its own records/ and results/), never over the original; then
     each product compared with the original's. The setup must still be the one that ran (the identity
     the provenance records), else it says what changed (--why) and stops, unless --anyway. A random

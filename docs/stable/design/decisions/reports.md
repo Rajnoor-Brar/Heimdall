@@ -1,6 +1,6 @@
 ---
 id: decisions-reports
-summary: why heimdall report works as it does
+summary: why heimdall u-res report works as it does
 ---
 
 # Decisions: reports
@@ -10,7 +10,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V103** `heimdall deck`: blocks collected. Retired by V212.
 - **V133** Deck sources, datasets, the template; a work dir in a git repository.
 - **V206** Plot and stats made modular for the report, their outputs unchanged.
-- **V207** `heimdall report`: a source is a result folder holding a `plot.toml`.
+- **V207** `heimdall u-res report`: a source is a result folder holding a `plot.toml`.
 - **V208** It builds under `reports/`, never under `results/` or a source.
 - **V209** The run writes its folders' `report.toml`; reports mirror results.
 - **V210** A report shows what each tool was given: baseline and varied options.

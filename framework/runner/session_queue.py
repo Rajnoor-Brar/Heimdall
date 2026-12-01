@@ -289,7 +289,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
                 runs.finish(rest.id, 2, "not run: a run before it in the sweep never began", queued=False)
             if chain and after is None:
                 print(f"the sweep's first run, {chain[0][3]} ({chain[0][0]}, pid {chain[0][1].pid}), runs on: "
-                      f"heimdall stop pid:{chain[0][1].pid} stops it", file=sys.stderr)
+                      f"heimdall runs -s pid:{chain[0][1].pid} stops it", file=sys.stderr)
             return failed
         chain.append((each.id, proc, logs[n], each.key))
     print(f"configured: {len(configured)} run(s): {', '.join(configuremod.shown(each.id) for each in configured)}")
@@ -318,7 +318,7 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
 def background(request, errand, configured: list, *, attach: bool) -> int:
     """The run, configured and accepted here (its config/, its entry), as a worker of its own (V183): this command
     again with --worker <id> --configured <id>, in a session of its own, its output in the registry's <id>.log, which
-    takes the entry over. `attach`: followed here as heimdall watch does (`d` leaves it running; `p` pauses it, twice
+    takes the entry over. `attach`: followed here as heimdall runs -w does (`d` leaves it running; `p` pauses it, twice
     discards its running points; `s` stops it, once cleanly, twice hard; Ctrl-C leaves it running, as `d` does); else
     (--detach) left once it has taken its
     entry over. Its id is $HEIMDALL_RUN_ID when that is a free one (`heimdall runs --resume` gives it), taken out of the
@@ -349,8 +349,8 @@ def background(request, errand, configured: list, *, attach: bool) -> int:
 
 
 def say_left(proc, log: Path, what: str) -> None:
-    print(f"left running: {what} (pid {proc.pid})\n  heimdall watch pid:{proc.pid}   follow it again\n"
-          f"  heimdall stop pid:{proc.pid}    stop it\n  log {log}")
+    print(f"left running: {what} (pid {proc.pid})\n  heimdall runs -w pid:{proc.pid}   follow it again\n"
+          f"  heimdall runs -s pid:{proc.pid}    stop it\n  log {log}")
 
 
 def _ended(proc, run_id: str) -> int:
@@ -366,7 +366,7 @@ NOTHING_TO_RESUME = "a drawing has nothing to resume: heimdall runs --again {} d
 
 
 def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_only: bool = False) -> tuple[str, int]:
-    """A worker followed here as heimdall watch does (`d` or Ctrl-C leaves it running; `p` pauses it, twice discards its
+    """A worker followed here as heimdall runs -w does (`d` or Ctrl-C leaves it running; `p` pauses it, twice discards its
     running points; `s` stops it, once cleanly, twice hard, a third time killed): (how it was left: "detached",
     "dropped" or "ended", its code). `drawing_only`: a plot job's, which `p` does not pause (NOTHING_TO_RESUME)."""
     from .watch import follow, tail
@@ -405,7 +405,7 @@ def follow_worker(proc, run_id: str, log: Path, what: str, plain: bool, drawing_
         say_left(proc, log, what)
         return "detached", 0
     if outcome == "dropped":
-        print(f"this terminal fell behind the run: heimdall watch pid:{proc.pid} follows it again", file=sys.stderr)
+        print(f"this terminal fell behind the run: heimdall runs -w pid:{proc.pid} follows it again", file=sys.stderr)
         say_left(proc, log, what)
         return "dropped", 0
     if outcome == "gone":

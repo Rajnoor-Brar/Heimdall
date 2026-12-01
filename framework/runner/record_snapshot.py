@@ -220,7 +220,7 @@ def check_label_key(key, where: str | None = None) -> str:
 
 def read_labels(record: Path) -> dict[str, str] | None:
     """A Run's labels, `mark` among them, from records/<A>/<E>/<R>/mark: None when the Run has never had any. The file is
-    TOML (`format`, `record.FORMAT`; `[labels]`); an empty one is a mark `heimdall mark --clear` took, which reads as `mark = ""` (so
+    TOML (`format`, `record.FORMAT`; `[labels]`); an empty one is a mark `heimdall u-rec mark --clear` took, which reads as `mark = ""` (so
     its configuration's `mark` key does not give it again)."""
     from .config_model import check_mark
     where = str(record / MARK_FILE)
@@ -234,11 +234,11 @@ def read_labels(record: Path) -> dict[str, str] | None:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise HeimdallError(f"the mark file cannot be read: {error}", where=where,
-                            hint="heimdall mark RUN --clear writes it again") from None
+                            hint="heimdall u-rec mark RUN --clear writes it again") from None
     check_format(data, where)
     labels = data.get("labels", {})
     if not isinstance(labels, dict):
-        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall mark RUN --clear writes it again")
+        raise HeimdallError("[labels] is not a table", where=where, hint="heimdall u-rec mark RUN --clear writes it again")
     out = {}
     for key, value in labels.items():
         if key != "mark":
@@ -254,7 +254,7 @@ def checked_label(value, where: str) -> str:
 
 def run_mark(record: Path) -> str | None:
     """The mark of the configuration folder whose record is `record`: None when it has never had one, "" when
-    `heimdall mark --clear` took it (so its configuration's `mark` key does not give it again)."""
+    `heimdall u-rec mark --clear` took it (so its configuration's `mark` key does not give it again)."""
     labels = read_labels(record)
     return None if labels is None else labels.get("mark")
 

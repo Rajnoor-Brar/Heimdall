@@ -1,6 +1,6 @@
 ---
 id: reports
-summary: heimdall report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built
+summary: heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built
 code: framework/runner/report.py, framework/schema/report.toml, framework/plot/figures/typeset.py
 ---
 
@@ -9,12 +9,12 @@ code: framework/runner/report.py, framework/schema/report.toml, framework/plot/f
 A **report** is a quick, informal account of Runs' pages and numbers, the kind you send a colleague after a job: one A4 PDF, a page to browse, and every figure in its own folder. It is made only when you ask. Every key: [report settings](../../reference/settings/report.md).
 
 ```bash
-heimdall report Demo/validation/02_pdf          # its report.toml: what its config asks for
-heimdall report Demo/validation                           # the default report of the errand's Runs
-heimdall report Demo/weekly.toml                               # a recipe of its own, over its from
-heimdall report Demo/weekly.toml 'Demo/validation/0[2-4]_*' # the recipe over other sources
-heimdall report Demo/validation/02_pdf --plan   # what it would hold; nothing written
-heimdall report Demo/weekly.toml --init Demo/validation/02_pdf   # write that recipe, once
+heimdall u-res report Demo/validation/02_pdf          # its report.toml: what its config asks for
+heimdall u-res report Demo/validation                           # the default report of the errand's Runs
+heimdall u-res report Demo/weekly.toml                               # a recipe of its own, over its from
+heimdall u-res report Demo/weekly.toml 'Demo/validation/0[2-4]_*' # the recipe over other sources
+heimdall u-res report Demo/validation/02_pdf --plan   # what it would hold; nothing written
+heimdall u-res report Demo/weekly.toml --init Demo/validation/02_pdf   # write that recipe, once
 ```
 
 A recipe is always named with its `.toml`; anything else is a source.

@@ -59,7 +59,7 @@ unset _heimdall_base
 source "$HEIMDALL/env/heimdall_env.sh"                  # the base (or venv), the paths, the helpers; then machine.sh
 # A title: go to the work dir recorded under it (an unknown one is said, and the environment stays loaded)
 if [ -n "${1-}" ]; then
-    _heimdall_where=$(command heimdall recognise --path "$1") && cd "$_heimdall_where" || {
+    _heimdall_where=$(command heimdall utils recognise --path "$1") && cd "$_heimdall_where" || {
         unset _heimdall_where; return 1 2>/dev/null || exit 1; }
     unset _heimdall_where
 fi

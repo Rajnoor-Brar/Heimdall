@@ -5,7 +5,7 @@ code: framework/plot/style/base.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. From `framework/plot/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `framework/plot/style/base.toml`, which every page starts from: `output.dpi` is `[plot.output] dpi`, a style file's `[output] dpi`. A layer names only what it changes; the runner's keys of the same tables are the plot settings'.
 
 # `output`
 

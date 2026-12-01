@@ -1,6 +1,6 @@
 """The point's context file (doc:connections): every tool's card and config,
 written when the point starts, at $HEIMDALL_CONTEXT for every tool, kept with its record (V187); generate_cards for
-tools not in the chain; `heimdall tools new`."""
+tools not in the chain; `heimdall utils tools new`."""
 
 from __future__ import annotations
 

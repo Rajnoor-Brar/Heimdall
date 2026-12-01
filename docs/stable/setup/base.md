@@ -16,7 +16,7 @@ Every build runs inside it: its compilers, whose sysroot keeps `/usr/include` an
 
 **Updating:** `--base` makes or brings it up to date alone; `--update-base` takes packages to their newest first. A stamp holds what the base's libraries were: an update changing one marks what was built on it "changed" (`--rebuild` it); a tool's update marks nothing.
 
-Nothing keeps a separate list of what is installed: the stamps, the base's `conda-meta` and `machine.toml` are the record. `heimdall stack status` shows it.
+Nothing keeps a separate list of what is installed: the stamps, the base's `conda-meta` and `machine.toml` are the record. `heimdall u-env stack status` shows it.
 
 ## `base=system`
 

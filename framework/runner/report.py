@@ -1,4 +1,4 @@
-"""`heimdall report`: a quick, informal report of one or more runs' pages and numbers, for colleagues or a
+"""`heimdall u-res report`: a quick, informal report of one or more runs' pages and numbers, for colleagues or a
 supervisor, made only when asked (rank 4). This module builds it; its sources and recipes are report_sources', the
 plan report_plan's, the placing report_place's, and its LaTeX and HTML report_tex's and report_html's.
 

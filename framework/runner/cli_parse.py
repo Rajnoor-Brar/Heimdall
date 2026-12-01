@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 import functools
 
-from . import paths, runs, session_jobs, session_plan
+from . import groups, paths, runs, session_jobs, session_plan
 from . import config as configmod
 from . import stages as stagesmod
 from .errors import HeimdallError, did_you_mean
@@ -115,12 +115,12 @@ def parser() -> argparse.ArgumentParser:
                                                    "where its value comes from")
     run.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     run.add_argument("--detach", action="store_true",
-                     help="start the job in the background and return: heimdall watch follows it, heimdall stop stops it "
+                     help="start the job in the background and return: heimdall runs -w follows it, heimdall runs -s stops it "
                           "(on a terminal, a job started without it leaves on d too)")
     run.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)       # a detached run's own process (V183)
     run.add_argument("--queued-to", metavar="JOB", type=job_ref,
                      help=f"queue the run in another's queue ({JOB_HELP}), in its last place: it starts, detached, when "
-                          "the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until "
+                          "the job it is behind ends (done, failed, stopped or lost; heimdall runs -s --hold holds it until "
                           "heimdall runs --dispatch)")
     run.add_argument("--queue", action="store_true", dest="grand",
                      help="join the grand queue: it starts, detached, when one of the queue's slots is free, first in "
@@ -153,7 +153,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--wait", action="store_true",
                      help="a point another session is running: wait for it (default: skip it, naming who runs it)")
     run.add_argument("--journal", action="store_true",
-                     help="also write every event but heartbeats to records/…/status.jsonl (for heimdall watch --file and "
+                     help="also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and "
                           "replay): about 2 MB a point per million events at one thread, for Pythia")
     run.add_argument("--logs", action="store_true",
                      help="keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept)")
@@ -183,7 +183,7 @@ def parser() -> argparse.ArgumentParser:
     add_keep(draw)
     draw.add_argument("--detach", action="store_true",
                       help="draw in the background: configured here, then a job of its own (heimdall runs lists it, "
-                           "heimdall watch follows it); on a terminal a drawing is such a job anyway, followed here")
+                           "heimdall runs -w follows it); on a terminal a drawing is such a job anyway, followed here")
     draw.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a plot job's own process
 
     measuring = commands.add_parser("stats", help="measure Runs' statistics from their plot documents, drawing no page")
@@ -201,7 +201,7 @@ def parser() -> argparse.ArgumentParser:
     measuring.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                            help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     measuring.add_argument("--detach", action="store_true",
-                           help="measure in the background: a job of its own (heimdall runs lists it, heimdall watch follows it)")
+                           help="measure in the background: a job of its own (heimdall runs lists it, heimdall runs -w follows it)")
     add_keep(measuring)
     measuring.add_argument("--worker", metavar="ID", help=argparse.SUPPRESS)      # a stats job's own process
 
@@ -390,16 +390,35 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--json", action="store_true", help="the view as JSON"),
         p.add_argument("--log", action="store_true", help="the logs, as heimdall log prints them (--full and --attempt imply it)")))
 
-    pool = commands.add_parser("library", help="the points library: list its points, verify them, prune the unlinked, adopt a Run's points")
-    pool.add_argument("action", choices=["list", "verify", "prune", "adopt"],
-                      help="list: its points and who links them; verify: complete for their keys, links resolve (reports only); "
-                           "prune: the unlinked points (a dry run unless --yes); adopt: a Run's complete points into it (a dry run unless --yes)")
-    pool.add_argument("scope", nargs="?", default="", metavar="A|AER",
-                      help="an Assignment (list, verify, prune: default every one), or for adopt the Run <A>/<E>/<R>")
-    pool.add_argument("--yes", action="store_true", help="prune and adopt: do it (without it they only say what they would do)")
-    pool.add_argument("--plan", action="store_true", help="prune and adopt: say what they would do (the default); do nothing")
-    pool.add_argument("--duplicates", action="store_true", help="prune: also the <name>.adopted-duplicate folders adopt kept")
-    pool.add_argument("--json", action="store_true", help="list: the entries as JSON, one object per entry")
+    for action, about in LIBRARY:                                  # u-lib's (V487): once `heimdall u-lib ACTION`
+        pool = commands.add_parser(action, help=about)
+        if action == "adopt":
+            pool.add_argument("scope", metavar="AER", help="the Run <A>/<E>/<R> whose complete points it takes in")
+        else:
+            pool.add_argument("scope", nargs="?", default="", metavar="A", help="an Assignment (default: every one)")
+        if action in ("prune", "adopt"):
+            pool.add_argument("--yes", action="store_true", help="do it (without it, it only says what it would do)")
+            pool.add_argument("--plan", action="store_true", help="say what it would do (the default); do nothing")
+        if action == "prune":
+            pool.add_argument("--duplicates", action="store_true", help="also the <name>.adopted-duplicate folders adopt kept")
+        if action == "list":
+            pool.add_argument("--json", action="store_true", help="the entries as JSON, one object per entry")
+        pool.set_defaults(yes=False, plan=False, duplicates=False, json=False)
+
+    packed = commands.add_parser("archive", help="an assignment packed into archives/<A>-<date>.tar.gz (records with its "
+                                                 "library, results, reports, a copy of its configs and modules), read back, "
+                                                 "then cleared but its configs and modules")
+    packed.add_argument("assignment", metavar="A", help="the Assignment")
+    packed.add_argument("--plan", action="store_true", help="say what it would pack and clear; write nothing")
+    packed.add_argument("--with-logs", action="store_true", help="the records' working folders (logs/) too")
+    packed.add_argument("--keep", action="store_true", help="pack, and clear nothing")
+    packed.add_argument("--yes", action="store_true", help="do it without asking for the word archive")
+    unpacked = commands.add_parser("reinstate", help="an archive unpacked into a work dir whose assignment holds nothing "
+                                                     "(this one, or --into): each member checked before a byte is written")
+    unpacked.add_argument("file", metavar="FILE", help="the archive: its path, or its name in the work dir's archives/")
+    unpacked.add_argument("--into", metavar="WORKDIR", help="the work dir to unpack it into (default: this one)")
+    unpacked.add_argument("--plan", action="store_true", help="say what it would write; write nothing")
+    unpacked.add_argument("--yes", action="store_true", help="do it without asking for the word reinstate")
 
     compared = commands.add_parser("diff", help="what two Runs of one Errand did differently: the config each ran with, and each "
                                                  "point's identity parts, tool by tool")
@@ -448,14 +467,14 @@ def parser() -> argparse.ArgumentParser:
                                    description="Each tool folder by name, nearest first: a work dir's tools/<name>/, the "
                                                "Himinbjorg's tools/<name>/, Heimdall's framework/tools/<name>/. A nearer "
                                                "folder replaces a farther one, or, with extends = \"<name>\" in its "
-                                               "tool.toml, is laid over it. `heimdall tools <name>`: one folder in full; "
-                                               "`heimdall tools new <name> --from <tool>`: a folder in this work dir's tools/.")
+                                               "tool.toml, is laid over it. `heimdall utils tools <name>`: one folder in full; "
+                                               "`heimdall utils tools new <name> --from <tool>`: a folder in this work dir's tools/.")
     folders_.add_argument("what", nargs="*", metavar="NAME | new NAME", help="a folder to show, or new and a folder to make")
     folders_.add_argument("--json", action="store_true", help="the rows as JSON: one object per row, keyed by the columns")
     folders_.add_argument("--package", action="append", default=[], metavar="RECIPE",
-                          help="heimdall tools new: a recipe the tool runs ([tool] packages; again for more)")
-    folders_.add_argument("--runs", default="", metavar="COMMAND", help="heimdall tools new: its program ([tool] executable)")
-    folders_.add_argument("--from", dest="source", help="heimdall tools new: the folder it starts from (exec, module: a copy; "
+                          help="heimdall utils tools new: a recipe the tool runs ([tool] packages; again for more)")
+    folders_.add_argument("--runs", default="", metavar="COMMAND", help="heimdall utils tools new: its program ([tool] executable)")
+    folders_.add_argument("--from", dest="source", help="heimdall utils tools new: the folder it starts from (exec, module: a copy; "
                                                         "any other: extends it)")
 
     build = commands.add_parser("build", help="compile the work dir's module programs and Rivet plugins (make all)")
@@ -467,10 +486,10 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel jobs (default: every core)")
     build.add_argument("--plan", action="store_true", help="say what it would do: what make would do (make -n); build nothing")
 
-    commands.add_parser("stack", help="this machine's stack: heimdall stack build|list|status|doctor [options]", add_help=False)
+    commands.add_parser("stack", help="this machine's stack: heimdall u-env stack build|list|status|doctor [options]", add_help=False)
 
-    helping = commands.add_parser("help", help="a command's help: heimdall help <command>")
-    helping.add_argument("topic", nargs="?", metavar="command")
+    helping = commands.add_parser("help", help="a command's help: heimdall help <command>, or <group> [command]")
+    helping.add_argument("topic", nargs="*", metavar="command")
 
     for verb, what in (("refresh", "reload this shell's environment"), ("quit", "leave this shell's environment"),
                        ("cd", "cd to a work dir's folder: heimdall cd ASSIGNMENT [configs|modules|results|records|logs]")):
@@ -521,7 +540,14 @@ def parser() -> argparse.ArgumentParser:
     which = where.add_mutually_exclusive_group()
     which.add_argument("--heimdall", action="store_const", const="heimdall", dest="which", help="only Heimdall's folder")
     which.add_argument("--work", action="store_const", const="work", dest="which", help="only the work dir (exit 2 outside one)")
-    return top
+    return groups.grouped(top, commands)
+
+
+#: The library's actions, u-lib's commands (V487), each with its help.
+LIBRARY = (("list", "the points library's points, and who links them"),
+           ("verify", "the library's points checked: complete for their keys, their links resolving (it reports only)"),
+           ("prune", "the library's points no Run links, removed (it only says what it would do unless --yes)"),
+           ("adopt", "a Run's complete points taken into the library (it only says what it would do unless --yes)"))
 
 
 #: Commands whose arguments go on as they are: to the stack's builder, to the shell function.
@@ -529,13 +555,8 @@ PASSED_ON = ("stack", "refresh", "quit", "cd")
 
 
 def _described(top: argparse.ArgumentParser) -> argparse._SubParsersAction:
-    """Each command's description is its help, said in full (`heimdall run --help`, `heimdall help run`)."""
-    commands = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
-    helps = {a.dest: a.help for a in commands._choices_actions}
-    for name, sub_parser in commands.choices.items():
-        if not sub_parser.description and helps.get(name):
-            sub_parser.description = helps[name][:1].upper() + helps[name][1:] + "."
-    return commands
+    """The commands' subparsers action: each command's description its help said in full (filled by `parser`)."""
+    return next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
@@ -550,8 +571,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     if not argv or argv[0] in ("-h", "--help"):
         top.print_help()
         raise SystemExit(0)
+    argv, group = groups.ungrouped(argv, "--worker" in argv, commands.helps)
     if argv[0] in PASSED_ON:
-        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain)
+        return argparse.Namespace(command=argv[0], rest=argv[1:], plain=plain, group=group)
     if argv[0] not in commands.choices:
         if argv[0].startswith("-"):
             return top.parse_args(argv)
@@ -562,8 +584,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
         argv = [argv[0], *flags(argv[1:])]
     args = commands.choices[argv[0]].parse_intermixed_args(argv[1:])
     args.command = argv[0]
+    args.group = group
     args.plain = plain                                             # taken out of argv above: no subparser sees it
-    args.argv = typed
+    args.argv = groups.canonical(typed)                            # stored and replayed in the group form (V487)
     return args
 
 
@@ -649,7 +672,7 @@ def heimdall_flags(table: dict, where: str, command: str | None = None) -> dict[
     """[heimdall] checked (V188, V190): a key there is an option of a command that reads a config, for every such
     command that has it; [heimdall.<command>] keys that command's own, over those. Only PREFERENCES are taken;
     any other option is refused with why (NOT_PREFERENCES). For `command`: its option name → (value, the option
-    as typed). `heimdall check` checks every command's."""
+    as typed). `heimdall utils check` checks every command's."""
     options = _options()
     def dest_of(key: str, known, at: str) -> str:
         """A key is its option's name in snake_case (`queued_to`, `rerun_since`): a dashed one is refused, naming that."""

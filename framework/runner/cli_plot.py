@@ -10,7 +10,7 @@ import tomllib
 from pathlib import Path
 
 from . import (
-    house, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record_snapshot,
+    groups, house, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record_snapshot,
     runs, runs_recorder, session_plan, session_queue, tools_packages, tools_point)
 from . import config as configmod
 from . import stages as stagesmod
@@ -32,10 +32,10 @@ def narrowed_by(args) -> str | None:
 
 
 def cmd_overlay(args) -> int:
-    """`heimdall overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
+    """`heimdall u-res overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
     bad = [f for f in args.files if not overlay.is_plot_file(f)]
     if bad:
-        raise HeimdallError(f"{bad[0]} is not a YODA or ROOT file", hint="heimdall overlay takes files ending .yoda, .yoda.gz "
+        raise HeimdallError(f"{bad[0]} is not a YODA or ROOT file", hint="heimdall u-res overlay takes files ending .yoda, .yoda.gz "
                                                                    "or .root; a configuration's pages: heimdall plot CONFIG")
     formats = [f.strip() for f in args.formats.split(",") if f.strip()]
     wrong = [f for f in formats if f not in plot_figures.FORMATS]
@@ -47,7 +47,7 @@ def cmd_overlay(args) -> int:
 
 
 def cmd_report(args) -> int:
-    """`heimdall report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
+    """`heimdall u-res report [RECIPE.toml] [SOURCE…]` (V207, V209): a recipe and its sources, or sources alone (one
     folder's report.toml, else the default), resolved into sections of figures and statistics and built where
     results/ has them; --list says them, --init writes a recipe once."""
     from . import report_plan, report_sources
@@ -57,7 +57,7 @@ def cmd_report(args) -> int:
         name = args.names[0] if len(args.names) == 1 else ""
         if not name.endswith(".toml") or name.count("/") != 1 or name.startswith(("./", "/")):
             raise HeimdallError("--init writes a recipe under configs/: name it, <A>/<E>.toml",
-                           hint=f"heimdall report eic/weekly.toml --init {args.init}")
+                           hint=f"heimdall u-res report eic/weekly.toml --init {args.init}")
         target = configs_root() / name
         if target.exists():
             raise HeimdallError(f"{target} is there already", hint="--init writes a recipe once: edit it, or name another")
@@ -140,7 +140,7 @@ def keep_styles(args) -> int:
 
 
 def plot_targets(args) -> list[Path]:
-    """The plot documents a `heimdall plot` draws, or a `heimdall stats` measures: those its targets name (with --plan,
+    """The plot documents a `heimdall plot` draws, or a `heimdall u-res stats` measures: those its targets name (with --plan,
     those there already: a missing one is said, not written)."""
     return plot_documents(args.targets, plan=bool(getattr(args, "plan", False)))
 
@@ -247,7 +247,7 @@ def plot_job(args, targets: list[Path], *, attach: bool) -> int:
 
 def plot_worker(args, worker: str) -> int:
     """A plot job's own process: its entry taken over, its drawing on a bus a watcher and the run log hear (a stage a
-    section, its steps rows), its end in its entry. Stopped (Ctrl-C, heimdall stop, SIGTERM), it ends after the batch it
+    section, its steps rows), its end in its entry. Stopped (Ctrl-C, heimdall runs -s, SIGTERM), it ends after the batch it
     is in and names the sets it cleared and did not finish, and the command that draws them."""
     session_queue.worker_signals()
     targets = plot_targets(args)
@@ -279,7 +279,7 @@ def plot_worker(args, worker: str) -> int:
         except KeyboardInterrupt:
             code = 6
             half = sorted({f"{shown_target(t)}{'/' + s if s else ''}" for t, v in voices.items() for s in v.cleared})
-            again = f"heimdall {args.command} {fields['config']}" + (f" --stages {args.stages}" if args.stages else "")
+            again = f"{groups.spelled(args.command)} {fields['config']}" + (f" --stages {args.stages}" if args.stages else "")
             bus.say("stopped: " + (f"half drawn, their folders cleared: {', '.join(half)}; " if half else "")
                     + f"{again} draws them again")
             raise
@@ -341,7 +341,7 @@ def document_stages(args) -> frozenset[str]:
                             hint=f"heimdall run <A>/<E> --stages {stage} runs it")
     if getattr(args, "restat", False) and "stats" not in names:     # plot's and stats' --restat; report has none
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
-                            hint=f"heimdall {args.command} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
+                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
     return names
 
 
@@ -353,11 +353,11 @@ def stats_age(run: Path, say) -> None:
         say("stats: none measured yet")
     for table in tables:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(table.stat().st_mtime))
-        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall stats measures again)")
+        say(f"stats: {table.parent.name + ': ' if len(tables) > 1 else ''}kept as measured {when} (heimdall u-res stats measures again)")
 
 
 def cmd_stats(args) -> int:
-    """`heimdall stats AE|AER… [--sets S] [--restat] [--plan] [--detach]` (doc:plots-statistics): the stats stage of
+    """`heimdall u-res stats AE|AER… [--sets S] [--restat] [--plan] [--detach]` (doc:plots-statistics): the stats stage of
     each plot document named (plot_documents), drawing no page. On a terminal, or with --detach, a job of its own."""
     worker = args.worker
     if args.detach and not worker and args.plan:
@@ -395,13 +395,13 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
 
 
 def cmd_diff(args) -> int:
-    """`heimdall diff RUN RUN [--points SEL] [--full] [--json]`: see diffcmd."""
+    """`heimdall u-rec diff RUN RUN [--points SEL] [--full] [--json]`: see diffcmd."""
     from . import diffcmd
     return diffcmd.run(args)
 
 
 def cmd_rank(args) -> int:
-    """`heimdall rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=tag] [--trim ALPHA] [--head-to-head PAGE|all]
+    """`heimdall u-res rank AE|AER [--sets S] [--by QUANTITIES] [--baseline q=tag] [--trim ALPHA] [--head-to-head PAGE|all]
     [--detail] [--method] [--json]`: the leaderboard, marginals and baselines read from the statistics already measured; see
     rankcmd."""
     from . import rankcmd
@@ -428,7 +428,7 @@ def _documents_named(given: str, plan: bool = False) -> list[Path | None]:
     name = given.rstrip("/")
     if name.endswith((".yoda", ".yoda.gz", ".root")):
         raise HeimdallError(f"{given} is not a Run: it takes {TARGETS}",
-                            hint=f"heimdall overlay {given} … draws files together")
+                            hint=f"heimdall u-res overlay {given} … draws files together")
     if name.startswith((".", "/", "~")) or Path(name).expanduser().is_absolute():
         found = plotdoc.find(name)
         if found is not None:
@@ -458,7 +458,7 @@ def _run_document(aer: str, plan: bool = False) -> Path | None:
         return target
     folder = records_root() / aer
     if not folder.is_dir() and not target.parent.is_dir():
-        raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall ls {aer.rsplit('/', 1)[0]}")
+        raise HeimdallError(f"{aer} is not a Run: there is no records/{aer}/", hint=f"heimdall utils ls {aer.rsplit('/', 1)[0]}")
     record_snapshot.record_of(aer)                                   # a Run with no snapshot is refused, with the way on
     if plan:
         print(f"plot: would write {target} and its report.toml, from its snapshot and its points.json: "
@@ -491,7 +491,7 @@ def _across_document(ae: str, plan: bool = False) -> Path | None:
 
 
 def cmd_check(args) -> int:
-    """`heimdall check [CONFIG…]` (V57): each config loaded, its [plot] validated and every configuration's
+    """`heimdall utils check [CONFIG…]` (V57): each config loaded, its [plot] validated and every configuration's
     points planned (the C-rules, paths, consumers, connections, cards), nothing run or written. 0 when
     all are well, 2 when any is not: for a pre-commit hook, or before a long sweep."""
     from .paths import configs_root

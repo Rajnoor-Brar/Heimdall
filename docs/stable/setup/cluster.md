@@ -16,7 +16,7 @@ code: framework/runner/cluster.py, framework/runner/image.py
 - **Filesystems:** `records/`, with `.complete` markers and logs, stays on the shared filesystem, as the finish job reads it. FIFOs, and the `flock` of the prepare caches, the points library and a Run's drawing, work on NFSv4 and Lustre mounted with `flock`; with `localflock` or old NFS a lock holds on one node only, and `heimdall cluster` says so once when a configuration pools. One refusing `mkfifo` fails the point at its start: use files for that chain.
 - **The nodes run the login node's binaries:** same OS and architecture.
 - **`$HEIMDALL` shared by several users:** read-only for them, each with their own work dirs.
-- **`heimdall watch`** sees only runs on one node; `--status` and logs stand in. `heimdall runs` lists submissions. A detached `heimdall run` is refused in a Slurm job, and ends with an `salloc` allocation.
+- **`heimdall runs -w`** sees only runs on one node; `--status` and logs stand in. `heimdall runs` lists submissions. A detached `heimdall run` is refused in a Slurm job, and ends with an `salloc` allocation.
 - **Another batch system** (HTCondor, PBS): not yet. Submit a script that runs `heimdall run` inside one allocation, sized with `-D errand.threads=$SLURM_CPUS_PER_TASK`.
 
 **Proven so far:** `heimdall cluster` has run against an emulated Slurm only, and Way B has never run. Expect a failure per missing library.

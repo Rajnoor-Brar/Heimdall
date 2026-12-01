@@ -14,12 +14,12 @@ code: recipes/build_stack.py, recipes/settings.toml, recipes/toolkits/standard.t
 | `toolkits/` | one file per toolkit: [toolkits](toolkits.md) |
 | `settings.toml` | the run's settings, each with its default |
 | `base.toml` | the conda base: [base](base.md) |
-| `verify.py` | a package's checks, after it installs and in `heimdall stack doctor` |
+| `verify.py` | a package's checks, after it installs and in `heimdall u-env stack doctor` |
 | `machine.py` | `where`; `adopt` moves a stack built inside a checkout, by links and moves only |
 | `patches/` | patches the sources need |
 | `build_by_hand.txt` | the same build as commands to paste (Ubuntu 24.04) |
 
-`heimdall stack build|list|status|doctor` wraps it (on macOS, `platforms/mac/build.sh`). Sources and builds stay in `forge/`; `stack/` holds installs only.
+`heimdall u-env stack build|list|status|doctor` wraps it (on macOS, `platforms/mac/build.sh`). Sources and builds stay in `forge/`; `stack/` holds installs only.
 
 ## Settings and layers
 
@@ -46,7 +46,7 @@ args = ["-Dcuda=ON"]          # after ROOT's own arguments
 
 A finished package is stamped (`stack/.stamps/<name>-<release>`, holding its recipe's digest) and skipped, so the same command resumes after a failure, a reboot or Ctrl-C. A changed release builds. A recipe changed otherwise is named, never rebuilt by itself: `--rebuild <package>` builds it, with every installed package needing it. A `.building` marker means the attempt did not finish. A package installed another way, its probe file there, is used as it is. Source is unpacked afresh each time. The C++ standard of a built stack cannot change in place: an isolated toolkit builds another.
 
-**After an OS upgrade.** On the base, nothing but glibc comes from the OS. With `base=system`, `heimdall stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
+**After an OS upgrade.** On the base, nothing but glibc comes from the OS. With `base=system`, `heimdall u-env stack doctor` names what no longer resolves, and `--rebuild-broken` rebuilds exactly those and their dependents.
 
 ## Downloads
 
@@ -73,7 +73,7 @@ optional = { "root >=6.30" = ["-DWITH_RNTUPLE=ON"], hdf5 = ["-DWITH_HDF5={dir_hd
 
 ## The core packages
 
-`heimdall stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
+`heimdall u-env stack list` shows each with its release, and `--list` what this run would build. `lhapdf` and `pdfsets` (PDFs); `hepmc3`, `hepmc2` (events); `fastjet`, `fjcontrib` (jets, patched for SISCone); `root` (App_yd2rt, Delphes, modules); `yoda`, `rivet`; `pythia8` (with ROOT's and Rivet's plugins, built after them); `thepeg`, `herwig`; `delphes`. Extra: `sherpa`, `madgraph`, `whizard`, `onnxruntime`, `geant4`, `hdf5`.
 
 **Known caveats.** MadGraph and ONNX Runtime rename releases often: on a 404, set `madgraph.url`. Delphes 3.5.1 works with ROOT 6.40 here, but upstream has not released against it. Geant4's datasets need network during its build. CMSSW and Key4hep come from CVMFS in a container; never mix their environment with this stack's. Pip wheels of FastJet or HepMC3 do not match the stack's symbols: every compiled HEP library is built here.
 

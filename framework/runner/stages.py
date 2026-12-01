@@ -367,7 +367,7 @@ def drawing(target: Path):
             listed = house_status.live_entries(runs.entries(), house_status.live_runs())
             number = next((n for n, (e, _) in enumerate(listed, 1) if pid and e.pid == pid), None)
             raise HeimdallError(f"{shown} is being drawn by " + (f"[{number}] (pid {pid})" if number else f"pid {pid}"),
-                                hint=f"heimdall watch {number} follows it" if number else f"heimdall stop pid:{pid}") from None
+                                hint=f"heimdall runs -w {number} follows it" if number else f"heimdall runs -s pid:{pid}") from None
         handle.seek(0)
         handle.truncate()
         handle.write(json.dumps({"pid": os.getpid(), "run": os.environ.get(runs.ID_VAR) or None,

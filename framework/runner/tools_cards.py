@@ -152,7 +152,7 @@ def executable_of(tool, folder: Folder, assignment: str) -> Path:
         if not path.exists():
             rel = path.relative_to(heimdall_root()) if path.is_relative_to(heimdall_root()) else path
             raise HeimdallError(f"{rel} is not built", where=f"tool '{folder.name}'",
-                           hint="heimdall build --framework" if path.is_relative_to(heimdall_root()) else "heimdall build")
+                           hint="heimdall utils build --framework" if path.is_relative_to(heimdall_root()) else "heimdall utils build")
         return path
     found = shutil.which(text)
     if not found:

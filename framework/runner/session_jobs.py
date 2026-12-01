@@ -119,7 +119,7 @@ def cancel_run(ref: str | int) -> int:
     index = number or entry.id
     if state.word not in ("queued", "held"):
         raise HeimdallError(f"[{index}] is {state}, not queued: only a queued or held job is cancelled",
-                            hint=f"heimdall stop pid:{entry.pid} stops a running one" if state.word == "live"
+                            hint=f"heimdall runs -s pid:{entry.pid} stops a running one" if state.word == "live"
                             else "heimdall runs shows the current list")
     jobqueue.ask(entry.id, "cancel")
     print(f"cancelling: [{index}] {entry.id} leaves its queue unrun"
@@ -155,7 +155,7 @@ def dispatch_run(ref: str | int) -> int:
                             hint="heimdall runs lists the queues")
     jobqueue.ask(entry.id, "dispatch")
     print(f"dispatched: {shown} starts now (within {runs.QUEUE_POLL:g} s), heading a queue of its own; "
-          f"heimdall watch pid:{entry.pid} follows it")
+          f"heimdall runs -w pid:{entry.pid} follows it")
     return 0
 
 

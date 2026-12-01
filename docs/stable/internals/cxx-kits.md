@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
 | Call | Does |
 |---|---|
 | `job.config()` | a `Values` view: `get`, `has`, `list`, `table`, `raw`. A top-level key the program never read is refused |
-| `job.setting(key, fallback, doc)` | `config().get` with a doc, shown by `--describe` and `heimdall explain <Name>.exe`. Read settings first |
+| `job.setting(key, fallback, doc)` | `config().get` with a doc, shown by `--describe` and `heimdall utils explain <Name>.exe`. Read settings first |
 | `job.events()` | iterates `Module::Event`s; counts events and ΣW, reports progress, stops on a signal |
 | `event.hepmc()`, `event.weight()` | the event; its first weight (1 if none) |
 | `job.count()`, `job.sumW()` | so far |

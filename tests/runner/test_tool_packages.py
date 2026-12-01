@@ -1,4 +1,4 @@
-"""A tool folder names the packages it runs ([tool] packages, V146): `heimdall tools` says how each is installed,
+"""A tool folder names the packages it runs ([tool] packages, V146): `heimdall utils tools` says how each is installed,
 a missing program says how to get it, and a point's provenance records it. The Himinbjorgs here are the
 test's own folders."""
 

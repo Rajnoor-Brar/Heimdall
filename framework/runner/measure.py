@@ -149,7 +149,7 @@ def measured(errand, picked=None):
 
 
 def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
-    """The stats stage, `heimdall stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
+    """The stats stage, `heimdall u-res stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
     say = progress.of(say)
     plot_data.say_left(errand, say)
     token = plot_data._LOGS.set(plot_data.logs_of(plans) or plot_data._LOGS.get())
@@ -218,7 +218,7 @@ def _metric_figures(errand, configuration, todo: list, plans: list, say) -> int:
 
 
 def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None) -> list[str]:
-    """`heimdall stats … --plan`: each set the stats stage would measure, and whether it is kept or measured. A set is
+    """`heimdall u-res stats … --plan`: each set the stats stage would measure, and whether it is kept or measured. A set is
     kept when its stamp is newer than every input this can see without reading a page (the plot document, the complete points'
     YODA files) and --restat is not given; the measuring itself compares the full stamp (statstable.stamp_of), which
     also holds the pages' numbers and the statistics code. Nothing is read by the engine, and nothing written."""

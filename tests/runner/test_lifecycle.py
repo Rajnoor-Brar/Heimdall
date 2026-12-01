@@ -112,7 +112,7 @@ def test_a_reserved_name_is_refused(scratch):
 
 def test_the_provenance_is_portable(trees, monkeypatch):
     """paths in a record are written under their roots ({work}, {apps}), so a moved work dir or
-    Himinbjorg still reads; heimdall reproduce turns them back."""
+    Himinbjorg still reads; heimdall u-rec reproduce turns them back."""
     from support import WORK
     from runner.paths import unportable
     monkeypatch.setenv("HEIMDALL_RECORDS", str(WORK / "records"))      # as a real run's: a root of its own, the work dir's

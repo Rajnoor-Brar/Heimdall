@@ -1,5 +1,5 @@
 """env/stack.toml (V78): one registry of the software stack, read by flags.sh, the Makefile (KNOWN),
-the tool folders' versions and `heimdall stack status`."""
+the tool folders' versions and `heimdall u-env stack status`."""
 
 from __future__ import annotations
 

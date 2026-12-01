@@ -200,7 +200,7 @@ MARK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,39}")             # it names fo
 
 
 def check_mark(mark, where: str | None = None) -> str:
-    """A mark as given (`--mark`, a configuration's `mark`, `heimdall mark`) or read back, or a label's value: a letter
+    """A mark as given (`--mark`, a configuration's `mark`, `heimdall u-rec mark`) or read back, or a label's value: a letter
     or digit, then letters, digits, `.`, `_`, `+` and `-`, 40 at most; anything else refused, naming the rule."""
     if not isinstance(mark, str) or not MARK.fullmatch(mark):
         raise HeimdallError(f"{mark!r} is not a mark: a letter or digit, then letters, digits, '.', '_', '+' "

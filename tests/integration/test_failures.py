@@ -24,7 +24,7 @@ from support import beside, v3
 from support import apps, heimdall
 
 pytestmark = [pytest.mark.slow,
-              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")]
+              pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")]
 
 
 def write_config(where: Path, *, events: int, extra_base: str = "") -> str:
@@ -135,7 +135,7 @@ def test_ctrl_c_stops_with_6_and_the_next_run_resumes(scratch):
     assert not marker(out).exists() and not (res / "jets.yoda").exists()
 
 
-@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_PythiaCheck.exe").exists(), reason="heimdall utils build --framework")
 def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and_the_rest_run(scratch, monkeypatch):
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
     cause card, before any tool runs, and the other points run."""

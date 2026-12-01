@@ -172,9 +172,9 @@ def test_one_pdf_quantity_feeds_every_generator_in_its_own_spelling(scratch):
         for planned in by.values():
             tools_argv.finalise(planned, 12345)                          # the cards written out
     except HeimdallError as error:
-        if "repository" not in error.message and "heimdall build" not in (error.hint or ""):
+        if "repository" not in error.message and "heimdall utils build" not in (error.hint or ""):
             raise
-        pytest.skip(error.message)                                   # Herwig's repository: heimdall build
+        pytest.skip(error.message)                                   # Herwig's repository: heimdall utils build
     assert "PDF:pSet = LHAPDF6:MSTW2008lo68cl" in card_of(by["py8_mstw"], "pythia")
     assert "PDF:pSet = LHAPDF6:NNPDF23_lo_as_0130_qed" in card_of(by["py8_nnpdf"], "pythia")
     sherpa = "\n".join(card_of(by["sh3_nnpdf"], "sherpa"))

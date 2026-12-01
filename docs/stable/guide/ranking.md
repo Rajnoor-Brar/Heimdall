@@ -1,12 +1,12 @@
 ---
 id: ranking
-summary: the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall rank
+summary: the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank
 code: framework/stats/ranking.py, framework/stats/metrics.py, framework/stats/means.py, framework/runner/rankcmd.py, framework/presets/default.toml
 ---
 
 # Ranking the points
 
-The **Grand Ranking** orders a set's points from its `statistics.csv` ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool. The engine is `stats/ranking.py` (`ranking.rank`); the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); `heimdall explain ranking` lists them with the metrics and the means.
+The **Grand Ranking** orders a set's points from its `statistics.csv` ([plots-statistics](plots-statistics.md)), from the rows alone, so a point's number is the same whatever else is in the pool. The engine is `stats/ranking.py` (`ranking.rank`); the settings are `[ranking]` ([keys](../../reference/settings/plot.md)); `heimdall utils explain ranking` lists them with the metrics and the means.
 
 A point's number is its **loss**, lower is better. A metric's contribution on a page is its **cost**. Metrics fall into **categories** ([the metrics](plots-statistics.md#metrics)).
 
@@ -72,14 +72,14 @@ Marginals and the baseline need the sweep's values, so a curve merged from sever
 
 The record is shown under every table of the summary and the report as "Made by", in full at the summary's front and the report's "How the numbers are made", under each of `rank`'s tables as "made by:", and as `method` in `rank --json` and `statistics.json`. Presenters render it and state no rule of their own. A test fails if a `[ranking]` key, a set's `ranking`, a figure's weight or a flag of `rank` moves a number while the record does not change.
 
-## `heimdall rank`
+## `heimdall u-res rank`
 
 ```bash
-heimdall rank Demo/jets/01_pdf --by pdf --baseline pdf=NNPDF23lo   # the leaderboard, marginals and baseline; nothing drawn
-heimdall rank Demo/jets                                            # a row a Run, with its serial
+heimdall u-res rank Demo/jets/01_pdf --by pdf --baseline pdf=NNPDF23lo   # the leaderboard, marginals and baseline; nothing drawn
+heimdall u-res rank Demo/jets                                            # a row a Run, with its serial
 ```
 
-`--sets NAMES`, `--by QUANTITIES`, `--baseline q=value` (or a point's name), `--trim ALPHA`, `--head-to-head PAGE|all`, `--detail` (each point's metric values, and each marginal's key metrics), `--method` (each table's whole record, and no table), `--json`. It ranks with the `[ranking]` the table's sidecar carries, the flags over it. For `<A>/<E>` the row of a Run is its points' loss over the pages every Run of the errand has; `<A>/<E>/across` reads the errand's own folder. A table of another format is refused: `heimdall stats <AER> --restat` measures it again.
+`--sets NAMES`, `--by QUANTITIES`, `--baseline q=value` (or a point's name), `--trim ALPHA`, `--head-to-head PAGE|all`, `--detail` (each point's metric values, and each marginal's key metrics), `--method` (each table's whole record, and no table), `--json`. It ranks with the `[ranking]` the table's sidecar carries, the flags over it. For `<A>/<E>` the row of a Run is its points' loss over the pages every Run of the errand has; `<A>/<E>/across` reads the errand's own folder. A table of another format is refused: `heimdall u-res stats <AER> --restat` measures it again.
 
 The terminal shortens some words to fit 80 columns (`worst page`, `± SE`, `× vs best`); on a terminal that is not UTF-8, every sign has an ASCII form, never an error. `--json` writes every number that is not finite as null, a vetoed or lossless point's `rank` too (the terminal prints "–"), and says `loss` and `best_loss` in a Run's row.
 

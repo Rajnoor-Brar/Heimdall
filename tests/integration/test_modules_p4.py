@@ -22,7 +22,7 @@ BUILT = [apps() / "App_Pythia.exe"]          # the module programs: work_built (
 uproot = pytest.importorskip("uproot")
 yoda = pytest.importorskip("yoda")
 
-pytestmark = [pytest.mark.slow, pytest.mark.skipif(not all(p.exists() for p in BUILT), reason="heimdall build --framework")]
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(not all(p.exists() for p in BUILT), reason="heimdall utils build --framework")]
 
 
 def heimdall_run(scratch: Path, *args: str) -> tuple[Path, Path]:

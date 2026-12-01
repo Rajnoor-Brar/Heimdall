@@ -22,7 +22,7 @@ Runtime state stays off disk (the user, 2026-10-03), but for the run registry an
 runs.py: the user, 2026-10-23). Who hears the bus:
 * the view, always (watch.py);
 * the **Hub**, while the process lives: an abstract Unix socket `@heimdall-watch-<pid>` (no file, no path
-  limit) on Linux, which `heimdall watch` finds in /proc/net/unix; elsewhere (macOS has neither) a socket
+  limit) on Linux, which `heimdall runs -w` finds in /proc/net/unix; elsewhere (macOS has neither) a socket
   file <tmp>/heimdall-watch/heimdall-watch-<pid>, removed when the process ends. The watcher gets a greeting, the current run's
   own events (`run`, its last 50 `say`s, its `step`s), one `snapshot` of the points already ended (a sweep: one a run),
   each running point's events since it started (its messages once each, SIGNALS at most), a tool's progress, σ
@@ -32,10 +32,10 @@ runs.py: the user, 2026-10-23). Who hears the bus:
   SO_PEERCRED on Linux, the 0700 folder elsewhere); when the run ends, every watcher gets its last
   events before the stream ends;
 * the **Journal**, only with `--journal`: the same events in records/…/status.jsonl, the last run's only (the runs
-  before it in log/status-<t>.jsonl), for replay (`heimdall watch --file`) and tests;
+  before it in log/status-<t>.jsonl), for replay (`heimdall runs -w --file`) and tests;
 * the **RunLog**, always (V202): records/…/run.jsonl, the run's own account, appended run after run: every event
   but a tool's latest line (`line`), and a tool's progress, or a step's count, at most once a minute. `heimdall log RECORD` prints it
-  as the plain view would; `heimdall watch --file` follows it.
+  as the plain view would; `heimdall runs -w --file` follows it.
 
 A subscriber is called on the emitting thread and must not block; the Hub queues for each client and
 drops a client that stops reading (it gets a `dropped` event, then the end). In a sweep of runs, each run emits through a `RunBus`, which adds

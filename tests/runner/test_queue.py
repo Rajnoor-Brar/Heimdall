@@ -392,7 +392,7 @@ def test_a_sweep_worker_that_never_begins_is_ended_and_the_queue_forgotten(monke
     ids = [i for _, i in spawned]
     assert runs.entry(ids[2]).verdict == "its worker never began" and runs.queue_asked(ids[1])["ask"] == "cancel"
     err = capsys.readouterr().err
-    assert "had not begun after 0.3 s" in err and "heimdall stop pid:" in err and ids[0] in err
+    assert "had not begun after 0.3 s" in err and "heimdall runs -s pid:" in err and ids[0] in err
 
 
 def test_a_queued_worker_that_never_begins_is_ended(monkeypatch, capsys, quick):

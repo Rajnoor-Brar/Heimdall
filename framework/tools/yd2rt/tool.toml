@@ -3,7 +3,7 @@
 [tool]
 category = "visualisation"
 executable = "{apps}/App_yd2rt.exe"
-packages        = ["root", "yoda"]  # the recipes it runs (bifrost -b|-c, heimdall tools)
+packages        = ["root", "yoda"]  # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "standard"
 
 [card]

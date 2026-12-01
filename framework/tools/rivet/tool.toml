@@ -2,7 +2,7 @@
 [tool]
 category        = "analysis-application"
 executable      = "rivet"
-packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall tools)
+packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 streamable      = true
 status          = "filters"
 consumes_events = true

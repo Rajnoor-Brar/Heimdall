@@ -2,7 +2,7 @@
 
 doc:views, V72. A view hears the run's events (events.py) and nothing else: one
 reducer, `State`, turns them into points and their tools, and the views render it, the same whether the
-events come from the run in this process, from its watch socket (`heimdall watch`), or from a --journal file.
+events come from the run in this process, from its watch socket (`heimdall runs -w`), or from a --journal file.
 
 * `LiveView` (rich, on a terminal): each running point under its heading and time so far, one line
   per running tool — tool, phase, a bar, the count, rate and ETA — and its last warning on a line of its
@@ -496,7 +496,7 @@ def view(plain: bool = False, every: float = 5.0) -> PlainView:
     return PlainView(every=every)
 
 
-# ── heimdall watch ─────────────────────────────────────────────────────────────────────────────────
+# ── heimdall runs -w ─────────────────────────────────────────────────────────────────────────────────
 
 # ── keys, and following a run's socket (V183) ──────────────────────────────────────────────────
 
@@ -684,7 +684,7 @@ def _inode(path: Path) -> int | None:
 
 
 def follow_file(journal: Path, *, plain: bool = False, idle_exit: float = 0.0) -> int:
-    """`heimdall watch --file`: a --journal run's status.jsonl, or any run's run.jsonl (V202), each the one run it
+    """`heimdall runs -w --file`: a --journal run's status.jsonl, or any run's run.jsonl (V202), each the one run it
     holds (an older file of many runs: from its last run's start), followed until that run says it finished (or
     `idle_exit` seconds of silence). A run of a sweep of runs names the next one's journal when it finishes: follow
     on to it, from the run begun there since; a run begun after moves the file away, and the new one is read whole."""

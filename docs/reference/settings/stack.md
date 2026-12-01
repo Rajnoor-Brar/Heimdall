@@ -5,7 +5,7 @@ code: recipes/settings.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. From `recipes/settings.toml`. Set one on the command line (`cores=8`), in a `--config` file, or in Himinbjorg's `machine.toml`.
 
 # `[settings]`
 

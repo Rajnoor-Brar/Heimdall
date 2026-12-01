@@ -1,6 +1,6 @@
 """[plot] by object (round 09): every key of [plot], its old [plot.style] and a figure has one home in [plot]'s
 tree. OLD_TO_NEW is the round's table of moves, here and in the work-dir rewrite only (framework/ keeps no old name):
-each new path is a key `heimdall explain` answers and the walk takes; each old one is refused."""
+each new path is a key `heimdall utils explain` answers and the walk takes; each old one is refused."""
 
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ TABLE_NOW = ("plot.ratio", "figure.ratio")
 
 
 def explained(path: str) -> str:
-    """A table's path as `heimdall explain` takes it: a figure's under a figure named f."""
+    """A table's path as `heimdall utils explain` takes it: a figure's under a figure named f."""
     return path.replace("figure.", "plot.figures.f.", 1) if path.startswith("figure.") else path
 
 

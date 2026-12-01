@@ -869,7 +869,7 @@ def test_a_ready_made_root_sets_the_stacks_standard_and_pins_its_build(bs, tmp_p
 
 
 def test_what_the_base_holds_ready_made_stays_so(bs, tmp_path):
-    """A root made with an @…-conda toolkit is read without it (heimdall stack doctor, heimdall stack status, a later build):
+    """A root made with an @…-conda toolkit is read without it (heimdall u-env stack doctor, heimdall u-env stack status, a later build):
     a recipe whose package is in the base, and which the stack did not build, is the base's."""
     _, s, _ = bs.options([f"machine={tmp_path}"])
     a_base(bs.context(s), python="3.12.15", root="6.40.04", fastjet_cxx="3.5.2")

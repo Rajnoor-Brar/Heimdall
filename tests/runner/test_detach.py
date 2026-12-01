@@ -190,7 +190,7 @@ def test_stop_refuses_none_several_and_another_namespace(fake, monkeypatch, caps
     assert cli.main(["stop"]) == 2
     err = capsys.readouterr().err
     assert "2 jobs run in this work dir" in err and f"pid:{one.pid}" in err and f"pid:{two.pid}" in err
-    assert f"pid:{elsewhere.pid}" not in err and "heimdall stop pid:N" in err
+    assert f"pid:{elsewhere.pid}" not in err and "heimdall runs -s pid:N" in err
     monkeypatch.setattr("runner.events.namespace", lambda kind: "pid:[1]")
     assert cli.main(["stop", f"pid:{one.pid}"]) == 2 and "another PID namespace" in capsys.readouterr().err
     assert one.poll() is None
@@ -216,7 +216,7 @@ def test_follow_takes_keys_from_a_pipe(fake):
 
 @pytest.fixture
 def keys(monkeypatch):
-    """`heimdall watch` as on a terminal, its keys from a pipe: write them to the fd it gives."""
+    """`heimdall runs -w` as on a terminal, its keys from a pipe: write them to the fd it gives."""
     read, write = os.pipe()
 
     class Keys:
@@ -263,7 +263,7 @@ def interrupts(monkeypatch):
 
 
 def test_watch_d_and_ctrl_c_detach_and_q_stops_the_run(fake, keys):
-    """V183: in `heimdall watch`, d and Ctrl-C leave; q asks the run to stop cleanly."""
+    """V183: in `heimdall runs -w`, d and Ctrl-C leave; q asks the run to stop cleanly."""
     proc = fake()
     os.write(keys, b"d")
     assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.poll() is None
@@ -274,7 +274,7 @@ def test_watch_d_and_ctrl_c_detach_and_q_stops_the_run(fake, keys):
 
 
 def test_watch_a_real_sigint_detaches(fake, keys):
-    """Ctrl-C at the watching terminal is a SIGINT to `heimdall watch` itself: it leaves, the run goes on."""
+    """Ctrl-C at the watching terminal is a SIGINT to `heimdall runs -w` itself: it leaves, the run goes on."""
     import threading
     proc = fake()
     timer = threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGINT))
@@ -317,7 +317,7 @@ def test_watch_a_second_q_is_no_hard_stop(fake, keys, interrupts, capsys):
     os.write(keys, b"qqd")
     assert cli.main(["watch", f"pid:{proc.pid}", "--plain"]) == 0 and proc.wait(10) == 6
     assert interrupts == [proc.pid]
-    assert f"already stopping; heimdall stop pid:{proc.pid} asks again: a hard stop" in capsys.readouterr().out
+    assert f"already stopping; heimdall runs -s pid:{proc.pid} asks again: a hard stop" in capsys.readouterr().out
 
 
 def test_watch_function_and_arrow_keys_are_no_letters(fake, keys, interrupts):
@@ -337,7 +337,7 @@ def test_watch_q_refuses_to_signal_another_pid_namespace(fake, keys, interrupts,
 
 
 def test_watch_p_pauses_and_a_second_p_discards(fake, keys, pauses, interrupts, capsys):
-    """in `heimdall watch`, p sends the run SIGUSR1, a pause, and says how many points end first (those its
+    """in `heimdall runs -w`, p sends the run SIGUSR1, a pause, and says how many points end first (those its
     view has seen start: a key in the pipe may come before them); a second p sends it again, a force pause, and says
     the running points are discarded; neither is a stop."""
     import re

@@ -7,14 +7,14 @@ code: framework/runner/house.py
 # Housekeeping
 
 ```bash
-heimdall check                         # every config: validated, every point planned; runs nothing
-heimdall ls Demo                       # every config and its configurations (* = what heimdall run runs)
+heimdall utils check                         # every config: validated, every point planned; runs nothing
+heimdall utils ls Demo                       # every config and its configurations (* = what heimdall run runs)
 heimdall status Demo/jets              # each point: complete, stale, failed (and why), stopped or to run
-heimdall stack status                 # each package's version
-heimdall clean Demo/jets --plan        # what the runner made and no plan uses
-heimdall reproduce records/…/<point>/provenance.json   # the point again, beside it, compared
-heimdall library list                  # the points library: its entries, who made and who links them
-heimdall diff Demo/jets/01_a 02_b      # two Runs of one Errand: what differs
+heimdall u-env stack status                 # each package's version
+heimdall u-rec clean Demo/jets --plan        # what the runner made and no plan uses
+heimdall u-rec reproduce records/…/<point>/provenance.json   # the point again, beside it, compared
+heimdall u-lib list                  # the points library: its entries, who made and who links them
+heimdall u-rec diff Demo/jets/01_a 02_b      # two Runs of one Errand: what differs
 ```
 
 - **`check`** exits 2 when any config is not well: use it before a long sweep, or as a pre-commit hook.

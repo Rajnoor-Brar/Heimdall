@@ -103,10 +103,10 @@ A member's `choice` and `values` and `[axes].fixed` name each value by its **tag
 | `<A>/<E>` | each of its Runs, in serial order |
 | `<A>/<E>/across` | the errand's own document |
 
-`heimdall stats` takes the same targets, and `--sets`, `--restat`, `--plan`, `--head-to-head` and `--detach`. An AE with no Runs is refused (`<A>/<E> has no Runs under results/`, hint `heimdall run <A>/<E> makes one`); a YODA or ROOT file is `not a Run` (hint `heimdall overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
+`heimdall u-res stats` takes the same targets, and `--sets`, `--restat`, `--plan`, `--head-to-head` and `--detach`. An AE with no Runs is refused (`<A>/<E> has no Runs under results/`, hint `heimdall run <A>/<E> makes one`); a YODA or ROOT file is `not a Run` (hint `heimdall u-res overlay`). `heimdall plot` takes no CONFIG and no configuration. A Run with no plot document gets one from its snapshot, said on stderr.
 
 - **Only the pages:** `heimdall plot` draws every page and leaves `statistics/` as it is, saying how old each set's numbers are; `--stages plot,stats` measures too, a set whose inputs are unchanged kept, and `--restat` measures every set again.
-- **One drawing of a Run at a time:** a second is refused at once, naming the first (`heimdall watch N follows it`).
+- **One drawing of a Run at a time:** a second is refused at once, naming the first (`heimdall runs -w N follows it`).
 - **In the background:** on a terminal `heimdall plot` is a job, as a run is: `d` leaves it drawing, `--detach` starts it so, and `heimdall runs`, `watch` and `stop` see it.
 - **Ending in a report:** the `report` stage (`[errand] stages` holding it, or `--stages plot,stats,report`) builds the Run's report after a whole drawing (not one narrowed by `--sets` or `--points`, nor one with a failed page).
 

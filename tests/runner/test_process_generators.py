@@ -88,7 +88,7 @@ def test_each_point_runs_its_own_generator_and_takes_what_it_consumes():
     try:
         by = {p.point.name: p for p in plans("Generators/generators")}
     except HeimdallError as error:
-        pytest.skip(error.message)                                    # Herwig's repository: heimdall build
+        pytest.skip(error.message)                                    # Herwig's repository: heimdall utils build
     assert [s.tag for s in by["hw7"].groups[0]] == ["herwig", "spectra"]
     assert by["hw7"].consumers["beams"] == []                           # Herwig's snippet fixes its beams
     assert [m.tag for m in by["sh3"].consumers["beams"]] == ["sherpa"]

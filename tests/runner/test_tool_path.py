@@ -1,5 +1,5 @@
 """The tool search path: a work dir's tools/, Himinbjorg's tools/,
-Heimdall's framework/tools/, nearest first; `extends` lays a folder over another; `heimdall tools` says which."""
+Heimdall's framework/tools/, nearest first; `extends` lays a folder over another; `heimdall utils tools` says which."""
 
 from __future__ import annotations
 

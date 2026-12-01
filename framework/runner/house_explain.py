@@ -1,4 +1,4 @@
-"""`heimdall explain` (rank 5): a key of any table, of [plot]'s tree or of a tool's settings, said with its type, default,
+"""`heimdall utils explain` (rank 5): a key of any table, of [plot]'s tree or of a tool's settings, said with its type, default,
 doc and where it is set (`explain`, `plot_paths`)."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from .errors import HeimdallError, did_you_mean
 from .paths import find_work
 
 
-#: A table as `heimdall explain` takes it (the file's name) → its schema table.
+#: A table as `heimdall utils explain` takes it (the file's name) → its schema table.
 TABLES = {"file": "file", "errand": "errand", "cfgs": "cfg", "quantities": "quantity", "tools": "tool", "plot": "plot",
           "data": "data", "across_from": "across_from", "figures": "figure", "stats": "stats", "cluster": "cluster"}
 
@@ -24,10 +24,10 @@ TITLES = {"cfg": "[cfgs.<name>]", "quantity": "[quantities.<q>]", "point": "[qua
           "figure": "[plot.figures.<f>]", "data": "[plot.data]", "across_from": "[plot.across_from]"}
 
 
-# ── heimdall explain ────────────────────────────────────────────────────────────────────────────────
+# ── heimdall utils explain ────────────────────────────────────────────────────────────────────────────────
 
 def module_settings(key: str) -> list[str]:
-    """`heimdall explain <Name>.exe[.<setting>]`: a module program's settings, as it lists them itself
+    """`heimdall utils explain <Name>.exe[.<setting>]`: a module program's settings, as it lists them itself
     (`<Name>.exe --describe`, src/Module.hh): name, type, default, doc. Found in the work dir's build/."""
     name, _, setting = key.partition(".exe")
     setting = setting.lstrip(".")
@@ -36,7 +36,7 @@ def module_settings(key: str) -> list[str]:
         work = find_work()
         found = sorted((work / "build").rglob(f"{exe.name}")) if work is not None else []
         if not found:
-            raise HeimdallError(f"no program {exe.name} built in this work dir", hint="heimdall build makes it (build/<A>/)")
+            raise HeimdallError(f"no program {exe.name} built in this work dir", hint="heimdall utils build makes it (build/<A>/)")
         exe = found[0]
     try:
         done = subprocess.run([str(exe), "--describe"], capture_output=True, text=True, encoding="utf-8", timeout=60)
@@ -62,7 +62,7 @@ def module_settings(key: str) -> list[str]:
 
 
 def _quantity_lines(key: str) -> list[str]:
-    """`heimdall explain <quantity>`: a vocabulary name's shape, unit, doc, who declared it, and how each tool
+    """`heimdall utils explain <quantity>`: a vocabulary name's shape, unit, doc, who declared it, and how each tool
     maps it; [] for a name the vocabulary lacks."""
     from . import quantities as qmod
     entry = qmod.vocabulary().get(key) if "." not in key else None
@@ -80,13 +80,13 @@ def _quantity_lines(key: str) -> list[str]:
     return lines
 
 
-#: What a table is, for `heimdall explain <table>`.
+#: What a table is, for `heimdall utils explain <table>`.
 TABLE_TEXT = {
     "file": "[file]: how the file is read: imports, presets, a master, vars, meta",
     "errand": "[errand]: the errand's name, assignment and defaults, which every configuration starts from",
     "cfg": "[cfgs.<name>]: one configuration: what it varies, fixes and runs",
     "quantity": "[quantities.<q>]: a quantity: its points, fixed point and bindings",
-    "tool": "[tools.<name>]: a tool table; its folder's own keys are `heimdall tools <folder>`",
+    "tool": "[tools.<name>]: a tool table; its folder's own keys are `heimdall utils tools <folder>`",
     "plot": "[plot]: the pages, every one drawn by matplotlib", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
     "across_from": "[plot.across_from]: the runs drawn together and how (the drawing's [from])",
     "cluster": "[cluster]: heimdall cluster's Slurm keys (machine.toml, heimdall.toml, the errand file, a configuration)",
@@ -100,7 +100,7 @@ def _ranking_names() -> list[str]:
 
 
 def _ranking_lines(name: str) -> list[str]:
-    """`heimdall explain ranking`: the keys of [ranking], the metrics by category and the means; `ranking.<name>` one in full."""
+    """`heimdall utils explain ranking`: the keys of [ranking], the metrics by category and the means; `ranking.<name>` one in full."""
     from stats import means, metrics, presets
     if name in metrics.REGISTRY:
         m = metrics.REGISTRY[name]
@@ -113,7 +113,7 @@ def _ranking_lines(name: str) -> list[str]:
     if name in means.REGISTRY:
         m = means.REGISTRY[name]
         return [f"mean {name}: {m.kind}", f"  guard   {m.guard}", f"  error   {m.error_kind}", *([f"  takes   {', '.join(m.settings)}"] if m.settings else []), f"  {m.note}"]
-    lines = ["[ranking]: how the statistics become a loss (heimdall explain ranking.<key> for a key, ranking.<metric or mean> for one in full)"]
+    lines = ["[ranking]: how the statistics become a loss (heimdall utils explain ranking.<key> for a key, ranking.<metric or mean> for one in full)"]
     lines += [f"  {k:12} {knowledge.plain(c['doc'])[:90]}" for k, c in schema.keys("ranking").items()]
     for category, title in metrics.CATEGORIES.items():
         lines += ["", f"metrics, {title.lower()}:"]
@@ -133,15 +133,15 @@ def _special(key: str) -> list[str] | None:
         name = word.removeprefix("stack").lstrip(".")
         if name in stack:
             return _stack_lines(name, stack[name])
-        return ["the stack's build settings (recipes/settings.toml; heimdall stack build key=value, or machine.toml's [settings])",
+        return ["the stack's build settings (recipes/settings.toml; heimdall u-env stack build key=value, or machine.toml's [settings])",
                 *(f"  {k:24} {knowledge.plain(c)[:90]}" for k, (_, c) in stack.items() if k.startswith(name)),
-                "  (heimdall explain stack.<key> for one in full)"]
+                "  (heimdall utils explain stack.<key> for one in full)"]
     if word == "ranking" or (word.startswith("ranking.") and word[8:] in _ranking_names()):
         return _ranking_lines(word.removeprefix("ranking").lstrip("."))
     table = TABLES.get(word)
     if table and "." not in word:
         return [TABLE_TEXT.get(table, f"[{table}]"), *(f"  {k:16} {e.get('doc', '')}" for k, e in schema.keys(table).items()),
-                "  (heimdall explain <table>.<key> for one in full)"]
+                "  (heimdall utils explain <table>.<key> for one in full)"]
     if word in ("machine.toml", "machine"):
         return ["machine.toml (Himinbjorg's; recipes/machine.template.toml): this machine's layer",
                 "  [settings] [env] [packages.<name>]  the stack's build: over the recipes and toolkits",
@@ -189,7 +189,7 @@ def _plot_lines(parts: list[str]) -> list[str] | None:
         about = knowledge.plain(schema.keys("plot").get(parts[-1], {}).get("doc", "")) if len(at) == 1 else ""
         return [about or f"[{'.'.join(parts)}]: a table of [plot]'s tree",
                 *(f"  {k:16} {knowledge.plain(e.get('doc', ''))[:90]}" for k, e in known.items()),
-                "  (heimdall explain plot.<table>.<key> for one in full)"]
+                "  (heimdall utils explain plot.<table>.<key> for one in full)"]
     entry = schema._entry(paths, at[:-1])
     if entry is None or "checked_by" in entry:
         return None
@@ -223,7 +223,7 @@ def _other_table(parts: list[str]) -> tuple[str, dict] | None:
 
 def _stack_lines(name: str, value_comment: tuple[str, str]) -> list[str]:
     value, comment = value_comment
-    return [f"stack.{name} (recipes/settings.toml; heimdall stack build {name}=…, or machine.toml's [settings])",
+    return [f"stack.{name} (recipes/settings.toml; heimdall u-env stack build {name}=…, or machine.toml's [settings])",
             f"  default  {value}", *([f"  {knowledge.plain(comment)}"] if comment else [])]
 
 
@@ -269,7 +269,7 @@ def explain(key: str) -> list[str]:
 
     parts = [p for p in key.replace("[", "").replace("]", ".").split(".") if p]
     if not parts:
-        raise HeimdallError("explain which key?", hint="e.g. heimdall explain plot.axes.y.gutter")
+        raise HeimdallError("explain which key?", hint="e.g. heimdall utils explain plot.axes.y.gutter")
     if parts[0] == "plot" and len(parts) >= 2:                          # [plot]'s tree answers by the whole path alone
         raise HeimdallError(f"no key '{key}' in the schema", hint=did_you_mean(".".join(parts), plot_paths())
                             or "[plot]'s keys are written by their table: plot.axes.y.range, plot.curves.errors")

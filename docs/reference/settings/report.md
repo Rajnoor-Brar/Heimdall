@@ -5,7 +5,7 @@ code: framework/schema/report.toml
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same.
 
 # `[report]`
 

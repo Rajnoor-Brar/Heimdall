@@ -1,6 +1,6 @@
 """The docs' generated pages (rank 5; doc:docs-system): what the code states, the docs do not restate by hand.
 
-`heimdall build --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
+`heimdall utils build --framework docs` writes docs/reference/, docs/client/CONTEXT.md and docs/MAP.md from the schema, base.toml,
 settings.toml, the tool folders and the CLI's parser; tests/runner/test_docs.py fails while one differs.
 """
 
@@ -11,7 +11,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from . import cli_parse, knowledge, schema
+from . import cli_parse, groups, knowledge, schema
 from .paths import heimdall_root
 
 
@@ -118,7 +118,7 @@ SETTINGS = {
                         _table("`[quantities.<q>]`", schema.keys("quantity"),
                                subs=[_table("A row of `points`", schema.keys("point"))])]),
     "tools": ("settings-tools", "every key of a [tools.<name>] table, and each standard tool's own options",
-              "A tool's own settings beyond these go in its card; `heimdall tools <folder>` shows a folder.",
+              "A tool's own settings beyond these go in its card; `heimdall utils tools <folder>` shows a folder.",
               lambda: [_table("`[tools.<name>]`", schema.keys("tool"), subs=[Section("Each tool's own options", subs=_tool_options())])]),
     "plot": ("settings-plot", "every key of [plot] and its tables, its figures and runs together, and [stats] and [ranking]: type, default, values, effect",
              "The look keys of the same tables (base.toml's) have their own page.",
@@ -195,20 +195,27 @@ def settings_page(name: str) -> str:
     sections = build()
     anchors = _anchors(sections)
     out = _head(ident, summary, SOURCES[name])
-    out += [f"Generated from the code; change it there. `heimdall explain <key>` says the same.{' ' + note if note else ''}", ""]
+    out += [f"Generated from the code; change it there. `heimdall utils explain <key>` says the same.{' ' + note if note else ''}", ""]
     for section in sections:
         out += _render_section(section, 1, anchors)
     return "\n".join(out).rstrip() + "\n"
 
 
+def _command_order(sub) -> list[str]:
+    """The commands as the help lists them (V487): the top level's, then each group's in its order; no hidden alias."""
+    top = [a.dest for a in sub._choices_actions if a.dest not in groups.GROUPS]
+    return top + [name for names in groups.GROUPS.values() for name in names]
+
+
 def commands_page() -> str:
     top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
-    helps = {a.dest: a.help for a in sub._choices_actions}
     out = _head("commands", "every heimdall command and its arguments", "framework/runner/cli.py")
-    out += ["# Commands", "", "Generated from the CLI's help; change it there.", ""]
-    for name, parser in sub.choices.items():
-        out += [f"## `heimdall {name}`", "", knowledge.plain(helps.get(name) or ""), ""]
+    out += ["# Commands", "", "Generated from the CLI's help; change it there. The groups: "
+            + ", ".join(f"`heimdall {g}` ({about})" for g, about in groups.ABOUT.items()) + ".", ""]
+    for name in _command_order(sub):
+        parser = sub.choices[name]
+        out += [f"## `{groups.spelled(name)}`", "", knowledge.plain(sub.helps.get(name) or ""), ""]
         rows = [f"| `{_cell(_option(a))}` | {_cell(knowledge.plain(a.help or ''))} |" for a in parser._actions
                 if not isinstance(a, argparse._HelpAction) and a.help != argparse.SUPPRESS]
         if rows:
@@ -219,7 +226,7 @@ def commands_page() -> str:
 def keys_page() -> str:
     """One line a key, for grep: where it lives, its type and default."""
     out = _head("keys", "every setting in one line each, for grep: key, type, default", "framework/schema, framework/plot/style/base.toml, recipes/settings.toml")
-    out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall explain <key>`, or its settings page.", "", "```"]
+    out += ["# Every key", "", "`key | type | default`. Generated. What each does: `heimdall utils explain <key>`, or its settings page.", "", "```"]
     for prefix, entries in knowledge.key_lines():
         out += [f"{prefix}.{name} | {kind} | {default}" if prefix else f"{name} | {kind} | {default}" for name, kind, default in entries]
     return "\n".join([*out, "```"]) + "\n"
@@ -235,15 +242,15 @@ def context_page() -> str:
     wanted = re.sub(r" \| \[[^\]]*\] \|$", " |", wanted.replace("| To | Write | See |", "| To | Write |").replace("|---|---|---|", "|---|---|"), flags=re.M)
     top = cli_parse.parser()
     sub = next(a for a in top._actions if isinstance(a, argparse._SubParsersAction))
-    rows = [f"- `heimdall {a.dest}`: {_cell(knowledge.plain(a.help or ''))}" for a in sub._choices_actions if a.help != argparse.SUPPRESS]
-    out = _head("context", "what an AI working in a work dir needs first; heimdall context prints it", "framework/runner/docs.py")
+    rows = [f"- `{groups.spelled(name)}`: {_cell(knowledge.plain(sub.helps.get(name) or ''))}" for name in _command_order(sub)]
+    out = _head("context", "what an AI working in a work dir needs first; heimdall utils context prints it", "framework/runner/docs.py")
     out += ["# Heimdall, for an agent in a work dir", "",
-            "Generated: printed by `heimdall context`, and matching the Heimdall this shell uses.", "",
+            "Generated: printed by `heimdall utils context`, and matching the Heimdall this shell uses.", "",
             "## How to work here", "",
             "- `configs/` and `modules/` are the user's: change them only when asked, and show the diff.",
             "- `results/`, `records/`, `.cache/`, `build/` and `reports/` are made by runs. Never write into them by hand.",
-            "- Before running, `heimdall check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.",
-            "- Look a key up rather than guessing: `heimdall explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall explain plot` lists a table.",
+            "- Before running, `heimdall utils check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.",
+            "- Look a key up rather than guessing: `heimdall utils explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall utils explain plot` lists a table.",
             "- A rebuilt program or changed card reruns the points that used it, by design. A plot change reruns nothing.",
             "- Commit by path, never `git commit -a`.", "",
             model, "", "## A complete errand file", "", errand, "",
@@ -253,7 +260,7 @@ def context_page() -> str:
             "Refused at plan time, each with a hint: an unknown key; a quantity no tool consumes; a FIFO across groups or into Delphes; an undeclared Rivet option; an uninstalled PDF set; a label in TLatex rather than LaTeX.", "",
             "## Commands", "", *rows, "",
             "## Where to read more", "",
-            "`heimdall where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:", "",
+            "`heimdall u-env where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:", "",
             "| To | Read |", "|---|---|",
             "| vary things, target native keys | `docs/stable/guide/sweeps.md` |",
             "| wire tools together, other generators | `docs/stable/guide/chains.md`, `docs/stable/tools/` |",
@@ -295,6 +302,6 @@ def stale() -> list[str]:
             if not (root / rel).is_file() or (root / rel).read_text(encoding="utf-8") != text]
 
 
-if __name__ == "__main__":                                  # heimdall build --framework docs
+if __name__ == "__main__":                                  # heimdall utils build --framework docs
     for rel in write_generated():
         print(f"docs/{rel}")

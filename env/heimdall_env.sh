@@ -191,13 +191,13 @@ heimdall() {
 heimdall_cd() {
     [ -n "${1-}" ] || { echo "usage: heimdall cd ASSIGNMENT [configs|modules|results|records|logs]" >&2; return 2; }
     local work
-    work=$(command heimdall where --work) || return 2
+    work=$(command heimdall u-env where --work) || return 2
     cd "$work/${2:-configs}/$1"
 }
 # TAB completion for `heimdall` (env/complete.bash), here and not after the early return below: `complete` specs are not inherited.
 [ -r "$HEIMDALL/env/complete.bash" ] && source "$HEIMDALL/env/complete.bash"
-# heimdall_status: the loaded stack's packages, from their recipes (`heimdall stack status`; kept for a release).
-heimdall_status() { command heimdall stack status "$@"; }
+# heimdall_status: the loaded stack's packages, from their recipes (`heimdall u-env stack status`; kept for a release).
+heimdall_status() { command heimdall u-env stack status "$@"; }
 
 heimdall_stash()   { cd "$HEIMDALL_MACHINE/forge/downloads"; }   # the downloads (shared by every stack)
 heimdall_forge()   { cd "$HEIMDALL_FORGE"; }
@@ -209,7 +209,7 @@ In this shell:
   heimdall refresh           reload the environment from scratch, the same stack (also heimdall_refresh)
   heimdall quit              leave it: paths, the base (or venv) and machine.sh's lines as before (also quit)
   heimdall cd A [DIR]        cd to <work dir>/DIR/A, an assignment's (DIR: configs|modules|results|records|logs; also heimdall_cd)
-  heimdall_status            the loaded stack: each package, its release and state (heimdall stack status)
+  heimdall_status            the loaded stack: each package, its release and state (heimdall u-env stack status)
   heimdall_stash             cd to Himinbjorg's downloads
   heimdall_forge             cd to the loaded stack's builds in progress
   heimdall_stack             cd to the loaded stack (the installs)

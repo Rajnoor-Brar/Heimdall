@@ -1,4 +1,4 @@
-"""`heimdall setup` and `heimdall where` (doc:layout): a work dir from the template, never
+"""`heimdall utils setup` and `heimdall u-env where` (doc:layout): a work dir from the template, never
 overwriting; which Heimdall and work dir a shell sees; the [framework] expects warning."""
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def test_the_retired_commands_and_project_are_argparses_unknowns(scratch, capsys
     assert not (scratch / "w").exists()
 
 
-@pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall build --framework")
+@pytest.mark.skipif(not (apps() / "App_Pythia.exe").exists(), reason="heimdall utils build --framework")
 def test_the_starter_passes_heimdall_check(scratch, quiet):
     target = scratch / "w"
     setup.setup(target, assignment="Starter", out=quiet[0])
@@ -127,12 +127,12 @@ def test_git_commits_what_was_added_once(scratch, quiet, git_identity):
     target = scratch / "w"
     setup.setup(target, assignment="Starter", git=True, out=quiet[0])
     log = subprocess.run(["git", "log", "--format=%s"], cwd=target, capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
-    assert len(log) == 1 and log[0].startswith("heimdall setup: the work dir w (Heimdall ")
+    assert len(log) == 1 and log[0].startswith("heimdall utils setup: the work dir w (Heimdall ")
     tracked = subprocess.run(["git", "ls-files"], cwd=target, capture_output=True, text=True, encoding="utf-8").stdout.split()
     assert "heimdall.toml" in tracked and "configs/Starter/starter.toml" in tracked
 
 
-# ── heimdall where ───────────────────────────────────────────────────────────────────────────────────
+# ── heimdall u-env where ───────────────────────────────────────────────────────────────────────────────────
 
 def test_where_names_heimdall_and_the_work_dir(quiet):
     out, lines = quiet
@@ -149,7 +149,7 @@ def test_where_work_outside_a_work_dir_is_exit_2(monkeypatch, scratch, quiet):
         assert setup.where("work", out=quiet[0], err=errors.append) == 2
     finally:
         paths.reset()
-    assert errors == ["not inside a work dir (heimdall setup <dir> makes one)"]
+    assert errors == ["not inside a work dir (heimdall utils setup <dir> makes one)"]
 
 
 def test_where_heimdall_is_one_line(quiet):
@@ -199,7 +199,7 @@ def test_heimdall_refresh_reloads_the_shell_in_place():
         [ "$_HEIMDALL_ADDED" = "$before" ] && echo same-additions
         tr ':' '\\n' <<< "$PATH" | grep -c '^{REPO}/framework/bin$'
         tr ':' '\\n' <<< "$PATH" | grep -c '^/nowhere$'
-        heimdall where --heimdall""")
+        heimdall u-env where --heimdall""")
     assert out.returncode == 0, out.stderr
     assert out.stdout.split("\n")[:5] == ["function", os.environ["HEIMDALL_INSTALL"], "same-additions", "1", "1"]
     assert str(REPO) in out.stdout.split("\n")[5]
@@ -267,7 +267,7 @@ def test_switching_to_an_isolated_stack_takes_the_other_out_and_refresh_keeps_it
         heimdall refresh >/dev/null
         echo "$HEIMDALL_STACK $HEIMDALL_INSTALL"
         tr ':' '\n' <<< "$PATH" | grep -c '^{root}/stacks/kit/stack/root/bin$'
-        heimdall where | tail -n 1""")
+        heimdall u-env where | tail -n 1""")
     assert out.returncode == 0, out.stderr
     assert out.stdout.split("\n")[:6] == [
         f"{root}/stack", f"kit {root}/stacks/kit/stack", "0", f"kit {root}/stacks/kit/stack", "1",

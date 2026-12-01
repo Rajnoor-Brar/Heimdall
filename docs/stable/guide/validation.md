@@ -6,7 +6,7 @@ code: framework/runner/config.py, framework/runner/tools.py, framework/runner/qu
 
 # Validation rules
 
-All are checked at plan time. Every error names the file and key and gives a hint; a misspelt name gets the nearest spelling. `heimdall run` exits 2 on any, before anything runs. `heimdall check` runs them over every config and runs nothing.
+All are checked at plan time. Every error names the file and key and gives a hint; a misspelt name gets the nearest spelling. `heimdall run` exits 2 on any, before anything runs. `heimdall utils check` runs them over every config and runs nothing.
 
 | # | Rule | Example |
 |---|---|---|

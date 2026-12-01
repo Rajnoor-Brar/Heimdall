@@ -21,7 +21,7 @@ Three roots. **Heimdall** (`$HEIMDALL`) is a git repository: what is authored, n
 | `framework/plot/` | the engine (`engine/`), the drawer (`mpl/`), the style (`style/`) and the figures' plugins (`figures/`) |
 | `framework/stats/` | the metrics, means and ranking, from the engine's measured bins: [plots-statistics](../guide/plots-statistics.md). Imports numpy, the standard library and `runner.errors` only; runner modules import it inside functions, held by `tests/runner/test_imports.py` |
 | `framework/schema/` | `run.toml` (every key, by the errand file's tables), `report.toml`, `quantities.toml` (the vocabulary), `latex.toml`; the editor's JSON schema, `run.schema.json`, generated |
-| `framework/templates/work/` | what `heimdall setup` lays down |
+| `framework/templates/work/` | what `heimdall utils setup` lays down |
 | `framework/rules.mk`, `work.mk`, `heimdallkit.py` | the build's rules; a work dir's build; the kit for a Python exec tool |
 | `src/` | the C++: `Status.hh`, `Kit.hh`, `Module.hh`, `PythiaRun.hh`, `App_*.cc` |
 | `tests/` | `runner/`, `integration/`, `cxx/`, `fixtures/work/`, `reference/`: [testing](testing.md) |
@@ -51,7 +51,7 @@ A record names a file under a known root by that root's placeholder, never its a
 
 ## A work dir
 
-Made by `heimdall setup <dir>`. Its meaning for a user is in [outputs](../guide/outputs.md).
+Made by `heimdall utils setup <dir>`. Its meaning for a user is in [outputs](../guide/outputs.md).
 
 | Path | In git |
 |---|---|
@@ -63,6 +63,6 @@ Made by `heimdall setup <dir>`. Its meaning for a user is in [outputs](../guide/
 ## How the roots are found
 
 - `heimdall_root()` is where the code is. A `$HEIMDALL` naming another folder is refused ("two Heimdalls"), so a shell loaded for one never runs another's code against its stack.
-- `work_root()` is `$HEIMDALL_WORK`, or the first folder up from here whose `heimdall.toml` has `[work]`. Markers under Heimdall's `tests/` are skipped. The answer is kept a process (`paths.find_work`); `paths.forget_work` forgets it once a marker is made or moved. Outside a work dir, a command that needs one fails, naming `heimdall setup`.
+- `work_root()` is `$HEIMDALL_WORK`, or the first folder up from here whose `heimdall.toml` has `[work]`. Markers under Heimdall's `tests/` are skipped. The answer is kept a process (`paths.find_work`); `paths.forget_work` forgets it once a marker is made or moved. Outside a work dir, a command that needs one fails, naming `heimdall utils setup`.
 
 An errand file's folder under `configs/` is where it is; its `[errand].assignment` (by default that folder's name) is where its Runs go: `records/<A>/`, `results/<A>/`, `build/<A>/`.

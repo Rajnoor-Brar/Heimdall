@@ -1,6 +1,6 @@
 """A configuration folder's mark (V223): where it comes from (`--mark` over the one its record has over
 its configuration's `mark` key), where it is kept (records/<run>/mark, the truth, and its plot document's
-[source].mark), `heimdall mark` showing, setting and clearing it, the refusals, and what shows it (`heimdall runs`,
+[source].mark), `heimdall u-rec mark` showing, setting and clearing it, the refusals, and what shows it (`heimdall runs`,
 `heimdall status`). A mark is never part of a point's identity."""
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def test_heimdall_mark_shows_sets_and_clears(configs, capsys):
 
 
 def test_a_cleared_mark_is_not_given_again_by_the_key(configs, capsys):
-    """--clear lasts: the configuration's `mark` key gives a folder its mark once, never after heimdall mark took it;
+    """--clear lasts: the configuration's `mark` key gives a folder its mark once, never after heimdall u-rec mark took it;
     --mark gives one again. A path into the folder (its plot.toml) names the folder."""
     path = study(configs, "keyed", errand__cfgs__one__mark="lo")
     assert run(path, "--rerun") == 0

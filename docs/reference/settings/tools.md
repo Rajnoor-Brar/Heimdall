@@ -5,7 +5,7 @@ code: framework/schema/run.toml, framework/tools
 generated: true
 ---
 
-Generated from the code; change it there. `heimdall explain <key>` says the same. A tool's own settings beyond these go in its card; `heimdall tools <folder>` shows a folder.
+Generated from the code; change it there. `heimdall utils explain <key>` says the same. A tool's own settings beyond these go in its card; `heimdall utils tools <folder>` shows a folder.
 
 # `[tools.<name>]`
 
@@ -17,7 +17,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 |---|---|---|
 | string | — | — |
 
-The tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = "<folder>"` (`heimdall tools` lists the folders)
+The tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = "<folder>"` (`heimdall utils tools` lists the folders)
 
 ## `card`
 

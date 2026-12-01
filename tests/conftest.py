@@ -99,7 +99,7 @@ os.environ["HEIMDALL_RESULTS"] = str(SCRATCH / "results")
 os.environ["HEIMDALL_RECORDS"] = str(SCRATCH / "records")
 os.environ["HEIMDALL_CACHE"] = str(SCRATCH / "cache")
 os.environ["HEIMDALL_REPORTS"] = str(SCRATCH / "reports")
-os.environ["HEIMDALL_WORKDIRS"] = str(SCRATCH / "workdirs.toml")     # what heimdall recognise and setup record
+os.environ["HEIMDALL_WORKDIRS"] = str(SCRATCH / "workdirs.toml")     # what heimdall utils recognise and setup record
 os.environ["HEIMDALL_RUNS"] = str(SCRATCH / "runs")                  # the run registry (V182)
 os.environ["HEIMDALL_CHECK_EVENTS"] = "1"                            # every emit meets events.KINDS
 os.environ.pop("HEIMDALL_CLUSTER_JOB", None)
@@ -215,7 +215,7 @@ def work_built() -> Path:
 
 @pytest.fixture(autouse=True)
 def an_empty_registry():
-    """Each test starts with no work dir recorded ($HEIMDALL_WORKDIRS, which heimdall setup writes too), no run
+    """Each test starts with no work dir recorded ($HEIMDALL_WORKDIRS, which heimdall utils setup writes too), no run
     recorded ($HEIMDALL_RUNS, V182), and no keep word asked (paths.ask_keep: what a run keeps, V149)."""
     Path(os.environ["HEIMDALL_WORKDIRS"]).unlink(missing_ok=True)
     shutil.rmtree(os.environ["HEIMDALL_RUNS"], ignore_errors=True)

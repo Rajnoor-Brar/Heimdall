@@ -1,20 +1,20 @@
 ---
 id: context
-summary: what an AI working in a work dir needs first; heimdall context prints it
+summary: what an AI working in a work dir needs first; heimdall utils context prints it
 code: framework/runner/docs.py
 generated: true
 ---
 
 # Heimdall, for an agent in a work dir
 
-Generated: printed by `heimdall context`, and matching the Heimdall this shell uses.
+Generated: printed by `heimdall utils context`, and matching the Heimdall this shell uses.
 
 ## How to work here
 
 - `configs/` and `modules/` are the user's: change them only when asked, and show the diff.
 - `results/`, `records/`, `.cache/`, `build/` and `reports/` are made by runs. Never write into them by hand.
-- Before running, `heimdall check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.
-- Look a key up rather than guessing: `heimdall explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall explain plot` lists a table.
+- Before running, `heimdall utils check <A>/<E>`, then `heimdall run <A>/<E> [cfg] --plan`. Say what a run will cost before starting a long one.
+- Look a key up rather than guessing: `heimdall utils explain <key>` gives its type, default, accepted values and effect, for errand keys, `plot.*`, `style.*`, `stack.*` and tool options; `heimdall utils explain plot` lists a table.
 - A rebuilt program or changed card reruns the points that used it, by design. A plot change reruns nothing.
 - Commit by path, never `git commit -a`.
 
@@ -72,9 +72,9 @@ A rerun of an unchanged study does nothing, and a changed one reruns exactly wha
 
 ## Three places
 
-- **Heimdall** (`$HEIMDALL`): the framework, authored. `heimdall where` says which one this shell uses.
+- **Heimdall** (`$HEIMDALL`): the framework, authored. `heimdall u-env where` says which one this shell uses.
 - **Himinbjorg** (`$HEIMDALL_MACHINE`, by default `~/Himinbjorg`): what this machine built, the stack and compiled apps.
-- **A work dir:** a study, usually its own git repository. `heimdall setup <dir>` makes one; a `heimdall.toml` marks it, and the runner finds it from the working directory as git finds a repository.
+- **A work dir:** a study, usually its own git repository. `heimdall utils setup <dir>` makes one; a `heimdall.toml` marks it, and the runner finds it from the working directory as git finds a repository.
 
 | In a work dir | Holds | In git |
 |---|---|---|
@@ -157,43 +157,46 @@ Refused at plan time, each with a hint: an unknown key; a quantity no tool consu
 
 - `heimdall run`: plan and run a configuration
 - `heimdall plot`: draw Runs' pages from their plot documents
-- `heimdall stats`: measure Runs' statistics from their plot documents, drawing no page
-- `heimdall rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
-- `heimdall overlay`: overlay any YODA/ROOT files, with no errand file
-- `heimdall report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)
-- `heimdall ls`: every config and its configurations
-- `heimdall explain`: a key of an errand file: its type, default and meaning (the schema's)
-- `heimdall context`: what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more
 - `heimdall docs`: the docs as one searchable page: settings, pages by reader, their graph
 - `heimdall status`: each configuration's points: complete, stale, running, failed or stopped (when, and why), incomplete or to run; its events, seeds and tools
-- `heimdall reproduce`: run a finished point again, from its provenance, beside it
-- `heimdall clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
-- `heimdall check`: check errand files: every configuration loaded, validated and planned
-- `heimdall watch`: heimdall runs -w [JOB]: attach the live view to a running job
 - `heimdall runs`: the current list: the live, queued, held and paused jobs, each with its index [N]; with --5, --10, --20 or --50 the latest jobs, with --week or --month jobs of the last 7 or 28 days
-- `heimdall mark`: a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
 - `heimdall log`: a record's own account, a point's attempts and logs, or a tool's log
 - `heimdall show`: what a Run, a point or a tool did, read from its record: identity, seed, tools, cross section, products, attempts
-- `heimdall library`: the points library: list its points, verify them, prune the unlinked, adopt a Run's points
-- `heimdall diff`: what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
-- `heimdall stop`: heimdall runs -s [JOB]: stop a running job as s in its view does: its points end cleanly, a rerun resumes (a second stop kills its tools at once)
 - `heimdall cluster`: run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job
-- `heimdall setup`: make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
-- `heimdall tools`: every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
-- `heimdall build`: compile the work dir's module programs and Rivet plugins (make all)
-- `heimdall stack`: this machine's stack: heimdall stack build\|list\|status\|doctor [options]
-- `heimdall help`: a command's help: heimdall help <command>
+- `heimdall help`: a command's help: heimdall help <command>, or <group> [command]
 - `heimdall refresh`: reload this shell's environment (gjallarhorn.sh's shell function)
 - `heimdall quit`: leave this shell's environment (gjallarhorn.sh's shell function)
 - `heimdall cd`: cd to a work dir's folder: heimdall cd ASSIGNMENT [configs\|modules\|results\|records\|logs] (gjallarhorn.sh's shell function)
-- `heimdall recognise`: record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
 - `heimdall bifrost`: the environment's packages (conda-forge; -python: PyPI), added, dropped or shown; --shell: gjallarhorn's block in ~/.bashrc and ~/.zshrc
-- `heimdall image`: Apptainer images of Heimdall and a Himinbjorg: list them, or build one
-- `heimdall where`: which Heimdall and which work dir this shell sees
+- `heimdall utils context`: what an AI working in a work dir needs first: the model, a whole errand file, commands, where to read more
+- `heimdall utils tools`: every tool folder: the work dir's tools/, Himinbjorg's, Heimdall's
+- `heimdall utils explain`: a key of an errand file: its type, default and meaning (the schema's)
+- `heimdall utils check`: check errand files: every configuration loaded, validated and planned
+- `heimdall utils ls`: every config and its configurations
+- `heimdall utils setup`: make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)
+- `heimdall utils recognise`: record work dirs by title, in Himinbjorg's workdirs.toml (gjallarhorn <title> goes to one)
+- `heimdall utils build`: compile the work dir's module programs and Rivet plugins (make all)
+- `heimdall u-res stats`: measure Runs' statistics from their plot documents, drawing no page
+- `heimdall u-res rank`: a Run's leaderboard, marginals and baseline from its statistics.csv, drawing nothing
+- `heimdall u-res report`: a quick report of Runs' pages and numbers, built only when asked into reports/, where results/ has its sources (a folder's: its report.toml)
+- `heimdall u-res overlay`: overlay any YODA/ROOT files, with no errand file
+- `heimdall u-rec diff`: what two Runs of one Errand did differently: the config each ran with, and each point's identity parts, tool by tool
+- `heimdall u-rec mark`: a Run's mark and labels: show them, set them (word, or key=value; key= removes), or --clear them
+- `heimdall u-rec reproduce`: run a finished point again, from its provenance, beside it
+- `heimdall u-rec clean`: remove what the runner made and no plan uses: working folders (records/…/logs/) and .cache/ (a point's records with --records)
+- `heimdall u-lib list`: the points library's points, and who links them
+- `heimdall u-lib verify`: the library's points checked: complete for their keys, their links resolving (it reports only)
+- `heimdall u-lib prune`: the library's points no Run links, removed (it only says what it would do unless --yes)
+- `heimdall u-lib adopt`: a Run's complete points taken into the library (it only says what it would do unless --yes)
+- `heimdall u-lib archive`: an assignment packed into archives/<A>-<date>.tar.gz (records with its library, results, reports, a copy of its configs and modules), read back, then cleared but its configs and modules
+- `heimdall u-lib reinstate`: an archive unpacked into a work dir whose assignment holds nothing (this one, or --into): each member checked before a byte is written
+- `heimdall u-env stack`: this machine's stack: heimdall u-env stack build\|list\|status\|doctor [options]
+- `heimdall u-env image`: Apptainer images of Heimdall and a Himinbjorg: list them, or build one
+- `heimdall u-env where`: which Heimdall and which work dir this shell sees
 
 ## Where to read more
 
-`heimdall where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:
+`heimdall u-env where --heimdall` is Heimdall's folder. Under it, `docs/MAP.md` lists every page in a line. For a work dir:
 
 | To | Read |
 |---|---|

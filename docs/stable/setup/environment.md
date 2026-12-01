@@ -1,12 +1,12 @@
 ---
 id: environment
-summary: gjallarhorn, the shell's environment, heimdall build, bifrost, recognised work dirs, every environment variable
+summary: gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable
 code: gjallarhorn.sh, launch.sh, env/heimdall_env.sh, framework/runner/bifrost.py, framework/runner/workdirs.py, framework/runner/shellrc.py
 ---
 
 # The environment
 
-`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir. In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall where` says which Heimdall, stack and work dir a shell sees. In bash, TAB after `heimdall` completes its commands, options and arguments (the errands and Runs of `configs/`, `records/` and `results/`, run ids, tools, schema keys), from `env/complete.bash`, which `heimdall_env.sh` sources; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it. Nothing is installed.
+`source gjallarhorn.sh` in bash sets `HEIMDALL`, puts the stack and `heimdall` on `PATH`, activates the base and adds `machine.sh`'s lines. The build writes a block into `~/.bashrc` and `~/.zshrc` defining **`gjallarhorn [title]`** and `bifrost`; `gjallarhorn <title>` also goes to that work dir. In zsh it opens a bash, via `launch.sh`, which also runs one command (`launch.sh heimdall run …`) or an image's environment (`gjallarhorn --image <name>`: [images](images.md)). Another shell sourcing it is turned away. `heimdall u-env where` says which Heimdall, stack and work dir a shell sees. In bash, TAB after `heimdall` completes its commands, options and arguments (the errands and Runs of `configs/`, `records/` and `results/`, run ids, tools, schema keys), from `env/complete.bash`, which `heimdall_env.sh` sources; it asks `heimdall __complete`, reads only and writes nothing, and `quit` removes it. Nothing is installed.
 
 `heimdall cd ASSIGNMENT [configs|modules|results|records|logs]`, `heimdall quit` (takes out all it added) and `heimdall refresh` (`quit`, then the same stack again) change the shell, so they are the function's. Everything else works without the environment: `framework/bin/heimdall` runs the machine's Python by path, for cron, scripts and Slurm.
 
@@ -14,7 +14,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 
 ## Building
 
-`heimdall build [TARGET…] [--framework] [--tests] [--clean] [--configure] [-j N]` is `make all`: in the work dir, its modules and plugins into `build/`; with `--framework`, Heimdall's apps into `$HEIMDALL_APPS`. A TARGET is a make goal there: `all`, `docs`, or one source, `<path>/<X>.exe` or `<path>/<x>.so`; `--plan` is `make -n`. [build](../internals/build.md).
+`heimdall utils build [TARGET…] [--framework] [--tests] [--clean] [--configure] [-j N]` is `make all`: in the work dir, its modules and plugins into `build/`; with `--framework`, Heimdall's apps into `$HEIMDALL_APPS`. A TARGET is a make goal there: `all`, `docs`, or one source, `<path>/<X>.exe` or `<path>/<x>.so`; `--plan` is `make -n`. [build](../internals/build.md).
 
 ## `bifrost`: what is in the environment
 
@@ -35,7 +35,7 @@ The base is activated first: its `bin/` on `PATH`, `CC`, `CXX`, `FC` set. Its `l
 
 ## The work dirs this machine knows
 
-`heimdall recognise [PATH]` records a work dir by title in `workdirs.toml`, so `gjallarhorn <title>` finds it. Another folder is searched 4 deep. `heimdall setup` records what it makes. `--as TITLE`, `--list`, `--forget TITLE`, `--path TITLE`.
+`heimdall utils recognise [PATH]` records a work dir by title in `workdirs.toml`, so `gjallarhorn <title>` finds it. Another folder is searched 4 deep. `heimdall utils setup` records what it makes. `--as TITLE`, `--list`, `--forget TITLE`, `--path TITLE`.
 
 ## Variables
 

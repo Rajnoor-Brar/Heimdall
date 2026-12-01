@@ -88,5 +88,5 @@ def test_launch_runs_in_an_image_with_a_clean_environment(fake, tmp_path, monkey
                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
     first, second = (fake / "calls.txt").read_text(encoding="utf-8").splitlines()
-    assert first == f"exec --cleanenv --bind {tmp_path} --pwd {tmp_path} {sif} /opt/heimdall/launch.sh heimdall where"
+    assert first == f"exec --cleanenv --bind {tmp_path} --pwd {tmp_path} {sif} /opt/heimdall/launch.sh heimdall where"   # passed on as typed
     assert second == f"exec --cleanenv --bind {study} --bind {REPO}:/opt/heimdall --pwd {study} {sif} /opt/heimdall/launch.sh"

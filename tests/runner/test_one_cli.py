@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import cli, cli_parse, cli_plot
+from runner import cli, cli_parse, cli_plot, groups
 from runner.errors import HeimdallError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -43,7 +43,7 @@ def test_every_command_has_a_description_and_heimdall_help_shows_it(capsys):
     commands = cli_parse._described(top)
     assert all(p.description for p in commands.choices.values())
     assert cli.main(["help", "run"]) == 0 and "Plan and run a configuration." in capsys.readouterr().out
-    assert cli.main(["help", "stack"]) == 0 and "heimdall stack build" in capsys.readouterr().out
+    assert cli.main(["help", "stack"]) == 0 and "heimdall u-env stack build" in capsys.readouterr().out
     assert cli.main(["help", "rn"]) == 2 and "did you mean 'run'" in capsys.readouterr().err
 
 
@@ -117,7 +117,7 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     """--plan says what a command would do, --yes does what it would ask; --list only lists (recognise); no
     --dry-run, --apply or --confirm anywhere."""
     import pytest
-    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["library", "prune"], ["cluster", "X"],
+    for argv in (["run", "X"], ["report", "A/E/R"], ["clean", "X"], ["u-lib", "prune"], ["cluster", "X"],
                  ["build"], ["plot", "A/E/R"], ["stats", "A/E/R"]):
         assert cli_parse.parse([*argv, "--plan"]).plan is True
         with pytest.raises(SystemExit):
@@ -125,13 +125,13 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     having = lambda option: {name for name, sub in commands.items()
                              if any(option in a.option_strings for a in sub._actions)}
-    assert having("--yes") == {"clean", "library", "setup", "bifrost", "runs"}   # runs: --clean (V485)
+    assert having("--yes") == {"clean", "prune", "adopt", "archive", "reinstate", "setup", "bifrost", "runs"}
     assert having("--list") == {"recognise"}
     assert not having("--dry-run") | having("--apply") | having("--confirm")
 
 
 def test_the_machine_commands_live_under_stack_and_build(monkeypatch):
-    """`heimdall stack doctor` and `stack status` are the stack's checks, `heimdall build --framework docs` the
+    """`heimdall u-env stack doctor` and `stack status` are the stack's checks, `heimdall utils build --framework docs` the
     docs' build: `doctor`, `make` and `status --stack` are gone (test_a_removed_command_is_an_unknown_one)."""
     with pytest.raises(SystemExit):
         cli_parse.parse(["status", "--stack"])
@@ -168,17 +168,19 @@ def test_a_run_request_is_read_once_and_frozen():
 
 
 def test_the_command_set():
-    """The audit's 30 commands and the aliases watch and stop; the shell verbs aside. Each has its handler in
-    HANDLERS, by its name, and _main calls it: no branch a command, and the parser binds none."""
+    """The audit's commands, the library's four and the archive's two (u-lib, V487, V488), the aliases watch and stop,
+    and the groups' words; the shell verbs aside. Each command has its handler in HANDLERS, by its name, and _main
+    calls it: no branch a command, and the parser binds none. A group's word has none: parse reads past it."""
     commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     assert set(commands) - {"refresh", "quit", "cd"} == {
         "run", "plot", "stats", "report", "rank", "overlay", "diff", "runs", "cluster", "status", "show", "log", "mark",
-        "library", "clean", "check", "ls", "explain", "help", "context", "docs", "where", "setup", "tools", "build",
-        "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop"}
-    assert set(cli.HANDLERS) == set(commands) and all(map(callable, cli.HANDLERS.values()))
+        "list", "verify", "prune", "adopt", "archive", "reinstate", "clean", "check", "ls", "explain", "help", "context",
+        "docs", "where", "setup", "tools", "build", "stack", "image", "bifrost", "recognise", "reproduce", "watch", "stop",
+        *groups.GROUPS}
+    assert set(cli.HANDLERS) == set(commands) - set(groups.GROUPS) and all(map(callable, cli.HANDLERS.values()))
     assert not any(sub.get_default("handler") for sub in commands.values())
     assert cli.HANDLERS[cli_parse.parse(["run", "X"]).command] is cli.cmd_run
-    assert cli.HANDLERS[cli_parse.parse(["stack", "doctor"]).command] is cli.cmd_stack
+    assert cli.HANDLERS[cli_parse.parse(["u-env", "stack", "doctor"]).command] is cli.cmd_stack
     assert cli.HANDLERS[cli_parse.parse(["refresh"]).command] is cli.cmd_shell_verb                # passed on, unparsed
     source = (REPO / "framework" / "runner" / "cli.py").read_text(encoding="utf-8")
     assert source.count("if args.command") < 5 and source.count("getattr(args") < 10

@@ -45,7 +45,7 @@
      "type": "object"
     },
     "meta": {
-     "description": "about the file, for people; versions: the stack it was run with, warned about, never enforced\n\ndescriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = \"8.317\", rivet = \"4.1.3\" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.",
+     "description": "about the file, for people; versions: the stack it was run with, warned about, never enforced\n\ndescriptive: it never changes a point. Any key is free text for people (`author`, `references`, …) except `versions = { pythia8 = \"8.317\", rivet = \"4.1.3\" }`: the packages of `env/stack.toml` the file was run with, each version a string. A version the stack does not have (`6.5` matches 6.5.6) is a **warning** in `--plan`, at the job's start and in `heimdall utils check`, which still passes: the job goes ahead, at your own risk. A package stack.toml does not name is refused, since its warning could never come.",
      "type": "object"
     }
    },
@@ -111,7 +111,7 @@
      "default": 1
     },
     "library": {
-     "description": "pool the points in the Assignment's library: true, the default (a point another Errand made is linked, not rerun), \"fill_only\" (and leave no Run), \"existing_only\" (only what the library holds, nothing generated), false\n\nthe points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `\"fill_only\"`: the same, and the Run keeps no points folders, manifest or plot stage; `\"existing_only\"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` (\"not in the library\") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall library adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed",
+     "description": "pool the points in the Assignment's library: true, the default (a point another Errand made is linked, not rerun), \"fill_only\" (and leave no Run), \"existing_only\" (only what the library holds, nothing generated), false\n\nthe points library (records/<A>/library/), on by default: `true`: a generation point whose key (its identity without the card comments, so the point's name does not count) is already complete there is linked into this Run and skipped, and a missing one runs into the library and is linked; `\"fill_only\"`: the same, and the Run keeps no points folders, manifest or plot stage; `\"existing_only\"`: a Run of the points the library already holds, linked, and nothing generated: a point it lacks is planned, recorded `absent` (\"not in the library\") and never run, and plots skip it as a failed point; `false`: every point in the Run's own folders. A point whose folder in an existing Run holds anything stays the Run's own, run and skipped there, until `heimdall u-lib adopt` pools it. `--rerun` reruns a library point in its entry, for every Run that links it. Never part of an identity or a seed",
      "type": [
       "boolean",
       "string"
@@ -159,7 +159,7 @@
      "type": "string"
     },
     "mark": {
-     "description": "the mark each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)\n\ndefault for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall mark` changes it); `\"\"` is none",
+     "description": "the mark each Run is given when it runs, unless it has one (a letter or digit, then letters, digits, . _ + -; at most 40)\n\ndefault for configurations: a short name kept with the Run (its record's `mark` file and its plot document's `[source].mark`), which `heimdall runs`, `heimdall status` and a report show beside it. Never part of a point's identity: marking reruns nothing. `heimdall run … --mark NAME` gives one for a job; a Run that has a mark keeps it (`heimdall u-rec mark` changes it); `\"\"` is none",
      "type": "string"
     },
     "sweep_runs": {
@@ -312,7 +312,7 @@
       "type": "string"
      },
      "mark": {
-      "description": "this configuration's Run's mark when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
+      "description": "this configuration's Run's mark when a job gives none and it has none (else [errand]'s); \"\": none\n\nthe mark a job gives this configuration's Run (a letter or digit, then letters, digits, `.`, `_`, `+`, `-`; at most 40), unless `--mark` gives another or the Run already has one: a Run keeps its mark when it is run again, and `heimdall u-rec mark <A>/<E>/<R>` shows or changes it. `\"\"` gives none over `[errand]`'s. Never part of a point's identity",
       "type": "string"
      },
      "events": {
@@ -501,7 +501,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -602,7 +602,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -703,7 +703,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -804,7 +804,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -905,7 +905,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1010,7 +1010,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1111,7 +1111,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1212,7 +1212,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1313,7 +1313,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1426,7 +1426,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1527,7 +1527,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1628,7 +1628,7 @@
      "type": "object",
      "properties": {
       "uses": {
-       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+       "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
        "type": "string"
       },
       "card": {
@@ -1734,7 +1734,7 @@
     "type": "object",
     "properties": {
      "uses": {
-      "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall tools` lists the folders)",
+      "description": "the tool folder, when it is not the table's name: a second table of one tool, `[tools.<name>] uses = \"<folder>\"` (`heimdall utils tools` lists the folders)",
       "type": "string"
      },
      "card": {
@@ -2007,7 +2007,7 @@
      ]
     },
     "sets": {
-     "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+     "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
      "type": [
       "array",
       "object"
@@ -2685,7 +2685,7 @@
        ]
       },
       "metric": {
-       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
        "type": "string",
        "enum": [
         "none",
@@ -2769,7 +2769,7 @@
       "type": "object",
       "properties": {
        "sets": {
-        "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+        "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
         "anyOf": [
          {
           "type": [
@@ -3383,7 +3383,7 @@
           ]
          },
          "metric": {
-          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
           "anyOf": [
            {
             "type": "string",
@@ -3666,7 +3666,7 @@
      "minimum": 0
     },
     "metrics": {
-     "description": "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall explain ranking` lists them)\n\nids from `heimdall explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is",
+     "description": "the metrics computed for the table, beside the fixed columns (default: the registry's defaults, shown metrics and gates; `heimdall utils explain ranking` lists them)\n\nids from `heimdall utils explain ranking`; each becomes a column of statistics.csv and is described in statistics.json. A metric not in the list is not computed; `[ranking].metrics` ranks by a metric that is",
      "type": "array",
      "items": {
       "type": "string"
@@ -3697,7 +3697,7 @@
    "type": "object",
    "properties": {
     "metrics": {
-     "description": "the metrics scored: a list of ids, or { id = weight } (default: the registry's defaults, weight 1; `heimdall explain ranking` lists them)\n\na metric is scored through its category: a page's loss is the RMS over categories of the (weighted) RMS of its metrics' costs, so four accuracy metrics weigh one category and not four",
+     "description": "the metrics scored: a list of ids, or { id = weight } (default: the registry's defaults, weight 1; `heimdall utils explain ranking` lists them)\n\na metric is scored through its category: a page's loss is the RMS over categories of the (weighted) RMS of its metrics' costs, so four accuracy metrics weigh one category and not four",
      "type": [
       "array",
       "object"
@@ -3736,7 +3736,7 @@
      "default": "equal"
     },
     "over_pages": {
-     "description": "how a point's page losses become its loss: a mean from `heimdall explain ranking` (default rms)",
+     "description": "how a point's page losses become its loss: a mean from `heimdall utils explain ranking` (default rms)",
      "type": "string",
      "default": "rms"
     },
@@ -3967,7 +3967,7 @@
           ]
          },
          "sets": {
-          "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+          "description": "page folders of chosen points: [[1, 4], \"py8\", \"all\"], or tables of page axes and curve groups, { name, pages = { … }, curves = [{ … }] }\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
           "type": [
            "array",
            "object"
@@ -4645,7 +4645,7 @@
             ]
            },
            "metric": {
-            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
             "type": "string",
             "enum": [
              "none",
@@ -4729,7 +4729,7 @@
            "type": "object",
            "properties": {
             "sets": {
-             "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
+             "description": "as [plot].sets, for these pages\n\nthe pages' cells, instead of the `plot_points` grid. An entry is a selector, a list of them (`set<k>`, its place), or a table. A selector is a 1-based index (as `point i/n` counts), a point's name, a glob of names (`\"sh3_NNPDF40*\"`), a tag of a quantity's (`\"py8\"`: every point with it), `\"quantity=tag\"`, or `\"all\"`; a string entry names its folder (`\"pdf=X\"` → `pdf-X`); its points are its curves, in the order named. A table (`[[plot.sets]]`): `name` (its folder, default `set<k>`), `points` (selectors), `where` (a filter: only the points it matches, its quantities neither paged nor in a cell's name), `pages` (a filter whose quantities are the page axes: a cell per combination of their values among the set's points, `<set>/<cell>/<object>`; or a list of them, each making its cells in turn, a cell made once), `curves` (a filter, or a list of them: the union, in order), `merge` (an entry or a list: `{ pdf = [\"a\", \"b\"], how = \"linear\", label = \"…\", tag = \"…\", band = false | \"minmax\" | \"std\", settings = { … } }`, a quantity whose values become one curve, by `how`: `combine` pools the points' statistics (rivet-merge), any mean of `heimdall utils explain ranking`'s catalogue merges bin by bin, `linear` the default; a quantity is in one of pages, curves and merge), `reference` (a filter: the curve moved first on each page), `look` (`{ colour = \"<q>\", line = \"<q>\" }`, or `\"palette\"`; with none, two varying curve axes: the one of at most 4 values the line), and any page key of `[plot]` (its tables' too: `axes`, `curves`, …) and `objects` for its pages. A filter is `{ quantity = \"all\" | tag | glob | \"!tag\" | number | [those] }`: every combination of its quantities' values (an outer product). In `curves`, a value may carry its curves' look: `{ tag = \"…\", colour, line, width }`, or several values' in order, `{ tags = \"all\" | […] (or all = true), colours = […], lines = […], widths = […] }` (`color`, `colors` accepted). A swept quantity a table names in neither pages nor curves, taking several values, pages too, and the stage says so. A selector, tag or quantity no point has is refused at plan time. merged, scan and compare figures page by `plot_points` only",
              "anyOf": [
               {
                "type": [
@@ -5343,7 +5343,7 @@
                ]
               },
               "metric": {
-               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
                "anyOf": [
                 {
                  "type": "string",
@@ -5705,7 +5705,7 @@
      "default": []
     },
     "image": {
-     "description": "run each job in this Apptainer image: a name of <Himinbjorg>/images, or a .sif's path\n\nthe image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`\"module load apptainer\"`). `heimdall image build` makes one",
+     "description": "run each job in this Apptainer image: a name of <Himinbjorg>/images, or a .sif's path\n\nthe image's own Heimdall and stack run the job (`apptainer exec --cleanenv`, or `singularity`), with the work dir bound at its own path; `setup` still runs first, on the node (`\"module load apptainer\"`). `heimdall u-env image build` makes one",
      "type": "string"
     },
     "sbatch": {

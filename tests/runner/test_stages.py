@@ -88,7 +88,7 @@ def test_a_stage_not_named_is_not_run_and_combine_needs_its_groups(walk):
     assert called == ["points", "plot"]
 
 
-# ── heimdall stats, and the targets plot, stats and report take ───────────────────────────────────
+# ── heimdall u-res stats, and the targets plot, stats and report take ───────────────────────────────────
 
 @pytest.fixture
 def results(scratch, monkeypatch):
@@ -124,7 +124,7 @@ def test_a_target_that_is_no_run_is_refused_with_the_way_on(results):
     assert caught.value.hint == "heimdall run Demo/none makes one"
     with pytest.raises(HeimdallError, match="is not a Run") as caught:
         cli_plot.plot_documents(["points/a/jets.yoda"])
-    assert "heimdall overlay" in caught.value.hint
+    assert "heimdall u-res overlay" in caught.value.hint
     with pytest.raises(HeimdallError, match="is not a Run"):
         cli_plot.plot_documents(["Demo"])
 

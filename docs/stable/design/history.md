@@ -17,6 +17,6 @@ summary: where Heimdall came from, in a dozen lines
 | **conda** (V140–V155) | a conda base by default, `heimdall`, `gjallarhorn`, `bifrost`, images |
 | **task H** (V156–V160) | snapshots, records as configs, statistics |
 | **run logging** (V195–V205) | attempts, digests, `run.jsonl` |
-| **reports** (V206–V218) | `heimdall report`, replacing decks |
+| **reports** (V206–V218) | `heimdall u-res report`, replacing decks |
 | **names** (V213, V225–V229) | `hep` → `heimdall`; Assignment, Errand, Run |
 | **docs rebuild** (2026-11) | this manual. The old one is at tag `docs/pre-rebuild` |

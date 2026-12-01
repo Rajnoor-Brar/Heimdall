@@ -1,5 +1,5 @@
 """[ranking] and the new [stats] keys: checked when the file is read, names against the registries, a set's own `ranking`
-and a figure's `weight`; `heimdall explain score` lists the metrics and means."""
+and a figure's `weight`; `heimdall utils explain score` lists the metrics and means."""
 
 from __future__ import annotations
 

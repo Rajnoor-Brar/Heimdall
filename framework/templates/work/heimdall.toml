@@ -1,4 +1,4 @@
-# heimdall.toml — this folder is a Heimdall work dir (made by `heimdall setup`, {{date}}).
+# heimdall.toml — this folder is a Heimdall work dir (made by `heimdall utils setup`, {{date}}).
 # [work] marks it; [framework] expects is the Heimdall it was made by: a Heimdall without that
 # revision warns. [run] and [cluster] are optional; any other table is refused.
 [work]

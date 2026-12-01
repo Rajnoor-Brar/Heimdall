@@ -57,12 +57,16 @@ def registry(monkeypatch):
 
 def test_commands_and_options_come_from_the_parser():
     assert ask("run", "--q") == (["--queue", "--queued-to"], "plain")
-    assert ask("--plain", "r")[0] == ["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"]
-    assert "--plain" in ask("--")[0] and "stats" in ask("s")[0] and "deck" not in ask("d")[0]
-    assert ask("library", "")[0] == ["adopt", "list", "prune", "verify"]
+    assert ask("--plain", "r")[0] == ["refresh", "run", "runs"]                       # no hidden alias (V487)
+    assert "--plain" in ask("--")[0] and "status" in ask("s")[0] and "stats" not in ask("s")[0] and "deck" not in ask("d")[0]
+    assert ask("u")[0] == ["u-env", "u-lib", "u-rec", "u-res", "utils"]
+    assert ask("u-res", "")[0] == ["overlay", "rank", "report", "stats"] and ask("u-res", "--plain", "s")[0] == ["stats"]
+    assert ask("u-lib", "")[0] == ["adopt", "archive", "list", "prune", "reinstate", "verify"] and ask("library", "")[0] == []
     assert ask("setup", "x", "--git", "")[0] == ["new", "yes"] and ask("bifrost", "--shell", "")[0] == ["install", "remove"]
-    assert ask("stack", "")[0] == ["build", "doctor", "list", "status"] and ask("stack", "build", "")[0] == []
-    assert ask("nonesuch", "")[0] == [] and ask("deck", "")[0] == [] and ask("stats", "")[0] == ["Demo/"]
+    assert ask("u-env", "stack", "")[0] == ["build", "doctor", "list", "status"] and ask("u-env", "stack", "build", "")[0] == []
+    assert ask("nonesuch", "")[0] == [] and ask("deck", "")[0] == [] and ask("u-res", "stats", "")[0] == ["Demo/"]
+    assert ask("stats", "")[0] == ["Demo/"] and ask("u-res", "nonesuch", "")[0] == []     # a hidden alias still completes
+    assert ask("help", "u-r")[0] == ["u-rec", "u-res"] and ask("help", "u-res", "r")[0] == ["rank", "report"]
 
 
 def test_an_option_given_is_not_offered_again_unless_it_adds():
@@ -143,8 +147,9 @@ def test_a_record_a_result_and_a_scope(tree):
     assert "Demo/jets/02_second" in ask("diff", "Demo/jets/01_first", "Demo/jets/0")[0]
     assert ask("rank", "Demo/jets/")[0] == ["Demo/jets/01_first", "Demo/jets/03_results_only"]
     assert ask("rank", "Demo/je") == (["Demo/jets", "Demo/jets/"], "nospace")         # an Errand's results, or a Run's
-    assert ask("library", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
-    assert ask("library", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"]
+    assert ask("u-lib", "list", "")[0] == ["Demo", "Demo/", "Generators", "Generators/"]
+    assert ask("u-lib", "list", "Demo/")[0] == ["Demo/jets", "Demo/jets/"]
+    assert ask("u-lib", "archive", "D")[0] == ["Decay", "Demo"]
 
 
 def test_a_report_takes_a_recipe_or_a_result_and_files_complete_by_their_name(tree):
@@ -267,7 +272,7 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
-    assert reply("r") == (["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"], [])
+    assert reply("r") == (["refresh", "run", "runs"], [])
     assert reply("run", "--q") == (["--queue", "--queued-to"], [])
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
     assert reply("run", "Demo/je") == (["Demo/jets"], [])

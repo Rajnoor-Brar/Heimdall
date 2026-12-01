@@ -80,7 +80,7 @@ def test_a_sets_numbers_are_its_csv_bar_graphs_and_summary(tmp_path):
 def test_a_commands_head_to_head_flag_reaches_the_sidecar_with_its_source(tmp_path):
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality"
-    with statstable.flagged({"head_to_head": "all"}):                     # `heimdall stats --head-to-head all`
+    with statstable.flagged({"head_to_head": "all"}):                     # `heimdall u-res stats --head-to-head all`
         statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
     side = json.loads((numbers / "statistics.json").read_text(encoding="utf-8"))
     assert side["ranking"]["head_to_head"] == "all" and side["ranking_sources"]["head_to_head"] == "--head-to-head"
@@ -163,7 +163,7 @@ def test_a_table_of_another_format_is_refused(tmp_path):
             with pytest.raises(HeimdallError, match=f"statistics.json is format {side['format'] if side else 1}; "
                                                     "this Heimdall reads format 3") as caught:
                 read(old)
-            assert caught.value.hint == "heimdall stats <AER> --restat measures it again"
+            assert caught.value.hint == "heimdall u-res stats <AER> --restat measures it again"
     assert statstable.columns_for(["log_yield_ratio", "chi2_ndf", "log_yield_ratio"]) == [*statstable.STATISTIC_COLUMNS, "log_yield_ratio"]
 
 def test_a_set_is_ranked_with_the_errands_ranking_and_its_own_laid_over_it(tmp_path):

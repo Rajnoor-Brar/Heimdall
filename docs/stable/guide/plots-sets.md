@@ -59,7 +59,7 @@ pages  = { beam_e = "all" }
 curves = { beam_p = "all" }
 ```
 
-Its values are the distinct parts, in the order they first appear. It is named in a set as a quantity is, in `pages`, `curves` and `reference`, and a set that names it names its source too, so the source does not page by itself; a page's curves are labelled by the derived axes that vary on it. It is built when the plot document is read, in no identity, and written to the Run's document as a key of `[plot]`. Refused, naming the value: a name a quantity has, a `from` that is no quantity, a value that is not a list or too short for `part`, a format that fails on a part, two parts with one tag. `[ranking].by` (and `heimdall rank --by`) refuses a derived axis: marginals take the sweep's quantities. `--plan` names a set's derived axes and their sources on its line.
+Its values are the distinct parts, in the order they first appear. It is named in a set as a quantity is, in `pages`, `curves` and `reference`, and a set that names it names its source too, so the source does not page by itself; a page's curves are labelled by the derived axes that vary on it. It is built when the plot document is read, in no identity, and written to the Run's document as a key of `[plot]`. Refused, naming the value: a name a quantity has, a `from` that is no quantity, a value that is not a list or too short for `part`, a format that fails on a part, two parts with one tag. `[ranking].by` (and `heimdall u-res rank --by`) refuses a derived axis: marginals take the sweep's quantities. `--plan` names a set's derived axes and their sources on its line.
 
 ## Merging a quantity's values
 

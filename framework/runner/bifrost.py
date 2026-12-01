@@ -274,7 +274,7 @@ def cost(switching: list[str], packages: dict, bs, c: dict) -> list[str]:
     out = [f"switching {', '.join(sorted(names))} changes the programs of: {', '.join(sorted(runs)) or 'no tool folder'}"]
     out.append(f"{sum(points.values())} recorded point(s) ran them ({', '.join(f'{t}: {n}' for t, n in points.items())}): "
                "they will run again, with new identities and seeds" if points else
-               "no recorded point of a recognised work dir ran them (heimdall recognise --list)")
+               "no recorded point of a recognised work dir ran them (heimdall utils recognise --list)")
     linked = sorted(n for n in names if n in plugins.load(paths.heimdall_root() / "env" / "stack.py", "stack").entries())
     if linked:
         out.append(f"Heimdall's apps and the module programs that require {', '.join(linked)} rebuild on their next build")
@@ -286,7 +286,7 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
     then build_stack.py with those tools. A switch of an installed package says what it costs and asks."""
     if not names:
         raise HeimdallError("which tools?", hint="bifrost -c <tool> (from conda-forge) or bifrost -b <tool> (built); "
-                                            "heimdall tools lists the tools and their packages")
+                                            "heimdall utils tools lists the tools and their packages")
     bs, settings, packages, c = loaded()
     unknown = [n for n in names if n not in packages]
     if unknown:

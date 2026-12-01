@@ -12,7 +12,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V156** What a run shows: a heading with when it ended, errors under the progress, not over it.
 - **V181** Signals and the watch socket made fit for detached runs: the Ctrl-C ladder.
 - **V182** The run registry: what runs and ran on this machine, in Himinbjorg's `runs/`.
-- **V183** A run on a terminal is a worker it follows; `--detach`; `heimdall stop`.
+- **V183** A run on a terminal is a worker it follows; `--detach`; `heimdall runs -s`.
 - **V184** Cluster submissions are in the registry.
 - **V191** The registry reads only your own entries, and never deletes a path an entry names.
 - **V221** `heimdall runs` shows running jobs by default.
@@ -48,7 +48,7 @@ The full account of each is at tag `docs/pre-rebuild`, in `docs/07_Record.md`.
 - **V396** A grid's names a row is `machine.toml`'s `[watch] columns` (1 to 12, 5 by default): the terminal's, never a study's file.
 - **V397** A Run's `run.jsonl` is its last run's; the runs before are in `log/`, `[run] log.runs` of them (5, counting the last). An old file of many runs moves whole: no work dir is rewritten.
 - **V398** A run whose points all ended done or skipped is compacted to its start, a line a point with its tools' exits, and its end (`[run] log.compact`, true by default); a failed, stopped or killed run keeps every event.
-- **V399** Ctrl-C leaves a followed run running and `s` stops it, in its own view and in `heimdall watch`; a run nothing follows still stops on Ctrl-C.
+- **V399** Ctrl-C leaves a followed run running and `s` stops it, in its own view and in `heimdall runs -w`; a run nothing follows still stops on Ctrl-C.
 - **V400** A worker's progress line comes every 60 s by default (`worker_every`), as `run.jsonl`'s.
 - **V401** A step's count moves with the slow part: the statistics count by bar graph drawn, the summary a phase; `library adopt` and `verify` by point, `clean`'s scan by Run, the pre and post stages by tool.
 - **V445** A watch socket counts for the registry its greeting names: abstract sockets have no folder to scope them, and the registry is what a test already scopes (`HEIMDALL_RUNS`).

@@ -96,7 +96,7 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
         weights = {n: 1.0 for n in given}
     for name in weights:
         if name not in metrics.REGISTRY:
-            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
+            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall utils explain ranking")
     if not weights or sum(weights.values()) <= 0:
         raise HeimdallError("[ranking].metrics weighs no metric", hint="name at least one metric with a weight above zero")
     for key, choices in (("cost", COSTS), ("aggregate", AGGREGATE), ("weights_by", ("equal", "critic"))):
@@ -104,11 +104,11 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
             raise HeimdallError(f"[ranking].{key} is one of {', '.join(choices)}", hint=f"got {merged[key]!r}")
     mean = merged.get("over_pages", "rms")
     if mean not in means.MEANS_BY_NAME:
-        raise HeimdallError(f"no mean '{mean}'", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall explain ranking")
+        raise HeimdallError(f"no mean '{mean}'", hint=did_you_mean(mean, means.MEANS_BY_NAME) or "heimdall utils explain ranking")
     thresholds = {}
     for name, pair in (merged.get("thresholds") or {}).items():
         if name not in metrics.REGISTRY:
-            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall explain ranking")
+            raise HeimdallError(f"no metric '{name}'", hint=did_you_mean(name, metrics.REGISTRY) or "heimdall utils explain ranking")
         thresholds[name] = (float(pair[0]), float(pair[1]))
     base = merged.get("baseline")
     if base is not None and not isinstance(base, (str, dict)):
@@ -398,7 +398,7 @@ def _said(value) -> str:
     return str(value)
 
 
-#: The column words of the leaderboard and of a marginal, the summary's and `heimdall rank`'s (which shortens some to fit 80
+#: The column words of the leaderboard and of a marginal, the summary's and `heimdall u-res rank`'s (which shortens some to fit 80
 #: characters), each (words, glyph): ↓0 lower and never below 0, a loss or a cost; ↓ lower, a ratio.
 BOARD_HEADERS = (("loss", "↓0"), ("worst page (highest loss)", ""), ("its loss", "↓0"))
 MARGINAL_HEADERS = (("× vs peers", "↓"), ("± standard error", ""), ("× vs best value", "↓"), ("typical loss", "↓0"),

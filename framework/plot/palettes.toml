@@ -6,23 +6,78 @@
 # pairs, for normal vision and under deuteranopia (Machado 2009): tests/runner/test_palettes.py holds the floors.
 
 [palettes]
-# the default: the most distinct first, Okabe–Ito's strongest, then Tol's darker
-distinct = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#000000", "#E69F00",
-            "#332288", "#882255", "#117733", "#56B4E9", "#999933", "#AA4499"]
+distinct = [
+    "#ED1D27", "#54DC32", "#0000FF", "#FF00FF", "#ff9900", "#19d8d2", 
+    "#E0943E", "#80FF00", "#00FFBF", "#4C94DC", "#B57FDC", "#f77ebc",
+    "#e18557", "#F8DD7C", "#E2F986", "#F07F7F", "#75FF7A", "#7C68EE",
+    "#f4e132", "#077177", "#CC33CC", "#B56917", "#4BBA17", "#51C878",
+    "#1166B6", "#7F00FF", "#E6007E", "#E25822", "#F0B32D", "#A7FA00",
+    "#B11B1B", "#32CD32", "#0000B8", "#E6D00A", "#42B3AD", "#DD00FF",
+    "#F08400", "#7DFA00", "#0BDA50", "#007FFF", "#9F1FEF", "#F9439E",
+    "#EA7653", "#F4C32F", "#BFFF00", "#ED2C3C", "#38FF14", "#6150DC",
+    "#FCF75F", "#0FFFFF", "#EE81EE", "#E5AB71", "#ABFF2E", "#80FFD4",
+    "#6DB4EE", "#6F2DA9", "#CB207B", "#B9410E", "#B7860B", "#8DB800",
+]
+
+sequential = [
+    "#EC1313", "#A50D0D", "#F58989", "#BD0F0F", "#F04242",
+    "#13EC13", "#0DA50D", "#89F589", "#0FBD0F", "#42F042",
+    "#1313EC", "#0D0DA5", "#8989F5", "#0F0FBD", "#4242F0",
+    "#EC9213", "#A5660D", "#F5C889", "#BD740F", "#F0A742",
+    "#13ECEC", "#0DA5A5", "#89F5F5", "#0FBDBD", "#42F0F0",
+    "#EC13EC", "#A50DA5", "#F589F5", "#BD0FBD", "#F042F0",
+    "#EC1380", "#A50D59", "#F589BF", "#BD0F66", "#F04299",
+    "#13EC80", "#0DA559", "#89F5BF", "#0FBD66", "#42F099",
+    "#7F13EC", "#590DA5", "#BF89F5", "#660FBD", "#9942F0",
+    "#137FEC", "#0D59A5", "#89BFF5", "#0F66BD", "#4299F0",
+]
+print_distinct = [
+    "#EC1313", "#0DA50D", "#8989F5", "#BD740F", "#F0F042",
+    "#13ECEC", "#A50DA5", "#F589BF", "#0FBD66", "#9942F0",
+    "#137FEC", "#A50D0D", "#89F589", "#0F0FBD", "#F0A742",
+    "#ECEC13", "#0DA5A5", "#F589F5", "#BD0F66", "#42F099",
+    "#7F13EC", "#0D59A5", "#F58989", "#0FBD0F", "#4242F0",
+    "#EC9213", "#A5A50D", "#89F5F5", "#BD0FBD", "#F04299",
+    "#13EC80", "#590DA5", "#89BFF5", "#BD0F0F", "#42F042",
+    "#1313EC", "#A5660D", "#F5F589", "#0FBDBD", "#F042F0",
+    "#EC1380", "#0DA559", "#BF89F5", "#0F66BD", "#F04242",
+    "#13EC13", "#0D0DA5", "#F5C889", "#BDBD0F", "#42F0F0",
+    "#EC13EC", "#A50D59", "#89F5BF", "#660FBD", "#4299F0"
+]
+
+print_2 = [
+    "#EC1313", "#0da50d", "#8989F5", "#EAB803", "#42F0F0", "#EC13EC",
+    "#A5590D", "#F589BF", "#0FBD66", "#99F042", "#7F13EC", "#0D59A5",
+    "#F58989", "#0FBD0F", "#4242F0", "#ECEC13", "#0DA5A5", "#F589F5",
+    "#BD660F", "#F04299", "#13EC80", "#59A50D", "#BF89F5", "#0F66BD",
+    "#F04242", "#13EC13", "#0D0DA5", "#F5F589", "#0FBDBD", "#F042F0",
+    "#EC7F13", "#A50D59", "#89F5BF", "#66BD0F", "#9942F0", "#137FEC",
+    "#A50D0D", "#89F589", "#0F0FBD", "#F0F042", "#13ECEC", "#A50DA5",
+    "#F5BF89", "#BD0F66", "#42F099", "#80EC13", "#590DA5", "#89BFF5",
+    "#BD0F0F", "#42F042", "#1313EC", "#A5A50D", "#89F5F5", "#BD0FBD",
+    "#F09942", "#EC1380", "#0DA559", "#BFF589", "#660FBD", "#4299F0",
+]
 # a hue each, red to pink, then a second shade
-rainbow  = ["#CC3311", "#EE7733", "#CCBB44", "#228833", "#009988", "#0077BB",
+rainbow  = ["#CC3311", "#EE7733", "#edd628", "#228833", "#009988", "#0077BB",
             "#332288", "#AA3377", "#882255", "#994F00", "#447733", "#225588"]
 # one hue, light to dark: an ordered scan
 similar  = ["#C6DBEF", "#9ECAE1", "#6BAED6", "#4292C6", "#2171B5", "#08519C", "#08306B"]
+
+blue_6 = ["#002e7a", "#014ccd", "#1a6dfe", "#528ffe", "#7facfe", "#a8c6fe"]
+blue_12 = ["#002e7a", "#003ca1", "#014ac6", "#0156ea", "#0e65fe", "#2b77fe", "#4487fe", "#5b95fe", "#70a2fe", "#83aefe", "#95bafe", "#a8c6fe"]
+
+red_6 = ["#831100", "#a22e1a", "#bd4735", "#d65f50", "#eb7569", "#ff8c82"]
+red_12  = ["#831100", "#911f0b", "#a02c18", "#ad3725", "#b94331", "#c44d3c", "#cf5848", "#da6355", "#e46d60", "#ed776b", "#f68176", "#ff8c82"]
+
 # YODA 2.1.4's share/YODA/plotting/default.mplstyle, axes.prop_cycle: rivet-mkhtml's colours
-mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
+mkhtml   = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099", "#00FFBF", "#1166B6", "#9F1FEF", "#CB207B",]
 # Paint's five before round 08 (the same as mkhtml's)
 paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 
 [grid]
 # axes.grid's lines, both backends (Draw.hh, the mpl backend): at the major ticks, and with "both" at the minor ones
-major = "#b0b0b0"
-minor = "#dddddd"
+major = "#efefef"
+minor = "#f9f9f9"
 
 [report]
 # a set's report: its bar graphs and summary (framework/plot/figures), and the report's web page; opaque, #rrggbb

@@ -59,7 +59,7 @@ x_bars      = true           # the bin width as a horizontal bar
 [axes]
 tick_length     = 9.0        # points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
 ticks_all_sides = true       # ticks on the top and right edges too
-grid            = "none"     # none | major | both: light lines across the frames at the major ticks (both: the minor too)
+grid            = "major"     # none | major | both: light lines across the frames at the major ticks (both: the minor too)
 titles_at_ends  = true       # the x title at the right end, the y title at the top; false centres them
 title_offset    = [1.0, 0.0]    # x, y: ROOT's title offsets (larger is further from the axis); 0 sets a title just clear
                                 # of its tick labels, the widest on its own pad (ROOT's automatic offset; mpl's own)
@@ -97,7 +97,7 @@ range     = [0.5, 1.5]       # always shown; widened to the ratios drawn …
 limits    = [0.0, 3.0]       # … but never past these
 divisions = 512              # ROOT's axis divisions: at most 12 labelled (0.1 on ~0.4–1.5), 5 minor each
 decimals  = true             # labels 1.0, 1.2, … rather than 1, 1.2, …
-gap       = 0.0              # points between the main frame and the ratio's: 0 joins them (mkhtml's)
+gap       = 4.0              # points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 [heat]                       # a heat map's colours
 map = "viridis"              # viridis | cividis (matplotlib's and ROOT's own, alike in both)

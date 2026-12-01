@@ -134,7 +134,9 @@ def test_object_overrides_and_rivet_labels(stage):
     errand, configuration, plans = stage
     pages = {p.rel: tomllib.loads(p.config.read_text(encoding="utf-8"))["page"] for p in plot_pages.pages(errand, configuration, plans)}
     assert pages["em/d04-x01-y01"]["logy"] is True and pages["em/d04-x01-y01"]["y_gutter"] == 3.0
-    assert pages["em/d04-x01-y01"]["titles"] == {"top_center": "override"}
+    titles = pages["em/d04-x01-y01"]["titles"]
+    assert {slot: text for slot, text in titles.items() if slot != "top_left"} == {"top_center": "override"}
+    assert set(titles) <= {"top_center", "top_left"}          # top_left: the .plot's own title, when it has one (round 25)
     assert pages["em/d02-x01-y01"]["y_gutter"] == 0.5 and pages["em/d02-x01-y01"]["x_gutter"] == "default"
     if (BUILD / "Rivet" / "photo_eic.plot").exists():
         assert pages["em/d01-x01-y01"]["x_label"] == "$E_T^{jet}$ [GeV]"        # LaTeX, as the .plot writes it
@@ -482,6 +484,7 @@ def test_mpl_draws_the_page_its_style_gives(stage):
     """Round 08 P1.2: mpl's page is output.size × output.dpi."""
     errand, configuration, plans = stage
     errand.plot["output"] = {**errand.plot["output"], "size": [3.0, 2.0], "dpi": 100}
+    errand.plot["titles"] = {"native": "none"}                 # no text outside the frame: the page does not grow for it
     errand.plot["figures"] = {}
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said

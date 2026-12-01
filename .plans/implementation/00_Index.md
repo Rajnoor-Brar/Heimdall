@@ -24,7 +24,7 @@ Written 2026-11-30, decision-complete from [design plan 16](../design_plans/16_m
 |---|---|---|---|---|
 | [22 stat bars](22_stat_bars/00_Plan.md) | § B: `--no-stat-bars`, `[stats] bars`; `[plot] workers` (Q25) | S | none | written |
 | [23 engine](23_engine/00_Plan.md) | P0 goldens, P1 the numpy engine, P2 mpl and stats on it | L | none; **⏸ at P2.7**: the developer compares the copy | written |
-| [24 Paint retired](24_paint_retired/00_Plan.md) | P3 | L | the work dirs' rewrite (Q6: yes, by script, dry run first) | written |
+| [24 Paint retired](24_paint_retired/00_Plan.md) | P3 | L | the work dirs' rewrite (Q6: yes, by script, dry run first) | built 2026-12-01 but P3.7's write (dry run done, waiting for the word) |
 | [25 mpl native](25_mpl_native/00_Plan.md) | P4 | L | **⏸ at P4.7**: `changed.txt` read | written |
 | [26 stats speed](26_stats_speed/00_Plan.md) | P6 § A, § C (items 11, 12) | M | none | written |
 | [27 axes](27_axes/00_Plan.md) | P5a (items 1, 5, 7, 8) | M | none | written |

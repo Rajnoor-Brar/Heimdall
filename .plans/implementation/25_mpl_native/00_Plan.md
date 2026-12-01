@@ -16,6 +16,7 @@ Stage 3, for an agent that cannot ask. Written 2026-11-30 from [design plan 16](
 ## Found while planning (at `909c126`)
 
 - **pyplot today:** `mpl/backend.py:172-183` (`plt.rcParams.update`, `plt.figure`, `plt.close`), `bars.py:180`, `:214-238`.
+- **Found at round 23's close (2026-12-01):** mpl's ratio pad still draws asymmetric errors (`on_bins`), while the engine's `ratio_of` is Paint's symmetric one; the statistics are unaffected. Making the pad draw the engine's ratio is a change of the drawing, so it is listed in `changed.txt` if done here (round 23's note, P2.2).
 - **The ROOT-worded keys:** `base.toml`'s `ratio.divisions` (`backend.py:392-393`), `axes.title_offset` (`:515-530`), the no-gutter y range (`:579-596`), a heat map's ranges (`:474-486`), `output.font`'s words.
 
 ## The execution map

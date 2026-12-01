@@ -4,7 +4,7 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, closed 2026-11-30, and round 21, the records, closed 2026-11-30 (their records in [Notes](Notes.md)). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-87, I-81.
+**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–24 of design plan 16 (matplotlib only) closed 2026-12-01, rounds 25–35 next (their records in [Notes](Notes.md)). **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102, I-168) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-87, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -83,6 +83,7 @@ A member worker keeps `compares=True` (`stages.py:52`, `:163-164`), so once all 
 ### I-200 The reviews' dead and duplicated code · P3 · open
 - **Dead:** `swept` (`config.py:388` reads a key the schema refuses, so `Configuration.swept`, `config.py:446-448`, `config_model.py:359, 368` and `--show-config`'s `swept: True` are dead); `plot_style.without_look`; `complete.CD_DIRS`; `config_check.CLUSTER_JOB_KEYS`; read by tests only: `knowledge.PAGE_CAP`, `ROW_CAP`, `CONTEXT_CAP`, `plotdoc.KNOWN`, `report_sources.HEADLINE`.
 - **Twice:** the keep words (`cli_parse.KEEPS`, `paths.KEEP_WORDS`, `KEEP_HELP`); `library`'s actions in `choices` and its help; `schema.FIGURE_OWN` and `TABLES`, hand copies of `run.toml`; `config_check.DENSITIES`; defaults in code and `run.toml` (a tool's `shards`, a figure's class, the ranking's `cost`, `aggregate`, `trim_min`); the colour pattern (`sweep_sets.COLOUR`, `palettes.COLOUR`); `plotdoc.py:402-408` and `:712-718`.
+- **Said wrong:** `recipes/base.toml:45` names Paint among tomlplusplus's users (deleted in round 24); the file held another session's uncommitted change at round 24's close, so it was left.
 - **Said nowhere:** `setup --git`'s help omits `yes`; `bifrost --shell`'s and `image`'s choices are in no help.
 - **Placed wrong:** `plot.py`'s `metric_label`, `metric_pages` are the stats stage's (`measure`); `labels = "none"` in `figure_classes.toml` relies, unchecked, on a `refuses` or `only` rule.
 
@@ -143,6 +144,12 @@ Measured 2026-11-15 at a load of 23–24, warm: `heimdall where` 324–341 ms, `
 
 ### I-41 Sets as the one grouping; retire `plot_points` · P2 · decided
 `[cfgs.x] plot = [...]` and `totality` carry what it said; a file with it is refused with the set that says the same. **Done when:** so.
+
+### I-206 Rounds 22–24's slow suite, again on a quiet tree · P2 · open
+At the review (`d611c72`, 2026-12-01) the slow suite ran 16:36–17:02: 123 passed, 1 failed, `test_process_generators_p4.py::test_three_generators_one_page_per_spectrum` (`hw7`: Herwig `could not open output file: events.hepmc`, `spectra` exit 4, `Parent path of output histogram file does not exist: …/points/hw7`). From 16:54 another session's uncommitted edits entered the checkout (`stages.py`, `framework/tools/rivet/`, `cli_parse.py`, …), and that test ran 16:55–16:57, while a user's run held 24 Rivet processes. Rerun alone at 17:03 (with those edits), it passed. So the failure is not attributed to the rounds, nor cleared. **Done when:** the slow suite passes at a commit with no other session's edits in the tree, or the failure is reproduced and filed with its cause.
+
+### I-205 `overlay` of a ROOT file voids no bin by `min_entries` · P3 · open
+Since round 24 (P3.5), a `.root` input is read with uproot and written as YODA Scatter2Ds beside the overlay's documents; its raw entries (App_yd2rt's `<path>__entries`) are skipped (`overlay.py:58`, `:65`), so `min_entries` voids nothing on such a page, where Paint's merge read them. A YODA input is unaffected. **Done when:** the entries are read into the engine's raw twin and a test voids a ROOT input's bin, or the limit is said in `overlay`'s help.
 
 ### I-44 One HTML index writer · P3 · open
 Five writers today: `plot.write_index`, `write_sets_index`, `report._index`, `figures/webpage.py`, `viewer.py`. **Done when:** one page helper, one `<!DOCTYPE` in framework Python.

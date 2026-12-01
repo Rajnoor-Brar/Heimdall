@@ -23,20 +23,60 @@ An entry leaves when the developer has read it: a decision accepted is already i
 - **Work dir 1's one `library = "only"`** is `"fill_only"` (round 02, on your order).
 - **Identities moved** (round 04, on your yes): every recorded point whose Pythia card holds display settings (4,749 of work dir 1's 5,810), and every Sherpa, Herwig and MadGraph point, generates again when next run or looked up in the library. Old Runs stay drawable.
 
+## Facts about the developer's files (2026-12-01)
+
+- **Your work dirs were rewritten for one drawer** (round 24 P3.7, on your word; record `20261201-124551`, script `forge/rewrites/mpl_only.py`, backups in `forge/backups/mpl_only/`): the first work dir's 355 files lost their `[plot] backend` lines (9 configs, 212 snapshot configs with their digests, 134 plot documents); the second had none. `--verify` exits 0: 142 files refused before now load; 17 were refused before and after for older causes (`[prelim]`, `exclude`, imports), untouched. No identity hashes `[plot]`, so no point reruns.
+- **Older drawings stay where they were:** a Run's `plots/<set>/root/` and `mpl/` (and a set's `statistics/<set>/figures/`) are read by nothing now; `heimdall clean` lists them, and only you remove them.
+- **Yours to delete, when satisfied:**
+  - `~/Himinbjorg/apps/Paint.exe` (live, so the rounds left it; no checkout from round 24 on runs it);
+  - `~/Himinbjorg/forge/backups/mpl_only/` and `forge/rewrites/mpl_only/`, once the rewrite is accepted;
+  - `~/Himinbjorg/forge/scratch/mpl-only/` (the copy of a real study's Run, about 1 GB) only after rounds 25 and 26, which time against it.
+
+## Off-plan decisions awaiting your yes
+
+Each is what the code does now. The live docs that marked them "Off the plan" were merged into the stable pages at the crystallise of round 24 (`27565fd`, the live docs deleted in `9b5a5db`), where they read as plain fact; their old wording is in git at `9b5a5db^:docs/live/<file>`. A yes needs nothing; a no becomes an issue.
+
+- **Round 24 (2026-12-01):**
+  - V476: a page's document holds YODA names and LaTeX labels only; a reader of an older one may find Paint's `object` (`decisions`, `internals/engine.md`).
+  - V477, on your "resolve all": every metric is the registry's, from the measured bins; the engine's totals are measurements beside them (they agreed within 1e-9). I-148 done.
+  - V204 kept, on your "resolve all": a page mpl cannot draw leaves its traceback in the drawing's log folder (`2cdef62`, `9b5a5db`).
+  - `[tlatex]` removed from `latex.toml`, on your "resolve all" (no work dir set it).
+  - A report section's `backend` key is retired with the folder level (an unknown key); Paint's G6 rescue went whole.
+  - `overlay` writes a `.root` input's objects as YODA Scatter2Ds (exact digits) beside its documents, so the engine reads one kind of file; their raw entries are not read (I-205).
+- **Round 23 (2026-12-01):**
+  - V471: a non-finite number in `ranges.json` is `null` (Paint printed `-nan`).
+  - V472: mpl's ratio window is Paint's; two fixture pages changed (the data page's ratio window), checked against Paint's page.
+  - The engine keeps sequential float sums and C's `log10`, `pow`, `sqrt` (`engine/cmath.py`), so its answers equal Paint's exactly, not within 1e-12 (V470's wording).
+  - On the engine, mpl voids an overlay's bins as Paint did, and an Estimate's NaN value is 0 as App_yd2rt made it (mpl drew a gap). Neither shows on the fixture.
+  - The goldens are 88 pages (about 664 KB), from a scratch generator, not a fixture errand.
+- **Round 22 (2026-11-30):** V468, `--no-stat-bars` as its own context variable; it is not a `[heimdall]` preference (`cli_parse.NOT_PREFERENCES`, the study's key `[stats] bars` instead); the measuring's line says `bar graphs off`.
+- **Round 21 (2026-11-30):** `repeats` keyed by level first, `{level: {tool: {message: count}}}` (`internals/events.md`); `shellrc` keeps its own writer (`recipes/build_stack.py` loads it by path); a tool's own status line passed on unchecked (`events.foreign`); `house_status._local` reads a zoneless ISO time as UTC (`internals/provenance.md`).
+- **Round 13 (2026-11-30):**
+  - the disk floor checked in `configure.commit`, `cmd_plot` and `cmd_stats` (a plain drawing is refused too); `build_stack.MACHINE_TABLES` takes `disk`; the stamp unlinked explicitly;
+  - `jobqueue.ask` takes a run's id; a cancel of a never-begun run says a pending ask instead of raising;
+  - the registry's folder is `paths.runs_folder()`; `live_runs` compares registries resolved;
+  - two 3.12-only f-strings rewritten to parse on 3.11; `record._folders` a `cast`; `runs.alive` None for a missing pid; `make check` runs pytest on the dev venv's Python.
+- **Rounds 01–04 (2026-11-30):** V457, the folder's name built in `config_model.name_of`. (V462 accepted 2026-12-01.)
+
 ## Rounds
 
-### Round 23, the engine, 2026-12-01: ⏸ at P2.7, the copy to compare (stage 3)
-- **Where:** `~/Himinbjorg/forge/scratch/mpl-only/` (scratch, never committed). `copy/` is a copy of a real study's Run with its points; `env.sh` points every `HEIMDALL_*` root into it and names the Run as `$REL`. Source it, then any command reads the copy, never your work dir. `both.toml` is the copy's own `[plot]` with `backend = ["root", "mpl"]`, given by `--with`.
-- **What was done:** drawn and measured by the old code (P0.4: `hashes.txt`, `stats_before/`), then again by this round's (P2.7, `draw_new.sh`). `compare_full.py` compares the two: all 984 mpl pages are byte-identical to P0.4's, and the three sets' `statistics.csv` are byte-identical (`statistics.json`'s numbers too). The engine against Paint's answers: 0 differences on the 492 pages and the 88 goldens (`compare.py`).
-- **Times** (`times.txt`): drawing root+mpl 146 s, as before (145 s); `stats --restat` 175 s, as before (about 176 s). Paint's `--ranges-only` is gone from it (Paint took 67 s for the 492 pages' numbers, the engine 0.6 s), so the restat's time goes elsewhere; where was not measured (the 495 bar graphs are the likely part, round 26's subject).
-- **To compare:** the pages under `copy/results/$REL/plots/<set>/` (`root/` beside `mpl/`, and `index.html`); each set's `summary.pdf` under `copy/results/$REL/statistics/`, and `stats_before/` for the old; `heimdall rank $REL` with `env.sh` sourced. The fixture's two changed pages (P2.2, the data page's ratio window, now Paint's) are listed in `changed.txt`, the old ones in `fixture_mpl_old/`.
-- **A stable page is out of date:** `docs/stable/internals/plot-backends.md` names `framework/plot/mpl/transforms.py`, deleted in P2.2, so `test_docs::test_the_code_a_page_names_exists[stable/internals/plot-backends.md]` fails. Stable pages are yours to order changed; recommended: crystallise it at round 24, when Paint goes and the page changes anyway.
-- **Round 24 waits for your word.**
+### Rounds 22–24, matplotlib only, 2026-12-01 (stages 3 to 5)
+- **Source:** design plan 16 (approved 2026-11-30): § B and P4.1 (round 22), P0–P2 (round 23), P3 (round 24). The rounds are in git at this entry's commit's parent: `.plans/implementation/2{2,3,4}_*/`, with design 16's P0–P3 files.
+- **Commits:** 22: `7d11c97`, `0f02ed4`, `c407859`, `a0257c1`, `d94b373`; log `3d2384c`. 23: `c090626`, `16d44d7`, `aeae42f`, `f75c3a2`, `0e9490c`, `fc6f84e`, `8dee026`, `7e77184`, `c4bc68f`, `dbcea08`, `82b5b84`, `e462fd5`, `a6a2ba6`, `412d7cc`, `1c575e5`; log `4ee0eaf`. 24: `a0899ce`, `b323977`, `21d48a4`, `10367ed`, `7679890`, `f549f18`, `1d3d8af`, `da0dfdb`; after it, on your "resolve all": `fd20973`, `3d2cf28`, `2cdef62`, `67e3d15`, `6634b1a`, `9b5a5db`, the crystallise `27565fd`, `5129b3c`, `d611c72`; logs `c94301c`, `0705995`, `8222b5b`.
+- **Built:**
+  - `[stats] bars` and `--no-stat-bars` (plot, stats, report): tables and summary without bar graphs, the switch in the stamp (V468); mpl's pool bounded by the process's affinity and `[plot] workers` (V469);
+  - Paint's answers frozen in `tests/golden/paint/` (88 pages); `framework/plot/engine/`, Paint's arithmetic in Python, equal to Paint's on every golden and on the copy's 492 pages (V470); mpl and the statistics on it; PDF and SVG without a date, so a page redrawn is the same bytes;
+  - Paint retired: `[plot] backend` an unknown key, pages at `plots/<set>/`, Paint's sources, tests and the ROOT merges deleted, `overlay` on uproot, the style in `framework/plot/style/` (V473–V476); style bounds refused at `check` (I-195); one metric source (V477, I-148); the stable docs crystallised.
+- **Copy compared** (round 23's ⏸, your word): all 984 mpl pages byte-identical, the three sets' `statistics.csv` byte-identical; the engine 0.6 s for 492 pages' numbers against Paint's 67 s.
+- **Suites at the review** (`d611c72`, each alone; no other pytest): fast 3586 passed, 3 skipped (6 min 48 s); slow 123 passed, 1 failed (26 min 5 s), not clean: from 16:54 another session's uncommitted edits (`stages.py`, the Rivet tool, CLI files) were in the checkout, and the one failure, Herwig's point folder missing in `test_three_generators_one_page_per_spectrum`, ran while they landed, with your run in another work dir holding 24 Rivet processes (load 47). It passed alone at once. To rerun on a quiet tree: I-206. (Earlier rounds' slow counts, 181–186, held Paint's tests, deleted in round 24.)
+- **Review** (stage 4, 2026-12-01, by the session that planned the rounds, not one that built them). Read: the three rounds' notes, issues and logs; the diffs of the bars switch and its readers, the pool, `stats/table.py` (I-148), `house_clean.older_drawings`, `overlay`. Probed: `--no-stat-bars` parsed on plot, stats and report and reaching `measure` through `cli.py:431`; `[stats] bars = false` and the flag each turn bars off; `_cores()` under `taskset -c 6-7` gives 2; ROOT is in the stack, so the PyROOT overlay test runs, not skips; a grep for Paint and ROOT plotting left only comments citing deleted files as history. **Verdict: one low finding, the slow suite pending (I-206):** a ROOT input to `overlay` no longer voids by `min_entries` (I-205; the old overlay read `__entries`, `835d461:framework/runner/overlay.py:55-56`). A fresh session's review of `7d11c97..d611c72` is still possible.
+- **Filed:** I-205, I-206; a line in I-200 (`recipes/base.toml:45`); round 23's ratio note carried into round 25's plan. Closed: I-148, I-162 (moot), I-195.
+- **Carried to round 25:** mpl's ratio pad draws asymmetric errors, the engine's ratio is symmetric (its plan's Found).
 
 ### Round 21, the records, 2026-11-30 (stages 3 to 5)
 - **Source:** the records audit (R1–R21, with its volume file) and I-203, I-197, I-184, as the design plan `15_records` (approved 2026-11-30, two gates). The audit, the plan and the round are in git at this entry's commit's parent: `.plans/audits/records/`, `.plans/design_plans/15_records/`, `.plans/implementation/21_records/`.
 - **Commits:** `b71f6f4` to `b807da5`, 31 commits. P1 `b71f6f4`, `3415609`; P2 `d24b0ac`, `002ef90`, `55e9e04`, `f6ed6f6`, `c3b0936`, `566f796`; P3 `cdef609`, `f032a64`, `24c7924`; P4 `8fa3a62`, `36acca4`, `844aea7`, `15bf0f7`; P5 `3f1a2be`; P6 `98bab9f`, `8274ec6`, `139dd4a`, `669bc2a`; P7 `4ccfcd0`, `68ed853`; P8 `c749c2a`, `c16cd58`.
-- **Built** (in `docs/live/records.md` and `event-volume.md`):
+- **Built** (the live docs since merged into `internals/events.md`, `provenance.md` and `runner.md`):
   - the Run's folder named in `points.json`, the run-started event and the registry, and `heimdall status` showing it (I-203);
   - streams that grow with points, not events: σ once a minute in the run log, the hub's backlog bounded, a repeated message said once and counted in `repeats`, heartbeats kept in the reader (V463, V464);
   - `points.json` relative to its Run, with `roots` and a portable `config_file`; every record format 3 (V465);
@@ -48,9 +88,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
 - **Review:** quick, on the developer's order, by the session that planned and closed it, not a fresh one. Read: the risky diffs (the run log's throttle, the hub's keep, the repeat key and counts, the manifest's writer and reader, the Recorder's fresh read, the `_local` change). Every read of a manifest path goes through `record.manifest_path` (grep). **Verdict: no finding.** A fresh session's review of `b71f6f4..b807da5` is still possible.
 - **Filed:** I-204 (`Status.hh` and App_Pythia at the next rebuild, held). I-203, I-197, I-184 done.
 - **Done on your order:** `docs/stable/internals/runner.md` has `fileio.py`'s rank row, with three phrases tightened to keep it under its cap (11,995 bytes).
-- **Off-plan decisions awaiting your yes** (each in its live doc's Decisions, marked "Off the plan"):
-  - `repeats` keyed by level first (`event-volume.md`);
-  - `shellrc` keeps its own writer; a tool's own status line passes unchecked (`events.foreign`); `house_status._local` reads a zoneless time as UTC (`records.md`).
+- **Off-plan decisions awaiting your yes:** in § Off-plan decisions above.
 
 ### The config forms, rounds 01–04, 2026-11-30 (stages 3 and 5)
 - **Source:** I-201, the developer's eight suggestions of 2026-11-29, as the design plan `14_config_forms` (approved 2026-11-30; in git at this entry's commit's parent, `.plans/design_plans/14_config_forms/`, the rounds beside it in `.plans/implementation/0{1..4}_*/`).
@@ -59,7 +97,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
   - 02 library modes: `deb94e6`; logs `22576cf`, `ce4b7d4`.
   - 03 one grammar: `01204a3`, `af57940`, `90b6bc8`, `a5ab0c3`; logs `ce4b7d4`, `5f354d2`, `7e77a88`, `7943a27`, `af6d69e`.
   - 04 names and identity: `59c2ae7`, `19b63c5`, `49512f0`, `f71ff6c`, `624e5a2`, `795861f`, `12ac6ae`, `57c93cf`, `a451c24`, `f42c6f9`; logs `af6d69e` to `72303b9`.
-- **Built** (each in its live doc):
+- **Built** (the live docs since merged into the stable pages):
   - a run a chain of attempts, its id the first attempt's (V447, `run-chains.md`);
   - an assignment apart from its folder (V448, `assignment.md`);
   - `library = true | false | "fill_only" | "existing_only"`, `"only"` refused naming `"fill_only"` (V449, V450, `library-modes.md`);
@@ -71,9 +109,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
 - **Suites:** at round 04's last commit, fast 3268 passed, 3 skipped; slow, alone, 184 passed, 1 failed, I-202 (open, older than these rounds). Each round's own counts are in its plan, in git.
 - **Not reviewed:** closed on the developer's order (2026-11-30) before stage 4. A fresh session's review of `a08c416..72303b9` is still possible.
 - **Filed:** I-203 (`heimdall status` names a Run by its key); lines in I-130, I-133, I-180, I-181, I-202; the wrap-up gate's Q12 rename marked superseded in the implementation index.
-- **Off-plan decisions awaiting your yes** (each in its live doc, marked "Off the plan"):
-  - V457: the folder's name is built in `config_model.name_of`, not `tools_point` (the import rank);
-  - V462: a retired `vary` is refused by the schema's unknown-key check, whose did-you-mean is by spelling, not `points`.
+- **Off-plan decisions awaiting your yes:** in § Off-plan decisions above (V462 accepted 2026-12-01).
 - **Other calls made alone, recorded:** design P8's open question answered (App_Pythia calls `stat()` after its sidecar is read, so no `Stat:` key changes its output); round 04's name list taken at `19b63c5`, the code just before it, not the plan's `aa09b36`; P2.5's `cards.md` is no page, so `tool-contract` is named.
 
 
@@ -93,7 +129,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
   - Probed: the floor, the full-disk line and `[disk]`'s refusals against a scratch `machine.toml`; ruff and mypy pass; the ruff fixes change no behaviour (renamed loop names shadow nothing); the AST check finds no `from subprocess import`.
   - `-n 4`, four runs: three passed (2978 passed, 2 skipped), one had 3 failures (I-76 stays open).
 - **Verdict: not sound,** one medium and two low. Medium: `-n 4` is not yet reliable (I-76). Low: a greeting's registry is written unresolved (a line in I-197); `recipes/devtools.txt` pins the four tools, not their dependencies (a line in I-88).
-- **Off-plan decisions awaiting your yes:** each is in its live doc's Decisions, marked "Off the plan": `queue-asks.md`, `disk.md`, `test-scope.md`, `static-checks.md`.
+- **Off-plan decisions awaiting your yes:** in § Off-plan decisions above.
 
 ### The reviews of rounds 01–12, 2026-11-29 (stage 4)
 - **Source:** I-179, and I-138's sweeps folded in (the wrap-up's Q2, Q3). Five sessions that implemented none of the rounds, from the briefs of the wrap-up plan (in git at round 13's close's parent, `.plans/design_plans/13_wrap_up/00_Plan.md`); briefs and verdicts in git at this entry's commit's parent (`.plans/design_plans/13_wrap_up/reviews/`).

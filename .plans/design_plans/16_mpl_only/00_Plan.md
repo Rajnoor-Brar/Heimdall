@@ -88,18 +88,18 @@ Each phase file lists its steps as `P<phase>.<n>`, each with **acceptance** (at 
 
 | Phase | File | What | Verified when | Blocked by | Size | Round |
 |---|---|---|---|---|---|---|
-| B | [P6_statistics.md](P6_statistics.md) § B, [P4.1](P4_mpl_native.md) | `[stats] bars` and `--no-stat-bars`; the pool's workers by affinity | a set measured without bars has its tables, summary and no `bars/`; workers follow `taskset` | gate | S | 22, alone, first |
-| P0 | [P0_goldens.md](P0_goldens.md) | Paint's answers recorded while Paint exists | goldens committed; the copy's hashes in scratch | gate | M | 23 |
-| P1 | [P1_engine.md](P1_engine.md) | the numpy engine | every golden matched | P0 | L (8 steps) | 23 |
-| P2 | [P2_switch.md](P2_switch.md) | mpl and stats on the engine; Paint off the path | fixtures' mpl pages byte-identical; the copy's statistics identical | P1 | L (7 steps) | 23 |
+| B | P6 § B, P4.1 (done) | `[stats] bars` and `--no-stat-bars`; the pool's workers by affinity | a set measured without bars has its tables, summary and no `bars/`; workers follow `taskset` | gate | S | 22, alone, first |
+| P0 | (done) | Paint's answers recorded while Paint exists | goldens committed; the copy's hashes in scratch | gate | M | 23 |
+| P1 | (done) | the numpy engine | every golden matched | P0 | L (8 steps) | 23 |
+| P2 | (done) | mpl and stats on the engine; Paint off the path | fixtures' mpl pages byte-identical; the copy's statistics identical | P1 | L (7 steps) | 23 |
 | ⏸ | — | the developer compares the copy, old against new | the developer's word | P2 | — | — |
-| P3 | [P3_retire.md](P3_retire.md) | Paint, ROOT merges, the `root` backend deleted; docs | both suites; grep clean | ⏸ | L (8 steps) | 24 |
+| P3 | (done) | Paint, ROOT merges, the `root` backend deleted; docs | both suites; grep clean | ⏸ | L (8 steps) | 24 |
 | P4 | [P4_mpl_native.md](P4_mpl_native.md) | ROOT-worded keys in matplotlib's terms; the pool | untouched pages byte-identical; touched ones read; times logged | P3 | L (7 steps) | 25 |
 | P6 | [P6_statistics.md](P6_statistics.md) § A, C | the bars on the pool; items 11–12 | statistics identical; times logged | P4 | M | 26 |
 | P5a–e | [P5_expansion.md](P5_expansion.md) | items 1–10, five groups | each group's checks | P4 | M each | 27–31 |
 | P7 | [P7_catalogue.md](P7_catalogue.md) | the picks (Q18): C1–C9 (one round), R1, F1, F5 with H6 | per pick | P4 | M each | 32–35 |
 
-**The frontier now:** B (it needs nothing of the rest, and it is the quickest saving: the bar graphs are 95 % of the stats stage). Then P0.
+**The frontier now:** P4 (round 25). B, P0–P3 were built in rounds 22–24 and closed 2026-12-01 (their record in [Notes](../../Notes.md)); their phase files left with them, in git at that close's parent.
 
 **⏸ milestones:** after P2 (the developer compares a real Run's copy, old against new, before anything is deleted), and at P4's end (the pages a redefinition changed, read).
 
@@ -210,3 +210,4 @@ These depend little on gate 1, so they are asked now; any that do are marked.
 - 2026-11-30: P7, a catalogue of ideas beyond the request, from the research; Q18 added.
 - 2026-11-30: the gates answered (Q7, Q12, Q13, Q14 in the developer's words; the rest as recommended); P1, P2, P4, P5 changed accordingly.
 - 2026-11-30: fleshed out to steps (every phase file); B (`--no-stat-bars`) added; gate 3 (Q19–Q24) from reading Paint's load and legend code, the stats stage and the open rounds.
+- 2026-12-01: rounds 22–24 built (B, P0–P3), reviewed and closed; P0–P3's files deleted, § B of P6 done. Rounds 25–35 open.

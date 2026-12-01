@@ -8,7 +8,7 @@ These are the rules for rounds 22 to 35, the implementation of [design plan 16](
 2. Write the test at the step's seam and see it fail on the old code. Say how it failed in the step's log.
 3. Change the code, then run the step's check: the exact command in its file, from the repo's root.
 4. Write or update the round's live doc in the same commit, in `docs/rules/work.md`'s format. A decision note takes the next free V id (V468 was free when these rounds were written; check with `grep -rhoE '\bV[0-9]{3}\b' docs framework .plans | sort -u | tail -1`).
-5. A key's type, default or text changes only in `framework/schema/` (or `framework/plot/style/base.toml` for a look key, `src/Apps/Paint/base.toml` until round 24 moves it), and `heimdall build --framework docs` regenerates `docs/reference/`.
+5. A key's type, default or text changes only in `framework/schema/` (or `framework/plot/style/base.toml` for a look key), and `heimdall build --framework docs` regenerates `docs/reference/`.
 6. One concern a commit, staged by path, ending with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push.
 7. Write the step's log line: its date, its commit, what the check printed, and what was found.
 
@@ -40,7 +40,7 @@ Restore nothing after a failed or interrupted test run. Never weaken a test to p
 
 ## The copy
 
-A copy of one real Run, for parity and timing: `~/Himinbjorg/forge/scratch/mpl-only/copy/` (round 23's P0.4 makes it). It is scratch: written freely, never committed, and never named in the repo or its history. Scripts that read it live in `~/Himinbjorg/forge/scratch/mpl-only/` and are not committed. Times are logged with `uptime`'s load average beside them.
+A copy of one real Run, for parity and timing: `~/Himinbjorg/forge/scratch/mpl-only/copy/` (made by round 23, 2026-12-01; its `env.sh` points every root into it). It is scratch: written freely, never committed, and never named in the repo or its history. Scripts that read it live in `~/Himinbjorg/forge/scratch/mpl-only/` and are not committed. Times are logged with `uptime`'s load average beside them.
 
 ## Always / Never, in every round
 

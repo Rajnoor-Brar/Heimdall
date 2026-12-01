@@ -11,20 +11,17 @@ The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/
 | 14 retirements and nits | I-25, I-29, I-30, I-68, I-41, I-139, I-172, I-191, I-193, I-194, I-200 (but Paint's), I-130's note, I-150 | M | work dir 2's card (Q15: yes) | not written |
 | 15 session and CLI | I-187, I-188, I-189, I-190, I-132, I-166, I-167, I-160, I-141, I-142, I-105's wording, I-177 (I-197, I-184 and I-203 moved to round 21) | M | none | not written |
 | 16 ranking | I-192, I-154, I-156, I-155, I-159, I-169, I-136's notes | M | none | not written |
-| 17 plot model | I-44, I-133, I-185 (mpl only), I-168 | L | none | not written; rewritten without Paint (round 24, Q23): I-162 moot and deleted, I-195 done in round 24, I-200's Paint parts gone with Paint; I-168 in rounds 22 and 26 |
+| 17 plot model | I-200's Paint parts, I-44, I-133, I-185, I-168 | L | none | not written; **to be rewritten without Paint** (round 24: I-162 closed as moot, I-195 and I-148 done; I-168's bars are round 26's) |
 | 18 packages | I-50, I-51, I-52 | L | none | not written |
 | 19 stack | I-55, I-56, I-58, I-59, I-60, I-61, I-62, I-65, I-57, I-63, I-66, I-88's lock and bootstrap | XL, split at pickup | the downloads move (Q7), MadGraph's interface (Q8), digests (Q6) | not written |
 | 20 roots | I-75, I-86 (with the fake runtime) | M | none | not written |
 
 ## Design plan 16's rounds (matplotlib only, approved 2026-11-30)
 
-Written 2026-11-30, decision-complete from [design plan 16](../design_plans/16_mpl_only/00_Plan.md)'s gates. What every one of them shares: [mpl_common.md](mpl_common.md). One round at a time, in this order; each built only on the developer's order.
+Rounds 22 (stat bars), 23 (the engine) and 24 (Paint retired) closed 2026-12-01; their record in [Notes](../Notes.md). The rest, written 2026-11-30, decision-complete from [design plan 16](../design_plans/16_mpl_only/00_Plan.md)'s gates. What every one of them shares: [mpl_common.md](mpl_common.md). One round at a time, in this order; each built only on the developer's order.
 
 | Round | Design 16 | Size | Ask-first inside | Status |
 |---|---|---|---|---|
-| [22 stat bars](22_stat_bars/00_Plan.md) | § B: `--no-stat-bars`, `[stats] bars`; `[plot] workers` (Q25) | S | none | written |
-| [23 engine](23_engine/00_Plan.md) | P0 goldens, P1 the numpy engine, P2 mpl and stats on it | L | none; **⏸ at P2.7**: the developer compares the copy | written |
-| [24 Paint retired](24_paint_retired/00_Plan.md) | P3 | L | the work dirs' rewrite (Q6: yes, by script, dry run first) | built 2026-12-01 but P3.7's write (dry run done, waiting for the word) |
 | [25 mpl native](25_mpl_native/00_Plan.md) | P4 | L | **⏸ at P4.7**: `changed.txt` read | written |
 | [26 stats speed](26_stats_speed/00_Plan.md) | P6 § A, § C (items 11, 12) | M | none | written |
 | [27 axes](27_axes/00_Plan.md) | P5a (items 1, 5, 7, 8) | M | none | written |
@@ -37,7 +34,7 @@ Written 2026-11-30, decision-complete from [design plan 16](../design_plans/16_m
 | [34 landscape](34_landscape/00_Plan.md) | catalogue F1 | M | none | written; assumptions open |
 | [35 working](35_working/00_Plan.md) | catalogue F5, H6 | M | none | written; assumptions open |
 
-The wrap-up's rounds 14–20 and these are not interleaved without the developer's word; round 17 waits for round 24.
+The wrap-up's rounds 14–20 and these are not interleaved without the developer's word; round 17 may now be rewritten.
 
 ## The gate's answers that still bind (2026-11-29)
 

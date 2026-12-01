@@ -19,7 +19,7 @@ The number crunching is under 1 % of the stage. **The time is in drawing.**
 
 ## § B · `[stats] bars` and `--no-stat-bars`
 
-Moved to [round 22](../../implementation/22_stat_bars/P1_bars_off.md) on 2026-11-30.
+Built in round 22, closed 2026-12-01 ([Notes](../../Notes.md)).
 
 ## § A, § C
 

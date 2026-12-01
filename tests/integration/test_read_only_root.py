@@ -45,7 +45,7 @@ def test_a_run_writes_only_its_work_dir(scratch):
     assert list(root.iterdir()) == []
     assert checkout_state() == before
     assert sorted(p.name for p in scratch.iterdir()) == ["Himinbjorg", "cache", "records", "results"]
-    assert sorted(p.name for p in (scratch / "cache" / "Demo").iterdir()) == ["datasets", "plots"]    # the drawing's alone
+    assert sorted(p.name for p in (scratch / "cache" / "Demo").iterdir()) == ["plots"]    # the drawing's alone: no data converted to ROOT (round 24)
 
     run = scratch / "records" / folder("Demo/jets", "single", scratch)
     kept = {p.name for p in (run / "logs" / "point").iterdir()}

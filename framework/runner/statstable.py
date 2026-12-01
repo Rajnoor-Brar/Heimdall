@@ -25,7 +25,8 @@ from .paths import heimdall_root, results_root
 
 #: The code a set's numbers are made by (doc:plot-stage): a change to any of these files measures every set again.
 #: Patterns under the checkout; each names at least one file (a test holds it), so deleting one changes this.
-CODE_FILES = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/bars.py", "framework/plot/figures/document.py",
+CODE_FILES = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/bars*.py",
+              "framework/plot/figures/summary_*.py", "framework/plot/figures/document.py",
               "framework/plot/figures/layout.py", "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py",
               "framework/runner/statstable.py")
 #: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
@@ -65,7 +66,8 @@ def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, 
 
 
 def bars():
-    """framework/plot/figures/bars.py, loaded (V162): the bar graphs and the summary."""
+    """framework/plot/figures/bars.py, loaded (V162): the bar graphs and the summary (its siblings bars_page.py,
+    summary_tables.py and summary_model.py loaded by it)."""
     return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "bars.py", "bars")
 
 

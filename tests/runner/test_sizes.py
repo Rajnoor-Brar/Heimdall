@@ -13,10 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 LINES = 800
 
 #: A file over LINES whose cut is blocked → why. Each is a decision; a new entry is the developer's.
-LEFT = {
-    "framework/plot/figures/bars.py": "a plugin loaded by its path (plugins.load, statstable's CODE_FILES), not imported: "
-                                      "a cut would be a second plugin file, and its tests reach its private names",
-}
+LEFT: dict[str, str] = {}
 
 
 def oversized(root: Path = REPO) -> list[str]:

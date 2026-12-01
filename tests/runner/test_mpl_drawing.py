@@ -429,7 +429,7 @@ def test_no_drawer_imports_pyplot():
     import ast
     root = Path(__file__).resolve().parents[2] / "framework" / "plot"
     imported = {}
-    for path in [*root.glob("mpl/*.py"), root / "figures" / "bars.py"]:
+    for path in [*root.glob("mpl/*.py"), *root.glob("figures/bars*.py"), *root.glob("figures/summary_*.py")]:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                 [f"{node.module}.{a.name}" for a in node.names] if isinstance(node, ast.ImportFrom) and node.module else []

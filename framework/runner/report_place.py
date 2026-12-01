@@ -321,7 +321,7 @@ def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bo
     _measuring()
     typeset, tex = _typeset(), _layout().tex
     st = _settings(item.csv)
-    shown = bars.panels([n for n in bars._on(rows, st)] or None)
+    shown = bars.panels([n for n in bars.metrics_on(rows, st)] or None)
     where = folder / f"{number:02d}_{slug(item.source.folder.name)}"
     lines, data = [], []
     for k, name in enumerate(names, 1):

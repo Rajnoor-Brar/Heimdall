@@ -137,8 +137,8 @@ def test_target_zero_and_the_floor():
     autocorr = metrics.REGISTRY["pull_autocorr"]
     assert autocorr.polarity == "zero" and autocorr.thresholds == (0.35, 0.8)
     assert autocorr.excess(-0.9) == autocorr.excess(0.9) == pytest.approx(0.55 / 0.45) and autocorr.cost(-0.2) == 0.0
-    assert bars._distance("pull_autocorr", -0.6) == bars._distance("pull_autocorr", 0.6) == 0.6
-    assert bars._distance("yield_ratio", 0.0) is None and bars._distance("tail_slope", -2.0) == -2.0
+    assert bars.distance("pull_autocorr", -0.6) == bars.distance("pull_autocorr", 0.6) == 0.6
+    assert bars.distance("yield_ratio", 0.0) is None and bars.distance("tail_slope", -2.0) == -2.0
     assert metrics.REGISTRY["chi2_sigma"].floor is None
     assert metrics.REGISTRY["chi2_sigma"].cost(-3.0) == 0.0
     curves = [spectrum(), spectrum(scale=1.2), spectrum(tilt=0.6), spectrum(bump=(10, 20.0)), spectrum(hole=12),

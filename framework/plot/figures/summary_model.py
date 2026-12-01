@@ -1,0 +1,522 @@
+"""The summary as a document (V174, V196): `summary_model` builds it as document.py's model, `summary_of` writes it, its
+web page and its LaTeX typeset by typeset.py (see bars.py's docstring for what it holds). Cut from bars.py (round 26 A.2);
+bars.py loads it.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from runner import plugins
+from runner.errors import HeimdallError
+from stats import metrics as M
+from stats import ranking as S
+
+document = plugins.load(Path(__file__).with_name("document.py"), "document")
+webpage = plugins.load(Path(__file__).with_name("webpage.py"), "webpage")
+typeset = plugins.load(Path(__file__).with_name("typeset.py"), "typeset")
+layout = plugins.load(Path(__file__).with_name("layout.py"), "layout")
+bars_page = plugins.load(Path(__file__).with_name("bars_page.py"), "bars_page")
+tables = plugins.load(Path(__file__).with_name("summary_tables.py"), "summary_tables")
+is_finite, latex_label, shown_value, number_or_none = (bars_page.is_finite, bars_page.latex_label, bars_page.shown_value,
+                                                       bars_page.number_or_none)
+(COMPARED, DARK, NEUTRAL, SHADING, WARM, rows_of, point_labels) = (tables.COMPARED, tables.DARK, tables.NEUTRAL,
+                                                                   tables.SHADING, tables.WARM, tables.rows_of,
+                                                                   tables.point_labels)
+(_crossed, _fraction, _natural, _notes_of, _parts, _ranking, _shade, _table, _table_of) = (
+    tables._crossed, tables._fraction, tables._natural, tables._notes_of, tables._parts, tables._ranking, tables._shade,
+    tables._table, tables._table_of)
+
+INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
+
+
+# ── the leaderboard: ranked by stats/ranking.py ────────────────────────────────────────────────────────────
+
+METHOD = "How the numbers are made"                 # the record's title, a report's too (its METHOD_TITLE)
+#: The polarity legend, every table's first note: a glyph a way of being better (stats/metrics.py's FORMS, each its words).
+POLARITY = {"↓0": "Lower the Better, and never below 0", "↓": "Lower the Better, with no floor", "↑": "Higher the Better",
+            "→1": "Target One: closest to 1", "→0": "Target Zero: closest to 0, either side", "○": "Descriptor: shown, never scored"}
+LEGEND = " · ".join(f"{glyph} {POLARITY[glyph]}" for glyph, *_ in M.FORMS.values()) + "."
+LOWER = "↓"                       # a ratio, a difference: lower is better (a metric says its own, _glyph)
+LOSS = "↓0"                       # a loss, a cost: lower is better, and never below 0
+CUT_AT = 25                       # the PDF's leaderboard: its first 25 points and every vetoed one; the HTML holds all
+
+
+def _glyph(name: str) -> str:
+    return M.glyph(M.REGISTRY[name])
+
+
+def metrics_on(rows: list[dict], st) -> list[str]:
+    """The metrics on that the rows have a number for, grouped by category in the registry's order."""
+    have = [n for n in st.metrics if any(number_or_none(r.get(n)) is not None for r in rows)]
+    categories = list(M.CATEGORIES)
+    named = list(st.metrics)
+    return sorted(have, key=lambda n: (categories.index(M.REGISTRY[n].category), named.index(n)))
+
+
+def _made(item, lines: list[str]) -> list:
+    """`item` and the "Made by" under it: the record's sentences that shaped its numbers."""
+    return [item, document.Text(f"{item.key}-made", "Made by", [("", line, "", False) for line in lines], aside=True)]
+
+
+def _shown_points(rows: list[dict], ranked) -> tuple[list, bool]:
+    """The ranked points these rows hold, in the engine's order, and whether they are banded by cell (the engine ranks a cell
+    apart, and there are two cells or more)."""
+    held = {(r["point"], r.get("cell") or "") for r in rows}             # a point is its name in its cell
+    shown = [s for s in ranked.points if (s.point, s.cell) in held]
+    return shown, not ranked.flat and len({s.cell for s in shown}) > 1 and all(s.cell for s in shown)
+
+
+def _ranked_rows(shown: list, banded: bool, cells_of, label_of) -> list:
+    """A row a point in the engine's order: a band a cell when banded; a rule (a band) over the vetoed; past the first CUT_AT
+    passing points, rows the web page alone holds, and in the PDF a band that says how many."""
+    out, cell, rule, passing, at = [], None, False, 0, None
+    for s in shown:
+        if banded and s.cell != cell:
+            cell, rule = s.cell, False
+            out.append(document.Row(cell, band=True))
+        if s.vetoed and not rule:
+            rule = True
+            out.append(document.Row(f"{cell} · vetoed" if banded else "vetoed", band=True))
+        only = ""
+        if not s.vetoed:
+            passing += 1
+            only = "html" if passing > CUT_AT else ""
+            at = len(out) + 1 if passing == CUT_AT else at
+        out.append(document.Row(label_of(s), [document.Cell(*c) for c in cells_of(s)], only=only))
+    for i, row in enumerate(out):                         # a band whose rows are all the web page's is the web page's
+        if row.band:
+            end = next((j for j in range(i + 1, len(out)) if out[j].band), len(out))
+            if end > i + 1 and all(r.only == "html" for r in out[i + 1:end]):
+                row.only = "html"
+    more = passing - CUT_AT
+    if more > 0:
+        out.insert(at, document.Row(f"{more} more point{'s' if more != 1 else ''} in the HTML page and heimdall u-res rank --json",
+                                 band=True, only="pdf"))
+    return out
+
+
+def _cost_cell(v: float, top: float) -> tuple:
+    if v != v:
+        return ("–", SURFACE, MUTED)
+    f = min(v / top, 1.0)
+    return ("∞" if math.isinf(v) else shown_value(v), _shade(f), "white" if f > 0.55 else INK)
+
+
+def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) -> list:
+    """The leaderboard: a row a point in the engine's order (flat, or banded by cell), its rank (none when vetoed), its value of
+    each varied quantity, its loss, its worst page and that page's loss, a column a category, its n_eff, and its gate when a
+    point is vetoed; then the metric values: each point's median of each metric on, in the same order. Each with its "Made by"."""
+    rows = rows_of(rows)
+    points, parts = point_labels(rows), _parts(rows)
+    shown, banded = _shown_points(rows, ranked)
+    if not shown:
+        return []
+    quantities = list(S.varied(ranked.values, {s.point for s in shown}))
+    categories = [c for c in M.CATEGORIES if any(M.REGISTRY[n].category == c for n in names)]
+    vetoed = any(s.vetoed for s in shown)
+    top = max([1.0] + [v for s in shown for v in (s.loss, s.worst_loss, *s.categories.values()) if math.isfinite(v)])
+    headers = ["rank", *quantities, *(_header(h) for h in S.BOARD_HEADERS),
+               *(f"{M.CATEGORIES[c]} {LOSS}" for c in categories), f"n_eff {_glyph('n_eff')}"] + \
+        (["gate"] if vetoed else []) + (["dominated"] if st.dominated else [])
+
+    def label(s):
+        return parts[s.point][1] if banded else points[s.point]
+
+    def board(s):
+        given = ranked.values.get(s.point, {})
+        n_eff = s.values.get("n_eff", math.nan)
+        cells = [(str(s.rank) if s.rank else "", SURFACE, INK),
+                 *((str(given.get(q, "–")), SURFACE, INK, False, "left") for q in quantities),
+                 _cost_cell(s.loss, top), (s.worst_page.rsplit("/", 1)[-1] if s.worst_page else "–", SURFACE, INK, False, "left"),
+                 _cost_cell(s.worst_loss, top), *(_cost_cell(s.categories.get(c, math.nan), top) for c in categories),
+                 (shown_value(n_eff) if is_finite(n_eff) else "–", SURFACE, INK)]
+        if vetoed:
+            cells.append((s.gate_reason, SURFACE, INK, False, "left"))
+        if st.dominated:
+            cells.append(("yes", SURFACE, INK) if s.dominated else ("–", SURFACE, MUTED) if s.dominated is None else ("", SURFACE, INK))
+        return cells
+    leaderboard = document.Table("leaderboard", "Leaderboard", headers, _ranked_rows(shown, banded, board, label),
+                              subtitle=SHADING["cost"], notes=("legend",))
+    scales = {n: _fraction(n, st, "cost", [v for s in shown if is_finite(v := s.values.get(n))]) for n in names}
+
+    def value(s, n):
+        v = s.values.get(n, math.nan)
+        if not is_finite(v):
+            return ("–", SURFACE, MUTED)
+        f = scales[n](v)
+        return (shown_value(v), _shade(f), "white" if f > 0.55 else INK)
+    values = document.Table("metric-values", "Metric values", [f"{n} {_glyph(n)}" for n in names],
+                         _ranked_rows(shown, banded, lambda s: [value(s, n) for n in names], label),
+                         subtitle=SHADING["cost"], notes=("legend",))
+    return _made(leaderboard, ranked.method.made_by("leaderboard")) + _made(values, ranked.method.made_by("values", names))
+
+
+def _category_sections(rows: list[dict], names: list[str], st, notes: dict, ranked, detail=()) -> list:
+    """A section a category with a metric on: what it asks and each metric (its polarity, what it is, its thresholds), one
+    ranking of the points by the category's cost (the vetoed last and marked). After it, a section a metric of `detail` (every
+    one with `[ranking].detail`): its ranking, its page cells against its curves, and its table."""
+    sections = []
+    rows_ = rows_of(rows)
+    points = point_labels(rows_)
+    shown, _ = _shown_points(rows_, ranked)
+    for category in M.CATEGORIES:
+        here = [n for n in names if M.REGISTRY[n].category == category]
+        if not here:
+            continue
+        notes[f"category-{category}"] = f"{M.CATEGORIES[category]}. {M.QUESTIONS[category]}"
+        for n in here:
+            _notes_of(n, st, notes)                       # a report's "How the numbers are made" defines each from these
+        asks = [("", M.QUESTIONS[category], "", False)] + [
+            ("", f"{n}: {_glyph(n)} {POLARITY[_glyph(n)]}. {M.describe(n, st.thresholds.get(n))}", "", False)
+            for n in here]
+        items = [document.Text(f"category-{category}-asks", M.CATEGORIES[category], asks)]
+        have = [s for s in shown if category in s.categories]
+        if have:
+            ordered = sorted(have, key=lambda s: (s.vetoed, s.categories[category], points[s.point]))
+            ranking = document.Ranking(f"category-{category}-ranking", f"{M.CATEGORIES[category]}: each point's cost {LOSS}",
+                                    [points[s.point] + (" · vetoed" if s.vetoed else "") for s in ordered],
+                                    [s.categories[category] for s in ordered],
+                                    subtitle="the vetoed last, whatever their cost" if any(s.vetoed for s in ordered) else "",
+                                    notes=("legend", f"category-{category}"))
+            items += _made(ranking, ranked.method.made_by("category", here))
+        sections.append(document.Section(f"category-{category}", M.CATEGORIES[category], items))
+        sections += [d for key in here if st.detail or key in detail if (d := _detail(rows, key, notes, st, ranked))]
+    return sections
+
+
+def _detail(rows: list[dict], key: str, notes: dict, st, ranked):
+    """A metric's own section: its ranking, its page cells against its curves and its table, each with its "Made by"; None
+    when it has no number."""
+    made = ranked.method.made_by("detail", [key])
+    drawn = []
+    for item in (_ranking(rows, key, notes, st), _crossed(rows, key, notes, st), _table_of(rows, key, notes, st)):
+        if item is not None:
+            drawn += _made(item, made)
+    return document.Section(key, M.title_of(key), drawn) if drawn else None
+
+
+def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
+    """The head-to-head section: for each page `[ranking].head_to_head` names, its curves pairwise, the row's loss less the
+    column's (blue: the row's curve is better), each pair on its own and no wins counted."""
+    rows = rows_of(rows)
+    pages = S.matched_pages(rows, st.head_to_head)
+    if not pages:
+        return []
+    notes["h2h"] = ("Each pair of a page's curves: the row's loss less the column's on that page (negative: the row's curve "
+                    "is closer to agreement), blue where the row's is better, orange where it is worse, darker further from "
+                    "even; no wins are counted. loss: the curve's own loss on the page.")
+    items = []
+    for n, name in enumerate(pages, 1):
+        try:
+            out = S.head_to_head(rows, name, st)
+        except HeimdallError:                               # a page with no loss on it
+            continue
+        parts = _parts(rows)                                # a page holds one cell's points: their labels alone
+        losses = out["losses"]
+        biggest = max([abs(p["loss"]) for p in out["pairs"] if math.isfinite(p["loss"])] + [1e-12])
+        diff = {(p["a"], p["b"]): p["loss"] for p in out["pairs"]}
+        diff.update({(b, a): -v for (a, b), v in list(diff.items())})
+        members = out["points"]
+        short = {p: parts[p][1] if p in parts else p for p in members}
+        styled = []
+        for a in members:
+            row = []
+            for b in members:
+                v = diff.get((a, b))
+                if a == b or v is None or v != v:
+                    row.append(("–", SURFACE, MUTED))
+                else:
+                    f = min(abs(v) / biggest, 1.0)                  # a curve with an infinite loss: ±∞, the darkest
+                    row.append(("+∞" if v == math.inf else "−∞" if v == -math.inf else f"{v:+.2f}",
+                                _shade(f, NEUTRAL, DARK if v < 0 else WARM), "white" if f > 0.55 else INK))
+            row.append((shown_value(losses[a]) if losses.get(a) == losses.get(a) else "–", SURFACE, INK))
+            styled.append(row)
+        items += _made(_table(f"head-to-head-{n}", f"Head to head: {out['page']}" + ("\nthe row's loss less the column's"
+                                                                                    if n == 1 else ""),
+                              [short[p] for p in members], [short[p] for p in members] + [f"loss {LOSS}"], styled,
+                              ("legend", "h2h"), tail=1),
+                       ranked.method.made_by("head_to_head"))       # one line: a match a page, and many pages
+    return [document.Section("head-to-head", "Head to head", items)] if items else []
+
+
+def _shown_delta(v: float) -> str:
+    return "∞" if math.isinf(v) else f"{v:+.2f}"
+
+
+#: A marginal's line under its title, before the table; one with no peer group says what it cannot be separated from.
+PEERS = "Each value against its peers: the points equal to it in every other varied quantity. Below 1 is better."
+
+
+def _header(words_glyph: tuple) -> str:
+    words, glyph = words_glyph
+    return f"{words} {glyph}" if glyph else words
+
+
+MARGINAL_HEADERS = [_header(h) for h in S.MARGINAL_HEADERS]
+
+
+def _times(x) -> str:
+    return f"×{math.exp(x):.2f}" if is_finite(x) else "–"
+
+
+def _key_metrics(marginal, names: list[str], st, ranked) -> list:
+    """The key metrics under a marginal: a row a value, a column a metric of the leaderboard's "Metric values", each cell
+    the median over the value's points of their medians over their pages (ranking.key_metrics), shaded by cost as there."""
+    found = S.key_metrics(ranked, ranked.values, marginal, names)
+    scales = {n: _fraction(n, st, "cost", [v for cells in found.values() if is_finite(v := cells[n])]) for n in names}
+
+    def cell(n, v):
+        if not is_finite(v):
+            return ("–", SURFACE, MUTED)
+        f = scales[n](v)
+        return (shown_value(v), _shade(f), "white" if f > 0.55 else INK)
+    table = _table(f"key-metrics-{marginal.quantity}", f"Key metrics by {marginal.quantity}\n{SHADING['cost']}", list(found),
+                   [f"{n} {_glyph(n)}" for n in names], [[cell(n, cells[n]) for n in names] for cells in found.values()],
+                   ("legend",))
+    return _made(table, ranked.method.made_by("key_metrics", names, marginal.quantity))
+
+
+def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ()) -> list:
+    """The marginals section: a headline a quantity above the tables, then for each quantity (`[ranking].by`, else every varied
+    one) a row a value, ordered by the matched effect: e^E against its peers (its strata) with its standard error, against the
+    best value, the typical loss e^M, the peer groups matched, those set aside, the slice's vetoed points and its groups with
+    no peer; a value the same as the best shaded with it (S.MARGINAL_HEADERS, S.SAME_AS_BEST)."""
+    shown = [m for m in ranked.marginals if len(m.rows) >= 2]
+    if not shown:
+        return []
+    items = [document.Text("marginal-headlines", "Headlines", [("", m.headline + ".", "", False) for m in shown])]
+    for marginal in shown:
+        styled = []
+        for r in marginal.rows:
+            shade = (_shade(0.15), INK) if r.same_as_best else (SURFACE, INK)
+            against = "best" if r.vs_best == 0 and r.same_as_best else S.SAME_AS_BEST if r.same_as_best else \
+                f"{_times(r.vs_best)} ± {r.vs_best_se:.2f}" if is_finite(r.vs_best) and is_finite(r.vs_best_se) else _times(r.vs_best)
+            styled.append([(_times(r.effect) + (f" ({r.mark})" if r.mark else ""), *shade), (f"{r.effect_se:.2f}" if is_finite(r.effect_se) else "–", SURFACE, INK),
+                           (against, *shade), (f"{math.exp(r.level):.2f}" if is_finite(r.level) else "–", SURFACE, INK),
+                           (str(r.n), SURFACE, INK), (f"{r.g} + {r.g}", SURFACE, INK), (f"{r.vetoed}, {r.broken}", SURFACE, INK),
+                           (str(r.unmatched), SURFACE, INK)])
+        key = f"marginal-{marginal.quantity}"
+        if marginal.confounded:
+            notes[f"confounded-{marginal.quantity}"] = f"{S.separated(marginal.strata).capitalize()}: {marginal.confounded}."
+        table = _table(key, f"By {marginal.quantity}\n" + (S.separated(marginal.strata) if marginal.confounded else PEERS),
+                       [r.value for r in marginal.rows], MARGINAL_HEADERS, styled,
+                       ("legend",) + ((f"confounded-{marginal.quantity}",) if marginal.confounded else ()))
+        items += _made(table, ranked.method.made_by("marginal", quantity=marginal.quantity))
+        if names:
+            items += _key_metrics(marginal, list(names), st, ranked)
+    return [document.Section("marginals", "Marginals", items)]
+
+
+def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
+    """The baseline section: each point's Δloss against its baseline partner and its Δloss on each object (negative, blue:
+    better than the baseline); the points with no partner listed."""
+    result = ranked.baseline
+    if result is None:
+        return []
+    if not result.rows and not result.unmatched:
+        return []
+    parts = _parts(rows_of(rows))
+    objects = _natural({o for r in result.rows for o in r.objects})
+    shown = [r for r in result.rows if not r.is_baseline] or result.rows
+    biggest = max([abs(v) for r in shown for v in [r.delta, *r.objects.values()] if math.isfinite(v)] + [1e-12])
+
+    def delta(v):
+        if v is None or v != v:
+            return ("–", SURFACE, MUTED)
+        f = min(abs(v) / biggest, 1.0) if math.isfinite(v) else 1.0
+        return (_shown_delta(v), _shade(f, NEUTRAL, DARK if v < 0 else WARM), "white" if f > 0.55 else INK)
+    by_cell = list(dict.fromkeys(r.cell for r in result.rows))
+    banded = len(by_cell) > 1 and all(by_cell)
+    ordered = [r for c in by_cell for r in sorted((r for r in result.rows if r.cell == c), key=lambda r: r.delta)]
+    labels = [(f"{parts[r.point][1]}" if banded and r.point in parts else f"{r.cell} · {r.point}" if r.cell else r.point)
+              + (" (baseline)" if r.is_baseline else "") for r in ordered]
+    styled = [[(shown_value(r.loss), SURFACE, INK), (shown_value(r.base), SURFACE, INK), delta(r.delta)] +
+              [delta(r.objects.get(o)) for o in objects] for r in ordered]
+    given = ", ".join(f"{k} = {v}" for k, v in result.filter.items())
+    notes["baseline"] = (f"Each point against the point equal to it on every quantity but {', '.join(result.filter)}, which take the "
+                         f"values {given}: its loss less the baseline's, and its page loss less the baseline's on each object. "
+                         "Negative (blue): better than the baseline.")
+    table = _table("baseline", f"Baseline: {given}\nΔ against the baseline point; negative is better", labels,
+                   [f"loss {LOSS}", f"baseline {LOSS}", f"Δloss {LOWER}"] + [o.replace("-x01-y01", "") for o in objects],
+                   styled, ("legend", "baseline"), groups=[r.cell for r in ordered] if banded else None)
+    if result.unmatched:
+        notes["unmatched"] = "Unmatched: points with no baseline partner, so no Δ: " + "; ".join(
+            f"{c + ' · ' if c else ''}{p} ({why})" for c, p, why in result.unmatched) + "."
+        table.notes = table.notes + ("unmatched",)
+    return [document.Section("baseline", "Baseline", _made(table, ranked.method.made_by("baseline")))]
+
+
+def _many(n: int, one: str, more: str = "") -> str:
+    return f"{n} {one if n == 1 else more or one + 's'}"
+
+
+def facts_of(rows: list[dict]) -> list[str]:
+    """What a summary holds (V197), each term said as it is first met: its points, the pages they are drawn on (the objects
+    and the cells), and what each curve is compared with."""
+    rows = rows_of(rows)
+    points, cells = point_labels(rows), {r.get("cell") or "" for r in rows}
+    pages: dict = {}
+    for r in rows:
+        pages.setdefault(r["page"], []).append(r)
+    with_data = sum(1 for rs in pages.values() if not any(r["is_reference"] for r in rs))
+    references = sorted({latex_label(str(r["reference"])) for r in rows})
+    objects = {r["object"] for r in rows}
+    cells.discard("")
+    n = len(points)
+    drawn = _many(len(objects), "observable") + " (objects)"
+    if cells:
+        drawn += (" in each of " if len(pages) == len(objects) * len(cells) else " across ") + _many(len(cells), "page group") + " (cells)"
+    against = (f"the reference, {', '.join(references)}," if len(references) <= 2 else "its page's reference")
+    where = f"on all {_many(len(pages), 'page')}" if with_data == len(pages) else \
+        (f"on {with_data} of the {len(pages)} pages; the other {len(pages) - with_data} "
+         + ("has no data, and is compared with its first curve" if len(pages) - with_data == 1 else
+            "have no data, and each is compared with its first curve"))
+    return [f"{_many(n, 'point')}, {'a' if n == 1 else 'each a'} run of the generator with one choice of settings. "
+            f"{'It is' if n == 1 else 'They are'} drawn on {_many(len(pages), 'page')}: {drawn}. Every page was measured.",
+            f"Each curve is compared with {against} {where}."]
+
+
+def _worked(rows: list[dict], names: list[str], st, ranked) -> str:
+    """One real row worked through the cost: the best point's first page, its first metric on with a number, value → q → z → c."""
+    if st.cost != "thresholds":
+        return ""
+    best = next((s for s in ranked.points if s.rank), None)
+    if best is None:
+        return ""
+    points = point_labels(rows)
+    for r in rows:
+        if r["point"] != best.point or (r.get("cell") or "") != best.cell or r["is_reference"]:
+            continue
+        for n in names:
+            v, given = number_or_none(r.get(n)), st.thresholds_of(n)
+            if v is None or not math.isfinite(v) or given is None:
+                continue
+            m = M.REGISTRY[n]
+            return (f"Worked: {n} of {points[best.point]} on {r['page']}: value {shown_value(v)} → q {m.oriented(v):.4g} "
+                    f"→ z {m.excess(v, given):.4g} → c {m.cost(v, given):.4g}.")
+    return ""
+
+
+def _front(rows: list[dict], names: list[str], st, ranked) -> list:
+    """The front's reading key (the legend, the cost, the gates, the order) and "How the numbers are made": the whole record,
+    stage by stage, with one row worked through the cost."""
+    key = [LEGEND, *ranked.method.made_by("key")]
+    record = [("", S.SOURCES, "", False)]
+    for stage in S.Method.STAGES:
+        choices = getattr(ranked.method, stage)
+        if not choices:
+            continue
+        record.append(("", S.Method.TITLES[stage], "", True))
+        record += [("", S.Method.line(c), "", c.lead or False, (c.formula, c.formula_text) if c.formula else ()) for c in choices]
+        if stage == "cost" and (worked := _worked(rows_of(rows), names, st, ranked)):
+            record.append(("", worked, "", False))
+    return [document.Text("front-key", "Reading key", [("", line, "", False) for line in key]),
+            document.Text("front-method", METHOD, record)]
+
+
+def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
+    """The summary as a document (V196): its facts, reading key and record up front (V197), then the leaderboard and the metric
+    values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, page cells
+    against curves and table), the baseline, and the head to head for the pages `[ranking].head_to_head` names; under every table
+    its "Made by", from the record. `ranking`: the stats.ranking.Ranking of these rows (ranked here with the defaults when None:
+    no marginals then, having no values). `detail`: the metrics whose own section follows their category's, as
+    `[ranking].detail` gives every one (a report names those it shows)."""
+    ranked = ranking or S.rank(rows_of(rows))
+    st = ranked.settings
+    notes: dict = {}
+    names = metrics_on(rows_of(rows), st)
+    sections, front = [], []
+    if names:
+        notes["legend"] = LEGEND
+        board = _leaderboard(rows, names, st, notes, ranked)
+        if board:
+            sections.append(document.Section("leaderboard", "Leaderboard", board))
+        sections += _marginals(rows, st, notes, ranked, names)
+        sections += _category_sections(rows, names, st, notes, ranked, set(detail))
+        others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
+        sections += [d for k in others if any(number_or_none(r.get(k)) is not None for r in rows_of(rows))
+                     if (d := _detail(rows, k, notes, st, ranked))]
+        sections += _baseline(rows, st, notes, ranked)
+        sections += _matches(rows, st, notes, ranked)
+        front = _front(rows, names, st, ranked) if sections else []
+    return document.Document(heading, sections, notes, facts_of(rows) if rows else [], front=front)
+
+
+class Typesetting(ValueError):
+    """pdflatex failed on a summary: `line`, the log's first error; `log`, the log kept beside the .tex."""
+
+    def __init__(self, line: str, log: Path):
+        super().__init__(f"{line} (log: {log})")
+        self.line, self.log = line, log
+
+
+#: What a summary says when it cannot be typeset (Functional §1): the drawing goes on.
+NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"
+
+
+def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
+               work: Path | None = None, say=print, density: str = "normal") -> list[Path]:
+    """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
+    summary.tex, typeset by typeset.summary at `density` into `work` (the set's working folder; a folder of its own
+    when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
+    DPIS[1]) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
+    error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
+    NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. The files written."""
+    model = summary_model(rows, heading, ranking)
+    written = []
+    if not (model.sections or model.facts or model.notes or model.front):
+        return written
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if model.sections:                                                   # the facts alone make no web page
+        page_ = target.with_suffix(".html")
+        page_.write_text(webpage.render(model, document.note_numbers(model), document), encoding="utf-8")
+        written.append(page_)
+    if not shutil.which("pdflatex"):
+        if model.sections:
+            say(NO_TEX)
+        return written
+    work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
+    work.mkdir(parents=True, exist_ok=True)
+    source = work / "summary.tex"
+    source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex, density=density),
+                      encoding="utf-8")
+    try:
+        pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
+    except ValueError as error:
+        log = source.with_suffix(".log")
+        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else ""
+        raise Typesetting(next((line for line in text.splitlines() if line.startswith("!")), str(error)), log) from error
+    if "pdf" in formats:
+        shutil.copyfile(pdf, target.with_suffix(".pdf"))
+        written.append(target.with_suffix(".pdf"))
+    for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
+        old.unlink()
+    for fmt, tool in (("png", ["pdftoppm", "-r", str(document.DPIS[1]), "-png"]), ("svg", ["pdftocairo", "-svg"])):
+        if fmt not in formats:
+            continue
+        if not shutil.which(tool[0]):
+            say(f"stats: summary {fmt.upper()} pages not made: {tool[0]} is not on PATH")
+            continue
+        written += _pages_of(pdf, target, fmt, tool)
+    return written
+
+
+def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
+    """`pdf`'s pages as `fmt` files in the folder `target`, <target name>_<NN>.<fmt>, by `tool` (poppler's): one call
+    a page, so each is named in the PDF's order whatever the tool would number it."""
+    target.mkdir(parents=True, exist_ok=True)
+    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, check=True)
+                                    .stdout.decode("utf-8", "replace"), re.M).group(1))
+    made = []
+    for n in range(1, count + 1):
+        path = target / f"{target.name}_{n:02d}.{fmt}"
+        out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
+        subprocess.run([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], capture_output=True, check=True)
+        made.append(path)
+    return made

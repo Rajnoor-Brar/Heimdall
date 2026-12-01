@@ -29,7 +29,7 @@ PDFS = ("NNPDF23lo", "NNPDF23nlo", "MSTW08lo", "PDF4LHC21", "MSHT20lo_as130", "M
 
 def summary(rows: list[dict], heading: str = "", st=None, values: dict | None = None):
     """The summary of `rows`, ranked as `st` says with the points' `values`, as statstable ranks a set before drawing it."""
-    return bars.summary_model(rows, heading, ranking.rank(bars._rows_of(rows), st, None, values))
+    return bars.summary_model(rows, heading, ranking.rank(bars.rows_of(rows), st, None, values))
 
 
 def worst_rows() -> list[dict]:
@@ -92,13 +92,13 @@ def test_the_facts_say_each_term_as_it_is_met_and_the_pages_without_data():
     one = [{"page": f"d0{k}", "object": f"/A/d0{k}", "point": "p", "curve": "p", "reference": "R", "is_reference": False}
            for k in (1, 2, 3)]
     one[2]["is_reference"] = True                                       # the third page has no data: its first curve is it
-    assert bars._facts(one) == ["1 point, a run of the generator with one choice of settings. It is drawn on 3 pages: "
+    assert bars.facts_of(one) == ["1 point, a run of the generator with one choice of settings. It is drawn on 3 pages: "
                                 "3 observables (objects). Every page was measured.",
                                 "Each curve is compared with the reference, R, on 2 of the 3 pages; the other 1 has no data, "
                                 "and is compared with its first curve."]
     uneven = [{**r, "cell": cell, "page": f"{cell}/{r['page']}", "point": f"{cell}{r['point']}", "is_reference": False}
               for cell, rs in (("x", one), ("y", one[:1])) for r in rs]
-    assert bars._facts(uneven)[0].endswith("drawn on 4 pages: 3 observables (objects) across 2 page groups (cells). "
+    assert bars.facts_of(uneven)[0].endswith("drawn on 4 pages: 3 observables (objects) across 2 page groups (cells). "
                                            "Every page was measured.")
 
 
@@ -149,14 +149,14 @@ def test_cells_against_curves_hold_each_points_mean_the_longer_list_down():
     assert crossed.headers == ["lepton QED shower on", "lepton QED shower off", "rms"]   # 38 cells down, 2 across
     assert [r.label for r in crossed.rows][:2] == ["NNPDF23lo_lpdfon", "NNPDF23lo_lpdfoff"]
     assert crossed.rows[-1].label == "rms" and crossed.rows[-1].bold and len(crossed.rows) == 39
-    means = bars._means(rows, "chi2_ndf")
+    means = bars.means_of(rows, "chi2_ndf")
     first = crossed.rows[0]
     on, off = means["NNPDF23lo_lpdfon_on"][0], means["NNPDF23lo_lpdfon_off"][0]
-    assert [c.text for c in first.cells] == [bars._shown(on), bars._shown(off), bars._shown(math.sqrt((on * on + off * off) / 2))]
+    assert [c.text for c in first.cells] == [bars.shown_value(on), bars.shown_value(off), bars.shown_value(math.sqrt((on * on + off * off) / 2))]
     assert [c.bold for c in first.cells[:2]] == [on <= off, off <= on]          # the best in its row
     ratio = items["yield_ratio-crossed"].rows[0].cells
-    a, b = (means_ := bars._means(rows, "yield_ratio"))["NNPDF23lo_lpdfon_on"][0], means_["NNPDF23lo_lpdfon_off"][0]
-    assert ratio[2].text == bars._shown(math.sqrt((a * a + b * b) / 2))        # a ratio's too
+    a, b = (means_ := bars.means_of(rows, "yield_ratio"))["NNPDF23lo_lpdfon_on"][0], means_["NNPDF23lo_lpdfon_off"][0]
+    assert ratio[2].text == bars.shown_value(math.sqrt((a * a + b * b) / 2))        # a ratio's too
 
 
 def test_cells_against_curves_turn_and_leave_gaps_and_are_left_out_when_nothing_crosses():
@@ -260,7 +260,7 @@ def test_a_bar_far_beyond_the_rest_is_cut_and_every_value_stays_on_its_panel(scr
     label = max(model.width(r["curve"], 8) for r in rows) + 0.12
     shown = bars.panels(["chi2_ndf", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev"])
     columns, _, bar, _ = bars.grid(len(rows), label, len(shown))
-    figure = bars._page_figure(rows, "a page", columns, bar, label, shown)
+    figure = bars.page_figure(rows, "a page", columns, bar, label, shown)
     figure.savefig(scratch / "wild.png", dpi=150)                          # raster overflow before
     renderer = figure.canvas.get_renderer()
     for ax in figure.axes:
@@ -285,7 +285,7 @@ def test_a_bar_is_blue_or_orange_by_its_side_violet_or_golden_when_cut_pink_or_r
     values = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 0.95, -0.5, 40.0, -40.0, 2e7, -2e7, float("inf")]
     figure = plt.figure()
     ax = figure.add_subplot()
-    assert bars._bars(ax, values, [""] * len(values), panel=2.5)
+    assert bars.bar_panel(ax, values, [""] * len(values), panel=2.5)
     colours = [model.colour_of(v, model.reach(values), model.absurd_from(values)) for v in values]
     assert colours == [model.ABOVE] * 10 + [model.BELOW, model.TOO_BIG[0], model.TOO_BIG[1], model.WILD[0],
                                             model.WILD[1], model.WILD[0]]
@@ -294,7 +294,7 @@ def test_a_bar_is_blue_or_orange_by_its_side_violet_or_golden_when_cut_pink_or_r
     assert [t.get_text() for t in ax.texts][-6:] == ["-0.5", "» 40", "-40 «", "» 2e+07", "-2e+07 «", "» ∞"]
     plt.close(figure)
     figure = plt.figure()
-    assert not bars._bars(figure.add_subplot(), [0.5, 1.0, -0.2], ["", "", ""])          # nothing cut: no key
+    assert not bars.bar_panel(figure.add_subplot(), [0.5, 1.0, -0.2], ["", "", ""])          # nothing cut: no key
     plt.close(figure)
 
 
@@ -340,7 +340,7 @@ def test_the_leaderboard_is_the_engines_losses_and_gate_and_dominated_columns_fo
     assert "gate" in standings.headers and standings.headers[-1] == "dominated"
     first = next(r for r in standings.rows if not r.band)
     best = ranking.rank(rows, st).points[0]                                       # the engine's first, vetoed or not
-    assert first.cells[standings.headers.index("loss ↓0")].text == bars._shown(best.loss)
+    assert first.cells[standings.headers.index("loss ↓0")].text == bars.shown_value(best.loss)
     assert first.cells[standings.headers.index("worst page (highest loss)")].text == best.worst_page.rsplit("/", 1)[-1]
     assert first.cells[standings.headers.index("gate")].text == best.gate_reason
 
@@ -396,7 +396,7 @@ def test_each_metric_has_its_own_section_after_its_category_with_detail_or_when_
 
 def summary_detail(metrics_named):
     rows = worst_rows()
-    return bars.summary_model(rows, "", ranking.rank(bars._rows_of(rows), ranking.settings_of()), metrics_named)
+    return bars.summary_model(rows, "", ranking.rank(bars.rows_of(rows), ranking.settings_of()), metrics_named)
 
 
 def test_a_table_past_bad_still_tells_its_worst_from_its_next():
@@ -496,7 +496,7 @@ def test_a_category_ranking_speaks_of_the_vetoed_only_when_a_point_is():
     rows = [dict(r, peak_bin_ratio=0.0, yield_sign=0.0) for r in worst_rows()]
     plain = summary(rows, "", ranking.settings_of())
     assert all(i.subtitle == "" for s in plain.sections for i in s.items if i.key.endswith("-ranking") and s.key.startswith("category-"))
-    best = ranking.rank(bars._rows_of(rows), ranking.settings_of()).points[0].point
+    best = ranking.rank(bars.rows_of(rows), ranking.settings_of()).points[0].point
     broken = [dict(r, yield_sign=1.0) if r["point"] == best and not r["is_reference"] else r for r in rows]
     gated = summary(broken, "", ranking.settings_of({"gates": True}))
     assert item_of(gated, "category-compatibility-ranking").subtitle == "the vetoed last, whatever their cost"
@@ -505,14 +505,14 @@ def test_a_category_ranking_speaks_of_the_vetoed_only_when_a_point_is():
 def test_a_vetoed_point_is_last_in_the_leaderboard_unnumbered_under_a_rule_and_its_gate_says_why():
     rows = [dict(r, peak_bin_ratio=0.0, yield_sign=0.0) for r in worst_rows()]
     st = ranking.settings_of({"gates": True})
-    best = ranking.rank(bars._rows_of(rows), st).points[0].point
+    best = ranking.rank(bars.rows_of(rows), st).points[0].point
     rows = [dict(r, yield_sign=1.0) if r["point"] == best and not r["is_reference"] else r for r in rows]
     document = summary(rows, "", st)
     standings = item_of(document, "leaderboard")
     shown = [r for r in standings.rows if r.only != "pdf"]                       # the web page's rows: every one
     rule, last = shown[-2:]
     assert rule.band and rule.label == "vetoed" and not last.band
-    assert last.label == bars._points(rows)[best] and last.cells[standings.headers.index("rank")].text == ""
+    assert last.label == bars.point_labels(rows)[best] and last.cells[standings.headers.index("rank")].text == ""
     assert last.cells[standings.headers.index("gate")].text == "a yield of zero or less on 12 of 12 pages"
     assert shown[1].cells[standings.headers.index("rank")].text == "1"            # the first passing point: rank 1
     for values in (item_of(document, "metric-values"),):                          # its values, in the same order
@@ -527,7 +527,7 @@ FULL = ranking.settings_of({"baseline": {"shower": "on"}, "head_to_head": "NNPDF
 @pytest.fixture(scope="module")
 def full():
     rows, axes = worst_rows(), worst_axes()
-    return summary(rows, "", FULL, axes), ranking.rank(bars._rows_of(rows), FULL, None, axes)
+    return summary(rows, "", FULL, axes), ranking.rank(bars.rows_of(rows), FULL, None, axes)
 
 
 def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_the_record(full):
@@ -577,7 +577,7 @@ def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else
     board = item_of(flat, "leaderboard")
     assert all(r.only == "pdf" for r in board.rows if r.band)                    # no cell's band: one order
     assert "cells: flat (table). the 38 page cells have the same objects against the same reference" in made_by(flat, "leaderboard")
-    ranks = [str(p.rank) for p in ranking.rank(bars._rows_of(rows), ranking.settings_of()).points]
+    ranks = [str(p.rank) for p in ranking.rank(bars.rows_of(rows), ranking.settings_of()).points]
     assert [r.cells[0].text for r in board.rows if not r.band] == ranks and ranks[0] == "1"     # the engine's ranks, ties shared
     other = [dict(r, reference="H1 2009") if r["cell"] == "NNPDF23lo_lpdfon" else r for r in rows]
     banded = summary(other, "", ranking.settings_of())
@@ -590,7 +590,7 @@ def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else
 def test_the_leaderboard_holds_every_cell_s_points_when_two_cells_name_a_point_alike():
     rows = [dict(r, point=r["curve"]) for r in worst_rows()]                       # "lepton QED shower on" in every cell
     board = item_of(summary(rows, "", ranking.settings_of()), "leaderboard")
-    ranked = ranking.rank(bars._rows_of(rows), ranking.settings_of()).points
+    ranked = ranking.rank(bars.rows_of(rows), ranking.settings_of()).points
     assert len(ranked) == 76 and len([r for r in board.rows if not r.band]) == 76
 
 
@@ -623,9 +623,9 @@ def test_the_metric_values_are_each_points_median_over_its_pages_in_the_leaderbo
     document = summary(rows, "", st)
     board, values = item_of(document, "leaderboard"), item_of(document, "metric-values")
     assert [r.label for r in values.rows] == [r.label for r in board.rows]
-    first = ranking.rank(bars._rows_of(rows), st).points[0]
+    first = ranking.rank(bars.rows_of(rows), st).points[0]
     row = next(r for r in values.rows if not r.band)
-    assert [c.text for c in row.cells] == [bars._shown(first.values[n]) for n in HAVE]
+    assert [c.text for c in row.cells] == [bars.shown_value(first.values[n]) for n in HAVE]
     assert "Metric values (default). Beside each point's loss" in made_by(document, "metric-values")
 
 
@@ -685,8 +685,8 @@ def test_under_each_marginal_its_key_metrics_the_median_of_each_points_median_ov
     assert table.headers == item_of(document, "metric-values").headers == ["log_yield_ratio ↓0", "tilt ↓0"]   # its columns
     cells = {r.label: [c.text for c in r.cells] for r in table.rows}
     # a1: median(0.1, 0.3) = 0.2; a2: median(0.5, 0.9) = 0.7; value a: median(0.2, 0.7) = 0.45; b: median(2, 4) = 3
-    assert cells["a"][1] == bars._shown(0.45) and cells["b"][1] == bars._shown(3.0)
-    assert cells["a"][0] == bars._shown(1.45) and cells["b"][0] == bars._shown(4.0)
+    assert cells["a"][1] == bars.shown_value(0.45) and cells["b"][1] == bars.shown_value(3.0)
+    assert cells["a"][0] == bars.shown_value(1.45) and cells["b"][0] == bars.shown_value(4.0)
     fills = {r.label: r.cells[1].fill for r in table.rows}
     assert fills["a"] != fills["b"]                                            # shaded by cost
     said = made_by(document, "key-metrics-pdf")

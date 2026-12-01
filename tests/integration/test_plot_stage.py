@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                density="normal", counted=None, phase=None, bars=True) -> int:
+                density="normal", counted=None, phase=None, bars=True, workers=1) -> int:
     """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return 0
@@ -1216,7 +1216,7 @@ def test_the_summary_is_scored_by_category(stage):
     st = ranking.settings_of(scored)
     rows = [r for page in plot_pages.pages(shown, configuration, plans) for r in (statstable.statistics_of(page, names) or [])]
     assert any(math.isfinite(r["peak_pull2"]) for r in rows)                          # Paint measured the bins they come from
-    document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars._rows_of(rows), st))
+    document = bars.summary_model(rows, statstable.heading_of(numbers), ranking.rank(bars.rows_of(rows), st))
     text = subprocess.run(["pdftotext", "-layout", str(numbers / "summary.pdf"), "-"], capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout                     # not the locale's: a run may leave it ASCII                                   # set by pdflatex: its text is text
     letters = lambda s: re.sub(r"[^A-Za-z]", "", s)                                 # math comes back as its glyphs
@@ -1257,13 +1257,13 @@ def test_the_summary_is_scored_by_category(stage):
         assert all(sum(w + 2 * bars.typeset.PAD for w in spec) <= bars.typeset.TEXT_W for spec in specs)
         assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{rms}\\")
 
-    scores = ranking.rank(bars._rows_of(rows), st)                                # the standings are the engine's
+    scores = ranking.rank(bars.rows_of(rows), st)                                # the standings are the engine's
     assert [p.n_pages for p in scores.points] == [1, 1, 1, 1]                   # only d01 has data: one page each
     standings = items["leaderboard"]
     assert scores.flat and not any(r.band and r.label in ("em", "ep") for r in standings.rows)   # d01 against the same data: one order
     assert standings.headers[:4] == ["rank", "loss ↓0", "worst page (highest loss)", "its loss ↓0"]
     shown_rows = [r for r in standings.rows if not r.band]
-    assert [r.cells[1].text for r in shown_rows] == [bars._shown(p.loss) for p in scores.points]
+    assert [r.cells[1].text for r in shown_rows] == [bars.shown_value(p.loss) for p in scores.points]
     assert [r.cells[0].text for r in shown_rows] == [str(p.rank) if p.rank else "" for p in scores.points]
     for key in names:
         shown = items[f"{key}-ranking"]

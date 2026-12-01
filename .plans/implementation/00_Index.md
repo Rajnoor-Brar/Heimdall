@@ -74,4 +74,4 @@ Ordered by the developer ahead of rounds 25–35, built in the session that wrot
 | Round | Design | Size | Ask-first inside | Status |
 |---|---|---|---|---|
 | [36 runs control](36_runs_control/00_Plan.md) | 17 P1–P3 | L | none | built; its review waits |
-| [37 command groups](37_command_groups/00_Plan.md) | 18 P1–P2 | L | none | written |
+| [37 command groups](37_command_groups/00_Plan.md) | 18 P1–P2 | L | none | built; its review waits |

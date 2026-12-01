@@ -54,3 +54,4 @@ As [design 18](../../design_plans/18_command_groups/00_Plan.md)'s.
 ## Progress
 
 - 2026-12-01: written.
+- 2026-12-01: P1 and P2 built. Checks: test_groups 28, test_archive 13, test_complete and test_one_cli updated; `tests/runner -m 'not slow'` before the archive tests: 17 failed, 3558 passed, of which 7 were this round's (test_image's passthrough, test_live's regex the `\b` missed, test_runs' alias helps ×5) and are fixed; the other 10 follow the developer's palette and style edits. Off-plan decisions: Implementation_Notes.

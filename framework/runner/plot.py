@@ -181,8 +181,8 @@ def _preset_given(errand, name: str) -> set[str]:
 def draw(errand, configuration, plans, say) -> int:
     """The plot stage: the engine's numbers for every page, then mpl draws them; it measures nothing (the stats
     stage does: measure.py). Returns the number of pages that failed. Compare figures are the job's, drawn once it has
-    drawn its configurations (draw_compares). A failed page is said with why (mpl's error); records/<A>/<E>/<R>/logs/plot/
-    (V204) is set for the drawing, and nothing writes it since round 24 (Implementation_Issues).
+    drawn its configurations (draw_compares). A failed page is said with why (mpl's error), its traceback logged in
+    records/<A>/<E>/<R>/logs/plot/<page>.log (V204), which the line names.
     `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line."""
     say = progress.of(say)
     say_left(errand, say)

@@ -52,8 +52,8 @@ def logs_of(plans) -> Path | None:
 
 
 def failure_log(name: str, text: str, header: dict, append: bool = False) -> Path | None:
-    """A failed program's output, cleaned and digested (V204), as `name`.log in the drawing's log folder; None
-    when no drawing is under way (heimdall plot FILE)."""
+    """A failure's output (a page mpl could not draw: its traceback), cleaned and digested (V204), as `name`.log in
+    the drawing's log folder; None when no drawing is under way (heimdall overlay)."""
     folder = _LOGS.get()
     if folder is None:
         return None

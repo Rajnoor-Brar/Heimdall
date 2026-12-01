@@ -89,10 +89,12 @@ def draw(cells: dict, settings: dict, say) -> int:
                 if count:
                     count("plot (mpl)", len(outcomes))
     failed = 0
-    for page, why in zip(pages, outcomes):
+    for page, (why, trace) in zip(pages, outcomes):
         if why:
+            from runner.plot_data import failure_log
             failed += 1
-            say(f"plot (mpl): {page.name} failed: {why}")
+            log = failure_log(page.name, trace, {"tag": "mpl", "page": page.name})       # V204, while a drawing is under way
+            say(f"plot (mpl): {page.name} failed: {why}" + (f" (log: {log})" if log else ""))
         elif not page.document.get("page", {}).get("heatmap") and (again := _served_again(page)):
             say(f"plot (mpl): {page.name}: {again}")
     say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")
@@ -107,13 +109,15 @@ def _cores() -> int:
         return os.cpu_count() or 1
 
 
-def _one(job) -> str:
+def _one(job) -> tuple[str, str]:
+    """(why, its traceback) of a page that failed, ("", "") of one drawn."""
     page, settings = job
     try:
         _page(page, settings)
-        return ""
+        return "", ""
     except Exception as error:                     # one page's failure is that page's (as Paint's)
-        return f"{type(error).__name__}: {error}"
+        import traceback
+        return f"{type(error).__name__}: {error}", traceback.format_exc()
 
 
 def _text(text: str) -> str:

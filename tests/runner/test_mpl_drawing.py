@@ -124,6 +124,28 @@ def test_a_page_mpl_cannot_draw_is_counted_and_said_and_the_rest_are_drawn(scrat
     assert "plot (mpl): 1 of 2 page(s) drawn in 1 page set(s)" in said
 
 
+def test_a_failed_pages_traceback_is_logged_in_the_drawings_log_folder(scratch):
+    """V204: a page mpl cannot draw leaves its traceback in the drawing's log folder (records/<A>/<E>/<R>/logs/plot/),
+    named by the page, and the line saying it failed names that log; with no drawing under way (heimdall plot FILE)
+    nothing is written."""
+    from runner import plot_data, plot_figures
+    bad = page(scratch, "bad", [curve(histogram(scratch, "b", [4.0, 2.0, 3.0, 1.0]))])
+    bad.style = {**bad.style, "output": {**bad.style["output"], "font": object()}}
+    logs = scratch / "logs" / "plot"
+    token = plot_data._LOGS.set(logs)
+    try:
+        said: list[str] = []
+        assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append) == 1
+    finally:
+        plot_data._LOGS.reset(token)
+    log = logs / "bad.log"
+    assert "Traceback (most recent call last)" in log.read_text(encoding="utf-8")
+    assert any(line.startswith("plot (mpl): bad failed: ") and line.endswith(f"(log: {log})") for line in said), said
+    said.clear()
+    assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append) == 1
+    assert not any("(log: " in line for line in said)
+
+
 # ── colours and alphas ───────────────────────────────────────────────────────────────────────────
 
 def test_a_heat_map_is_drawn_in_heat_maps_colours(scratch):

@@ -42,7 +42,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-drawing
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (7 KB) ⟵ live: live-appendixes, live-disk, live-drawing, live-library-modes, live-records
-- [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB)
+- [overlay](stable/guide/overlay.md): heimdall overlay: any YODA or ROOT files on one page, with no errand file (1 KB) ⟵ live: live-drawing
 - [paths](stable/guide/paths.md): how a path in an errand file resolves, how a Run's folder is named, and every placeholder (7 KB) ⟵ live: live-assignment
 - [plots-across](stable/guide/plots-across.md): the Runs of an errand on one page: [plot.across], @events, @mark, [from], prefer and ignore (4 KB)
 - [plots-curves](stable/guide/plots-curves.md): curves' labels and looks, per quantity value, per tag across Runs, and bands (4 KB) ⟵ live: live-trimmed-document
@@ -112,7 +112,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (4 KB) ⟵ live: live-records
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (11 KB) ⟵ live: live-appendixes, live-library-modes, live-points-grammar, live-records
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (9 KB) ⟵ live: live-queue-asks, live-run-chains
-- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB) ⟵ live: live-queue-asks
+- [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB) ⟵ live: live-drawing, live-queue-asks
 - [runs-listing](stable/internals/runs-listing.md): heimdall runs: the current list and the history lists, a run's block, its colours and its end; a run's name by its form; resuming, running again, changing its points while it runs (8 KB) ⟵ live: live-run-chains
 - [stages](stable/internals/stages.md): a job's seven stages, walked in order, each a unit with one outcome; which a job runs; what a points-only run writes (2 KB)
 - [testing](stable/internals/testing.md): the test suites, how they isolate themselves, the gates, and what holds the docs (5 KB) ⟵ live: live-static-checks, live-suites, live-test-scope
@@ -145,7 +145,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-assignment](live/assignment.md): an errand's assignment names where its Runs go, not where its file is; left out, it is the file's folder under configs/ (2 KB)
 - [live-bundles](live/bundles.md): one value spec chooses a quantity's values everywhere (sets, fixed, --points q=); a quantity's bundles name groups of its values, read with it and written into the plot document (3 KB)
 - [live-disk](live/disk.md): a full disk is one line, not a traceback; a free-space floor refuses a run or a drawing first; a set's files written whole, its stamp out first and in last (4 KB)
-- [live-drawing](live/drawing.md): how mpl, the one drawer, draws a Run's pages: [plot] has no backend, and its pages are at plots/<set>/ with no backend level; its pool takes the cores of the process's affinity, capped by [plot] workers; a redraw is the same bytes (4 KB)
+- [live-drawing](live/drawing.md): how mpl, the one drawer, draws a Run's pages: [plot] has no backend, and its pages are at plots/<set>/ with no backend level; its pool takes the cores of the process's affinity, capped by [plot] workers; a redraw is the same bytes (5 KB)
 - [live-engine](live/engine.md): the numpy engine: a page's numbers (curves as drawn, ranges, legend place, ratios, statistics) as Paint computes them, for any backend (6 KB)
 - [live-event-volume](live/event-volume.md): the event streams grow with points, not events: σ throttled in the run log, the hub's backlog bounded, a repeated message said once and counted, heartbeats kept in the reader (4 KB)
 - [live-inert-keys](live/inert-keys.md): a tool folder's [card] inert keys (Pythia's display settings) stay in the card and out of the identity; a prepare dir's path hashes as {prepared} (3 KB)

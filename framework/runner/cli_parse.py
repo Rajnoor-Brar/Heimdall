@@ -213,7 +213,7 @@ def parser() -> argparse.ArgumentParser:
     ranks.add_argument("--method", action="store_true", help="each table's whole record of how its numbers were made, and no table")
     ranks.add_argument("--json", action="store_true", help="the same numbers as JSON")
 
-    overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files through Paint, with no errand file")
+    overlay = commands.add_parser("overlay", help="overlay any YODA/ROOT files, with no errand file")
     overlay.add_argument("files", nargs="+", metavar="FILE", help="YODA (.yoda, .yoda.gz) or ROOT files")
     overlay.add_argument("-o", "--output", help="where the pages go (default results/plots/<first file>)")
     overlay.add_argument("--labels", help="legend labels, comma-separated, one per file")

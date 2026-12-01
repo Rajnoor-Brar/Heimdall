@@ -89,7 +89,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 
 ## `heimdall overlay`
 
-overlay any YODA/ROOT files through Paint, with no errand file
+overlay any YODA/ROOT files, with no errand file
 
 | Argument | Meaning |
 |---|---|

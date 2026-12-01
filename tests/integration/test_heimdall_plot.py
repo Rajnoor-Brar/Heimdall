@@ -1,5 +1,6 @@
-"""`heimdall overlay FILE…` (V74; was `heimdall plot FILE…`): any YODA or ROOT files overlaid through Paint, with no run TOML; and the merged
-sweep file (App_yd2rt --merge) read back as one curve per point."""
+"""`heimdall overlay FILE…` (V74; was `heimdall plot FILE…`): any YODA or ROOT files overlaid, the engine's numbers drawn
+by matplotlib, with no run TOML (round 24); a ROOT file read with uproot, and the merged sweep file (App_yd2rt --merge)
+read back as one curve per point."""
 
 from __future__ import annotations
 
@@ -18,9 +19,7 @@ from support import apps  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 LEGACY = REPO / "tests" / "reference" / "legacy_run"
 YODAS = [LEGACY / "mini_27x920_ep_MSTW.yoda", LEGACY / "mini_27x920_ep_NNLO.yoda"]
-BUILT = all((apps() / n).exists() for n in ("Paint.exe", "App_yd2rt.exe"))
-
-pytestmark = pytest.mark.skipif(not BUILT, reason="heimdall build --framework")
+YD2RT = (apps() / "App_yd2rt.exe").exists()                       # a merged sweep's file, to read back
 
 
 def configs(cache: Path) -> list[dict]:
@@ -37,10 +36,53 @@ def test_two_yoda_files_one_page_per_object(scratch, monkeypatch):
     assert len(list((scratch / "pages" / "photo_eic").glob("*.png"))) == 17 and "2 curve(s)" in said[-1]
     first = configs(scratch / "cache")[0]
     assert [c["label"] for c in first["curve"]] == ["MSTW", "NNLO"]
-    assert first["curve"][0]["raw"].startswith("f0/RAW/photo_eic/")        # min_entries can void
+    assert [c["yoda"] for c in first["curve"]] == [str(p) for p in YODAS]   # read as they are: no ROOT file made
+    assert first["curve"][0]["raw"] == "/RAW" + first["curve"][0]["path"]   # min_entries can void
     assert first["page"]["x_label"]                                          # labels from the .plot
+    assert not list((scratch / "cache").rglob("*.root"))
 
 
+def test_a_root_files_histogram_is_read_with_uproot(scratch, monkeypatch):
+    """A TH1 in a ROOT file no Heimdall program wrote: its bins, contents and errors, as a curve (Q3)."""
+    import numpy as np
+    uproot = pytest.importorskip("uproot")
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    made = scratch / "hist.root"
+    with uproot.recreate(made) as file:
+        file["spectrum"] = (np.array([4.0, 9.0, 16.0]), np.array([0.0, 1.0, 2.0, 4.0]))
+    said: list[str] = []
+    assert overlay.files([str(made)], scratch / "pages", labels=["mine"], formats=["png"], say=said.append) == 0
+    assert (scratch / "pages" / "spectrum.png").stat().st_size > 1000 and "1 of 1 page(s), 1 curve(s)" in said[-1]
+    [document] = [tomllib.loads(p.read_text(encoding="utf-8")) for p in (scratch / "cache").glob("overlay/*/spectrum.toml")]
+    [curve] = document["curve"]
+    assert curve["label"] == "mine" and curve["path"] == "/spectrum"
+    import yoda
+    [points] = [o for o in yoda.read(curve["yoda"]).values()]
+    assert [(p.x() - p.xErrs()[0], p.x() + p.xErrs()[1], p.y(), p.yErrs()[1]) for p in points.points()] == \
+        [(0.0, 1.0, 4.0, 2.0), (1.0, 2.0, 9.0, 3.0), (2.0, 4.0, 16.0, 4.0)]      # √(sum of weights²): unit weights
+
+
+def test_a_root_files_graph_is_read_with_its_errors(scratch, monkeypatch):
+    """A TGraphAsymmErrors (made with PyROOT, as uproot writes none): each point's x and y, and its four errors."""
+    import numpy as np
+    ROOT = pytest.importorskip("ROOT")
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    made = scratch / "graph.root"
+    file = ROOT.TFile(str(made), "RECREATE")
+    graph = ROOT.TGraphAsymmErrors(2, np.array([1.0, 3.0]), np.array([5.0, 7.0]), np.array([0.5, 1.0]), np.array([0.5, 1.0]),
+                                   np.array([0.1, 0.2]), np.array([0.3, 0.4]))
+    graph.Write("curve")
+    file.Close()
+    assert overlay.files([str(made)], scratch / "pages", formats=["png"], say=lambda _: None) == 0
+    assert (scratch / "pages" / "curve.png").is_file()
+    [document] = [tomllib.loads(p.read_text(encoding="utf-8")) for p in (scratch / "cache").glob("overlay/*/curve.toml")]
+    import yoda
+    [points] = list(yoda.read(document["curve"][0]["yoda"]).values())
+    assert [(p.x(), *p.xErrs(), p.y(), *p.yErrs()) for p in points.points()] == \
+        [(1.0, 0.5, 0.5, 5.0, 0.1, 0.3), (3.0, 1.0, 1.0, 7.0, 0.2, 0.4)]
+
+
+@pytest.mark.skipif(not YD2RT, reason="heimdall build --framework: App_yd2rt makes the merged file")
 def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
     monkeypatch.setenv("HEIMDALL_RECORDS", str(scratch / "records"))
     monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
@@ -56,8 +98,25 @@ def test_a_merged_sweep_is_one_curve_per_point(scratch, monkeypatch):
     assert overlay.files([str(sweep)], scratch / "pages", objects=["/photo_eic/d01*"], formats=["png"], say=lambda _: None) == 0
     [page] = configs(scratch / "cache")
     assert [c["label"] for c in page["curve"]] == ["MSTW 2008 LO", "NNPDF 2.3 LO"]
-    assert [c["object"] for c in page["curve"]] == ["a/photo_eic/d01-x01-y01", "b/photo_eic/d01-x01-y01"]
+    assert [Path(c["yoda"]).name for c in page["curve"]] == ["f0-a.yoda", "f0-b.yoda"]      # a point's objects, read with uproot
+    assert {c["path"] for c in page["curve"]} == {"/photo_eic/d01-x01-y01"}
     assert (scratch / "pages" / "photo_eic" / "d01-x01-y01.png").stat().st_size > 1000
+
+
+def test_a_style_file_lies_over_the_base(scratch, monkeypatch):
+    """--style FILE: its keys over framework/plot/style/base.toml, the rest the base's; the PNG at its dpi."""
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    style = scratch / "small.toml"
+    style.write_text("[output]\ndpi = 50\n", encoding="utf-8")
+    assert overlay.files([str(YODAS[0])], scratch / "pages", objects=["/photo_eic/d01*"], formats=["png"],
+                         style=str(style), say=lambda _: None) == 0
+    [document] = configs(scratch / "cache")
+    assert document["style"]["output"] == {"dpi": 50}                       # what the layer sets, as for a run
+    from PIL import Image
+    from runner.plot_style import base_style
+    width, _ = base_style()["output"]["size"]
+    with Image.open(scratch / "pages" / "photo_eic" / "d01-x01-y01.png") as image:
+        assert abs(image.width - width * 50) < 1                             # 50 dpi, not the base's 300
 
 
 def test_mistakes_are_named(scratch):

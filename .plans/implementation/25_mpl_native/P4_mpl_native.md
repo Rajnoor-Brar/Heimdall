@@ -87,6 +87,14 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
   - Tests that fail on the old code: the grammar, `test_ticks_set_last_win_whole` (7 cases), the grid's layer (curve page, heat map), the checks' table rows.
   - **The copy** (`draw25.sh p44b`, 91 s): every current page changed, PNG and PDF (492 each).
 
+### P4.4c The analysis's title top-left (added 2026-12-02)
+- **Asked mid-round:** "titles gotten from yoda files (unless explicitly configured, be top-left by default; have be a configurable default (like everything else) as well)".
+- **Log:** done (2026-12-02).
+  - **Read as:** the text an analysis's .plot gives a histogram, read with its YODA path: its `Title`, and, without one, its `LegendTitle`. The copy's analysis has `Title=` empty on every page and its text (`$-1 > \eta > 2.5, k_T$ alg`) as LegendTitle, drawn as the legend's first line; so the LegendTitle is included, else nothing on the developer's pages would move. To confirm with the developer.
+  - `[titles.native]` in the schema (default `"top_left"`, choices the seven slots and `"none"`; `"native"` → `top_center`, mkhtml's), chosen per layer as any key (`plot_style.native_slot`). `page_settings` puts the analysis's text there when no layer sets the slot; a LegendTitle so placed leaves the legend, unless `legend.header` is set; not placed, it stays. A heat map drops it from a right slot.
+  - Tests: `test_the_analysiss_title_takes_titles_natives_slot` (6), `test_the_analysiss_own_text_goes_top_left_unless_configured` (6, through `page_settings`), the checks' `native` row; `test_titles_lay_over_each_other_slot_by_slot` now expects the fixture's LegendTitle top-left. On the old code the cases that move text fail.
+  - **The copy** (`draw25.sh p44d`, 102 s): every page changed; the LegendTitle top-left above the frame, the legend without it (looked at: `best/…/d01`).
+
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**
   - `pdf.fonttype = 42` and `ps.fonttype = 42`, with Pagella found by the font manager (Q9). Without it: one warning per drawing and DejaVu Serif.

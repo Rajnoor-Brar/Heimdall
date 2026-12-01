@@ -165,14 +165,24 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
 
 
 #: A curves.between entry's keys: its two curve filters, then how it is drawn.
+#: The analysis's own Title's slot: titles.native, a slot or "none" (the schema's [titles.native]).
+TITLE_NATIVE = "native"
+
+
 def check_titles(titles, where: str) -> None:
-    """A titles table ([plot]'s, a set's, a figure's) at plan time: its keys TITLE_SLOTS, each a string."""
+    """A titles table ([plot]'s, a set's, a figure's) at plan time: its keys TITLE_SLOTS, each a string, and
+    `native`, a slot or "none"."""
     if titles == DEFAULT:
         return
     if not isinstance(titles, dict):
         raise HeimdallError("titles is a table of the slots around the frame", where=f"{where}.titles",
                             hint=f'titles = {{ top_center = "…" }}; its keys: {", ".join(TITLE_SLOTS)}')
     for slot, text in titles.items():
+        if slot == TITLE_NATIVE:
+            if text not in (*TITLE_SLOTS, "none", DEFAULT):
+                raise HeimdallError(f"titles.native = {text!r} is no slot", where=f"{where}.titles.native",
+                                    hint=did_you_mean(str(text), [*TITLE_SLOTS, "none"]) or f"a slot ({', '.join(TITLE_SLOTS)}) or \"none\"")
+            continue
         if slot not in TITLE_SLOTS:
             raise HeimdallError(f"titles has no slot '{slot}'", where=f"{where}.titles",
                                 hint=did_you_mean(slot, list(TITLE_SLOTS)) or f"its slots: {', '.join(TITLE_SLOTS)}")
@@ -182,10 +192,19 @@ def check_titles(titles, where: str) -> None:
 
 def titles_of(tables: tuple, title: str) -> dict:
     """A page's seven slots, each from the most specific of `tables` that sets it (a figure's titles, then the set's
-    over [plot]'s, V55's rule per slot); top_center is the .plot's Title (`title`) when none does."""
+    over [plot]'s, V55's rule per slot); the analysis's own Title (`title`, the .plot's) is the slot titles.native
+    names (top_left unless set) when none does."""
     layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
-    return {slot: chosen(slot, title if slot == "top_center" else "", title if slot == "top_center" else "", layers)
+    native = native_slot(tables)
+    return {slot: chosen(slot, title if slot == native else "", title if slot == native else "", layers)
             for slot in TITLE_SLOTS}
+
+
+def native_slot(tables: tuple) -> str:
+    """titles.native of the most specific of `tables` that sets it: the slot of the analysis's own Title, or "none";
+    "native" is mkhtml's place, top_center."""
+    layers = tuple(t.get("titles") if isinstance(t.get("titles"), dict) else {} for t in tables)
+    return chosen(TITLE_NATIVE, schema.default("titles", TITLE_NATIVE), "top_center", layers)
 
 
 FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")

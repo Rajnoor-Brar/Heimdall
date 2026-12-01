@@ -20,10 +20,12 @@ issue: none
 - **Renamed in matplotlib's terms** (P4.4): `axes.title_offset` → `axes.title_pad = [x, y]`, points between the tick labels and the title, either `"auto"` (default `[2.0, "auto"]`; the ROOT preset `[2.0, 7.5]`). The old keys are refused as unknown keys.
 - **Opt-in looks** (P4.4), defaults drawing as before: `axes.y.margin` (default 0.1, the share of the y range left above the highest point, and below the lowest on a log axis) and `heat.whole_bins` (default true: the map's range widened to whole bins; false: exactly the range given, recorded in the method record).
 - Until the tick tables and the grid, the copy's pages were byte-identical to before (984 pages); with them, every page changed.
+- **The analysis's own title top-left** (the developer's word, 2026-12-02): `[plot.titles] native` (a slot, or `"none"`; default `"top_left"`; `"native"` is mkhtml's `top_center`) places the text the analysis gives a histogram: its `.plot` Title, else its LegendTitle, which then leaves the legend. Configured text wins: a slot a layer sets keeps its text, and a set `legend.header` keeps the legend's line; a LegendTitle not placed stays in the legend. A heat map leaves it out of a right slot. Before, the Title went to `top_center` and the LegendTitle to the legend's first line.
 - **Fonts embedded, not Type 3** (P4.5): `pdf.fonttype` and `ps.fonttype` 42 for a page and a bar graph. Pagella is OpenType with CFF outlines, so `pdffonts` names it `CID Type 0C (OT)` and poppler warns of a mismatch; every reader tried draws it. Every PDF's bytes changed once; PNGs did not.
 - **A bar graph's PDF and SVG are undated** (P4.5): no `CreationDate`, an SVG's ids from a fixed salt, so a bar graph drawn twice from the same rows is the same bytes, as a page is.
 
 ## Stable pages need
 
 - `plot-backends`: the drawer makes its own figures; no pyplot. Fonts embedded under `fonttype` 42; the bar graphs undated too.
+- `plots-sets` or `plots-style` (wherever titles are told): `titles.native`, the analysis's title top-left, its LegendTitle out of the legend.
 - `plots-style`: the tick grammar (`ticks` "auto" or `{ count, interval }`, set last wins; `minor`; for x, y and the ratio), the grid under the frame and axes, `title_pad`, `axes.y.margin`, `heat.whole_bins`; no `divisions`, no `title_offset`.

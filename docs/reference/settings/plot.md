@@ -109,7 +109,7 @@ A style file over base.toml, in base.toml's tables (`[curves] errors = "band"`),
 |---|---|---|
 | table | — | — |
 
-Seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. A figure may override it.
+Seven slots of page text around the frame, each a string: `top_center` above it, `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there. A figure may override it.
 
 ## `data`
 

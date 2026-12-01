@@ -796,13 +796,14 @@ notes = """\
 [plot.titles]
 page = true
 type = "table"
-doc  = "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio"
+doc  = "text around the frame: top_left, top_center, top_right, right_up, right_middle, right_bottom, right_ratio; native, the slot of the analysis's own Title"
 notes = """\
-  seven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when \
-  left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` \
-  beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a \
-  figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale \
-  is there."""
+  seven slots of page text around the frame, each a string: `top_center` above it, `top_left` and \
+  `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, \
+  turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's \
+  Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A \
+  set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose \
+  colour scale is there."""
 
 [plot.data]
 page = true
@@ -1060,7 +1061,7 @@ notes = """\
 page       = true
 type       = "str"
 default_ok = true
-doc        = "the legend's first line (default: the .plot's LegendTitle)"
+doc        = "the legend's first line (default: the .plot's LegendTitle, unless titles.native places it)"
 notes = """\
   the legend's first line, inherited the same way. Children inherit every key their parent \
   has and a key means the same at both levels"""
@@ -1075,6 +1076,20 @@ notes = """\
   one of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists \
   them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; \
   the reference's own entry gets none"""
+
+# ── [plot.titles]: the text around the frame ──────────────────────────────────────────────────────────
+
+[titles.native]
+page    = true
+type    = "str"
+choices = ["top_left", "top_center", "top_right", "right_up", "right_middle", "right_bottom", "right_ratio", "none"]
+default = "top_left"
+doc     = "the slot of the analysis's own title (its .plot's Title, else its LegendTitle) when no layer sets that slot; none: not drawn there"
+notes = """\
+  where the text the analysis gives a histogram is drawn: its .plot's `Title`, or, without one, its \
+  `LegendTitle`, which then leaves the legend unless `legend.header` is set. A slot of `titles`, used only \
+  when no layer sets that slot's text, or `none`; a LegendTitle not placed stays the legend's first line. \
+  `native` is mkhtml's place, top_center. A heat map leaves it out of a right slot, where its colour scale is"""
 
 # ── [stats]: what the statistics measure (V168) ──────────────────────────────────────────────
 # Unset, a key is the pages' own: the statistics are of the pages [plot] defines, as the engine reads them.

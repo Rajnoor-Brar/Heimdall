@@ -11,7 +11,8 @@ from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
 from .plot_data import Member
 from .plot_figures import DEFAULT, Figure, PLACEHOLDER, by_class, figures, formats_of
-from .plot_style import check_fill_between, check_style, check_titles, chosen, errand_style, look_of, titles_of
+from .plot_style import (check_fill_between, check_style, check_titles, chosen, errand_style, look_of, native_slot,
+                         titles_of)
 from .sweep import Listed, axes, group_key, group_labels, label_of, split_axes, tag_of
 from .sweep_sets import Group, check_set, chosen_points, set_entries
 
@@ -330,15 +331,21 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         return schema.plot_default(name)
 
     title, header = labels.get("Title", ""), labels.get("LegendTitle", "")     # as mkhtml (V51); LaTeX, as all text (V65)
+    # the analysis's own text at titles.native's slot (round 25): its Title, else its LegendTitle, which then leaves the
+    # legend unless legend.header is set; kept in the legend when the slot is "none" or another text holds it
+    header_set = any(schema.at_path(t, "legend.header", DEFAULT) != DEFAULT for t in (override, settings))
+    own = title or ("" if header_set else header)
+    slot = native_slot((override, settings))
+    moved = not title and bool(own) and slot != "none" and titles_of((override, settings), own)[slot] == own
     x_label, y_label = labels.get("XLabel", ""), labels.get("YLabel", "")
     log_x, log_y = labels.get("LogX") == "1", labels.get("LogY") == "1"
     ratio = labels["RatioPlot"] == "1" if labels.get("RatioPlot") in ("0", "1") else with_data   # mkhtml's rule
-    titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
+    titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), own).items()}
     ranges = (override,) if own_ranges else (override, settings)
     page = {                                            # the page's document, written from the tree
         "name": rel, "output": str(output), "formats": formats_of(settings),
         "titles": {slot: text for slot, text in titles.items() if text},     # the slots drawn
-        "legend_header": canonical(fill(pick("legend.header", header, header))),
+        "legend_header": "" if moved else canonical(fill(pick("legend.header", header, header))),
         "x_label": canonical(fill(pick("axes.x.label", x_label, x_label))),
         "y_label": canonical(fill(pick("axes.y.label", y_label, y_label))),
         "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.<a>.scale may override them

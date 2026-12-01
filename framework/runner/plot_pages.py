@@ -709,6 +709,8 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
     if right:
         raise HeimdallError(f"{name}: a heat map has no {right[0]}: its colour scale is on the right",
                             hint=f"set titles.{right[0]} = \"\" for this figure, or keep the text in a top slot")
+    for slot in RIGHT_SLOTS:                     # the analysis's Title at titles.native: no right slot on a heat map
+        page["titles"].pop(slot, None)
     page.update({"heatmap": True, "ratio": False, "z_label": canonical(fill(labels.get("ZLabel", ""))),
                  "logz": labels.get("LogZ") == "1"})
     layer = merge_style(style, look_of(override))

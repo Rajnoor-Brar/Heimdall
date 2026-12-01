@@ -2101,7 +2101,7 @@
      ]
     },
     "titles": {
-     "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
+     "description": "text around the frame: top_left, top_center, top_right, right_up, right_middle, right_bottom, right_ratio; native, the slot of the analysis's own Title\n\nseven slots of page text around the frame, each a string: `top_center` above it, `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
      "type": "object"
     },
     "data": {
@@ -2757,7 +2757,7 @@
      "additionalProperties": false,
      "properties": {
       "header": {
-       "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+       "description": "the legend's first line (default: the .plot's LegendTitle, unless titles.native places it)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
        "anyOf": [
         {
          "type": "string"
@@ -2894,7 +2894,7 @@
         ]
        },
        "titles": {
-        "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
+        "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it, `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
         "anyOf": [
          {
           "type": "object"
@@ -4243,7 +4243,7 @@
           ]
          },
          "titles": {
-          "description": "text around the frame: top_left, top_center (default: the .plot's Title), top_right, right_up, right_middle, right_bottom, right_ratio\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
+          "description": "text around the frame: top_left, top_center, top_right, right_up, right_middle, right_bottom, right_ratio; native, the slot of the analysis's own Title\n\nseven slots of page text around the frame, each a string: `top_center` above it, `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
           "type": "object"
          },
          "data": {
@@ -4899,7 +4899,7 @@
           "additionalProperties": false,
           "properties": {
            "header": {
-            "description": "the legend's first line (default: the .plot's LegendTitle)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
+            "description": "the legend's first line (default: the .plot's LegendTitle, unless titles.native places it)\n\nthe legend's first line, inherited the same way. Children inherit every key their parent has and a key means the same at both levels",
             "anyOf": [
              {
               "type": "string"
@@ -5036,7 +5036,7 @@
              ]
             },
             "titles": {
-             "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it (the .plot's Title when left out), `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
+             "description": "as [plot].titles, for these pages\n\nseven slots of page text around the frame, each a string: `top_center` above it, `top_left` and `top_right` just above its corners; `right_up`, `right_middle`, `right_bottom` beside its right edge, turned to read downward, and `right_ratio` beside the ratio pad. The analysis's own title (its .plot's Title, else its LegendTitle) takes the slot `native` names (top_left unless set) when no layer sets that slot. A set's and a figure's `titles` lay over [plot]'s key by key. A right slot is refused on a heat map, whose colour scale is there.",
              "anyOf": [
               {
                "type": "object"

@@ -91,7 +91,7 @@ At most this many points on a page: each cell (a `plot_points` cell, or a set) c
 |---|---|---|
 | integer | `4` | at least 1 |
 
-Mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process.
+Mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process. The stats stage draws a set's bar graphs the same way.
 
 ## `style_file`
 

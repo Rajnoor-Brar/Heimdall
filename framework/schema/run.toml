@@ -780,10 +780,10 @@ notes = """\
 type    = "int"
 min     = 1
 default = 4
-doc     = "the most processes that draw pages at once (also bounded by the cores this process may use)"
+doc     = "the most processes that draw pages, and the stats stage's bar graphs, at once (also bounded by the cores this process may use)"
 notes = """\
   mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most \
-  six whatever the machine has; 1 draws in-process"""
+  six whatever the machine has; 1 draws in-process. The stats stage draws a set's bar graphs the same way"""
 
 [plot.style_file]
 path = "style_file"

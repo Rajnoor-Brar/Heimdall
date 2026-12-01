@@ -445,3 +445,25 @@ def test_a_sets_stamp_says_whether_its_bars_were_drawn(tmp_path):
     on = statstable.stamp_of(pages, stamp_errand(), "mine", ["png"])
     assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=True) == on
     assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=False) != on
+
+
+def test_the_bar_graphs_drawn_in_a_pool_are_the_same_bytes_in_the_same_order(tmp_path, monkeypatch):
+    """Round 26 A.1: `workers` above 1 draws the pages in a process pool; each page is drawn alone, so its bytes are
+    those of the one-process drawing, and the count still moves page by page."""
+    import concurrent.futures
+    pools = []
+    real = concurrent.futures.ProcessPoolExecutor
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", lambda **k: pools.append(k) or real(**k))
+    import plot.mpl.backend as backend
+    monkeypatch.setattr(backend, "_cores", lambda: 4)
+    pages = [measured_page(tmp_path / "pages", name) for name in ("d01-x01-y01", "d02-x01-y01", "d03-x01-y01")]
+    out = {}
+    for workers in (1, 2):
+        numbers = tmp_path / str(workers)
+        drawn = []
+        statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]}, counted=drawn.append,
+                             workers=workers)
+        assert drawn == [1, 2, 3]
+        out[workers] = {p.relative_to(numbers): p.read_bytes() for p in sorted((numbers / "bars").iterdir())}
+    assert pools == [{"max_workers": 2}]
+    assert out[1] == out[2] and len(out[1]) == 6

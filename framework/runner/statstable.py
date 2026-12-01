@@ -174,7 +174,7 @@ def point_values(numbers: Path) -> dict:
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, density: str = "normal", preset=(), bars: bool = True) -> tuple[int, int]:
+              say=print, density: str = "normal", preset=(), bars: bool = True, workers: int = 1) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -182,7 +182,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     `module`: bars, loaded once by the caller; `counted(n)`: called as the n-th page with rows is drawn, and
     `phase("summary")` before the summary (bars.draw's); `work`: the set's working
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
-    is not on PATH; `bars` false: no page's bar graph (bars_wanted). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
+    is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -201,5 +201,6 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict()})
     module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
-                         work=work, say=say, density=density, counted=counted, phase=phase, bars=bars)
+                         work=work, say=say, density=density, counted=counted, phase=phase, bars=bars,
+                         workers=workers)
     return count, images

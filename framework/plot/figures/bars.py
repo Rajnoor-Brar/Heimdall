@@ -1026,24 +1026,40 @@ def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
          heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal",
-         counted=None, phase=None, bars: bool = True) -> int:
+         counted=None, phase=None, bars: bool = True, workers: int = 1) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
     `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work` at `density`, its lines to `say`); the
     number of images. `counted(n)`: called after the n-th page with rows is drawn; `phase("summary")`: before the
-    summary. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary alone."""
+    summary. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary alone. `workers` above 1: the
+    pages drawn in a process pool of that many, bounded by the cores (each page alone, so the same bytes; round 26)."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
     every = [r for _, rows in pages for r in rows]
     names = _on(every, st) or default_names()
-    drawn = 0
-    for name, rows in pages if bars else ():
-        if rows:
-            made += bool(page(rows, folder / name, formats, name, names))
-            drawn += 1
-            if counted is not None:
-                counted(drawn)
+    jobs = [(rows, folder / name, formats, name, names) for name, rows in pages if rows] if bars else []
+    for drawn, written in enumerate(_drawn(jobs, workers), 1):
+        made += bool(written)
+        if counted is not None:
+            counted(drawn)
     if phase is not None:
         phase("summary")
     made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, density))
     return made
+
+
+def _page_job(job) -> list[Path]:
+    """bars.page of one job (its rows, target, formats, title, names): a pool's unit."""
+    return page(*job)
+
+
+def _drawn(jobs: list, workers: int):
+    """Each job's written files, in the jobs' order: in this process, or in a pool of `workers` when above 1."""
+    from plot.mpl.backend import _cores
+    workers = max(1, min(len(jobs), _cores(), int(workers)))
+    if workers == 1:
+        yield from (_page_job(job) for job in jobs)
+        return
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        yield from pool.map(_page_job, jobs)

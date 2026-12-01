@@ -159,8 +159,6 @@ def _alpha(own, given: frozenset, key: str, style: dict, name, fallback: float) 
 
 def _page(page, settings: dict) -> None:
     import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
@@ -169,8 +167,8 @@ def _page(page, settings: dict) -> None:
     curves, reference, window = ([], None, None) if heat else _inputs(numbers, page)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
-        plt.rcParams.update(_rc(page.style))
-        fig = _heatmap(plt, page) if heat else _figure(plt, curves, reference, page, numbers, window)
+        matplotlib.rcParams.update(_rc(page.style))
+        fig = _heatmap(page) if heat else _figure(curves, reference, page, numbers, window)
         formats = page.document["page"].get("formats", ["pdf"])                          # [plot.output]'s, as the page has them
         drawn = [s for s, t in page.document["page"].get("titles", {}).items()            # right_ratio: by a ratio pad,
                  if t and (s != "right_ratio" or len(fig.axes) > 1)]                          # the second axes
@@ -179,7 +177,16 @@ def _page(page, settings: dict) -> None:
         under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
             save(fig, f"{page.output}.{fmt}", fmt, **under, **({"bbox_inches": "tight"} if drawn or outside else {}))
-        plt.close(fig)
+
+
+def new_figure(width: float, height: float, dpi: float):
+    """A page's figure without pyplot (no global figure manager to close): a `Figure` on its own Agg canvas, made
+    under the rcParams in force, as `plt.figure` makes one."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    fig = Figure(figsize=(width, height), dpi=dpi)
+    FigureCanvasAgg(fig)
+    return fig
 
 
 def save(fig, path: str, fmt: str, **options) -> None:
@@ -360,7 +367,7 @@ def _rgba(name: str) -> tuple[float, float, float, float]:
     return tuple(parts + [1.0] * (4 - len(parts)))
 
 
-def _figure(plt, curves: list, reference: dict | None, page, numbers, window):
+def _figure(curves: list, reference: dict | None, page, numbers, window):
     """The page: its frames within output.margins (the main one over a ratio pad by ratio.heights, ratio.gap
     apart), the curves and the reference, the axes, the legend, the titles and the overflow marks."""
     import matplotlib as mpl
@@ -370,7 +377,7 @@ def _figure(plt, curves: list, reference: dict | None, page, numbers, window):
     width, height = _size(style, bool(doc["ratio"]))
     margins = style["output"]["margins"]
     frame = dict(left=margins["left"], right=1 - margins["right"], top=1 - margins["top"], bottom=margins["bottom"])
-    fig = plt.figure(figsize=(width, height), dpi=float(style["output"]["dpi"]))
+    fig = new_figure(width, height, float(style["output"]["dpi"]))
     ratio = bool(doc["ratio"]) and window is not None
     if ratio:
         gap = float(style["ratio"]["gap"]) / 72.0                                   # inches between the frames
@@ -456,7 +463,7 @@ def _step(width: float) -> float:
     return next(m * power for m in (1, 2, 5, 10) if m * power >= width * (1 - 1e-9))
 
 
-def _heatmap(plt, page):
+def _heatmap(page):
     """A heat map page as Paint drew it (Draw.hh heatmapAs): the page's one 2D object, each bin coloured by heat.map
     from its value (a Histo2D's sum of weights, an Estimate2D's value: what App_yd2rt hands Paint), an empty bin left
     blank; log z with the page's logz; the colour scale beside the frame, titled z_label, in the right margin, 0.14 of
@@ -488,7 +495,7 @@ def _heatmap(plt, page):
     width, height = _size(style, bool(doc.get("ratio")))
     margins = style["output"]["margins"]
     right = 1 - margins["right"] - _HEAT_SCALE
-    fig = plt.figure(figsize=(width, height), dpi=float(style["output"]["dpi"]))
+    fig = new_figure(width, height, float(style["output"]["dpi"]))
     ax = fig.add_subplot(fig.add_gridspec(1, 1, left=margins["left"], right=right, top=1 - margins["top"],
                                           bottom=margins["bottom"])[0])
     ax.set_xscale(_scale(doc, style, "x"))

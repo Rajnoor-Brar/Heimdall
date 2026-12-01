@@ -176,9 +176,12 @@ def _number(value):
     return value if math.isfinite(value) or math.isinf(value) else None
 
 
-def _page_figure(rows: list[dict], title: str, columns: int, bar: float, label: float, plt, shown):
+def _page_figure(rows: list[dict], title: str, columns: int, bar: float, label: float, shown):
     """One A4 page of a page's statistics: a panel a metric of `shown` ((name, title)s) in `columns` columns, a bar per curve."""
-    fig = plt.figure(figsize=document.A4, facecolor=SURFACE)
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    fig = Figure(figsize=document.A4, facecolor=SURFACE)              # no pyplot: nothing global to close (round 25)
+    FigureCanvasAgg(fig)
     w, h = document.A4
     labels = [_label(r["curve"]) for r in rows]
     panel = (document.WIDTH - label - (columns - 1) * PANEL_GAP) / columns
@@ -210,9 +213,6 @@ def _page_figure(rows: list[dict], title: str, columns: int, bar: float, label: 
 def page(rows: list[dict], target: Path, formats: list[str], title: str, names=None) -> list[Path]:
     """One page's statistics on A4: a panel a metric on (`names`, else the default ones), a bar per curve; more curves
     than a page holds continue on further pages (`target`.pdf holds them all, `target`_NN.png one each)."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     shown = panels(names)
     label = max([document.width(_label(r["curve"]), 8) for r in rows] + [0.5]) + 0.12
     columns, _, bar, per = grid(len(rows), label, len(shown))
@@ -223,7 +223,7 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
     try:
         for number, chunk in enumerate(chunks, 1):
             fig = _page_figure(chunk, title if len(chunks) == 1 else f"{title} ({number}/{len(chunks)})",
-                               columns, bar, label, plt, shown)
+                               columns, bar, label, shown)
             for fmt in formats:
                 if fmt == "pdf" and len(chunks) > 1:
                     if pdf is None:
@@ -236,7 +236,6 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
                     target.with_name(f"{target.name}_{number:02d}.{fmt}")
                 fig.savefig(path, dpi=150, facecolor=SURFACE)
                 written.append(path)
-            plt.close(fig)
     finally:
         if pdf is not None:
             pdf.close()

@@ -111,6 +111,33 @@ def test_a_page_is_saved_in_every_format(scratch):
         assert (scratch / f"every.{fmt}").stat().st_size > 1000
 
 
+def test_the_pool_is_bounded_by_the_processs_affinity_and_by_workers(scratch, monkeypatch):
+    """Round 25 P4.1 (V469): under a fake affinity of two cores, three pages and `[plot] workers` 4 start two workers;
+    `workers` 1 draws in this process."""
+    from plot.mpl import backend
+    started = []
+
+    class Pool:                                        # a pool that draws in-process, keeping its size
+        def __init__(self, max_workers):
+            started.append(max_workers)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def map(self, fn, jobs):
+            return map(fn, jobs)
+
+    monkeypatch.setattr(backend.os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(backend, "ProcessPoolExecutor", Pool)
+    pages = [page(scratch, f"p{i}", [curve(histogram(scratch, f"h{i}", [5.0, 3.0, 4.0, 2.0]))]) for i in range(3)]
+    assert backend.draw({"": pages}, {"workers": 4}, lambda line: None) == 0
+    assert started == [2]
+    assert backend.draw({"": pages[:1]}, {"workers": 4}, lambda line: None) == 0 and started == [2]
+
+
 def test_a_page_mpl_cannot_draw_is_counted_and_said_and_the_rest_are_drawn(scratch):
     """In Paint's exit codes' place: draw() returns the pages not drawn, says each with why, and draws the others."""
     from runner import plot_figures
@@ -394,3 +421,18 @@ def test_the_top_titles_are_anchored_to_the_frame_beside_an_outside_legend(scrat
     tl = ink_box(every, titled(scratch, two, {**titles, "top_left": " "}, "no_left", legend="out-right"))
     tr = ink_box(every, titled(scratch, two, {**titles, "top_right": " "}, "no_right", legend="out-right"))
     assert abs(tl[0] - left) <= 6 and abs(tr[1] - right) <= 6, (left, right, tl, tr)
+
+
+def test_no_drawer_imports_pyplot():
+    """Round 25 P4.2: pages and bar graphs are drawn on a `Figure` of their own (no pyplot, so no global figure manager
+    and nothing to close); a page's rcParams are a context's, never pyplot's global ones."""
+    import ast
+    root = Path(__file__).resolve().parents[2] / "framework" / "plot"
+    imported = {}
+    for path in [*root.glob("mpl/*.py"), root / "figures" / "bars.py"]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                [f"{node.module}.{a.name}" for a in node.names] if isinstance(node, ast.ImportFrom) and node.module else []
+            if any(n.startswith("matplotlib.pyplot") for n in names):
+                imported[path.name] = names
+    assert not imported, imported

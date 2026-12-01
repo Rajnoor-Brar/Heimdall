@@ -204,6 +204,7 @@ def _rc(style: dict) -> dict:
     family, math_font = _FONTS[style["output"]["font"]]
     text, axes = style["text"], style["axes"]
     out = {"font.family": family, "mathtext.fontset": math_font, "savefig.dpi": "figure",
+           "pdf.fonttype": 42, "ps.fonttype": 42,                  # fonts embedded as TrueType, not Type 3 (round 25 P4.5)
            **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
                "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["output"]["font"] == "palatino" else {}),
            "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],

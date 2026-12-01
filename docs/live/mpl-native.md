@@ -18,8 +18,10 @@ issue: none
 - **Renamed in matplotlib's terms** (P4.4): `axes.title_offset` → `axes.title_pad = [x, y]`, points between the tick labels and the title, either `"auto"` (default `[2.0, "auto"]`; the ROOT preset `[2.0, 7.5]`). The old keys are refused as unknown keys.
 - **Opt-in looks** (P4.4), defaults drawing as before: `axes.y.margin` (default 0.1, the share of the y range left above the highest point, and below the lowest on a log axis) and `heat.whole_bins` (default true: the map's range widened to whole bins; false: exactly the range given, recorded in the method record).
 - The copy's pages are byte-identical to before (984 pages).
+- **Fonts embedded, not Type 3** (P4.5): `pdf.fonttype` and `ps.fonttype` 42 for a page and a bar graph. Pagella is OpenType with CFF outlines, so `pdffonts` names it `CID Type 0C (OT)` and poppler warns of a mismatch; every reader tried draws it. Every PDF's bytes changed once; PNGs did not.
+- **A bar graph's PDF and SVG are undated** (P4.5): no `CreationDate`, an SVG's ids from a fixed salt, so a bar graph drawn twice from the same rows is the same bytes, as a page is.
 
 ## Stable pages need
 
-- `plot-backends`: the drawer makes its own figures; no pyplot.
+- `plot-backends`: the drawer makes its own figures; no pyplot. Fonts embedded under `fonttype` 42; the bar graphs undated too.
 - `plots-style`: the tick grammar (`ticks`, `minor` for x, y and the ratio), `title_pad`, `axes.y.margin`, `heat.whole_bins`; no `divisions`, no `title_offset`.

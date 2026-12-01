@@ -219,27 +219,36 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
     chunks = [rows[s:s + per] for s in range(0, len(rows), per)] or [rows]
     written = []
     target.parent.mkdir(parents=True, exist_ok=True)
-    pdf = None
-    try:
-        for number, chunk in enumerate(chunks, 1):
-            fig = _page_figure(chunk, title if len(chunks) == 1 else f"{title} ({number}/{len(chunks)})",
-                               columns, bar, label, shown)
-            for fmt in formats:
-                if fmt == "pdf" and len(chunks) > 1:
-                    if pdf is None:
-                        from matplotlib.backends.backend_pdf import PdfPages
-                        pdf = PdfPages(target.with_suffix(".pdf"))
-                        written.append(target.with_suffix(".pdf"))
-                    pdf.savefig(fig, facecolor=SURFACE)
-                    continue
-                path = target.with_suffix(f".{fmt}") if len(chunks) == 1 else \
-                    target.with_name(f"{target.name}_{number:02d}.{fmt}")
-                fig.savefig(path, dpi=150, facecolor=SURFACE)
-                written.append(path)
-    finally:
-        if pdf is not None:
-            pdf.close()
+    import matplotlib
+    undated = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}             # the same bytes from the same rows
+    pdf_pages: list = []
+    # fonts embedded as TrueType, as a page's (round 25 P4.5); a PdfPages writes its fonts as it closes, so inside
+    with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
+        try:
+            _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages)
+        finally:
+            for pdf in pdf_pages:
+                pdf.close()
     return written
+
+
+def _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages) -> None:
+    """Each chunk's figure saved in each format, a PDF of several chunks as one PdfPages (kept in `pdf_pages`)."""
+    for number, chunk in enumerate(chunks, 1):
+        fig = _page_figure(chunk, title if len(chunks) == 1 else f"{title} ({number}/{len(chunks)})",
+                           columns, bar, label, shown)
+        for fmt in formats:
+            if fmt == "pdf" and len(chunks) > 1:
+                if not pdf_pages:
+                    from matplotlib.backends.backend_pdf import PdfPages
+                    pdf_pages.append(PdfPages(target.with_suffix(".pdf"), metadata=undated["pdf"]))
+                    written.append(target.with_suffix(".pdf"))
+                pdf_pages[0].savefig(fig, facecolor=SURFACE)
+                continue
+            path = target.with_suffix(f".{fmt}") if len(chunks) == 1 else \
+                target.with_name(f"{target.name}_{number:02d}.{fmt}")
+            fig.savefig(path, dpi=150, facecolor=SURFACE, **({"metadata": undated[fmt]} if fmt in undated else {}))
+            written.append(path)
 
 
 # ── the summary's tables: a metric each (V174) ───────────────────────────────────────────────────────────

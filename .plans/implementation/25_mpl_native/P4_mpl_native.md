@@ -86,7 +86,11 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Files:** `framework/plot/mpl/backend.py:186-204` (`_rc`).
 - **Seam:** `pdffonts` output.
 - **Blocked by:** P4.2.
-- **Log:**
+- **Log:** done (2026-12-02).
+  - `_rc` sets `pdf.fonttype`, `ps.fonttype` 42. The bar graphs (`bars.page`) under the same, and undated as a page is: `CreationDate` None in a PDF (savefig and `PdfPages`), `Date` None and a fixed hash salt in an SVG. A `PdfPages` writes its fonts as it closes, so it closes inside the rc context (the first try left a many-page bar PDF in Type 3).
+  - Tests: `test_mpl_drawing` `test_a_pages_pdf_embeds_its_fonts_as_truetype_and_is_undated`, `test_a_bar_graphs_pdf_embeds_its_fonts_as_truetype_and_is_undated` (one chunk and 200 curves; drawn twice, the same bytes). Both fail on the old code.
+  - **The copy** (`draw25.sh p45`, 83 s): every current PDF changed (492), every PNG the same (1476, the stale `mpl/` and `root/` subfolders included). `pdffonts`: `TeXGyrePagella-Regular`, `-Italic`, `CID Type 0C (OT)`, `emb yes`.
+  - **Not TrueType in fact:** Pagella is CFF-flavoured OpenType and no TrueType Palatino is installed; poppler warns of a mismatch. Each reader draws it right, measured (Implementation_Issues).
 
 ### P4.6 (moved) `best`
 - matplotlib's `loc="best"` draws `best` pages from P2.2 on (Q7), so nothing is left here. The step number is kept so the map's counts hold.

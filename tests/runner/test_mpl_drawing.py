@@ -459,3 +459,26 @@ def test_one_tick_grammar_for_every_axis():
     before = type(ax.yaxis.get_major_locator())
     backend._ticks(ax.yaxis, 4, "auto", (1.0, 1e3), "log")                  # a log axis keeps its decades
     assert type(ax.yaxis.get_major_locator()) is before
+
+
+def embedded_truetype(pdf: bytes) -> bool:
+    """A PDF whose fonts are embedded as TrueType (/FontFile2), none as Type 3, and no creation date."""
+    return b"/FontFile2" in pdf and b"/Type3" not in pdf and b"/CreationDate" not in pdf
+
+
+def test_a_pages_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
+    """Round 25 P4.5 (Q9, Q17): `pdf.fonttype` 42, the text a PDF reader can select and search, not Type 3 glyphs."""
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
+    assert embedded_truetype(drawn(scratch, "fonts", curves, fmt="pdf").read_bytes())
+
+
+def test_a_bar_graphs_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
+    """The bar graphs as a page: one chunk (savefig) and several (PdfPages), each the same bytes drawn twice."""
+    from plot.figures import bars
+    from test_summary_layout import worst_rows
+    rows = [r for r in worst_rows() if r["page"] == "NNPDF23lo_lpdfon/d01"]
+    many = [dict(rows[0], point=f"p{i}", curve=f"curve {i}") for i in range(200)]
+    for name, these in (("one", rows), ("many", many)):
+        first = bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes()
+        assert embedded_truetype(first), name
+        assert bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes() == first, name

@@ -1,3 +1,6 @@
 # Implementation Notes
 
 Each decision made off the plan: its date, step, why and where.
+
+- **2026-12-01, P4.3: a fresh figure per page, by the stop rule's fallback (assumption 1).** Measured first, in-process on the copy's `best` set (cProfile, 12 pages, `prof25.out` in the scratch folder): a page takes about 1.1 s, of which making its `Figure` and canvas is 19 ms and its two `add_subplot`s 12 ms, about 3 %. Ticks (`axis._update_ticks` 3.5 s of 13.9), the lines drawn and the files saved take the rest, and reuse touches none of them. A reset that keeps every page byte-identical (tick caches, shared x, a ratio pad, an outside legend that grows the page, `bbox_inches="tight"`) risks the bytes for 3 %, so nothing is reused. `findfont` is matplotlib's own cache already (21,270 calls, 43 ms a page); no second cache is added.
+- **2026-12-01, the round's baseline:** at b90097c (the developer's palette and style edits committed on their order), the fast suite had 23 failures before any step: 7 follow those edits (test_palettes 4, test_mpl_drawing's twelve colours, test_plot's line styles, and the generated pages and editor schema, regenerated in 3b0de6b); 12 in test_library, test_live, test_house, test_detach and test_complete passed on a rerun (187 passed): another session ran in the same tree meanwhile, and two pytest sessions share `forge/scratch/`.

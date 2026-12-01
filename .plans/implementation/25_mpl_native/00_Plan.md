@@ -49,3 +49,6 @@ As [mpl_common.md](../mpl_common.md), and: a page no step means to change stays 
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built through P4.7 on the developer's order, with P4.4b–P4.4f added on their word (ticks table, grid under the frame, native titles top-left, one layer hierarchy, log ratio pad with base-only `log_limits`, `legend.data_marker`); last commit `d8c4ada`. Steps and checks in [P4_mpl_native.md](P4_mpl_native.md); open items in [Implementation_Issues.md](Implementation_Issues.md).
+- Suites at the end: slow 128 passed, 3 failed (`test_each_key_changes_what_mpl_draws[output.size, output.margins.top, output.margins.bottom]`), all three from the developer's uncommitted base.toml edits (they pass with the committed base.toml, checked in a worktree). Fast: the palette failures and the `test_complete` lock failures, both logged, the latter also at `3b0de6b`.
+- **⏸ reached.** The developer reads `~/Himinbjorg/forge/scratch/mpl-only/changed.txt`'s pages. Round 26 waits for that.

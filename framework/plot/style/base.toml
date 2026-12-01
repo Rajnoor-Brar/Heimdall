@@ -97,6 +97,8 @@ inset    = [12.0, 12.0]      # points from the frame's corner (x, y), for a name
 spacing  = 1.2               # line pitch, × the legend's text size
 symbol   = 16.0              # points: the width of the "+" beside each entry
 gap      = 5.0               # points between the "+" and its text
+data_marker = "special"      # special: in a legend of several columns (out-top, out-bottom) the data's entry has a
+                             # row of its own | common: it flows in the columns with the curves
 
 [ratio]
 heights   = [2.0, 1.0]       # the main pad to the ratio pad (mkhtml's 6:3)

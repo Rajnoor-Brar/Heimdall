@@ -2838,6 +2838,11 @@
        "description": "points between the \"+\" and its text",
        "type": "string",
        "default": "5.0"
+      },
+      "data_marker": {
+       "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
+       "type": "string",
+       "default": "\"special\""
       }
      },
      "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -3638,6 +3643,11 @@
           "description": "points between the \"+\" and its text",
           "type": "string",
           "default": "5.0"
+         },
+         "data_marker": {
+          "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
+          "type": "string",
+          "default": "\"special\""
          }
         },
         "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -4990,6 +5000,11 @@
             "description": "points between the \"+\" and its text",
             "type": "string",
             "default": "5.0"
+           },
+           "data_marker": {
+            "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
+            "type": "string",
+            "default": "\"special\""
            }
           },
           "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -5790,6 +5805,11 @@
                "description": "points between the \"+\" and its text",
                "type": "string",
                "default": "5.0"
+              },
+              "data_marker": {
+               "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
+               "type": "string",
+               "default": "\"special\""
               }
              },
              "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"

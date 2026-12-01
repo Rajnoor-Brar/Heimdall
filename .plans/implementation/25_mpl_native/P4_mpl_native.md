@@ -111,6 +111,10 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
   - Tests (each fails on the old code): the log window (6 cases), the fallback and the refusal, the drawn pad (scale, window from log_limits' floor, labels 0.5, 1, 2), a `ratio.scale` row.
   - Committed with base.toml as it was plus these two keys alone: the developer's open edits to base.toml (aspect 0.8, text 9 pt, symbol 12, heights 3:1) stay in the working tree, unstaged, as do the reference docs they regenerate. With them, `test_style_read`'s `output.size`, `output.margins.top`, `.bottom` and `test_plot`'s style-file test fail (they assume a fixed size); without them, only the palette tests.
 
+### P4.4f The data's legend row (added 2026-12-02)
+- **Asked mid-round:** "legend.data_marker = <"special", "common"> whether data marker gets special place (no other marker in its row in multi column placements), or it does now".
+- **Log:** done (2026-12-02). Default `"special"` (my choice, said to the developer: "common" is today's). `backend._columns` lays the entries out for matplotlib's column-by-column filling: the data's first in column 0, a blank heading each other column, the curves below in their order, every column padded to the rows. Only `_outside`'s several-column legends (out-top, out-bottom) change. Tests: `_columns` itself, a drawn out-bottom page under each value, a `CHANGED` row; the layout and the `special` case fail on the old code. Committed with base.toml's line alone, as P4.4e.
+
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**
   - `pdf.fonttype = 42` and `ps.fonttype = 42`, with Pagella found by the font manager (Q9). Without it: one warning per drawing and DejaVu Serif.

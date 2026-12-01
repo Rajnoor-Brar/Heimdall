@@ -456,7 +456,7 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
                      numbers.legend or "top-right")
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
-        _outside(fig, ax, rax, legend, style)
+        _outside(fig, ax, rax, legend, style, data=reference is not None)
     _right(fig, ax, rax, page)
     _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), rax)
     return fig
@@ -913,10 +913,11 @@ def _fill(ax, edges, y, fill: dict, base: float, logy: bool):
     return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
 
 
-def _outside(fig, ax, rax, legend, style: dict) -> None:
+def _outside(fig, ax, rax, legend, style: dict, data: bool = False) -> None:
     """legend.position out-right, out-left, out-top, out-bottom (V185): the legend beside what is drawn (the
     frames with their labels and titles, as drawn), inset points away; above or below, in as many columns as
-    fit the frame's width. The page grows to hold it (saved with bbox_inches="tight")."""
+    fit the frame's width. `data`: its first entry is the data's, which legend.data_marker "special" sets in a row
+    of its own over the columns (`_columns`). The page grows to hold it (saved with bbox_inches="tight")."""
     where = style["legend"]["position"]
     renderer = fig.canvas.get_renderer()
     fig.canvas.draw()
@@ -938,13 +939,32 @@ def _outside(fig, ax, rax, legend, style: dict) -> None:
         y = max(b.y1 for b in drawn) + iy / height_in if where == "out-top" else min(b.y0 for b in drawn) - iy / height_in
         spots = [dict(loc="lower left" if where == "out-top" else "upper left", bbox_to_anchor=(frame.x0, y), ncol=n)
                  for n in range(len(labels), 0, -1)]
+    alone = data and style["legend"]["data_marker"] == "special"
     for spot in spots:                                   # the most columns that fit the frame's width
-        placed = fig.legend(handles, labels, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
+        shown, named = _columns(handles, labels, spot["ncol"], alone)
+        placed = fig.legend(shown, named, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
                             frameon=False, **spot)
         placed.set_zorder(LAYER["legend"])
         if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:
             return
         placed.remove()
+
+
+def _columns(handles: list, labels: list[str], n: int, alone: bool) -> tuple[list, list[str]]:
+    """A legend's entries for `n` columns, which matplotlib fills column by column. `alone`: the first (the data's)
+    in a row of its own, blanks beside it, the rest in the columns below in their order, each column padded to the
+    rows with blanks; else as they are (legend.data_marker "common")."""
+    if not alone or n < 2 or len(handles) < 2:
+        return handles, labels
+    from matplotlib.lines import Line2D
+    rest = list(zip(handles[1:], labels[1:]))
+    rows = -(-len(rest) // n)                            # the rows below the data's
+    blank = (Line2D([], [], linestyle="none", marker="none"), "")
+    cells = []
+    for c in range(n):
+        column = rest[c * rows:(c + 1) * rows]
+        cells += [(handles[0], labels[0]) if c == 0 else blank] + column + [blank] * (rows - len(column))
+    return [h for h, _ in cells], [t for _, t in cells]
 
 
 def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:

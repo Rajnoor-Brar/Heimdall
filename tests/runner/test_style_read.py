@@ -84,6 +84,7 @@ CHANGED: dict[str, tuple] = {
     "ratio.minor": (0, {}),
     "ratio.decimals": (False, {}),
     "ratio.gap": (12.0, {}),
+    "legend.data_marker": ("common", {"legend.position": "out-bottom"}),    # the data's row shared
     "ratio.scale": ("log", {}),
     "heat.map": ("cividis", {}),
     "heat.whole_bins": (False, {"page:x_range": [0.5, 3.5]}),   # ends inside bins

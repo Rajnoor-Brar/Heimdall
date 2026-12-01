@@ -601,3 +601,36 @@ def test_a_log_ratio_pad_marks_1_2_and_5_a_decade_as_numbers(scratch, monkeypatc
     seen[0].canvas.draw()
     shown = [t.get_text() for t in rax.yaxis.get_majorticklabels() if t.get_text()]
     assert {"0.5", "1", "2"} <= set(shown), shown
+
+
+def test_columns_give_the_datas_entry_a_row_of_its_own():
+    """legend.data_marker "special" (the developer's word, round 25): matplotlib fills columns top to bottom, so the
+    data's entry heads the first, blanks head the others, the curves below in their order; "common" leaves them."""
+    from plot.mpl import backend
+    handles, labels = list("Dabcde"), ["data", "a", "b", "c", "d", "e"]
+    shown, named = backend._columns(handles, labels, 3, True)
+    assert named == ["data", "a", "b", "", "c", "d", "", "e", ""]          # 3 columns of 3: the data's row alone
+    assert backend._columns(handles, labels, 3, False) == (handles, labels)
+    assert backend._columns(handles, labels, 1, True) == (handles, labels)    # one column: nothing to share
+
+
+@pytest.mark.parametrize("marker, alone", [("special", True), ("common", False)])
+def test_an_outside_legends_data_row_is_its_own_when_special(scratch, monkeypatch, marker, alone):
+    from plot.mpl import backend
+    seen = []
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: seen.append(fig))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{('MSTW', 'NNLO')[k % 2]}.yoda", f"curve {k}", raw="/RAW" + PATH)
+              for k in range(4)]
+    data = curve(LEGACY / "mini_27x920_ep_MSTW.yoda", "data", raw="/RAW" + PATH)
+    drawn(scratch, f"columns_{marker}", curves, data=data, keys={"ratio": True},
+          style={"legend": {"position": "out-bottom", "data_marker": marker}})
+    fig = seen[0]
+    fig.canvas.draw()
+    legend = fig.legends[-1]
+    assert legend._ncols > 1                                               # several columns fit
+    rows = {}
+    for text in legend.get_texts():
+        if text.get_text():
+            rows.setdefault(round(text.get_window_extent().y0), []).append(text.get_text())
+    data_row = next(r for r in rows.values() if "data" in r)
+    assert (data_row == ["data"]) is alone

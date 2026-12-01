@@ -411,7 +411,7 @@ Auto (the .plot's LogZ) | linear | log.
 
 # `legend`
 
-[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap)
+[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`data_marker`](#data_marker)
 
 ## `position`
 
@@ -452,6 +452,14 @@ Points: the width of the "+" beside each entry.
 | number | `5.0` | — |
 
 Points between the "+" and its text.
+
+## `data_marker`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"special"` | — |
+
+Special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves.
 
 # `ratio`
 

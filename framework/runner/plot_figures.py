@@ -50,7 +50,7 @@ def formats_of(settings: dict) -> list[str]:
 
 STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
                  **{f"axes.{a}.scale": AXIS_SCALES for a in "xy"}, "axes.z.scale": ("auto", "linear", "log"),
-                 "ratio.scale": ("linear", "log"),
+                 "ratio.scale": ("linear", "log"), "legend.data_marker": ("special", "common"),
                  "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 

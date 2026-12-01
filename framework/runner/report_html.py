@@ -10,7 +10,7 @@ from pathlib import Path
 from . import statstable, viewer
 from .palettes import load as load_palettes
 from .report_place import Configs, Prose, STATS, Typeset
-from .report_plan import METHOD_TITLE, Plan, Section, _fell_lines, slug
+from .report_plan import METHOD_TITLE, Plan, Section, slug
 from .report_sources import _value
 from .report_tex import _method_at, highlight
 
@@ -111,7 +111,4 @@ def _index(plan: Plan, placed: list[tuple[Section, list]], method: Prose | None,
     front = ('    <header><h2>Sources</h2><span class="more"><a href="report.pdf">report.pdf</a></span></header>\n'
              '    <table><tr><th>Source</th><th>Configuration</th><th>Points</th><th>Events</th><th>Compared against</th>'
              '<th>Statistics summary</th></tr>\n    ' + "\n    ".join(rows) + "\n    </table>")
-    fell = _fell_lines(plan)
-    if fell:
-        front += "\n    <p>Drawn for this report:</p>\n    <ul>" + "".join(f"<li>{html.escape(line)}</li>" for line in fell) + "</ul>"
     return viewer.page(out / "index.html", plan.title, blocks, front)

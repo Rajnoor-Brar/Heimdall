@@ -71,7 +71,7 @@ def statistics_of(page, names=None) -> list[dict] | None:
         ratio_area, ratio_sum, ratio_width = (number.pop(k) for k in ("ratio_area", "ratio_sum", "ratio_width"))   # V175
         label = page.plain[len(rows)] if len(page.plain) > len(rows) else curve["label"]
         rows.append({"page": page.rel or page.name, "cell": page.cell, "object": page.object, "curve": label,
-                     "point": curve["object"].split("/", 1)[0], "reference": reference,
+                     "point": curve.get("point", ""), "reference": reference,
                      "is_reference": bool(numbers.get("reference")), "bins": numbers.get("bins", 0), **number,
                      "yield_weighted_abs_dev": number["abs_area"] / number["ref_area"] if number["ref_area"] else float("nan"),
                      "yield_ratio": number["cmp_area"] / number["ref_area"] if number["ref_area"] else float("nan"),

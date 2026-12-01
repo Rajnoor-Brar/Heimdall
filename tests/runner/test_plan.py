@@ -369,7 +369,7 @@ def test_a_plot_plan_reads_each_style_file_once(monkeypatch, capsys):
     monkeypatch.setattr(plot_style, "base_style", lambda: asked.append(1) or real())
     cli._main(["plot", str(target.parent), "--plan"])
     capsys.readouterr()
-    text = (heimdall_root() / "src" / "Apps" / "Paint" / "base.toml").read_text(encoding="utf-8")
+    text = (heimdall_root() / "framework" / "plot" / "style" / "base.toml").read_text(encoding="utf-8")
     assert len(asked) > 1 and parsed.count(text) == 1, (len(asked), parsed.count(text))
 
 

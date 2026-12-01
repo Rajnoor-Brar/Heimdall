@@ -1,6 +1,6 @@
 """The stats stage: a Run's statistics, measured from the pages its plot document defines (doc:plots-statistics).
 
-The engine reads the pages (plot.engine, Paint's arithmetic: numbers, no images) into each set's statistics/<set>/: its
+The engine reads the pages (plot.engine: numbers, no images) into each set's statistics/<set>/: its
 table, bar graphs and summary, stamped so that a set whose inputs are unchanged is kept; then the metric figures, drawn from those numbers. The
 plot stage draws the pages and measures nothing: this module imports `plot`, and `plot` never imports it (rank 4).
 """
@@ -13,7 +13,6 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import fileio, plot, plot_checks, plot_data, plot_figures, plot_pages, progress, statstable
-from .paths import apps_dir
 
 
 def measures_nothing(errand) -> bool:
@@ -162,14 +161,13 @@ def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
 
 def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     """The statistics alone (V168): the pages [plot] defines (as `measured` reads them), their documents in the
-    working folder's stats/, read by the engine (numbers, no images: their stats.json, as Paint wrote it); each set's
+    working folder's stats/, read by the engine (numbers, no images: their stats.json); each set's
     statistics/<set>/, its bar graphs, and the metric figures' pages. The pages the engine could not read."""
     if not errand.plot:
         return 0
     if measures_nothing(errand):
         say(NOTHING_MEASURED)
         return 0
-    paint = apps_dir() / "Paint.exe"                    # a metric figure's pages, when Paint draws them
     numbers = measured(errand, picked)
     notes: list[str] = []
     todo = plot_pages.pages(numbers, configuration, plans, notes, documents="stats")
@@ -197,7 +195,7 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     if not rows and not broken:
         say("stats: no page has numbers (heat maps and unread pages have none)")
     read = [p for p in todo if outcomes[str(p.config)][0]]
-    failed += _metric_figures(numbers, configuration, read, plans, paint, say)
+    failed += _metric_figures(numbers, configuration, read, plans, say)
     title = f"{plot._run_name(errand, configuration)} · {configuration.folder}"
     for plots in {root.parent for root, set_ in groups if set_ and root is not None}:
         if (plots / "index.html").is_file():           # drawn before it was measured: its sets now link their numbers
@@ -205,15 +203,15 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     return failed
 
 
-def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path, say) -> int:
+def _metric_figures(errand, configuration, todo: list, plans: list, say) -> int:
     """The metric figures' pages (V160): from the numbers of these pages, drawn into statistics/<set>/figures/. The cache
-    folder keeps the name `statistic`, as Paint's object `/statistic/<name>` does: no path on disk changes."""
+    folder keeps the name `statistic`, as the pages' object `/statistic/<name>` does."""
     failed = 0
     for figure in plot_figures.by_class(errand)["metric"] if todo else ():
         drawn = plot.metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
         if drawn:
             say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
-            failed += plot._draw(errand, paint, drawn, f"{plot_checks._errand_shown(errand)} · {figure.name}", say)
+            failed += plot._draw(errand, drawn, f"{plot_checks._errand_shown(errand)} · {figure.name}", say)
         else:
             say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
     return failed
@@ -221,9 +219,9 @@ def _metric_figures(errand, configuration, todo: list, plans: list, paint: Path,
 
 def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None) -> list[str]:
     """`heimdall stats … --plan`: each set the stats stage would measure, and whether it is kept or measured. A set is
-    kept when its stamp is newer than every input this can see without Paint (the plot document, the complete points'
+    kept when its stamp is newer than every input this can see without reading a page (the plot document, the complete points'
     YODA files) and --restat is not given; the measuring itself compares the full stamp (statstable.stamp_of), which
-    also holds Paint's numbers and the statistics code. Nothing is read by Paint, and nothing written."""
+    also holds the pages' numbers and the statistics code. Nothing is read by the engine, and nothing written."""
     from .sweep_sets import TOTALITY, named_sets
     if not errand.plot:
         return ["stats: no [plot]: no pages to measure"]

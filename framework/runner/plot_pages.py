@@ -15,15 +15,15 @@ import tomli_w
 from . import hepfiles, plugins, schema
 from .errors import HeimdallError
 from .labels import canonical, labels_of
-from .paths import cache_root, heimdall_root
+from .paths import heimdall_root
 from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, convert, data_source, drawable, objects_of, raws_of, root_name, yoda_of)
+    Member, _cached, _sha, base_of, data_source, drawable, objects_of, raws_of, yoda_of)
 from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
-    _check_fills, base_style, chosen, errand_style, fill_between_of, for_root, look_of, merge_style, palette_of,
+    _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .sweep import group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, set_cells, set_entries
@@ -64,7 +64,7 @@ def set_path(table: dict, dotted: str, value) -> None:
 
 
 def pages(errand, configuration, plans, notes: list | None = None, documents: str = "") -> list[Page]:
-    """Write the Paint config of every page from the points whose record is complete (drawable); returns the
+    """Write the document of every page from the points whose record is complete (drawable); returns the
     pages. `notes`: what the sets say (V163), for the stage to say. `documents`: a folder of the working
     folder's for the page documents (the statistics' own, V168), the merged sweep shared."""
     complete = drawable(plans)[0]
@@ -79,13 +79,13 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
     classes = group(declared)
     drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
-    made = _pages(errand, complete, sources, None, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
+    made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
                   standins=standins)
     for figure in classes["merged"]:        # V82: points merged over an axis, for it alone
         members, yodas = _merged(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "merged" / figure.name)
         kept = [g for g in curve_groups if not set(g) & set(figure.over)]
-        made += _pages(errand, members, yodas, None, [replace(figure, kind="defined")], page_groups, kept,
+        made += _pages(errand, members, yodas, [replace(figure, kind="defined")], page_groups, kept,
                        out_dir / documents if documents else out_dir, here.plots, here.statistics, implicit=False,
                        folder=figure.name, grouped=False)
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
@@ -93,7 +93,7 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
         kept = [g for g in curve_groups if figure.x not in g]
         table = layered({"axes": {"x": {"label": figure.x}, "y": {"label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " "))}}},
                         figure.table)
-        made += _pages(errand, members, yodas, None, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
+        made += _pages(errand, members, yodas, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
                                                               table=table, type=figure.type or "Scatter2D")],
                        page_groups, kept, out_dir / documents if documents else out_dir, here.plots, here.statistics,
                        implicit=False, grouped=False)
@@ -169,7 +169,7 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     first = next(plans[0] for c, plans in sets if c.errand is errand)    # this run's folder (V88)
     out_dir, res_dir = first.folders.compare(figure.name)
     page_groups, curve_groups = axes_of(sets[0][0].configuration)
-    return _pages(errand, members, yodas, None, [replace(figure, kind="defined")], page_groups,
+    return _pages(errand, members, yodas, [replace(figure, kind="defined")], page_groups,
                   [[CONFIGURATION]] + curve_groups, out_dir, res_dir, res_dir / "statistics", implicit=False,
                   grouped=False, set_name="")
 
@@ -325,7 +325,6 @@ class _Paging:
     errand: object
     complete: list
     yodas: dict
-    merged: Path
     page_groups: list
     curve_groups: list
     out_dir: Path
@@ -346,7 +345,7 @@ class _Paging:
     objects: list = field(default_factory=list)        # the objects that get pages
     claimed: dict = field(default_factory=dict)        # an object → the declared defined figure that takes its pages
     data: dict = field(default_factory=dict)
-    converted: dict = field(default_factory=dict)      # the reference data's file, converted once, when a page draws it
+    data_file: Path | None = None                     # the reference data's file, found once, when a page draws it
     by_page: dict = field(default_factory=dict)
     style: dict = field(default_factory=dict)
     base: dict = field(default_factory=dict)
@@ -355,18 +354,18 @@ class _Paging:
     palette: list = field(default_factory=list)
 
 
-def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, page_groups: list, curve_groups: list,
+def _pages(errand, complete: list, yodas: dict, declared: list, page_groups: list, curve_groups: list,
            out_dir: Path, plots_dir: Path, stats_dir: Path, *, implicit: bool, folder: str = "",
            labels_from: dict | None = None, grouped: bool = True, notes: list | None = None,
            set_name: str = "totality", standins: dict | None = None) -> list[Page]:
-    """The pages of these figures from these members (a point, or a merged figure's stand-in: its name
-    is its directory in `merged`, the ROOT file of their YODAs `yodas`). `implicit`: [plot].objects's
+    """The pages of these figures from these members (a point, or a merged figure's stand-in), their YODAs
+    `yodas` by name. `implicit`: [plot].objects's
     pages too. `folder`: the figure's own, between the cell and the object. `grouped`: the members may be
     paged by `sets` and `split` (V159, V163); a merged, scan or compare figure's stand-ins page by plot_points.
     `notes`: what the sets say (an axis they page by themselves, a reference matching nothing). V164: a page is
     drawn into <plots_dir>/<set>/<cell>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""
-    p = _Paging(errand, complete, yodas, merged, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
+    p = _Paging(errand, complete, yodas, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
                 grouped, notes, set_name, standins or {}, labels_from or {})
     pages_of = _read_members(p)
     _claim(p, declared, pages_of, implicit)
@@ -531,16 +530,14 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     """A page's document from its curves (V170: one for the defined and the overlay pages): each curve's file,
     object, raw entries, label (`label_of`), look (`look_of`) and band; its data; written, and its Page."""
     set_, rel, root, numbers = place_
-    merged, base, yodas = p.merged, p.base, p.yodas
+    base, yodas = p.base, p.yodas
     document = {"page": page, "style": layer, "curve": [
-        {"yoda": str(yodas[plan.point.name]), "path": full,
-         **({"raw": "/RAW" + full, "root_raw": f"{plan.point.name}/RAW/{root_name(full)}"}
-            if "/RAW" + full in p.raws[plan.point.name] else {}),
-         **({"file": str(merged)} if merged else {}), "object": f"{plan.point.name}/{root_name(full)}",
+        {"yoda": str(yodas[plan.point.name]), "path": full, "point": plan.point.name,
+         **({"raw": "/RAW" + full} if "/RAW" + full in p.raws[plan.point.name] else {}),
          "label": label_of(plan, full, folded_members),
          **({"style": look} if (look := look_of(plan)) else {}),
-         **({"band": [{"yoda": str(yodas[m.point.name]), "path": f, **({"file": str(merged)} if merged else {}),
-                       "object": f"{m.point.name}/{root_name(f)}"} for m, f in folded_members]} if folded_members else {})}
+         **({"band": [{"yoda": str(yodas[m.point.name]), "path": f, "point": m.point.name}
+                      for m, f in folded_members]} if folded_members else {})}
         for plan, full, folded_members in folded]}
     if data_entry:
         document["data"] = data_entry
@@ -551,7 +548,7 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     # (the scale resolved: the statistics read log x from the page)
     _check_fills(name, document, whole)
     config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
     return Page(name=name, config=config, output=output, cell=cell, object=object_, document=document, weight=weight,
                 sources=[yodas[plan.point.name] for plan, _, _ in folded], variants=[full for _, full, _ in folded],
                 bands=[[(yodas[m.point.name], f) for m, f in ms] for _, _, ms in folded], data=data_of,
@@ -592,15 +589,13 @@ def _todo(p: _Paging) -> list:
 
 
 def _reference(p: _Paging, override, here, short: str):
-    """The reference data a page draws ([plot.data].map, unless data.use is false), converted once: (its object or
-    None, the converted file, the source)."""
+    """The reference data a page draws ([plot.data].map, unless data.use is false), its file found once: (its object or
+    None, the file)."""
     drawn = p.data if chosen("data.use", True, True, (override, here)) is not False else {}
     reference = drawn.get("map", {}).get(short) if drawn else None
-    if reference and not p.converted:                      # converted once, when a page draws it (Paint's, P2.6)
-        source = data_source(p.data["file"], p.errand)
-        p.converted.update(source=source, file=convert(source, cache_root() / p.errand.assignment / "datasets"
-                                                       / f"{source.stem}.root") if p.merged else None)   # V149, V164
-    return reference, p.converted.get("file"), p.converted.get("source")
+    if reference and p.data_file is None:
+        p.data_file = data_source(p.data["file"], p.errand)
+    return reference, p.data_file
 
 
 def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, looks, path) -> list[Page]:
@@ -614,9 +609,9 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
     here = layered(settings, page_keys(keys))             # a set's page keys over [plot]'s, a figure's over both (V163)
     if path in p.two_d:                                    # V87: a page per member and variant
         return [_heatmap(plan, full, *_located(p, set_, _place(p, key, f"{short}/{plan.point.name}")), here, override,
-                         p.merged, (p.style, p.base), key, _curve_fill(p, plan), set_)
+                         (p.style, p.base), key, _curve_fill(p, plan), set_)
                 for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
-    reference, data_file, source = _reference(p, override, here, short)
+    reference, source = _reference(p, override, here, short)
     band = _band_of(p, override, keys)
     line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
     curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
@@ -640,8 +635,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
         + (envelope if folded_members else ""),
         lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
         override, keys, here, (set_, rel, root, numbers),
-        data_entry={"yoda": str(source), "path": reference, **({"file": str(data_file)} if data_file else {}),
-                    "object": root_name(reference),
+        data_entry={"yoda": str(source), "path": reference,
                     "label": canonical(fill(p.data.get("legend", "Data")))} if reference else None,
         data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
         between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, p.yodas, name, fill))]
@@ -700,9 +694,9 @@ def _metric_of(override: dict, settings: dict) -> str:
 
 
 def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path, numbers: Path, settings: dict,
-             override: dict, merged: Path, styles: tuple[dict, dict], cell: str, fill, set_name: str) -> Page:
+             override: dict, styles: tuple[dict, dict], cell: str, fill, set_name: str) -> Page:
     """A heat map page (V87): one member's 2D object, its .plot labels (ZLabel, LogZ too), its figure's
-    and [plot]'s titles, coloured by Paint; no ratio, data, voiding or calculated range: axes.x.range
+    and [plot]'s titles; no ratio, data, voiding or calculated range: axes.x.range
     and axes.y.range only from its own figure (a 1D page's y is not a heat map's). `styles`: the run's style layers
     and base.toml."""
     style, base = styles
@@ -719,11 +713,10 @@ def _heatmap(plan, full: str, name: str, config: Path, output: Path, root: Path,
         if (scale := style_of(layer, base=base)["axes"][axis]["scale"]) in ("symlog", "logit"):
             raise HeimdallError(f'{name}: a heat map\'s {axis} axis is linear or log, not "{scale}"',
                                 hint=f'set axes.{axis}.scale = "auto" for this figure')
-    document = {"page": page, "style": layer, "curve": [{"yoda": str(yoda_of(plan)), "path": full,
-                                                         **({"file": str(merged)} if merged else {}),
-                                                         "object": f"{plan.point.name}/{root_name(full)}", "label": plan.point.name}]}
+    document = {"page": page, "style": layer, "curve": [{"yoda": str(yoda_of(plan)), "path": full, "point": plan.point.name,
+                                                         "label": plan.point.name}]}
     config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(tomli_w.dumps(for_root(document)), encoding="utf-8")
+    config.write_text(tomli_w.dumps(document), encoding="utf-8")
     rel = name.split("/", 1)[1] if set_name else name
     return Page(name, config, output, cell=cell, object=base_of(full), document=document, sources=[yoda_of(plan)],
                 variants=[full], overrides={k for k, v in override.items() if v != DEFAULT},

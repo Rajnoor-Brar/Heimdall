@@ -404,8 +404,8 @@ def test_a_figure_has_its_curves_bins_beside_it(trees):
     document = trees / "cache" / "P" / "plots" / "validation" / "01_pdf" / "totality" / "18x275" / "d01-x01-y01.toml"
     document.parent.mkdir(parents=True)
     document.write_text('[page]\nname = "totality/18x275/d01-x01-y01"\n\n'
-                        '[[curve]]\nfile = "x.root"\nobject = "A/ZEUS/d01-x01-y01"\nlabel = "PDF A"\n\n'
-                        '[[curve]]\nfile = "x.root"\nobject = "B/ZEUS/d01-x01-y01"\nlabel = "PDF B"\n', encoding="utf-8")
+                        '[[curve]]\nyoda = "A.yoda"\npath = "/ZEUS/d01-x01-y01"\npoint = "A"\nlabel = "PDF A"\n\n'   # round 24's
+                        '[[curve]]\nyoda = "B.yoda"\npath = "/ZEUS/d01-x01-y01"\npoint = "B"\nlabel = "PDF B"\n', encoding="utf-8")
     _, said = built("P/validation/01_pdf", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf" / "figures" / "02_Pages_totality"
     rows = list(csv.reader(open(out / "001_01_pdf_18x275_d01-x01-y01.csv", encoding="utf-8")))

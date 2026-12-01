@@ -396,16 +396,16 @@ def _figure_data(build: _Build, figure: Figure, document: Path, target: Path, yo
     members = {m.point.name: m for m in source.members}
     page = tomllib.loads(document.read_text(encoding="utf-8"))
     wanted = []
-    for curve in page.get("curve", []):
-        member, _, name = str(curve.get("object", "")).partition("/")
+    for curve in page.get("curve", []):                 # round 24: its point and YODA path; before, Paint's ROOT name
+        member = str(curve.get("point") or str(curve.get("object", "")).partition("/")[0])
         found = members.get(member)
-        if found is not None and found.yoda is not None and found.yoda.is_file():
-            wanted.append((member, str(curve.get("label", member)), found.yoda, "/" + name))
+        if found is not None and found.yoda is not None and found.yoda.is_file() and curve.get("path"):
+            wanted.append((member, str(curve.get("label", member)), found.yoda, str(curve["path"])))
     data = page.get("data")
-    if isinstance(data, dict) and data.get("object") and ((source.doc.plot or {}).get("data") or {}).get("file"):
+    if isinstance(data, dict) and data.get("path") and ((source.doc.plot or {}).get("data") or {}).get("file"):
         try:
             file = plot_data.data_source(str(source.doc.plot["data"].get("file", "")), source.doc)
-            wanted.append(("data", str(data.get("label", "data")), file, "/" + str(data["object"]).lstrip("/")))
+            wanted.append(("data", str(data.get("label", "data")), file, str(data["path"])))
         except HeimdallError:
             pass
     if not wanted:

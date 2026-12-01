@@ -14,14 +14,14 @@ from runner.errors import HeimdallError
 
 
 def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot_figures.Page:
-    """A drawn page as Paint leaves it: its config and, beside it, the numbers it measured (two curves, no data)."""
+    """A drawn page as the engine leaves it: its document and, beside it, the numbers it measured (two curves, no data)."""
     config = folder / f"{name}.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text("# a page\n", encoding="utf-8")
     config.with_name(config.name + ".stats.json").write_text(json.dumps({"reference": "curves", "curves": numbers}),
                                                              encoding="utf-8")
-    curves = [{"label": label, "object": f"{point}/A/{name}"} for label, point in (("NNPDF 2.3", "p1"), ("MSTW 2008", "p2"))]
-    return plot_figures.Page(f"totality/{name}", config, folder / "root" / name, object=f"/A/{name}",
+    curves = [{"label": label, "path": f"/A/{name}", "point": point} for label, point in (("NNPDF 2.3", "p1"), ("MSTW 2008", "p2"))]
+    return plot_figures.Page(f"totality/{name}", config, folder / name, object=f"/A/{name}",
                      document={"curve": curves}, set="totality", rel=name)
 
 

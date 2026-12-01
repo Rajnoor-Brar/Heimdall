@@ -442,7 +442,7 @@ def set_jobs(ref: str | int, count: int) -> int:
     if count < 1 or count > execute.Stopper.CEILING:
         raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
     if entry.drawing:
-        raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn in batches by Paint")
+        raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn by matplotlib, in a pool of workers")
     if state.word != "live":
         raise HeimdallError(f"{shown} is {state}, not running: there is nothing to change",
                             hint=f"heimdall runs --resume {number} continues a pause" if number and runs.paused(entry) else

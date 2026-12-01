@@ -393,10 +393,10 @@ def test_a_runs_recorder_keeps_its_stage_and_its_latest_step_in_its_entry(no_soc
     bus, recorder = events.Bus(), runs_recorder.Recorder(run_id)
     bus.subscribe(recorder)
     plotting = progress.Reporter(bus=bus, of="A/E/R")
-    plotting.step("plot (root)", 40, "page")
-    plotting.count("plot (root)", 37)
+    plotting.step("plot (mpl)", 40, "page")
+    plotting.count("plot (mpl)", 37)
     got = runs.entry(run_id)
-    assert (got.stage, got.step["name"], got.step["done"], got.step["total"]) == ("plotting", "plot (root)", 37, 40)
+    assert (got.stage, got.step["name"], got.step["done"], got.step["total"]) == ("plotting", "plot (mpl)", 37, 40)
     plotting.close()
     reporting = plotting.stage_of("reporting")
     reporting.step("report", 31, "figure")
@@ -851,10 +851,10 @@ def stepped(*, verdict="ok"):
     bus, heard = events.Bus(), []
     bus.subscribe(heard.append)
     said = progress.Reporter(bus=bus, of="Demo/jets/01_pdf")
-    said.step("plot (root)", 3, "page")
-    said.count("plot (root)", 2)
+    said.step("plot (mpl)", 3, "page")
+    said.count("plot (mpl)", 2)
     said("plot: p2 failed: no such file")                     # a failed page: its own line, at once
-    said.end("plot (root)", "plot (root): 2 of 3 page(s) drawn; configs in x")
+    said.end("plot (mpl)", "plot (mpl): 2 of 3 page(s) drawn; configs in x")
     said.step("stats", 2, "page")
     said.count("stats", 2, note="8 curve(s), 1 set(s) · 2 bar graph(s)")
     said.end("stats", "stats: statistics of 8 curve(s), 1 set(s), 2 bar graph(s) → y")
@@ -867,22 +867,22 @@ def test_a_stage_is_a_section_its_steps_rows_and_its_end_a_block():
     from runner.watch_reducer import State
     heard = stepped()
     state, shown = State(), []
-    for event in heard[:2]:                                    # plot (root) started, counted: a section, a row
+    for event in heard[:2]:                                    # plot (mpl) started, counted: a section, a row
         shown += state.apply(event)
     (part,) = state.running()
     assert part.heading == "── plotting · Demo/jets/01_pdf" and shown == []
     (row,) = part.states
-    assert (row.tag, row.done, row.total, row.running) == ("plot (root)", 2, 3, True)
+    assert (row.tag, row.done, row.total, row.running) == ("plot (mpl)", 2, 3, True)
     view = LiveView.__new__(LiveView)
     view.frame = 0
     (cells, note), = view._rows(part.states)
-    assert cells[0] == "plot (root)" and cells[4] == "2/3" and note is None
+    assert cells[0] == "plot (mpl)" and cells[4] == "2/3" and note is None
     for event in heard[2:]:
         shown += state.apply(event)
     assert shown[0] == ("say", "plot: p2 failed: no such file")
     kind, ended, verdict, _, lines, _ = shown[-1]
     assert (kind, verdict) == ("block", "ok") and not state.running()
-    assert lines == ["   plot (root): 2 of 3 page(s) drawn; configs in x",
+    assert lines == ["   plot (mpl): 2 of 3 page(s) drawn; configs in x",
                      "   stats: statistics of 8 curve(s), 1 set(s), 2 bar graph(s) → y"]
     assert sum(1 for item in shown if item[0] == "block") == 1  # one block a stage, not a step
 
@@ -895,7 +895,7 @@ def test_a_steps_note_is_its_extras_and_a_count_after_its_end_is_passed_over():
         state.apply(event)
     (row,) = state.running()[0].states
     assert row.tag == "stats" and row.warning == "8 curve(s), 1 set(s) · 2 bar graph(s)"
-    counted = next(e for e in heard if e["name"] == "plot (root)" and e["state"] == "counted")
+    counted = next(e for e in heard if e["name"] == "plot (mpl)" and e["state"] == "counted")
     assert state.apply(counted) == [] and [s.tag for s in state.running()[0].states] == ["stats"]
     for event in heard[6:]:
         state.apply(event)
@@ -913,7 +913,7 @@ def test_the_plain_view_prints_a_stage_as_one_block(capsys):
     text = out.getvalue()
     assert "plot: p2 failed: no such file\n" in text
     assert "── plotting · Demo/jets/01_pdf ── FAILED after " in text
-    assert "\n   plot (root): 2 of 3 page(s) drawn; configs in x\n   stats: statistics of" in text
+    assert "\n   plot (mpl): 2 of 3 page(s) drawn; configs in x\n   stats: statistics of" in text
     assert "\x1b" not in text
 
 
@@ -942,7 +942,7 @@ def test_the_run_log_keeps_a_steps_start_and_end_and_its_counts_once_a_minute(sc
     log.close()
     kept = [json.loads(line) for line in (scratch / "run.jsonl").read_text().splitlines()]
     steps = [(e["name"], e["state"]) for e in kept if e["k"] == "step"]
-    assert steps.count(("plot (root)", "counted")) == 2 and ("", "ended") in steps   # the first, and 61 s on
+    assert steps.count(("plot (mpl)", "counted")) == 2 and ("", "ended") in steps   # the first, and 61 s on
 
 
 # ── the live view fitted to its console ──────────────────────────────────────────────────────────

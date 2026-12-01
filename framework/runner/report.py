@@ -20,22 +20,22 @@ from . import measure, plotdoc, progress, record
 from . import plot as plotting
 from . import plot_checks
 from .errors import HeimdallError
-from .paths import apps_dir, heimdall_root, results_root
+from .paths import heimdall_root, results_root
 from .sweep_sets import TOTALITY, named_sets, totality
 from .tools_point import RunFolders
 from .report_sources import looked
-from .report_plan import FALLEN, Plan, _drawing_name, _fell, _key, _section, drawings_root
+from .report_plan import Plan, _drawing_name, _key, _section, drawings_root
 from .report_place import BUILT, LEFTOVERS, _Build, _layout, _place, _sha, _stat
 from .report_tex import _tex
 from .report_html import _index
 
 
 def _drawing_code() -> list[str]:
-    """What a drawing is drawn by: Paint as built, the plot stage's code and the backends'."""
+    """What a drawing is drawn by: the plot stage's code, the engine's and mpl's (round 24: no program)."""
     framework = heimdall_root() / "framework"
     files = [framework / "runner" / "plot.py", framework / "runner" / "labels.py",
              *sorted((framework / "plot").rglob("*.py")), *sorted((framework / "plot").rglob("*.toml"))]
-    return [_stat(apps_dir() / "Paint.exe"), *(_sha(f) for f in files if f.is_file())]
+    return [_sha(f) for f in files if f.is_file()]
 
 
 def _draw_for(plan: Plan, say) -> None:
@@ -70,7 +70,6 @@ def _draw_for(plan: Plan, say) -> None:
             continue
         stamp.unlink(missing_ok=True)
         shutil.rmtree(drawing.results, ignore_errors=True)
-        drawing.fallen = []
         say(f"report: drawing {drawing.describe()}")
         plot_checks.validate(doc)
         failed = 0
@@ -78,13 +77,12 @@ def _draw_for(plan: Plan, say) -> None:
             doc.plot = {**settings, "draw": list(drawing.sets)}
             plot_checks.check_figures(doc, configuration)
             plot_checks.check_texts(doc, members)
-            failed += plotting.draw(doc, configuration, members, say, fallback=drawing.fallen)
+            failed += plotting.draw(doc, configuration, members, say)
         if drawing.measured:
             doc.plot = settings
             plot_checks.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
             failed += measure.measure(doc, configuration, members, say, picked=list(drawing.measured))
         drawing.failed = failed
-        (folder / FALLEN).write_text(json.dumps(drawing.fallen), encoding="utf-8")
         if failed:
             say(f"report: {failed} page(s) of {source.address} could not be drawn for the report: {drawing.logs}")
         else:
@@ -130,7 +128,6 @@ def build(plan: Plan, say=print) -> list[Path]:
             raise HeimdallError(f"a report is never built into results/: {out}", hint="leave -o out (reports/ mirrors results/), or name another folder")
     _draw_for(plan, say)
     _settle(plan)
-    _fell(plan)
     if plan.drawn():
         raise HeimdallError(f"{len(plan.drawn())} figure(s) or part(s) were not drawn for the report", where=str(drawings_root(plan)),
                        hint="the lines above say why")

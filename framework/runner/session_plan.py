@@ -313,7 +313,7 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
         _print_stage("post (after every point)", post_plan, errand)
     if errand.plot and plans:
         count, more = totality_pages(errand, configuration, [p.point for p in plans])
-        print(f"plot ({', '.join(plot_figures.backends(errand.plot))}): {count} page(s) per object in totality{more}, "
+        print(f"plot: {count} page(s) per object in totality{more}, "
               f"{', '.join(plot_figures.formats_of(errand.plot))} → {plans[0].folders.plots}")
 
 

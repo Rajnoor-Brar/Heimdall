@@ -196,4 +196,4 @@ def test_a_rivet_that_filled_nothing_says_so():
 
 def test_the_plan_counts_totalitys_own_pages(capsys):
     assert cli.main(["run", "Demo/sherpa", "pdf", "--plan"]) == 0
-    assert re.search(r"plot \(.*\): 1 page\(s\) per object in totality", capsys.readouterr().out)
+    assert re.search(r"plot: 1 page\(s\) per object in totality", capsys.readouterr().out)

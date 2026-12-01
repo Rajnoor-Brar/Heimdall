@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import plotdoc, plugins
-from . import plot as plotting
 from .errors import HeimdallError, did_you_mean
 from .palettes import load as load_palettes
 from .paths import cache_root, heimdall_root, reports_root, work_root
@@ -189,7 +188,6 @@ class Figure:
     file: Path | None            # what is shown; None: to be drawn for the report (P6), its pages' globs as page
     label: str = ""              # a side-by-side panel's
     why: str = ""                # why it is drawn for the report
-    fallback: str = ""           # the backend that drew it for the report when Paint failed on it (G6)
 
 
 @dataclass
@@ -266,7 +264,6 @@ class Drawing:
     measured: dict[str, str] = field(default_factory=dict)      # set → why its numbers are measured
     folder: Path | None = None                                  # where, once the build has drawn it
     failed: int = 0
-    fallen: list = field(default_factory=list)                  # (set, page, why) of each page Paint failed on (G6)
 
     def want(self, kind: str, set_: str, why: str) -> "Drawing":
         getattr(self, kind).setdefault(set_, why)
@@ -331,7 +328,6 @@ class Plan:
     drawings: list[Drawing] = field(default_factory=list)
     look: Look = field(default_factory=Look)
     method: bool = True          # How the numbers are made, when it shows statistics
-    missing: list[str] = field(default_factory=list)   # pages drawn for it that no backend drew, and why (G6)
     context: str = "first"       # where what was run and how the numbers are made go: before the results, or "last"
 
     def shows_numbers(self) -> bool:
@@ -757,9 +753,6 @@ def listing(plan: Plan) -> list[str]:
                      + (f", {f['events']} events" if f["events"] else "") + f", against {f['against']}"
                      + (", its points newer than its pages" if f["stale"] else ""))
     lines += [f"  drawn for the report: {drawing.describe()}" for drawing in plan.drawings]
-    if plan.drawings:
-        _fell(plan)
-        lines += [f"      {line}" for line in _fell_lines(plan)]
     for number, section in enumerate(plan.sections, 1):
         figures = [fig for g in section.grids for fig in g.figures if fig.file is not None]
         drawn = list(dict.fromkeys(fig.source.address for g in section.grids for fig in g.figures if fig.file is None))
@@ -862,35 +855,3 @@ def _drawing_name(drawing: Drawing) -> str:
     return name + (f"-{_key(json.dumps(drawing.look, sort_keys=True))[:8]}" if drawing.look else "")
 
 
-#: Beside a drawing: the pages Paint failed on when it was last drawn, (set, page, why) each (G6).
-FALLEN = "fallen.json"
-
-
-def _fallen(plan: Plan, drawing: Drawing) -> list:
-    """The pages of a drawing Paint failed on: as just drawn, else as last drawn (--list), else none."""
-    if drawing.fallen:
-        return drawing.fallen
-    path = drawings_root(plan) / _drawing_name(drawing) / FALLEN
-    return [tuple(f) for f in json.loads(path.read_text(encoding="utf-8"))] if path.is_file() else []
-
-
-def _fell(plan: Plan) -> None:
-    """G6, once drawn: a figure mpl drew where Paint failed is marked so, and plan.missing names each page no backend
-    drew, with why (it is in no grid: a set's pages are what was drawn)."""
-    plan.missing = []
-    for drawing in plan.drawings:
-        address = drawing.source.address
-        for set_, page, why in _fallen(plan, drawing):
-            if why != plotting.FELL_BACK:
-                plan.missing.append(f"{address} · {set_} · {page}: not drawn ({why}; heimdall plot {address} draws it)")
-                continue
-            for figure in (f for s in plan.sections for g in s.grids for f in g.figures):
-                if figure.source is not None and figure.source.folder == drawing.source.folder and \
-                        (figure.set, figure.page) == (set_, page):
-                    figure.fallback = plotting.FALLBACK
-
-
-def _fell_lines(plan: Plan) -> list[str]:
-    """The pages Paint failed on, as the front page and --list name them: mpl's, then those not drawn."""
-    return [f"{d.source.address} · {set_} · {page}: {why}" for d in plan.drawings for set_, page, why in _fallen(plan, d)
-            if why == plotting.FELL_BACK] + plan.missing

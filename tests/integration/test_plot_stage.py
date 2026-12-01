@@ -137,7 +137,7 @@ def test_object_overrides_and_rivet_labels(stage):
     assert pages["em/d04-x01-y01"]["titles"] == {"top_center": "override"}
     assert pages["em/d02-x01-y01"]["y_gutter"] == 0.5 and pages["em/d02-x01-y01"]["x_gutter"] == "default"
     if (BUILD / "Rivet" / "photo_eic.plot").exists():
-        assert pages["em/d01-x01-y01"]["x_label"] == "#it{E}_{#it{T}}^{#it{jet}} [GeV]"
+        assert pages["em/d01-x01-y01"]["x_label"] == "$E_T^{jet}$ [GeV]"        # LaTeX, as the .plot writes it
         # with no figure of its own, log y is what the analysis's .plot says (the built copy, which
         # follows modules/: the user may be editing it)
         assert pages["em/d02-x01-y01"]["logy"] is (labels.labels_of("/photo_eic/d02-x01-y01").get("LogY") == "1")
@@ -192,12 +192,11 @@ def test_a_drawing_merges_and_converts_nothing(stage, monkeypatch):
     """Round 23 P2.6, round 24: nothing reads a .root, so no point is merged nor any data converted; the documents
     name YODA alone, and the pages are drawn and measured."""
     errand, configuration, plans = stage
-    for name in ("_merge", "_convert"):
-        monkeypatch.setattr(plot_data, name, lambda *a, name=name, **k: pytest.fail(f"{name} ran without Paint"))
+    assert not any(hasattr(plot_data, name) for name in ("merge", "convert", "root_name"))     # round 24: gone
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
     pages = plot_pages.pages(errand, configuration, plans)
-    assert pages and all("file" not in c for p in pages for c in p.document["curve"])
+    assert pages and all(not {"file", "object", "root_raw"} & set(c) for p in pages for c in p.document["curve"])
     assert all("file" not in p.document["data"] for p in pages if "data" in p.document)
     assert not list(plans[0].folders.pages.rglob("*.root"))
     assert (plans[0].folders.plots / "totality" / "em" / "d01-x01-y01.png").is_file()
@@ -273,7 +272,7 @@ def test_a_derived_figure_is_an_object_of_every_point(stage):
     page = tomllib.loads(by["em/r15"].config.read_text(encoding="utf-8"))
     assert page["page"]["y_label"] == "d01 / d05" and page["page"]["x_label"] == tomllib.loads(
         by["em/d01-x01-y01"].config.read_text(encoding="utf-8"))["page"]["x_label"]
-    assert [c["object"] for c in page["curve"]][0].endswith("/FIGURES/r15")
+    assert [c["path"] for c in page["curve"]][0].endswith("/FIGURES/r15")
     assert by["em/both"].variants == ["/FIGURES/r15", "/photo_eic/d01-x01-y01"] * 2
     copy = plans[0].folders.pages / "derived" / f"{plans[0].point.name}.yoda"
     assert "BEGIN YODA_ESTIMATE1D_V3 /FIGURES/r15" in copy.read_text(encoding="utf-8")
@@ -460,7 +459,7 @@ def test_a_merged_figure_merges_the_points_for_itself(stage):
     by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
     assert {n for n in by if "/avg/" in n} == {"em/avg/d01-x01-y01", "em/avg/d05-x01-y01", "ep/avg/d01-x01-y01", "ep/avg/d05-x01-y01"}
     page = tomllib.loads(by["em/avg/d01-x01-y01"].config.read_text(encoding="utf-8"))
-    assert [c["object"].split("/")[0] for c in page["curve"]] == ["em"] and page["page"]["titles"]["top_center"] == "both PDFs"
+    assert [c["point"] for c in page["curve"]] == ["em"] and page["page"]["titles"]["top_center"] == "both PDFs"
     assert "data" in page and len(tomllib.loads(by["em/d01-x01-y01"].config.read_text(encoding="utf-8"))["curve"]) == 2
     merged = plans[0].folders.pages / "merged" / "avg" / "em.yoda"
     stamp = merged.stat().st_mtime_ns
@@ -518,13 +517,12 @@ def test_a_swept_analysis_option_is_a_curve_not_a_page(scratch):
     pages = plot_pages.pages(errand, configuration, plans)
     assert len(pages) == 17 and {p.rel for p in pages} == {f"d{n:02d}-x01-y01" for n in range(1, 18)}
     first = tomllib.loads(pages[0].config.read_text(encoding="utf-8"))
-    assert [c["object"] for c in first["curve"]] == ["r04/photo_eic__R-0.4/" + pages[0].rel, "r07/photo_eic__R-0.7/" + pages[0].rel]
-    assert [c["raw"] for c in first["curve"]] == [c["object"].replace("/", "/RAW/", 1) for c in first["curve"]]
-    held = pages[0].document["curve"]                  # round 23 P2.1: the engine's names, YODA's, beside Paint's
+    assert [c["point"] for c in first["curve"]] == ["r04", "r07"]
+    held = pages[0].document["curve"]                  # round 24: YODA's names alone, as held and as written
     assert [(c["yoda"], c["path"], c["raw"]) for c in held] == [
         (str(plot_data.yoda_of(plan)), f"/photo_eic:R={r}/{pages[0].rel}", f"/RAW/photo_eic:R={r}/{pages[0].rel}")
         for plan, r in zip(plans, ("0.4", "0.7"))]
-    assert [c["root_raw"] for c in held] == [c["raw"] for c in first["curve"]] and "root_raw" not in first["curve"][0]
+    assert [(c["yoda"], c["path"], c["raw"]) for c in first["curve"]] == [(c["yoda"], c["path"], c["raw"]) for c in held]
     said = []
     assert painted(errand, configuration, plans, said.append) == 0, said
 
@@ -562,9 +560,10 @@ def test_titles_and_overlays(stage):
     d01, d04, cuts = (tomllib.loads(by[n].config.read_text(encoding="utf-8"))["page"] for n in ("em/d01-x01-y01", "em/d04-x01-y01", "em/cuts"))
     assert (d01["titles"], d01["legend_header"]) == ({"top_center": "All pages", "top_right": "Pythia 8"}, "header for all")
     assert d04["legend_header"] == "d04's own" and d04["titles"]["top_center"] == "override"        # the child's own title
-    assert cuts["titles"] == {"top_center": "#eta by cut", "top_left": "k_{T}", "top_right": "Pythia 8"}
+    assert cuts["titles"] == {"top_center": r"$\eta$ by cut", "top_left": r"$\mathrm{k}_{\mathrm{T}}$", "top_right": "Pythia 8"}   # V65
     labels = [c["label"] for c in tomllib.loads(by["em/cuts"].config.read_text(encoding="utf-8"))["curve"]]
-    assert labels == ["E_{T} > 5, MSTW 2008 LO", "E_{T} > 10, MSTW 2008 LO", "E_{T} > 5, NNPDF 2.3 LO", "E_{T} > 10, NNPDF 2.3 LO"]
+    et = r"$\mathrm{E}_{\mathrm{T}}$"                                          # V65: TLatex read as LaTeX
+    assert labels == [f"{et} > 5, MSTW 2008 LO", f"{et} > 10, MSTW 2008 LO", f"{et} > 5, NNPDF 2.3 LO", f"{et} > 10, NNPDF 2.3 LO"]
     assert painted(errand, configuration, plans, lambda line: None) == 0
     plots = plans[0].folders.plots / "totality"
     assert (plots / "em" / "cuts.png").exists() and (plots / "em" / "d01-x01-y01.png").exists()
@@ -580,7 +579,7 @@ def test_sets_page_chosen_points_whatever_the_plot_axes(stage):
     made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": sets}), configuration, plans)
     assert {p.set for p in made} == {"set1", "MSTW08lo", "all", "lo", "ep_"} and {p.cell for p in made} == {""}
     first = next(p for p in made if p.name == "set1/d01-x01-y01")
-    assert [c["object"].split("/")[0] for c in first.document["curve"]] == ["ep_MSTW08lo", "em_MSTW08lo"]
+    assert [c["point"] for c in first.document["curve"]] == ["ep_MSTW08lo", "em_MSTW08lo"]
     assert [c["label"] for c in first.document["curve"]] == ["ep", "em"]               # the lepton differs, not the PDF
     every = next(p for p in made if p.name == "all/d01-x01-y01")
     assert len(every.document["curve"]) == 4 and every.document["curve"][0]["label"] == "em, MSTW 2008 LO"
@@ -628,7 +627,7 @@ def test_a_set_table_pages_by_its_axes_with_its_own_keys(stage):
     assert {(p.set, p.cell) for p in made} == {("by_pdf", "MSTW08lo"), ("by_pdf", "NNPDF23lo")}
     assert all(p.object.rsplit("/", 1)[-1].startswith(("d01-", "d04-")) for p in made)
     d01 = next(p for p in made if p.name == "by_pdf/NNPDF23lo/d01-x01-y01")
-    assert [c["object"].split("/")[0] for c in d01.document["curve"]] == ["ep_NNPDF23lo", "em_NNPDF23lo"]
+    assert [c["point"] for c in d01.document["curve"]] == ["ep_NNPDF23lo", "em_NNPDF23lo"]
     assert [c["label"] for c in d01.document["curve"]] == ["ep", "em"]
     assert [c["style"] for c in d01.document["curve"]] == [{"line": "solid"}, {"line": "dashed"}]
     assert d01.document["page"]["ratio"] is False and d01.document["page"]["titles"]["top_center"] == "set's"
@@ -712,9 +711,9 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     assert shown == [f"summary_{n:02d}.png" for n in range(1, len(shown) + 1)] and len(shown) >= 1 + 6   # a section a page at least: the front, the standings, five categories
     assert any(", 1 set(s), 35 bar graph(s) → " in line for line in said)         # 34 pages, the summary
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
-    assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])
+    assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])
     other = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d02-x01-y01.toml").read_text(encoding="utf-8"))
-    assert "ndf" not in other["curve"][0]["label"] and "#chi^{2}/ndf " in other["curve"][1]["label"]
+    assert "ndf" not in other["curve"][0]["label"] and "$\\chi^{2}$/ndf " in other["curve"][1]["label"]
     painted(errand, configuration, plans, said.append, stats=False)       # the plot stage alone measures nothing
     table.unlink()
     painted(errand, configuration, plans, said.append, stats=False)
@@ -736,7 +735,7 @@ def test_a_metric_figure_ranks_the_points(stage):
     numbers = plans[0].folders.statistics / "totality"
     rows = [r for r in csv.DictReader(open(numbers / "statistics.csv", encoding="utf-8")) if r["page"] == "em/d01-x01-y01"]
     best = sorted(rows, key=lambda r: float(r["chi2_ndf"]))
-    assert page["page"]["x_labels"] == [labels.tlatex(r["curve"]) for r in best] and page["page"]["markers"]
+    assert page["page"]["x_labels"] == [r["curve"] for r in best] and page["page"]["markers"]      # as written: LaTeX
     assert page["page"]["y_range"] == ["default", "default"]
     assert (numbers / "figures" / "em" / "rank" / "d01-x01-y01.png").is_file()      # V164: with the numbers
     assert not any(r["page"].startswith("em/rank") for r in rows)              # the table is the pages' own
@@ -840,10 +839,9 @@ def test_statistics_alone_draw_no_page(stage):
     assert not (plans[0].folders.pages / "totality").exists()
 
 
-def test_the_stats_stage_measures_with_the_engine_and_runs_no_paint(stage, monkeypatch):
-    """Round 23 P2.5: each page measured is the engine's numbers: its stats.json the engine's text, and Paint not run."""
+def test_the_stats_stage_measures_with_the_engine(stage):
+    """Round 23 P2.5: each page measured is the engine's numbers: its stats.json the engine's text."""
     errand, configuration, plans = stage
-    monkeypatch.setattr(plot, "_paint", lambda *a, **k: pytest.fail("the stats stage ran Paint"))
     said = []
     assert staged(errand, configuration, plans, said.append, names=("stats",)) == 0, said
     from plot.engine import load, page as engine
@@ -1030,7 +1028,7 @@ def test_plot_alone_draws_every_page_and_leaves_statistics_byte_for_byte(stage, 
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime((numbers / "totality" / "statistics.csv").stat().st_mtime))
     assert f"stats: kept as measured {when} (heimdall stats measures again)" in out and "stats: statistics of" not in out
     page = tomllib.loads((plans[0].folders.pages / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
-    assert all("#chi^{2}/ndf " in c["label"] for c in page["curve"])            # the legend's number, as before
+    assert all("$\\chi^{2}$/ndf " in c["label"] for c in page["curve"])        # the legend's number, as before
     args.restat = True
     with pytest.raises(cli.HeimdallError, match="this job's stages have no stats"):
         cli_plot.cmd_plot(args)
@@ -1365,8 +1363,8 @@ def test_a_merge_entry_draws_one_curve_from_the_pdfs_with_a_band(stage):
     assert len(pages) == 2 * 17 and {p.cell for p in pages} == {"em", "ep"}
     document = tomllib.loads(next(p for p in pages if p.rel == "em/d02-x01-y01").config.read_text(encoding="utf-8"))
     (curve,) = document["curve"]
-    assert curve["label"] == "Both PDFs" and curve["object"].startswith("em_pdfs/")
-    assert [b["object"].split("/")[0] for b in curve["band"]] == ["em_pdfs__lo", "em_pdfs__hi"]
+    assert curve["label"] == "Both PDFs" and curve["point"] == "em_pdfs"
+    assert [b["point"] for b in curve["band"]] == ["em_pdfs__lo", "em_pdfs__hi"]
     sets = plans[0].folders.pages / "sets"
     assert (sets / "em_pdfs.yoda").is_file() and (sets / "em_pdfs__lo.yoda").is_file() and (sets / "em_pdfs.sha256").is_file()
 
@@ -1385,7 +1383,7 @@ def test_a_merged_curve_is_the_linear_mean_of_its_members_and_rebuilt_only_when_
     assert target.stat().st_mtime_ns == first
 
 
-def test_a_set_with_a_merged_curve_and_its_band_draws_through_paint(stage):
+def test_a_set_with_a_merged_curve_and_its_band_draws(stage):
     errand, configuration, plans = stage
     errand.plot = {**errand.plot, "sets": {"both": {"pages": {"lepton": "all"}, "merge": {"pdf": "all", "label": "Both PDFs",
                                                                                           "tag": "pdfs", "band": "minmax"}}}}
@@ -1463,7 +1461,7 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
         for d, e in zip(derived_pages, explicit):
             assert document(d, (f"by_e/{beam}",)) == document(e, (beam,)), d
             page = tomllib.loads(d.read_text(encoding="utf-8"))
-            assert [c["label"] for c in page["curve"]] == ["#it{E}_{#it{p}} = 275 GeV", "#it{E}_{#it{p}} = 100 GeV"]   # ROOT's
+            assert [c["label"] for c in page["curve"]] == ["$E_p$ = 275 GeV", "$E_p$ = 100 GeV"]   # as written
         sums = [[hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*.png"))]
                 for root in (plots / "by_e" / beam, plots / beam)]
         assert sums[0] == sums[1] and len(sums[0]) == 2

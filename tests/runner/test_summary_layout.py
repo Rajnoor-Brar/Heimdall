@@ -237,11 +237,12 @@ def test_the_summary_writes_its_page_whatever_the_formats(scratch):
 def test_the_sets_index_links_each_sets_statistics(scratch):
     from runner import plot
     run = scratch / "indexed"
-    for folder in ("plots/totality/mpl", "plots/pdfs/mpl", "statistics/totality"):
+    for folder in ("plots/totality", "plots/pdfs", "statistics/totality"):
         (run / folder).mkdir(parents=True, exist_ok=True)
-    for page in ("plots/totality/mpl/index.html", "plots/pdfs/mpl/index.html", "statistics/totality/summary.html"):
+    for page in ("plots/totality/index.html", "plots/pdfs/index.html", "statistics/totality/summary.html"):
         (run / page).write_text("<html></html>", encoding="utf-8")
     index = plot.write_sets_index(run / "plots", "a run").read_text(encoding="utf-8")
+    assert '<a href="totality/index.html">pages</a>' in index                  # round 24: a set's own index.html
     assert '<a href="../statistics/totality/summary.html">statistics</a>' in index
     assert "../statistics/pdfs/" not in index                                   # no summary there: no link
 

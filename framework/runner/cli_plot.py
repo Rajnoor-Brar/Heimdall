@@ -32,7 +32,7 @@ def narrowed_by(args) -> str | None:
 
 
 def cmd_overlay(args) -> int:
-    """`heimdall overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid through Paint."""
+    """`heimdall overlay FILE…` (V74, was `heimdall plot FILE…`): any YODA/ROOT files overlaid, drawn by matplotlib."""
     bad = [f for f in args.files if not overlay.is_plot_file(f)]
     if bad:
         raise HeimdallError(f"{bad[0]} is not a YODA or ROOT file", hint="heimdall overlay takes files ending .yoda, .yoda.gz "
@@ -88,7 +88,7 @@ def cmd_report(args) -> int:
 
 def cmd_plot(args) -> int:
     """`heimdall plot AE|AER… [--with FILE] [--keep style] [--stages S]` (doc:plots): the plot stage of each plot
-    document the targets name (plot_documents), from records alone (no tool planned, no stack beyond Paint).
+    document the targets name (plot_documents), from records alone (no tool planned, no program run).
     `--with FILE`: FILE's style for this drawing (plotdoc.restyled), written into the documents with `--keep style`;
     `--points`: the members every set draws; `--plan`: the sets' cells (with --keep style: what would change), nothing drawn. On a
     terminal, or with --detach, a job of its own."""

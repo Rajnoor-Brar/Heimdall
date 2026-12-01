@@ -62,34 +62,10 @@ def test_keys_no_backend_honours_are_errors(scratch, table, message):
         validated(scratch, **table)
 
 
-@pytest.mark.parametrize("latex, root", [
-    (r"$\mathrm{d}\sigma / \mathrm{d}E_T$ [pb/GeV]", "d#sigma / d#it{E}_{#it{T}} [pb/GeV]"),
-    (r"$-3.5 < \eta < 3.5, k_T$ alg ", "-3.5 < #eta < 3.5, #it{k}_{#it{T}} alg"),
-    (r"$E_T^\text{jet}$ [GeV]", "#it{E}_{#it{T}}^{jet} [GeV]"),
-    (r"$x_\gamma^\mathrm{obs}$", "#it{x}_{#gamma}^{obs}"),
-    (r"$\frac{1}{N}\,\mathrm{d}N/\mathrm{d}p_\perp$", "#frac{1}{#it{N}} d#it{N}/d#it{p}_{#perp}"),
-    (r"$Q^2 \le 1$ GeV$^2$", "#it{Q}^{2} #leq 1 GeV^{2}"),
-    (r"$m(p\pi^-)$ [GeV]", "#it{m}(#it{p}#pi^{-}) [GeV]"),
-    ("plain text", "plain text"),
-    (r"$Q^2<1\ GeV^2 \newline -3.5 < \eta < 3.5$",                         # V47: math open across the break
-     "#splitline{#it{Q}^{2}<1 #it{GeV}^{2}}{-3.5 < #eta < 3.5}"),
-    (r"$Q^2 < 1$ GeV$^2$\newline$-3.5 < \eta < 3.5$", "#splitline{#it{Q}^{2} < 1 GeV^{2}}{-3.5 < #eta < 3.5}"),
-    (r"a \\ b \\ c", "#splitline{a}{#splitline{b}{c}}"),                    # LaTeX's \\, three lines
-    (r"$\pT$ [\GeV], $\sqrt{s} = 13\,\TeV$", "{#it{p}_{T}} [GeV], #sqrt{#it{s}} = 13 TeV"),   # YODA's macros
-])
-def test_latex_becomes_tlatex(latex, root):
-    assert labels.tlatex(latex) == root
-
-
 def test_a_title_s_lines_each_close_their_math():
     assert labels.lines_of(r"$a \newline b$") == ["$a$", "$b$"]
     assert labels.lines_of(r"$a$ x\newline$b$") == ["$a$ x", "$b$"]
     assert labels.lines_of("no break") == ["no break"]
-
-
-def test_root_names_follow_app_yd2rt():
-    assert plot_data.root_name("/photo_eic:R=0.4/d01-x01-y01") == "photo_eic__R-0.4/d01-x01-y01"
-    assert plot_data.root_name("/REF/ZEUS_2012_I1116258/d01-x01-y01") == "REF/ZEUS_2012_I1116258/d01-x01-y01"
 
 
 def test_objects_skip_raw_tmp_and_the_counters():
@@ -134,48 +110,6 @@ def test_a_tlatex_label_is_read_as_latex_and_mkhtml_gets_it(root, latex):
     """V65: one label language. A TLatex label is converted on reading."""
     from runner import labels
     assert labels.mathtext(labels.canonical(root)) == latex
-
-
-@pytest.mark.parametrize("label", ["5x41 GeV (#sqrt{s} = 28.6 GeV)", "p_{T0}^{ref} = 3.0 GeV", "#hat{p}_{T} > 2 GeV",
-                                   "PDF4LHC21_40_pdfas", "e^{-}", "E_{T} > 5", "#bf{x}_{1}", "k_{T}, 18x275"])
-def test_a_tlatex_label_draws_the_same_in_root_after_the_round_trip(label):
-    from runner import labels
-    assert labels.tlatex(labels.canonical(label)) == label
-
-
-def test_tlatex_keeps_text_as_text():
-    """V65: the sub- and superscript rule is math's; a bare _ in text stays the character (V41)."""
-    from runner import labels
-    assert labels.tlatex("PDF4LHC21_40 x_1") == "PDF4LHC21_40 x_1"
-    assert labels.tlatex(r"$x\_1$") == "#it{x}_1"           # math italic; \_ the character
-
-
-@pytest.mark.parametrize("label, root", [
-    ("PDF4LHC21_40_pdfas", "PDF4LHC21_40_pdfas"),                        # TLatex draws a bare _ as itself
-    (r"PDF4LHC21\_40\_pdfas", "PDF4LHC21_40_pdfas"),
-    ("p_{T0}^{ref} #sqrt{s}", "p_{T0}^{ref} #sqrt{s}"),
-    (r"a\_{b}", "a#kern[0]{_}{b}"),                                       # before a brace: kept apart from it
-    (r"\#1 \\ x", "#1 \\ x"),
-])
-def test_labels_as_root_draws_them(label, root):
-    assert labels.root_text(label) == root
-
-
-def test_paint_gets_root_labels_and_the_page_keeps_them_as_written():
-    document = {"page": {"titles": {"top_center": r"a\_b"}, "ratio": True}, "style": {},
-                "curve": [{"file": "f", "object": "o", "label": r"PDF4LHC21\_40"}], "data": {"label": r"ZEUS\_2012"}}
-    root = plot_style.for_root(document)
-    assert (root["page"]["titles"]["top_center"], root["curve"][0]["label"], root["data"]["label"]) == ("a_b", "PDF4LHC21_40", "ZEUS_2012")
-    assert document["curve"][0]["label"] == r"PDF4LHC21\_40" and root["page"]["ratio"] is True
-
-
-def test_a_fill_between_label_reaches_paint_as_root_text():
-    """A fill_between's legend label is page text, LaTeX as written: Paint gets it in ROOT's, as every label."""
-    assert plot.tlatex("$E_T$ scale") == "#it{E}_{#it{T}} scale"
-    document = {"page": {}, "style": {}, "curve": [], "fill_between": [{"from": 0, "to": 1, "label": "$E_T$ scale"}, {"from": 1, "to": 0}]}
-    root = plot_style.for_root(document)
-    assert root["fill_between"] == [{"from": 0, "to": 1, "label": plot.tlatex("$E_T$ scale")}, {"from": 1, "to": 0}]
-    assert document["fill_between"][0]["label"] == "$E_T$ scale"
 
 
 def test_a_backslash_in_a_double_quoted_label_says_how_to_write_it(scratch):
@@ -1229,11 +1163,9 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
     monkeypatch.setattr(plot, "compared", lambda e, f: [plot_checks.Compared(k, errand, None, members=["m"]) for k in keys])
     monkeypatch.setattr(plot, "drawable", lambda members: (list(members), []))
     monkeypatch.setattr(plot, "compare_pages", lambda e, f, sets: ["page"])
-    monkeypatch.setattr(plot, "apps_dir", lambda: tmp_path)
-    (tmp_path / "Paint.exe").write_text("", encoding="utf-8")
     monkeypatch.setattr(plot, "logs_of", lambda plans: None)
     drawn = []
-    monkeypatch.setattr(plot, "_draw", lambda e, paint, made, title, say: drawn.append(title) or 0)
+    monkeypatch.setattr(plot, "_draw", lambda e, made, title, say: drawn.append(title) or 0)
     found = []
     for key in keys:
         target = tmp_path / key / "plot.toml"

@@ -11,10 +11,10 @@ from pathlib import Path
 
 from . import hepfiles, schema
 from .errors import HeimdallError, did_you_mean
-from .labels import canonical, tlatex
+from .labels import canonical
 from .palettes import load as load_palettes
 from .paths import heimdall_root, resolve
-from .plot_figures import CURVE_LINES, DEFAULT, STYLE_CHOICES, STYLE_RANGES, TITLE_KEYS, TITLE_SLOTS
+from .plot_figures import CURVE_LINES, DEFAULT, STYLE_CHOICES, STYLE_RANGES, TITLE_SLOTS
 from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, is_colour, values_of
 from .sweep_sets import resolve as filter_values
 
@@ -347,25 +347,6 @@ def lay_under(layer: dict, table: dict) -> dict:
             out[key] = lay_under(value, out[key] if isinstance(out.get(key), dict) else {})
         elif out.get(key, DEFAULT) == DEFAULT:
             out[key] = value
-    return out
-
-
-# ── the page document as Paint reads it ──────────────────────────────────────────────────────
-
-def for_root(document: dict) -> dict:
-    """The page document Paint reads: every label through root_text (the in-memory document keeps the
-    labels as written, which the mpl backend converts its own way); a curve's `raw` its ROOT twin's name, `root_raw`
-    in memory, where `raw` is the YODA path the engine reads."""
-    paint = lambda c: {**{k: v for k, v in c.items() if k != "root_raw"}, "label": tlatex(c["label"]),
-                       **({"raw": c["root_raw"]} if "root_raw" in c else {})}
-    out = {**document, "page": {k: tlatex(v) if k in (*TITLE_KEYS, "x_label", "y_label") and isinstance(v, str)
-                                else {s: tlatex(t) for s, t in v.items()} if k == "titles" else v
-                                for k, v in document["page"].items()},
-           "curve": [paint(c) for c in document["curve"]]}
-    if "data" in document:
-        out["data"] = {**document["data"], "label": tlatex(document["data"]["label"])}
-    if "fill_between" in document:
-        out["fill_between"] = [{**b, "label": tlatex(b["label"])} if "label" in b else b for b in document["fill_between"]]
     return out
 
 

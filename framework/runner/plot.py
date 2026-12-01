@@ -21,29 +21,26 @@ from __future__ import annotations
 
 import fnmatch
 import html
-import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import tomli_w
 
 from . import plugins, progress, schema
 from .errors import HeimdallError
-from .labels import tlatex
-from .paths import apps_dir, heimdall_root, results_root
+from .paths import heimdall_root, results_root
 from .statstable import STATISTIC_COLUMNS, bars_wanted, statistics_of
 from .sweep import group_tag
 from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_entries
 from .plot_figures import (
-    DEFAULT, FORMATS, Figure, PAINT_BATCH, Page, _matches, by_class, figures, formats_of, mpl)
-from .plot_style import base_style, chosen, errand_style, for_root, look_of, merge_style, palette_of, style_of
-from .plot_data import _LOGS, drawable, failure_log, logs_of, recorded, root_name, say_left
+    DEFAULT, FORMATS, Figure, Page, _matches, by_class, figures, formats_of, mpl)
+from .plot_style import base_style, chosen, errand_style, look_of, merge_style, palette_of, style_of
+from .plot_data import _LOGS, drawable, logs_of, recorded, say_left
 from .plot_checks import _curve_label, _errand_shown, axes_of, compared, page_settings
 from .plot_pages import compare_pages, layered, pages
 
 
-# ── page statistics (V160): Paint's numbers, as it draws the page ──────────────────────────────
+# ── page statistics (V160): the engine's numbers, before the page is drawn ──────────────────────────────
 
 #: What each metric is called after a legend entry (LaTeX, as every label).
 METRIC_LABELS = {"area": "area", "abs_area": "$|\\Delta|$ area", "yield_weighted_abs_dev": "$|\\Delta|$/ref",
@@ -77,14 +74,14 @@ def _with_statistics(todo: list[Page]) -> None:
         for curve, row in zip(page.document["curve"], rows):
             if not row["is_reference"]:
                 curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {_shown(row[page.metric])})"
-        page.config.write_text(tomli_w.dumps(for_root(page.document)), encoding="utf-8")
+        page.config.write_text(tomli_w.dumps(page.document), encoding="utf-8")
 
 
 def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[Page]:
     """A metric figure's pages (V160): per cell and object its globs match among the drawn defined pages,
     the page's curves (its own reference curve left out) as bins 1, 2, …, labelled by the curves' labels, y
     their `metric` against the page's reference; `sort`: the smallest first. A Scatter2D per page, as a
-    scan figure's (derive.scatter), into .cache/…/statistic/<name>/, converted for Paint; drawn into the page's
+    scan figure's (derive.scatter), into .cache/…/statistic/<name>/; drawn into the page's
     set's statistics/<set>/figures/<cell>/<name>/<object> (V164)."""
     module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
     where.mkdir(parents=True, exist_ok=True)
@@ -110,7 +107,6 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
             continue
         kept = [r for r in rows if r[figure.metric] == r[figure.metric]]
         (where / f"{stem}.yoda").write_text(module.scatter(path, points), encoding="utf-8")
-        root = None
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
         table = layered(layered({"axes": {"y": {"label": f"{metric_label(figure.metric)}{compared}"}, "x": {"label": ""}}},
@@ -124,87 +120,14 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, look_of(override))
         document = {"page": settings_page, "style": layer,
-                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, **({"file": str(root)} if root else {}),
-                               "object": root_name(path),
-                               "label": metric_label(figure.metric)}]}
+                    "curve": [{"yoda": str(where / f"{stem}.yoda"), "path": path, "label": metric_label(figure.metric)}]}
         config = where / f"{stem}.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
-        document_root = for_root(document)
-        document_root["page"]["x_labels"] = [tlatex(label) for label in settings_page["x_labels"]]
-        config.write_text(tomli_w.dumps(document_root), encoding="utf-8")
+        config.write_text(tomli_w.dumps(document), encoding="utf-8")
         made.append(Page(name, config, folder / rel, cell=page.cell, object=f"/statistic/{figure.name}",
                          document=document, overrides={k for k, v in override.items() if v != DEFAULT},
                          style=style_of(layer, base=base), set=page.set, rel=rel, root=folder))
     return made
-
-
-def _paint(paint: Path, configs: list[Path], mode: list[str] = (), sets: dict[str, str] | None = None,
-           counted=None, warned: list[str] | None = None) -> dict[str, tuple[bool, str]]:
-    """Paint on many pages, PAINT_BATCH per process (V64): each config's (ok, why). A batch with a failed page
-    leaves its output's digest in the drawing's log folder (V204), <set>.root.log for each set its pages are of
-    (`sets`: config → set), and a failed page's why names it. Paint's stdout is read as it writes, a JSON line a
-    page, and `counted(n)` hears the pages done so far (a one-page batch, when it ends); its stderr goes to a
-    temporary file, so neither pipe can block. `warned` gathers what Paint warns of ("warn: …" on its stderr), a page's
-    drawing all the same."""
-    outcomes: dict[str, tuple[bool, str]] = {}
-    for number, start in enumerate(range(0, len(configs), PAINT_BATCH), 1):
-        batch = [str(c) for c in configs[start:start + PAINT_BATCH]]
-        done = _paint_batch(paint, batch, mode, start, counted)
-        if warned is not None:
-            warned += [line[len("warn: "):] for line in done.stderr.splitlines() if line.startswith("warn: ")]
-        if len(batch) == 1:
-            outcomes[batch[0]] = (done.returncode == 0, _why(done) if done.returncode else "")
-        else:
-            for line in done.stdout.splitlines():
-                if line.startswith("{"):
-                    entry = json.loads(line)
-                    outcomes[entry["page"]] = (entry["ok"], entry["error"])
-            for config in batch:                              # a crash leaves the rest without a line
-                outcomes.setdefault(config, (False, _why(done)))
-        failed = [c for c in batch if not outcomes[c][0]]
-        for set_ in dict.fromkeys((sets or {}).get(c, "") or "pages" for c in failed):
-            log = failure_log(f"{set_}.root", done.stdout + done.stderr,
-                              {"tag": "Paint", "batch": number, "pages": len(batch), "exit": done.returncode}, append=True)
-            for config in (c for c in failed if ((sets or {}).get(c, "") or "pages") == set_ and log is not None):
-                ok, why = outcomes[config]
-                outcomes[config] = (ok, f"{why} (Paint's output: {log})")
-        if counted is not None and (len(batch) == 1 or done.counted < len(batch)):   # one page, or a crash's rest
-            counted(start + len(batch))
-    return outcomes
-
-
-def _paint_batch(paint: Path, batch: list[str], mode, before: int, counted) -> subprocess.CompletedProcess:
-    """One Paint process on a batch: its stdout read line by line (`counted(before + pages)` at each page's JSON
-    line), its stderr into a temporary file; what `subprocess.run` would give."""
-    import tempfile
-    with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as err:
-        proc = subprocess.Popen([str(paint), *batch, *mode], stdout=subprocess.PIPE, stderr=err, text=True,
-                                encoding="utf-8", errors="replace")
-        lines, pages = [], 0
-        try:
-            for line in proc.stdout:
-                lines.append(line)
-                if counted is not None and len(batch) > 1 and line.startswith("{"):
-                    pages += 1
-                    counted(before + pages)
-        except BaseException:                        # a stop: Paint ends with its batch, never left drawing alone
-            proc.terminate()
-            proc.wait()
-            raise
-        code = proc.wait()
-        err.seek(0)
-        done = subprocess.CompletedProcess(proc.args, code, "".join(lines), err.read())
-        done.counted = pages                         # the pages counted as their lines came
-        return done
-
-
-def _why(done: subprocess.CompletedProcess) -> str:
-    if done.returncode < 0 or done.returncode > 128:
-        return f"Paint crashed (signal {abs(done.returncode) % 128})"
-    for line in reversed((done.stderr + done.stdout).splitlines()):
-        if line.strip() and not set(line.strip()) <= set("=-#"):
-            return line.strip()[-200:]
-    return f"exit {done.returncode}"
 
 
 def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
@@ -255,28 +178,24 @@ def _preset_given(errand, name: str) -> set[str]:
     return preset_given(errand, name)
 
 
-def draw(errand, configuration, plans, say, fallback: list | None = None) -> int:
-    """The plot stage: Paint on every page, then any other backend on the same pages; it measures nothing (the stats
-    stage does: measure.py). Returns the number of pages that failed, summed over the backends. Compare figures are
-    the job's, drawn once it has drawn its configurations (draw_compares). A failed program's output is logged in records/<A>/<E>/<R>/logs/plot/ (V204).
-    `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line. `fallback`: a list, for a
-    report's drawing (G6): each page Paint failed on is drawn by FALLBACK when Paint read it (its ranges written), and
-    listed (set, page, why) either way."""
+def draw(errand, configuration, plans, say) -> int:
+    """The plot stage: the engine's numbers for every page, then mpl draws them; it measures nothing (the stats
+    stage does: measure.py). Returns the number of pages that failed. Compare figures are the job's, drawn once it has
+    drawn its configurations (draw_compares). A failed page is said with why (mpl's error); records/<A>/<E>/<R>/logs/plot/
+    (V204) is set for the drawing, and nothing writes it since round 24 (Implementation_Issues).
+    `say`: a progress.Reporter, whose steps are the stage's blocks, or a function of one line."""
     say = progress.of(say)
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
-        return _draw_stage(errand, configuration, plans, say, fallback)
+        return _draw_stage(errand, configuration, plans, say)
     finally:
         _LOGS.reset(token)
 
 
-def _draw_stage(errand, configuration, plans, say, fallback=None) -> int:
+def _draw_stage(errand, configuration, plans, say) -> int:
     if not errand.plot:
         return 0
-    paint = apps_dir() / "Paint.exe"
-    if not paint.exists():
-        raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
     _, other = drawable(plans)
     if other:                                        # V158: drawn as recorded, and named
         names = ", ".join(p.point.name for p in other[:4]) + (", …" if len(other) > 4 else "")
@@ -286,8 +205,7 @@ def _draw_stage(errand, configuration, plans, say, fallback=None) -> int:
     todo = pages(errand, configuration, plans, notes)
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
-    failed = _draw(errand, paint, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say,
-                   fallback=fallback) if todo else 0
+    failed = _draw(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say) if todo else 0
     if not todo:
         say("plot: no complete point has a YODA product to draw")
     for figure in by_class(errand)["sheet"] if todo else ():
@@ -303,9 +221,6 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
     if not errand.plot or not by_class(errand)["compare"]:
         return 0
     say = progress.of(say)
-    paint = apps_dir() / "Paint.exe"
-    if not paint.exists():
-        raise HeimdallError(f"{paint} is not built", hint="heimdall build --framework")
     token = _LOGS.set(logs_of(plans))
     failed = 0
     try:
@@ -329,7 +244,7 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
                 continue
             made = compare_pages(errand, figure, sets)
             say(f"plot: compare {figure.name}, {len(named)} configurations")
-            failed += _draw(errand, paint, made, f"{_errand_shown(errand)} · {figure.name}", say)
+            failed += _draw(errand, made, f"{_errand_shown(errand)} · {figure.name}", say)
     finally:
         _LOGS.reset(token)
     return failed
@@ -489,7 +404,7 @@ def _clear(folder: Path, keep: tuple[str, ...] = ()) -> None:
 
 
 def write_sets_index(plots: Path, title: str) -> Path | None:
-    """plots/index.html (V164): every set drawn there, linked to each backend's index of it and to its statistics'
+    """plots/index.html (V164): every set drawn there, linked to its index.html and to its statistics'
     summary.html (V199)."""
     rows = []
     for folder in sorted(p for p in plots.iterdir() if p.is_dir()) if plots.is_dir() else ():
@@ -506,11 +421,6 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
                      + "</title><style>body{font-family:sans-serif;margin:1.5em}</style></head><body><h1>"
                      + html.escape(title) + "</h1>\n<ul>\n" + "\n".join(rows) + "\n</ul>\n</body></html>\n", encoding="utf-8")
     return index
-
-
-#: The backend that draws a page Paint read but failed to draw, for a report (G6), and what a report says of it.
-FALLBACK = "mpl"
-FELL_BACK = "drawn by mpl: Paint failed on this page"
 
 
 def _ranges_of(page: Page) -> Path:
@@ -543,10 +453,9 @@ def _written(page: Page) -> None:
                                                                            encoding="utf-8")
 
 
-def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list | None = None) -> int:
+def _draw(errand, todo: list[Page], title: str, say) -> int:
     """The engine's numbers for these pages, then mpl draws them, an index a set (V164: plots/<set>/, cleared first but
-    for an older drawing's backend folders). A page the engine refuses is said failed and drawn by none. `fallback`:
-    see draw."""
+    for an older drawing's backend folders). A page the engine refuses is said failed and drawn by none."""
     say = progress.of(say)
     refused = _computed(todo)                                # round 23: the engine, in this process
     failed = 0

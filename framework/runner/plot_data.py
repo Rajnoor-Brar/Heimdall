@@ -1,20 +1,18 @@
-"""A plot's data (rank 4): the 1D objects of the points' YODA product (not /RAW, /TMP or the run counters); the sweep
-merged into one ROOT file, results/…/plots/root/<configuration>.root, a directory per point, raw entries included
-(so Paint can void by min_entries) and points.json inside, rebuilt only when a point's YODA changes; reference data
-only through the explicit [plot].data map (L18); the points recorded and drawable, and the failure logs."""
+"""A plot's data (rank 4): the 1D objects of the points' YODA product (not /RAW, /TMP or the run counters) and their
+/RAW twins (min_entries voids by their entries); reference data only through the explicit [plot].data map (L18); the
+points recorded and drawable, and the failure logs."""
 
 from __future__ import annotations
 
 import contextvars
 import json
 import re
-import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import hepfiles
 from .errors import HeimdallError
-from .paths import apps_dir, log_settings, resolve
+from .paths import log_settings, resolve
 from .record import check_format, manifest_path, recorded_identity
 from .status import clean_text, digest
 from .sweep import tag_of
@@ -23,11 +21,6 @@ from .tools_cards import sha256_file
 
 
 # ── inputs ───────────────────────────────────────────────────────────────────────────────────
-
-def root_name(path: str) -> str:
-    """The object's name in App_yd2rt's file: /photo_eic:R=0.4/d01-x01-y01 → photo_eic__R-0.4/d01-x01-y01."""
-    return path.lstrip("/").replace(":", "__").replace("=", "-").replace(" ", "_")
-
 
 base_of = hepfiles.base_path
 
@@ -38,7 +31,7 @@ def objects_of(yoda: Path) -> list[str]:
 
 
 def raws_of(yoda: Path) -> set[str]:
-    """The /RAW Histo1D twins a YODA file has, whose entries App_yd2rt keeps (hepfiles.raw_twins)."""
+    """The /RAW Histo1D twins a YODA file has, whose entries void sparse bins (hepfiles.raw_twins)."""
     return hepfiles.raw_twins(yoda)
 
 
@@ -88,25 +81,6 @@ def _cached(target: Path, stamp: Path, digest: str, build) -> bool:
     return True
 
 
-def convert(yoda: Path, target: Path) -> Path:
-    """App_yd2rt --keep-raw, once per content: the stamp beside the target holds the YODA's sha256."""
-    _cached(target, target.with_name(target.name + ".sha256"), _sha(yoda), lambda: _convert(yoda, target))
-    return target
-
-
-def _convert(yoda: Path, target: Path) -> None:
-    app = apps_dir() / "App_yd2rt.exe"
-    if not app.exists():
-        raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run([str(app), str(yoda), str(target), "--keep-raw"], capture_output=True, text=True, encoding="utf-8")
-    if done.returncode != 0:
-        log = failure_log(f"convert-{yoda.stem}", done.stdout + done.stderr, {"tag": "App_yd2rt", "yoda": str(yoda),
-                                                                             "exit": done.returncode})
-        raise HeimdallError(f"converting {yoda.name} failed: {done.stderr.strip()[-300:]}"
-                       + (f" (its output: {log})" if log else ""), where=str(log or yoda))
-
-
 def data_source(name: str, errand) -> Path:
     """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (its data directory, or
     build/Rivet for ours), which every installation has; anything else is under datasets/."""
@@ -127,32 +101,6 @@ def data_source(name: str, errand) -> Path:
                        "put it in datasets/ (tracked), or list it in datasets.toml (url, sha256) for heimdall setup to fetch; "
                        "`rivet:<Analysis>` names Rivet's own reference data")
     return source
-
-
-def merge(sources: dict[str, Path], target: Path, stamp: Path, points: Path | None = None) -> Path:
-    """App_yd2rt --merge: every point's YODA into one ROOT file, a directory per point. Rebuilt only
-    when a point's YODA changed (the stamp holds each name and sha256)."""
-    digest = "\n".join(f"{name} {_sha(path)}" for name, path in sources.items())
-    _cached(target, stamp, digest, lambda: _merge(sources, target, points))
-    return target
-
-
-def _merge(sources: dict[str, Path], target: Path, points: Path | None) -> None:
-    app = apps_dir() / "App_yd2rt.exe"
-    if not app.exists():
-        raise HeimdallError(f"{app} is not built", hint="heimdall build --framework")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.stem + ".partial" + target.suffix)
-    argv = [str(app), "--merge", str(partial), *(f"{name}={path}" for name, path in sources.items()), "--keep-raw"]
-    if points is not None and points.is_file():
-        argv += ["--points", str(points)]
-    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8")
-    if done.returncode != 0:
-        log = failure_log(f"merge-{target.stem}", done.stdout + done.stderr, {"tag": "App_yd2rt --merge",
-                                                                             "exit": done.returncode})
-        raise HeimdallError(f"merging the sweep failed: {done.stderr.strip()[-300:]}" + (f" (its output: {log})" if log else ""),
-                       where=str(log or target))
-    partial.replace(target)
 
 
 # ── what a page draws: points, as planned or as recorded (V158) ─────────────────────────────────

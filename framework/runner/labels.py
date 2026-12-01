@@ -1,8 +1,7 @@
-"""Labels: Rivet's .plot keys, and LaTeX → ROOT TLatex (rank 1).
+"""Labels: Rivet's .plot keys, LaTeX as written, and ROOT TLatex read as LaTeX (rank 1).
 
-What the plot stage and its backends share about text: the `.plot` blocks of an analysis (build/Rivet
-first, then Rivet's own), YODA's text macros, line breaks, and the conversion of a `.plot` label
-($…$ LaTeX) to TLatex for Paint (V11, V41, V47, V48). A backend plugin may import this module.
+What the plot stage and mpl share about text: the `.plot` blocks of an analysis (build/Rivet first, then Rivet's own),
+YODA's text macros, line breaks (V47, V48), and a TLatex label, as configs wrote them before, read as LaTeX (V65).
 """
 
 from __future__ import annotations
@@ -16,10 +15,11 @@ from . import hepfiles
 from .errors import HeimdallError
 from .paths import heimdall_root
 
-# ── LaTeX ($…$ in Rivet .plot files) → ROOT TLatex (V11) ──────────────────────────────────────
+# ── LaTeX ($…$ in Rivet .plot files) ──────────────────────────────────────────────────────────────
 
 def latex() -> dict:
-    """framework/schema/latex.toml: the LaTeX → TLatex commands, YODA's macros, TLatex → mathtext (V61);
+    """framework/schema/latex.toml: the LaTeX → TLatex commands (read by nothing since round 24), YODA's macros,
+    TLatex → mathtext (V61);
     the work dir's latex.toml over it, table by table (its own macros and commands)."""
     from .paths import find_work
     work = find_work()
@@ -41,23 +41,6 @@ def _latex(own: str, stamp: int) -> dict:
             raise HeimdallError(f"latex.toml has no table [{table}]", where=own, hint=", ".join(shipped))
         shipped[table] = {**shipped[table], **entries}
     return shipped
-
-
-_COMMANDS = latex()["tlatex"]
-
-
-def _italic(math: str) -> str:
-    """Letters in math are italic, as LaTeX sets them: E_T → #it{E}_#it{T}; commands and upright groups are not."""
-    upright = r"\\(?:mathrm|text|textrm|operatorname|mbox|mathbf)\s*\{[^{}]*\}"
-    return re.sub(upright + r"|\\[A-Za-z]+|([A-Za-z]+)", lambda m: f"#it{{{m[1]}}}" if m[1] else m[0], math)
-
-
-def root_text(text: str) -> str:
-    """A label as ROOT's TLatex should draw it (V41). TLatex subscripts only `_{…}` and superscripts
-    only `^{…}`, so a bare _ or ^ is already the character ('PDF4LHC21_40', 'E_T'); the escapes \\_,
-    \\^ and \\# give the character itself, kept apart from a brace that follows it."""
-    text = re.sub(r"\\([_^])(?=\{)", r"#kern[0]{\1}", text)
-    return re.sub(r"\\([_^#\\])", r"\1", text)
 
 
 _MACROS, _PLAIN = latex()["macros"]["math"], latex()["macros"]["text"]       # YODA's macros, in and out of math
@@ -82,37 +65,6 @@ def lines_of(text: str) -> list[str]:
     return lines
 
 
-def tlatex(text: str) -> str:
-    """`$\\mathrm{d}\\sigma/\\mathrm{d}E_T$ [pb/GeV]` → `d#sigma/d#it{E}_{#it{T}} [pb/GeV]`. YODA's macros
-    (`\\GeV`, `\\pT`, …) are understood, and `\\newline` (or `\\\\`) makes ROOT's `#splitline{…}{…}`; a math span
-    left open across the break is closed before it and reopened after (V47)."""
-    lines = [_tlatex_line(line) for line in lines_of(macros(text))]
-    out = lines[-1]
-    for line in reversed(lines[:-1]):
-        out = f"#splitline{{{line}}}{{{out}}}"
-    return out
-
-
-def _tlatex_line(text: str) -> str:
-    """One line: the math parts ($…$) to TLatex; the text parts kept as written, but for the escapes
-    (root_text): TLatex subscripts only `_{…}`, so a bare _ in text is the character (V41, V65)."""
-    parts = text.split("$")
-    out = "".join(_tlatex_math(_italic(part)) if i % 2 else root_text(part) for i, part in enumerate(parts))
-    out = re.sub(r"\{\s+", "{", out)
-    return re.sub(r"\s+", " ", out).strip()
-
-
-def _tlatex_math(out: str) -> str:
-    out = re.sub(r"\\[,;:! ]", " ", out)
-    upright = r"\\(?:mathrm|text|textrm|mathit|operatorname|mbox)\s*\{([^{}]*)\}"
-    out = re.sub(r"(?:(?<=^[_^])|(?<=[^\\][_^]))" + upright, r"{\1}", out)   # E_T^\text{jet} keeps its group
-    out = re.sub(upright, r"\1", out)
-    out = re.sub(r"\\mathbf\s*\{([^{}]*)\}", r"#bf{\1}", out)
-    out = re.sub(r"\\([A-Za-z]+)", lambda m: _COMMANDS.get(m.group(1), "#" + m.group(1)), out)
-    out = re.sub(r"(?<!\\)([_^])(#[A-Za-z]+(?:\{[^{}]*\})?|[A-Za-z0-9+*-])", r"\1{\2}", out)   # p_\perp → p_{#perp}
-    return re.sub(r"\\([<>_])", r"\1", out)                              # \_ in math: the character, bare in TLatex
-
-
 # ── one label language (V65): LaTeX. TLatex, as configs wrote labels before, is converted on reading ──
 
 _TLATEX = re.compile(r"(?<!\\)(?:#[A-Za-z]+|[_^]\{)")
@@ -127,7 +79,7 @@ def from_tlatex(text: str) -> str:
     """TLatex → LaTeX, faithfully (V65): word by word, a word with a TLatex mark becomes math, its
     `#<name>` a `\\<name>` (latex.toml's [mathtext] for the ones that differ) and its letters
     `\\mathrm{…}`, since TLatex draws them upright: `p_{T0}^{ref}` → `$\\mathrm{p}_{\\mathrm{T0}}^{\\mathrm{ref}}$`,
-    which tlatex() turns back into `p_{T0}^{ref}`. A word without one is text, as written."""
+    as TLatex drew it. A word without one is text, as written."""
     inverse = latex()["mathtext"]
 
     def word(w: str) -> str:

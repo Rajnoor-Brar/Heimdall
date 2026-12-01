@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .report_place import (
     BUILT, Configs, GAP, KEYS_PER_TABLE, Placed, Prose, TEXT_W, Typeset, _breakable, _layout, _rows)
-from .report_plan import METHOD_TITLE, Plan, Section, SetHead, _fell_lines, _typeset
+from .report_plan import METHOD_TITLE, Plan, Section, SetHead, _typeset
 from .report_sources import COMMENTS, _value
 
 
@@ -62,8 +62,7 @@ def _front(plan: Plan) -> list[str]:
     if plan.drawings:
         lines += [r"\hdBlockTitle{Drawn for this report}{into its cache, never into results/}", r"\begin{hdFacts}",
                   *(r"\item \texttt{" + _breakable(d.source.address) + "}" + _breakable(d.describe()[len(d.source.address):])
-                    for d in plan.drawings),
-                  *(r"\item " + _breakable(line) for line in _fell_lines(plan)), r"\end{hdFacts}"]
+                    for d in plan.drawings), r"\end{hdFacts}"]
     if plan.look.contents:
         lines += [r"\vspace{20pt}", r"\hdKicker{Contents}\par\vspace{4pt}", r"\hdContents"]
     return lines + [r"\clearpage"]

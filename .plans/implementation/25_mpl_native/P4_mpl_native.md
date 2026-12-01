@@ -95,6 +95,14 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
   - Tests: `test_the_analysiss_title_takes_titles_natives_slot` (6), `test_the_analysiss_own_text_goes_top_left_unless_configured` (6, through `page_settings`), the checks' `native` row; `test_titles_lay_over_each_other_slot_by_slot` now expects the fixture's LegendTitle top-left. On the old code the cases that move text fail.
   - **The copy** (`draw25.sh p44d`, 102 s): every page changed; the LegendTitle top-left above the frame, the legend without it (looked at: `best/…/d01`).
 
+### P4.4d One hierarchy of layers (added 2026-12-02)
+- **Asked mid-round:** "Keep a hierarchy of element layering for example (borders, axes, axes labels etc), (curves etc), (grid etc) so everything looks as it should".
+- **Log:** done (2026-12-02).
+  - `backend.LAYER`: cells 0.5, grid 1, fill 2, between 3, curves 5 to 20 (`_curve_layer`: 5 + 15 × k/1000), data 20, frame 30 (spines, both axes: ticks, tick labels, axis titles), legend 40. Every zorder the drawer sets is a name of it; `set_axisbelow` is gone.
+  - Found: the ticks lay at 0.5 and the frame's lines at 2.5, under every curve (5 + k) and the data (20); a sixteenth curve (5 + 15) drew over the data; the legend at matplotlib's 5, under the curves.
+  - Test: `test_a_frame_keeps_one_hierarchy_of_layers` (18 curves, a fill, data, ratio pad): the frame at its layer in both pads, everything drawn in a pad under it and at most the data's, the grid under all, the curves inside their band, the legends on top, the table in order.
+  - **The copy** (`draw25.sh p44e`): every page changed; the frame's lines and ticks over the curves at the edges (looked at).
+
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**
   - `pdf.fonttype = 42` and `ps.fonttype = 42`, with Pagella found by the font manager (Q9). Without it: one warning per drawing and DejaVu Serif.
@@ -112,7 +120,7 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 
 ### P4.6 (moved) `best`
 - matplotlib's `loc="best"` draws `best` pages from P2.2 on (Q7), so nothing is left here. The step number is kept so the map's counts hold.
-- **Log:**
+- **Log:** nothing to do (2026-12-02): `best` was drawn by `loc="best"` from round 23's P2.2.
 
 ### P4.7 The copy, timed (S)
 - **Acceptance:**
@@ -122,6 +130,9 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
 - **Files:** scratch; `Notes.md` (what to read).
 - **Seam:** the copy.
 - **Blocked by:** P4.1–P4.6.
-- **Log:**
+- **Log:** done (2026-12-02); the scratch files: `~/Himinbjorg/forge/scratch/mpl-only/times.txt`, `changed.txt`.
+  - **Drawing** (`--stages plot`, 492 pages × PNG and PDF, 6 cores): before the round 93.7 s (load 9.8), P4.2 78.4 s (5.9), P4.4 101.3 s (7.2), P4.5 83.4 s (4.3), P4.7 83.8 s (4.8), the tick tables and the grid 91.4 s (9.3), the title 102.5 s (9.7). Within the load's noise, the drawing costs the same.
+  - **Statistics** (`--stages stats --restat`, 2316 curves, 495 bar graphs): HEAD 172.2 s (load 1.6), P4.2 180.2 s (3.4), P4.7 207.6 s (1.8). **The bars, apart:** a bar graph's PDF takes 0.195 s under fonttype 42 and 0.12 s under 3 (15 drawn, a process each): 0.075 s × 495 = 37 s, the stats stage's rise. The cost of P4.5's embedded fonts (fontTools subsetting), for the developer to weigh.
+  - `changed.txt`: 1476 files, each with its steps: 492 page PNGs (P4.4b, P4.4c), 492 page PDFs (P4.4b, P4.4c, P4.5), 492 bar PDFs (P4.5). Bar PNGs unchanged; P4.1–P4.4 and P4.6 changed nothing, measured after each.
 
 **⏸ Here:** the developer reads `changed.txt`'s pages.

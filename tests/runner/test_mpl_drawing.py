@@ -552,3 +552,33 @@ def test_a_bar_graphs_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
         first = bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes()
         assert embedded_truetype(first), name
         assert bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes() == first, name
+
+
+def test_a_frame_keeps_one_hierarchy_of_layers(scratch, monkeypatch):
+    """The developer's word (round 25): the frame (its lines, ticks, labels, titles) over the data, the data over the
+    curves, the curves over the fills, the fills over the grid; the legend over all. Eighteen curves: the last of
+    them still under the data (5 + k once put a sixteenth over it)."""
+    import matplotlib.collections as mc
+    import matplotlib.lines as ml
+    from plot.mpl import backend
+    seen = []
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: seen.append(fig))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{('MSTW', 'NNLO')[k % 2]}.yoda", f"c{k}", raw="/RAW" + PATH)
+              for k in range(18)]
+    data = curve(LEGACY / "mini_27x920_ep_MSTW.yoda", "data", raw="/RAW" + PATH)
+    drawn(scratch, "layers", curves, data=data, keys={"ratio": True}, style={"curves": {"fill": "zero"}})
+    fig = seen[0]
+    L = backend.LAYER
+    for ax in fig.axes:
+        frame = {p.get_zorder() for p in (ax.xaxis, ax.yaxis, *ax.spines.values())}
+        assert frame == {L["frame"]}
+        drawn_in = [a for a in ax.get_children() if isinstance(a, (ml.Line2D, mc.Collection)) and a.get_visible()]
+        bands = sorted(L.values()) + [float("inf")]
+        band = {z: max(b for b in bands if b <= z) for z in {a.get_zorder() for a in drawn_in}}   # a layer up to the next
+        assert drawn_in and set(band.values()) <= {L["fill"], L["curves"], L["data"]}, band        # errorbar's markers: +0.1
+        grids = [a for a in ax.get_children() if type(a).__name__ == "Grid"]
+        assert grids and all(g.get_zorder() == L["grid"] < min(band) for g in grids)
+        assert len([z for z, b in band.items() if b == L["curves"]]) == 18     # a layer each, in both pads
+    legends = [a for ax in fig.axes for a in ax.get_children() if type(a).__name__ == "Legend"] + fig.legends
+    assert legends and all(g.get_zorder() == L["legend"] for g in legends)
+    assert list(L.values()) == sorted(L.values())               # the table is bottom to top

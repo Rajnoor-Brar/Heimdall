@@ -41,6 +41,10 @@ _FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mon
           "palatino": ("serif", "custom")}
 #: output.font = "palatino" (mkhtml's Palatino, without LaTeX): the first of these a machine has, for text and math.
 _PALATINO = ["TeX Gyre Pagella", "P052", "Palatino", "DejaVu Serif"]
+#: What lies under what in a frame (the developer's word, round 25), bottom to top: a heat map's cells, the grid, the
+#: fills, curves.between, the curves (each curve in its order inside its band, `_curve_layer`), the data, then the frame:
+#: its lines, ticks, tick labels and axis titles, over everything drawn in it; the legend over all.
+LAYER = {"cells": 0.5, "grid": 1.0, "fill": 2.0, "between": 3.0, "curves": 5.0, "data": 20.0, "frame": 30.0, "legend": 40.0}
 _HEAT_SCALE = 0.14                         # a heat map's right margin past a 1D page's: its colour scale (Paint's)
 _JOINED = 1e-4                             # a joined ratio pad's top, below its window's: no label over the frame's
 
@@ -499,7 +503,8 @@ def _heatmap(page):
                                           bottom=margins["bottom"])[0])
     ax.set_xscale(_scale(doc, style, "x"))
     ax.set_yscale(_scale(doc, style, "y"))
-    mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False)
+    mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False,
+                         zorder=LAYER["cells"])
     numbers = _numbers(page)                             # the engine's: its ends widened to whole bins
     ax.set_xlim(numbers.x.lo, numbers.x.hi)
     ax.set_ylim(numbers.y.lo, numbers.y.hi)
@@ -590,9 +595,10 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
         a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
     for name, axis, scale in (("x", ax.xaxis, ax.get_xscale()), ("y", ax.yaxis, ax.get_yscale())):
         _ticks(axis, style["axes"][name]["ticks"], style["axes"][name]["minor"], sorted(axis.get_view_interval()), scale)
-    if style["axes"]["grid"] != "none":
-        for a in (ax, rax) if rax is not None else (ax,):
-            a.set_axisbelow(not doc.get("heatmap"))       # over a heat map's cells, as Paint's
+    for a in (ax, rax) if rax is not None else (ax,):       # the frame over all drawn in it (LAYER)
+        for part in (a.xaxis, a.yaxis, *a.spines.values()):
+            part.set_zorder(LAYER["frame"])
+        if style["axes"]["grid"] != "none":                 # over a heat map's cells, as Paint's; under the rest
             for which in ("major", "minor") if style["axes"]["grid"] == "both" else ("major",):
                 a.add_artist(_grid(a, which, load_palettes().grid[which]))
 
@@ -600,7 +606,7 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
 def _grid(ax, which: str, colour: str):
     """The grid of one frame, under its frame and its axes (round 25): matplotlib draws a gridline with its tick, at
     the axis's zorder, so one could cross the other axis's ticks, and over a heat map tie with the frame's lines. These
-    are drawn just below the axis (its ticks and labels), at the ticks it has when the page is drawn."""
+    lie at LAYER's grid, at the ticks the axis has when the page is drawn."""
     import matplotlib as mpl
     from matplotlib.collections import LineCollection
 
@@ -618,7 +624,7 @@ def _grid(ax, which: str, colour: str):
                 lines.draw(renderer)
 
     grid = Grid()
-    grid.set_zorder(ax.xaxis.get_zorder() - 0.1)
+    grid.set_zorder(LAYER["grid"])
     return grid
 
 
@@ -701,6 +707,7 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
                        labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) / size,
                        handletextpad=float(s["gap"]) / size, alignment="right" if right else "left",
                        markerfirst=not right, **place)
+    legend.set_zorder(LAYER["legend"])
     ax.add_artist(legend)
     return legend
 
@@ -713,7 +720,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
     centres (across the bin with curves.x_bars), a band or none, and a band curve its members' envelope, as a band, each
     at its pen's alphas (`_pens`). With the page's markers (V86), a marker per bin with its bar. The reference at
     data.alpha set above base.toml (`given`), else data.colour's own alpha. Each of `between` shades between two curves (by their document
-    index), over the fills and under the lines (zorder 3), in both panels; one with a label gets a legend box. The
+    index), over the fills and under the lines (LAYER's between), in both panels; one with a label gets a legend box. The
     ratio pad: every curve and the reference over the reference (the first curve without one), on its bins."""
     import numpy as np
     import yoda.plotting.utils as putils
@@ -727,10 +734,10 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
     handles, overflow, shown, ratios, fills, styles = {}, [], {}, {}, {}, {}
     if reference is not None:
         handles["data"] = _points(ax, reference["scatter"], colour(data["colour"]), marker, filled, markersize,
-                                  float(style["curves"]["width"]), bool(data["x_bars"]), zorder=20, alpha=data_alpha)
+                                  float(style["curves"]["width"]), bool(data["x_bars"]), zorder=LAYER["data"], alpha=data_alpha)
     for c, pen in zip(curves, pens):
         k, s = c["index"], c["scatter"]
-        zorder = 5 + k
+        zorder = _curve_layer(k)
         edges = np.append(np.asarray(s.xMins(), dtype=float), max(s.xMaxs()))
         x, y = 0.5 * (edges[:-1] + edges[1:]), _r(s.yVals())
         down, up = np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))
@@ -774,10 +781,10 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
                 rax.errorbar(ref_x, ratio, xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if data["x_bars"] else None,
                              yerr=[downs, ups], fmt=marker, color=colour(data["colour"]), markersize=markersize,
                              markerfacecolor=None if filled else "none", elinewidth=float(style["curves"]["width"]),
-                             linewidth=0, alpha=data_alpha, zorder=20)
+                             linewidth=0, alpha=data_alpha, zorder=LAYER["data"])
                 continue
             c, pen = drawn
-            zorder = 5 + c["index"]
+            zorder = _curve_layer(c["index"])
             if c["markers"]:
                 rax.errorbar(ref_x, ratio, yerr=[downs, ups] if errors != "none" else None, fmt=marker,
                              color=pen["color"], markersize=markersize, markerfacecolor=None if filled else "none",
@@ -800,7 +807,12 @@ def _line(pen: dict) -> dict:
     return {k: pen[k] for k in ("color", "alpha", "linestyle", "linewidth")}
 
 
-def _steps(ax, edges, y, pen: dict, zorder: int) -> None:
+def _curve_layer(index: int) -> float:
+    """A curve's layer: LAYER's curves, the later curve over the earlier, all under the data however many."""
+    return LAYER["curves"] + (LAYER["data"] - LAYER["curves"]) * min(index, 999) / 1000
+
+
+def _steps(ax, edges, y, pen: dict, zorder: float) -> None:
     """A curve's steps, per run of finite bins: a run does not drop to the axis at its ends (Paint's "][")."""
     import numpy as np
     for i, j in _runs(np.isfinite(y)):
@@ -808,7 +820,7 @@ def _steps(ax, edges, y, pen: dict, zorder: int) -> None:
                 zorder=zorder, **_line(pen))
 
 
-def _band(ax, edges, low, high, shade: str, alpha: float, zorder: int) -> None:
+def _band(ax, edges, low, high, shade: str, alpha: float, zorder: float) -> None:
     """An error band (or an envelope), per run of bins finite in both edges, in the curve's colour."""
     import numpy as np
     for i, j in _runs(np.isfinite(low) & np.isfinite(high)):
@@ -825,7 +837,7 @@ def _plus(ax, pen: dict):
     return handle
 
 
-def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: float, xbars: bool, zorder: int,
+def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: float, xbars: bool, zorder: float,
             bars: bool = True, alpha: float = 1.0):
     """Points at the bins' centres with their error bars (the reference data, a curve drawn as markers)."""
     import numpy as np
@@ -870,14 +882,14 @@ def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, ha
                 a, z = np.maximum(a, bottom[0]), np.maximum(z, bottom[0])
             for i, j in _runs(finite):
                 axis.fill_between(edges[i:j + 1], np.append(a[i:j], a[j - 1]), np.append(z[i:j], z[j - 1]), step="post",
-                                  color=colour, alpha=b["alpha"], linewidth=0, zorder=3)
+                                  color=colour, alpha=b["alpha"], linewidth=0, zorder=LAYER["between"])
         if b["label"]:
             handles[("between", n)] = Patch(facecolor=colour, alpha=b["alpha"], linewidth=0)
 
 
 def _fill(ax, edges, y, fill: dict, base: float, logy: bool):
     """One fill (`_pens`': its colour and alpha): per run of finite bins (a voided bin is a gap), the steps closed down
-    to `base`; below every line (zorder 2). On a log axis a bin below the base fills nothing. Its legend box, a Patch,
+    to `base`; below every line (LAYER's fill). On a log axis a bin below the base fills nothing. Its legend box, a Patch,
     is returned."""
     import numpy as np
     from matplotlib.patches import Patch
@@ -885,7 +897,7 @@ def _fill(ax, edges, y, fill: dict, base: float, logy: bool):
     for i, j in _runs(np.isfinite(y)):
         top = np.maximum(y[i:j], base) if logy else y[i:j]
         ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],
-                        linewidth=0, zorder=2)
+                        linewidth=0, zorder=LAYER["fill"])
     return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
 
 
@@ -917,6 +929,7 @@ def _outside(fig, ax, rax, legend, style: dict) -> None:
     for spot in spots:                                   # the most columns that fit the frame's width
         placed = fig.legend(handles, labels, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
                             frameon=False, **spot)
+        placed.set_zorder(LAYER["legend"])
         if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:
             return
         placed.remove()

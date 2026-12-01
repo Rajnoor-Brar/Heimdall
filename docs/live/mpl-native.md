@@ -16,7 +16,8 @@ issue: none
   - Whichever of `count` and `interval` is set last wins: a later layer's `ticks` replaces the one below whole (style layers and page keys alike), and in one table the key written last wins; `"auto"` overrides both. A bare number is refused, with `{ count = N }` as the hint.
   - `minor`: the gaps a step is cut into; `0` or `1` none, `"auto"` 5 under a table and matplotlib's own under `"auto"`.
   - `ratio.divisions` (ROOT's 512) is gone. The ratio pad's ticks are matplotlib's own by default now (visible); the ROOT preset sets `{ count = 12 }`, `minor = 5`, ROOT's look.
-- **The grid lies under the frame and the axes**: drawn by its own artist just below the axis (ticks and labels), at the ticks the axis has when the page is drawn; matplotlib's gridlines, drawn with their ticks, could cross the other axis's tick marks, and over a heat map's cells tied with the frame's lines. Every page's pixels changed with it.
+- **One hierarchy of layers** (the developer's word): `backend.LAYER`, bottom to top: a heat map's cells, the grid, `curves.fill`, `curves.between`, the curves (each later one over the earlier, all inside their band however many), the data, the frame (its lines, ticks, tick labels and axis titles), the legend. Before, the ticks lay under the curves, the frame's lines under them too, and a sixteenth curve over the data.
+- **The grid** is drawn by its own artist at the grid's layer, at the ticks the axis has when the page is drawn; matplotlib's gridlines, drawn with their ticks, could cross the other axis's tick marks, and over a heat map's cells tied with the frame's lines. Every page's pixels changed with it.
 - **Renamed in matplotlib's terms** (P4.4): `axes.title_offset` → `axes.title_pad = [x, y]`, points between the tick labels and the title, either `"auto"` (default `[2.0, "auto"]`; the ROOT preset `[2.0, 7.5]`). The old keys are refused as unknown keys.
 - **Opt-in looks** (P4.4), defaults drawing as before: `axes.y.margin` (default 0.1, the share of the y range left above the highest point, and below the lowest on a log axis) and `heat.whole_bins` (default true: the map's range widened to whole bins; false: exactly the range given, recorded in the method record).
 - Until the tick tables and the grid, the copy's pages were byte-identical to before (984 pages); with them, every page changed.
@@ -26,6 +27,6 @@ issue: none
 
 ## Stable pages need
 
-- `plot-backends`: the drawer makes its own figures; no pyplot. Fonts embedded under `fonttype` 42; the bar graphs undated too.
+- `plot-backends`: the drawer makes its own figures; no pyplot. Its layers, `LAYER`, bottom to top. Fonts embedded under `fonttype` 42; the bar graphs undated too.
 - `plots-sets` or `plots-style` (wherever titles are told): `titles.native`, the analysis's title top-left, its LegendTitle out of the legend.
 - `plots-style`: the tick grammar (`ticks` "auto" or `{ count, interval }`, set last wins; `minor`; for x, y and the ratio), the grid under the frame and axes, `title_pad`, `axes.y.margin`, `heat.whole_bins`; no `divisions`, no `title_offset`.

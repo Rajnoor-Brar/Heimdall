@@ -1,6 +1,7 @@
 """The statistics table: a page's numbers as rows, a set's statistics.csv and its statistics.json written and read back.
 
-Format 2. The columns of `STATISTIC_COLUMNS` come first, in their old order, from the engine's totals; the metrics asked for
+Format 2. The columns of `STATISTIC_COLUMNS` come first, in their old order: the engine's totals, and the five metrics among
+them (`REGISTRY_COLUMNS`) computed as every metric is; the metrics asked for
 (by default the five of `metrics.REGISTRY` that are `default`) follow, those not already among the old columns, computed from
 the `measured` bins of the page's stats.json. `statistics.json` beside the csv holds `format = 2`, the columns, and for each
 metric on its category, direction, thresholds and note. A csv with no sidecar is format 1: the old columns, read as before.
@@ -24,6 +25,9 @@ STATISTIC_COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "i
                      "ref_area", "cmp_area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio",
                      "mean_abs_ratio_dev", "chi2", "ndf",
                      "chi2_ndf")
+#: The metrics among STATISTIC_COLUMNS: computed by the registry from the measured bins, as every metric is (I-148);
+#: the other numbers are the engine's measurements, read from stats.json.
+REGISTRY_COLUMNS = ("yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev", "chi2_ndf")
 #: The numbers of STATISTIC_COLUMNS a curve's legend entry may carry ([plot] legend_metric), besides the registry's.
 LEGEND_COLUMNS = ("area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev",
                   "chi2", "chi2_ndf")
@@ -66,24 +70,18 @@ def statistics_of(page, names=None) -> list[dict] | None:
     rows = []
     for curve, numbers in zip(curves, made.get("curves", [])):
         number = {k: (float("nan") if numbers.get(k) is None else numbers[k])
-                  for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "ratio_area", "ratio_sum", "ratio_width",
-                            "chi2")}
-        ratio_area, ratio_sum, ratio_width = (number.pop(k) for k in ("ratio_area", "ratio_sum", "ratio_width"))   # V175
+                  for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2")}
         label = page.plain[len(rows)] if len(page.plain) > len(rows) else curve["label"]
         rows.append({"page": page.rel or page.name, "cell": page.cell, "object": page.object, "curve": label,
                      "point": curve.get("point", ""), "reference": reference,
                      "is_reference": bool(numbers.get("reference")), "bins": numbers.get("bins", 0), **number,
-                     "yield_weighted_abs_dev": number["abs_area"] / number["ref_area"] if number["ref_area"] else float("nan"),
-                     "yield_ratio": number["cmp_area"] / number["ref_area"] if number["ref_area"] else float("nan"),
-                     "mean_bin_ratio": ratio_sum / ratio_width if ratio_width else float("nan"),
-                     "mean_abs_ratio_dev": ratio_area / ratio_width if ratio_width else float("nan"),
-                     "ndf": numbers.get("ndf", 0),
-                     "chi2_ndf": number["chi2"] / numbers["ndf"] if numbers.get("ndf") else float("nan")})
+                     **dict.fromkeys(REGISTRY_COLUMNS[:4], float("nan")), "ndf": numbers.get("ndf", 0),
+                     "chi2_ndf": float("nan")})                     # the five: the registry's, below (I-148)
         if run := getattr(page, "runs", {}).get(rows[-1]["point"]):          # a table of Runs together: whose each is
             rows[-1]["run"] = run
     extra = [n for n in (default_metrics() if names is None else names) if n not in STATISTIC_COLUMNS]
-    if extra and rows:
-        _add_metrics(rows, made, page, extra)
+    if rows:
+        _add_metrics(rows, made, page, [*REGISTRY_COLUMNS, *extra])
     return rows
 
 

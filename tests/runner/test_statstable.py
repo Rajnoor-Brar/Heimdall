@@ -13,8 +13,20 @@ from runner import plot, plot_figures, statstable
 from runner.errors import HeimdallError
 
 
-def page_with_numbers(folder: Path, name: str, numbers: list[dict]) -> plot_figures.Page:
-    """A drawn page as the engine leaves it: its document and, beside it, the numbers it measured (two curves, no data)."""
+def binned(numbers: list[dict]) -> list[dict]:
+    """The numbers with `measured` bins whose χ²/ndf is each curve's chi2/ndf: ndf bins, the reference 1 ± 0.5, the curve
+    above it by √(χ²/ndf ÷ 2) (σ² + σ_ref² = 0.5), so the registry's χ²/ndf is the totals' (I-148)."""
+    out = []
+    for n in numbers:
+        bins_, step = n.get("ndf") or 11, math.sqrt((n["chi2"] or 0.0) / (n.get("ndf") or 11) * 0.5)
+        out.append({**n, "measured": [[float(i), float(i + 1), 1.0 + step, 0.5, 1.0, 0.5] for i in range(bins_)]})
+    return out
+
+
+def page_with_numbers(folder: Path, name: str, numbers: list[dict], bins: bool = False) -> plot_figures.Page:
+    """A drawn page as the engine leaves it: its document and, beside it, the numbers it measured (two curves, no data);
+    with `bins`, measured bins that give its χ²/ndf (`binned`)."""
+    numbers = binned(numbers) if bins else numbers
     config = folder / f"{name}.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text("# a page\n", encoding="utf-8")
@@ -53,7 +65,7 @@ def test_a_statistics_csv_reads_back_as_the_rows_it_was_written_from(tmp_path):
 
 
 def test_a_sets_numbers_are_its_csv_bar_graphs_and_summary(tmp_path):
-    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers = tmp_path / "statistics" / "totality"
     count, images = statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]})
     assert count == 4 and images == 3                                    # a bar graph a page, and the summary
@@ -61,7 +73,8 @@ def test_a_sets_numbers_are_its_csv_bar_graphs_and_summary(tmp_path):
     assert sorted(p.name for p in (numbers / "bars").iterdir()) == ["d01-x01-y01.png", "d02-x01-y01.png"]
     assert statstable.write_set([], tmp_path / "empty", ["png"]) == (0, 0) and not (tmp_path / "empty").exists()
     bare = tmp_path / "statistics" / "bare"                              # no measured bins: no default metric has a number
-    assert statstable.write_set(pages, bare, ["png"]) == (4, 3) and not (bare / "summary.html").exists()   # its facts page alone
+    unbinned = [page_with_numbers(tmp_path / "unbinned", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    assert statstable.write_set(unbinned, bare, ["png"]) == (4, 3) and not (bare / "summary.html").exists()   # its facts page alone
 
 
 def test_a_commands_head_to_head_flag_reaches_the_sidecar_with_its_source(tmp_path):
@@ -96,6 +109,19 @@ def test_the_default_metrics_are_columns_computed_from_the_measured_bins(tmp_pat
     assert rows[1]["log_yield_ratio"] == __import__("pytest").approx(math.log(1.2))
     assert all(math.isfinite(r[k]) for r in rows for k in ("log_dev_shrunk", "tilt", "peak_pull2"))
     assert rows[1]["log_dev_shrunk"] > rows[0]["log_dev_shrunk"]
+
+
+def test_the_metrics_among_the_old_columns_are_the_registrys_from_the_measured_bins(tmp_path):
+    """I-148: the five ratios among STATISTIC_COLUMNS are computed once, by stats/ from the measured bins; the engine's
+    totals (here saying 1.2, its bins 1.5) are measurements, kept as their own columns, never a second source."""
+    from stats import bins, metrics
+    page = measured_page(tmp_path / "pages", "d01-x01-y01", y_scale=1.5)
+    rows = statstable.statistics_of(page)
+    made = json.loads(page.config.with_name(page.config.name + ".stats.json").read_text(encoding="utf-8"))
+    curves = bins.curves(made)
+    for name in statstable.REGISTRY_COLUMNS:
+        assert rows[1][name] == metrics.evaluate(name, curves[1], pool=curves), name
+    assert rows[1]["yield_ratio"] == pytest.approx(1.5) and rows[1]["cmp_area"] / rows[1]["ref_area"] == 1.2
 
 
 def test_a_metric_named_beyond_the_defaults_is_a_column_too(tmp_path):
@@ -224,7 +250,7 @@ def test_a_figures_weight_reaches_the_loss_and_the_sidecar_holds_the_same_record
     from runner import rankcmd
     from stats import ranking
     worse = [dict(NUMBERS[0]), {**NUMBERS[1], "chi2": 44.0}]
-    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS), page_with_numbers(tmp_path / "pages", "d02-x01-y01", worse)]
+    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS, bins=True), page_with_numbers(tmp_path / "pages", "d02-x01-y01", worse, bins=True)]
     pages[0].weight = 3.0
     numbers = tmp_path / "statistics" / "totality"
     table = {"metrics": ["chi2_ndf"], "weights": {"d01-*": 5.0}}
@@ -293,7 +319,7 @@ def test_every_pattern_the_stamps_code_names_has_a_file():
 
 
 def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monkeypatch):
-    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, lines = tmp_path / "statistics" / "totality", []
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))                     # no pdflatex, nor anything else
     count, images = statstable.write_set(pages, numbers, ["png", "pdf"], ranking={"metrics": ["chi2_ndf"]},
@@ -305,7 +331,7 @@ def test_without_pdflatex_the_summary_is_its_web_page_and_says_so(tmp_path, monk
 
 def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_its_log_kept(tmp_path):
     bars = statstable.bars()
-    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     for page in pages:
         page.document["curve"][1]["label"] = r"$\mathdefault{MSTW}$"   # mathtext's, so the bar graphs draw; not LaTeX's
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
@@ -322,7 +348,7 @@ def test_a_tex_error_in_the_summary_is_raised_once_its_numbers_are_written_and_i
 
 def test_the_summary_sets_the_records_formulas_as_display_maths_and_its_web_page_plain(tmp_path):
     bars = statstable.bars()
-    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
+    pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS, bins=True) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
     statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work)
     tex = (work / "summary.tex").read_text(encoding="utf-8")

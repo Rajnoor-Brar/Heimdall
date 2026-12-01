@@ -582,3 +582,22 @@ def test_a_frame_keeps_one_hierarchy_of_layers(scratch, monkeypatch):
     legends = [a for ax in fig.axes for a in ax.get_children() if type(a).__name__ == "Legend"] + fig.legends
     assert legends and all(g.get_zorder() == L["legend"] for g in legends)
     assert list(L.values()) == sorted(L.values())               # the table is bottom to top
+
+
+def test_a_log_ratio_pad_marks_1_2_and_5_a_decade_as_numbers(scratch, monkeypatch):
+    """ratio.scale = "log": the pad's y is log, its window above 0, its labels 0.5, 1, 2 as numbers."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
+    data = curve(LEGACY / "mini_27x920_ep_MSTW.yoda", "data", raw="/RAW" + PATH)
+    drawn(scratch, "logratio", curves, data=data, keys={"ratio": True},
+          style={"ratio": {"scale": "log", "range": [0.5, 2.0]}})         # its limits' 0: log_limits' floor
+    rax = seen[0].axes[1]
+    assert rax.get_yscale() == "log"
+    lo, hi = rax.get_ylim()
+    from runner import plot_style
+    assert plot_style.base_style()["ratio"]["log_limits"][0] <= lo <= 0.5 and hi >= 2.0    # log_limits' floor for 0
+    seen[0].canvas.draw()
+    shown = [t.get_text() for t in rax.yaxis.get_majorticklabels() if t.get_text()]
+    assert {"0.5", "1", "2"} <= set(shown), shown

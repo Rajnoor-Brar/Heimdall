@@ -102,6 +102,9 @@ gap      = 5.0               # points between the "+" and its text
 heights   = [2.0, 1.0]       # the main pad to the ratio pad (mkhtml's 6:3)
 range     = [0.5, 1.5]       # always shown; widened to the ratios drawn …
 limits    = [0.0, 3.0]       # … but never past these
+scale     = "linear"         # linear | log: ratios as factors, 0.5 and 2 alike from 1
+log_limits = [0.1, 10.0]     # base.toml's own, set by no style: on a log pad, the end taken for any end of range or
+                             # limits at or below 0
 ticks     = "auto"           # as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)
 minor     = "auto"           # as axes.x.minor
 decimals  = true             # labels 1.0, 1.2, … rather than 1, 1.2, …

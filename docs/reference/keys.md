@@ -293,6 +293,8 @@ plot.legend.gap | number | 5.0
 plot.ratio.heights | list | [2.0, 1.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]
+plot.ratio.scale | string | "linear"
+plot.ratio.log_limits | list | [0.1, 10.0]
 plot.ratio.ticks | string | "auto"
 plot.ratio.minor | string | "auto"
 plot.ratio.decimals | true or false | true

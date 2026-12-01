@@ -34,6 +34,7 @@ from concurrent.futures import ProcessPoolExecutor
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
+from runner.plot_style import log_ratio_ends
 
 INDEX = True                               # the core writes plots/<set>/index.html (V70's write_index)
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
@@ -280,7 +281,9 @@ def _inputs(numbers, page):
     window = None
     if doc["ratio"] and curves:
         style = page.style["ratio"]
-        window = ratio.window(numbers.ratios, numbers.x.lo, numbers.x.hi, style["range"], style["limits"])
+        log = style["scale"] == "log"
+        shown, limits = log_ratio_ends(style) if log else (style["range"], style["limits"])   # log: no end at or below 0
+        window = ratio.window(numbers.ratios, numbers.x.lo, numbers.x.hi, shown, limits, log=log)
     return curves, reference, window
 
 
@@ -420,11 +423,20 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     _axes(ax, rax, doc, style)
     if rax is not None:
         lo, hi = window
-        rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] else hi)
+        log = style["ratio"]["scale"] == "log"
+        if log:                                                # ratios as factors: 0.5 and 2 alike from 1
+            rax.set_yscale("log")
+            hi = hi / (hi / lo) ** _JOINED if not style["ratio"]["gap"] else hi
+        rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] and not log else hi)
         rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style, centred=True))
-        _ticks(rax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "linear")
-        rax.yaxis.set_major_formatter(mpl.ticker.ScalarFormatter(useOffset=False) if style["ratio"]["decimals"]
-                                      else mpl.ticker.FormatStrFormatter("%g"))
+        _ticks(rax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "log" if log else "linear")
+        if log:                                                # 1, 2 and 5 a decade, named as numbers (0.5, 1, 2)
+            rax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, subs=(1.0, 2.0, 5.0), numticks=np.inf))
+            rax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(1.0, 10.0), numticks=np.inf)
+                                        if style["ratio"]["minor"] not in (0, 1) else mpl.ticker.NullLocator())
+            rax.yaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        rax.yaxis.set_major_formatter(mpl.ticker.FormatStrFormatter("%g") if log or not style["ratio"]["decimals"]
+                                      else mpl.ticker.ScalarFormatter(useOffset=False))
         if style["axes"]["title_pad"][1] != "auto":           # a fixed pad: both titles in one column
             fig.align_ylabels((ax, rax))
     if logy:

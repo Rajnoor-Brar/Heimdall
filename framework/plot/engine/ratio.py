@@ -82,12 +82,19 @@ def ratio_of(curve: Series, reference: Series) -> Series:
                          label=curve.label)
 
 
-def window(ratios, x_lo: float, x_hi: float, shown: tuple, limits: tuple) -> tuple[float, float]:
+def window(ratios, x_lo: float, x_hi: float, shown: tuple, limits: tuple, log: bool = False) -> tuple[float, float]:
     """The ratio pad's y range (Draw.hh ratioRange): at least `shown` (ratio.range), widened to 0.9 × (r − err) and
-    1.1 × (r + err) of each curve's ratio on bins inside x, never past `limits` (ratio.limits, V48)."""
+    1.1 × (r + err) of each curve's ratio on bins inside x, never past `limits` (ratio.limits, V48). `log` (ratio.scale):
+    widened as factors, (r − err) / 1.1 (r / 1.1 where r − err is not above 0) and 1.1 × (r + err), from ratios above
+    0 alone; `shown` and `limits` then above 0 (ratio.log_limits' where the style's were not)."""
     lo, hi = float(shown[0]), float(shown[1])
     for r in ratios:
         for a, b, v, e in zip(r.lo.tolist(), r.hi.tolist(), r.y.tolist(), r.err.tolist()):
-            if math.isfinite(v) and b > x_lo and a < x_hi:
+            if not (math.isfinite(v) and b > x_lo and a < x_hi):
+                continue
+            if not log:
                 lo, hi = min(lo, 0.9 * (v - e)), max(hi, 1.1 * (v + e))
+            elif v > 0:
+                low = v - e if math.isfinite(e) and v - e > 0 else v
+                lo, hi = min(lo, low / 1.1), max(hi, 1.1 * (v + (e if math.isfinite(e) else 0.0)))
     return max(lo, float(limits[0])), min(hi, float(limits[1]))

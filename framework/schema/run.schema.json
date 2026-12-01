@@ -2707,6 +2707,11 @@
        "type": "string",
        "default": "[0.0, 3.0]"
       },
+      "scale": {
+       "description": "linear | log: ratios as factors, 0.5 and 2 alike from 1",
+       "type": "string",
+       "default": "\"linear\""
+      },
       "ticks": {
        "description": "as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)",
        "default": "\"auto\"",
@@ -3495,6 +3500,11 @@
           "description": "… but never past these",
           "type": "string",
           "default": "[0.0, 3.0]"
+         },
+         "scale": {
+          "description": "linear | log: ratios as factors, 0.5 and 2 alike from 1",
+          "type": "string",
+          "default": "\"linear\""
          },
          "ticks": {
           "description": "as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)",
@@ -4849,6 +4859,11 @@
             "type": "string",
             "default": "[0.0, 3.0]"
            },
+           "scale": {
+            "description": "linear | log: ratios as factors, 0.5 and 2 alike from 1",
+            "type": "string",
+            "default": "\"linear\""
+           },
            "ticks": {
             "description": "as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)",
             "default": "\"auto\"",
@@ -5637,6 +5652,11 @@
                "description": "… but never past these",
                "type": "string",
                "default": "[0.0, 3.0]"
+              },
+              "scale": {
+               "description": "linear | log: ratios as factors, 0.5 and 2 alike from 1",
+               "type": "string",
+               "default": "\"linear\""
               },
               "ticks": {
                "description": "as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)",

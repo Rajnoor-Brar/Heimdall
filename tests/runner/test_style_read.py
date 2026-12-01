@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from runner import plot_style
 from test_mpl_drawing import curve, drawn, heat_drawn, histogram, pixels
 
 pytestmark = [pytest.mark.slow, pytest.mark.filterwarnings("ignore::DeprecationWarning")]
@@ -83,6 +84,7 @@ CHANGED: dict[str, tuple] = {
     "ratio.minor": (0, {}),
     "ratio.decimals": (False, {}),
     "ratio.gap": (12.0, {}),
+    "ratio.scale": ("log", {}),
     "heat.map": ("cividis", {}),
     "heat.whole_bins": (False, {"page:x_range": [0.5, 3.5]}),   # ends inside bins
 }
@@ -99,7 +101,9 @@ def leaves(table: dict, prefix: str = "") -> list[str]:
     return out
 
 
-KEYS = leaves(tomllib.loads(BASE.read_text(encoding="utf-8")))
+#: Every key a style sets: base.toml's own (plot_style.BASE_ONLY, ratio.log_limits) no style sets, so it has no row
+#: here; test_mpl_drawing's log ratio pad draws its effect.
+KEYS = [k for k in leaves(tomllib.loads(BASE.read_text(encoding="utf-8"))) if k not in plot_style.BASE_ONLY]
 
 
 def nested(dotted: dict) -> dict:

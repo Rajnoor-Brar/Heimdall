@@ -83,6 +83,8 @@ def _number(value) -> bool:
 TICKS = ("axes.x.ticks", "axes.y.ticks", "ratio.ticks")
 MINOR = ("axes.x.minor", "axes.y.minor", "ratio.minor")
 
+BASE_ONLY = schema.BASE_ONLY
+
 #: The values no drawing can use, refused at `check`: (the test, what it asks), for a value of the right kind.
 BOUNDS = {
     "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
@@ -106,6 +108,9 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             raise HeimdallError(f"the style has no key '{name}'", where=where,
                            hint=did_you_mean(key, list(base)) or f"framework/plot/style/base.toml has: {', '.join(base)}")
         mine = base[key]
+        if name in BASE_ONLY:
+            raise HeimdallError(f"style '{name}' is base.toml's own: no style sets it", where=where,
+                                hint="ratio.range and ratio.limits, above 0, are a log ratio pad's to set")
         if name in TICKS:                           # "auto" | {count = N} | {interval = x} (round 25)
             if not ticks_ok(value):
                 raise HeimdallError(f"style '{name}' = {value!r} is not \"auto\", {{ count = N }} (1 to 99) or "
@@ -334,6 +339,14 @@ def style_of(*layers: dict, base: dict | None = None) -> dict:
         raise HeimdallError(f"the style's output.size = {output['size']!r} and output.aspect = {output['aspect']!r} do not agree",
                             where="the style", hint='a number output.aspect takes output.size = [width, "auto"], and only it')
     return style
+
+
+def log_ratio_ends(ratio: dict) -> tuple[list, list]:
+    """A log ratio pad's range and limits (the style's ratio table): each end at or below 0, which no log axis has,
+    is ratio.log_limits' end (base.toml's own)."""
+    fallback = ratio["log_limits"]
+    return ([float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["range"])],
+            [float(v) if v > 0 else float(fallback[k]) for k, v in enumerate(ratio["limits"])])
 
 
 def style_file(value: str, assignment: str = "", where: str = "", folder: Path | None = None) -> dict:

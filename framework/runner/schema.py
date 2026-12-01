@@ -155,6 +155,11 @@ def home_of(key: str, here: str) -> str:
     return f"'{key}' belongs in {' or '.join(homes)}" if homes else ""
 
 
+#: base.toml's own keys, which no style layer sets (the developer's word, round 25): plot_style.check_style refuses
+#: them, and the JSON schema leaves them out.
+BASE_ONLY = ("ratio.log_limits",)
+
+
 @functools.cache
 def style_keys() -> tuple[str, ...]:
     """Every look key of base.toml, dotted (`curves.errors`): what [plot]'s tables (and a style file) may set
@@ -495,7 +500,7 @@ def _with_look(table: dict, page: bool = False) -> dict:
             holder = holder["properties"][part]
         made = {"type": "object", "additionalProperties": False, "properties": {
             **({k: _json_key(v) for k, v in keys(entry["table"], page=page).items()} if "table" in entry else {}),
-            **{k: _look_json(v) for k, v in look_keys(entry["look"]).items()}}}
+            **{k: _look_json(v) for k, v in look_keys(entry["look"]).items() if v["look"] not in BASE_ONLY}}}
         about = holder["properties"].get(at[-1], {}).get("description")
         holder["properties"][at[-1]] = {**made, **({"description": about} if about else {})}
     return table

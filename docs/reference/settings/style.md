@@ -455,7 +455,7 @@ Points between the "+" and its text.
 
 # `ratio`
 
-[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`ticks`](#ticks-2) · [`minor`](#minor-2) · [`decimals`](#decimals) · [`gap`](#gap-1)
+[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`scale`](#scale-3) · [`log_limits`](#log_limits) · [`ticks`](#ticks-2) · [`minor`](#minor-2) · [`decimals`](#decimals) · [`gap`](#gap-1)
 
 ## `heights`
 
@@ -480,6 +480,22 @@ Always shown; widened to the ratios drawn ….
 | list | `[0.0, 3.0]` | — |
 
 … but never past these.
+
+## `scale`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"linear"` | `linear`, `log` |
+
+: ratios as factors, 0.5 and 2 alike from 1.
+
+## `log_limits`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list | `[0.1, 10.0]` | — |
+
+Base.toml's own, set by no style: on a log pad, the end taken for any end of range or limits at or below 0.
 
 ## `ticks`
 

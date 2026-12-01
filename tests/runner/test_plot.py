@@ -471,6 +471,38 @@ def test_the_mpl_ratio_window_is_paint_s(curves, expected):
     assert ratio.window(ratios, 0, 2, (0.5, 1.5), (0.0, 3.0)) == pytest.approx(expected)
 
 
+@pytest.mark.parametrize("curves, expected", [
+    ([[(0, 1, 1.0, 0.0), (1, 2, 1.0, 0.0)]], (0.5, 1.5)),                   # all near 1: the range
+    ([[(0, 1, 0.2, 0.1), (1, 2, 1.0, 0.0)]], (0.1, 1.5)),                   # widened as a factor, to the floor
+    ([[(0, 1, 0.3, 0.1)]], (0.2 / 1.1, 1.5)),                               # (r − err) / 1.1
+    ([[(0, 1, 0.2, 0.3)]], (0.2 / 1.1, 1.5)),                               # r − err not above 0: r alone
+    ([[(0, 1, -1.0, 0.1), (1, 2, 0.0, 0.0)]], (0.5, 1.5)),                  # no ratio above 0: nothing widens
+    ([[(0, 1, 2.0, 0.1)]], (0.5, 1.1 * 2.1)),                               # above, as linear
+])
+def test_a_log_ratio_window_widens_as_factors_and_stays_above_0(curves, expected):
+    """ratio.scale = "log" (the developer's word, round 25): the window from ratios above 0, as factors, within limits
+    above 0 (base.toml's [0.0, 3.0] with ratio.log_limits' 0.1 for its 0)."""
+    from plot.engine import ratio
+    from plot.engine.series import Series
+    ratios = [Series(lo=[b[0] for b in c], hi=[b[1] for b in c], y=[b[2] for b in c], err=[b[3] for b in c],
+                     err_lo=[b[3] for b in c], err_hi=[b[3] for b in c]) for c in curves]
+    shown, limits = plot_style.log_ratio_ends(plot_style.style_of()["ratio"])
+    lo, hi = ratio.window(ratios, 0, 2, shown, limits, log=True)
+    assert lo > 0 and (lo, hi) == pytest.approx(expected)
+
+
+def test_a_log_ratio_pads_ends_at_or_below_0_fall_back_to_log_limits(scratch):
+    """The developer's word: ratio.log_limits, base.toml's own, is the end a log pad takes for any end of ratio.range
+    or ratio.limits at or below 0; no style sets it."""
+    ratio_ = plot_style.style_of({"ratio": {"scale": "log", "range": [0.0, 1.5], "limits": [-1.0, 0.0]}})["ratio"]
+    low, high = ratio_["log_limits"]
+    assert plot_style.log_ratio_ends(ratio_) == ([low, 1.5], [low, high])
+    assert plot_style.log_ratio_ends(plot_style.style_of({"ratio": {"range": [0.8, 1.25], "limits": [0.5, 2.0]}})["ratio"]) \
+        == ([0.8, 1.25], [0.5, 2.0])                                     # above 0: as given
+    with pytest.raises(HeimdallError, match=r"'ratio.log_limits' is base.toml's own"):
+        validated(scratch, ratio={"log_limits": [0.01, 100.0]})
+
+
 def test_a_best_legend_is_matplotlibs_own(mpl):
     """Q7: legend.position = "best" is matplotlib's loc="best", not a place Paint chose."""
     import matplotlib

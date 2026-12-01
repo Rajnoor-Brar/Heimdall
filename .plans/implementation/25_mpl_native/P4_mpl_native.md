@@ -103,6 +103,14 @@ From [design plan 16's P4](../../design_plans/16_mpl_only/P4_mpl_native.md), its
   - Test: `test_a_frame_keeps_one_hierarchy_of_layers` (18 curves, a fill, data, ratio pad): the frame at its layer in both pads, everything drawn in a pad under it and at most the data's, the grid under all, the curves inside their band, the legends on top, the table in order.
   - **The copy** (`draw25.sh p44e`): every page changed; the frame's lines and ticks over the curves at the edges (looked at).
 
+### P4.4e A log ratio pad (added 2026-12-02)
+- **Asked mid-round:** "Log scale support for ratio pads"; then "Have a log_limits for ratio pad in base.toml (not user configurable, fall back when values cause error to log scale)".
+- **Log:** done (2026-12-02).
+  - `ratio.scale` ("linear" | "log", `STYLE_CHOICES`). `engine.ratio.window(log=True)` widens as factors from ratios above 0; the drawer sets the pad's y log, a joined pad's top lowered as a factor, ticks `LogLocator(subs=(1, 2, 5))` with minor 1–9 (none under `minor` 0 or 1), labels `%g`.
+  - `ratio.log_limits = [0.1, 10.0]`: base.toml's own; `check_style` refuses it in any layer (`BASE_ONLY`); `plot_style.log_ratio_ends` gives a log pad's range and limits, each end at or below 0 taken from it. `test_style_read`'s keys leave it out (no style sets it); its effect is the drawn log pad's floor.
+  - Tests (each fails on the old code): the log window (6 cases), the fallback and the refusal, the drawn pad (scale, window from log_limits' floor, labels 0.5, 1, 2), a `ratio.scale` row.
+  - Committed with base.toml as it was plus these two keys alone: the developer's open edits to base.toml (aspect 0.8, text 9 pt, symbol 12, heights 3:1) stay in the working tree, unstaged, as do the reference docs they regenerate. With them, `test_style_read`'s `output.size`, `output.margins.top`, `.bottom` and `test_plot`'s style-file test fail (they assume a fixed size); without them, only the palette tests.
+
 ### P4.5 PDF fonts as TrueType (S, Q17)
 - **Acceptance:**
   - `pdf.fonttype = 42` and `ps.fonttype = 42`, with Pagella found by the font manager (Q9). Without it: one warning per drawing and DejaVu Serif.

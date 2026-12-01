@@ -70,6 +70,11 @@ def failure_log(name: str, text: str, header: dict, append: bool = False) -> Pat
     return path
 
 
+def page_log(name: str, trace: str) -> Path | None:
+    """A page mpl could not draw: its traceback as `failure_log` keeps it, the `log` mpl's draw() is handed (V204)."""
+    return failure_log(name, trace, {"tag": "mpl", "page": name})
+
+
 def _cached(target: Path, stamp: Path, digest: str, build) -> bool:
     """`build()` unless `target` and `stamp` exist and the stamp holds `digest` (what the target was made from: its
     sources' sha256 and the settings); then the stamp written. Whether it was built."""

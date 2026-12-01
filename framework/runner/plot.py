@@ -35,7 +35,7 @@ from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_ent
 from .plot_figures import (
     DEFAULT, FORMATS, Figure, Page, _matches, by_class, figures, formats_of, mpl)
 from .plot_style import base_style, chosen, errand_style, look_of, merge_style, palette_of, style_of
-from .plot_data import _LOGS, drawable, logs_of, recorded, say_left
+from .plot_data import _LOGS, drawable, logs_of, page_log, recorded, say_left
 from .plot_checks import _curve_label, _errand_shown, axes_of, compared, page_settings
 from .plot_pages import compare_pages, layered, pages
 
@@ -474,7 +474,7 @@ def _draw(errand, todo: list[Page], title: str, say) -> int:
     for page in todo:
         cells.setdefault(page.name.rpartition("/")[0], []).append(page)
     say.step("plot (mpl)", sum(len(c) for c in cells.values()), "page")
-    failed += mpl().draw(cells, errand.plot, say)
+    failed += mpl().draw(cells, errand.plot, say, page_log)
     say.end("plot (mpl)")                                    # its last line, its own
     for (root, set_), pages_ in groups.items():
         drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]

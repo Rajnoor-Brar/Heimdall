@@ -135,14 +135,14 @@ def test_a_failed_pages_traceback_is_logged_in_the_drawings_log_folder(scratch):
     token = plot_data._LOGS.set(logs)
     try:
         said: list[str] = []
-        assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append) == 1
+        assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append, plot_data.page_log) == 1
     finally:
         plot_data._LOGS.reset(token)
     log = logs / "bad.log"
     assert "Traceback (most recent call last)" in log.read_text(encoding="utf-8")
     assert any(line.startswith("plot (mpl): bad failed: ") and line.endswith(f"(log: {log})") for line in said), said
     said.clear()
-    assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append) == 1
+    assert plot_figures.mpl().draw({"": [bad]}, {"workers": 1}, said.append, plot_data.page_log) == 1
     assert not any("(log: " in line for line in said)
 
 

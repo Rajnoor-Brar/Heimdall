@@ -68,8 +68,9 @@ def _markers() -> dict:
     return tomllib.loads((heimdall_root() / "framework" / "plot" / "style" / "markers.toml").read_text(encoding="utf-8"))
 
 
-def draw(cells: dict, settings: dict, say) -> int:
-    """Every page of every cell; returns how many were not drawn."""
+def draw(cells: dict, settings: dict, say, log=None) -> int:
+    """Every page of every cell; returns how many were not drawn. `log(name, traceback)`, the caller's, keeps a failed
+    page's traceback and gives its path, or None (V204: `plot_data.page_log` while a drawing is under way)."""
     pages = [p for every in cells.values() for p in every]
     for page in pages:
         page.output.parent.mkdir(parents=True, exist_ok=True)
@@ -91,10 +92,9 @@ def draw(cells: dict, settings: dict, say) -> int:
     failed = 0
     for page, (why, trace) in zip(pages, outcomes):
         if why:
-            from runner.plot_data import failure_log
             failed += 1
-            log = failure_log(page.name, trace, {"tag": "mpl", "page": page.name})       # V204, while a drawing is under way
-            say(f"plot (mpl): {page.name} failed: {why}" + (f" (log: {log})" if log else ""))
+            kept = log(page.name, trace) if log else None
+            say(f"plot (mpl): {page.name} failed: {why}" + (f" (log: {kept})" if kept else ""))
         elif not page.document.get("page", {}).get("heatmap") and (again := _served_again(page)):
             say(f"plot (mpl): {page.name}: {again}")
     say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")

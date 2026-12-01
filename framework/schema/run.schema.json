@@ -2776,10 +2776,11 @@
        ]
       },
       "metric": {
-       "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+       "description": "a metric after each curve's legend entry, against the page's reference; rank: its place on the page\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv",
        "type": "string",
        "enum": [
         "none",
+        "rank",
         "area",
         "abs_area",
         "yield_weighted_abs_dev",
@@ -3575,12 +3576,13 @@
           ]
          },
          "metric": {
-          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+          "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv",
           "anyOf": [
            {
             "type": "string",
             "enum": [
              "none",
+             "rank",
              "area",
              "abs_area",
              "yield_weighted_abs_dev",
@@ -4944,10 +4946,11 @@
             ]
            },
            "metric": {
-            "description": "a metric after each curve's legend entry, against the page's reference\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+            "description": "a metric after each curve's legend entry, against the page's reference; rank: its place on the page\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv",
             "type": "string",
             "enum": [
              "none",
+             "rank",
              "area",
              "abs_area",
              "yield_weighted_abs_dev",
@@ -5743,12 +5746,13 @@
                ]
               },
               "metric": {
-               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none",
+               "description": "as [plot.legend].metric, for these pages\n\none of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv",
                "anyOf": [
                 {
                  "type": "string",
                  "enum": [
                   "none",
+                  "rank",
                   "area",
                   "abs_area",
                   "yield_weighted_abs_dev",

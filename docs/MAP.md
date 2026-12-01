@@ -16,7 +16,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## reference
 
-- [commands](reference/commands.md): every heimdall command and its arguments (27 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (28 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (12 KB)
 
 ## reference/settings
@@ -147,5 +147,5 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (6 KB)
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
-- [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value (3 KB)
+- [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard (4 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)

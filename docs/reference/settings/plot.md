@@ -410,9 +410,9 @@ The legend's first line, inherited the same way. Children inherit every key thei
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"none"` | `"none"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
+| string | `"none"` | `"none"`, `"rank"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
-One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. A figure may override it.
+One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv. A figure may override it.
 
 ## `[plot.figures.<name>]`
 

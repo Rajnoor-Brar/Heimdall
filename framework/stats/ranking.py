@@ -954,6 +954,38 @@ def best_by_value(ranked: "Ranking", values: dict, n: int = 5) -> list[dict]:
     return out
 
 
+#: page_board's columns, a page's csv's (design 16 item 12).
+PAGE_COLUMNS = ("place", "point", "cell", "loss", "rank")
+
+
+def page_board(ranked: "Ranking", page: str) -> list[dict]:
+    """Item 12 (round 26 C.2): one page's leaderboard: each point compared there, by its loss on that page (the ranking's
+    page losses, PointLoss.pages), lowest first, with its place on the page and its rank on the set's leaderboard
+    (None: vetoed). Nothing new is computed."""
+    found = sorted(((p.pages[page], p) for p in ranked.points if page in p.pages and p.pages[page] == p.pages[page]),
+                   key=lambda t: (t[0], t[1].rank if t[1].rank is not None else math.inf))
+    return [{"place": place, "point": p.point, "cell": p.cell, "loss": loss, "rank": p.rank}
+            for place, (loss, p) in enumerate(found, 1)]
+
+
+def page_marginals(ranked: "Ranking", page: str, values: dict) -> list:
+    """Item 12: one page's marginals, the set's marginal rule (`marginals`, its settings) over that page's losses in
+    place of the points' own; [] without values, or where the page varies none of the quantities asked."""
+    from dataclasses import replace
+    points = [replace(p, loss=p.pages[page]) for p in ranked.points if page in p.pages]
+    if not values or not points:
+        return []
+    try:
+        return marginals(points, values, ranked.settings)[0]
+    except HeimdallError:                                   # [ranking].by names a quantity this page does not vary
+        return []
+
+
+def pages_of(ranked: "Ranking") -> list[str]:
+    """The pages the ranking compared points on, in the order met."""
+    return list(dict.fromkeys(page for p in ranked.points for page in p.pages))
+
+
 def _confounded(quantity: str, every: dict[str, list[str]], values: dict, points: set) -> list[str]:
     """For `quantity`, which values of the other varied quantities are not spread evenly over its values: each point counts once."""
     out = []

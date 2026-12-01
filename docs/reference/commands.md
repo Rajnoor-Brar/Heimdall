@@ -307,6 +307,7 @@ a Run's leaderboard, marginals and baseline from its statistics.csv, drawing not
 | `--detail` | each point's metric values too ([ranking].detail) |
 | `--method` | each table's whole record of how its numbers were made, and no table |
 | `--by-value` | each varied quantity's values, each with its [stats] best_n best points by loss (best_by_value.csv), and no leaderboard |
+| `--by-page PAGE` | one page's leaderboard (its points by their loss on it) and its marginals ("<cell>/<object>", or a page's name), and no other table |
 | `--json` | the same numbers as JSON |
 
 ## `heimdall u-res report`

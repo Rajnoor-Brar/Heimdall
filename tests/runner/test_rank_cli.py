@@ -353,3 +353,16 @@ def test_the_marginals_say_each_values_best_loss_untrimmed(results, capsys):
     rows = report["marginals"][0]["values"]
     assert {r["value"]: (r["best_point"], r["best"]) for r in rows} == {"py8": ("py8_a", loss["py8_a"]), "hw7": ("hw7_a", loss["hw7_a"])}
     assert rankcmd._num(loss["hw7_a"]) in next(line for line in block if line.startswith("hw7")).split()
+
+
+def test_by_page_prints_one_pages_leaderboard_and_refuses_an_unknown_page(results, capsys):
+    """Round 26 C.2: `rank --by-page PAGE` (its name, or its last part): its points by their loss on it."""
+    rows = [reference(), *(row(p, v) for p, v in {"py8_a": 3.0, "py8_b": 2.0}.items()),
+            reference("p2"), *(row(p, v, "p2") for p, v in {"py8_a": 1.0, "py8_b": 5.0}.items())]
+    make_run(results, "A/E/R1", rows, axes=AXES)
+    assert rankcmd.run(args("A/E/R1", by_page="p2")) == 0
+    out = capsys.readouterr().out
+    assert "· p2: its points by their loss on it" in out and "Leaderboard" not in out
+    assert [line.split()[1] for line in out.splitlines() if line[:2] in ("1.", "2.")] == ["py8_a", "py8_b"]
+    with pytest.raises(HeimdallError, match="no page 'p9'"):
+        rankcmd.run(args("A/E/R1", by_page="p9"))

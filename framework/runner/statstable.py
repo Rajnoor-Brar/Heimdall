@@ -178,21 +178,40 @@ def point_values(numbers: Path) -> dict:
 BEST = "best_by_value.csv"
 
 
-def write_best(path: Path, rows: list[dict]) -> None:
-    """best_by_value's rows as a csv (ranking.BEST_COLUMNS; a loss at 10 digits), written whole; no rows, no file."""
+#: A set's leaderboard a page (item 12): statistics/<set>/pages/<page>.csv.
+PAGES = "pages"
+
+
+def _csv(path: Path, columns: tuple, rows: list[dict]) -> None:
+    """`rows` as a csv of `columns` (a loss at 10 digits, an absent rank empty), written whole; no rows, no file."""
     import csv
     import io
-    from stats.ranking import BEST_COLUMNS
     from . import fileio
     if not rows:
         Path(path).unlink(missing_ok=True)
         return
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(BEST_COLUMNS)
+    writer.writerow(columns)
     for r in rows:
-        writer.writerow([("%.10g" % r[c]) if c == "loss" else r[c] for c in BEST_COLUMNS])
+        writer.writerow([("%.10g" % r[c]) if c == "loss" else "" if r[c] is None else r[c] for c in columns])
     fileio.write_atomic(path, out.getvalue())
+
+
+def write_best(path: Path, rows: list[dict]) -> None:
+    """best_by_value's rows as a csv (ranking.BEST_COLUMNS), written whole; no rows, no file."""
+    from stats.ranking import BEST_COLUMNS
+    _csv(path, BEST_COLUMNS, rows)
+
+
+def write_pages(folder: Path, ranked) -> None:
+    """Each page's leaderboard (stats.ranking.page_board) as folder/<page>.csv (ranking.PAGE_COLUMNS), the folder
+    emptied first."""
+    import shutil
+    from stats.ranking import PAGE_COLUMNS, page_board, pages_of
+    shutil.rmtree(folder, ignore_errors=True)
+    for page in pages_of(ranked):
+        _csv(folder / f"{page}.csv", PAGE_COLUMNS, page_board(ranked, page))
 
 
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
@@ -226,6 +245,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
                                     "best_n": int(best_n)})
     write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
+    write_pages(numbers / PAGES, ranked)
     module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
                          work=work, say=say, density=density, counted=counted, phase=phase, bars=bars,

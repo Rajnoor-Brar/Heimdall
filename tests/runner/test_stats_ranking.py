@@ -876,3 +876,21 @@ def test_a_marginal_row_holds_its_values_best_loss_untrimmed():
     assert (by["generator"]["sh3"].best_point, by["generator"]["sh3"].best) == ("sh3_A", loss["sh3_A"])
     assert (by["pdf"]["B"].best_point, by["pdf"]["B"].best) == ("py8_B", loss["py8_B"])
     assert loss["sh3_A"] < loss["sh3_B"]
+
+
+def test_per_page_a_pages_leaderboard_is_its_points_by_their_loss_there_and_its_marginals_the_sets_rule():
+    """Round 26 C.2 (item 12): page_board, from the ranking's page losses, lowest first, with the set's rank; the
+    marginals of one page, the set's rule over that page's losses."""
+    rows, axes = sweep_rows(BALANCED)
+    out = ranking.rank(rows, ONE, values=axes)
+    assert ranking.pages_of(out) == ["c/d01-x01-y01", "c/d02-x01-y01"]
+    board = ranking.page_board(out, "c/d02-x01-y01")
+    there = {p.point: p.pages["c/d02-x01-y01"] for p in out.points}
+    assert [r["point"] for r in board] == sorted(there, key=there.get) and [r["place"] for r in board] == [1, 2, 3, 4]
+    assert all(r["loss"] == there[r["point"]] and r["rank"] == next(p.rank for p in out.points if p.point == r["point"]) for r in board)
+    assert ranking.page_board(out, "c/nowhere") == []
+    mine = {m.quantity: m for m in ranking.page_marginals(out, "c/d01-x01-y01", axes)}
+    alone = ranking.rank([r for r in rows if r["page"] == "c/d01-x01-y01"], ONE, values=axes)
+    assert {q: [(r.value, r.best) for r in m.rows] for q, m in mine.items()} == \
+        {m.quantity: [(r.value, r.best) for r in m.rows] for m in alone.marginals}
+    assert ranking.page_marginals(out, "c/d01-x01-y01", {}) == []

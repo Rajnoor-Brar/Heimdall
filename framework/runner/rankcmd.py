@@ -349,6 +349,8 @@ def run(args) -> int:
         return 0
     if getattr(args, "by_value", False):
         return _by_value(args, tables, flags)
+    if getattr(args, "by_page", None):
+        return _by_page(args, tables, flags)
     reports = [report_of(t, flags) for t in tables]
     if args.json:
         print(json.dumps(plain({"tables": reports}), indent=2, allow_nan=False, default=str))
@@ -384,4 +386,36 @@ def _by_value(args, tables: list[Table], flags: dict) -> int:
             rows = [[r["value"] if r["place"] == 1 else "", str(r["place"]), r["point"], _num(r["loss"]), str(r["rank"])]
                     for r in f["rows"] if r["quantity"] == quantity]
             say(f"By {quantity}:\n" + "\n".join(_grid([quantity, "", "point", loss, "rank"], rows, 3)) + "\n")
+    return 0
+
+
+def by_page_of(table: Table, page: str, flags: dict | None = None) -> dict:
+    """One table's leaderboard of `page` (a page's whole name, else the pages whose name ends in it) and its marginals
+    (item 12, stats.ranking.page_board and page_marginals)."""
+    from stats import ranking
+    _, _, values, result = ranked(table, flags)
+    pages = [p for p in ranking.pages_of(result) if p == page or p.endswith("/" + page)]
+    return {"run": table.run, "serial": table.serial, "set": table.set,
+            "pages": [{"page": p, "board": ranking.page_board(result, p),
+                       "marginals": [{"quantity": m.quantity, "headline": m.headline,
+                                      "values": [dataclasses.asdict(r) for r in m.rows]}
+                                     for m in ranking.page_marginals(result, p, values)]} for p in pages]}
+
+
+def _by_page(args, tables: list[Table], flags: dict) -> int:
+    """`rank --by-page PAGE`: each matching page's leaderboard, then its marginals' headlines."""
+    found = [by_page_of(t, args.by_page, flags) for t in tables]
+    if not any(f["pages"] for f in found):
+        raise HeimdallError(f"rank --by-page: no page '{args.by_page}' in {args.target}",
+                            hint="a page's name as its statistics.csv's `page` column holds it, or its last part")
+    if args.json:
+        print(json.dumps(plain({"tables": found}), indent=2, allow_nan=False, default=str))
+        return 0
+    loss = _header(("loss", "↓0"), plain_terminal())
+    for f in found:
+        for p in f["pages"]:
+            say(f"{f['run']}" + (f" (run {f['serial']})" if f["serial"] else "") + f" · {f['set']} · {p['page']}: its points by their loss on it")
+            say("\n".join(_grid(["", "point", loss, "rank"], [[f"{r['place']}.", r["point"], _num(r["loss"]), str(r["rank"] or "–")]
+                                                              for r in p["board"]], 2)))
+            say("\n".join(f"By {m['quantity']}: {m['headline']}" for m in p["marginals"]) + "\n")
     return 0

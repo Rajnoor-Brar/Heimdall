@@ -509,3 +509,28 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     section = next(s for s in model.sections if s.key == "best-by-value")
     assert [t.key for t in section.items] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
     assert [r.label for r in section.items[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]
+
+
+def test_a_set_writes_each_pages_leaderboard_and_its_summary_has_the_pages(tmp_path):
+    """Round 26 C.2: statistics/<set>/pages/<page>.csv, each page's points by their loss there (the folder emptied
+    first); the summary's Pages section: a table a row a page (every page on the web page), the leaderboards of the
+    pages where the leader does worst."""
+    from stats import ranking
+    base = {"cell": "c", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    rows = [{**base, "page": page, "point": p, "curve": p, "chi2_ndf": v}
+            for page, losses in (("c/d01", {"a": 1.0, "b": 2.0}), ("c/d02", {"a": 9.0, "b": 3.0}))
+            for p, v in losses.items()]
+    ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}))
+    folder = tmp_path / "pages"
+    (folder / "old.csv").parent.mkdir(parents=True)
+    (folder / "old.csv").write_text("x\n", encoding="utf-8")
+    statstable.write_pages(folder, ranked)
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.csv")) == ["c/d01.csv", "c/d02.csv"]
+    lines = (folder / "c" / "d02.csv").read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "place,point,cell,loss,rank" and [line.split(",")[1] for line in lines[1:]] == ["b", "a"]
+    model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
+    section = next(s for s in model.sections if s.key == "pages")
+    table = section.items[0]
+    assert table.key == "pages" and [r.label for r in table.rows] == ["c/d01", "c/d02"]
+    assert [c.text.split(" (")[0] for r in table.rows for c in r.cells] == ["c · a", "c · b"]
+    assert [i.key for i in section.items if not i.key.endswith("-made")] == ["pages", "page-1", "page-2"]

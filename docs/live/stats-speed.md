@@ -1,6 +1,6 @@
 ---
 id: live-stats-speed
-summary: the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value
+summary: the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard
 affects: plots-summary, plot-backends
 issue: none
 ---
@@ -15,10 +15,12 @@ issue: none
 - **A page's rows from memory** (round 26 A.3): within a drawing, `stats/table.statistics_of` makes a page's rows from the engine's numbers in this process (`Page.computed`, the same text its `stats.json` holds, so the same numbers); `--stages stats` and an old Run read the file, which is still written (for `rank`, the stamp and old Runs).
 - **Best points per quantity value** (round 26 C.1, item 11): `[stats] best_n` (default 5, at least 1). For each quantity the ranked points vary and each of its values, its `best_n` best points by loss (not vetoed), with their loss and their rank on the leaderboard (`stats.ranking.best_by_value`, a view of the ranking: nothing new computed). They are `statistics/<set>/best_by_value.csv` (quantity, value, place, point, cell, loss, rank), the summary's **Best by value** section after the marginals (a table a quantity, a band a value), and `heimdall rank AER --by-value` (with `--json`). The sidecar keeps `best_n`, which `rank` reads; `[stats]` is in a set's stamp, so a new `best_n` measures it again.
 - **A marginal's best, untrimmed** (the developer's word, 2026-12-02): each marginal row holds its value's best point and that point's loss, the lowest over the value's slice with nothing trimmed (vetoed and broken points out, as from every number): `MarginalRow.best`, `best_point`. It is a column, "best loss, untrimmed ↓0", in the summary's marginal tables and in `rank` ("best ↓0"); `--json` has both fields. The Best by value tables carry the leaderboard's "Made by".
+- **A page's leaderboard** (round 26 C.2, item 12): `statistics/<set>/pages/<page>.csv` (place, point, cell, loss, rank), each point compared on the page by its loss there (the ranking's page losses, `stats.ranking.page_board`), with its rank on the set's leaderboard; the folder is emptied first. A page's marginals are the set's marginal rule over that page's losses (`page_marginals`). The summary's **Pages** section: a table a row a page, its `[stats] best_n` best points with their loss there (every page on the web page, sortable; in the PDF, the 10 pages where the set's leader has its highest loss), then those 10 pages' leaderboards (their first 25 points). `heimdall rank AER --by-page PAGE` (a page's name, or its last part) prints its leaderboard and its marginals' headlines (`--json` the rows). `legend.metric = "rank"` puts each curve's place on its page after its entry, ranked as its set ranks (`(rank 2)`).
 
 ## Stable pages need
 
 - `plots-summary`: the bar graphs drawn by `[plot] workers` processes; its `code:` line names `bars_page.py`, `summary_tables.py`, `summary_model.py` too.
+- `plots-statistics`: `pages/<page>.csv`, the Pages section, `rank --by-page`; `plots-style` (legend): `legend.metric = "rank"`.
 - `plots-statistics` (the marginals): the untrimmed best column.
 - `plots-statistics`: `[stats] best_n` and `best_by_value.csv`; `rank --by-value` (and the commands page).
 - `plots-statistics` (`code:`) and `internals/runner` (`statstable.py`'s row): the same four files.

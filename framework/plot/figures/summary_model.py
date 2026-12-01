@@ -441,6 +441,44 @@ def _best_by_value(rows: list[dict], ranked, best_n: int) -> list:
     return [document.Section("best-by-value", "Best by value", items)]
 
 
+#: The PDF's page leaderboards (item 12): this many pages', those where the set's leader does worst.
+TOP_PAGES = 10
+
+
+def _pages(rows: list[dict], ranked, best_n: int) -> list:
+    """Item 12 (round 26 C.2): the Pages section. A table a row a page, its `best_n` best points by their loss on it
+    (stats.ranking.page_board), sortable on the web page, which holds every page; the PDF holds the TOP_PAGES pages
+    where the set's leader has its highest loss, each with its own leaderboard (place, point, loss on the page, rank)."""
+    pages = S.pages_of(ranked)
+    if not pages:
+        return []
+    points = point_labels(rows_of(rows))
+    boards = {page: S.page_board(ranked, page) for page in pages}
+    leader = next((p for p in ranked.points if p.rank == 1), None)
+    worst = sorted(pages, key=lambda page: -(leader.pages.get(page, -math.inf) if leader else 0.0))[:TOP_PAGES]
+    top = max([1.0] + [r["loss"] for b in boards.values() for r in b if is_finite(r["loss"])])
+
+    def entry(r):
+        return (f"{points.get(r['point'], r['point'])} ({shown_value(r['loss'])})", SURFACE, INK, False, "left")
+    cells = [[entry(r) for r in boards[page][:best_n]] + [("", SURFACE, INK)] * (best_n - len(boards[page][:best_n]))
+             for page in pages]
+    table = _table("pages", f"Pages\nEach page's best {best_n} points by their loss on it (the ranking's page losses); the "
+                   f"PDF holds the {TOP_PAGES} pages where the leader does worst", pages,
+                   [f"{n}." for n in range(1, best_n + 1)], cells, ("legend",))
+    for row, page in zip(table.rows, pages):
+        if page not in worst:
+            row.only = "html"
+    items = _made(table, ranked.method.made_by("leaderboard"))
+    for k, page in enumerate(worst, 1):
+        board = boards[page][:CUT_AT]
+        lines = [[(points.get(r["point"], r["point"]), SURFACE, INK, False, "left"), _cost_cell(r["loss"], top),
+                  (str(r["rank"]) if r["rank"] else "–", SURFACE, INK)] for r in board]
+        items += _made(_table(f"page-{k}", f"{page}\nIts points by their loss on it, with their rank on the set's leaderboard",
+                              [str(r["place"]) for r in board], ["point", f"loss {LOSS}", "rank"], lines, ("legend",)),
+                       ranked.method.made_by("leaderboard"))
+    return [document.Section("pages", "Pages", items)]
+
+
 def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5):
     """The summary as a document (V196): its facts, reading key and record up front (V197), then the leaderboard and the metric
     values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, page cells
@@ -448,7 +486,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), 
     its "Made by", from the record. `ranking`: the stats.ranking.Ranking of these rows (ranked here with the defaults when None:
     no marginals then, having no values). `detail`: the metrics whose own section follows their category's, as
     `[ranking].detail` gives every one (a report names those it shows). `best_n`: the points a value lists in Best by
-    value (item 11), after the marginals."""
+    value (item 11), after the marginals, and a page in Pages (item 12), after it."""
     ranked = ranking or S.rank(rows_of(rows))
     st = ranked.settings
     notes: dict = {}
@@ -461,6 +499,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), 
             sections.append(document.Section("leaderboard", "Leaderboard", board))
         sections += _marginals(rows, st, notes, ranked, names)
         sections += _best_by_value(rows, ranked, best_n)
+        sections += _pages(rows, ranked, best_n)
         sections += _category_sections(rows, names, st, notes, ranked, set(detail))
         others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
         sections += [d for k in others if any(number_or_none(r.get(k)) is not None for r in rows_of(rows))

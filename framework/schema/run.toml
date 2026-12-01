@@ -1069,13 +1069,14 @@ notes = """\
 [legend.metric]
 page    = true
 type    = "str"
-choices = ["none", "registry"]
+choices = ["none", "rank", "registry"]
 default = "none"
-doc     = "a metric after each curve's legend entry, against the page's reference"
+doc     = "a metric after each curve's legend entry, against the page's reference; rank: its place on the page"
 notes = """\
   one of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists \
   them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; \
-  the reference's own entry gets none"""
+  the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set \
+  ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv"""
 
 # ── [plot.titles]: the text around the frame ──────────────────────────────────────────────────────────
 

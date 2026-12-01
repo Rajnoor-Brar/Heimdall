@@ -29,6 +29,7 @@ import tomli_w
 from . import plugins, progress, schema
 from .errors import HeimdallError
 from .paths import heimdall_root, results_root
+from . import statstable
 from .statstable import STATISTIC_COLUMNS, bars_wanted, statistics_of
 from .sweep import group_tag
 from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_entries
@@ -62,18 +63,34 @@ def _shown(value: float) -> str:
     return "–" if value != value else f"{value:.3g}"
 
 
-def _with_statistics(todo: list[Page]) -> None:
+#: legend.metric's one value that is no metric: each curve's place on its page by its loss there (round 26 C.2).
+RANK = "rank"
+
+
+def _page_ranks(page, errand) -> list[str]:
+    """Each row's place on `page` by its loss there, ranked as its set ranks (the errand's [ranking], the set's own over
+    it): the page's own leaderboard, stats.ranking.page_board; "–" for the reference and for a curve with no loss."""
+    from stats import ranking
+    table = ranking.overlaid(getattr(errand, "ranking", None), statstable.own_ranking(errand, page.set)) if errand else {}
+    rows = statistics_of(page, statstable.metric_names(getattr(errand, "stats", None), table)) or []
+    result = ranking.rank([r for r in rows if not r["is_reference"]], ranking.settings_of(table))
+    place = {r["point"]: str(r["place"]) for r in ranking.page_board(result, page.rel or page.name)}
+    return ["–" if r["is_reference"] else place.get(r["point"], "–") for r in rows]
+
+
+def _with_statistics(todo: list[Page], errand=None) -> None:
     """legend.metric (V160): each curve's legend entry gains its number, from the statistics the engine wrote
-    (`_computed`), in the page document every backend draws from."""
+    (`_computed`), in the page document every backend draws from; "rank": its place on the page (`_page_ranks`)."""
     asked = [p for p in todo if p.metric and not p.document["page"].get("heatmap")]
     for page in asked:
-        rows = _rows_with(page, page.metric)
+        rows = _rows_with(page, "chi2" if page.metric == RANK else page.metric)
         if not rows:
             continue
+        shown = _page_ranks(page, errand) if page.metric == RANK else [_shown(r[page.metric]) for r in rows]
         page.plain = [c["label"] for c in page.document["curve"]]
-        for curve, row in zip(page.document["curve"], rows):
+        for curve, row, number in zip(page.document["curve"], rows, shown):
             if not row["is_reference"]:
-                curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {_shown(row[page.metric])})"
+                curve["label"] = f"{curve['label']} ({metric_label(page.metric)} {number})"
         page.config.write_text(tomli_w.dumps(page.document), encoding="utf-8")
 
 
@@ -468,7 +485,7 @@ def _draw(errand, todo: list[Page], title: str, say) -> int:
     for root, _ in groups:
         _clear(root, keep=OLDER_DRAWINGS)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
-    _with_statistics(todo)                                   # V160: a legend's numbers, before the page is drawn
+    _with_statistics(todo, errand)                           # V160: a legend's numbers, before the page is drawn
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
     cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
     for page in todo:

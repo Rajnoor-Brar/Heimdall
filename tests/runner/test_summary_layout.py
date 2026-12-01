@@ -321,8 +321,8 @@ def shown_keys(document):
 def test_the_default_summary_is_the_leaderboard_then_a_section_per_category_with_a_metric_on():
     document = summary(worst_rows(), "", ranking.settings_of())
     keys = shown_keys(document)
-    assert list(keys) == ["leaderboard", "category-compatibility", "category-normalisation", "category-accuracy", "category-trend",
-                          "category-defects"]                                  # the nine defaults; no similarity, no quality
+    assert list(keys) == ["leaderboard", "pages", "category-compatibility", "category-normalisation", "category-accuracy",
+                          "category-trend", "category-defects"]                # the nine defaults; no similarity, no quality
     assert keys["leaderboard"] == ["leaderboard", "metric-values"]
     for category in ("compatibility", "normalisation", "accuracy", "trend", "defects"):
         assert keys[f"category-{category}"] == [f"category-{category}-asks", f"category-{category}-ranking"]    # no detail by default
@@ -384,7 +384,7 @@ def test_each_metric_has_its_own_section_after_its_category_with_detail_or_when_
              "accuracy": ("log_dev_shrunk", "log_dev_l4"), "trend": ("tilt", "pull_autocorr"),
              "defects": ("peak_pull2", "log_ratio_roughness")}                  # 02's pairs
     expected = [k for c, ms in pairs.items() for k in (f"category-{c}", *ms)]
-    assert list(detailed)[1:] == expected                                       # each metric's section after its category's
+    assert list(detailed)[2:] == expected                                       # each metric's section after its category's (Pages first)
     for m in (m for ms in pairs.values() for m in ms):
         assert detailed[m] == [f"{m}-ranking", f"{m}-crossed", m]
     alone = shown_keys(summary_detail(["chi2_ndf"]))                            # named and not scored: its column's tables
@@ -533,7 +533,7 @@ def full():
 def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_the_record(full):
     import math
     document, ranked = full
-    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "best-by-value", "category-compatibility", "category-normalisation",
+    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "best-by-value", "pages", "category-compatibility", "category-normalisation",
                                                   "category-accuracy", "category-trend", "category-defects", "baseline",
                                                   "head-to-head"]
     assert [i.key for i in document.front] == ["front-key", "front-method"]

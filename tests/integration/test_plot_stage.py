@@ -152,7 +152,7 @@ def test_a_page_carries_only_the_style_it_changes(stage):
         "output": {"dpi": 100}, "legend": {"position": "top-left"}, "axes": {"y": {"scale": "log"}}}
     assert tomllib.loads(by["em/d02-x01-y01"].config.read_text(encoding="utf-8"))["style"] == {"output": {"dpi": 100}}
     assert by["em/d02-x01-y01"].style["legend"]["position"] == plot_style.base_style()["legend"]["position"]   # base.toml's
-    assert by["em/d02-x01-y01"].style["output"]["size"] == [4.67, 4.21]
+    assert by["em/d02-x01-y01"].style["output"]["size"] == [4.67, "auto"]
 
 
 
@@ -483,7 +483,7 @@ def test_a_pages_output_is_its_sets_folder_and_name(stage):
 def test_mpl_draws_the_page_its_style_gives(stage):
     """Round 08 P1.2: mpl's page is output.size × output.dpi."""
     errand, configuration, plans = stage
-    errand.plot["output"] = {**errand.plot["output"], "size": [3.0, 2.0], "dpi": 100}
+    errand.plot["output"] = {**errand.plot["output"], "size": [3.0, 2.0], "aspect": "auto", "dpi": 100}
     errand.plot["titles"] = {"native": "none"}                 # no text outside the frame: the page does not grow for it
     errand.plot["figures"] = {}
     said = []

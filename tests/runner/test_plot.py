@@ -181,7 +181,7 @@ def test_a_style_file_goes_under_plots_own_look_keys(scratch):
     errand = validated(scratch, style_file=str(scratch / "talk"), text={"legend": 9})   # .toml optional
     assert plot_style.errand_style(errand) == {"text": {"title": 14, "legend": 9}, "output": {"dpi": 300}}
     whole = plot_style.merge_style(plot_style.base_style(), plot_style.errand_style(errand))
-    assert whole["text"]["labels"] == plot_style.base_style()["text"]["labels"] and whole["output"]["size"] == [4.67, 4.21]
+    assert whole["text"]["labels"] == plot_style.base_style()["text"]["labels"] and whole["output"]["size"] == [4.67, "auto"]
 
 
 def test_a_style_file_is_checked_like_plots_look_keys(scratch):
@@ -473,7 +473,8 @@ def test_the_mpl_ratio_window_is_paint_s(curves, expected):
 
 @pytest.mark.parametrize("curves, expected", [
     ([[(0, 1, 1.0, 0.0), (1, 2, 1.0, 0.0)]], (0.5, 1.5)),                   # all near 1: the range
-    ([[(0, 1, 0.2, 0.1), (1, 2, 1.0, 0.0)]], (0.1, 1.5)),                   # widened as a factor, to the floor
+    ([[(0, 1, 0.2, 0.1), (1, 2, 1.0, 0.0)]], (0.1 / 1.1, 1.5)),             # widened as a factor
+    ([[(0, 1, 0.0011, 0.0001), (1, 2, 1.0, 0.0)]], (0.001, 1.5)),           # to the floor
     ([[(0, 1, 0.3, 0.1)]], (0.2 / 1.1, 1.5)),                               # (r − err) / 1.1
     ([[(0, 1, 0.2, 0.3)]], (0.2 / 1.1, 1.5)),                               # r − err not above 0: r alone
     ([[(0, 1, -1.0, 0.1), (1, 2, 0.0, 0.0)]], (0.5, 1.5)),                  # no ratio above 0: nothing widens
@@ -481,7 +482,7 @@ def test_the_mpl_ratio_window_is_paint_s(curves, expected):
 ])
 def test_a_log_ratio_window_widens_as_factors_and_stays_above_0(curves, expected):
     """ratio.scale = "log" (the developer's word, round 25): the window from ratios above 0, as factors, within limits
-    above 0 (base.toml's [0.0, 3.0] with ratio.log_limits' 0.1 for its 0)."""
+    above 0 (base.toml's [0.0, 3.0] with ratio.log_limits' 0.001 for its 0)."""
     from plot.engine import ratio
     from plot.engine.series import Series
     ratios = [Series(lo=[b[0] for b in c], hi=[b[1] for b in c], y=[b[2] for b in c], err=[b[3] for b in c],

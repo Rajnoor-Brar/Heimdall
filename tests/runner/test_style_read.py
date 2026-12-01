@@ -25,15 +25,15 @@ TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top 
 
 # key: (its changed value, {other dotted key: value} drawn both times so that the key shows)
 CHANGED: dict[str, tuple] = {
-    "output.size": ([5.5, 4.21], {}),
+    "output.size": ([5.5, 4.21], {"output.size": [4.67, 4.21], "output.aspect": "auto"}),   # a fixed size, against a fixed size
     "output.aspect": (0.6, {"output.size": [4.67, "auto"], "output.aspect": 1.0}),   # a number needs size's "auto" both times
     "output.background": ("#ffcc00", {}),
     "output.dpi": (60, {}),
     "output.font": ("sans", {}),
     "output.margins.left": (0.2, {}),
     "output.margins.right": (0.1, {}),
-    "output.margins.top": (0.15, {}),
-    "output.margins.bottom": (0.2, {}),
+    "output.margins.top": (0.15, {"output.size": [4.67, 4.21], "output.aspect": "auto"}),          # at a fixed size; under aspect the page grows
+    "output.margins.bottom": (0.2, {"output.size": [4.67, 4.21], "output.aspect": "auto"}),
     "text.title": (16.0, {}),
     "text.labels": (12.0, {}),
     "text.legend": (14.0, {}),

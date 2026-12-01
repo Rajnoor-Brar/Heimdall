@@ -85,7 +85,8 @@ def test_the_terminal_says_the_summarys_column_words_shortened_only_to_fit_80_ch
     assert [h.strip() for h in board.split("  ") if h.strip()][:4] == ["point", "loss ↓0", "worst page", "its loss ↓0"]
     at = next(i for i, l in enumerate(lines) if l.startswith("By generator: "))
     assert [h.strip() for h in lines[at + 1].split("  ") if h.strip()] == \
-        ["generator", "× vs peers ↓", "± SE", "× vs best ↓", "typical loss ↓0", "peer groups", "set aside", "vetoed, broken", "no peer"]
+        ["generator", "× vs peers ↓", "± SE", "× vs best ↓", "typical loss ↓0", "best ↓0", "peer groups", "set aside",
+         "vetoed, broken", "no peer"]
     assert len(lines[lines.index("Leaderboard:") + 1]) <= 80                 # the long worst page's header would pass it
     assert "same as best" in lines[at + 4] and "within 2 SE" not in lines[at + 4]
 
@@ -338,3 +339,17 @@ def test_by_value_prints_each_values_best_points(results, capsys):
 
 def test_the_parser_takes_by_value():
     assert cli_parse.parse(["rank", "A/E/R1", "--by-value"]).by_value is True
+
+
+def test_the_marginals_say_each_values_best_loss_untrimmed(results, capsys):
+    """The developer's word (round 26): a column, "best", each value's lowest loss, untrimmed; in JSON with its point."""
+    make_run(results, "A/E/R1", sweep_rows(), serial=3, axes=AXES)
+    assert rankcmd.run(args("A/E/R1")) == 0
+    block = capsys.readouterr().out.split("By generator:")[1].split("By pdf:")[0].splitlines()
+    assert any("best" in line.split() for line in block)
+    assert rankcmd.run(args("A/E/R1", json=True)) == 0
+    report = json.loads(capsys.readouterr().out)["tables"][0]
+    loss = {s["point"]: s["loss"] for s in report["leaderboard"]}
+    rows = report["marginals"][0]["values"]
+    assert {r["value"]: (r["best_point"], r["best"]) for r in rows} == {"py8": ("py8_a", loss["py8_a"]), "hw7": ("hw7_a", loss["hw7_a"])}
+    assert rankcmd._num(loss["hw7_a"]) in next(line for line in block if line.startswith("hw7")).split()

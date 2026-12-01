@@ -285,7 +285,7 @@ def _key_metrics(marginal, names: list[str], st, ranked) -> list:
 def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ()) -> list:
     """The marginals section: a headline a quantity above the tables, then for each quantity (`[ranking].by`, else every varied
     one) a row a value, ordered by the matched effect: e^E against its peers (its strata) with its standard error, against the
-    best value, the typical loss e^M, the peer groups matched, those set aside, the slice's vetoed points and its groups with
+    best value, the typical loss e^M, the best point's loss untrimmed, the peer groups matched, those set aside, the slice's vetoed points and its groups with
     no peer; a value the same as the best shaded with it (S.MARGINAL_HEADERS, S.SAME_AS_BEST)."""
     shown = [m for m in ranked.marginals if len(m.rows) >= 2]
     if not shown:
@@ -299,6 +299,7 @@ def _marginals(rows: list[dict], st, notes: dict, ranked, names: list[str] = ())
                 f"{_times(r.vs_best)} ± {r.vs_best_se:.2f}" if is_finite(r.vs_best) and is_finite(r.vs_best_se) else _times(r.vs_best)
             styled.append([(_times(r.effect) + (f" ({r.mark})" if r.mark else ""), *shade), (f"{r.effect_se:.2f}" if is_finite(r.effect_se) else "–", SURFACE, INK),
                            (against, *shade), (f"{math.exp(r.level):.2f}" if is_finite(r.level) else "–", SURFACE, INK),
+                           (shown_value(r.best) if is_finite(r.best) else "–", SURFACE, INK),
                            (str(r.n), SURFACE, INK), (f"{r.g} + {r.g}", SURFACE, INK), (f"{r.vetoed}, {r.broken}", SURFACE, INK),
                            (str(r.unmatched), SURFACE, INK)])
         key = f"marginal-{marginal.quantity}"
@@ -433,9 +434,10 @@ def _best_by_value(rows: list[dict], ranked, best_n: int) -> list:
         mine = [r for r in found if r["quantity"] == quantity]
         cells = [[(points.get(r["point"], r["point"]), SURFACE, INK, False, "left"), _cost_cell(r["loss"], top),
                   (str(r["rank"]), SURFACE, INK)] for r in mine]
-        items.append(_table(f"best-{quantity}", f"Best by {quantity}\nEach value's best {best_n} points by loss (not vetoed), "
-                            "with their rank on the leaderboard", [str(r["place"]) for r in mine], ["point", f"loss {LOSS}", "rank"],
-                            cells, ("legend",), groups=[f"{quantity} = {r['value']}" for r in mine]))
+        table = _table(f"best-{quantity}", f"Best by {quantity}\nEach value's best {best_n} points by loss (not vetoed), "
+                       "with their rank on the leaderboard", [str(r["place"]) for r in mine], ["point", f"loss {LOSS}", "rank"],
+                       cells, ("legend",), groups=[f"{quantity} = {r['value']}" for r in mine])
+        items += _made(table, ranked.method.made_by("leaderboard"))            # the leaderboard's own numbers
     return [document.Section("best-by-value", "Best by value", items)]
 
 

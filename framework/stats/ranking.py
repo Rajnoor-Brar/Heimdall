@@ -402,6 +402,7 @@ def _said(value) -> str:
 #: characters), each (words, glyph): ↓0 lower and never below 0, a loss or a cost; ↓ lower, a ratio.
 BOARD_HEADERS = (("loss", "↓0"), ("worst page (highest loss)", ""), ("its loss", "↓0"))
 MARGINAL_HEADERS = (("× vs peers", "↓"), ("± standard error", ""), ("× vs best value", "↓"), ("typical loss", "↓0"),
+                    ("best loss, untrimmed", "↓0"),
                     ("peer groups", ""), ("set aside each end", ""), ("vetoed, broken", ""), ("groups with no peer", ""))
 SAME_AS_BEST = "same as best (within 2 SE)"         # a marginal's value no further from the best than its noise
 
@@ -905,6 +906,8 @@ class MarginalRow:
     effect: float           # E_v, in ln: the trimmed mean of ℓ(p) − ℓ̄(stratum); NaN when n = 0
     effect_se: float
     level: float            # M_v: the trimmed mean of ℓ(p) over the slice
+    best: float             # the lowest loss over the slice (vetoed and broken points out), untrimmed; NaN for none
+    best_point: str         # whose it is
     vs_best: float          # the trimmed mean of the paired differences against the best row; 0 for the best
     vs_best_se: float
     same_as_best: bool
@@ -979,7 +982,8 @@ def _shown_ratio(x: float) -> str:
 def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tuple]:
     """For each quantity in `settings.by` (every varied one when it names none, in the order met), a row a value: its matched
     effect E (the trimmed mean of ℓ(p) − ℓ̄(stratum) over the slice's points whose stratum holds another value), its level M
-    (the trimmed mean of ℓ over the slice) and the paired test against the best row; vetoed and broken points are out and
+    (the trimmed mean of ℓ over the slice), its best point's loss untrimmed (the slice's lowest) and the paired test against
+    the best row; vetoed and broken points are out and
     counted. ℓ = ln(δ + L), a stratum a point's values on the other varied quantities. (the Marginals, the record's
     Marginals stage)."""
     alpha, least = settings.trim, settings.trim_min
@@ -1018,6 +1022,7 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
                         f"not trimmed: {counted} {what}, fewer than trim_min = {least}")
             gone = len(mine) - len(slice_)
             fell = sum(1 for p in mine if id(p) in broken)
+            top = min(slice_, key=lambda p: p.loss, default=None)          # the developer's word: the best, untrimmed
             n = effect.n
             if n == 0:
                 why = "vetoed or broken" if fell and gone > fell else "broken" if fell else "vetoed"
@@ -1025,7 +1030,8 @@ def marginals(points: list, values: dict, settings: Settings) -> tuple[list, tup
             else:
                 mark = "one peer group" if n == 1 else "n = 2: not robust" if n == 2 else ""
             rows.append(dict(value=value, n=n, g=effect.g, vetoed=gone - fell, broken=fell, unmatched=len(cells) - len(matched),
-                             effect=effect.mean, effect_se=effect.se, level=level.mean, mark=mark))
+                             effect=effect.mean, effect_se=effect.se, level=level.mean, mark=mark,
+                             best=top.loss if top else math.nan, best_point=top.point if top else ""))
         matched_any = any(r["n"] for r in rows)
         key = "effect" if matched_any else "level"
         rows.sort(key=lambda r: (r[key] != r[key], r[key] if r[key] == r[key] else 0.0))

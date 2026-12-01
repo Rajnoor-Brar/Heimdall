@@ -864,3 +864,15 @@ def test_best_by_value_lists_each_values_best_points_by_loss_with_their_rank():
     assert all((r["rank"], r["loss"]) == rank_of[r["point"]] for r in best)
     two = ranking.best_by_value(out, axes, 5)
     assert [r["point"] for r in two if r["value"] == "sh3"] == ["sh3_A", "sh3_B"] and {r["place"] for r in two} == {1, 2}
+
+
+def test_a_marginal_row_holds_its_values_best_loss_untrimmed():
+    """The developer's word (round 26): beside the trimmed numbers, each value's best point and its loss, the lowest
+    over its slice, nothing trimmed; a vetoed point is out of it as of every number."""
+    rows, axes = sweep_rows(BALANCED)
+    out = ranking.rank(rows, ONE, values=axes)
+    loss = {p.point: p.loss for p in out.points}
+    by = {m.quantity: {r.value: r for r in m.rows} for m in out.marginals}
+    assert (by["generator"]["sh3"].best_point, by["generator"]["sh3"].best) == ("sh3_A", loss["sh3_A"])
+    assert (by["pdf"]["B"].best_point, by["pdf"]["B"].best) == ("py8_B", loss["py8_B"])
+    assert loss["sh3_A"] < loss["sh3_B"]

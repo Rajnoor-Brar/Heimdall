@@ -533,7 +533,7 @@ def full():
 def test_the_sections_come_in_the_reports_order_and_the_front_holds_the_key_and_the_record(full):
     import math
     document, ranked = full
-    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "category-compatibility", "category-normalisation",
+    assert [s.key for s in document.sections] == ["leaderboard", "marginals", "best-by-value", "category-compatibility", "category-normalisation",
                                                   "category-accuracy", "category-trend", "category-defects", "baseline",
                                                   "head-to-head"]
     assert [i.key for i in document.front] == ["front-key", "front-method"]

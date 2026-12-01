@@ -507,5 +507,5 @@ def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_si
     ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
     model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
     section = next(s for s in model.sections if s.key == "best-by-value")
-    assert [t.key for t in section.items] == ["best-generator", "best-pdf"]
+    assert [t.key for t in section.items] == ["best-generator", "best-generator-made", "best-pdf", "best-pdf-made"]
     assert [r.label for r in section.items[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]

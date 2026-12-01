@@ -233,7 +233,8 @@ def method_lines(report: dict) -> list[str]:
 #: The summary's column words (ranking.BOARD_HEADERS, ranking.MARGINAL_HEADERS, ranking.SAME_AS_BEST), shortened where the
 #: terminal's table would pass 80 characters; every other word is the summary's own.
 SHORT = {"worst page (highest loss)": "worst page", "± standard error": "± SE", "× vs best value": "× vs best",
-         "set aside each end": "set aside", "groups with no peer": "no peer", "same as best (within 2 SE)": "same as best"}
+         "set aside each end": "set aside", "groups with no peer": "no peer", "same as best (within 2 SE)": "same as best",
+         "best loss, untrimmed": "best"}
 
 
 def _header(words_glyph: tuple, ascii: bool) -> str:
@@ -268,7 +269,7 @@ def lines_of(report: dict) -> list[str]:
     for m in report.get("marginals", []):
         rows = [[v["value"], _times(v["effect"]) + (f" ({v['mark']})" if v["mark"] else ""), _num(v["effect_se"], 2),
                  "best" if v["same_as_best"] and v["vs_best"] == 0 else SHORT[ranking.SAME_AS_BEST] if v["same_as_best"]
-                 else f"{_times(v['vs_best'])} ± {_num(v['vs_best_se'], 2)}", _times(v["level"]).lstrip("×"), str(v["n"]), f"{v['g']} + {v['g']}",
+                 else f"{_times(v['vs_best'])} ± {_num(v['vs_best_se'], 2)}", _times(v["level"]).lstrip("×"), _num(v["best"]), str(v["n"]), f"{v['g']} + {v['g']}",
                  f"{v['vetoed']}, {v['broken']}", str(v["unmatched"])] for v in m["values"]]
         out += [f"By {m['quantity']}: {m['headline']}",
                 *_grid([m["quantity"], *(_header(h, ascii) for h in ranking.MARGINAL_HEADERS)], rows)]

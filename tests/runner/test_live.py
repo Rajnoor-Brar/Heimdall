@@ -1024,6 +1024,22 @@ def test_the_summary_counts_a_skipped_point_as_done_and_a_failed_one_as_failed()
     assert state.summary() == "running 1 · done 2/5 · failed 1 · 0 ev/s"
 
 
+def test_the_summary_says_roughly_how_long_is_left_from_the_events_left_and_the_rate_now():
+    """Left: a's 1,000 to go (pythia's count; rivet reading the same events counts them once) and c's 4,000 not begun;
+    b is over. At a's fastest tool's 100 ev/s, 5,000 events are 50 s."""
+    from runner.watch_reducer import State
+    state = State()
+    state.apply({"k": "run", "state": "started", "points": 3, "point_events": {"a": 4000, "b": 4000, "c": 4000}})
+    assert state.eta() is None                                          # no rate yet
+    state.apply({"k": "point", "state": "started", "point": "a", "index": 1, "t": time.time()})
+    state.apply({"k": "point", "state": "done", "point": "b", "index": 2, "t": time.time()})
+    state.apply({"k": "progress", "point": "a", "tool": "pythia", "done": 3000, "total": 4000, "rate": 100})
+    state.apply({"k": "progress", "point": "a", "tool": "rivet", "done": 2990, "rate": 99})
+    assert state.eta() == 50
+    assert state.summary().endswith(" · 199 ev/s · ~50.0s left")
+    assert State().summary().endswith("ev/s")                           # a run that gave no counts: no guess
+
+
 def test_plain_counts_a_running_step_at_least_every_worker_every(monkeypatch):
     import io as _io
     from runner import watch

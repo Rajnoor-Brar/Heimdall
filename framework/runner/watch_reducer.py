@@ -128,6 +128,8 @@ class State:
         self.ended: dict[str, int] = {}                  # the points ended, by verdict (done, failed, stopped, complete, held)
         self.record: dict[str, str] = {}                 # a run's record, <A>/<E>/<R> (its `run started` names it)
         self.gathered: dict[str, list[dict]] = {}        # a run's skips before its first point starts: one grid
+        self.events: dict[tuple[str, str], int] = {}     # each point's events, from its run's start (`point_events`)
+        self.over: set[tuple[str, str]] = set()          # the points ended or skipped: none of their events is left
 
     def _heading(self, event: dict) -> tuple[str, str]:
         name, index, run = event["point"], event.get("index", 1), event.get("run", "")
@@ -171,7 +173,8 @@ class State:
                 if event.get("record"):
                     self.record[run] = "/".join(Path(event["record"]).parts[-3:])
                 if not run:                              # a run of its own: a new start
-                    self.points, self.ended = {}, {}
+                    self.points, self.ended, self.events, self.over = {}, {}, {}, set()
+                self.events.update({(run, name): int(n) for name, n in (event.get("point_events") or {}).items()})
                 return [("title", event.get("header", ""), event.get("title", ""))]
             return []
         if kind == "say":
@@ -180,6 +183,7 @@ class State:
             records = event.get("ended") or []
             for record in records:
                 word = verdict_of(record)
+                self.over.add((run, record.get("point", "")))
                 self.ended[word] = self.ended.get(word, 0) + 1
                 if (record.get("index") or 0) > 0 and record.get("stage") != "combined":
                     self.number[run] = self.number.get(run, 0) + 1      # a live point after them is numbered on
@@ -195,6 +199,7 @@ class State:
                 self.points[key] = _Point(prefix, name, event.get("t", time.time()))
                 return []
             if state == "skipped":
+                self.over.add(key)
                 word = verdict_of(event)
                 self.ended[word] = self.ended.get(word, 0) + 1
                 prefix, name = self._heading(event)
@@ -203,6 +208,7 @@ class State:
                     return []
                 return [("say", f"{prefix}{name}: {event.get('msg') or 'complete, skipped (--rerun to run it again)'}")]
             ended = event.get("t", time.time())
+            self.over.add(key)
             word = verdict_of(event)
             self.ended[word] = self.ended.get(word, 0) + 1
             part = self.points.pop(key, None) or _Point("── ", point, ended)
@@ -300,8 +306,31 @@ class State:
         skipped as complete is done; the rate is the running tools' together)."""
         total = sum(s.rate or 0 for part in self.points.values() for s in part.states if s.running)
         done = self.ended.get("done", 0) + self.ended.get("complete", 0)
+        left = self.eta()
         return (f"running {len(self.points)} · done {done}/{sum(self.total.values()) or '?'} · "
-                f"failed {self.ended.get('failed', 0)} · {rate(total, 'ev')}")
+                f"failed {self.ended.get('failed', 0)} · {rate(total, 'ev')}"
+                + (f" · ~{duration(left)} left" if left is not None else ""))
+
+    def eta(self) -> float | None:
+        """Seconds left, roughly: the events left over the events a second now. The events left are each running
+        point's (its tool that counts the most, total less done; none counted yet, its whole count) and every point
+        not begun nor ended (its `point_events`); the rate is each running point's fastest tool, summed, so a chain's
+        tools reading the same events count them once. None when a run gave no counts or nothing has a rate yet."""
+        if not self.events:
+            return None
+        left, per_second = 0, 0.0
+        for key, events in self.events.items():
+            if key in self.over:
+                continue
+            part = self.points.get(key)
+            if part is None:
+                left += events
+                continue
+            counted = [s for s in part.states if s.total]
+            top = max(counted, key=lambda s: s.total, default=None)
+            left += max(0, top.total - (top.done or 0)) if top else events
+            per_second += max((s.rate or 0 for s in part.states if s.running), default=0)
+        return left / per_second if per_second > 0 else None
 
 
 def socket_of(pid: int):

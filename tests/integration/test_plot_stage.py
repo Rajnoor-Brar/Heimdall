@@ -174,8 +174,8 @@ def test_the_plot_stage_computes_each_pages_numbers_and_paint_draws_only(stage, 
     drawn = []
     mpl = plot_figures.mpl()
     real_draw = mpl.draw
-    monkeypatch.setattr(mpl, "draw", lambda cells, s, say: drawn.extend(p for c in cells.values() for p in c)
-                        or real_draw(cells, s, say))
+    monkeypatch.setattr(mpl, "draw", lambda cells, s, say, log=None: drawn.extend(p for c in cells.values() for p in c)
+                        or real_draw(cells, s, say, log))
     monkeypatch.setattr(plot, "mpl", lambda: mpl)
     said = []
     assert painted(errand, configuration, plans, said.append, stats=False) == 0, said

@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                density="normal", counted=None, phase=None, bars=True, workers=1) -> int:
+                density="normal", counted=None, phase=None, bars=True, workers=1, best_n=5) -> int:
     """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return 0

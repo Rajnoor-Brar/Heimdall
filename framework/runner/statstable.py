@@ -174,9 +174,31 @@ def point_values(numbers: Path) -> dict:
     return out
 
 
+#: A set's best points per quantity value (item 11), beside its statistics.csv.
+BEST = "best_by_value.csv"
+
+
+def write_best(path: Path, rows: list[dict]) -> None:
+    """best_by_value's rows as a csv (ranking.BEST_COLUMNS; a loss at 10 digits), written whole; no rows, no file."""
+    import csv
+    import io
+    from stats.ranking import BEST_COLUMNS
+    from . import fileio
+    if not rows:
+        Path(path).unlink(missing_ok=True)
+        return
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(BEST_COLUMNS)
+    for r in rows:
+        writer.writerow([("%.10g" % r[c]) if c == "loss" else r[c] for c in BEST_COLUMNS])
+    fileio.write_atomic(path, out.getvalue())
+
+
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, density: str = "normal", preset=(), bars: bool = True, workers: int = 1) -> tuple[int, int]:
+              say=print, density: str = "normal", preset=(), bars: bool = True, workers: int = 1,
+              best_n: int = 5) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -184,7 +206,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     `module`: bars, loaded once by the caller; `counted(n)`: called as the n-th page with rows is drawn, and
     `phase("summary")` before the summary (bars.draw's); `work`: the set's working
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
-    is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
+    is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers); `best_n` ([stats] best_n): the points a value
+    of each quantity lists in best_by_value.csv and the summary (item 11). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -200,9 +223,11 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     shown = [r for r in rows if not str(r.get("object", "")).startswith("/overlay/")]
     ranked = engine.rank(shown, engine.settings_of(table, flags, sources), page_weights or None, values)
     count = write_statistics(pages, numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, merged=merged, rows=rows,
-                             extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict()})
+                             extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
+                                    "best_n": int(best_n)})
+    write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
     module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
                          work=work, say=say, density=density, counted=counted, phase=phase, bars=bars,
-                         workers=workers)
+                         workers=workers, best_n=best_n)
     return count, images

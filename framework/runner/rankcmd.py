@@ -346,10 +346,41 @@ def run(args) -> int:
                      r["worst_page"].rsplit("/", 1)[-1] or "–"] for r in mine]
             say("\n".join(_grid(["run", "folder", "points", "loss", "best point", "best", "worst page"], rows, 2)) + "\n")
         return 0
+    if getattr(args, "by_value", False):
+        return _by_value(args, tables, flags)
     reports = [report_of(t, flags) for t in tables]
     if args.json:
         print(json.dumps(plain({"tables": reports}), indent=2, allow_nan=False, default=str))
         return 0
     shown = method_lines if getattr(args, "method", False) else lines_of
     say("\n".join(line for r in reports for line in shown(r)))
+    return 0
+
+
+def by_value_of(table: Table, flags: dict | None = None) -> dict:
+    """One table's best points per quantity value (item 11): its sidecar's best_n ([stats] best_n when it was measured,
+    else 5), from its ranking (stats.ranking.best_by_value)."""
+    from stats import ranking
+    _, _, values, result = ranked(table, flags)
+    n = int((statstable.sidecar(table.csv) or {}).get("best_n") or 5)
+    return {"run": table.run, "serial": table.serial, "set": table.set, "best_n": n,
+            "rows": ranking.best_by_value(result, values, n) if values else []}
+
+
+def _by_value(args, tables: list[Table], flags: dict) -> int:
+    """`rank --by-value`: a table's best_by_value, a block a quantity, a row a (value, place)."""
+    found = [by_value_of(t, flags) for t in tables]
+    if args.json:
+        print(json.dumps(plain({"tables": found}), indent=2, allow_nan=False, default=str))
+        return 0
+    loss = _header(("loss", "↓0"), plain_terminal())
+    for f in found:
+        say(f"{f['run']}" + (f" (run {f['serial']})" if f["serial"] else "") + f" · {f['set']}: each value's best {f['best_n']} point(s) by loss")
+        if not f["rows"]:
+            say("no quantity is varied among the ranked points (or their values are unknown)\n")
+            continue
+        for quantity in dict.fromkeys(r["quantity"] for r in f["rows"]):
+            rows = [[r["value"] if r["place"] == 1 else "", str(r["place"]), r["point"], _num(r["loss"]), str(r["rank"])]
+                    for r in f["rows"] if r["quantity"] == quantity]
+            say(f"By {quantity}:\n" + "\n".join(_grid([quantity, "", "point", loss, "rank"], rows, 3)) + "\n")
     return 0

@@ -1148,6 +1148,15 @@ notes = """\
 type = "table"
 doc  = "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps"
 
+[stats.best_n]
+type    = "int"
+min     = 1
+default = 5
+doc     = "how many best points each value of a varied quantity lists: statistics/<set>/best_by_value.csv, the summary, `rank --by-value`"
+notes = """\
+  for each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their \
+  loss and their rank on the leaderboard: a view of the ranking, nothing new computed"""
+
 [stats.bars]
 type    = "bool"
 default = true

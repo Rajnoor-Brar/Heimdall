@@ -320,3 +320,21 @@ def test_key_metrics_under_each_marginal_in_json_and_with_detail(results, capsys
     block = out.split("Key metrics by generator:\n", 1)[1].split("\n\n", 1)[0].splitlines()
     assert block[0].split() == ["generator", "chi2_ndf", "↓0"] and block[2].split() == ["py8", "1.5"]
     assert rankcmd.run(args("A/E/R1")) == 0 and "Key metrics" not in capsys.readouterr().out    # --detail's alone
+
+
+def test_by_value_prints_each_values_best_points(results, capsys):
+    """Round 26 C.1: `rank --by-value`, a block a quantity, each value's best points by loss with their rank; JSON too."""
+    make_run(results, "A/E/R1", sweep_rows(), serial=3, axes=AXES)
+    assert rankcmd.run(args("A/E/R1", by_value=True)) == 0
+    out = capsys.readouterr().out
+    assert "each value's best 5 point(s) by loss" in out and "By generator:" in out and "Leaderboard" not in out
+    hw7 = [line.split() for line in out.split("By generator:")[1].split("By pdf:")[0].splitlines() if "hw7_" in line]
+    assert [w[-3] for w in hw7] == ["hw7_a", "hw7_b"] and [w[-1] for w in hw7] == ["3", "4"]
+    assert rankcmd.run(args("A/E/R1", by_value=True, json=True)) == 0
+    rows = json.loads(capsys.readouterr().out)["tables"][0]["rows"]
+    assert {(r["quantity"], r["value"], r["place"], r["point"]) for r in rows if r["place"] == 1} == {
+        ("generator", "py8", 1, "py8_a"), ("generator", "hw7", 1, "hw7_a"), ("pdf", "a", 1, "py8_a"), ("pdf", "b", 1, "py8_b")}
+
+
+def test_the_parser_takes_by_value():
+    assert cli_parse.parse(["rank", "A/E/R1", "--by-value"]).by_value is True

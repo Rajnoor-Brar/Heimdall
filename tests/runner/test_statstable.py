@@ -485,3 +485,27 @@ def test_a_pages_rows_come_from_the_engines_numbers_in_memory_as_from_its_file(t
     assert statstable.statistics_of(drawn) is None
     drawn.computed = computed
     assert same(statstable.statistics_of(drawn), from_file) and from_file
+
+
+def test_a_sets_best_points_per_value_are_a_csv_and_a_summary_section_and_its_sidecar_keeps_best_n(tmp_path):
+    """Round 26 C.1: best_by_value.csv (ranking.BEST_COLUMNS, written whole; none without rows); the sidecar keeps
+    [stats] best_n for `rank --by-value`; the summary's Best by value section, a table a quantity."""
+    from stats import ranking
+    statstable.write_best(tmp_path / statstable.BEST, [{"quantity": "pdf", "value": "a", "place": 1, "point": "py8_a",
+                                                        "cell": "c", "loss": 0.25, "rank": 1}])
+    assert (tmp_path / statstable.BEST).read_text(encoding="utf-8") == "quantity,value,place,point,cell,loss,rank\npdf,a,1,py8_a,c,0.25,1\n"
+    statstable.write_best(tmp_path / statstable.BEST, [])
+    assert not (tmp_path / statstable.BEST).exists()
+    pages = [page_with_numbers(tmp_path / "pages", "d01-x01-y01", NUMBERS)]
+    numbers = tmp_path / "statistics" / "totality"
+    statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, bars=False, best_n=2)
+    assert statstable.sidecar(numbers / "statistics.csv")["best_n"] == 2
+    base = {"cell": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0), ("hw7_a", 4.0))]
+    values = {"py8_a": {"generator": "py8", "pdf": "a"}, "py8_b": {"generator": "py8", "pdf": "b"},
+              "hw7_a": {"generator": "hw7", "pdf": "a"}}
+    ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
+    model = statstable.bars().summary_model(rows, "h", ranked, best_n=1)
+    section = next(s for s in model.sections if s.key == "best-by-value")
+    assert [t.key for t in section.items] == ["best-generator", "best-pdf"]
+    assert [r.label for r in section.items[0].rows] == ["generator = py8", "1", "generator = hw7", "1"]

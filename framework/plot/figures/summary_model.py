@@ -420,13 +420,33 @@ def _front(rows: list[dict], names: list[str], st, ranked) -> list:
             document.Text("front-method", METHOD, record)]
 
 
-def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
+def _best_by_value(rows: list[dict], ranked, best_n: int) -> list:
+    """Item 11 (round 26 C.1): a table a varied quantity, a band a value, its `best_n` best points by loss (place, point,
+    loss, rank on the leaderboard): stats.ranking.best_by_value, the ranking's own numbers."""
+    found = S.best_by_value(ranked, ranked.values, best_n)
+    if not found:
+        return []
+    points = point_labels(rows_of(rows))
+    top = max([1.0] + [r["loss"] for r in found if is_finite(r["loss"])])
+    items = []
+    for quantity in dict.fromkeys(r["quantity"] for r in found):
+        mine = [r for r in found if r["quantity"] == quantity]
+        cells = [[(points.get(r["point"], r["point"]), SURFACE, INK, False, "left"), _cost_cell(r["loss"], top),
+                  (str(r["rank"]), SURFACE, INK)] for r in mine]
+        items.append(_table(f"best-{quantity}", f"Best by {quantity}\nEach value's best {best_n} points by loss (not vetoed), "
+                            "with their rank on the leaderboard", [str(r["place"]) for r in mine], ["point", f"loss {LOSS}", "rank"],
+                            cells, ("legend",), groups=[f"{quantity} = {r['value']}" for r in mine]))
+    return [document.Section("best-by-value", "Best by value", items)]
+
+
+def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=(), best_n: int = 5):
     """The summary as a document (V196): its facts, reading key and record up front (V197), then the leaderboard and the metric
     values, the marginals, a section a category with a metric on (what it asks, a ranking, and each metric's ranking, page cells
     against curves and table), the baseline, and the head to head for the pages `[ranking].head_to_head` names; under every table
     its "Made by", from the record. `ranking`: the stats.ranking.Ranking of these rows (ranked here with the defaults when None:
     no marginals then, having no values). `detail`: the metrics whose own section follows their category's, as
-    `[ranking].detail` gives every one (a report names those it shows)."""
+    `[ranking].detail` gives every one (a report names those it shows). `best_n`: the points a value lists in Best by
+    value (item 11), after the marginals."""
     ranked = ranking or S.rank(rows_of(rows))
     st = ranked.settings
     notes: dict = {}
@@ -438,6 +458,7 @@ def summary_model(rows: list[dict], heading: str = "", ranking=None, detail=()):
         if board:
             sections.append(document.Section("leaderboard", "Leaderboard", board))
         sections += _marginals(rows, st, notes, ranked, names)
+        sections += _best_by_value(rows, ranked, best_n)
         sections += _category_sections(rows, names, st, notes, ranked, set(detail))
         others = [k for k in dict.fromkeys(detail) if k not in names and k in M.REGISTRY]    # named, not scored: a column alone
         sections += [d for k in others if any(number_or_none(r.get(k)) is not None for r in rows_of(rows))
@@ -461,14 +482,15 @@ NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)
 
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None, say=print, density: str = "normal") -> list[Path]:
+               work: Path | None = None, say=print, density: str = "normal", best_n: int = 5) -> list[Path]:
     """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
     summary.tex, typeset by typeset.summary at `density` into `work` (the set's working folder; a folder of its own
     when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
     DPIS[1]) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
     error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
-    NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. The files written."""
-    model = summary_model(rows, heading, ranking)
+    NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `best_n`: summary_model's. The
+    files written."""
+    model = summary_model(rows, heading, ranking, best_n=best_n)
     written = []
     if not (model.sections or model.facts or model.notes or model.front):
         return written

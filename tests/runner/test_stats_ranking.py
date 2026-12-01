@@ -850,3 +850,17 @@ def test_no_setting_moves_a_number_the_record_does_not_name(case):
     if now != was:
         changed = [c for stage in now for c in now[stage] if c not in was[stage]]
         assert any(c["source"] == source for c in changed), (case, changed)
+
+
+def test_best_by_value_lists_each_values_best_points_by_loss_with_their_rank():
+    """Round 26 C.1 (item 11): for each varied quantity and value, its n best points, lowest loss first, with the
+    leaderboard's rank; the ranking's own numbers."""
+    rows, axes = sweep_rows(BALANCED)
+    out = ranking.rank(rows, ONE, values=axes)
+    rank_of = {p.point: (p.rank, p.loss) for p in out.points}
+    best = ranking.best_by_value(out, axes, 1)
+    assert [(r["quantity"], r["value"], r["place"], r["point"]) for r in best] == [
+        ("generator", "py8", 1, "py8_A"), ("generator", "sh3", 1, "sh3_A"), ("pdf", "A", 1, "py8_A"), ("pdf", "B", 1, "py8_B")]
+    assert all((r["rank"], r["loss"]) == rank_of[r["point"]] for r in best)
+    two = ranking.best_by_value(out, axes, 5)
+    assert [r["point"] for r in two if r["value"] == "sh3"] == ["sh3_A", "sh3_B"] and {r["place"] for r in two} == {1, 2}

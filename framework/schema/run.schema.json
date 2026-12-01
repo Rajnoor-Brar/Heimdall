@@ -3878,6 +3878,12 @@
      "description": "the summary's look: { density = \"compact\" | \"dense\" | \"normal\" | \"roomy\" | \"spacious\" } (default normal), how tightly it is set: its body's size, a table's text, the lines and the gaps",
      "type": "object"
     },
+    "best_n": {
+     "description": "how many best points each value of a varied quantity lists: statistics/<set>/best_by_value.csv, the summary, `rank --by-value`\n\nfor each quantity the ranked points vary and each of its values, its best points by loss (not vetoed), with their loss and their rank on the leaderboard: a view of the ranking, nothing new computed",
+     "type": "integer",
+     "minimum": 1,
+     "default": 5
+    },
     "bars": {
      "description": "draw each page's bar graph into statistics/<set>/bars/ (false: the tables and summary alone, much faster)\n\n`false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more",
      "type": "boolean",

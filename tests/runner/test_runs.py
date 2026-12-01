@@ -148,7 +148,7 @@ def test_the_recorder_keeps_the_record_folders_and_verdicts():
 
 def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monkeypatch):
     """An unrecorded live socket (a run from inside an image) is shown in the current list; a completed entry is not
-    in it, only in the section of what ended in the last RECENT_HOURS after it."""
+    in it, only in the section of what ended in the last RECENT_HOURS, before it (V489)."""
     done = runs.new_id(time.time() - 3600)
     runs.begin(done, {"config": "/w/configs/P/a.toml", "configurations": ["one"], "work": "/w", "log": "/l/x.log"})
     runs.finish(done, 0)
@@ -159,14 +159,15 @@ def test_heimdall_runs_defaults_to_live_only_and_separates_entries(capsys, monke
         assert cli.main(["runs"]) == 0
     finally:
         hub.close()
-    out = capsys.readouterr().out.splitlines()
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == f"ended in the last {house_status.RECENT_HOURS:g} hours"
+    out = lines[lines.index("current"):]                                      # the current list last
     assert out[0] == "current" and out[1].startswith("[1] ") and out[1].endswith("| P/b")
     assert out[3].endswith("P/b · two")                                        # no serial: no NN_
     assert out[4].startswith("    running (unrecorded)")
     assert "heimdall runs -w pid:" in out[5] and " · heimdall runs -s pid:" in out[5]
-    recent = out.index(f"ended in the last {house_status.RECENT_HOURS:g} hours")
-    assert done not in "\n".join(out[:recent]) and "P/a · one" not in "\n".join(out[:recent])
-    assert done in "\n".join(out[recent:])
+    assert done not in "\n".join(out) and "P/a · one" not in "\n".join(out)
+    assert done in "\n".join(lines[:lines.index("current")])
 
 
 @pytest.mark.parametrize(("flag", "count"), [("--5", 5), ("--10", 10), ("--20", 20), ("--50", 50)])
@@ -1121,7 +1122,7 @@ def test_relaunch_entry_hands_its_queue_and_priority_to_the_command(monkeypatch,
     assert ran[-1][-3:] == ["--queued-to", "20261201-x-head", "--priority"]
 
 
-def test_the_current_list_is_followed_by_the_runs_ended_in_the_last_hours():
+def test_the_runs_ended_in_the_last_hours_come_before_the_current_list():
     base = {"kind": "run", "config": "/w/configs/P/a.toml", "configurations": ["c"]}
     now = time.mktime((2026, 12, 1, 18, 0, 0, 0, 0, -1))
     recent = runs.RunEntry.parse({**base, "id": "20261201-120000-pp-aaaa", "started": now - 6 * 3600,
@@ -1129,7 +1130,7 @@ def test_the_current_list_is_followed_by_the_runs_ended_in_the_last_hours():
     old = runs.RunEntry.parse({**base, "id": "20261201-010000-pp-bbbb", "started": now - 17 * 3600,
                                "finished": now - 9 * 3600, "verdict": "failed"})
     lines = house_status.runs_listing([recent, old], [], {}, now=now, recent=house_status.RECENT_HOURS)
-    assert lines[0].startswith("nothing in the current list") and "ended in the last 8 hours" in lines
+    assert lines[0] == "ended in the last 8 hours" and lines[-1].startswith("nothing in the current list")
     assert any(line.startswith(recent.id) for line in lines) and not any(line.startswith(old.id) for line in lines)
     assert house_status.runs_listing([recent, old], [], {}, now=now)[0].startswith("nothing in the current list on this machine")
 

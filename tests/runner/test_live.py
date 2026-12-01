@@ -89,10 +89,10 @@ def names(out: str) -> list[str]:
 def test_runs_lists_the_live_ones_indexed_in_the_order_they_began(capsys, mixed):
     assert cli.main(["runs"]) == 0
     out = capsys.readouterr().out
-    assert out.splitlines()[0] == "current"
-    assert [line.split()[0] for line in heads(out)] == ["[1]", "[2]", "[3]", "[4]"]
-    assert names(out) == ["e", "b", "a", "old"]               # again, pause, running, old
-    current = out.split(f"ended in the last {house_status.RECENT_HOURS:g} hours")[0]   # what ended lately is listed after
+    current = out[out.index("current\n"):]                  # what ended lately is listed before it (V489)
+    assert current.splitlines()[0] == "current" and out.startswith(f"ended in the last {house_status.RECENT_HOURS:g} hours")
+    assert [line.split()[0] for line in heads(current)] == ["[1]", "[2]", "[3]", "[4]"]
+    assert names(current) == ["e", "b", "a", "old"]           # again, pause, running, old
     for gone in ("done", "forgotten", "resumed", "stopped"):
         assert mixed[gone] not in current
     assert "    paused · " in out and "    heimdall runs --resume 2 · heimdall runs --forget 2" in out

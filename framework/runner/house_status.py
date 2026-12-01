@@ -84,7 +84,7 @@ def _config_name(config: str, work: str | None) -> str:
     return str(path)
 
 
-RECENT_HOURS = 8                                       # `heimdall runs`: the runs ended this recently, after the current list
+RECENT_HOURS = 8                                       # `heimdall runs`: the runs ended this recently, before the current list
 CONFIG_WIDTH = 40                                       # a listed config's characters at most: its end kept
 
 
@@ -280,7 +280,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             pid P : heimdall runs -w pid:P · heimdall runs -s pid:P        (a pause's resume and forget, a failed or
             log <path>                                                 stopped one's --again, a cluster submission's)
     `color`: the state, the index, the commands and the log in colour (the caller says: wants_colour); `width`: the
-    first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first). `recent`: after
+    first line cut to it; `only`: this entry alone (of any list; a live one with its [N], its id first). `recent`: before
     the current list, the runs that ended within that many hours, as a history list names them (ended_within: that list
     alone, none of the current list's)."""
     now = time.time() if now is None else now
@@ -384,14 +384,14 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             tail.append("    log " + link(paint(e.log, "dim", color), e.host or runs.host(), e.log, color))
         return [head.rstrip(), *timing.split("\n"), config_line.rstrip(), "    " + " · ".join(parts), *tail]
 
-    after = []
+    before = []                                         # the recently ended first, the current list last (nearest the prompt)
     if live_list and recent and only is None:
-        after = runs_listing(entries, live, titles, now=now, states=states, color=color, width=width, plots=plots,
-                             ended_within=recent)
-        after = [""] + after if after else []
+        before = runs_listing(entries, live, titles, now=now, states=states, color=color, width=width, plots=plots,
+                              ended_within=recent)
+        before = before + [""] if before else []
     if not selected:
-        if live_list and after:
-            return [f"nothing in the current list: no run live, queued or paused", *after]
+        if live_list and before:
+            return [*before, "nothing in the current list: no run live, queued or paused"]
         if states is not None and (limit is not None or days is not None or live_list):
             return [f"no {'/'.join(sorted(states))} runs here" + ("" if limit is None and days is None else " in that list")]
         if limit is None:
@@ -406,7 +406,7 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
         if i:
             lines.append("")
         lines += row(entry, state, numbers.get(id(entry)))
-    return lines + after
+    return before + lines
 
 
 def _listed(entries, live, now, limit, days, states, plots, only) -> tuple:

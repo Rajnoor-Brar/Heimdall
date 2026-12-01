@@ -260,7 +260,7 @@ def test_a_bar_far_beyond_the_rest_is_cut_and_every_value_stays_on_its_panel(scr
     label = max(model.width(r["curve"], 8) for r in rows) + 0.12
     shown = bars.panels(["chi2_ndf", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev"])
     columns, _, bar, _ = bars.grid(len(rows), label, len(shown))
-    figure = bars._page_figure(rows, "a page", columns, bar, label, plt, shown)
+    figure = bars._page_figure(rows, "a page", columns, bar, label, shown)
     figure.savefig(scratch / "wild.png", dpi=150)                          # raster overflow before
     renderer = figure.canvas.get_renderer()
     for ax in figure.axes:
@@ -271,7 +271,6 @@ def test_a_bar_far_beyond_the_rest_is_cut_and_every_value_stays_on_its_panel(scr
     said = {ax.get_title(loc="left"): [t.get_text() for t in ax.texts] for ax in figure.axes}
     assert said["mean bin ratio"][-1] == "-3.8e+08 «" and said["yield ratio"][-1] == "» 7.2e+09"
     assert model.CUT_KEY in [t.get_text().replace("\n", " ") for t in figure.texts]          # its key at the foot
-    plt.close(figure)
     shown = model.Ranking("r", "mean ratio", [f"p{i}" for i in range(7)], [0.9, 1.1, 0.8, 1.2, 0.95, 1.05, -3.8e8],
                             base=1.0)
     document = model.Document("heading", [model.Section("s", "S", [shown])])

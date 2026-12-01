@@ -62,6 +62,25 @@ def test_an_inline_analysis_option_beats_the_tables_options(scratch):
     _, _, p = plan(data, scratch)
     assert "photo_eic:ETMIN=6:R=0.7" in p.rendered["rivet"].argv
 
+def test_rivet_flags_go_before_the_analyses_and_into_the_identity_only_when_given(scratch):
+    _, _, bare = plan(raw(), scratch)
+    _, _, p = plan(raw(tools__rivet__flags=["--ignore-beams", "--skip-weights"]), scratch)
+    argv = p.rendered["rivet"].argv
+    assert argv[3:7] == ["--ignore-beams", "--skip-weights", "-a", "photo_eic"]
+    assert bare.rendered["rivet"].argv[3:5] == ["-a", "photo_eic"]          # none given: the argv, so the identity, as before
+    assert "--ignore-beams" in p.rendered["rivet"].identity_parts["argv"]
+
+
+@pytest.mark.parametrize("flag", ["-o", "-ojets.yoda", "--histo-file=x.yoda", "-a", "--analysis", "-n", "-n100", "--nevts=5"])
+def test_a_rivet_flag_the_runner_sets_itself_is_refused(scratch, flag):
+    with pytest.raises(HeimdallError, match="which the runner sets itself"):
+        plan(raw(tools__rivet__flags=[flag]), scratch)
+
+
+def test_rivet_flags_are_a_list_of_strings(scratch):
+    with pytest.raises(HeimdallError, match="list of strings"):
+        plan(raw(tools__rivet__flags=["--ignore-beams", 3]), scratch)
+
 # ── C6: connections ────────────────────────────────────────────────────────────────────────────
 
 def test_c6_a_fifo_into_a_non_streamable_tool_is_refused(scratch):

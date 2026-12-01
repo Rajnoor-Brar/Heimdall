@@ -169,7 +169,7 @@ The inputs are replicas of one process (-e): averaged σ.
 
 ### `rivet`
 
-[`analyses`](#analyses) · [`options`](#options)
+[`analyses`](#analyses) · [`options`](#options) · [`flags`](#flags)
 
 #### `analyses`
 
@@ -186,6 +186,14 @@ The analyses to run, with options: "photo_eic:R=0.4".
 | table | — | — |
 
 Analysis options applied to every analysis: { R = 0.4 }.
+
+#### `flags`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list | — | — |
+
+More of rivet's own flags, before the analyses: ["--ignore-beams"]; not the output, analyses or event count, which the runner sets.
 
 ### `yd2rt`
 

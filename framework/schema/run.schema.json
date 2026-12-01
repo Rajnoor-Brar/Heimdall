@@ -1414,6 +1414,10 @@
       "options": {
        "description": "analysis options applied to every analysis: { R = 0.4 }",
        "type": "object"
+      },
+      "flags": {
+       "description": "more of rivet's own flags, before the analyses: [\"--ignore-beams\"]; not the output, analyses or event count, which the runner sets",
+       "type": "array"
       }
      },
      "additionalProperties": false
@@ -1867,6 +1871,10 @@
         "options": {
          "description": "analysis options applied to every analysis: { R = 0.4 }",
          "type": "object"
+        },
+        "flags": {
+         "description": "more of rivet's own flags, before the analyses: [\"--ignore-beams\"]; not the output, analyses or event count, which the runner sets",
+         "type": "array"
         }
        }
       }

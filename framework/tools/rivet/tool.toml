@@ -12,12 +12,13 @@ style = "none"                      # everything is a flag
 bools = ["1", "0"]                  # how an analysis option writes true and false
 
 [command]
-argv = ["{exe}", "-o", "{partial:output}", "{analyses}", "{input}"]
+argv = ["{exe}", "-o", "{partial:output}", "{flags}", "{analyses}", "{input}"]
 env  = { RIVET_ANALYSIS_PATH = "{work}/build/Rivet" }
 
 [options]
 analyses = { kind = "list", required = true, doc = "the analyses to run, with options: \"photo_eic:R=0.4\"" }
 options  = { kind = "table", doc = "analysis options applied to every analysis: { R = 0.4 }" }
+flags    = { kind = "list", doc = "more of rivet's own flags, before the analyses: [\"--ignore-beams\"]; not the output, analyses or event count, which the runner sets" }
 
 [outputs]
 products    = ["yoda"]

@@ -8,6 +8,7 @@ The runner core knows no tool; what is Rivet's lives here, as the folder's `opti
   silently, so the curves would be identical;
 * `{analyses}` for the argv (`-a <analysis[:options]>` each), the analyses for the identity and for the
   standard configuration `rivet_analyses`, and the names the identity's `[identity] files` expand;
+* `flags`, more of rivet's own command-line flags, checked against those the runner sets itself (OWNED_FLAGS);
 * the page texts `{opt:NAME}` and `{opt:<analysis>:NAME}` (V66): each option's value at the point, the
   `.info`'s "(default X)" where the run sets none. `{opt:NAME}` exists when every analysis that has the
   option has it at the same value.
@@ -21,10 +22,29 @@ from pathlib import Path
 from runner.errors import HeimdallError
 
 
+#: rivet's flags the runner sets itself (the output, the analyses) or checks (the event count, L7): refused in `flags`.
+OWNED_FLAGS = ("-o", "-H", "--histo-file", "-a", "--analysis", "--analyses", "-n", "--nevts")
+
+
+def checked_flags(flags, tag: str) -> list[str]:
+    """`[tools.<tag>] flags`: strings, none of OWNED_FLAGS (nor `--flag=value` or `-xVALUE` of one)."""
+    where = f"[tools.{tag}].flags"
+    if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
+        raise HeimdallError("flags is a list of strings, each one argument: [\"--ignore-beams\"]", where=where)
+    for flag in flags:
+        joined = not flag.startswith("--") and flag[:2] in OWNED_FLAGS            # -oFILE, -n100
+        if flag.split("=", 1)[0] in OWNED_FLAGS or joined:
+            raise HeimdallError(f"flags gives {flag}, which the runner sets itself", where=where,
+                                hint="the output, the analyses and the event count are the runner's: "
+                                     "analyses and options name the analyses, [errand] events the count")
+    return flags
+
+
 def options(extra: dict, targeted: dict, context: dict) -> dict:
     """`extra`: the table's tool-specific keys; `targeted`: analysis → {option: value} from quantities;
     `context`: tag, bools, native (the runner's value writer), info_dirs."""
     native, bools, tag = context["native"], context["bools"], context["tag"]
+    flags = checked_flags(extra.get("flags", []), tag)
     common = {k: native(v, bools) for k, v in extra.get("options", {}).items()}
     rendered = []
     for analysis in extra["analyses"]:
@@ -41,7 +61,7 @@ def options(extra: dict, targeted: dict, context: dict) -> dict:
         "texts": texts(rendered, defaults),
         "identity": {"analyses": rendered},
         "config_data": {"analyses": rendered},
-        "placeholders": {"analyses": [x for a in rendered for x in ("-a", a)]},
+        "placeholders": {"analyses": [x for a in rendered for x in ("-a", a)], "flags": flags},
         "identity_values": {"analysis": [a.split(":")[0] for a in rendered]},
     }
 

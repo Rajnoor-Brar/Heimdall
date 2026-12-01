@@ -237,6 +237,7 @@ cluster.finish | table | -
 tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -
+tools.rivet.flags | list | -
 tools.yd2rt.select | list | -
 plot.output.size | list | [4.67, 4.21]
 plot.output.aspect | string | "auto"

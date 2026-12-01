@@ -291,7 +291,7 @@ Ticks on the top and right edges too.
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"none"` | `none`, `major`, `both` |
+| string | `"major"` | `none`, `major`, `both` |
 
 : light lines across the frames at the major ticks (both: the minor too)
 
@@ -477,7 +477,7 @@ Labels 1.0, 1.2, … rather than 1, 1.2, ….
 
 | Type | Default | Acceptable |
 |---|---|---|
-| number | `0.0` | — |
+| number | `4.0` | — |
 
 Points between the main frame and the ratio's: 0 joins them (mkhtml's)
 

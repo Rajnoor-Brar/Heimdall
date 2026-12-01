@@ -271,7 +271,7 @@ plot.data.alpha | number | 1.0
 plot.data.x_bars | true or false | true
 plot.axes.tick_length | number | 9.0
 plot.axes.ticks_all_sides | true or false | true
-plot.axes.grid | string | "none"
+plot.axes.grid | string | "major"
 plot.axes.titles_at_ends | true or false | true
 plot.axes.title_offset | list | [1.0, 0.0]
 plot.axes.label_offset | number | 3.5
@@ -292,7 +292,7 @@ plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]
 plot.ratio.divisions | integer | 512
 plot.ratio.decimals | true or false | true
-plot.ratio.gap | number | 0.0
+plot.ratio.gap | number | 4.0
 plot.heat.map | string | "viridis"
 stack.machine | string | ""
 stack.base | string | "conda"

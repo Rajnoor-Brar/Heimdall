@@ -2327,7 +2327,7 @@
       "grid": {
        "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
        "type": "string",
-       "default": "\"none\""
+       "default": "\"major\""
       },
       "titles_at_ends": {
        "description": "the x title at the right end, the y title at the top; false centres them",
@@ -2661,7 +2661,7 @@
       "gap": {
        "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
        "type": "string",
-       "default": "0.0"
+       "default": "4.0"
       }
      },
      "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
@@ -3002,7 +3002,7 @@
          "grid": {
           "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
           "type": "string",
-          "default": "\"none\""
+          "default": "\"major\""
          },
          "titles_at_ends": {
           "description": "the x title at the right end, the y title at the top; false centres them",
@@ -3359,7 +3359,7 @@
          "gap": {
           "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
           "type": "string",
-          "default": "0.0"
+          "default": "4.0"
          }
         },
         "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
@@ -4287,7 +4287,7 @@
            "grid": {
             "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
             "type": "string",
-            "default": "\"none\""
+            "default": "\"major\""
            },
            "titles_at_ends": {
             "description": "the x title at the right end, the y title at the top; false centres them",
@@ -4621,7 +4621,7 @@
            "gap": {
             "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
             "type": "string",
-            "default": "0.0"
+            "default": "4.0"
            }
           },
           "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, divisions, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
@@ -4962,7 +4962,7 @@
               "grid": {
                "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
                "type": "string",
-               "default": "\"none\""
+               "default": "\"major\""
               },
               "titles_at_ends": {
                "description": "the x title at the right end, the y title at the top; false centres them",
@@ -5319,7 +5319,7 @@
               "gap": {
                "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
                "type": "string",
-               "default": "0.0"
+               "default": "4.0"
               }
              },
              "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"

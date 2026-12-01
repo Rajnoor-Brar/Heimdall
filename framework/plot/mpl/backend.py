@@ -168,7 +168,7 @@ def _page(page, settings: dict) -> None:
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
     heat = bool(page.document["page"].get("heatmap"))
-    numbers = None if heat else _numbers(page)
+    numbers = None if heat else _at_integers(_numbers(page), page.style)
     curves, reference, window = ([], None, None) if heat else _inputs(numbers, page)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()                  # whatever ran before in this process decides nothing (V164)
@@ -230,6 +230,26 @@ def _numbers(page):
         return page.computed
     from plot.engine import page as engine
     return engine.numbers(page)
+
+
+_INTEGER_SHIFT = {"centre": 0.0, "left": 0.5, "right": -0.5}
+
+
+def _at_integers(numbers, style: dict):
+    """A discrete integer axis drawn where axes.x.integer puts each value n (round 27 P5a.4): centre [n−½, n+½), left
+    [n, n+1), right (n−1, n]. The engine holds n ± ½, and its numbers are the same under all three: only the drawn
+    edges and the x range move."""
+    import dataclasses
+
+    from plot.engine import ranges
+    shift = _INTEGER_SHIFT[style["axes"]["x"]["integer"]]
+    if not shift or not numbers.curves or not numbers.curves[0].integer:
+        return numbers
+    move = lambda s: s.but(lo=s.lo + shift, hi=s.hi + shift)
+    return dataclasses.replace(
+        numbers, curves=tuple(move(c) for c in numbers.curves), bands=tuple(tuple(move(m) for m in b) for b in numbers.bands),
+        data=move(numbers.data) if numbers.data is not None else None, ratios=tuple(move(r) for r in numbers.ratios),
+        x=ranges.Range(numbers.x.lo + shift, numbers.x.hi + shift))
 
 
 class _Points:
@@ -398,7 +418,8 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
         ax, rax = fig.add_subplot(fig.add_gridspec(1, 1, **frame)[0]), None
 
     scatters = [c["scatter"] for c in curves] + ([reference["scatter"]] if reference else [])
-    sx, sy = _scale(doc, style, "x"), _scale(doc, style, "y")
+    names = numbers.curves[0].categories if numbers.curves else ()     # a categorical axis: linear, its bins named
+    sx, sy = "linear" if names else _scale(doc, style, "x"), _scale(doc, style, "y")
     logy = sy == "log" and any(np.any(np.asarray(s.yVals()) > 0) for s in scatters)
     (xlo, xhi), y_given = _limits(numbers)
     if xlo is None:
@@ -423,10 +444,11 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     if rax is not None:
         lo, hi = window
         log = style["ratio"]["scale"] == "log"
+        cut = not style["ratio"]["gap"] and style["axes"]["edge_labels"] == "drop"     # the joint's top label cut
         if log:                                                # ratios as factors: 0.5 and 2 alike from 1
             rax.set_yscale("log")
-            hi = hi / (hi / lo) ** _JOINED if not style["ratio"]["gap"] else hi
-        rax.set_ylim(lo, hi - _JOINED * (hi - lo) if not style["ratio"]["gap"] and not log else hi)
+            hi = hi / (hi / lo) ** _JOINED if cut else hi
+        rax.set_ylim(lo, hi - _JOINED * (hi - lo) if cut and not log else hi)
         rax.set_ylabel(_text(doc.get("ratio_label", "Ratio")), **_title_place("y", style, centred=True))
         _ticks(rax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "log" if log else "linear")
         if log:                                                # 1, 2 and 5 a decade, named as numbers (0.5, 1, 2)
@@ -441,18 +463,27 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     if logy:
         ax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
         ax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(0.1, 1, 0.1), numticks=np.inf))
-    if rax is not None and not style["ratio"]["gap"]:        # the main pad's label at the joint gives way, as Paint's
+    if rax is not None and not style["ratio"]["gap"] and style["axes"]["edge_labels"] == "drop":   # as Paint's
         ax.yaxis.set_major_formatter(_below_joint(mpl, ax.yaxis.get_major_formatter(), ax, float(style["text"]["labels"])))
     if doc.get("x_labels"):                                  # V160: a statistic's points named under their bins
         s = curves[0]["scatter"]
         (rax or ax).set_xticks(0.5 * (np.asarray(s.xMins()) + np.asarray(s.xMaxs())), [_text(t) for t in doc["x_labels"]],
                                rotation=90)
         (rax or ax).xaxis.set_minor_locator(mpl.ticker.NullLocator())
+    elif names:                                              # round 27 P5a.3: a tick per category, its name
+        _categories(fig, rax or ax, numbers.curves[0], style["axes"]["x"]["category_rotation"])
+    elif numbers.curves and numbers.curves[0].integer and style["axes"]["x"]["ticks"] == "auto":
+        (rax or ax).xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))     # P5a.4: on integers
 
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
     legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style,
                      numbers.legend or "top-right")
+    if style["axes"]["edge_labels"] == "inside":
+        for a in (ax, rax) if rax is not None else (ax,):
+            _inside(a.yaxis, "y")
+        if not doc.get("x_labels") and not names:
+            _inside((rax or ax).xaxis, "x")
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
         _outside(fig, ax, rax, legend, style, data=reference is not None)
@@ -530,6 +561,24 @@ def _heatmap(page):
     return fig
 
 
+def _categories(fig, ax, s, rotation) -> None:
+    """A categorical axis's ticks (round 27 P5a.3): one at each bin's centre with its name, no minor ones; turned by
+    `rotation` degrees, or with "auto" 0, or 45 where two neighbours' names would overlap."""
+    import matplotlib as mpl
+
+    ax.set_xticks(0.5 * (s.lo + s.hi), [_text(n) for n in s.categories])
+    ax.xaxis.set_minor_locator(mpl.ticker.NullLocator())
+    if rotation == "auto":
+        renderer = fig.canvas.get_renderer()
+        boxes = [t.get_window_extent(renderer) for t in ax.get_xticklabels() if t.get_visible() and t.get_text()]
+        rotation = 45 if any(a.x1 > b.x0 for a, b in zip(boxes, boxes[1:])) else 0
+    if rotation:
+        for t in ax.get_xticklabels():
+            t.set_rotation(rotation)
+            t.set_horizontalalignment("right" if rotation > 0 else "left")
+            t.set_rotation_mode("anchor")
+
+
 def _below_joint(mpl, inner, ax, size: float):
     """`ax`'s y formatter that leaves out its lowest label when it stands within one label's height (`size`, points)
     of the frame's bottom, where a joined ratio pad's top label is, as Paint's; every other label as `inner` writes it."""
@@ -556,6 +605,30 @@ def _below_joint(mpl, inner, ax, size: float):
             return "" if -1e-9 <= at and at * height < size else inner(x, pos)
 
     return BelowJoint()
+
+
+def _inside(axis, name: str) -> None:
+    """axes.edge_labels "inside" (round 27 P5a.1): a major tick label whose tick lies on its pad's edge rests on that
+    edge within its pad: y's lowest va="bottom", its highest va="top"; x's leftmost ha="left", its rightmost
+    ha="right". The ticks are made now, as many as the locator gives at these limits, so none drawn later is copied
+    from an edge's tick."""
+    lo, hi = axis.get_view_interval()
+    scale = axis.get_transform()
+    a, b = (float(v) for v in scale.transform([lo, hi]))
+    locs = list(axis.get_majorticklocs())
+    ticks = axis.get_major_ticks(len(locs))
+    for tick, loc in zip(ticks, locs):
+        if not math.isfinite(at := float(scale.transform([loc])[0])) or b == a:
+            continue
+        where = (at - a) / (b - a)
+        end = "low" if abs(where) < 1e-6 else "high" if abs(where - 1) < 1e-6 else ""
+        if not end:
+            continue
+        for label in (tick.label1, tick.label2):
+            if name == "y":
+                label.set_verticalalignment("bottom" if end == "low" else "top")
+            else:
+                label.set_horizontalalignment("left" if end == "low" else "right")
 
 
 def _title_place(axis: str, style: dict, centred: bool = False) -> dict:
@@ -609,28 +682,58 @@ def _axes(ax, rax, doc: dict, style: dict) -> None:
     for a in (ax, rax) if rax is not None else (ax,):       # the frame over all drawn in it (LAYER)
         for part in (a.xaxis, a.yaxis, *a.spines.values()):
             part.set_zorder(LAYER["frame"])
-        if style["axes"]["grid"] != "none":                 # over a heat map's cells, as Paint's; under the rest
-            for which in ("major", "minor") if style["axes"]["grid"] == "both" else ("major",):
-                a.add_artist(_grid(a, which, load_palettes().grid[which]))
+    for a, y_key in ((ax, ("axes", "y")), (rax, ("ratio",))) if rax is not None else ((ax, ("axes", "y")),):
+        chosen = {"x": _grid_of(style, ("axes", "x")), "y": _grid_of(style, y_key)}   # over a heat map's cells; under the rest
+        for which in ("major", "minor"):
+            named = tuple(n for n in ("x", "y") if chosen[n] == "both" or (which == "major" and chosen[n] == "major"))
+            if named:
+                a.add_artist(_grid(a, which, _grid_look(style, which), named))
+    if rax is not None and style["ratio"]["unity"]:         # the line at 1, in the frame's colour, under the curves
+        import matplotlib
+        rax.axhline(1.0, color=matplotlib.rcParams["axes.edgecolor"], linewidth=float(style["axes"]["frame_width"]),
+                    zorder=LAYER["grid"])
 
 
-def _grid(ax, which: str, colour: str):
+def _grid_of(style: dict, at: tuple) -> str:
+    """One axis's grid (round 27 P5a.2): axes.x.grid, axes.y.grid or ratio.grid; "auto" is axes.grid's."""
+    table = style
+    for part in at:
+        table = table[part]
+    given = table.get("grid", "auto")
+    return style["axes"]["grid"] if given == "auto" else given
+
+
+def _grid_look(style: dict, which: str) -> dict:
+    """The look of the grid's `which` lines: axes.grid_look's, its "auto" colour palettes.toml's [grid]."""
+    look = dict(style["axes"].get("grid_look", {}).get(which, {}))
+    named = look.get("colour", "auto")
+    return {"colour": load_palettes().grid[which] if named == "auto" else colour(named),
+            "alpha": float(look.get("alpha", 1.0)), "width": float(look.get("width", _GRID_WIDTH)),
+            "style": _LINES.get(look.get("style", "solid"), "-")}
+
+
+def _grid(ax, which: str, look, named: tuple = ("x", "y")):
     """The grid of one frame, under its frame and its axes (round 25): matplotlib draws a gridline with its tick, at
     the axis's zorder, so one could cross the other axis's ticks, and over a heat map tie with the frame's lines. These
-    lie at LAYER's grid, at the ticks the axis has when the page is drawn."""
+    lie at LAYER's grid, at the ticks the axis has when the page is drawn: the `named` axes' lines, in `look`
+    (`_grid_look`; a colour alone, round 25's look)."""
     import matplotlib as mpl
     from matplotlib.collections import LineCollection
+    look = look if isinstance(look, dict) else {"colour": look, "alpha": 1.0, "width": _GRID_WIDTH, "style": "-"}
 
     class Grid(mpl.artist.Artist):
         def draw(self, renderer):
             for axis, transform, across in ((ax.xaxis, ax.get_xaxis_transform(), True),
                                             (ax.yaxis, ax.get_yaxis_transform(), False)):
+                if ("x" if across else "y") not in named:
+                    continue
                 lo, hi = sorted(axis.get_view_interval())
                 slack = 1e-9 * max(abs(lo), abs(hi), hi - lo)
                 at = [float(v) for v in (axis.get_majorticklocs() if which == "major" else axis.get_minorticklocs())
                       if lo - slack <= v <= hi + slack]
                 lines = LineCollection([[(v, 0.0), (v, 1.0)] if across else [(0.0, v), (1.0, v)] for v in at],
-                                       colors=colour, linewidths=_GRID_WIDTH, transform=transform, snap=True)
+                                       colors=look["colour"], linewidths=look["width"], linestyles=look["style"],
+                                       alpha=look["alpha"] if look["alpha"] < 1 else None, transform=transform, snap=True)
                 lines.set_figure(self.get_figure())
                 lines.draw(renderer)
 

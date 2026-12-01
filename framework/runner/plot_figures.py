@@ -51,6 +51,10 @@ def formats_of(settings: dict) -> list[str]:
 STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
                  **{f"axes.{a}.scale": AXIS_SCALES for a in "xy"}, "axes.z.scale": ("auto", "linear", "log"),
                  "ratio.scale": ("linear", "log"), "legend.data_marker": ("special", "common"),
+                 "axes.edge_labels": ("inside", "centred", "drop"),
+                 **{k: ("auto", "none", "major", "both") for k in ("axes.x.grid", "axes.y.grid", "ratio.grid")},
+                 "axes.x.integer": ("centre", "left", "right"),
+                 **{f"axes.grid_look.{w}.style": ("solid", "dashed", "dotted", "dashdot") for w in ("major", "minor")},
                  "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
 
@@ -60,7 +64,8 @@ CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
 
 
 #: The style's numbers that have a range, (low, high), both allowed.
-STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1), "curves.alpha": (0, 1), "data.alpha": (0, 1)}
+STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1), "curves.alpha": (0, 1), "data.alpha": (0, 1),
+                **{f"axes.grid_look.{w}.alpha": (0, 1) for w in ("major", "minor")}}
 
 
 COUNTERS = hepfiles.COUNTERS

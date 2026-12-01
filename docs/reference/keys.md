@@ -124,6 +124,7 @@ plot.axes.auto_range | true or false | true
 plot.axes.range_pad | integer | 0
 plot.axes.x.range | list of numbers or strings | -
 plot.axes.x.gutter | number | -
+plot.axes.x.categories | list of strings | -
 plot.axes.x.label | string | -
 plot.axes.y.range | list of numbers or strings | -
 plot.axes.y.gutter | number | 0.5
@@ -278,12 +279,25 @@ plot.axes.title_pad | list | [2.0, "auto"]
 plot.axes.label_offset | number | 3.5
 plot.axes.frame_width | number | 0.6
 plot.axes.symlog_linear | number | 1.0
+plot.axes.edge_labels | string | "inside"
+plot.axes.grid_look.major.colour | string | "auto"
+plot.axes.grid_look.major.alpha | number | 1.0
+plot.axes.grid_look.major.width | number | 0.5
+plot.axes.grid_look.major.style | string | "solid"
+plot.axes.grid_look.minor.colour | string | "auto"
+plot.axes.grid_look.minor.alpha | number | 1.0
+plot.axes.grid_look.minor.width | number | 0.5
+plot.axes.grid_look.minor.style | string | "solid"
 plot.axes.x.scale | string | "auto"
 plot.axes.x.ticks | string | "auto"
 plot.axes.x.minor | string | "auto"
+plot.axes.x.grid | string | "auto"
+plot.axes.x.integer | string | "centre"
+plot.axes.x.category_rotation | string | "auto"
 plot.axes.y.scale | string | "auto"
 plot.axes.y.ticks | string | "auto"
 plot.axes.y.minor | string | "auto"
+plot.axes.y.grid | string | "auto"
 plot.axes.y.margin | number | 0.1
 plot.axes.z.scale | string | "auto"
 plot.legend.position | string | "auto"
@@ -300,6 +314,8 @@ plot.ratio.log_limits | list | [0.001, 10.0]
 plot.ratio.ticks | string | "auto"
 plot.ratio.minor | string | "auto"
 plot.ratio.decimals | true or false | true
+plot.ratio.grid | string | "auto"
+plot.ratio.unity | true or false | false
 plot.ratio.gap | number | 4.0
 plot.heat.map | string | "viridis"
 plot.heat.whole_bins | true or false | true

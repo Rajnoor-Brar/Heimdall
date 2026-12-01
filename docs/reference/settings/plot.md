@@ -141,7 +141,7 @@ The text sizes, in points: base.toml's `[text]` A figure may override it.
 |---|---|---|
 | table | — | — |
 
-The axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`) A figure may override it.
+The axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`) A figure may override it.
 
 ## `curves`
 
@@ -223,7 +223,7 @@ Whole bins kept either side of the filled ones. A figure may override it.
 
 ## `[plot.axes.x]`
 
-[`range`](#range) · [`gutter`](#gutter) · [`label`](#label)
+[`range`](#range) · [`gutter`](#gutter) · [`categories`](#categories) · [`label`](#label)
 
 ### `range`
 
@@ -243,6 +243,17 @@ The x axis limits, `[minimum, maximum]`, each end a number or `"default"`: the l
 - `"native"`: what the drawing tool does by itself, at any level
 
 Widens x by g of its span, symmetrically (in decades on a log axis). `"default"`: the range the bins give. A figure may override it.
+
+### `categories`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | — | — |
+
+- `"default"`: the layer below's value, as if left out
+- `"native"`: what the drawing tool does by itself, at any level
+
+Names each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are refused, x is linear, and data aligns with the MC by name. `"default"`: none. A figure may override it.
 
 ### `label`
 

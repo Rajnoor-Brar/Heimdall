@@ -17,7 +17,9 @@ def _array(values) -> np.ndarray:
 class Series:
     """One curve's bins, float64, read-only. `err` is what Paint drew and compared with (a graph's: the mean of its low
     and high errors, Q20); `err_lo` and `err_hi` are the errors below and above as the input had them. `raw`: each bin's
-    raw entries (min_entries), empty when unknown. `band_lo`, `band_hi`: a band curve's envelope (V69), empty: none."""
+    raw entries (min_entries), empty when unknown. `band_lo`, `band_hi`: a band curve's envelope (V69), empty: none.
+    `categories`: a categorical axis's names, bin i at i ± ½ (round 27); `integer`: a discrete integer axis, value n at
+    n ± ½ (where it is drawn is the style's axes.x.integer)."""
     lo: np.ndarray
     hi: np.ndarray
     y: np.ndarray
@@ -29,8 +31,11 @@ class Series:
     data: bool = False
     band_lo: np.ndarray = field(default_factory=lambda: _array([]))
     band_hi: np.ndarray = field(default_factory=lambda: _array([]))
+    categories: tuple = ()
+    integer: bool = False
 
     def __post_init__(self):
+        object.__setattr__(self, "categories", tuple(str(c) for c in self.categories))
         for name in ("lo", "hi", "y", "err", "err_lo", "err_hi", "raw", "band_lo", "band_hi"):
             object.__setattr__(self, name, _array(getattr(self, name)))
 

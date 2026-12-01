@@ -3,7 +3,8 @@ normalisation and a band's envelope. Each returns new curves; a warning is retur
 
 * void: a bin zero in every curve (void_empty), or into which fewer than min_entries raw entries went in any curve,
   is blanked in every curve; decided across the page, and only when the curves share one binning.
-* align: the data cut to its longest run of bins whose edges are all MC edges (to 1e-9), or dropped.
+* align: the data cut to its longest run of bins whose edges are all MC edges (to 1e-9), or dropped; categorical
+  data by its names (round 27).
 * normalise: unit area, Σ y·Δx over the finite bins (V68).
 * envelope: a band curve's members' min–max, bin by bin (V69).
 
@@ -13,6 +14,10 @@ Sums run in the bins' order, as Paint's loops do, so every number is Paint's to 
 from __future__ import annotations
 
 import math
+
+import numpy as np
+
+from runner.errors import HeimdallError
 
 from .series import Series
 
@@ -88,6 +93,29 @@ def align_to(data: Series, mc: Series) -> Series | None:
     n = len(data)
     return data.but(lo=data.lo[cut], hi=data.hi[cut], y=data.y[cut], err=data.err[cut], err_lo=data.err_lo[cut],
                     err_hi=data.err_hi[cut], raw=data.raw[cut] if len(data.raw) == n else data.raw)
+
+
+def align_by_name(data: Series, mc: Series) -> Series | None:
+    """A categorical data curve on the MC's categories (round 27): each MC name the data has, its bin at the MC's
+    place, in the MC's order; a name the data lacks is left out. None: no name in common (it is dropped)."""
+    where = {name: i for i, name in enumerate(data.categories)}
+    kept = [(j, where[name]) for j, name in enumerate(mc.categories) if name in where]
+    if not kept:
+        return None
+    at, of = [j for j, _ in kept], [i for _, i in kept]
+    pick = lambda a: a[of] if len(a) else a
+    return data.but(lo=mc.lo[at], hi=mc.hi[at], y=data.y[of], err=data.err[of], err_lo=data.err_lo[of],
+                    err_hi=data.err_hi[of], raw=pick(data.raw), categories=[mc.categories[j] for j in at])
+
+
+def named(s: Series, names: list) -> Series:
+    """A numeric curve's bins named in order (axes.x.categories, round 27): bin i at i ± ½. Refused when the count
+    differs."""
+    if len(names) != len(s):
+        raise HeimdallError(f"axes.x.categories names {len(names)} bins; the curve has {len(s)}",
+                            hint="name every bin of the object, in order")
+    at = np.arange(len(s), dtype=np.float64)
+    return s.but(lo=at - 0.5, hi=at + 0.5, categories=list(names), integer=False)
 
 
 def area_of(s: Series) -> float:

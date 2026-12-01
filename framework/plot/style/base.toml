@@ -59,13 +59,30 @@ x_bars      = true           # the bin width as a horizontal bar
 [axes]
 tick_length     = 9.0        # points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
 ticks_all_sides = true       # ticks on the top and right edges too
-grid            = "major"     # none | major | both: light lines across the frames at the major ticks (both: the minor too)
+grid            = "major"     # none | major | both: light lines across the frames at the major ticks (both: the minor too);
+                             # the default of axes.x.grid, axes.y.grid and ratio.grid
 titles_at_ends  = true       # the x title at the right end, the y title at the top; false centres them
 title_pad       = [2.0, "auto"]  # x, y: points between an axis title and its tick labels (matplotlib's labelpad); "auto":
                                 # half the title's size. A number on y also lines the main and ratio pads' titles up
 label_offset    = 3.5        # points between an axis and its tick labels (matplotlib's xtick.major.pad)
 frame_width     = 0.6        # points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml's are 0.3)
 symlog_linear   = 1.0        # symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond
+edge_labels     = "inside"   # a tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad:
+                             # the lowest y label above it, the highest below, the x ends' within the frame) | centred
+                             # (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the
+                             # joint left out, the ratio pad's top one cut, as before)
+
+[axes.grid_look.major]        # the grid's lines at the major ticks
+colour = "auto"              # a colour; "auto": palettes.toml's [grid] major
+alpha  = 1.0                 # 0 (unseen) to 1
+width  = 0.5                 # points
+style  = "solid"             # solid | dashed | dotted | dashdot
+
+[axes.grid_look.minor]        # the grid's lines at the minor ticks
+colour = "auto"              # a colour; "auto": palettes.toml's [grid] minor
+alpha  = 1.0                 # as major's
+width  = 0.5                 # as major's
+style  = "solid"             # as major's
 
 [axes.x]                     # the x axis
 scale = "auto"               # auto (the analysis's .plot: LogX) | linear | log | symlog | logit; a heat map's: linear or log
@@ -75,11 +92,17 @@ ticks = "auto"               # the labelled ticks: "auto" (matplotlib's own) | {
                              # keeps its decades
 minor = "auto"               # the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto":
                              # 5 under a count or an interval, matplotlib's own otherwise
+grid  = "auto"               # none | major | both: the lines across the frames at this axis's ticks; "auto": axes.grid
+integer = "centre"           # a discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½),
+                             # left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are
+                             # the same under all three. Ticks sit on integers
+category_rotation = "auto"   # a categorical axis's names, in degrees; "auto": 0, or 45 where they would collide
 
 [axes.y]                     # the y axis; the ratio pad's are ratio.ticks and ratio.minor
 scale = "auto"               # as axes.x.scale, by the .plot's LogY
 ticks = "auto"               # as axes.x.ticks
 minor = "auto"               # as axes.x.minor
+grid  = "auto"               # as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)
 margin = 0.1                 # with axes.y.gutter "native": the room above the largest value (and below a negative
                              # smallest), a fraction of it; on a log axis, of the decades' ends
 
@@ -110,6 +133,8 @@ log_limits = [0.001, 10.0]     # base.toml's own, set by no style: on a log pad,
 ticks     = "auto"           # as axes.x.ticks, for the ratio pad's y ({ count = 12 }: 0.1 apart on ~0.4–1.5)
 minor     = "auto"           # as axes.x.minor
 decimals  = true             # labels 1.0, 1.2, … rather than 1, 1.2, …
+grid      = "auto"           # as axes.x.grid, for the ratio pad's y lines; "auto": axes.grid
+unity     = false            # a line across the ratio pad at 1, in the frame's colour
 gap       = 4.0              # points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 [heat]                       # a heat map's colours

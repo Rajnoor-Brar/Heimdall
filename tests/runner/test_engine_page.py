@@ -59,3 +59,62 @@ def test_the_method_names_each_choice():
 def test_a_nan_paint_printed_is_null():
     numbers = page.numbers(page_of(ALL["zero_mc_log_y_gutter"]), load.Reader())
     assert json.loads(numbers.to_ranges_json())["y"] == [0, None]
+
+
+def _discrete_file(where, name, axis, values):
+    yoda = pytest.importorskip("yoda")
+    h = yoda.BinnedHisto1D(list(axis), "/d")
+    for edge, value in zip(axis, values):
+        h.fill(edge, value)
+    target = where / f"{name}.yoda"
+    yoda.write([h], str(target))
+    return str(target)
+
+
+def _discrete_page(curves, data=None, **settings):
+    from types import SimpleNamespace
+    document = {"page": {"name": "p", **settings}, "curve": [{"yoda": c, "path": "/d", "label": ""} for c in curves]}
+    if data:
+        document["data"] = {"yoda": data, "path": "/d", "label": "data"}
+    return SimpleNamespace(name="p", document=document, style={})
+
+
+def test_categorical_data_aligns_by_name_and_its_ratio_is_per_category(scratch):
+    """Round 27 P5a.3: data whose names are in another order, one the MC lacks, one it has not, sits at the MC's
+    places by name; the ratio is per category."""
+    mc = _discrete_file(scratch, "mc", ["pp", "pA", "AA"], [2.0, 4.0, 8.0])
+    data = _discrete_file(scratch, "data", ["AA", "Xe", "pp"], [4.0, 9.0, 1.0])
+    numbers = page.numbers(_discrete_page([mc], data), load.Reader())
+    assert numbers.data.categories == ("pp", "AA") and numbers.data.lo.tolist() == [-0.5, 1.5]
+    assert numbers.data.y.tolist() == [1.0, 4.0] and numbers.ratios[0].y.tolist() == [2.0, 2.0]
+    assert numbers.method["align"] == "trimmed" and numbers.method["categories"] == ["pp", "pA", "AA"]
+
+
+def test_categories_name_a_numeric_objects_bins_and_are_refused_when_the_count_differs():
+    """axes.x.categories names a numeric object's bins in order, bin i at i ± ½; a count that differs is refused."""
+    golden = page_of(ALL["void_empty"])
+    bins = len(page.numbers(golden, load.Reader()).curves[0])
+    golden.document["page"]["categories"] = [f"c{i}" for i in range(bins)]
+    named = page.numbers(golden, load.Reader())
+    assert named.curves[0].categories == tuple(f"c{i}" for i in range(bins))
+    assert named.curves[0].lo.tolist() == [i - 0.5 for i in range(bins)]
+    golden.document["page"]["categories"] = ["one"]
+    with pytest.raises(HeimdallError, match=f"names 1 bins; the curve has {bins}"):
+        page.numbers(golden, load.Reader())
+
+
+@pytest.mark.parametrize("key, value", [("x_range", [0, 1]), ("x_gutter", 0.1)])
+def test_a_categorical_axis_refuses_a_number_range_and_a_gutter(scratch, key, value):
+    mc = _discrete_file(scratch, "mc", ["a", "b"], [1.0, 2.0])
+    with pytest.raises(HeimdallError, match="refused on a categorical x axis"):
+        page.numbers(_discrete_page([mc], **{key: value}), load.Reader())
+
+
+def test_a_categorical_axis_refuses_a_log_x_asked_and_draws_the_plots_own_linear(scratch):
+    mc = _discrete_file(scratch, "mc", ["a", "b"], [1.0, 2.0])
+    asked = _discrete_page([mc])
+    asked.style = {"axes": {"x": {"scale": "log"}}}
+    with pytest.raises(HeimdallError, match="drawn linear"):
+        page.numbers(asked, load.Reader())
+    own = page.numbers(_discrete_page([mc], logx=True), load.Reader())
+    assert not own.logx and page.CATEGORIES_LINEAR in own.warnings

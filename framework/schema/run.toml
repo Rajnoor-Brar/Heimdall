@@ -833,7 +833,7 @@ type = "table"
 doc  = "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis"
 notes = """\
   the axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, \
-  `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), \
+  `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), \
   `[plot.axes.z]` a heat map's colours (`scale`)"""
 
 [plot.curves]
@@ -932,6 +932,18 @@ doc        = "x widened by g of its span"
 notes = """\
   widens x by g of its span, symmetrically (in decades on a log axis). `\"default\"`: the range \
   the bins give"""
+
+[axes_x.categories]
+page       = true
+type       = "list"
+items      = "str"
+default_ok = true
+doc        = "names a numeric object's bins, in order: a categorical x axis"
+notes = """\
+  names each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with \
+  its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string \
+  axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are \
+  refused, x is linear, and data aligns with the MC by name. `\"default\"`: none"""
 
 [axes_x.label]
 page       = true
@@ -1666,6 +1678,9 @@ notes = """\
 "axes.x"         = { table = "axes_x", look = "axes.x" }
 "axes.y"         = { table = "axes_y", look = "axes.y" }
 "axes.z"         = { look = "axes.z" }
+"axes.grid_look"       = { look = "axes.grid_look" }
+"axes.grid_look.major" = { look = "axes.grid_look.major" }
+"axes.grid_look.minor" = { look = "axes.grid_look.minor" }
 "curves"         = { table = "curves", look = "curves" }
 "data"           = { table = "data", look = "data" }
 "ratio"          = { table = "ratio", look = "ratio" }

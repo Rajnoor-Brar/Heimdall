@@ -51,3 +51,33 @@ def test_an_object_the_file_has_not_is_said():
     entry = answers()["void_empty"]["yoda"]["curves"][0]
     with pytest.raises(HeimdallError, match="has no /nowhere"):
         load.series(load.Reader(), file_of(entry["yoda"]), "/nowhere")
+
+
+def _discrete(where, axis, values, estimate=False):
+    """A YODA file of one discrete-axis object at /d, each bin's value `values[i]` (a histogram: filled with that weight)."""
+    yoda = pytest.importorskip("yoda")
+    obj = (yoda.BinnedEstimate1D if estimate else yoda.BinnedHisto1D)(list(axis), "/d")
+    for edge, value, b in zip(axis, values, obj.bins()):
+        if estimate:
+            b.setVal(value), b.setErr(0.5)
+        else:
+            obj.fill(edge, value)
+    target = where / "discrete.yoda"
+    yoda.write([obj], str(target))
+    return target
+
+
+@pytest.mark.parametrize("estimate", [False, True])
+def test_a_categorical_axis_loads_its_names_and_a_bin_a_place(scratch, estimate):
+    """Round 27 P5a.3: a BinnedHisto<s> (or BinnedEstimate<s>) loads bin i at [i − ½, i + ½] with its names."""
+    s = load.series(load.Reader(), _discrete(scratch, ["pp", "pA", "AA"], [1.0, 2.0, 3.0], estimate), "/d")
+    assert s.categories == ("pp", "pA", "AA") and not s.integer
+    assert s.lo.tolist() == [-0.5, 0.5, 1.5] and s.hi.tolist() == [0.5, 1.5, 2.5] and s.y.tolist() == [1.0, 2.0, 3.0]
+    assert s.err.tolist() == ([0.5] * 3 if estimate else [1.0, 2.0, 3.0])
+
+
+def test_an_integer_axis_loads_each_value_as_one_bin_about_it(scratch):
+    """Round 27 P5a.4: a BinnedHisto<i> loads value n at [n − ½, n + ½], gaps kept, `integer` set."""
+    s = load.series(load.Reader(), _discrete(scratch, [1, 2, 5], [1.0, 0.0, 4.0]), "/d")
+    assert s.integer and s.categories == ()
+    assert s.lo.tolist() == [0.5, 1.5, 4.5] and s.hi.tolist() == [1.5, 2.5, 5.5] and s.y.tolist() == [1.0, 0.0, 4.0]

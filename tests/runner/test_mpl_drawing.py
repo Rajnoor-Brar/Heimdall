@@ -634,3 +634,124 @@ def test_an_outside_legends_data_row_is_its_own_when_special(scratch, monkeypatc
             rows.setdefault(round(text.get_window_extent().y0), []).append(text.get_text())
     data_row = next(r for r in rows.values() if "data" in r)
     assert (data_row == ["data"]) is alone
+
+
+@pytest.mark.parametrize("gap", [0.0, 4.0])
+def test_edge_labels_rest_inside_their_pad(scratch, monkeypatch, gap):
+    """Round 27 P5a.1 (the developer's item 1): axes.edge_labels "inside", the default: every y tick label of either pad
+    lies within its pad (one on the edge rests on it), joined or apart; the edge's labels are drawn, none dropped."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
+    drawn(scratch, f"edges{gap:g}", curves, keys={"ratio": True}, style={"ratio": {"gap": gap, "range": [0.5, 1.5]}})
+    fig = seen[0]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    edged = 0
+    for ax in fig.axes:
+        box = ax.get_window_extent(renderer)
+        lo, hi = ax.get_ylim()
+        for tick in ax.yaxis.get_major_ticks():
+            label = tick.label1
+            if not (label.get_visible() and label.get_text() and lo <= tick.get_loc() <= hi):
+                continue
+            extent = label.get_window_extent(renderer)
+            assert box.y0 - 0.5 <= extent.y0 and extent.y1 <= box.y1 + 0.5, (ax, label.get_text())
+            edged += tick.get_loc() in (lo, hi)
+    assert edged >= 2                                     # the main pad's lowest and the ratio pad's ends, drawn
+
+
+def test_edge_labels_drop_keeps_the_joints_old_look(scratch, monkeypatch):
+    """axes.edge_labels "drop": a joined pad's ratio top is cut below its window, as before round 27."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n, raw="/RAW" + PATH) for n in ("MSTW", "NNLO")]
+    for how in ("drop", "inside"):
+        drawn(scratch, f"edges{how}", curves, keys={"ratio": True},
+              style={"ratio": {"gap": 0.0, "range": [0.5, 1.5]}, "axes": {"edge_labels": how}})
+    dropped, inside = (fig.axes[1].get_ylim()[1] for fig in seen)
+    assert dropped < inside
+
+
+def test_a_grid_is_chosen_per_axis_and_pad_in_its_own_look():
+    """Round 27 P5a.2 (item 5): axes.x.grid, axes.y.grid and ratio.grid, each none | major | both, "auto" axes.grid's;
+    axes.grid_look's colour, width, style and alpha per major and minor; ratio.unity a line at 1."""
+    from plot.mpl import backend
+    from runner import plot_style
+    style = plot_style.style_of({"axes": {"grid": "none", "y": {"grid": "both"},
+                                          "grid_look": {"minor": {"colour": "#ff0000", "width": 1.5, "style": "dashed"}}},
+                                 "ratio": {"grid": "major", "unity": True}})
+    fig = backend.new_figure(4.0, 3.0, 50.0)
+    ax, rax = fig.add_subplot(211), fig.add_subplot(212)
+    for a in (ax, rax):
+        a.set_xlim(0.0, 10.0)
+        a.set_ylim(0.0, 3.0)
+    backend._axes(ax, rax, {}, style)
+    fig.canvas.draw()
+
+    def grids(a):
+        return [g for g in a.get_children() if type(g).__name__ == "Grid"]
+    assert len(grids(ax)) == 2 and len(grids(rax)) == 1               # main: y major and minor; ratio: y major; no x
+    seen = []
+    from matplotlib.collections import LineCollection
+    real = LineCollection.draw
+    try:
+        LineCollection.draw = lambda self, r: (seen.append(self), real(self, r))[1]
+        fig.canvas.draw()
+    finally:
+        LineCollection.draw = real
+    red = [c for c in seen if tuple(c.get_edgecolor()[0][:3]) == (1.0, 0.0, 0.0)]
+    assert red and red[0].get_linewidth()[0] == 1.5 and red[0].get_linestyle()[0][1] is not None    # dashed
+    assert not any(all(abs(seg[0][0] - seg[1][0]) < 1e-12 for seg in c.get_segments()) and c.get_segments() for c in seen
+                   if c.get_transform() == ax.get_xaxis_transform())                                 # no x lines
+    assert any(abs(line.get_ydata()[0] - 1.0) < 1e-12 for line in rax.get_lines())                   # the line at 1
+
+
+def _discrete(where: Path, name: str, axis, values) -> Path:
+    yoda = pytest.importorskip("yoda")
+    h = yoda.BinnedHisto1D(list(axis), PATH)
+    for edge, value in zip(axis, values):
+        h.fill(edge, value)
+    target = where / f"{name}.yoda"
+    yoda.write([h], str(target))
+    return target
+
+
+@pytest.mark.parametrize("names, turned", [(["pp", "pA", "AA"], 0),
+                                           ([f"a long category name {i}" for i in range(8)], 45)])
+def test_a_categorical_axis_names_each_bin_and_turns_names_that_collide(scratch, monkeypatch, names, turned):
+    """Round 27 P5a.3 (item 7): a BinnedHisto<s> is drawn with a tick per category at its bin's centre, named;
+    category_rotation "auto": 0, or 45 where neighbours' names would overlap."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    yoda = _discrete(scratch, f"cat{len(names)}", names, [float(i + 1) for i in range(len(names))])
+    drawn(scratch, f"cat{len(names)}", [curve(yoda, "c")])
+    ax = seen[0].axes[0]
+    assert ax.get_xticks().tolist() == [float(i) for i in range(len(names))]
+    assert [t.get_text() for t in ax.get_xticklabels()] == names
+    assert {t.get_rotation() for t in ax.get_xticklabels()} == {turned}
+    assert ax.get_xlim() == (-0.5, len(names) - 0.5)
+
+
+def test_an_integer_axis_draws_where_its_rule_says_and_measures_alike(scratch, monkeypatch):
+    """Round 27 P5a.4 (item 8, Q13): axes.x.integer centre, left, right draw value n at [n−½, n+½), [n, n+1), (n−1, n];
+    the ticks are integers; the statistics are the same under all three."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    yoda = _discrete(scratch, "ints", [1, 2, 5], [1.0, 3.0, 4.0])
+    stats, spans = set(), []
+    for rule, shift in (("centre", 0.0), ("left", 0.5), ("right", -0.5)):
+        made = page(scratch, f"int_{rule}", [curve(yoda, "c")], style={"axes": {"x": {"integer": rule}}})
+        stats.add(made.computed.to_stats_json().replace(f"int_{rule}", "p"))
+        from runner import plot_figures
+        plot_figures.mpl()._page(made, {})
+        ax = seen[-1].axes[0]
+        spans.append(ax.get_xlim())
+        assert ax.get_xlim() == (0.5 + shift, 5.5 + shift)
+        assert all(float(t).is_integer() for t in ax.get_xticks())
+    assert len(stats) == 1 and len(set(spans)) == 3
+

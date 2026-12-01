@@ -5,6 +5,9 @@
 * a Histo1D: each bin's sum of weights and √|sum of squared weights| (no division by the width);
 * a Scatter2D: each point's x − |x down| to x + x up, its y, its error the mean of |y down| and y up (Q20);
 * a Counter or an Estimate0D: one bin, [0, 1].
+* a discrete axis (round 27): a `BinnedHisto<s>` or `BinnedEstimate<s>` bin i at [i − ½, i + ½] with its name in
+  `categories`; a `BinnedHisto<i>` or `BinnedEstimate<i>` value n at [n − ½, n + ½], `integer`. Values and errors as
+  the histogram's or the estimate's above.
 
 A /RAW twin gives each bin's raw entries (`numEntries`), for min_entries. Each file is read once a drawing: `Reader`.
 """
@@ -72,11 +75,32 @@ def _scatter(obj) -> tuple[list, ...]:
     return lo, hi, y, err, down, up
 
 
+def _discrete(obj, estimate: bool) -> tuple[list, ...]:
+    """A discrete axis's bins, each its edge (a name or an integer), value, error and errors below and above."""
+    edges, y, err, down, up = [], [], [], [], []
+    for b in obj.bins():
+        edges.append(b.xEdge())
+        if estimate:
+            d, u = b.totalErr()
+            y.append(_finite(b.val())), err.append(_finite(0.5 * (abs(d) + abs(u))))
+            down.append(_finite(abs(d))), up.append(_finite(abs(u)))
+        else:
+            e = math.sqrt(abs(b.sumW2()))
+            y.append(b.sumW()), err.append(e), down.append(e), up.append(e)
+    return edges, y, err, down, up
+
+
 def series(reader: Reader, yoda_file, path: str, *, data: bool = False, raw: str | None = None, label: str = "") -> Series:
     """`path` of `yoda_file` as Paint loaded it; `raw`: the YODA path of its /RAW twin, whose entries void sparse bins."""
     obj = reader.get(yoda_file, path)
     kind = obj.type()
-    if kind.startswith("Estimate1D") or kind == "BinnedEstimate1D":
+    discrete: dict = {}
+    if kind in ("BinnedHisto<s>", "BinnedEstimate<s>", "BinnedHisto<i>", "BinnedEstimate<i>"):
+        edges, y, err, down, up = _discrete(obj, kind.startswith("BinnedEstimate"))
+        at = range(len(edges)) if kind.endswith("<s>") else [int(e) for e in edges]
+        lo, hi = [n - 0.5 for n in at], [n + 0.5 for n in at]
+        discrete = {"categories": edges} if kind.endswith("<s>") else {"integer": True}
+    elif kind.startswith("Estimate1D") or kind == "BinnedEstimate1D":
         lo, hi, y, err, down, up = _estimate(obj)
     elif kind.startswith("Histo1D"):
         lo, hi, y, err, down, up = _histo(obj)
@@ -95,7 +119,8 @@ def series(reader: Reader, yoda_file, path: str, *, data: bool = False, raw: str
     if raw:
         twin = reader.get(yoda_file, raw)
         entries = [b.numEntries() for b in twin.bins()]
-    return Series(lo=lo, hi=hi, y=y, err=err, err_lo=down, err_hi=up, raw=entries, label=label, data=data)
+    return Series(lo=lo, hi=hi, y=y, err=err, err_lo=down, err_hi=up, raw=entries, label=label, data=data,
+                  **discrete)
 
 
 def as_arrays(s: Series) -> dict[str, np.ndarray]:

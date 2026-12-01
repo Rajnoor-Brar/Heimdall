@@ -134,6 +134,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
         elif name in MINOR:
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
+        elif name == "axes.x.category_rotation":    # degrees, or "auto": 0, or 45 where the names collide
+            ok = value == "auto" or (_number(value) and -90 <= value <= 90)
         elif name == "axes.title_pad":              # points, or "auto", each side
             ok = isinstance(value, list) and len(value) == 2 and all(v == "auto" or (_number(v) and v >= 0) for v in value)
         elif _number(mine):

@@ -269,7 +269,7 @@ The bin width as a horizontal bar.
 
 # `axes`
 
-[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_pad`](#title_pad) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width) · [`symlog_linear`](#symlog_linear)
+[`tick_length`](#tick_length) · [`ticks_all_sides`](#ticks_all_sides) · [`grid`](#grid) · [`titles_at_ends`](#titles_at_ends) · [`title_pad`](#title_pad) · [`label_offset`](#label_offset) · [`frame_width`](#frame_width) · [`symlog_linear`](#symlog_linear) · [`edge_labels`](#edge_labels)
 
 ## `tick_length`
 
@@ -293,7 +293,7 @@ Ticks on the top and right edges too.
 |---|---|---|
 | string | `"major"` | `none`, `major`, `both` |
 
-: light lines across the frames at the major ticks (both: the minor too)
+: light lines across the frames at the major ticks (both: the minor too);.
 
 ## `titles_at_ends`
 
@@ -335,9 +335,89 @@ Points: the frame's lines and its ticks (axes.linewidth, x/ytick.*.width; mkhtml
 
 Symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond.
 
+## `edge_labels`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"inside"` | — |
+
+A tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad: the lowest y label above it, the highest below, the x ends' within the frame) | centred (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the joint left out, the ratio pad's top one cut, as before)
+
+## `grid_look`
+
+### `major`
+
+[`colour`](#colour-1) · [`alpha`](#alpha-2) · [`width`](#width-1) · [`style`](#style)
+
+#### `colour`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+A colour; "auto": palettes.toml's [grid] major.
+
+#### `alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+0 (unseen) to 1.
+
+#### `width`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.5` | — |
+
+Points.
+
+#### `style`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"solid"` | `solid`, `dashed`, `dotted`, `dashdot` |
+
+### `minor`
+
+[`colour`](#colour-2) · [`alpha`](#alpha-3) · [`width`](#width-2) · [`style`](#style-1)
+
+#### `colour`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+A colour; "auto": palettes.toml's [grid] minor.
+
+#### `alpha`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+As major's.
+
+#### `width`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `0.5` | — |
+
+As major's.
+
+#### `style`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"solid"` | — |
+
+As major's.
+
 ## `x`
 
-[`scale`](#scale) · [`ticks`](#ticks) · [`minor`](#minor)
+[`scale`](#scale) · [`ticks`](#ticks) · [`minor`](#minor-1) · [`grid`](#grid-1) · [`integer`](#integer) · [`category_rotation`](#category_rotation)
 
 ### `scale`
 
@@ -363,9 +443,33 @@ The labelled ticks: "auto" (matplotlib's own) | { count = N }: at most N, a roun
 
 The gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | "auto": 5 under a count or an interval, matplotlib's own otherwise.
 
+### `grid`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | `none`, `major`, `both` |
+
+: the lines across the frames at this axis's ticks; "auto": axes.grid.
+
+### `integer`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"centre"` | — |
+
+A discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½), left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are the same under all three. Ticks sit on integers.
+
+### `category_rotation`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+A categorical axis's names, in degrees; "auto": 0, or 45 where they would collide.
+
 ## `y`
 
-[`scale`](#scale-1) · [`ticks`](#ticks-1) · [`minor`](#minor-1) · [`margin`](#margin)
+[`scale`](#scale-1) · [`ticks`](#ticks-1) · [`minor`](#minor-2) · [`grid`](#grid-2) · [`margin`](#margin)
 
 ### `scale`
 
@@ -390,6 +494,14 @@ As axes.x.ticks.
 | string | `"auto"` | — |
 
 As axes.x.minor.
+
+### `grid`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+As axes.x.grid, in the main pad (the ratio pad's: ratio.grid)
 
 ### `margin`
 
@@ -463,7 +575,7 @@ Special: in a legend of several columns (out-top, out-bottom) the data's entry h
 
 # `ratio`
 
-[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`scale`](#scale-3) · [`log_limits`](#log_limits) · [`ticks`](#ticks-2) · [`minor`](#minor-2) · [`decimals`](#decimals) · [`gap`](#gap-1)
+[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`scale`](#scale-3) · [`log_limits`](#log_limits) · [`ticks`](#ticks-2) · [`minor`](#minor-3) · [`decimals`](#decimals) · [`grid`](#grid-3) · [`unity`](#unity) · [`gap`](#gap-1)
 
 ## `heights`
 
@@ -528,6 +640,22 @@ As axes.x.minor.
 | true or false | `true` | — |
 
 Labels 1.0, 1.2, … rather than 1, 1.2, ….
+
+## `grid`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+As axes.x.grid, for the ratio pad's y lines; "auto": axes.grid.
+
+## `unity`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+A line across the ratio pad at 1, in the frame's colour.
 
 ## `gap`
 

@@ -2325,7 +2325,7 @@
        "default": "true"
       },
       "grid": {
-       "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+       "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too);",
        "type": "string",
        "default": "\"major\""
       },
@@ -2353,6 +2353,11 @@
        "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
        "type": "string",
        "default": "1.0"
+      },
+      "edge_labels": {
+       "description": "a tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad: the lowest y label above it, the highest below, the x ends' within the frame) | centred (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the joint left out, the ratio pad's top one cut, as before)",
+       "type": "string",
+       "default": "\"inside\""
       },
       "x": {
        "type": "object",
@@ -2382,6 +2387,23 @@
           {
            "type": "number",
            "minimum": 0
+          },
+          {
+           "const": "default"
+          },
+          {
+           "const": "native"
+          }
+         ]
+        },
+        "categories": {
+         "description": "names a numeric object's bins, in order: a categorical x axis\n\nnames each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are refused, x is linear, and data aligns with the MC by name. `\"default\"`: none",
+         "anyOf": [
+          {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
           },
           {
            "const": "default"
@@ -2439,6 +2461,21 @@
         },
         "minor": {
          "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a count or an interval, matplotlib's own otherwise",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "grid": {
+         "description": "none | major | both: the lines across the frames at this axis's ticks; \"auto\": axes.grid",
+         "type": "string",
+         "default": "\"auto\""
+        },
+        "integer": {
+         "description": "a discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½), left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are the same under all three. Ticks sit on integers",
+         "type": "string",
+         "default": "\"centre\""
+        },
+        "category_rotation": {
+         "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
          "type": "string",
          "default": "\"auto\""
         }
@@ -2533,6 +2570,11 @@
          "type": "string",
          "default": "\"auto\""
         },
+        "grid": {
+         "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
+         "type": "string",
+         "default": "\"auto\""
+        },
         "margin": {
          "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
          "type": "string",
@@ -2550,9 +2592,67 @@
          "default": "\"auto\""
         }
        }
+      },
+      "grid_look": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "major": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "colour": {
+           "description": "a colour; \"auto\": palettes.toml's [grid] major",
+           "type": "string",
+           "default": "\"auto\""
+          },
+          "alpha": {
+           "description": "0 (unseen) to 1",
+           "type": "string",
+           "default": "1.0"
+          },
+          "width": {
+           "description": "points",
+           "type": "string",
+           "default": "0.5"
+          },
+          "style": {
+           "description": "solid | dashed | dotted | dashdot",
+           "type": "string",
+           "default": "\"solid\""
+          }
+         }
+        },
+        "minor": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "colour": {
+           "description": "a colour; \"auto\": palettes.toml's [grid] minor",
+           "type": "string",
+           "default": "\"auto\""
+          },
+          "alpha": {
+           "description": "as major's",
+           "type": "string",
+           "default": "1.0"
+          },
+          "width": {
+           "description": "as major's",
+           "type": "string",
+           "default": "0.5"
+          },
+          "style": {
+           "description": "as major's",
+           "type": "string",
+           "default": "\"solid\""
+          }
+         }
+        }
+       }
       }
      },
-     "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+     "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
     },
     "curves": {
      "type": "object",
@@ -2748,6 +2848,16 @@
        "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
        "type": "string",
        "default": "true"
+      },
+      "grid": {
+       "description": "as axes.x.grid, for the ratio pad's y lines; \"auto\": axes.grid",
+       "type": "string",
+       "default": "\"auto\""
+      },
+      "unity": {
+       "description": "a line across the ratio pad at 1, in the frame's colour",
+       "type": "string",
+       "default": "false"
       },
       "gap": {
        "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
@@ -3102,7 +3212,7 @@
           "default": "true"
          },
          "grid": {
-          "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+          "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too);",
           "type": "string",
           "default": "\"major\""
          },
@@ -3130,6 +3240,11 @@
           "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
           "type": "string",
           "default": "1.0"
+         },
+         "edge_labels": {
+          "description": "a tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad: the lowest y label above it, the highest below, the x ends' within the frame) | centred (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the joint left out, the ratio pad's top one cut, as before)",
+          "type": "string",
+          "default": "\"inside\""
          },
          "x": {
           "type": "object",
@@ -3166,6 +3281,23 @@
              {
               "type": "number",
               "minimum": 0
+             },
+             {
+              "const": "default"
+             },
+             {
+              "const": "native"
+             }
+            ]
+           },
+           "categories": {
+            "description": "as [plot.axes.x].categories, for these pages\n\nnames each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are refused, x is linear, and data aligns with the MC by name. `\"default\"`: none",
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
              },
              {
               "const": "default"
@@ -3223,6 +3355,21 @@
            },
            "minor": {
             "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a count or an interval, matplotlib's own otherwise",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "grid": {
+            "description": "none | major | both: the lines across the frames at this axis's ticks; \"auto\": axes.grid",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "integer": {
+            "description": "a discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½), left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are the same under all three. Ticks sit on integers",
+            "type": "string",
+            "default": "\"centre\""
+           },
+           "category_rotation": {
+            "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
             "type": "string",
             "default": "\"auto\""
            }
@@ -3323,6 +3470,11 @@
             "type": "string",
             "default": "\"auto\""
            },
+           "grid": {
+            "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
+            "type": "string",
+            "default": "\"auto\""
+           },
            "margin": {
             "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
             "type": "string",
@@ -3340,9 +3492,67 @@
             "default": "\"auto\""
            }
           }
+         },
+         "grid_look": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "major": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "colour": {
+              "description": "a colour; \"auto\": palettes.toml's [grid] major",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "alpha": {
+              "description": "0 (unseen) to 1",
+              "type": "string",
+              "default": "1.0"
+             },
+             "width": {
+              "description": "points",
+              "type": "string",
+              "default": "0.5"
+             },
+             "style": {
+              "description": "solid | dashed | dotted | dashdot",
+              "type": "string",
+              "default": "\"solid\""
+             }
+            }
+           },
+           "minor": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "colour": {
+              "description": "a colour; \"auto\": palettes.toml's [grid] minor",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "alpha": {
+              "description": "as major's",
+              "type": "string",
+              "default": "1.0"
+             },
+             "width": {
+              "description": "as major's",
+              "type": "string",
+              "default": "0.5"
+             },
+             "style": {
+              "description": "as major's",
+              "type": "string",
+              "default": "\"solid\""
+             }
+            }
+           }
+          }
          }
         },
-        "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+        "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
        },
        "curves": {
         "type": "object",
@@ -3548,6 +3758,16 @@
           "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
           "type": "string",
           "default": "true"
+         },
+         "grid": {
+          "description": "as axes.x.grid, for the ratio pad's y lines; \"auto\": axes.grid",
+          "type": "string",
+          "default": "\"auto\""
+         },
+         "unity": {
+          "description": "a line across the ratio pad at 1, in the frame's colour",
+          "type": "string",
+          "default": "false"
          },
          "gap": {
           "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
@@ -4495,7 +4715,7 @@
             "default": "true"
            },
            "grid": {
-            "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+            "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too);",
             "type": "string",
             "default": "\"major\""
            },
@@ -4523,6 +4743,11 @@
             "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
             "type": "string",
             "default": "1.0"
+           },
+           "edge_labels": {
+            "description": "a tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad: the lowest y label above it, the highest below, the x ends' within the frame) | centred (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the joint left out, the ratio pad's top one cut, as before)",
+            "type": "string",
+            "default": "\"inside\""
            },
            "x": {
             "type": "object",
@@ -4552,6 +4777,23 @@
                {
                 "type": "number",
                 "minimum": 0
+               },
+               {
+                "const": "default"
+               },
+               {
+                "const": "native"
+               }
+              ]
+             },
+             "categories": {
+              "description": "names a numeric object's bins, in order: a categorical x axis\n\nnames each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are refused, x is linear, and data aligns with the MC by name. `\"default\"`: none",
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
                },
                {
                 "const": "default"
@@ -4609,6 +4851,21 @@
              },
              "minor": {
               "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a count or an interval, matplotlib's own otherwise",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "grid": {
+              "description": "none | major | both: the lines across the frames at this axis's ticks; \"auto\": axes.grid",
+              "type": "string",
+              "default": "\"auto\""
+             },
+             "integer": {
+              "description": "a discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½), left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are the same under all three. Ticks sit on integers",
+              "type": "string",
+              "default": "\"centre\""
+             },
+             "category_rotation": {
+              "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
               "type": "string",
               "default": "\"auto\""
              }
@@ -4703,6 +4960,11 @@
               "type": "string",
               "default": "\"auto\""
              },
+             "grid": {
+              "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
+              "type": "string",
+              "default": "\"auto\""
+             },
              "margin": {
               "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
               "type": "string",
@@ -4720,9 +4982,67 @@
               "default": "\"auto\""
              }
             }
+           },
+           "grid_look": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "major": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "colour": {
+                "description": "a colour; \"auto\": palettes.toml's [grid] major",
+                "type": "string",
+                "default": "\"auto\""
+               },
+               "alpha": {
+                "description": "0 (unseen) to 1",
+                "type": "string",
+                "default": "1.0"
+               },
+               "width": {
+                "description": "points",
+                "type": "string",
+                "default": "0.5"
+               },
+               "style": {
+                "description": "solid | dashed | dotted | dashdot",
+                "type": "string",
+                "default": "\"solid\""
+               }
+              }
+             },
+             "minor": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "colour": {
+                "description": "a colour; \"auto\": palettes.toml's [grid] minor",
+                "type": "string",
+                "default": "\"auto\""
+               },
+               "alpha": {
+                "description": "as major's",
+                "type": "string",
+                "default": "1.0"
+               },
+               "width": {
+                "description": "as major's",
+                "type": "string",
+                "default": "0.5"
+               },
+               "style": {
+                "description": "as major's",
+                "type": "string",
+                "default": "\"solid\""
+               }
+              }
+             }
+            }
            }
           },
-          "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+          "description": "[plot.axes]: the frame and its ticks, auto_range and range_pad; [plot.axes.x], .y, .z each axis\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
          },
          "curves": {
           "type": "object",
@@ -4918,6 +5238,16 @@
             "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
             "type": "string",
             "default": "true"
+           },
+           "grid": {
+            "description": "as axes.x.grid, for the ratio pad's y lines; \"auto\": axes.grid",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "unity": {
+            "description": "a line across the ratio pad at 1, in the frame's colour",
+            "type": "string",
+            "default": "false"
            },
            "gap": {
             "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",
@@ -5272,7 +5602,7 @@
                "default": "true"
               },
               "grid": {
-               "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too)",
+               "description": "none | major | both: light lines across the frames at the major ticks (both: the minor too);",
                "type": "string",
                "default": "\"major\""
               },
@@ -5300,6 +5630,11 @@
                "description": "symlog's linear region, ± this (matplotlib's linthresh); logarithmic beyond",
                "type": "string",
                "default": "1.0"
+              },
+              "edge_labels": {
+               "description": "a tick label whose tick lies on a pad's edge: inside (it rests on the edge, within its pad: the lowest y label above it, the highest below, the x ends' within the frame) | centred (matplotlib's: across the edge) | drop (a joined ratio pad's: the main pad's label at the joint left out, the ratio pad's top one cut, as before)",
+               "type": "string",
+               "default": "\"inside\""
               },
               "x": {
                "type": "object",
@@ -5336,6 +5671,23 @@
                   {
                    "type": "number",
                    "minimum": 0
+                  },
+                  {
+                   "const": "default"
+                  },
+                  {
+                   "const": "native"
+                  }
+                 ]
+                },
+                "categories": {
+                 "description": "as [plot.axes.x].categories, for these pages\n\nnames each bin of a numeric object, in order, and draws it as a categorical axis: a tick per bin with its name, bin i at i ± ½. Refused when the count differs from the object's bins. An object with a string axis (a `BinnedHisto<s>`) is categorical by itself. On a categorical axis `range` and `gutter` are refused, x is linear, and data aligns with the MC by name. `\"default\"`: none",
+                 "anyOf": [
+                  {
+                   "type": "array",
+                   "items": {
+                    "type": "string"
+                   }
                   },
                   {
                    "const": "default"
@@ -5393,6 +5745,21 @@
                 },
                 "minor": {
                  "description": "the gaps each labelled step is cut into: N (5: four minor ticks between) | 0: none | \"auto\": 5 under a count or an interval, matplotlib's own otherwise",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "grid": {
+                 "description": "none | major | both: the lines across the frames at this axis's ticks; \"auto\": axes.grid",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
+                "integer": {
+                 "description": "a discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre [n−½, n+½), left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are the same under all three. Ticks sit on integers",
+                 "type": "string",
+                 "default": "\"centre\""
+                },
+                "category_rotation": {
+                 "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
                  "type": "string",
                  "default": "\"auto\""
                 }
@@ -5493,6 +5860,11 @@
                  "type": "string",
                  "default": "\"auto\""
                 },
+                "grid": {
+                 "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
+                 "type": "string",
+                 "default": "\"auto\""
+                },
                 "margin": {
                  "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
                  "type": "string",
@@ -5510,9 +5882,67 @@
                  "default": "\"auto\""
                 }
                }
+              },
+              "grid_look": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "major": {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "properties": {
+                  "colour": {
+                   "description": "a colour; \"auto\": palettes.toml's [grid] major",
+                   "type": "string",
+                   "default": "\"auto\""
+                  },
+                  "alpha": {
+                   "description": "0 (unseen) to 1",
+                   "type": "string",
+                   "default": "1.0"
+                  },
+                  "width": {
+                   "description": "points",
+                   "type": "string",
+                   "default": "0.5"
+                  },
+                  "style": {
+                   "description": "solid | dashed | dotted | dashdot",
+                   "type": "string",
+                   "default": "\"solid\""
+                  }
+                 }
+                },
+                "minor": {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "properties": {
+                  "colour": {
+                   "description": "a colour; \"auto\": palettes.toml's [grid] minor",
+                   "type": "string",
+                   "default": "\"auto\""
+                  },
+                  "alpha": {
+                   "description": "as major's",
+                   "type": "string",
+                   "default": "1.0"
+                  },
+                  "width": {
+                   "description": "as major's",
+                   "type": "string",
+                   "default": "0.5"
+                  },
+                  "style": {
+                   "description": "as major's",
+                   "type": "string",
+                   "default": "\"solid\""
+                  }
+                 }
+                }
+               }
               }
              },
-             "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
+             "description": "as [plot].axes, for these pages\n\nthe axes together: `auto_range`, `range_pad` and base.toml's `[axes]`; each axis its own table, `[plot.axes.x]` and `[plot.axes.y]` (`range`, `gutter`, `label`, x's `categories`, and the look's `scale` and `ticks`), `[plot.axes.z]` a heat map's colours (`scale`)"
             },
             "curves": {
              "type": "object",
@@ -5718,6 +6148,16 @@
                "description": "labels 1.0, 1.2, … rather than 1, 1.2, …",
                "type": "string",
                "default": "true"
+              },
+              "grid": {
+               "description": "as axes.x.grid, for the ratio pad's y lines; \"auto\": axes.grid",
+               "type": "string",
+               "default": "\"auto\""
+              },
+              "unity": {
+               "description": "a line across the ratio pad at 1, in the frame's colour",
+               "type": "string",
+               "default": "false"
               },
               "gap": {
                "description": "points between the main frame and the ratio's: 0 joins them (mkhtml's)",

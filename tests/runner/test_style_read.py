@@ -88,6 +88,21 @@ CHANGED: dict[str, tuple] = {
     "ratio.scale": ("log", {}),
     "heat.map": ("cividis", {}),
     "heat.whole_bins": (False, {"page:x_range": [0.5, 3.5]}),   # ends inside bins
+    "axes.edge_labels": ("drop", {"ratio.gap": 0.0}),                 # a joined pad's joint (round 27)
+    "axes.x.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),
+    "axes.y.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),
+    "ratio.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),
+    "ratio.unity": (True, {}),
+    "axes.grid_look.major.colour": ("#ff0000", {"axes.grid": "both", "output.dpi": 300}),
+    "axes.grid_look.major.alpha": (0.0, {"axes.grid": "both", "output.dpi": 300}),
+    "axes.grid_look.major.width": (3.0, {"axes.grid": "both", "output.dpi": 300}),
+    "axes.grid_look.major.style": ("dashed", {**{"axes.grid": "both", "output.dpi": 300}, "axes.grid_look.major.width": 3.0}),
+    "axes.grid_look.minor.colour": ("#ff0000", {"axes.grid": "both", "output.dpi": 300}),                  # base.toml's near white: dark both times
+    "axes.grid_look.minor.alpha": (0.0, {"axes.grid": "both", "axes.grid_look.minor.colour": "#000000", "output.dpi": 300}),
+    "axes.grid_look.minor.width": (3.0, {"axes.grid": "both", "axes.grid_look.minor.colour": "#000000", "output.dpi": 300}),
+    "axes.grid_look.minor.style": ("dashed", {**{"axes.grid": "both", "axes.grid_look.minor.colour": "#000000", "output.dpi": 300}, "axes.grid_look.minor.width": 3.0}),
+    "axes.x.integer": ("left", {"source:integer": True}),               # an integer axis's sources
+    "axes.x.category_rotation": (60.0, {"page:categories": ["a", "b", "c", "d"]}),   # the bins named
 }
 
 # key: the step that makes mpl draw it
@@ -128,11 +143,28 @@ def sources(tmp_path_factory):
         histogram(where, "data", [8.5, 6.5, 3.5, 2.2], edges=edges)
 
 
+def integer_sources(where: Path) -> tuple[list, Path]:
+    """The page's curves and data on a discrete integer axis (a BinnedHisto<i>, values 1 to 4), for axes.x.integer."""
+    yoda = pytest.importorskip("yoda")
+    from test_mpl_drawing import PATH
+    made = []
+    for name, values in (("ialpha", [9.0, 6.0, 4.0, 2.0]), ("ibeta", [8.0, 7.0, 3.0, 2.5]), ("idata", [8.5, 6.5, 3.5, 2.2])):
+        h = yoda.BinnedHisto1D([1, 2, 3, 4], PATH)
+        for n, value in enumerate(values, start=1):
+            h.fill(n, value)
+        target = where / f"{name}.yoda"
+        yoda.write([h], str(target))
+        made.append(target)
+    return made[:2], made[2]
+
+
 def draw(sources, dotted: dict, name: str):
     """The page's PNG with `dotted` style keys over base.toml (and dpi 50 unless set), as pixels: a heat map's for a
-    heat.* key."""
+    heat.* key; "source:integer" draws curves on an integer axis."""
     where, curves, data = sources
-    style = nested({"output.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith("page:")}})
+    if dotted.get("source:integer"):
+        curves, data = integer_sources(where)
+    style = nested({"output.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith(("page:", "source:"))}})
     page_keys = {k[5:]: v for k, v in dotted.items() if k.startswith("page:")}
     if any(k.startswith("heat.") or k == "axes.z.scale" for k in dotted):
         return pixels(heat_drawn(where, name, style, **page_keys))

@@ -116,6 +116,22 @@ def _ends(settings: dict, key: str) -> tuple[float | None, float | None]:
     return out[0], out[1]
 
 
+CATEGORIES_LINEAR = "the .plot asks a log x of a categorical axis; drawn linear"
+
+
+def _categorical(settings: dict, x_scale: str) -> bool:
+    """A categorical x axis's refusals (round 27): its places are bin numbers, so no log x (asked by axes.x.scale), x
+    range or x gutter. True: the .plot's own LogX, which is dropped (CATEGORIES_LINEAR)."""
+    if x_scale not in ("auto", "linear"):
+        raise HeimdallError(f"a categorical x axis is drawn linear; axes.x.scale asks {x_scale}",
+                            hint='set [plot.axes.x] scale = "auto" or "linear"')
+    if _ends(settings, "x_range") != (None, None):
+        raise HeimdallError("axes.x.range is refused on a categorical x axis: its places are bin numbers")
+    if _gutter(settings, "x_gutter") is not None:
+        raise HeimdallError("axes.x.gutter is refused on a categorical x axis: its places are bin numbers")
+    return x_scale == "auto" and bool(settings.get("logx"))
+
+
 def _style(style: dict, *keys, default=None):
     for key in keys:
         if not isinstance(style, dict) or key not in style:
@@ -159,6 +175,17 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
         d = document["data"]
         data = load.series(reader, d["yoda"], d["path"], data=True, label=d.get("label", ""))
 
+    names = settings.get("categories") or []
+    if names:                                          # axes.x.categories: a numeric object's bins named (round 27)
+        curves = [transform.named(c, names) for c in curves]
+        members = [[transform.named(m, names) for m in band] for band in members]
+        data = transform.named(data, names) if data is not None else None
+    if any(c.categories for c in curves):
+        if _categorical(settings, _style(style, "axes", "x", "scale", default="auto")):
+            warnings.append(CATEGORIES_LINEAR)
+        sx, logx = scale_of("linear", False, linear), False
+    method["categories"] = list(curves[0].categories) if curves and curves[0].categories else []
+
     void_empty, min_entries = bool(settings.get("void_empty")), int(settings.get("min_entries", 0))
     mask = transform.void_mask(curves, void_empty, min_entries)
     if (void_empty or min_entries > 0) and not mask and len(curves) > 1:
@@ -169,7 +196,8 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
                       "voided": [i + 1 for i, v in enumerate(mask) if v], "shared_binning": bool(mask) or len(curves) < 2}
 
     if data is not None:
-        aligned = transform.align_to(data, curves[0])
+        by_name = bool(data.categories) and bool(curves[0].categories)
+        aligned = transform.align_by_name(data, curves[0]) if by_name else transform.align_to(data, curves[0])
         method["align"] = "kept" if aligned is not None and len(aligned) == len(data) else \
             "trimmed" if aligned is not None else "dropped"
         if aligned is None:

@@ -351,6 +351,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         "logx": log_x, "logy": log_y,                   # the .plot's; the style's axes.<a>.scale may override them
         "y_gutter": _gutter(pick("axes.y.gutter", ours("axes.y.gutter"), DEFAULT)),
         "x_gutter": _gutter(pick("axes.x.gutter", DEFAULT, DEFAULT)),
+        "categories": list(pick("axes.x.categories", [], [])),          # round 27: a numeric object's bins named
         "x_range": endpoints("axes.x.range", ranges), "y_range": endpoints("axes.y.range", ranges),
         "ratio": bool(pick("ratio.show", ours("ratio.show"), ratio)),
         "ratio_label": "MC/Data" if with_data else "Ratio",

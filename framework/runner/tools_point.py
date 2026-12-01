@@ -169,7 +169,7 @@ class RunFolders:
         return self.results / "points"
 
     @property
-    def plots(self) -> Path:           # the pages: plots/<set>/<backend>/ (V164)
+    def plots(self) -> Path:           # the pages: plots/<set>/ (V164)
         return self.results / "plots"
 
     @property

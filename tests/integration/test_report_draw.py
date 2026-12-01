@@ -55,7 +55,11 @@ def folder(scratch):
     assert staged(errand, configuration, plans, lambda line: None, names=()) == 0
     here = plans[0].folders
     assert (here.results / "report.toml").is_file() and not here.plots.exists() and not here.statistics.exists()
-    return errand, configuration, plans, tools_point.run_dir(errand, configuration).as_posix()
+    address = tools_point.run_dir(errand, configuration).as_posix()
+    # the reports root outlives a session, and mpl's pages are the same each time: an earlier session's report.pdf
+    # would be found unchanged, and built by no pass
+    shutil.rmtree(paths.reports_root() / address, ignore_errors=True)
+    return errand, configuration, plans, address
 
 
 def tree(*roots: Path) -> dict[str, str]:
@@ -86,7 +90,7 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     root = report_plan.drawings_root(plan)
     assert root == paths.cache_root() / errand.assignment / "reports" / Path(address).relative_to(errand.assignment) / ".drawn"
     drawn = root / report_plan.slug(address) / "results"
-    assert (drawn / "plots" / "totality" / "root" / "em" / "d01-x01-y01.pdf").is_file()       # pdf and png, for the report
+    assert (drawn / "plots" / "totality" / "em" / "d01-x01-y01.pdf").is_file()       # pdf and png, for the report
     assert (drawn / "statistics" / "totality" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
@@ -184,7 +188,7 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
 
 
 def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
-    """A run's plot stage on its bus: `plotting`, its pages counted as Paint draws them, and `reporting`, its figures
+    """A run's plot stage on its bus: `plotting`, its pages counted as matplotlib draws them, and `reporting`, its figures
     counted as they are placed, then pass 1 of 2 and pass 2 of 2 around pdflatex; one block a stage."""
     from runner import events, progress
     from runner.watch_reducer import State
@@ -193,8 +197,8 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     bus.subscribe(heard.append)
     assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
     steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
-    assert ("plotting", "plot (root)", "started", None) in steps and ("plotting", "", "ended", None) in steps
-    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "plot (root)"
+    assert ("plotting", "plot (mpl)", "started", None) in steps and ("plotting", "", "ended", None) in steps
+    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "plot (mpl)"
             and e["state"] == "counted"]
     assert root and root == sorted(set(root)) and len(root) > 1             # page by page, once each
     reporting = [s for s in steps if s[0] == "reporting"]
@@ -209,50 +213,3 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
         blocks += [item for item in state.apply(event) if item[0] == "block"]
     assert [(b[1].prefix, b[2]) for b in blocks] == [("── plotting · ", "ok"), ("── measuring · ", "ok"), ("── reporting · ", "ok")]
     assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[2][4])
-
-
-def test_a_page_paint_read_but_failed_is_drawn_by_mpl_and_one_it_did_not_read_is_named_and_left_out(folder, monkeypatch):
-    """G6: Paint fails on two of the totality's pages drawn for the report, the engine having read one (its numbers
-    computed) and not the other (round 23: it reads every page Paint did). The first is drawn by mpl and marked so;
-    the second is in no grid, and named with why; the report is built, and the front page, index.html and --list say
-    both."""
-    from runner import plot
-    errand, configuration, plans, address = folder
-    real = plot._paint
-    computed = plot._computed
-
-    def unread(todo):
-        refused = computed(todo)
-        for page in todo:
-            if page.name == "totality/ep/d01-x01-y01":
-                page.computed, page.ranges = None, {}
-                refused[page.name] = "a refusal the test made"
-        return refused
-
-    def failing(paint, configs, mode=(), sets=None, counted=None, warned=None):
-        out = real(paint, configs, mode, sets, counted, warned)
-        for config in configs:
-            page = tomllib.loads(Path(config).read_text(encoding="utf-8"))["page"]
-            if (sets or {}).get(str(config)) == "totality" and page["name"] in ("totality/em/d01-x01-y01", "totality/ep/d01-x01-y01"):
-                for suffix in (".pdf", ".png"):                     # what Paint drew of them, as if it had failed
-                    Path(page["output"] + suffix).unlink(missing_ok=True)
-                out[str(config)] = (False, "a failure the test made")
-        return out
-
-    monkeypatch.setattr(plot, "_paint", failing)
-    monkeypatch.setattr(plot, "_computed", unread)
-    plan = report_plan.planned(address, [])
-    report.build(plan, lambda line: None)
-    figures = {(f.set, f.page): f for s in plan.sections for g in s.grids for f in g.figures}
-    rescued = figures[("totality", "em/d01-x01-y01")]
-    assert rescued.fallback == "mpl" and "/mpl/" in rescued.file.as_posix() and rescued.file.is_file()
-    assert ("totality", "ep/d01-x01-y01") not in figures and ("totality", "ep/d02-x01-y01") in figures
-    assert plan.missing == [f"{address} · totality · ep/d01-x01-y01: not drawn (Paint did not read it; heimdall plot {address} draws it)"]
-    words = " ".join(text_of(plan.out / "report.pdf").split())
-    assert "em/d01-x01-y01: drawn by mpl: Paint failed on this page" in words.replace("/ ", "/")
-    assert "ep/d01-x01-y01: not drawn (Paint did not read it" in words.replace("/ ", "/")
-    page = (plan.out / "index.html").read_text(encoding="utf-8")
-    assert f"{address} · totality · em/d01-x01-y01: drawn by mpl: Paint failed on this page" in page
-    listed = report_plan.listing(report_plan.planned(address, []))
-    assert f"      {address} · totality · em/d01-x01-y01: drawn by mpl: Paint failed on this page" in listed
-    assert any(line.strip().startswith(f"{address} · totality · ep/d01-x01-y01: not drawn") for line in listed)

@@ -86,7 +86,7 @@ def folder(results, name: str, label: str, events: int, complete: bool = True, c
     rows = []
     for cell in cells:
         for obj in objects:
-            page = where / "plots" / "totality" / "mpl" / cell / f"{obj}.pdf"
+            page = where / "plots" / "totality" / cell / f"{obj}.pdf"
             page.parent.mkdir(parents=True, exist_ok=True)
             page.write_bytes(b"%PDF a page")
             page.with_suffix(".png").write_bytes(b"\x89PNG a page")
@@ -95,6 +95,7 @@ def folder(results, name: str, label: str, events: int, complete: bool = True, c
                              "reference": "ZEUS", "is_reference": False, "bins": 10, "area": 1.0, "area_err": 0.1,
                              "ref_area": 1.0, "cmp_area": 1.0, "abs_area": 0.1, "rel_abs_area": 0.1, "area_ratio": 1.0,
                              "ratio_mean": 1.0, "ratio_dev": 0.1, "chi2": 9.0, "ndf": 9, "chi2_ndf": 1.0})
+    (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
     numbers = where / "statistics" / "totality" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
@@ -450,6 +451,7 @@ def test_presets_false_and_no_sections_refuses_a_report_and_the_report_stage_ski
     ('[report]\ntemplate = "nowhere"\n', "no report template 'nowhere'"),
     ('[report]\ntemplate = "study"\n', "a report's template is a recipe"),
     ('[report]\ntitel = "x"\n', "unknown key 'titel'"),
+    ('[[report.section]]\ntitle = "x"\npages = ["*"]\nbackend = "mpl"\n', "unknown key 'backend'"),   # retired (round 24)
 ])
 def test_a_run_tomls_report_is_checked_when_it_is_read(study, table, message):
     from runner import config

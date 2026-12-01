@@ -75,7 +75,7 @@ def page(path: Path, colour: str, png: bool) -> None:
 
 
 def source(results: Path, name: str, png: bool) -> Path:
-    """A configuration's result folder: its document, its points, its totality pages (mpl) and their numbers."""
+    """A configuration's result folder: its document, its points, its totality pages (and their index) and numbers."""
     where = results / "P" / "validation" / name
     (where / "points").mkdir(parents=True)
     (where / "plot.toml").write_text(DOCUMENT.format(label=name.split("_", 1)[1]), encoding="utf-8")
@@ -84,13 +84,14 @@ def source(results: Path, name: str, png: bool) -> Path:
         (where / "points" / point / "run.yoda").write_text("# a YODA\n", encoding="utf-8")
     rows = []
     for n, (cell, obj) in enumerate((c, o) for c in CELLS for o in OBJECTS):
-        page(where / "plots" / "totality" / "mpl" / cell / f"{obj}.pdf", ("lightblue", "khaki", "salmon", "plum")[n], png)
+        page(where / "plots" / "totality" / cell / f"{obj}.pdf", ("lightblue", "khaki", "salmon", "plum")[n], png)
         for k, (curve, point) in enumerate((("PDF A", "A"), ("PDF B", "B"))):
             off = 0.1 * (k + 1) * (n + 1)
             rows.append({"page": f"{cell}/{obj}", "cell": cell, "object": f"/ZEUS/{obj}", "curve": curve, "point": point,
                          "reference": "ZEUS", "is_reference": False, "bins": 10, "area": 1.0 + off, "area_err": 0.1,
                          "ref_area": 1.0, "cmp_area": 1.0 + off, "abs_area": off, "yield_weighted_abs_dev": off, "yield_ratio": 1.0 + off,
                          "mean_bin_ratio": 1.0 + off, "mean_abs_ratio_dev": off, "chi2": 9.0 * (1 + off), "ndf": 9, "chi2_ndf": 1.0 + off})
+    (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
     numbers = where / "statistics" / "totality" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
@@ -172,7 +173,7 @@ def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):
     built("P/validation/01_pdf", [])
     _, said = built("P/validation/01_pdf", [])
     assert "0 file(s) copied" in said[0] and said[0].endswith("0 drawn") and "report.pdf unchanged" in said[1]
-    page(trees / "results" / "P" / "validation" / "01_pdf" / "plots" / "totality" / "mpl" / "18x275" / "d01-x01-y01.pdf",
+    page(trees / "results" / "P" / "validation" / "01_pdf" / "plots" / "totality" / "18x275" / "d01-x01-y01.pdf",
          "black", png=True)
     _, said = built("P/validation/01_pdf", [])
     assert "2 file(s) copied" in said[0] and said[0].endswith("0 drawn") and "A4 page(s)" in said[1]
@@ -246,8 +247,8 @@ def test_what_no_section_holds_is_removed_and_own_files_are_copied(trees):
 
 def test_a_compare_figures_pages_are_copied_from_its_run(trees):
     run = trees / "results" / "P" / "validation"
-    page(run / "compare" / "both" / "mpl" / "18x275" / "d01-x01-y01.pdf", "teal", png=True)
-    page(run / "compare" / "both" / "mpl" / "sheets" / "all.pdf", "teal", png=False)
+    page(run / "compare" / "both" / "18x275" / "d01-x01-y01.pdf", "teal", png=True)
+    page(run / "compare" / "both" / "sheets" / "all.pdf", "teal", png=False)
     recipe(trees, "across", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Both"\ncompare = ["both"]\n')
     plan, _ = built("P/across.toml", [])
     assert [g.caption for g in plan.sections[0].grids] == ["P/validation · compare both"]

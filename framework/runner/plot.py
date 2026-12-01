@@ -1,19 +1,16 @@
-"""The plot stage: one page per `plot_points` cell and object, drawn by Paint (rank 4).
+"""The plot stage: one page per `plot_points` cell and object, drawn by matplotlib (rank 4).
 
-doc:plots, doc:paint. After the points, from the complete ones:
+doc:plots. After the points, from the complete ones:
 
 * the objects are the 1D objects of the points' YODA product (not /RAW, /TMP or the run counters),
   narrowed by [plot].objects globs;
-* the sweep is merged into one ROOT file, results/…/plots/root/<configuration>.root: a directory
-  per point, raw entries included (so Paint can void by min_entries) and points.json inside. It is
-  rebuilt only when a point's YODA changes, and it is what the pages read;
+* each page's numbers are the engine's (plot.engine), read from the points' YODA files;
 * titles and axis labels come from the analysis's Rivet .plot file (one label source, v1's D9), under
   a figure's own ([plot.figures.<figure>], V80); every text is LaTeX (V65), and may cite the points (V66):
   {cell}, {q:<quantity>} (a value's label), and what the tools' folders give ({opt:ETMIN}: Rivet's);
 * reference data are drawn only through the explicit [plot.data].map (L18);
-* one Paint config per page, records/…/plots/[<page>/]<object>.toml, drawn to
-  results/…/plots/root/[<page>/]<object>.<fmt>; the mpl backend writes results/…/plots/mpl/, and
-  backend = ["root", "mpl"] writes both from the same pages;
+* one page document per page, .cache/…/plots/[<set>/]<cell>/<object>.toml, drawn by mpl to
+  results/…/plots/<set>/<cell>/<object>.<fmt> with the set's index.html beside them (V164);
 * the style is framework/plot/style/base.toml; a page's [style] holds only
   what is changed over it: Himinbjorg's style.toml, the work dir's style.toml, the
   [plot].style_file, then [plot]'s look keys, then its figure's, each checked against base.toml's
@@ -27,7 +24,6 @@ import html
 import json
 import shutil
 import subprocess
-from dataclasses import replace
 from pathlib import Path
 
 import tomli_w
@@ -38,7 +34,7 @@ from .labels import tlatex
 from .paths import apps_dir, heimdall_root, results_root
 from .statstable import STATISTIC_COLUMNS, bars_wanted, statistics_of
 from .sweep import group_tag
-from .sweep_sets import Group, chosen_points, set_cells, set_entries
+from .sweep_sets import OLDER_DRAWINGS, Group, chosen_points, set_cells, set_entries
 from .plot_figures import (
     DEFAULT, FORMATS, Figure, PAINT_BATCH, Page, _matches, by_class, figures, formats_of, mpl)
 from .plot_style import base_style, chosen, errand_style, for_root, look_of, merge_style, palette_of, style_of
@@ -89,7 +85,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
     the page's curves (its own reference curve left out) as bins 1, 2, …, labelled by the curves' labels, y
     their `metric` against the page's reference; `sort`: the smallest first. A Scatter2D per page, as a
     scan figure's (derive.scatter), into .cache/…/statistic/<name>/, converted for Paint; drawn into the page's
-    set's statistics/<set>/figures/<backend>/<cell>/<name>/<object> (V164)."""
+    set's statistics/<set>/figures/<cell>/<name>/<object> (V164)."""
     module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "derive.py", "derive")
     where.mkdir(parents=True, exist_ok=True)
     style, base = errand_style(errand), base_style()
@@ -123,7 +119,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
                          "axes": {"auto_range": False}})
         folder = page.numbers / "figures" if page.numbers else page.root
         name = f"{page.set}/figures/{rel}" if page.set else f"figures/{rel}"
-        settings_page, override = page_settings(errand.plot, page.object, name, folder / "root" / rel, False, child=table,
+        settings_page, override = page_settings(errand.plot, page.object, name, folder / rel, False, child=table,
                                                 own_ranges=True)    # [plot]'s ranges are for its own pages
         settings_page.update({"markers": True, "x_labels": [r["curve"] for r in kept], "logx": False, "logy": False})
         layer = merge_style(style, look_of(override))
@@ -136,7 +132,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
         document_root = for_root(document)
         document_root["page"]["x_labels"] = [tlatex(label) for label in settings_page["x_labels"]]
         config.write_text(tomli_w.dumps(document_root), encoding="utf-8")
-        made.append(Page(name, config, folder / "root" / rel, cell=page.cell, object=f"/statistic/{figure.name}",
+        made.append(Page(name, config, folder / rel, cell=page.cell, object=f"/statistic/{figure.name}",
                          document=document, overrides={k for k, v in override.items() if v != DEFAULT},
                          style=style_of(layer, base=base), set=page.set, rel=rel, root=folder))
     return made
@@ -212,7 +208,7 @@ def _why(done: subprocess.CompletedProcess) -> str:
 
 
 def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> Path:
-    """V70: <where>/index.html, the ROOT pages, as mpl's index is: a section per
+    """V70: <where>/index.html, a set's pages: a section per
     plot_points cell, each page shown by its PNG or SVG (an embedded PDF otherwise) and linked to every
     format drawn. `pages`: (cell, name, output without extension), in order."""
     def rel(path: Path) -> str:
@@ -247,11 +243,6 @@ def write_index(where: Path, title: str, pages: list[tuple[str, str, Path]]) -> 
         "figcaption{font-size:.85em;color:#444}</style></head><body><h1>" + html.escape(title) + "</h1>\n"
         + "\n".join(body) + "\n</body></html>\n", encoding="utf-8")
     return index
-
-
-def for_backend(page: Page, name: str) -> Page:
-    """The page as another backend draws it: into its set's <name>/ instead of Paint's root/ (V164)."""
-    return replace(page, output=page.root / name / page.rel) if page.root else page
 
 
 def _run_name(errand, configuration) -> str:
@@ -352,7 +343,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
     lines = []
     if complete:
         here = complete[0].folders
-        lines.append(f"pages ({', '.join(formats_of(settings))}): {here.plots}/<set>/{DRAWER}/; "
+        lines.append(f"pages ({', '.join(formats_of(settings))}): {here.plots}/<set>/; "
                      f"documents in {here.pages}/<set>/")
     for figure in figures(errand):
         what = schema.figure_classes()[figure.kind].plan.format(
@@ -440,9 +431,8 @@ def plan_lines(errand, configuration, plans) -> list[str]:
 
 def sheet(errand, figure: Figure, todo: list[Page], say) -> int:
     """A sheet figure (V89): in each set (V164), the drawn pages its globs name (by their names in the set), in
-    their order, tiled `columns` wide by framework/plot/figures/layout.py into plots/<set>/<backend>/sheets/
-    <name>.pdf, and its .png rendered from that PDF (V102), for Paint's pages and mpl's (mkhtml lays its files
-    out its own way). A set none of its globs names is passed over; 1 when no set has its pages, or one has
+    their order, tiled `columns` wide by framework/plot/figures/layout.py into plots/<set>/sheets/
+    <name>.pdf, and its .png rendered from that PDF (V102). A set none of its globs names is passed over; 1 when no set has its pages, or one has
     some of them only, or it could not be made."""
     module = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "layout.py", "layout")
     by_set: dict[str, list[Page]] = {}
@@ -465,10 +455,9 @@ def sheet(errand, figure: Figure, todo: list[Page], say) -> int:
             return 1
         columns = figure.columns or min(3, len(chosen_pages))
         made = []
-        drawn = [for_backend(p, DRAWER) for p in chosen_pages]
-        files = {fmt: [Path(f"{p.output}.{fmt}") for p in drawn] for fmt in formats_of(errand.plot)}
+        files = {fmt: [Path(f"{p.output}.{fmt}") for p in chosen_pages] for fmt in formats_of(errand.plot)}
         try:
-            formats = module.tile(files, chosen_pages[0].root / DRAWER / "sheets" / figure.name, columns)
+            formats = module.tile(files, chosen_pages[0].root / "sheets" / figure.name, columns)
         except ValueError as error:
             say(f"plot: {where}: {error}")
             return 1
@@ -482,11 +471,21 @@ def sheet(errand, figure: Figure, todo: list[Page], say) -> int:
     return 0
 
 
-def _clear(folder: Path) -> None:
-    """A set's backend or statistics folder before it is drawn again (V164): it holds its last drawing alone.
-    Only ever under results/."""
-    if folder.is_dir() and not folder.is_symlink() and folder.resolve().is_relative_to(results_root().resolve()):
+def _clear(folder: Path, keep: tuple[str, ...] = ()) -> None:
+    """A set's or statistics folder before it is drawn again (V164): it holds its last drawing alone, but for the
+    names in `keep` (an older drawing's backend folders, OLDER_DRAWINGS). Only ever under results/."""
+    if not (folder.is_dir() and not folder.is_symlink() and folder.resolve().is_relative_to(results_root().resolve())):
+        return
+    if not keep:
         shutil.rmtree(folder)
+        return
+    for entry in folder.iterdir():
+        if entry.name in keep and entry.is_dir():
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
 
 
 def write_sets_index(plots: Path, title: str) -> Path | None:
@@ -494,8 +493,8 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
     summary.html (V199)."""
     rows = []
     for folder in sorted(p for p in plots.iterdir() if p.is_dir()) if plots.is_dir() else ():
-        links = [f'<a href="{html.escape(folder.name)}/{DRAWER}/index.html">{DRAWER}</a>'] \
-            if (folder / DRAWER / "index.html").is_file() else []
+        links = [f'<a href="{html.escape(folder.name)}/index.html">pages</a>'] \
+            if (folder / "index.html").is_file() else []
         if links and (plots.parent / "statistics" / folder.name / "summary.html").is_file():
             links.append(f'<a href="../statistics/{html.escape(folder.name)}/summary.html">statistics</a>')
         if links:
@@ -508,9 +507,6 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
                      + html.escape(title) + "</h1>\n<ul>\n" + "\n".join(rows) + "\n</ul>\n</body></html>\n", encoding="utf-8")
     return index
 
-
-#: The folder of a set's pages, plots/<set>/mpl/ (V164), until round 24 P3.3 drops the level.
-DRAWER = "mpl"
 
 #: The backend that draws a page Paint read but failed to draw, for a report (G6), and what a report says of it.
 FALLBACK = "mpl"
@@ -548,8 +544,9 @@ def _written(page: Page) -> None:
 
 
 def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list | None = None) -> int:
-    """The engine's numbers for these pages, then mpl draws them, an index a set (V164: plots/<set>/mpl/, cleared
-    first). A page the engine refuses is said failed and drawn by none. `fallback`: see draw."""
+    """The engine's numbers for these pages, then mpl draws them, an index a set (V164: plots/<set>/, cleared first but
+    for an older drawing's backend folders). A page the engine refuses is said failed and drawn by none. `fallback`:
+    see draw."""
     say = progress.of(say)
     refused = _computed(todo)                                # round 23: the engine, in this process
     failed = 0
@@ -560,21 +557,20 @@ def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
     for root, _ in groups:
-        _clear(root / DRAWER)
+        _clear(root, keep=OLDER_DRAWINGS)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
     _with_statistics(todo)                                   # V160: a legend's numbers, before the page is drawn
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
     cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
     for page in todo:
-        cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, DRAWER))
-    say.step(f"plot ({DRAWER})", sum(len(c) for c in cells.values()), "page")
+        cells.setdefault(page.name.rpartition("/")[0], []).append(page)
+    say.step("plot (mpl)", sum(len(c) for c in cells.values()), "page")
     failed += mpl().draw(cells, errand.plot, say)
-    say.end(f"plot ({DRAWER})")                              # its last line, its own
+    say.end("plot (mpl)")                                    # its last line, its own
     for (root, set_), pages_ in groups.items():
-        drawn = [for_backend(p, DRAWER) for p in pages_ if p in todo]
-        drawn = [p for p in drawn if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
+        drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
         if drawn:
-            write_index(root / DRAWER, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
+            write_index(root, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
     for root in {root.parent for root, set_ in groups if set_ and root is not None}:
         write_sets_index(root, title)                      # V164: plots/index.html, every set drawn there
     say.cleared.difference_update(set_ or "" for _, set_ in groups)

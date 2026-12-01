@@ -1,4 +1,4 @@
-"""One job: a page document drawn with matplotlib, in this process (`[plot] backend = "mpl"`).
+"""One job: a page document drawn with matplotlib, in this process (round 24: it draws every page).
 
 doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib from what Paint reads: the page
 document (its labels, titles, log axes, ratio, legend header) and its style, base.toml with the page's layers over it
@@ -20,8 +20,7 @@ Every style key means what it means to Paint:
 * explicit numeric `y_range` ends: Paint's overflow marks, thin lines in a curve's colour 2 px beyond the
   frame (inside it where the ratio pad joins), split across a bin when several curves pass the same end.
 
-The values are rounded to 7 digits. Pages go to results/…/plots/mpl/, laid out as Paint's, with an index.html
-(INDEX).
+The values are rounded to 7 digits. Pages go to results/…/plots/<set>/, with an index.html (INDEX).
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
 
-INDEX = True                               # the core writes plots/mpl/index.html (V70's write_index)
+INDEX = True                               # the core writes plots/<set>/index.html (V70's write_index)
 _LINES = {"": "-", "solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}       # Paint's line names
 _FONTS = {"serif": ("serif", "stix"), "sans": ("sans-serif", "dejavusans"), "mono": ("monospace", "dejavusans"),
           "palatino": ("serif", "custom")}

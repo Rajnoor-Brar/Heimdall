@@ -33,7 +33,7 @@ pages_by = "sets"
 labels   = "objects"
 
 [merged]
-plan     = "the points merged over {over}: plots/totality/<backend>/<cell>/{name}/<object>"
+plan     = "the points merged over {over}: plots/totality/<cell>/{name}/<object>"
 pages_by = "plot_points"
 labels   = "none"
 own      = [{ keys = ["over"], text = "{a_cls} figure merges nothing: over is a merged figure's", where = "over", truthy = true, hint = "class = \"merged\", over = [\"replica\"]: the points merged over replica" }]
@@ -41,7 +41,7 @@ needs    = [{ keys = ["over"], text = "over = [\"<quantity>\", …] is a merged 
 refuses  = [{ keys = ["labels"], text = "a merged figure takes no labels", hint = "its pages are the objects' own, their curves the merged groups" }]
 
 [compare]
-plan        = "its objects across {configurations}: compare/{name}/<backend>/"
+plan        = "its objects across {configurations}: compare/{name}/"
 pages_by    = "plot_points"
 labels      = "configurations"
 labels_text = "a compare figure's labels give one label per configuration ({count})"
@@ -57,7 +57,7 @@ refuses  = [{ keys = ["labels"], text = "a derived figure takes no labels", hint
 objects  = { count = 2, by = "op", prefix = "projection", prefix_count = 1, text = "op = \"{op}\" takes {wanted} {objects}, not {n}" }
 
 [scan]
-plan     = "{y} per point against {x}: plots/totality/<backend>/<cell>/{name}"
+plan     = "{y} per point against {x}: plots/totality/<cell>/{name}"
 pages_by = "plot_points"
 labels   = "none"
 own      = [{ keys = ["x", "y"], text = "x and y are a scan figure's", where = "", hint = "class = \"scan\", x = \"<swept quantity>\", y = \"sigma\"" }]
@@ -67,7 +67,7 @@ refuses  = [{ keys = ["labels"], text = "a scan figure takes no labels", hint = 
 objects  = { max = 1, count = 1, optional_when = { y = ["sigma", "entries"] }, text = "y = \"{y}\" reads one object, and the figure names {n}" }
 
 [sheet]
-plan     = "drawn pages tiled: plots/<set>/<backend>/sheets/{name}"
+plan     = "drawn pages tiled: plots/<set>/sheets/{name}"
 pages_by = "sets"
 labels   = "none"
 only     = { keys = ["class", "name", "pages", "columns"], text = "a sheet takes no {key}: it lays out pages as their figures drew them", hint = "set it on the figure whose pages the sheet shows" }
@@ -76,7 +76,7 @@ needs    = [{ keys = ["pages"], text = "a sheet needs pages = [\"<cell>/<page>\"
 objects  = { needed = false }
 
 [metric]
-plan     = "{metric} per curve: statistics/<set>/figures/<backend>/<cell>/{name}/<object>"
+plan     = "{metric} per curve: statistics/<set>/figures/<cell>/{name}/<object>"
 pages_by = "sets"
 labels   = "none"
 own      = [{ keys = ["metric", "sort"], text = "metric and sort are a metric figure's, not {a_cls} figure's", where = "metric", hint = "class = \"metric\", metric = \"chi2_ndf\", objects = [\"d01-*\"]" }]

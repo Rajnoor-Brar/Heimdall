@@ -14,8 +14,11 @@ from .sweep import Listed, Point, axes, group_key, label_of, split_axes, tag_of
 
 # ── page sets (V159): pages of chosen points, whatever the plot axes; V163: of axes, as products ─────────
 
-#: Names a set may not have (V164): its folder plots/<set>/ holds these, the backends' (and older layouts had them in plots/).
+#: Names a set may not have (V164): older drawings' backend folders, in plots/<set>/ (and older layouts' in plots/).
 RESERVED_SETS = ("root", "mpl", "yoda", "statistics")
+#: An older drawing's backend folders in a set's folder (before round 24): read by nothing, kept by a drawing, listed by
+#: heimdall clean.
+OLDER_DRAWINGS = ("root", "mpl", "yoda")
 
 
 #: A set table's own keys (V163); the rest are [plot] page keys, for its pages.

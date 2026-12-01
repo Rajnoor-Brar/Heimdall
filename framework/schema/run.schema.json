@@ -2153,7 +2153,7 @@
      "additionalProperties": false,
      "properties": {
       "formats": {
-       "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+       "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
        "anyOf": [
         {
          "type": "array",
@@ -3561,14 +3561,14 @@
         "type": "string"
        },
        "pages": {
-        "description": "a sheet's pages: globs of page names (18x275/d02-x01-y01, */eta_algorithms), in this order\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
+        "description": "a sheet's pages: globs of page names (18x275/d02-x01-y01, */eta_algorithms), in this order\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
         "type": "array",
         "items": {
          "type": "string"
         }
        },
        "columns": {
-        "description": "a sheet's columns (default: up to 3)\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
+        "description": "a sheet's columns (default: up to 3)\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
         "type": "integer",
         "minimum": 1
        },
@@ -3853,7 +3853,7 @@
         }
        },
        "pages": {
-        "description": "globs of page names in each source's plots/<set>/<backend>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per page cell, or per page with layout = \"sources\"",
+        "description": "globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per page cell, or per page with layout = \"sources\"",
         "type": "array",
         "items": {
          "type": "string"
@@ -3869,20 +3869,6 @@
         "type": "array",
         "items": {
          "type": "string"
-        }
-       },
-       "backend": {
-        "description": "whose drawn pages it takes; a list in order of preference (per page, the first that drew it; default: root, mpl)",
-        "type": [
-         "string",
-         "array"
-        ],
-        "items": {
-         "type": "string",
-         "enum": [
-          "root",
-          "mpl"
-         ]
         }
        },
        "layout": {
@@ -4127,7 +4113,7 @@
           "additionalProperties": false,
           "properties": {
            "formats": {
-            "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+            "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
             "anyOf": [
              {
               "type": "array",
@@ -5535,14 +5521,14 @@
              "type": "string"
             },
             "pages": {
-             "description": "a sheet's pages: globs of page names (18x275/d02-x01-y01, */eta_algorithms), in this order\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
+             "description": "a sheet's pages: globs of page names (18x275/d02-x01-y01, */eta_algorithms), in this order\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
              "type": "array",
              "items": {
               "type": "string"
              }
             },
             "columns": {
-             "description": "a sheet's columns (default: up to 3)\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
+             "description": "a sheet's columns (default: up to 3)\n\na sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page fails the sheet",
              "type": "integer",
              "minimum": 1
             },

@@ -133,7 +133,7 @@ Where what was run (the tools sections) and How the numbers are made go: first, 
 
 ## `[[report.section]]`
 
-[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`cells`](#cells) · [`backend`](#backend) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
+[`title`](#title-1) · [`note`](#note) · [`from`](#from-1) · [`pages`](#pages) · [`set`](#set) · [`cells`](#cells) · [`layout`](#layout) · [`columns`](#columns-1) · [`label`](#label) · [`optional`](#optional) · [`compare`](#compare) · [`stats`](#stats) · [`bars`](#bars) · [`files`](#files) · [`tools`](#tools-1) · [`hide`](#hide) · [`plot`](#plot)
 
 ### `title`
 
@@ -165,7 +165,7 @@ This section's own sources (as [report].from), kept when the command line names 
 |---|---|---|
 | list of strings | — | — |
 
-Globs of page names in each source's plots/<set>/<backend>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per page cell, or per page with layout = "sources".
+Globs of page names in each source's plots/<set>/ (`d01-x01-y01`, `18x275/d0*`, `*`): a grid of them per page cell, or per page with layout = "sources".
 
 ### `set`
 
@@ -182,14 +182,6 @@ The set whose pages or metrics it takes: each source's plots/<set>/ and statisti
 | list of strings | — | — |
 
 Globs of page cells (the folders in a set: `18x275`), to take only those; default: every one.
-
-### `backend`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string or list of strings | — | `"root"`, `"mpl"` |
-
-Whose drawn pages it takes; a list in order of preference (per page, the first that drew it; default: root, mpl)
 
 ### `layout`
 

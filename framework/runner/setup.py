@@ -306,7 +306,7 @@ def next_steps(target: Path, added: list[str], assignment: str | None, git, exam
     if example:
         first = EXAMPLES[example][1]
         lines += ["  heimdall build                      # its module programs and Rivet plugins",
-                  f"  heimdall check {first.split()[0]}", f"  heimdall run {first}         # then open results/…/plots/root/index.html"]
+                  f"  heimdall check {first.split()[0]}", f"  heimdall run {first}         # then open results/…/plots/index.html"]
     elif assignment:
         name = f"{assignment}/{assignment.lower()}"
         lines += [f"  heimdall check {name}", f"  heimdall run {name} --plan"]

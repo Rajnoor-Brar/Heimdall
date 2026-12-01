@@ -881,7 +881,7 @@ default_ok = true
 doc        = "the pages' formats"
 notes = """\
   `pdf`, `png`, `svg`, `eps`. A drawing writes \
-  `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, \
+  `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, \
   else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once"""
 
 # ── [plot.axes]: the axes together; their look is base.toml's [axes] ──────────────────────────────────
@@ -1360,7 +1360,7 @@ items = "str"
 doc   = "a sheet's pages: globs of page names (18x275/d02-x01-y01, */eta_algorithms), in this order"
 notes = """\
   a sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the \
-  globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` \
+  globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` \
   and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG \
   where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and \
   mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page \
@@ -1372,7 +1372,7 @@ min  = 1
 doc  = "a sheet's columns (default: up to 3)"
 notes = """\
   a sheet's: the drawn pages whose names (`18x275/d02-x01-y01`, `*/eta_algorithms`) the \
-  globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/<backend>/sheets/<name>.pdf` \
+  globs match (by their names in each set), in the globs' order, tiled `columns` wide into `plots/<set>/sheets/<name>.pdf` \
   and `.png`, each pad the page as it was drawn alone (pdflatex places the PDFs as vectors, a PNG \
   where a page has no PDF; the `.png` is that PDF rendered by pdftoppm). For Paint's and \
   mpl's pages. A sheet takes no page keys (its pages' figures set those); a glob naming no page \

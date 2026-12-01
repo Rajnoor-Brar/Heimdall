@@ -91,7 +91,7 @@ class Page:
     plain: list = field(default_factory=list)        # … and the curves' labels without it
     set: str = ""                                    # its set (V164): totality, a [plot].sets entry; "" none (compare)
     rel: str = ""                                    # its name within its set: "<cell>/<object>"
-    root: Path | None = None                         # its set's folder: <root>/<backend>/<rel> (plots/<set>, compare/<name>)
+    root: Path | None = None                         # its set's folder: <root>/<rel> (plots/<set>, compare/<name>)
     numbers: Path | None = None                      # its set's statistics folder (statistics/<set>)
     merged: dict = field(default_factory=dict)       # a set's merged curves on it: {curve name: the points it is made of}
     runs: dict = field(default_factory=dict)         # across: each curve's Run as it is named, {curve name: "03·nlo"}

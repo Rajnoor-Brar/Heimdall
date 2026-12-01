@@ -27,7 +27,7 @@ from . import config as configmod
 from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, config_name, configs_root, results_root
-from .sweep_sets import TOTALITY, named_sets
+from .sweep_sets import OLDER_DRAWINGS, TOTALITY, named_sets
 
 
 #: What a run writes beside each folder's plot.toml: its report's recipe (V209).
@@ -35,7 +35,7 @@ RECIPE = "report.toml"
 
 
 #: Whose drawn pages a section takes, in order of preference, when it names none.
-BACKENDS = ("root", "mpl")
+
 
 
 #: The default Leaderboard section: the leaderboard, the marginals, a section a category, then the baseline and the head to head
@@ -106,28 +106,25 @@ class Source:
         return [m for m in self.members if m.recorded is not None and m.recorded == m.identity]
 
     def sets(self) -> list[str]:
-        """The sets drawn here: plots/<set>/ with a backend's folder in it."""
+        """The sets drawn here: plots/<set>/ with its index.html (round 24: a drawing's; an older one's root/ and mpl/
+        are read by nothing)."""
         plots = self.folder / "plots"
-        return sorted((d.name for d in plots.iterdir() if d.is_dir() and any((d / b).is_dir() for b in BACKENDS)),
+        return sorted((d.name for d in plots.iterdir() if d.is_dir() and (d / "index.html").is_file()),
                       key=natural) if plots.is_dir() else []
 
-    def pages(self, set_: str, backends: tuple[str, ...], root: Path | None = None) -> dict[str, Path]:
-        """A set's drawn pages, name → file: per page, the first of `backends` that drew it, its PDF (else its
-        PNG). Sheets and indexes are not pages. `root`: a drawing's results/ instead of its folder (P6)."""
-        out: dict[str, Path] = {}
-        for backend in backends:
-            where = (root or self.folder) / "plots" / set_ / backend
-            found: dict[str, Path] = {}
-            for path in sorted(where.rglob("*")) if where.is_dir() else ():
-                rel = path.relative_to(where)
-                if path.suffix.lower() not in (".pdf", ".png") or rel.parts[0] == "sheets":
-                    continue
-                name = rel.with_suffix("").as_posix()
-                if name not in found or path.suffix.lower() == ".pdf":
-                    found[name] = path
-            for name, path in found.items():
-                out.setdefault(name, path)
-        return dict(sorted(out.items(), key=lambda item: natural(item[0])))
+    def pages(self, set_: str, root: Path | None = None) -> dict[str, Path]:
+        """A set's drawn pages, name → file: its PDF (else its PNG). Sheets, indexes and an older drawing's backend
+        folders are not pages. `root`: a drawing's results/ instead of its folder (P6)."""
+        where = (root or self.folder) / "plots" / set_
+        found: dict[str, Path] = {}
+        for path in sorted(where.rglob("*")) if where.is_dir() else ():
+            rel = path.relative_to(where)
+            if path.suffix.lower() not in (".pdf", ".png") or rel.parts[0] in ("sheets", *OLDER_DRAWINGS):
+                continue
+            name = rel.with_suffix("").as_posix()
+            if name not in found or path.suffix.lower() == ".pdf":
+                found[name] = path
+        return dict(sorted(found.items(), key=lambda item: natural(item[0])))
 
     def numbers(self, set_: str, root: Path | None = None) -> Path | None:
         """A set's statistics.csv, when measured (`root`: a drawing's results/)."""

@@ -25,11 +25,11 @@ from .errors import HeimdallError, did_you_mean
 from .palettes import load as load_palettes
 from .paths import cache_root, heimdall_root, reports_root, work_root
 from .report_sources import (
-    BACKENDS, GLOB, NOT_OPTIONS, NO_SECTIONS, NoSections, PER_PAGE, RECIPE, Source, _address, _dotted, _is_comment,
+    GLOB, NOT_OPTIONS, NO_SECTIONS, NoSections, PER_PAGE, RECIPE, Source, _address, _dotted, _is_comment,
     _matches, _read, _value, expanded, filled, key_value, labels, load_recipe, looked, natural, plain, preset_sections,
     presets_of, recipe_of, sources, sources_sets, split, tooled)
 from .sweep import label_of, tag_of
-from .sweep_sets import TOTALITY, named_sets, totality
+from .sweep_sets import OLDER_DRAWINGS, TOTALITY, named_sets, totality
 
 
 @dataclass
@@ -264,14 +264,12 @@ class Drawing:
     look: dict                                                  # a section's plot keys; {}: the document's own
     sets: dict[str, str] = field(default_factory=dict)          # set → why its pages are drawn
     measured: dict[str, str] = field(default_factory=dict)      # set → why its numbers are measured
-    backends: list[str] = field(default_factory=list)           # the ones its sections name, beside its own
     folder: Path | None = None                                  # where, once the build has drawn it
     failed: int = 0
     fallen: list = field(default_factory=list)                  # (set, page, why) of each page Paint failed on (G6)
 
-    def want(self, kind: str, set_: str, why: str, backends=()) -> "Drawing":
+    def want(self, kind: str, set_: str, why: str) -> "Drawing":
         getattr(self, kind).setdefault(set_, why)
-        self.backends += [b for b in backends if b not in self.backends]
         return self
 
     @property
@@ -347,11 +345,6 @@ class Plan:
     def pages(self) -> int:
         """About how many pages its figures take (the statistics' are counted when they are laid out)."""
         return 1 + sum(math.ceil(len(g.figures) / PER_PAGE) for s in self.sections for g in s.grids)
-
-
-def _backends(section: dict) -> tuple[str, ...]:
-    chosen = section.get("backend")
-    return BACKENDS if chosen is None else (chosen,) if isinstance(chosen, str) else tuple(chosen)
 
 
 def _cell(name: str) -> str:
@@ -490,8 +483,7 @@ def _from_drawing(source: Source, set_: str, look: dict, why: str, kind: str, se
         if section.get("optional"):
             return None, False
         _refuse_missing(source, set_, where, kind == "measured")
-    named = section.get("backend")
-    return _drawing(drawings, source, look).want(kind, set_, why, [named] if isinstance(named, str) else named or ()), True
+    return _drawing(drawings, source, look).want(kind, set_, why), True
 
 
 def _pages_section(section: dict, found: list[Source], where: str, drawings: list[Drawing]) -> list[Grid]:
@@ -499,12 +491,12 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
     when it has not drawn the set, drew it as PNG alone, or the section has plot keys: until the build draws them
     a grid waits, a figure with no file each."""
     set_, globs = section.get("set", "totality"), section["pages"]
-    cells, backends, look = section.get("cells"), _backends(section), dict(section.get("plot") or {})
+    cells, look = section.get("cells"), dict(section.get("plot") or {})
     shown: list[Source] = []
     chosen: dict[str, dict[str, Path]] = {}
     waiting: dict[str, str] = {}
     for source in found:
-        drawn = {} if look else source.pages(set_, backends)
+        drawn = {} if look else source.pages(set_)
         why = ("its section's plot keys" if look else "not drawn there" if not drawn else
                "drawn there as PNG alone" if any(p.suffix.lower() != ".pdf" for p in drawn.values()) else "")
         root = None
@@ -519,7 +511,7 @@ def _pages_section(section: dict, found: list[Source], where: str, drawings: lis
                 continue
             if drawing is not None:
                 root = drawing.results
-                drawn = source.pages(set_, backends, root)
+                drawn = source.pages(set_, root)
                 if not drawn:
                     if section.get("optional"):
                         continue
@@ -579,20 +571,18 @@ def _compare_section(section: dict, found: list[Source], where: str) -> list[Gri
     errands = list(dict.fromkeys(s.folder.parent for s in found))
     for errand in errands:
         for name in section["compare"]:
-            for backend in _backends(section):
-                where_ = errand / "compare" / name / backend
-                pages = sorted((p for p in where_.rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))) if where_.is_dir() else []
-                shown: dict[str, Path] = {}
-                for p in pages:
-                    rel = p.relative_to(where_).with_suffix("").as_posix()
-                    if rel.startswith("sheets/"):
-                        continue
-                    if rel not in shown or p.suffix.lower() == ".pdf":
-                        shown[rel] = p
-                if shown:
-                    grids.append(Grid(f"{_address(errand)} · compare {name}", [Figure(None, "", rel, path, rel.rsplit('/', 1)[-1])
-                                                                         for rel, path in shown.items()], section.get("columns")))
-                    break
+            where_ = errand / "compare" / name
+            pages = sorted((p for p in where_.rglob("*.p[dn][fg]")), key=lambda p: natural(str(p))) if where_.is_dir() else []
+            shown: dict[str, Path] = {}
+            for p in pages:
+                rel = p.relative_to(where_).with_suffix("").as_posix()
+                if rel.split("/", 1)[0] in ("sheets", *OLDER_DRAWINGS):
+                    continue
+                if rel not in shown or p.suffix.lower() == ".pdf":
+                    shown[rel] = p
+            if shown:
+                grids.append(Grid(f"{_address(errand)} · compare {name}", [Figure(None, "", rel, path, rel.rsplit('/', 1)[-1])
+                                                                     for rel, path in shown.items()], section.get("columns")))
             else:
                 raise HeimdallError(f"compare: no page of {name} drawn in {_address(errand)}/compare/", where=f"{where}.compare",
                                hint="a compare figure is drawn by its configurations' plot stage (docs/stable/guide/plots-figures.md)")
@@ -824,7 +814,7 @@ def starter(name: str, source: Source) -> str:
             lines += ["[[report.section]]", 'title = "Leaderboard"', f'set   = "{section["set"]}"',
                       "stats = [" + ", ".join(f'"{k}"' for k in section["stats"]) + "]", "optional = true", ""]
     for set_ in [*shown, *(s for s in source.sets() if s not in shown)]:
-        pages = source.pages(set_, BACKENDS)
+        pages = source.pages(set_)
         cells = sorted({_cell(n) for n in pages}, key=natural)
         objects = sorted({n.rsplit("/", 1)[-1] for n in pages}, key=natural)
         mark = "" if set_ in shown else "# "

@@ -155,7 +155,7 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     """A compare figure's pages (V83): its objects' pages, one per page cell of the configurations, whose
     curves are every configuration's points (or combined groups), labelled by the configuration first.
     `sets`: (configuration, its complete plans) in the figure's order. Into
-    records/<A>/<E>/compare/<name>/ and results/<A>/<E>/compare/<name>/<backend>/."""
+    records/<A>/<E>/compare/<name>/ and results/<A>/<E>/compare/<name>/."""
     members, yodas = [], {}
     for number, (c, plans) in enumerate(sets):
         shown = label_of(c.configuration) if hasattr(c.configuration, "prefix") else c.configuration.folder
@@ -364,7 +364,7 @@ def _pages(errand, complete: list, yodas: dict, merged: Path, declared: list, pa
     pages too. `folder`: the figure's own, between the cell and the object. `grouped`: the members may be
     paged by `sets` and `split` (V159, V163); a merged, scan or compare figure's stand-ins page by plot_points.
     `notes`: what the sets say (an axis they page by themselves, a reference matching nothing). V164: a page is
-    drawn into <plots_dir>/<set>/<backend>/<cell>/<object> (`set_name` with no [plot].sets: totality; "" none, a
+    drawn into <plots_dir>/<set>/<cell>/<object> (`set_name` with no [plot].sets: totality; "" none, a
     compare figure's), its numbers into <stats_dir>/<set>/, its document into <out_dir>/<set>/."""
     p = _Paging(errand, complete, yodas, merged, page_groups, curve_groups, out_dir, plots_dir, stats_dir, folder,
                 grouped, notes, set_name, standins or {}, labels_from or {})
@@ -516,10 +516,10 @@ def _set_cells(p: _Paging, override) -> list:
 
 
 def _located(p: _Paging, set_: str, rel: str) -> tuple[str, Path, Path, Path, Path]:
-    """A page's name, document, output (Paint's), its set's folder and statistics folder (V164)."""
+    """A page's name, document, output, its set's folder and statistics folder (V164; round 24: no backend's folder)."""
     name = f"{set_}/{rel}" if set_ else rel
     root = p.plots_dir / set_ if set_ else p.plots_dir
-    return name, p.out_dir / f"{name}.toml", root / "root" / rel, root, p.stats_dir / set_ if set_ else p.stats_dir
+    return name, p.out_dir / f"{name}.toml", root / rel, root, p.stats_dir / set_ if set_ else p.stats_dir
 
 
 def _place(p: _Paging, key, stem):

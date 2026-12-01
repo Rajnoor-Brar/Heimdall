@@ -120,6 +120,15 @@ def test_clean_takes_only_what_no_plan_uses_and_never_results(trees):
     house_clean.remove(targets)
     assert not (base_out / "oldtag").exists() and (point.res / "jets.yoda").read_text(encoding="utf-8") == "kept"
     assert (base_res / "oldtag").exists() and point.folders.pages.exists()
+    for old in ("root", "mpl"):                                       # round 24 P3.3: an older drawing's folders
+        (point.folders.plots / "totality" / old / "em").mkdir(parents=True)
+    (point.folders.plots / "totality" / "em").mkdir(parents=True)     # today's pages: not listed
+    (point.folders.statistics / "totality" / "figures" / "root").mkdir(parents=True)
+    (point.folders.compare("cmp")[1] / "mpl").mkdir(parents=True)
+    assert house_clean.older_drawings([p]) == sorted([
+        point.folders.compare("cmp")[1] / "mpl", point.folders.plots / "totality" / "mpl",
+        point.folders.plots / "totality" / "root", point.folders.statistics / "totality" / "figures" / "root"])
+    assert not set(house_clean.older_drawings([p])) & set(house_clean.clean_targets([p], everything=True)[0])
 
 
 def test_clean_asks_unless_told(trees, monkeypatch, capsys):

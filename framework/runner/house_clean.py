@@ -9,6 +9,7 @@ from pathlib import Path
 from . import tools_point
 from .paths import cache_root, disk_size, records_root
 from .record import record_dir
+from .sweep_sets import OLDER_DRAWINGS
 
 
 # ── heimdall clean ──────────────────────────────────────────────────────────────────────────────────
@@ -44,6 +45,22 @@ def older_serials(planned: list) -> list[Path]:
         found += [f for f in sorted(here.parent.iterdir()) if f != here and f.is_dir() and numbered.fullmatch(f.name)] \
             if here.parent.is_dir() else []
     return list(dict.fromkeys(found))
+
+
+def older_drawings(planned: list) -> list[Path]:
+    """An older drawing's backend folders (before round 24 drew without them) in a planned configuration's results:
+    plots/<set>/root/, mpl/ and yoda/, a compare figure's, and a set's statistics/<set>/figures/. Read by nothing;
+    listed for the user to remove (results/ is never removed by clean)."""
+    def folders_in(path: Path) -> list[Path]:
+        return [d for d in sorted(path.iterdir()) if d.is_dir()] if path.is_dir() else []
+
+    found: list[Path] = []
+    for p in planned:
+        folders = tools_point.run_folders(p.errand, p.configuration)
+        homes = [*folders_in(folders.plots), *folders_in(folders.results.parent / "compare"),
+                 *(d / "figures" for d in folders_in(folders.statistics))]
+        found += [home / old for home in homes for old in OLDER_DRAWINGS if (home / old).is_dir()]
+    return sorted(dict.fromkeys(found))
 
 
 def clean_targets(planned: list, everything: bool, records: bool = False, report=None) -> tuple[list[Path], list[Path]]:

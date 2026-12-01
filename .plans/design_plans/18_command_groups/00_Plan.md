@@ -1,6 +1,6 @@
 # 18 Command groups, and the archive
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-01, made in conversation: group the commands by their purpose (the developer's `utils` and `u-` names), then an `archive` command that packs an assignment and clears it, and that can be reinstated. Status: **gate 1 answered 2026-12-01; gate 2 below is open.** Not approved for a round.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-01, made in conversation: group the commands by their purpose (the developer's `utils` and `u-` names), then an `archive` command that packs an assignment and clears it, and that can be reinstated. Status: **approved 2026-12-01** (gate 2: every recommendation, "okay to all, implement"). Round: [37](../../implementation/37_command_groups/00_Plan.md), after round 36.
 
 ## The request
 
@@ -57,9 +57,10 @@ Assumptions stand beside the questions. Correct any that are wrong.
 ## Decision log
 
 - 2026-12-01: gate 1 answered as above. `archive` added mid-plan, and `u-lib` split from `u-rec`.
+- 2026-12-01: gate 2 answered with every recommendation (Q1–Q10, and both not-yet-specified points as recommended); the developer ordered the build.
 
 ## Progress
 
 - [x] Gate 1 answered.
-- [ ] Gate 2 answered.
-- [ ] Rounds written for P1 and P2.
+- [x] Gate 2 answered 2026-12-01: every recommendation.
+- [x] Round 37 written for P1 and P2.

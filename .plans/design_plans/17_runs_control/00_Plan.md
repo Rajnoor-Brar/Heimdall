@@ -1,6 +1,6 @@
 # 17 Runs control
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's request of 2026-12-01 (eight items, then a ninth mid-session). Status: **first gate answered 2026-12-01; the second gate below is open.** Not approved for a round.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's request of 2026-12-01 (eight items, then a ninth mid-session). Status: **approved 2026-12-01** (gate 2: every recommendation, "okay to all, implement"). Round: [36](../../implementation/36_runs_control/00_Plan.md).
 
 ## The request, and where each item went
 
@@ -51,10 +51,11 @@ Assumptions stand beside the questions. Correct any that are wrong.
 ## Decision log
 
 - 2026-12-01: items 1–3, 6, 8 and 9 built without a round (small work). Gate 1 answered as above.
+- 2026-12-01: gate 2 answered with every recommendation (Q1–Q8, and the two not-yet-specified points of P1 and P3 as recommended); the developer ordered the build.
 
 ## Progress
 
 - [x] Small items built, with tests and live docs (`runs-controls`, `watch-eta`, `rivet-flags`).
 - [x] Their tests run, 2026-12-01 ~17:55, alone: `tests/runner -m 'not slow'` 3520 passed, 3 skipped. Six older tests changed with the behaviour (the 8-hour section, the `p pause` key) and completion kinds were added for the new arguments. An earlier targeted rivet run (13 passed) overlapped another session's slow suite (1 failed, 123 passed: a font-fallback warning in `test_process_generators_p4`, not in these files).
-- [ ] Gate 2 answered.
-- [ ] Rounds written for P1–P3.
+- [x] Gate 2 answered 2026-12-01: every recommendation.
+- [x] Round 36 written for P1–P3.

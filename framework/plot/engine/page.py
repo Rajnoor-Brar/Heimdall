@@ -83,7 +83,7 @@ class PageNumbers:
                 f'"x": [{number(self.span.lo)}, {number(self.span.hi)}], "curves": [{", ".join(rows)}]}}')
 
     def to_ratio(self) -> dict:
-        """`Paint.exe --dump-ratio`: each curve's ratio values and errors, None for a void bin."""
+        """What `Paint.exe --dump-ratio` gave: each curve's ratio values and errors, None for a void bin."""
         value = lambda v: v if math.isfinite(v) else None
         return {"ratio": [[value(v) for v in r.y.tolist()] for r in self.ratios],
                 "error": [[value(e) if math.isfinite(v) else None for v, e in zip(r.y.tolist(), r.err.tolist())]

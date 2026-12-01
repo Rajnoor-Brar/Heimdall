@@ -48,7 +48,7 @@ def base_style() -> dict:
 
 def palettes() -> dict:
     """framework/plot/palettes.toml's [palettes] (runner.palettes): each name curves.palette takes, its colours first to
-    last. Paint and the mpl backend read the same file."""
+    last. mpl reads the same file."""
     return load_palettes().curves
 
 
@@ -223,7 +223,7 @@ def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=
 
 
 def scale_of(document: dict, axis: str, style: dict | None = None) -> str:
-    """A page's scale on `axis` ("x", "y", "z"), as Paint's Page and mpl resolve it: the style's axes.<axis>.scale
+    """A page's scale on `axis` ("x", "y", "z"), as mpl resolves it: the style's axes.<axis>.scale
     (`style` the page's whole, else the document's own layer over base.toml's "auto"), with "auto" the page's own log
     flag."""
     chosen = (style if style is not None else document.get("style", {})).get("axes", {}).get(axis, {}).get("scale", "auto")
@@ -254,9 +254,9 @@ def merge_style(*layers: dict) -> dict:
 
 
 def style_of(*layers: dict, base: dict | None = None) -> dict:
-    """A page's whole style: base.toml with each layer over it, key by key, in Paint's order (the house's style.toml,
-    [plot].style_file, [plot]'s look keys, the figure's). What `Paint.exe PAGE --dump-style` prints for a page
-    whose [style] is the layers merged, and what the mpl backend draws from (Page.style). `base`: base.toml as read."""
+    """A page's whole style: base.toml with each layer over it, key by key, in this order (the house's style.toml,
+    [plot].style_file, [plot]'s look keys, the figure's). What the mpl backend draws from (Page.style)
+    for a page whose [style] is the layers merged. `base`: base.toml as read."""
     style = merge_style(base_style() if base is None else base, *layers)
     output = style["output"]
     if (output["aspect"] != "auto") != (output["size"][1] == "auto"):

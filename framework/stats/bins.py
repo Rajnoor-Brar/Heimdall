@@ -1,4 +1,4 @@
-"""A page's measured bins as arrays (rank: stats). Paint's `measured` rows, one `Curve` per curve of the page."""
+"""A page's measured bins as arrays (rank: stats). The engine's `measured` rows, one `Curve` per curve of the page."""
 
 from __future__ import annotations
 

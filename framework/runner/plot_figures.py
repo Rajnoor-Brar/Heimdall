@@ -43,7 +43,7 @@ PLACEHOLDER = re.compile(r"\{(cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaT
 
 
 def formats_of(settings: dict) -> list[str]:
-    """[plot].formats; "default" is Paint's own, pdf (mkhtml writes pdf and png whatever it is given)."""
+    """[plot].formats; "default" is pdf (mkhtml writes pdf and png whatever it is given)."""
     value = schema.at_path(settings, "output.formats", schema.plot_default("output.formats"))
     return ["pdf"] if value == DEFAULT else list(value)
 

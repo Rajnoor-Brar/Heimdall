@@ -57,7 +57,7 @@ def weighted(s: Series, lo: float, hi: float, values=None) -> tuple[float, float
 
 
 def ratio_of(curve: Series, reference: Series) -> Series:
-    """`curve` over `reference` on the reference's bins, as the ratio pad draws it (`Paint.exe --dump-ratio`): its error
+    """`curve` over `reference` on the reference's bins, as the ratio pad draws it (what `Paint.exe --dump-ratio` gave): its error
     the weighted error over |the reference|; a band's envelope laid on with the curve's own weights (V69)."""
     ref_lo, ref_hi, ref_y = reference.lo.tolist(), reference.hi.tolist(), reference.y.tolist()
     y, err = [], []

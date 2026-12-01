@@ -1,7 +1,7 @@
 """The statistics table (V160, V164): the rows and the csv are stats/table.py's (re-exported here); this module
 keeps what needs the runner: the bar graphs and the summary (rank 4).
 
-plot.py measures (Paint writes each page's <page>.toml.stats.json) and calls these; the report reads a source's
+plot.py measures (the engine writes each page's <page>.toml.stats.json) and calls these; the report reads a source's
 statistics.csv with `read` and lays out its summary's sections itself. A page is plot's `Page`: its config,
 document, curves' plain labels, name, cell, object and set.
 """
@@ -49,10 +49,10 @@ def code_hash() -> str:
 
 def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, bars: bool = True) -> str:
     """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
-    sha256 of the `stats.json` Paint wrote for it (None when it wrote none, or `measured(page)` is false: a page
-    Paint failed on this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
+    sha256 of the `stats.json` the engine wrote for it (None when it wrote none, or `measured(page)` is false: a page
+    the engine refused this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
     formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash). Style alone (a colour, a title) is in none
-    of these: Paint's numbers are what it measured, not how a page looks."""
+    of these: the engine's numbers are what it measured, not how a page looks."""
     listed = []
     for page in sorted(pages, key=lambda p: p.name):
         path = page.config.with_name(page.config.name + ".stats.json")

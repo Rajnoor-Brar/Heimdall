@@ -48,7 +48,7 @@ def validate(errand) -> None:
 
 def endpoints(name: str, tables: tuple) -> list:
     """axes.x.range or axes.y.range for a page, `[minimum, maximum]`: each end from the most specific table that
-    sets it, `"default"` there being the layer below's (V131); at the bottom, `"default"`: the range Paint
+    sets it, `"default"` there being the layer below's (V131); at the bottom, `"default"`: the range the engine
     calculates."""
     ranges = [schema.at_path(t, name) for t in tables]
     return [next((r[i] for r in ranges if isinstance(r, list) and r[i] != DEFAULT), DEFAULT) for i in (0, 1)]
@@ -335,7 +335,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
     ratio = labels["RatioPlot"] == "1" if labels.get("RatioPlot") in ("0", "1") else with_data   # mkhtml's rule
     titles = {slot: canonical(fill(text)) for slot, text in titles_of((override, settings), title).items()}
     ranges = (override,) if own_ranges else (override, settings)
-    page = {                                            # Paint's page document (Page.hh), written from the tree
+    page = {                                            # the page's document, written from the tree
         "name": rel, "output": str(output), "formats": formats_of(settings),
         "titles": {slot: text for slot, text in titles.items() if text},     # the slots drawn
         "legend_header": canonical(fill(pick("legend.header", header, header))),

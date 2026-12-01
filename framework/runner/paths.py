@@ -446,7 +446,7 @@ def stack_dir() -> Path:
 
 
 def apps_dir() -> Path:
-    """Heimdall's compiled apps (App_*.exe, Paint.exe) and Herwig's repository, for the loaded stack."""
+    """Heimdall's compiled apps (App_*.exe) and Herwig's repository, for the loaded stack."""
     return Path(os.environ["HEIMDALL_APPS"]) if os.environ.get("HEIMDALL_APPS") else stack_dir() / "apps"
 
 

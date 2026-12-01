@@ -139,7 +139,7 @@ PLOT_TABLES = ("plot", "output", "axes", "axes_x", "axes_y", "curves", "data", "
 
 def home_of(key: str, here: str) -> str:
     """Where a key that is unknown in table `here` belongs: "'threads' belongs in [errand] (or a configuration)",
-    "'errors' belongs in [plot.curves]" (a look key: Paint's base.toml's, at [plot]'s same path), or "" when nothing
+    "'errors' belongs in [plot.curves]" (a look key: base.toml's, at [plot]'s same path), or "" when nothing
     has it. In [plot]'s tree a figure's place is [plot]'s: a figure's tables are the same."""
     tables = [t for t in TABLES if t != here and key in keys(t)]
     if here in ("errand", "cfg"):
@@ -157,7 +157,7 @@ def home_of(key: str, here: str) -> str:
 
 @functools.cache
 def style_keys() -> tuple[str, ...]:
-    """Every look key of Paint's base.toml, dotted (`curves.errors`): what [plot]'s tables (and a style file) may set
+    """Every look key of base.toml, dotted (`curves.errors`): what [plot]'s tables (and a style file) may set
     at the same path."""
     return tuple(name for name, _, _ in style_entries())
 

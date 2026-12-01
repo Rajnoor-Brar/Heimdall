@@ -73,7 +73,7 @@ The tools whose configurations the default sections (a preset's) show, in their 
 |---|---|---|
 | string | `"sans"` | `"sans"`, `"serif"` |
 
-The report's font: sans sets everything in TeX Gyre Heros (Helvetica's metrics, as the pages Paint draws), math too; serif sets the body (notes, prose) in TeX Gyre Termes, the titles, tables and labels still sans.
+The report's font: sans sets everything in TeX Gyre Heros (Helvetica's metrics, as the pages are drawn), math too; serif sets the body (notes, prose) in TeX Gyre Termes, the titles, tables and labels still sans.
 
 ## `size`
 

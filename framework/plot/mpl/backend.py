@@ -1,9 +1,9 @@
 """One job: a page document drawn with matplotlib, in this process (round 24: it draws every page).
 
-doc:plots, doc:plot-backends (V71). The pages Paint draws, drawn with matplotlib from what Paint reads: the page
+doc:plots, doc:plot-backends (V71). The pages Paint drew, drawn with matplotlib from what Paint read: the page
 document (its labels, titles, log axes, ratio, legend header) and its style, base.toml with the page's layers over it
 (plot.style_of: Page.style), and the page's numbers from the engine (plot.engine, round 23: Paint's arithmetic, ported).
-Every style key means what it means to Paint:
+Every style key means what it meant to Paint:
 
 * the page: output.size and output.dpi, output.font, output.margins around the frames, the text sizes (text.*);
 * the curves: the engine's series, voided, aligned, normalised and enveloped as Paint's (`_Points` reads each as a
@@ -453,7 +453,7 @@ def _step(width: float) -> float:
 
 
 def _heatmap(plt, page):
-    """A heat map page as Paint draws it (Draw.hh heatmapAs): the page's one 2D object, each bin coloured by heat.map
+    """A heat map page as Paint drew it (Draw.hh heatmapAs): the page's one 2D object, each bin coloured by heat.map
     from its value (a Histo2D's sum of weights, an Estimate2D's value: what App_yd2rt hands Paint), an empty bin left
     blank; log z with the page's logz; the colour scale beside the frame, titled z_label, in the right margin, 0.14 of
     the page wider than a 1D page's; the frame, ticks, titles and text a 1D page's. x_range and y_range take the whole
@@ -615,7 +615,7 @@ def _ylim(scatters: list, logy: bool) -> tuple[float, float]:
 
 
 def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict, chosen: str = "top-right"):
-    """The legend as Paint draws it (Draw.hh legend): no frame, the header first, a "+" in each curve's pen beside
+    """The legend as Paint drew it (Draw.hh legend): no frame, the header first, a "+" in each curve's pen beside
     each entry, on the right of right-aligned text at the right; a named corner inset legend.inset points from the
     frame's, [x, y] its top-right corner in fractions of the frame. "auto" and "best" are `chosen`, where Paint put
     it (the ranges' "legend"): by mkhtml's rule a corner or the middle of an edge or of the frame, or the corner
@@ -651,7 +651,7 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
 
 def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: dict, bottom: tuple[float, bool],
             between: list = (), given: frozenset = frozenset()) -> tuple[dict, list]:
-    """The curves as Paint draws them (Draw.hh curve), then the reference's points, in the main frame and the ratio
+    """The curves as Paint drew them (Draw.hh curve), then the reference's points, in the main frame and the ratio
     pad. A curve: its fill first, under every curve, down to 0 or the frame's bottom (`bottom`: it, and whether y is
     log); its steps per run of finite bins (a voided bin a gap); its errors as curves.errors says, bars at the bins'
     centres (across the bin with curves.x_bars), a band or none, and a band curve its members' envelope, as a band, each

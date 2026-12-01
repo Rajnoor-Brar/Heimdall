@@ -1,6 +1,6 @@
 """The statistics table: a page's numbers as rows, a set's statistics.csv and its statistics.json written and read back.
 
-Format 2. The columns of `STATISTIC_COLUMNS` come first, in their old order, from Paint's totals; the metrics asked for
+Format 2. The columns of `STATISTIC_COLUMNS` come first, in their old order, from the engine's totals; the metrics asked for
 (by default the five of `metrics.REGISTRY` that are `default`) follow, those not already among the old columns, computed from
 the `measured` bins of the page's stats.json. `statistics.json` beside the csv holds `format = 2`, the columns, and for each
 metric on its category, direction, thresholds and note. A csv with no sidecar is format 1: the old columns, read as before.
@@ -54,8 +54,8 @@ def columns_for(names, run: bool = False) -> list[str]:
 
 def statistics_of(page, names=None) -> list[dict] | None:
     """A page's statistics, one row per curve (STATISTIC_COLUMNS, then the extra metrics in `names`: the defaults when
-    None), from Paint's <page>.toml.stats.json; None when Paint wrote none (a heat map, a page it could not read). The
-    extra metrics are NaN where the page's stats.json has no `measured` bins (written before Paint measured them)."""
+    None), from the engine's <page>.toml.stats.json; None when it wrote none (a heat map, a page it could not read). The
+    extra metrics are NaN where the page's stats.json has no `measured` bins (written before they were measured)."""
     path = page.config.with_name(page.config.name + ".stats.json")
     if not path.is_file():
         return None

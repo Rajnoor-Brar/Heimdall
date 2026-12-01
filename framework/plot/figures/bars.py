@@ -1,5 +1,5 @@
 """statistics.csv as bar graphs (V162, V164): results/…/statistics/<set>/bars/<cell>/<object>.<fmt>, one per drawn
-page, and the summary (V174). Drawing only: the numbers are stats/ (metrics and means from Paint's measured bins), the
+page, and the summary (V174). Drawing only: the numbers are stats/ (metrics and means from the engine's measured bins), the
 losses are stats/ranking.py's, the sentences are the registries' notes (stats/metrics.py).
 
 The summary is a document (V196): `summary_model` builds it as document.py's model, and typeset.py sets it in LaTeX on A4

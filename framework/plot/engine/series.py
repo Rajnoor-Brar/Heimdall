@@ -15,7 +15,7 @@ def _array(values) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Series:
-    """One curve's bins, float64, read-only. `err` is what Paint draws and compares with (a graph's: the mean of its low
+    """One curve's bins, float64, read-only. `err` is what Paint drew and compared with (a graph's: the mean of its low
     and high errors, Q20); `err_lo` and `err_hi` are the errors below and above as the input had them. `raw`: each bin's
     raw entries (min_entries), empty when unknown. `band_lo`, `band_hi`: a band curve's envelope (V69), empty: none."""
     lo: np.ndarray

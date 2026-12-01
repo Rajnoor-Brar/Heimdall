@@ -1,4 +1,4 @@
-"""The metrics: a number for one curve against its page's reference, from Paint's measured bins.
+"""The metrics: a number for one curve against its page's reference, from the engine's measured bins.
 
 `REGISTRY` maps an id to a `Metric`: its function, the category it answers (CATEGORIES), its polarity (which way is
 better, POLARITIES), its scale, the (good, bad) thresholds that normalise it (a value at or under `good` costs nothing; at `bad`, 1), whether it needs a

@@ -1,5 +1,5 @@
 # framework/plot/palettes.toml — every colour Heimdall draws with, and the terminal's styles. Read by
-# runner/palettes.py (the runner, the report's figures, the mpl backend) and by Paint (its [palettes] and [grid]).
+# runner/palettes.py (the runner, the report's figures, the mpl backend).
 #
 # [palettes]: the curves' palettes by name, what style.curves.palette names, served first to last and again from the
 # start when a page has more curves (each backend says so). Scored on white by WCAG contrast and by CIE76 ΔE between

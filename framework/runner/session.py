@@ -18,7 +18,7 @@ from . import configure as configuremod
 from .configure import given_stages
 from . import stages as stagesmod
 from . import (
-    execute, jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, tools_check,
+    jobqueue, library, paths, plotdoc, progress, record, runs, schema, serials, stopping, tools_check,
     tools_packages, tools_point)
 from . import runs_recorder
 from .errors import HeimdallError
@@ -31,11 +31,11 @@ from .session_plan import (
     Planned, _one_tool_stage, build_plans, configured_plan, crowded, give_mark, header, journal_path, looks, notes_of,
     print_plan, print_why, refusals, run_mark, run_title, shared_by_others, stages_of, writes_snapshot)
 from .session_signals import catch_control, catch_pause, catch_signals, control_thread
-from .session_queue import background, from_configured, live, notify, queue_run, queue_sweep, worker_signals
+from .session_queue import background, from_configured, grand_run, live, notify, queue_run, queue_sweep, worker_signals
 
 
 def run_command(request: RunRequest) -> int:
-    stopper, worker = execute.Stopper(), request.worker
+    stopper, worker = stopping.Stopper(), request.worker
     if worker:
         worker_signals()
         catch_pause(stopper)                # a p while the worker plans: a pause, never SIGUSR1's default death
@@ -58,6 +58,12 @@ def run_command(request: RunRequest) -> int:
         raise HeimdallError("--priority puts a queued run first in its queue: it needs --queued-to RUN",
                             hint="heimdall run … --queued-to RUN --priority" if "priority" not in request.from_file
                             else "[heimdall.run] priority is taken only beside queued_to")
+    if request.grand and not worker and (request.queued_to or request.priority):
+        raise HeimdallError("--queue joins the grand queue, and --queued-to (or --priority) a run's own queue: give one",
+                            hint="heimdall runs --merge moves a queue's waiting runs into the grand queue")
+    if request.grand and not worker and nothing_runs:
+        raise HeimdallError("--queue queues a run, and --plan, --why, --show-config and --stages plot run nothing",
+                            hint="leave --queue out")
     if request.queued_to and not worker and nothing_runs:
         raise HeimdallError("--queued-to queues a run, and --plan, --why, --show-config and --stages plot run nothing",
                             hint="leave --queued-to out")
@@ -80,6 +86,8 @@ def run_command(request: RunRequest) -> int:
             return 0
     if request.queued_to and not worker:
         return queue_run(request, errand, configured)
+    if request.grand and not worker:
+        return grand_run(request, errand, configured)
     if request.detach and not worker:
         return queue_sweep(request, errand, configured, None, attach=False) if len(keys) > 1 \
             else background(request, errand, configured, attach=False)
@@ -103,8 +111,9 @@ def run_command(request: RunRequest) -> int:
         if request.configured_config:        # executed from its Run's config/: named as it was typed
             fields["config"] = request.configured_config
         work, configuration_serials = fields["work"], fields["configuration_serials"]
-        if worker and request.queued_to:     # its turn first: then the run, its entry the same
-            fields.update(jobqueue.wait_turn(worker, request.queued_to, fields))
+        if worker and (request.queued_to or request.grand):     # its turn first: then the run, its entry the same
+            fields.update(jobqueue.wait_slot(worker, fields) if request.grand else
+                          jobqueue.wait_turn(worker, request.queued_to, fields))
             if fields.get("verdict"):
                 return int(fields["code"])
         if configured is not None:                          # accepted here, executed here: its entry begun by commit
@@ -164,7 +173,7 @@ def _points_planned(request, planned: Planned) -> int:
     return len(planned.plans) if "points" in stages_of(request) else 0
 
 
-def _runs(request, errand, keys: list[str], stopper: execute.Stopper, bus, recorder: runs_recorder.Recorder | None = None,
+def _runs(request, errand, keys: list[str], stopper: stopping.Stopper, bus, recorder: runs_recorder.Recorder | None = None,
           ahead: dict | None = None) -> int:
     """The command's runs, each planned before the first starts (`ahead`: as configuration planned them); `recorder`
     is told how many points they plan (the registry's progress, `heimdall runs`)."""
@@ -334,7 +343,7 @@ def pool_points(plans: list, errand, rerun, bus) -> None:
                 f"{', '.join(others[:4])}{', …' if len(others) > 4 else ''}")
 
 
-def run_one(request, key: str, stopper: execute.Stopper, *, number: int = 0, following: Path | None = None,
+def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, following: Path | None = None,
             planned: Planned | None = None, bus: Bus | None = None, compares: bool = True) -> int:
     """One run: its stages walked (stages.run_stages), said on `bus` (V72). In a sweep of runs, `number` is its place
     (a `run NN - <title> -` line first), and `following` is the next run's journal (--journal), named in this one's

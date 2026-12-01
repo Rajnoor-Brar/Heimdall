@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
-    execute, fileio, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, tools_point)
+    execute, fileio, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, stopping,
+    tools_point)
 from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
@@ -41,7 +42,7 @@ class Outcome:
 class Context:
     """One job's: what every stage reads, and the counts the verdict is made of as the stages go."""
     planned: object
-    stopper: execute.Stopper
+    stopper: stopping.Stopper
     bus: object
     tally: runs_recorder.Tally
     logs: bool = False
@@ -241,7 +242,7 @@ def code_of(ctx: Context, outcomes: list[Outcome]) -> int:
 
 # ── the run's records ────────────────────────────────────────────────────────────────────────────
 
-def started(planned, stopper: execute.Stopper, mark: str | None, title_line: str, title: str, known: dict) -> dict:
+def started(planned, stopper: stopping.Stopper, mark: str | None, title_line: str, title: str, known: dict) -> dict:
     """The `run started` event's fields."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     return {"k": "run", "state": "started", "points": len(plans), "title": title,

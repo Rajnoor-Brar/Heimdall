@@ -6,10 +6,10 @@ import os
 import signal
 import threading
 
-from . import execute, runs
+from . import runs, stopping
 
 
-def catch_signals(stopper: execute.Stopper) -> dict:
+def catch_signals(stopper: stopping.Stopper) -> dict:
     """Ctrl-C (SIGINT), SIGTERM and SIGHUP ask the run to stop (V181): the first cleanly (each point ends, its
     partial outputs kept, a rerun resumes); the second hard (the tools killed at once, the stop still
     recorded); the third is the default behaviour, at once. SIGHUP, the terminal gone, also points the
@@ -35,7 +35,7 @@ def catch_signals(stopper: execute.Stopper) -> dict:
     return previous
 
 
-def catch_pause(stopper: execute.Stopper):
+def catch_pause(stopper: stopping.Stopper):
     """SIGUSR1, a `p` in a watch or in the run's own view: the first a pause (`pausing`: no point, stage
     or run is begun any more, the running points run to their end, then the run quits without its later stages,
     exit 6, recorded paused); the second a force pause (`requested` and `hard`, as a hard stop: the running
@@ -51,14 +51,15 @@ def catch_pause(stopper: execute.Stopper):
     return signal.signal(signal.SIGUSR1, on_pause)
 
 
-def catch_control(stopper: execute.Stopper) -> None:
+def catch_control(stopper: stopping.Stopper) -> None:
     """SIGUSR2, a `heimdall runs --jobs JOB M`: the control file is to be read. The handler only says so
     (`stopper.control`); `control_thread` does the rest, never inside a handler (the bus has locks)."""
     signal.signal(signal.SIGUSR2, lambda signum, frame: stopper.control.set())
 
 
-def apply_control(stopper: execute.Stopper, run_id: str, bus, recorder) -> None:
-    """The request `runs/<id>.control.json` holds, applied: the cap changes (execute.Stopper.set_parallelism), the entry
+def apply_control(stopper: stopping.Stopper, run_id: str, bus, recorder) -> None:
+    """The request `runs/<id>.control.json` holds, applied: the cap changes (stopping.Stopper.set_parallelism; with
+    `force`, the points over it are stopped and requeued, V484), the entry
     says it, `run.jsonl` and the views hear a `parallelism` event. A missing or bad file is ignored with a note in the
     log, and a cap above the ceiling is refused."""
     try:
@@ -67,17 +68,20 @@ def apply_control(stopper: execute.Stopper, run_id: str, bus, recorder) -> None:
         bus.say(f"   note: a --jobs request was ignored: {error}")
         return
     count = request["parallelism"]
-    if count > execute.Stopper.CEILING:
-        bus.say(f"   note: a --jobs request was ignored: {count} is more than the {execute.Stopper.CEILING} at once it can take")
+    if count > stopping.Stopper.CEILING:
+        bus.say(f"   note: a --jobs request was ignored: {count} is more than the {stopping.Stopper.CEILING} at once it can take")
         return
     before = recorder.parallelism if recorder is not None else stopper.parallelism
     stopper.set_parallelism(count)
+    if request.get("force") is True:                # run_points sheds the points over it at its next turn (V484)
+        stopper.force = True
     if recorder is not None:
         recorder.set_parallelism(count)
-    bus.emit("", "", {"k": "parallelism", "from": before, "to": count, **({"by": request["by"]} if request.get("by") else {})})
+    bus.emit("", "", {"k": "parallelism", "from": before, "to": count, **({"by": request["by"]} if request.get("by") else {}),
+                      **({"forced": True} if request.get("force") is True else {})})
 
 
-def control_thread(stopper: execute.Stopper, run_id: str, bus, recorder) -> threading.Thread:
+def control_thread(stopper: stopping.Stopper, run_id: str, bus, recorder) -> threading.Thread:
     """A daemon thread that applies a control request each time SIGUSR2 sets `stopper.control` (one that came before it
     started is waiting)."""
     def loop() -> None:

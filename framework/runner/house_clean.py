@@ -1,12 +1,15 @@
 """`heimdall clean` (rank 5): what the runner made and no plan uses: old serials, stage folders, a product's `.partial`
-leftover; it never deletes from results/ but that, and it refuses while a job is running."""
+leftover; it never deletes from results/ but that, and it refuses while a job is running. Also what `heimdall runs
+--clean` selects of the runs registry (V485)."""
 
 from __future__ import annotations
 
 import shutil
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
-from . import tools_point
+from . import runs, tools_point
 from .paths import cache_root, disk_size, records_root
 from .record import record_dir
 from .sweep_sets import OLDER_DRAWINGS
@@ -141,3 +144,70 @@ def remove(paths: list[Path]) -> int:
         elif path.exists():
             path.unlink()
     return freed
+
+
+# ── heimdall runs --clean ─────────────────────────────────────────────────────────────────────────────
+
+
+#: The states of a run not over (V485): never cleaned, and a chain any of them names is kept.
+GOING = frozenset({"live", "queued", "held", "paused", "unknown", "submitted", "on Slurm"})
+
+
+@dataclass
+class Chain:
+    """A run's attempts (chain_of), for `heimdall runs --clean`: its id, its attempts with their files and states, the
+    last end, and why it is kept (\"\" when it may go)."""
+    id: str
+    attempts: list
+    last: float
+    kept: str = ""
+
+    @property
+    def latest(self):
+        """Its latest attempt: (path, entry, state)."""
+        return self.attempts[-1]
+
+
+def clean_selection(now: float | None = None, older_days: float | None = 1.0,
+                    states: set | None = None) -> tuple[list[Chain], list[Chain]]:
+    """`heimdall runs --clean` (V485): this user's chains whose every attempt ended (none live, queued, held or paused),
+    whose last end is more than `older_days` ago (None: any age) and whose latest attempt is in `states` (None: any):
+    (to remove, kept). A chain a live entry still names (its `queued_to`, `queue` or `dispatched_from`) is kept, with
+    the reason: a waiter reads the run it waits for. A resumed pause is in its resumption's chain, so never alone."""
+    now = time.time() if now is None else now
+    edge = None if older_days is None else now - older_days * 86400
+    where = runs.folder()
+    if not where.is_dir():
+        return [], []
+    own = list(runs.owned(where.glob("*.json"), mine=True))
+    found = [data for _, data in own]
+    keys = runs.chain_keys(found)
+    chains: dict[str, list] = {}
+    for path, data in own:
+        chains.setdefault(keys.get(data.id, data.id), []).append((path, data, runs.state_of(data)))
+    going = [data for _, data, state in (a for c in chains.values() for a in c) if state.word in GOING]
+    named: dict[str, str] = {}
+    for data in going:
+        for field_name, value in (("queued_to", data.queued_to), ("queue", data.queue_id),
+                                  ("dispatched_from", data.queue.dispatched_from if data.queue else None)):
+            if value:
+                named.setdefault(value, f"{data.id} is live and names it ({field_name.replace('_', ' ')})")
+    remove, kept = [], []
+    for chain_id, attempts in chains.items():
+        attempts.sort(key=lambda a: (a[1].started or 0, a[1].attempt or 0))
+        last = max((a[1].finished or a[1].started or now) for a in attempts)
+        chain = Chain(chain_id, attempts, last)
+        if any(st.word in GOING for _, _, st in attempts):
+            continue                                        # not ended: never a candidate, and not listed
+        if edge is not None and last >= edge:
+            continue
+        if states and chain.latest[2].word not in states:
+            continue
+        reason = next((named[a[1].id] for a in attempts if a[1].id in named), "")
+        if reason:
+            chain.kept = reason
+            kept.append(chain)
+        else:
+            remove.append(chain)
+    order = lambda c: c.last
+    return sorted(remove, key=order), sorted(kept, key=order)

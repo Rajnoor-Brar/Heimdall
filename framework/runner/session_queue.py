@@ -74,7 +74,7 @@ def worker_signals() -> None:
 
 
 #: Options of `heimdall run` that take no value: _with_option removes them alone.
-SWITCHES = ("--detach", "--overwrite", "--new-serial", "--priority")
+SWITCHES = ("--detach", "--overwrite", "--new-serial", "--priority", "--queue")
 
 
 def _with_option(argv: list[str], flag: str, value: str | None) -> list[str]:
@@ -147,6 +147,35 @@ def queue_run(request, errand, configured: list) -> int:
     return 0
 
 
+def grand_run(request, errand, configured: list) -> int:
+    """`heimdall run CONFIG [cfg] --queue` (V486): the run configured now, accepted (its config/, its entry waiting in the
+    grand queue), then started detached as a worker that waits for one of the grand queue's slots (wait_slot). A sweep
+    joins as one chain: its head a member of the grand queue, each next run behind the one before it."""
+    if len(configured) > 1:
+        return queue_sweep(request, errand, configured, runs.GRAND, attach=False)
+    keys = [each.key for each in configured]
+    run_id = runs.given_id()
+    log = runs.log_file(run_id)
+    configured[0].id = run_id
+    argv = _with_option(_with_option(_with_option(list(request.argv), "--detach", None), "--queued-to", None),
+                        "--priority", None)
+    argv = argv if "--queue" in argv else [*argv, "--queue"]
+    with runs.queue_lock():
+        configuremod.commit(configured, [{**configuremod.entry_fields(request, errand, keys, detached=True, log=str(log),
+                                                                         configured=configured),
+                                          "argv": argv, "queue": runs.GRAND, "queued": True}], write=writes_snapshot(request))
+    proc = runs.spawn(_answered(_with_option(argv, "--configured", run_id), configured[0]), run_id, log)
+    failed = begun(proc, run_id, log, lambda e: e is not None and e.pid == proc.pid and e.queued, queued=True)
+    if failed is not None:
+        return failed
+    running, waiting = jobqueue.grand(runs.entries())
+    print(f"{configuremod.configured_line(configured[0])} in the grand queue")
+    print(f"queued: {config_imports.shown_name(errand)} · {', '.join(keys)} ({run_id}, pid {proc.pid}), in the grand queue: "
+          f"{len(running)} running of {jobqueue.grand_slots()} slot(s), {len(waiting)} waiting\n"
+          f"  heimdall runs lists the queue · heimdall runs --dispatch {run_id} starts it now\n  log {log}")
+    return 0
+
+
 def _answered(argv: list[str], each) -> list[str]:
     """A worker's argv with configuration's answer to its Run's question (`--overwrite`, `--new-serial`) and the points
     that Run holds as configured (`--serial-seen`), so the worker asks nothing and refuses a Run changed since."""
@@ -211,11 +240,13 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
     next queued to the one before), then a worker for each (`--sweep-member KEY`), in turn (wait_turn): its own run,
     entry, [N] and log. `attach`: this terminal follows each in turn; `d` leaves them all going, and a run stopped holds
     the rest."""
-    base = _with_option(_with_option(_with_option(list(request.argv), "--detach", None), "--queued-to", None),
-                        "--priority", None)
+    base = _with_option(_with_option(_with_option(_with_option(list(request.argv), "--detach", None), "--queued-to", None),
+                                     "--priority", None), "--queue", None)
     with runs.queue_lock():                                 # its head's place in `after`'s queue: read and written under one lock
         behind: list[str] = []
-        if after and request.priority:      # first: behind the head, the run that was next behind its last
+        if after == runs.GRAND:             # its head a member of the grand queue (V486), the rest behind it
+            pass
+        elif after and request.priority:    # first: behind the head, the run that was next behind its last
             after, behind = jobqueue.first_of(after)
             if after is None:
                 raise HeimdallError("the queue has no live head: the sweep would start at once", hint="run it now: leave --queued-to out")
@@ -227,10 +258,13 @@ def queue_sweep(request, errand, configured: list, after: str | None, *, attach:
             each.id = runs.new_id()
             log = runs.log_file(each.id)
             argv = _with_option(base, "--sweep-member", each.key)
-            argv = _with_option(argv, "--queued-to", before) if before else argv
+            argv = [*argv, "--queue"] if before == runs.GRAND else _with_option(argv, "--queued-to", before) if before else argv
             given = {**configuremod.entry_fields(request, errand, [each.key], detached=True, log=str(log), configured=[each]),
                      "argv": argv}
-            if before:
+            if before == runs.GRAND:
+                queue = runs.GRAND
+                given.update(queue=queue, queued=True)
+            elif before:
                 queue = queue or jobqueue.queued_fields(before)["queue"]
                 given.update(queue=queue, queued_to=before, queued=True)
             else:

@@ -12,7 +12,8 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import execute, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue
+from . import (house_clean, house_render, house_status, jobqueue, paths, record_snapshot, runs, session_jobs, session_queue,
+               stopping)
 from .cli_parse import parse
 from .errors import HeimdallError
 from .events import connect
@@ -91,9 +92,18 @@ def cmd_runs(args) -> int:
         raise HeimdallError("--queued-to goes with --resume or --again", hint="heimdall runs --again JOB --queued-to JOB")
     if args.priority and args.queued_to is None:
         raise HeimdallError("--priority goes with --queued-to", hint="heimdall runs --again JOB --queued-to JOB --priority")
+    if args.force and args.jobs is None:
+        raise HeimdallError("--force goes with --jobs", hint="heimdall runs --jobs JOB M --force")
+    for name in ("older", "every", "keep_logs", "plan", "yes"):
+        if getattr(args, name) not in (None, False) and not args.clean:
+            flag = "--all" if name == "every" else "--" + name.replace("_", "-")
+            raise HeimdallError(f"{flag} goes with --clean", hint=f"heimdall runs --clean {flag}")
+    if args.older is not None and args.every:
+        raise HeimdallError("--older and --all are two ages: give one", hint="heimdall runs --clean --all")
     if args.job is not None:                                 # `heimdall runs JOB` is `heimdall runs -i JOB`
         acting = [name for name in ("limit", "days", "watch", "stop", "resume", "pause", "forget", "cancel", "dispatch",
-                                    "prioritise", "again", "resume_queue", "index", "jobs") if getattr(args, name) is not None]
+                                    "prioritise", "again", "resume_queue", "index", "jobs", "queue_slots", "merge")
+                  if getattr(args, name) is not None] + (["clean"] if args.clean else [])
         if acting:
             raise HeimdallError(f"a JOB alone is heimdall runs -i JOB: not with --{acting[0].replace('_', '-')}",
                                 hint=f"heimdall runs {args.job}, or heimdall runs --{acting[0].replace('_', '-')} … alone")
@@ -118,6 +128,12 @@ def cmd_runs(args) -> int:
         return again_run(args.again, args.queued_to, args.priority)
     if args.resume_queue is not None:
         return resume_queue(args.resume_queue)
+    if args.clean:
+        return clean_runs(args.older, args.every, args.state, args.keep_logs, args.plan, args.yes)
+    if args.queue_slots is not None:
+        return queue_slots(args.queue_slots)
+    if args.merge is not None:
+        return merge_queues(*args.merge)
     from . import workdirs
     try:
         titles = {entry["path"]: title for title, entry in workdirs.load().items()}
@@ -127,7 +143,7 @@ def cmd_runs(args) -> int:
         job, count = args.jobs
         if not count.strip().isdigit():
             raise HeimdallError(f"--jobs {job} {count}: M is a number of points at once", hint=f"heimdall runs --jobs {job} 4")
-        return set_jobs(job, int(count))
+        return set_jobs(job, int(count), args.force)
     if args.index is not None:
         return act_on(args.index, titles, plain=args.plain)
     states = house_status.check_states(args.state) if args.state else None
@@ -189,7 +205,8 @@ def unparsed(command: list[str], named: str) -> None:
 
 
 def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: str | None = None,
-                   from_snapshot: bool = True, new: str | None = None, quiet: bool = False, priority: bool = False) -> int:
+                   from_snapshot: bool = True, new: str | None = None, quiet: bool = False, priority: bool = False,
+                   grand: float | None = None) -> int:
     """A run's own command again (runs.again: its argv without --worker, detached), by its checkout's bin/heimdall,
     from its work dir ($HEIMDALL_WORK and $HEIMDALL said so), with the latest attempted Run's recorded config snapshot
     in place of live `configs/`, so it continues from its records, its complete points skipped. Its new run's id is
@@ -197,7 +214,8 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
     (`resumed_by`), leaving the current list; else (a finished run, by its id) the entry is left as it is.
     A lost run of a queue is resumed the same way (`heimdall runs --resume-queue`). `after`: the run it is queued to (`--queued-to`;
     `priority`: in its queue's first place). `from_snapshot` False: a run that never began has no record, so it runs
-    its own argv against today's `configs/`. `new`: the id it is given. `quiet`: the caller says what was done."""
+    its own argv against today's `configs/`. `new`: the id it is given. `quiet`: the caller says what was done. `grand`:
+    a lost grand queue member's place (V486), kept: it joins the grand queue again where it was."""
     label = f"[{ref}]" if isinstance(ref, int) else ref
     named = f"{label} {entry.id}" if isinstance(ref, int) else entry.id
     command = runs.again(entry)
@@ -231,6 +249,9 @@ def relaunch_entry(entry: runs.RunEntry, ref: int | str, resuming: bool, after: 
         command += ["-D", "heimdall.run.queued_to=false"]  # then, so an older checkout is never handed the key
     if after:
         command += ["--queued-to", after] + (["--priority"] if priority else [])
+    elif grand is not None:
+        command += ["--queue"]
+        env[runs.GRAND_PLACE_VAR] = repr(float(grand))
     if paths.HEIMDALL_VAR in env:                            # the checkout it ran with, not this shell's
         env[paths.HEIMDALL_VAR] = str(checkout)
     if not quiet:
@@ -364,6 +385,15 @@ def resume_queue(ref: str | int) -> int:
     left = [f"…{e.id[-4:]} {state}" for e, state in states if e not in lost and state.word not in ("live", "queued", "held")]
     if left:
         print("left alone: " + ", ".join(left))
+    if queue == runs.GRAND:                                  # V486: each again in the grand queue, at its own place
+        for e in lost:
+            new = runs.new_id()
+            code = relaunch_entry(e, e.id, True, from_snapshot=_snapshotted(e), new=new, quiet=True,
+                                  grand=e.queue.joined or e.started or time.time())
+            if code:
+                return code
+            print(f"requeued …{e.id[-4:]} → {new}, in the grand queue at its place")
+        return 0
     tail = None
     for e, state in states:
         if state.word in ("live", "queued", "held"):
@@ -396,11 +426,12 @@ def _found(entry: runs.RunEntry, number: int | None, verb: str) -> tuple[runs.Ru
 
 
 def _jobs_typed(entry: runs.RunEntry, number: int | None, plain: bool, line_reader) -> int:
-    text = (line_reader or input)("points at once now: ").strip()
-    if not text.isdigit():
+    text = (line_reader or input)("points at once now (M! stops the points over it now): ").strip()
+    force = text.endswith("!")
+    if not text.removesuffix("!").isdigit():
         print(f"cancelled: '{text}' is no number of points")
         return 0
-    return set_jobs(number or entry.id, int(text))
+    return set_jobs(number or entry.id, int(text.removesuffix("!")), force)
 
 
 #: What `heimdall runs -i` does to a run, by its state (`prompt_state`): each key, its verb, the word typed to confirm it
@@ -487,17 +518,115 @@ def act_on(ref: str, titles: dict, plain: bool = False, key_reader=None, line_re
     return handler(entry, number, plain, line_reader)
 
 
-def set_jobs(ref: str | int, count: int) -> int:
+def queue_slots(count: int) -> int:
+    """`heimdall runs --queue-slots K` (V486): how many of the grand queue's jobs run at once. Raising it starts the next
+    waiters within a poll; lowering it stops none."""
+    if count < 1 or count > stopping.Stopper.CEILING:
+        raise HeimdallError(f"--queue-slots {count}: a number from 1 to {stopping.Stopper.CEILING}", hint="heimdall runs --queue-slots 2")
+    try:
+        was = jobqueue.set_grand_slots(count)
+    except OSError as error:
+        raise HeimdallError(str(error), hint="is Himinbjorg writable?") from None
+    running, waiting = jobqueue.grand(runs.entries())
+    print(f"the grand queue: {was} → {count} slot(s); {len(running)} running, {len(waiting)} waiting"
+          + (" (none is stopped: the next starts when fewer than it run)" if count < len(running) else ""))
+    return 0
+
+
+def _queue_named(ref: str) -> tuple[str, list[runs.RunEntry]]:
+    """A queue `--merge` names: (its id, its live runs in order): `grand`, or the queue of the job named."""
+    if ref == runs.GRAND:
+        running, waiting = jobqueue.grand(runs.entries())
+        return runs.GRAND, [*running, *waiting]
+    entry, _, _ = session_jobs.run_ref(ref)
+    queue = entry.queue_id or entry.id
+    return queue, [e for e in runs.queue_of(runs.entries(), queue) if e.finished is None or runs.paused(e)]
+
+
+def merge_queues(source: str, target: str) -> int:
+    """`heimdall runs --merge Q1 Q2` (V486): queue Q1's waiting runs, in their order, after queue Q2's last (its running
+    head stays). Into a run's queue: the first behind Q2's last live run and each next behind the one before it, by
+    `behind` asks; into the grand queue: each a `join` ask, at places after its last waiter. Under the queue lock;
+    refused for one queue twice, for nothing waiting, and while an ask of either queue is not yet applied."""
+    with runs.queue_lock():
+        q1, ones = _queue_named(source)
+        q2, twos = _queue_named(target)
+        if q1 == q2:
+            raise HeimdallError(f"{source} and {target} are one queue ({q1})", hint="heimdall runs lists the queues")
+        waiting = [e for e in ones if e.queued and runs.state_of(e).word in ("queued", "held")]
+        if not waiting:
+            raise HeimdallError(f"queue {q1} has no waiting run to move", hint="heimdall runs lists the queues")
+        jobqueue.refuse_pending([e.id for e in ones + twos])
+        if q2 == runs.GRAND:
+            place = jobqueue.last_place(runs.entries())
+            for n, e in enumerate(waiting):
+                jobqueue.ask(e.id, "join", locked=True, place=round(place + n * 0.001, 3))
+        else:
+            if not twos:
+                raise HeimdallError(f"queue {q2} has no live run to go behind", hint="heimdall runs lists the queues")
+            before = twos[-1].id
+            for e in waiting:
+                if e.queued_to != before or q1 == runs.GRAND:
+                    jobqueue.ask(e.id, "behind", locked=True, to=before)
+                before = e.id
+    print(f"merged: {len(waiting)} waiting run(s) of queue {q1} go after queue {q2}'s last, in order "
+          f"(within {runs.QUEUE_POLL:g} s): {', '.join(e.id for e in waiting)}")
+    return 0
+
+
+#: The states whose run `heimdall runs --again` relaunches: a clean that removes one ends that command.
+AGAIN_STATES = ("failed", "stopped", "lost", "not run", "cancelled", "exit")
+
+
+def clean_runs(older: float | None, every: bool, state: str | None, keep_logs: bool, plan: bool, yes: bool,
+               line_reader=None) -> int:
+    """`heimdall runs --clean` (V485): ended chains of attempts out of the registry, whole: each attempt's entry, log
+    (unless --keep-logs) and asks; never records/. Older than a day, or --older DAYS, or --all; --state filters by
+    the latest attempt. It lists them (and the chains kept, with why), then asks for the word `clean` unless --yes;
+    --plan lists only."""
+    states = house_status.check_states(state) if state else None
+    remove, kept = house_clean.clean_selection(older_days=None if every else (1.0 if older is None else older), states=states)
+    age = "of any age" if every else f"ended more than {older if older is not None else 1:g} day(s) ago"
+    if not remove and not kept:
+        print(f"nothing to clean: no ended run {age}" + (f" in {state}" if state else ""))
+        return 0
+    for chain in remove:
+        _, latest, word = chain.latest
+        ends = f" · ends heimdall runs --again {chain.id}" if word.word in AGAIN_STATES else ""
+        tries = f" · {len(chain.attempts)} attempts" if len(chain.attempts) > 1 else ""
+        print(f"{chain.id} · {word} · ended {time.strftime('%m-%d %H:%M', time.localtime(chain.last))}{tries}{ends}")
+    for chain in kept:
+        print(f"kept {chain.id} · {chain.kept}")
+    if plan or not remove:
+        return 0
+    if not os.access(runs.folder(), os.W_OK):
+        raise HeimdallError(f"the registry {runs.folder()} is read-only here (an image?): nothing removed")
+    count = sum(len(c.attempts) for c in remove)
+    if not yes:
+        if line_reader is None and not sys.stdin.isatty():
+            raise HeimdallError(f"{count} entries to remove: not removed", hint="--yes to remove, --plan to only list")
+        if (line_reader or input)(f"type clean to remove {len(remove)} runs ({count} entries): ").strip() != "clean":
+            print("cancelled: nothing removed")
+            return 0
+    for chain in remove:
+        for path, _, _ in chain.attempts:
+            runs.remove_entry(path, logs=not keep_logs)
+    print(f"removed {len(remove)} runs ({count} entries)" + (", their logs kept" if keep_logs else ""))
+    return 0
+
+
+def set_jobs(ref: str | int, count: int, force: bool = False) -> int:
     """`heimdall runs --jobs JOB M`: the running job's points at once changed while it runs (the request written to
     `runs/<id>.control.json`, then SIGUSR2): raising starts more points, lowering starts none until fewer than M run and
     stops none; the identity is untouched. Refused for a cluster submission, a run that is not running here (a container's PID namespace, a
     pause, an ended run; the registry lists this user's runs alone, so another uid's is none) and a count below 1; a note when M of its costliest points want more cores than
-    the machine has."""
+    the machine has. `force` (V484): the running points over M with the least progress stop now, go back to the run's todo
+    and run again from their start."""
     entry, state, number = session_jobs.run_ref(ref)
     shown = f"[{number}]" if number else entry.id
     session_jobs.refuse_unreachable(entry, shown)
-    if count < 1 or count > execute.Stopper.CEILING:
-        raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {execute.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
+    if count < 1 or count > stopping.Stopper.CEILING:
+        raise HeimdallError(f"--jobs {count}: points at once is a number from 1 to {stopping.Stopper.CEILING}", hint=f"heimdall runs --jobs {ref} 4")
     if entry.drawing:
         raise HeimdallError(f"{shown} is a drawing: a drawing has no points", hint="its pages are drawn by matplotlib, in a pool of workers")
     if state.word != "live":
@@ -506,12 +635,13 @@ def set_jobs(ref: str | int, count: int) -> int:
                             "heimdall runs lists what runs")
     if not entry.pid:
         raise HeimdallError(f"{shown} records no pid to tell", hint="heimdall runs lists what runs")
-    if not runs.write_control(entry.id, count):
+    if not runs.write_control(entry.id, count, force=force):
         raise HeimdallError(f"the request could not be written to {runs.control_file(entry.id)}", hint="is Himinbjorg writable?")
     os.kill(int(entry.pid), signal.SIGUSR2)
     was = entry.parallelism
     print(f"{shown} {entry.id}: points at once " + (f"{was} → {count}" if was else f"→ {count}")
-          + " (it reads the request now; heimdall runs -i shows it, and a watch says it when it does)")
+          + (": the running points over it with the least progress stop now and run again later from their start"
+             if force else "") + " (it reads the request now; heimdall runs -i shows it, and a watch says it when it does)")
     each = entry.point_cores or 1
     if count * each > (os.cpu_count() or 1):
         print(f"  note: {count} at once × ~{each} core(s) a point is more than the {os.cpu_count()} here: it will be oversubscribed",

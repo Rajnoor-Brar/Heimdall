@@ -571,7 +571,7 @@ def test_two_points_of_one_run_with_one_entry_run_it_once(trees, monkeypatch, pa
     again."""
     import threading
     import time
-    from runner import execute
+    from runner import execute, stopping
     p = pooled()
     plan = p.every[0]
     twin = dataclasses.replace(plan, point=dataclasses.replace(plan.point, name=plan.point.name + "_twin"))
@@ -594,7 +594,7 @@ def test_two_points_of_one_run_with_one_entry_run_it_once(trees, monkeypatch, pa
 
     configuration = dataclasses.replace(p.configuration, parallelism=parallelism)
     done, failed, stopped = execute.run_points([plan, twin], p.errand, configuration, bus=Bus(),
-                                               stopper=execute.Stopper(), rerun=False)
+                                               stopper=stopping.Stopper(), rerun=False)
     assert len(ran) == 1 and (done, failed, stopped) == (1, 0, False)
     other = next(name for name in (plan.point.name, twin.point.name) if name not in ran)
     said = [e for name, e in heard if name == other and e.get("state") == "skipped"]

@@ -286,6 +286,8 @@ def cause_text(attempt: dict) -> str:
     verdict, cause, blamed = attempt.get("verdict"), attempt.get("cause", ""), attempt.get("blamed", "")
     if verdict == "ok":
         return ""
+    if cause == "requeued":                      # a `--jobs … --force` (V484): it runs again in the same run
+        return "stopped and requeued (--jobs --force)"
     if verdict == "stopped" or cause == "stopped":
         return "stopped"
     if cause == "prelim":

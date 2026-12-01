@@ -148,9 +148,11 @@ class Recorder:
         if kind == "point" and event.get("point") and not event.get("stage"):       # a configuration point
             point = (key, event["point"])
             with self._lock:                                # the timer's write reads them
-                if point in self.ended or state not in ("started", "done", "failed", "stopped", "skipped"):
+                if point in self.ended or state not in ("started", "done", "failed", "stopped", "skipped", "requeued"):
                     return
-                if state == "started":
+                if state == "requeued":                     # V484: running no more, not ended
+                    self.active.discard(point)
+                elif state == "started":
                     self.active.add(point)
                 else:
                     self.active.discard(point)

@@ -168,6 +168,10 @@ def prioritise_run(ref: str | int) -> int:
     if state.word not in ("queued", "held"):
         raise HeimdallError(f"{shown} is {state}, not queued: only a queued or held run is moved in its queue",
                             hint="heimdall runs lists the queues")
+    if entry.queue_id == runs.GRAND and entry.queued_to is None:      # a grand member: first of its waiters (V486)
+        jobqueue.ask(entry.id, "first")
+        print(f"prioritised: {shown} is the grand queue's first waiter (within {runs.QUEUE_POLL:g} s): it takes the next free slot")
+        return 0
     order = jobqueue.prioritise(entry)
     print(f"prioritised: {shown} is first, behind the head (within {runs.QUEUE_POLL:g} s); the queue: {' → '.join(order)}")
     return 0

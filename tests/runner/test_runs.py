@@ -1132,3 +1132,83 @@ def test_the_current_list_is_followed_by_the_runs_ended_in_the_last_hours():
     assert lines[0].startswith("nothing in the current list") and "ended in the last 8 hours" in lines
     assert any(line.startswith(recent.id) for line in lines) and not any(line.startswith(old.id) for line in lines)
     assert house_status.runs_listing([recent, old], [], {}, now=now)[0].startswith("nothing in the current list on this machine")
+
+
+def _aged(run_id: str, days: float) -> str:
+    """An entry whose start and end are `days` ago (its finish, if any, kept a minute after its start)."""
+    entry = runs.entry(run_id)
+    at = time.time() - days * 86400
+    runs.update(run_id, started=at, **({"finished": at + 60} if entry.finished is not None else {}))
+    return run_id
+
+
+def _clean_registry() -> dict[str, list[str]]:
+    """A done chain of three attempts, a paused chain, an ended run a queued run waits for, a lost run, a fresh failure."""
+    ids: dict[str, list[str]] = {}
+    chain = runs.new_id()
+    for n in range(3):
+        one = chain if n == 0 else runs.new_id()
+        runs.begin(one, {"config": "/w/configs/P/a.toml", "configurations": ["c"], "chain": chain, "attempt": n + 1})
+        runs.finish(one, 0 if n == 2 else 6)
+        ids.setdefault("done", []).append(_aged(one, 3))
+    paused = runs.new_id()
+    runs.begin(paused, {"config": "/w/configs/P/p.toml", "configurations": ["c"]})
+    runs.finish(paused, 6, state="paused")
+    ids["paused"] = [_aged(paused, 3)]
+    followed = runs.new_id()
+    runs.begin(followed, {"config": "/w/configs/P/f.toml", "configurations": ["c"]})
+    runs.finish(followed, 1)
+    ids["followed"] = [_aged(followed, 3)]
+    waiter = runs.new_id()
+    runs.begin(waiter, {"config": "/w/configs/P/w.toml", "queue": followed, "queued_to": followed, "queued": True})
+    ids["waiter"] = [waiter]
+    lost = runs.new_id()
+    runs.begin(lost, {"config": "/w/configs/P/l.toml", "configurations": ["c"], "pid": 2 ** 22 + 7})
+    ids["lost"] = [_aged(lost, 3)]
+    fresh = runs.new_id()
+    runs.begin(fresh, {"config": "/w/configs/P/n.toml", "configurations": ["c"]})
+    runs.finish(fresh, 1)
+    ids["fresh"] = [fresh]
+    return ids
+
+
+def test_clean_removes_whole_ended_chains_and_keeps_the_going_and_the_named(capsys):
+    ids = _clean_registry()
+    before = sorted(p.name for p in runs.folder().iterdir())
+    assert cli.main(["runs", "--clean", "--plan"]) == 0
+    out = capsys.readouterr().out
+    assert sorted(p.name for p in runs.folder().iterdir()) == before                     # --plan removes nothing
+    assert f"{ids['done'][0]} · done" in out and "3 attempts" in out and f"{ids['lost'][0]} · lost" in out
+    assert f"ends heimdall runs --again {ids['lost'][0]}" in out
+    assert f"kept {ids['followed'][0]} · {ids['waiter'][0]} is live and names it (queued to)" in out
+    assert ids["paused"][0] not in out and ids["fresh"][0] not in out                    # going; younger than a day
+    assert cli.main(["runs", "--clean", "--yes"]) == 0
+    assert "removed 2 runs (4 entries)" in capsys.readouterr().out
+    left = {p.stem for p in runs.folder().glob("*.json")}
+    assert not left & {*ids["done"], *ids["lost"]}
+    assert {*ids["paused"], *ids["followed"], *ids["waiter"], *ids["fresh"]} <= left
+
+
+def test_clean_by_age_and_state_and_its_flags_alone_are_refused(capsys):
+    ids = _clean_registry()
+    assert cli.main(["runs", "--clean", "--all", "--state", "failed", "--plan"]) == 0
+    out = capsys.readouterr().out
+    assert ids["fresh"][0] in out and ids["done"][0] not in out and ids["lost"][0] not in out
+    assert cli.main(["runs", "--clean", "--older", "5", "--plan"]) == 0
+    assert "nothing to clean" in capsys.readouterr().out
+    for flags, word in ((["--older", "2"], "--older"), (["--all"], "--all"), (["--keep-logs"], "--keep-logs"),
+                        (["--plan"], "--plan"), (["--yes"], "--yes")):
+        with pytest.raises(cli.HeimdallError, match=f"{word} goes with --clean"):
+            cli_runs.cmd_runs(cli_parse.parse(["runs", *flags]))
+    with pytest.raises(cli.HeimdallError, match="two ages"):
+        cli_runs.cmd_runs(cli_parse.parse(["runs", "--clean", "--all", "--older", "2"]))
+
+
+def test_clean_asks_for_its_word_and_keeps_logs_when_told(capsys):
+    ids = _clean_registry()
+    log = runs.log_file(ids["lost"][0])
+    log.write_text("x\n", encoding="utf-8")
+    assert cli_runs.clean_runs(None, False, None, True, False, False, line_reader=lambda text: "no") == 0
+    assert "cancelled: nothing removed" in capsys.readouterr().out and runs.entry(ids["lost"][0]) is not None
+    assert cli_runs.clean_runs(None, False, None, True, False, False, line_reader=lambda text: "clean") == 0
+    assert runs.entry(ids["lost"][0]) is None and log.exists()

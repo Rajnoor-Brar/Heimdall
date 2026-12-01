@@ -48,6 +48,11 @@ STOP_HOLD_HELP = "hold the jobs behind it (until heimdall runs --dispatch), inst
 STOP_NO_WAIT_HELP = "ask it to stop and return, without waiting for it to end"
 
 
+def queue_ref(text: str) -> str:
+    """The argparse type of a queue named by `--merge`: `grand` (the grand queue, V486), or a job of the queue (JOB)."""
+    return text.strip() if text.strip() == "grand" else job_ref(text)
+
+
 def job_ref(text: str) -> str:
     """The argparse type of every option naming a job (JOB): its form checked, else refused with the forms."""
     text = text.strip()
@@ -117,6 +122,9 @@ def parser() -> argparse.ArgumentParser:
                      help=f"queue the run in another's queue ({JOB_HELP}), in its last place: it starts, detached, when "
                           "the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until "
                           "heimdall runs --dispatch)")
+    run.add_argument("--queue", action="store_true", dest="grand",
+                     help="join the grand queue: it starts, detached, when one of the queue's slots is free, first in "
+                          "first out (heimdall runs --queue-slots K: how many at once)")
     run.add_argument("--priority", action="store_true",
                      help="with --queued-to: in that queue's first place, behind its head (the job that was there "
                           "is then behind this one)")
@@ -331,16 +339,34 @@ def parser() -> argparse.ArgumentParser:
                                  "to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm)")
     run_limits.add_argument("--jobs", nargs=2, metavar=("JOB", "M"),
                             help="change a running job's points at once to M, while it runs (never stops a running "
-                                 "point; lowering waits for them to end)")
+                                 "point; lowering waits for them to end, unless --force)")
+    run_limits.add_argument("--clean", action="store_true",
+                            help="remove ended runs from the registry, whole chains of attempts, older than a day (--older, "
+                                 "--all, --state choose; --plan only lists): their entries, logs and asks, never records/")
+    run_limits.add_argument("--queue-slots", metavar="K", type=int, dest="queue_slots",
+                            help="the grand queue's slots: how many of its jobs run at once (heimdall run … --queue joins it)")
+    run_limits.add_argument("--merge", nargs=2, metavar=("Q1", "Q2"), type=queue_ref,
+                            help="append queue Q1's waiting jobs, in order, after queue Q2's last (a job of each, or grand); "
+                                 "Q1's running head stays")
     listed.add_argument("--queued-to", metavar="JOB", type=job_ref, dest="queued_to",
                         help=f"with --resume or --again: queue the relaunch in another's queue ({JOB_HELP}), in its last "
                              "place, as heimdall run --queued-to does")
     listed.add_argument("--priority", action="store_true",
                         help="with --queued-to: in that queue's first place, behind its head")
+    listed.add_argument("--force", action="store_true",
+                        help="with --jobs: the running points over M with the least progress stop now and run again later, "
+                             "from their start")
+    listed.add_argument("--older", metavar="DAYS", type=float,
+                        help="with --clean: the chains whose last attempt ended more than DAYS ago (default 1)")
+    listed.add_argument("--all", action="store_true", dest="every", help="with --clean: ended chains of any age")
+    listed.add_argument("--keep-logs", action="store_true", help="with --clean: keep their logs")
+    listed.add_argument("--plan", action="store_true", help="with --clean: list what it would remove, and remove nothing")
+    listed.add_argument("--yes", action="store_true", help="with --clean: remove without asking")
     listed.add_argument("--file", metavar="EVENTS.JSONL", help="with -w: " + WATCH_FILE_HELP)
     listed.add_argument("--hold", action="store_true", help="with -s: " + STOP_HOLD_HELP)
     listed.add_argument("--no-wait", action="store_true", help="with -s: " + STOP_NO_WAIT_HELP)
-    listed.add_argument("--state", metavar="S[,S]", help="only the runs at these stages or in these states (live: every stage): "
+    listed.add_argument("--state", metavar="S[,S]", help="only the runs (with --clean: the chains whose latest attempt is) at "
+                        "these stages or in these states (live: every stage): "
                         + ", ".join(runs.STAGES + runs.STATES))
     listed.add_argument("--plots", action="store_true",
                         help="with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list)")
@@ -567,6 +593,7 @@ NOT_PREFERENCES = {
     "head_to_head": ("the study's own setting", "[ranking] head_to_head = \"<cell>/<object>\" or \"all\""),
     "no_stat_bars": ("the study's own setting", "[stats] bars = false"),
     "rerun_since": ("heimdall runs --resume's own", "heimdall runs --resume N gives it"),
+    "grand": ("a queue for this one run: the grand queue's slots are shared by every job", "type --queue on the command line"),
     **dict.fromkeys(("overwrite", "new_serial"), ("an answer: one run's, to the question its Run asks",
                                                   "type it on the command line, or answer the question")),
 }

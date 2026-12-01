@@ -44,7 +44,8 @@ KINDS = {
     ("explain", "key"): "schema_key", ("tools", "what"): "tool", ("help", "topic"): "command",
     ("setup", "dir"): "dir", ("recognise", "path"): "dir",
     ("plot", "with_file"): "errand_file", ("watch", "file"): "file", ("runs", "file"): "file",
-    **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume", "queued_to", "job")},
+    **{("runs", d): "run" for d in ("dispatch", "prioritise", "cancel", "forget", "again", "resume_queue", "index", "resume", "queued_to", "job",
+                                    "merge")},
     **{key: "run_going" for key in (("watch", "job"), ("stop", "job"), ("runs", "watch"), ("runs", "stop"), ("runs", "jobs"),
                                               ("runs", "pause"))},
     ("run", "queued_to"): "run_going",
@@ -69,6 +70,7 @@ FREE = {
     ("build", "targets"), ("build", "jobs"), ("bifrost", "packages"), ("bifrost", "toolkit"),
     ("image", "settings"), ("image", "name"),
     ("recognise", "title"), ("recognise", "forget"), ("recognise", "path_of"),
+    ("runs", "older"), ("runs", "queue_slots"),
 }
 
 #: The command names, set by `complete` for the kind that offers them.
@@ -395,7 +397,7 @@ def states(current: str, typed: list[str], command: str) -> tuple[list[str], str
 def _registry():
     """The entries as the registry holds them, newest first, read and never pruned (`runs.entries()` writes)."""
     from . import runs
-    found = [entry for _, entry in runs._own(sorted(runs.folder().glob("*.json")), True)]
+    found = [entry for _, entry in runs.owned(sorted(runs.folder().glob("*.json")), True)]
     return sorted(found, key=lambda e: e.started or 0, reverse=True)
 
 

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, cli_parse, configure, execute, session, session_plan, session_queue, session_signals
+from runner import cli, cli_parse, configure, session, session_plan, session_queue, session_signals, stopping
 from runner import config as configmod
 
 
@@ -34,7 +34,7 @@ def test_the_first_signal_stops_cleanly_the_second_hard(handlers, monkeypatch):
     quiet = []
     monkeypatch.setattr(session_signals, "_quiet", lambda: quiet.append(True))
     signal.signal(signal.SIGHUP, signal.SIG_DFL)        # a pytest started under nohup or a detached shell ignores it, and is not caught
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     previous = session_signals.catch_signals(stopper)
     assert set(previous) == {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
     _signalled(signal.SIGTERM)
@@ -46,7 +46,7 @@ def test_the_first_signal_stops_cleanly_the_second_hard(handlers, monkeypatch):
 def test_an_ignored_sighup_stays_ignored(handlers):
     """nohup heimdall run …: the run began with SIGHUP ignored, and a closed terminal does not stop it."""
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     assert signal.SIGHUP not in session_signals.catch_signals(stopper)
     _signalled(signal.SIGHUP)
     assert not stopper.requested and signal.getsignal(signal.SIGHUP) is signal.SIG_IGN

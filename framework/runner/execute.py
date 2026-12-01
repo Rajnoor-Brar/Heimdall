@@ -67,45 +67,12 @@ from .tools_check import check_cards
 from .tools_argv import CONTEXT_FILE
 from .tools_point import PointPlan, Step
 from .tools_cards import expand
+from .stopping import REQUEUED, PointStop, Stopper, cause_of
 from .execute_prelim import COMMANDS_FILE, HISTORY, full_of, prepare, read_count, report_of
 
 GRACE = 2.0                  # after the first failure, before the rest of the group is asked to stop
 TERM_GRACE = 5.0             # after SIGTERM, before SIGKILL
 POLL = 0.2
-
-
-class Stopper:
-    """Set by the CLI's signal handlers; the supervisor turns it into the stop ladder. `hard` (a second
-    Ctrl-C, V181): the tools are killed at once, not after the ladder's graces; the stop is still recorded.
-    `pausing` (a `p`, SIGUSR1): no point, stage or run is begun any more, the running points run to their
-    end; a second `p` is a force pause, `requested` and `hard` as a hard stop. `paused`: the run ends as a pause
-    (a stop after it, a `q`, clears it)."""
-
-    #: The most points at once a live `heimdall runs --jobs JOB M` may ask for (threads are made as points start).
-    CEILING = 256
-
-    def __init__(self):
-        self.requested = False
-        self.hard = False
-        self.pausing = False
-        self.paused = False
-        self.parallelism: int | None = None         # a live `--jobs`: the points at once, over each configuration's own
-        self.control = threading.Event()            # SIGUSR2: the control file is to be read (never in the handler itself)
-
-    def cap(self, configured: int) -> int:
-        """The points at once now: a live `--jobs` if one was given, else the configuration's."""
-        return max(1, self.parallelism or configured)
-
-    def set_parallelism(self, count: int) -> int | None:
-        """A live cap (read at every dispatch: raising starts more points, lowering starts none until fewer run, and no
-        running point is stopped); the one it replaces (None: the configuration's). `CEILING` at most."""
-        before, self.parallelism = self.parallelism, max(1, min(int(count), self.CEILING))
-        return before
-
-    @property
-    def halted(self) -> bool:
-        """Nothing more is begun: a stop or a pause."""
-        return self.requested or self.pausing
 
 
 @dataclass
@@ -177,20 +144,33 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     with ThreadPoolExecutor(max_workers=max(Stopper.CEILING, configuration.parallelism),
                             thread_name_prefix="heimdall-point") as pool:
         running: set = set()
+        each: dict = {}                                  # future → (its plan, its point's stop)
         while todo or running:
+            if stopper.force:                            # `--jobs … --force`: the least advanced over the cap, back to todo
+                stopper.force = False
+                over = len(running) - stopper.cap(configuration.parallelism)
+                for future in sorted(running, key=lambda f: each[f][1].progress())[:max(over, 0)]:
+                    each[future][1].shed = True
             while todo and len(running) < stopper.cap(configuration.parallelism) and not stopper.halted and error is None:
                 plan = todo.pop(0)
                 twins = shared[plan.library] > 1 if plan.library else False
-                running.add(pool.submit(run_point, plan, errand, configuration, bus=bus, stopper=stopper, logs=logs,
-                                        wait=wait_held or twins, twins=twins))
+                own = PointStop(stopper)
+                future = pool.submit(run_point, plan, errand, configuration, bus=bus, stopper=own, logs=logs,
+                                     wait=wait_held or twins, twins=twins)
+                each[future] = (plan, own)
+                running.add(future)
             if not running:
                 break
             finished, running = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)   # SIGINT gets in
             for future in finished:
+                plan, own = each.pop(future)
                 try:
                     result = future.result()
                 except BaseException as caught:          # the runner's own error, not a tool's
                     error = error or caught
+                    continue
+                if own.requeued and not result.ok:       # rerun from its start, after the points running now
+                    todo.insert(0, plan)
                     continue
                 stopped |= result.stopped
                 failed += not result.ok and not result.stopped and not result.held
@@ -314,6 +294,7 @@ def run_group(plan: PointPlan, group: list[Step], *, bus, stopper: Stopper,
             if write_fd is not None:
                 os.close(write_fd)
         state = ToolState(point=plan.point.name, tag=step.tag)
+        stopper.track(state)                                            # its point's progress (V484)
         bus.emit(plan.point.name, step.tag, {"k": "tool", "state": "started"})
         entry = _Running(step, process, state, Reader(state, fd=read_fd, out=out_read, rules=step.filters, bus=bus,
                                                       log=full_of(step.log) if logs and step.log else None, keep=logs,
@@ -366,7 +347,7 @@ def run_group(plan: PointPlan, group: list[Step], *, bus, stopper: Stopper,
                     failed_at = clock
                     break
         if failure is None and stopper.requested:
-            failure, failed_at = ("", "stopped", "stopped by the user"), clock
+            failure, failed_at = ("", "stopped", REQUEUED if getattr(stopper, "requeued", False) else "stopped by the user"), clock
             for entry in alive:
                 _signal(entry, signal.SIGINT)
             interrupted = True
@@ -552,7 +533,8 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
 
     ok, blamed, message = run_prepares(plan, bus=bus, stopper=stopper, results=results, logs=logs, attempt=attempt)
     if not ok:
-        result = PointResult(False, stopped=stopper.requested, cause=blamed, message=message, tools=results)
+        result = PointResult(False, stopped=stopper.requested, cause=cause_of(stopper, blamed), message=message,
+                             tools=results)
         _cleanup(plan)
         _finished(plan, result, bus, started)
         return result
@@ -561,7 +543,8 @@ def _run_point(plan: PointPlan, errand, configuration, *, bus, stopper: Stopper,
         ok, blamed, message = run_group(plan, group, bus=bus, stopper=stopper, results=results, logs=logs,
                                         attempt=attempt)
         if not ok:
-            result = PointResult(False, stopped=stopper.requested, cause=blamed, message=message, tools=results)
+            result = PointResult(False, stopped=stopper.requested, cause=cause_of(stopper, blamed), message=message,
+                                 tools=results)
             _cleanup(plan)
             _finished(plan, result, bus, started)
             return result
@@ -716,6 +699,7 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
     """A point ended: its attempt recorded (V200), then said."""
     verdict = "ok" if result.ok else "stopped" if result.stopped else "failed"
     blamed, cause = blame(result)
+    said = "requeued" if result.stopped and result.cause == "requeued" else verdict      # V484
     try:
         append_attempt(plan, {"started": started, "finished": now(), "identity": plan.identity, "cards": card_hashes(plan),
                               "verdict": verdict, "cause": cause, "blamed": blamed, "message": result.message,
@@ -726,19 +710,19 @@ def _finished(plan: PointPlan, result: PointResult, bus, started: str = "") -> N
     for tag, tool in result.tools.items():                 # the messages said once, counted (doc:events)
         for level, said in tool.repeats.items():
             repeats.setdefault(level, {})[tag] = said
-    bus.emit(plan.point.name, "", {"k": "point", "state": "done" if result.ok else verdict, "cause": result.cause,
+    bus.emit(plan.point.name, "", {"k": "point", "state": "done" if result.ok else said, "cause": result.cause,
                                    "msg": result.message, "res": str(plan.res), **({"repeats": repeats} if repeats else {}),
                                    **({"stage": plan.point.stage} if plan.point.stage else {})})
 
 
 def blame(result: PointResult) -> tuple[str, str]:
     """(the tool to blame, how it ended) for an attempt (V200): ("", "") when it went well, ("", "stopped") when
-    the user stopped it, ("", "prelim") for [prelim], ("", "card") for a card its tool rejected at the point's start,
+    the user stopped it, ("", "requeued") for a point a `--jobs … --force` put back (V484), ("", "prelim") for [prelim], ("", "card") for a card its tool rejected at the point's start,
     ("", "changed") for a point whose inputs changed since configuration; a prepare step's failure blames "<tag>:prepare"."""
     if result.ok:
         return "", ""
     if result.stopped:
-        return "", "stopped"
+        return "", "requeued" if result.cause == "requeued" else "stopped"
     if result.cause in ("prelim", "card", "changed"):
         return "", result.cause
     tag = result.cause

@@ -6,9 +6,12 @@ a JOB and print stay in cli (queue_run, queue_sweep, dispatch_run, cancel_run)."
 
 from __future__ import annotations
 
+import json
+import os
 import time
+from pathlib import Path
 
-from . import runs
+from . import fileio, runs
 from .errors import HeimdallError
 
 
@@ -134,6 +137,8 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
     another run (in that run's queue, held no more). Returns the fields its run's entry keeps (or a verdict: it ends)."""
     queued_at = round(time.time(), 3)
     to = queued_to
+    if to == runs.GRAND:                                    # --merge into the grand queue relaunched (resume-queue)
+        return wait_slot(run_id, fields)
     before = runs.entry(to)
     queue = (before.queue_id if before else None) or to
     runs.take_over(run_id, {**fields, "queue": queue, "queued_to": to, "queued": True})
@@ -161,6 +166,13 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
                     held = asked_hold = True
                     runs.update(run_id, held=True)
                     say(f"held: it waits, whatever {to} does, until heimdall runs --dispatch {run_id}")
+                asked = {}
+            if asked.get("ask") == "join":                      # --merge into the grand queue (V486)
+                runs.used_up(run_id, asked)
+                say(f"joins the grand queue (was behind {to})")
+                return wait_slot(run_id, {**fields, "started": queued_at}, asked.get("place"))
+            if asked.get("ask") == "first":                     # a grand ask that came late: it is in a chain
+                runs.used_up(run_id, asked)
                 asked = {}
             if asked.get("ask") == "dispatch":
                 say(f"dispatched before its turn: it starts now, heading a queue of its own (was behind {to})")
@@ -205,3 +217,116 @@ def wait_turn(run_id: str, queued_to: str, fields: dict) -> dict:
         return _cancelled(run_id, to, "interrupted while queued, so cancelled")
     return {"queue": queue, "queued_to": to, "queued": False, "held": False, "began": round(time.time(), 3),
             "started": queued_at}
+
+
+def grand_file() -> Path:
+    """`runs/grand.json`: the grand queue's slots, `{"slots": K}`, written by `heimdall runs --queue-slots` alone."""
+    return runs.folder() / f"{runs.GRAND}.json"
+
+
+def grand_slots() -> int:
+    """How many of the grand queue's jobs run at once: its file's `slots`, 1 when it has none."""
+    try:
+        slots = json.loads(grand_file().read_text(encoding="utf-8")).get("slots")
+    except (OSError, ValueError, AttributeError):
+        return 1
+    return slots if isinstance(slots, int) and not isinstance(slots, bool) and slots >= 1 else 1
+
+
+def set_grand_slots(slots: int) -> int:
+    """The grand queue's slots set, under the queue lock: the ones it replaces."""
+    with runs.queue_lock():
+        before = grand_slots()
+        fileio.write_atomic(grand_file(), json.dumps({"slots": int(slots), "by": os.getpid(),
+                                                      "at": round(time.time(), 3)}, indent=1) + "\n")
+    return before
+
+
+def grand(entries: list[runs.RunEntry]) -> tuple[list[runs.RunEntry], list[runs.RunEntry]]:
+    """The grand queue now (V486): its running members (began, live, not waiting) and its waiters (queued, live), the
+    waiters in the order they joined. A member dispatched out of it heads a queue of its own and is neither."""
+    members = [e for e in runs.queue_of(entries, runs.GRAND) if e.queue.joined is not None or e.queued_to is None]
+    running, waiting = [], []
+    for e in members:                                   # a chain behind a member waits outside the slots: not a member
+        word = runs.state_of(e).word
+        if e.queued and word in ("queued", "held"):
+            waiting.append(e)
+        elif not e.queued and e.finished is None and word == "live":
+            running.append(e)
+    return running, waiting
+
+
+def last_place(entries: list[runs.RunEntry]) -> float:
+    """A place after the grand queue's last waiter: now, or just after it if it joined later than now."""
+    _, waiting = grand(entries)
+    latest = max((e.queue.joined or 0 for e in waiting), default=0.0)
+    return max(round(time.time(), 3), latest + 0.001)
+
+
+def wait_slot(run_id: str, fields: dict, place: float | None = None) -> dict:
+    """A grand queue member's worker (V486): its entry written as waiting in the grand queue (`queue: grand`, `joined`),
+    then a slot waited for, every runs.QUEUE_POLL seconds. Its turn, taken under runs.queue_lock so two waiters never
+    take one slot: fewer of the grand queue's jobs running than its slots (grand_slots), and it the first waiter
+    not held. Asks: `dispatch` starts it now, outside the slots, heading a queue of its own; `cancel` (or a SIGINT) ends
+    it unrun; `first` puts it before the first waiter; `behind` leaves the grand queue for that run's chain (wait_turn);
+    `hold` holds it until dispatched. Returns the fields its run's entry keeps (or a verdict: it ends)."""
+    queued_at = fields.get("started") or round(time.time(), 3)
+    if place is None and (kept := os.environ.pop(runs.GRAND_PLACE_VAR, "")):     # --resume-queue: its old place
+        try:
+            place = float(kept)
+        except ValueError:
+            place = None
+    with runs.queue_lock():
+        joined = place if place is not None else last_place(runs.entries())
+        runs.take_over(run_id, {**fields, "queue": runs.GRAND, "queued_to": None, "queued": True, "held": False,
+                                "joined": joined})
+    say(f"joined the grand queue ({grand_slots()} slot(s))")
+    held = False
+    try:
+        while True:
+            asked = runs.queue_asked(run_id) or {}
+            word = asked.get("ask")
+            if word == "dispatch":
+                say("dispatched before its turn: it starts now, outside the grand queue's slots, heading a queue of its own")
+                return {"queue": run_id, "queued_to": None, "dispatched_from": runs.GRAND, "queued": False, "held": False,
+                        "began": round(time.time(), 3), "started": queued_at}
+            if word == "cancel":
+                say("cancelled: it leaves the grand queue unrun")
+                runs.finish(run_id, 2, "cancelled", left_queue=True, queued=False)
+                return {"verdict": "cancelled", "code": 2}
+            if word == "behind" and isinstance(asked.get("to"), str):
+                runs.used_up(run_id, asked)
+                say(f"leaves the grand queue: behind {asked['to']}")
+                runs.update(run_id, joined=None)
+                return wait_turn(run_id, asked["to"], {**fields, "started": queued_at})
+            if word == "first":
+                with runs.queue_lock():
+                    _, waiting = grand(runs.entries())
+                    first = min((e.queue.joined or 0 for e in waiting if e.id != run_id), default=None)
+                    if first is not None and first <= (runs.entry(run_id).queue.joined or 0):
+                        runs.update(run_id, joined=round(first - 0.001, 3))
+                    runs.used_up(run_id, asked)
+                say("first in the grand queue")
+                continue
+            if word == "hold":
+                runs.used_up(run_id, asked)
+                held = True
+                runs.update(run_id, held=True)
+                say(f"held: it waits until heimdall runs --dispatch {run_id}")
+            elif word:                                          # an ask a member does not take (join: it is in)
+                runs.used_up(run_id, asked)
+            if not held:
+                with runs.queue_lock():
+                    running, waiting = grand(runs.entries())
+                    ready = [e.id for e in waiting if not e.held]
+                    if len(running) < grand_slots() and ready[:1] == [run_id]:
+                        began = round(time.time(), 3)
+                        runs.update(run_id, queued=False, held=False, began=began)
+                        say(f"its turn: a slot of {grand_slots()} is free")
+                        return {"queue": runs.GRAND, "queued_to": None, "queued": False, "held": False, "began": began,
+                                "started": queued_at, "joined": runs.entry(run_id).queue.joined}
+            time.sleep(runs.QUEUE_POLL)
+    except KeyboardInterrupt:
+        say("interrupted while queued, so cancelled: it leaves the grand queue unrun")
+        runs.finish(run_id, 2, "cancelled", left_queue=True, queued=False)
+        return {"verdict": "cancelled", "code": 2}

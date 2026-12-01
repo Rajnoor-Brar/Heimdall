@@ -9,7 +9,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import config_imports, fileio, palettes, runs, tools_point
+from . import config_imports, fileio, jobqueue, palettes, runs, tools_point
 from .errors import HeimdallError, did_you_mean
 from .events import greeting, hubs
 from .house_render import paint
@@ -400,6 +400,8 @@ def runs_listing(entries: list[runs.RunEntry], live: list[tuple[str, dict]], tit
             return [f"nothing in the current list on this machine: no run live, queued or paused ({runs.folder()})"]
         return [f"no runs on this machine in the last {runs.KEEP_DAYS} days ({runs.folder()})"]
     lines = [heading]
+    if live_list and only is None and (grand := jobqueue.grand(entries)) != ([], []):    # V486
+        lines[0] += f" · grand queue: {len(grand[0])} running of {jobqueue.grand_slots()} slot(s), {len(grand[1])} waiting"
     for i, (entry, state) in enumerate(selected):
         if i:
             lines.append("")

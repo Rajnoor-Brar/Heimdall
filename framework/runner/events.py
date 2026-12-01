@@ -268,6 +268,9 @@ class RunLog:
                                                       "seconds": event.get("seconds")})
         elif kind == "point" and state == "started":
             self._points[point] = {"index": event.get("index"), "started": event.get("t")}
+        elif kind == "point" and state == "requeued":        # back in the run's todo (V484): it starts again later
+            self._points.pop(point, None)
+            self._exits.pop(point, None)
         elif kind == "point":
             if state not in ("done", "skipped"):
                 self._clean = False
@@ -423,6 +426,11 @@ class Hub:
         elif kind == "point" and event.get("state") == "started":
             self._running[(run, point)] = [event]
             self._said[(run, point)] = set()
+        elif kind == "point" and event.get("state") == "requeued":     # V484: not ended, said to a late watcher
+            self._running.pop((run, point), None)
+            self._latest = {k: e for k, e in self._latest.items() if k[:2] != (run, point)}
+            self._said.pop((run, point), None)
+            self._run.append(event)
         elif kind == "point":                           # done, failed, stopped, skipped: one record
             began = self._running.pop((run, point), None)
             self._ended[(run, point)] = {**event, "started": began[0].get("t") if began else None}

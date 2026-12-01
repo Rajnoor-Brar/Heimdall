@@ -16,7 +16,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 
 ## reference
 
-- [commands](reference/commands.md): every heimdall command and its arguments (25 KB)
+- [commands](reference/commands.md): every heimdall command and its arguments (26 KB)
 - [keys](reference/keys.md): every setting in one line each, for grep: key, type, default (12 KB)
 
 ## reference/settings
@@ -101,7 +101,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (4 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
 - [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB) ⟵ live: live-watch-eta
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB) ⟵ live: live-runs-controls, live-watch-eta
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB)
@@ -109,7 +109,7 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (10 KB) ⟵ live: live-runs-controls
 - [plot-backends](stable/internals/plot-backends.md): how matplotlib, the one drawer, draws every page from the engine's numbers and one style; its pool, same bytes for the same page, its failures (3 KB)
 - [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, page documents, the engine's numbers, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
-- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (7 KB)
+- [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (7 KB) ⟵ live: live-runs-controls
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (12 KB)
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (10 KB) ⟵ live: live-runs-controls
 - [runner](stable/internals/runner.md): the runner's modules and ranks, what each owns, what plugins may import; the C++ files and what each links (12 KB)
@@ -144,5 +144,5 @@ Generated: `heimdall build --framework docs`. One line a page: what it holds, it
 ## live
 
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
-- [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, and the runs ended in the last 8 hours (2 KB)
+- [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (7 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)

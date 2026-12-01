@@ -125,7 +125,7 @@ def test_plan_is_the_one_look_and_yes_the_one_confirm():
     commands = next(a for a in cli_parse.parser()._actions if a.dest == "command").choices
     having = lambda option: {name for name, sub in commands.items()
                              if any(option in a.option_strings for a in sub._actions)}
-    assert having("--yes") == {"clean", "library", "setup", "bifrost"}
+    assert having("--yes") == {"clean", "library", "setup", "bifrost", "runs"}   # runs: --clean (V485)
     assert having("--list") == {"recognise"}
     assert not having("--dry-run") | having("--apply") | having("--confirm")
 

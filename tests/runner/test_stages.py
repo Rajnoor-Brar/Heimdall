@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from runner.request import RunRequest
-from runner import cli_parse, cli_plot, execute, fileio, runs_recorder, session_plan, stages
+from runner import cli_parse, cli_plot, fileio, runs_recorder, session_plan, stages, stopping
 
 
 @dataclass
@@ -40,7 +40,7 @@ def walk(monkeypatch):
             return stages.Outcome(stage, results.get(stage, 0), f"{stage} said")
         monkeypatch.setattr(stages, f"run_{stage}", fake)
     monkeypatch.setattr(stages, "write_manifest", lambda ctx: None)
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
 
     def run(names=stages.DEFAULT):
         ctx = stages.Context(FakePlanned(), stopper, Said(), runs_recorder.Tally())

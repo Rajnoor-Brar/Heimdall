@@ -24,6 +24,7 @@ plan and run a configuration
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `--detach` | start the job in the background and return: heimdall watch follows it, heimdall stop stops it (on a terminal, a job started without it leaves on d too) |
 | `--queued-to JOB` | queue the run in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place: it starts, detached, when the job it is behind ends (done, failed, stopped or lost; heimdall stop --hold holds it until heimdall runs --dispatch) |
+| `--queue` | join the grand queue: it starts, detached, when one of the queue's slots is free, first in first out (heimdall runs --queue-slots K: how many at once) |
 | `--priority` | with --queued-to: in that queue's first place, behind its head (the job that was there is then behind this one) |
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
@@ -219,13 +220,22 @@ the current list: the live, queued, held and paused jobs, each with its index [N
 | `--again JOB` | run a failed, stopped or lost run's own command again, detached, from its records' config snapshot (its complete points skipped); not a running or paused one |
 | `--resume-queue JOB` | relaunch the lost jobs of this job's queue, in their places, each behind the one before it, each from its Run's config/: what was configured |
 | `-i, --index JOB` | a job's block, and on a terminal a prompt of what to do with it: watch, stop, pause, resume, run again, forget (the word typed to confirm) |
-| `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end) |
+| `--jobs ('JOB', 'M')` | change a running job's points at once to M, while it runs (never stops a running point; lowering waits for them to end, unless --force) |
+| `--clean` | remove ended runs from the registry, whole chains of attempts, older than a day (--older, --all, --state choose; --plan only lists): their entries, logs and asks, never records/ |
+| `--queue-slots K` | the grand queue's slots: how many of its jobs run at once (heimdall run … --queue joins it) |
+| `--merge ('Q1', 'Q2')` | append queue Q1's waiting jobs, in order, after queue Q2's last (a job of each, or grand); Q1's running head stays |
 | `--queued-to JOB` | with --resume or --again: queue the relaunch in another's queue (a job: N, pid:N or id:<tail>, as heimdall runs lists them), in its last place, as heimdall run --queued-to does |
 | `--priority` | with --queued-to: in that queue's first place, behind its head |
+| `--force` | with --jobs: the running points over M with the least progress stop now and run again later, from their start |
+| `--older DAYS` | with --clean: the chains whose last attempt ended more than DAYS ago (default 1) |
+| `--all` | with --clean: ended chains of any age |
+| `--keep-logs` | with --clean: keep their logs |
+| `--plan` | with --clean: list what it would remove, and remove nothing |
+| `--yes` | with --clean: remove without asking |
 | `--file EVENTS.JSONL` | with -w: follow a Run's run.jsonl, or a --journal job's status.jsonl, instead |
 | `--hold` | with -s: hold the jobs behind it (until heimdall runs --dispatch), instead of letting the next start |
 | `--no-wait` | with -s: ask it to stop and return, without waiting for it to end |
-| `--state S[,S]` | only the runs at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
+| `--state S[,S]` | only the runs (with --clean: the chains whose latest attempt is) at these stages or in these states (live: every stage): running, plotting, measuring, reporting, live, queued, held, paused, failed, stopped, done, lost, not run, submitted, on Slurm, ended, cancelled, forgotten, exit, unknown |
 | `--plots` | with --5 … --month: the finished heimdall plot jobs too (a live one is always in the current list) |
 | `--json` | the listed runs as JSON: one object per run, keyed by the columns |
 

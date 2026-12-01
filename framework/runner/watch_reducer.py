@@ -191,13 +191,18 @@ class State:
         if kind == "step":                               # a stage's step (progress.Reporter): a section, a row a step
             return self._step(event)
         if kind == "parallelism":                        # a live `heimdall runs --jobs JOB M`
-            return [("say", f"   {event.get('to')} points at once now" + (f" (was {event['from']})" if event.get("from") else ""))]
+            return [("say", f"   {event.get('to')} points at once now" + (f" (was {event['from']})" if event.get("from") else "")
+                     + (": the points over it with the least progress run again later" if event.get("forced") else ""))]
         if kind == "point":
             state = event.get("state")
             if state == "started":
                 prefix, name = self._heading(event)
                 self.points[key] = _Point(prefix, name, event.get("t", time.time()))
                 return []
+            if state == "requeued":                      # `--jobs … --force` (V484): back in the run's todo, not ended
+                prefix, name = self._heading(event)
+                self.points.pop(key, None)
+                return [("say", f"{prefix}{name}: {event.get('msg') or 'requeued: it runs again from its start'}")]
             if state == "skipped":
                 self.over.add(key)
                 word = verdict_of(event)

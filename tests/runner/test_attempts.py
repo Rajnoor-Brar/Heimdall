@@ -13,7 +13,7 @@ from dataclasses import replace
 import pytest
 
 
-from runner import execute, house_status, record, runs_recorder, session_plan
+from runner import execute, house_status, record, runs_recorder, session_plan, stopping
 from runner.request import RunRequest
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -45,7 +45,7 @@ def run(p, plan, stopper=None):
     events: list[dict] = []
     bus = Bus()
     bus.subscribe(events.append)
-    result = execute.run_point(plan, p.errand, p.configuration, bus=bus, stopper=stopper or execute.Stopper())
+    result = execute.run_point(plan, p.errand, p.configuration, bus=bus, stopper=stopper or stopping.Stopper())
     return result, events
 
 
@@ -105,7 +105,7 @@ def test_a_stalled_tool_leaves_where_it_stopped(trees):
 
 def test_a_stopped_point_says_so(trees):
     p, plan, tag = fake("sleep 30")
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     threading.Timer(0.6, lambda: setattr(stopper, "requested", True)).start()
     result, _ = run(p, plan, stopper)
     assert result.stopped

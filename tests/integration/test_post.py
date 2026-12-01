@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from runner import execute, fileio, post, quantities, record, sweep, tools
+from runner import fileio, post, quantities, record, stopping, sweep, tools
 from runner import identity
 from runner.errors import HeimdallError
 from runner.events import Bus
@@ -77,7 +77,7 @@ def run_post(post_plan, plans, errand, configuration, rerun=False):
     out = io.StringIO()
     view, bus = PlainView(stream=out), Bus()
     bus.subscribe(view)
-    ok = post.run(post_plan, plans, errand, configuration, bus=bus, stopper=execute.Stopper(), rerun=rerun, say=bus.say)
+    ok = post.run(post_plan, plans, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=rerun, say=bus.say)
     view.flush()                                                       # the view writes on its own thread (V32)
     return ok, out.getvalue()
 
@@ -103,7 +103,7 @@ def test_the_post_stage_counts_its_tools_to_their_total(scratch):
     post_plan = post.plan(errand, configuration, master, plans)
     bus, events = Bus(), []
     bus.subscribe(lambda event: events.append(event) if event.get("k") == "step" else None)
-    assert post.run(post_plan, plans, errand, configuration, bus=bus, stopper=execute.Stopper(), rerun=False, say=bus.say)
+    assert post.run(post_plan, plans, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=False, say=bus.say)
     started = [e for e in events if e["name"] == "tools" and e["state"] == "started"]
     counted = [e["done"] for e in events if e["name"] == "tools" and e["state"] == "counted"]
     assert [(e["stage"], e["total"]) for e in started] == [("post", 1)] and counted == [1]
@@ -181,7 +181,7 @@ def test_a_pre_product_is_an_input_every_point_may_name(scratch):
     shutil.rmtree(pre.res, ignore_errors=True)
     shutil.rmtree(pre.out, ignore_errors=True)
     shutil.rmtree(record.record_dir(pre), ignore_errors=True)
-    ok = post.run_pre(pre, errand, configuration, stopper=execute.Stopper(), rerun=False)
+    ok = post.run_pre(pre, errand, configuration, stopper=stopping.Stopper(), rerun=False)
     assert ok and shared.read_text(encoding="utf-8") == "made before every point\n" and record.is_complete(pre)
 
 
@@ -193,7 +193,7 @@ def test_a_failing_pre_stops_the_run(scratch):
     out = io.StringIO()
     view, bus = PlainView(stream=out), Bus()
     bus.subscribe(view)
-    assert not post.run_pre(pre, errand, configuration, bus=bus, stopper=execute.Stopper(), rerun=True)
+    assert not post.run_pre(pre, errand, configuration, bus=bus, stopper=stopping.Stopper(), rerun=True)
     view.flush()
     assert "── pre (before every point) ── FAILED [fetch]" in out.getvalue()
 

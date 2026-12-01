@@ -140,7 +140,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     """A point outside configuration's covering set has its cards read at its start: a rejected line fails it there,
     cause card, before any tool runs, and the other points run."""
     from runner.request import RunRequest
-    from runner import cards, execute, record, session_plan
+    from runner import cards, execute, record, session_plan, stopping
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "runner"))   # the runner tests' errand files
     from test_plan import GRID
     from test_errand_file import V3, written
@@ -152,7 +152,7 @@ def test_a_bad_line_only_one_combination_makes_fails_that_point_at_its_start_and
     step = bad.rendered["pythia"]
     rules = step.folder.spec.get("card", {})
     step.card_sources.append(cards.Source((cards.setting("PDF:pSett", "13", "the two values together", rules),)))
-    done, failed, _ = execute.run_points(p.every, p.errand, p.configuration, stopper=execute.Stopper(), rerun=False)
+    done, failed, _ = execute.run_points(p.every, p.errand, p.configuration, stopper=stopping.Stopper(), rerun=False)
     assert (done, failed) == (3, 1)
     last = record.attempts(bad)[-1]
     assert last["cause"] == "card" and "PDF:pSett = 13" in last["message"] and "the two values together" in last["message"]

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from runner.request import RunRequest
-from runner import cli, cli_parse, execute, record, runs, session, session_plan, session_signals
+from runner import cli, cli_parse, record, runs, session, session_plan, session_signals, stopping
 
 POINT = """#!/bin/sh
 # $1: the exec tool's config file; $2: the point's value of q
@@ -166,7 +166,7 @@ def test_a_pause_one_point_at_a_time(errand):
 
 def test_a_stop_after_a_pause_is_a_stop(handlers):
     """P1: a q (SIGINT) after a p is a stop, recorded so; after a force pause it does not kill the run at once."""
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     session_signals.catch_signals(stopper)
     session_signals.catch_pause(stopper)
 
@@ -179,7 +179,7 @@ def test_a_stop_after_a_pause_is_a_stop(handlers):
     assert stopper.requested and not stopper.hard and not stopper.paused
     signalled(signal.SIGUSR1)                                    # a stop stays a stop
     assert not stopper.paused and not stopper.hard
-    forced = execute.Stopper()
+    forced = stopping.Stopper()
     session_signals.catch_signals(forced)
     session_signals.catch_pause(forced)
     signalled(signal.SIGUSR1)

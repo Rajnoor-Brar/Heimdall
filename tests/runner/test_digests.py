@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 from runner.request import RunRequest
-from runner import execute, execute_prelim, paths, record, session_plan
+from runner import execute, execute_prelim, paths, record, session_plan, stopping
 from runner.errors import HeimdallError
 from runner.events import Bus
 from runner.status import Reader, ToolState
@@ -98,20 +98,20 @@ def test_a_prepare_entry_keeps_its_digest_and_a_stamp_of_the_older_shape_is_stil
                                              prepare_argv=["/bin/bash", "-c", f"echo integrating; touch {marker}"])
     plan.out.mkdir(parents=True, exist_ok=True)
     results: dict = {}
-    ok, _, _ = execute.run_prepares(plan, stopper=execute.Stopper(), results=results, attempt=1)
+    ok, _, _ = execute.run_prepares(plan, stopper=stopping.Stopper(), results=results, attempt=1)
     assert ok
     stamp = json.loads((step.prepare_dir / ".prepared").read_text(encoding="utf-8"))
     assert stamp["point"] == plan.point.name and stamp["seconds"] >= 0 and len(stamp["card_sha256"]) == 64
     assert stamp["record"].endswith(str(plan.folders.record.relative_to(plan.folders.record.parents[2])))
     assert (step.prepare_dir / "prepare.log").read_text(encoding="utf-8").splitlines()[1] == "integrating"
     results = {}
-    execute.run_prepares(plan, stopper=execute.Stopper(), results=results)
+    execute.run_prepares(plan, stopper=stopping.Stopper(), results=results)
     hit = results[f"{step.tag}:prepare"]
     assert hit.cache == str(step.prepare_dir) and "prepare.log" in hit.message
     (step.prepare_dir / ".prepared").write_text(json.dumps({"argv": ["x"], "finished": "then"}), encoding="utf-8")
     (step.prepare_dir / "prepare.log").unlink()
     results = {}
-    execute.run_prepares(plan, stopper=execute.Stopper(), results=results)           # an older stamp: still a hit
+    execute.run_prepares(plan, stopper=stopping.Stopper(), results=results)           # an older stamp: still a hit
     assert results[f"{step.tag}:prepare"].cache == str(step.prepare_dir)
 
 

@@ -27,6 +27,7 @@ class RunRequest:
     detach: bool = False
     queued_to: str | None = None
     priority: bool = False
+    grand: bool = False                             # --queue: the grand queue (V486)
     overwrite: bool = False                         # the answers to a Run's question (serials.ANSWERS)
     new_serial: bool = False
     plain: bool = False

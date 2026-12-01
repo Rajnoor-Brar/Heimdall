@@ -86,6 +86,7 @@ class Queue:
     began: float | None = None
     left_queue: bool | None = None
     dispatched_from: str | None = None
+    joined: float | None = None                       # a grand queue member's place: when it joined (V486)
     keys: frozenset | None = field(default=None, repr=False, compare=False)
 
     def as_dict(self) -> dict:
@@ -336,9 +337,11 @@ def control_file(run_id: str) -> Path:
     return folder() / f"{run_id}.control.json"
 
 
-def write_control(run_id: str, parallelism: int, by: int | None = None) -> bool:
-    """The request, whole and atomically: `{"parallelism": M, "by": pid, "at": time}`. False when it cannot be written."""
-    return _write(control_file(run_id), {"parallelism": parallelism, "by": by or os.getpid(), "at": round(time.time(), 3)})
+def write_control(run_id: str, parallelism: int, by: int | None = None, force: bool = False) -> bool:
+    """The request, whole and atomically: `{"parallelism": M, "by": pid, "at": time}`, and `"force": true` when the
+    points over M are to stop now and go back to the run's todo (V484). False when it cannot be written."""
+    return _write(control_file(run_id), {"parallelism": parallelism, "by": by or os.getpid(), "at": round(time.time(), 3),
+                                         **({"force": True} if force else {})})
 
 
 def read_control(run_id: str) -> dict:
@@ -386,7 +389,7 @@ def given_id() -> str:
 def chain_of(found: list[RunEntry], one: RunEntry) -> list[RunEntry]:
     """The attempts of the run `one` is an attempt of, in the order they began (doc:runs-listing): those whose `chain` is
     its chain's id, and an old entry's (one with no `chain`) by its `resumed_by` links, walked both ways."""
-    key = _chain_keys(found)
+    key = chain_keys(found)
     mine = key.get(one.id, one.id)
     return sorted((e for e in found if key.get(e.id, e.id) == mine), key=lambda e: (e.started or 0, e.attempt or 0))
 
@@ -398,10 +401,10 @@ def chain_states(found: list[RunEntry], one: RunEntry, states: dict) -> list[tup
 
 def chain_id(found: list[RunEntry], one: RunEntry) -> str:
     """A run's id: its first attempt's (doc:runs-listing)."""
-    return _chain_keys(found).get(one.id, one.chain or one.id)
+    return chain_keys(found).get(one.id, one.chain or one.id)
 
 
-def _chain_keys(found: list[RunEntry]) -> dict[str, str]:
+def chain_keys(found: list[RunEntry]) -> dict[str, str]:
     """Each entry's chain id: its `chain`, else its first predecessor's by `resumed_by` (that one's `chain`, else
     its id)."""
     by_id = {e.id: e for e in found}
@@ -443,7 +446,7 @@ def finish(run_id: str | None, code: int, verdict: str | None = None, state: str
                   finished=round(time.time(), 3), **({"state": state} if state else {}), **fields)
 
 
-def _own(paths, mine: bool):
+def owned(paths, mine: bool):
     """(path, RunEntry) of each entry file: named by an id of new_id's shape, holding that id, and (`mine`) this
     user's, by the entry and by the file."""
     for path in paths:
@@ -464,7 +467,7 @@ def _own(paths, mine: bool):
 def entries(now: float | None = None, mine: bool = True) -> list[RunEntry]:
     """The entries, newest first, after pruning those KEEP_DAYS old: this user's (`mine`), else everyone's."""
     prune(now)
-    found = [data for _, data in _own(sorted(folder().glob("*.json")) if folder().is_dir() else (), mine)]
+    found = [data for _, data in owned(sorted(folder().glob("*.json")) if folder().is_dir() else (), mine)]
     return sorted(found, key=lambda e: e.started or 0, reverse=True)
 
 
@@ -478,18 +481,15 @@ def prune(now: float | None = None) -> None:
     if not where.is_dir():
         return
     try:
-        own = list(_own(where.glob("*.json"), mine=True))
-        keys = _chain_keys([data for _, data in own])
+        own = list(owned(where.glob("*.json"), mine=True))
+        keys = chain_keys([data for _, data in own])
         last: dict[str, float] = {}                          # a chain goes whole, once its last attempt is old
         for _, data in own:
             key = keys.get(data.id, data.id)
             last[key] = max(last.get(key, 0.0), data.finished or data.started or now)
         for path, data in own:
             if last[keys.get(data.id, data.id)] < edge:
-                path.unlink(missing_ok=True)
-                path.with_suffix(".log").unlink(missing_ok=True)
-                control_file(path.stem).unlink(missing_ok=True)
-                queue_file(path.stem).unlink(missing_ok=True)
+                remove_entry(path)
         for suffix in (".log", ".control.json", ".queue.json"):
             for left in where.glob(f"*{suffix}"):
                 info = left.stat()
@@ -502,6 +502,16 @@ def prune(now: float | None = None) -> None:
                 left.unlink(missing_ok=True)
     except OSError:
         pass
+
+
+def remove_entry(path: Path, logs: bool = True) -> None:
+    """An entry's file and what lies beside it: its log (unless `logs` is False), its control and queue asks. The one
+    remover of `prune` and `heimdall runs --clean` (V485)."""
+    path.unlink(missing_ok=True)
+    if logs:
+        path.with_suffix(".log").unlink(missing_ok=True)
+    control_file(path.stem).unlink(missing_ok=True)
+    queue_file(path.stem).unlink(missing_ok=True)
 
 
 def ended(pid: int) -> bool:
@@ -673,8 +683,13 @@ def queue_file(run_id: str) -> Path:
     return folder() / f"{run_id}.queue.json"
 
 
-#: What a waiting worker may be asked (jobqueue.wait_turn): start now, leave its queue unrun, or wait behind another run.
-QUEUE_ASKS = ("dispatch", "cancel", "behind", "hold")
+#: What a waiting worker may be asked (jobqueue.wait_turn, wait_slot): start now, leave its queue unrun, wait behind
+#: another run, be held; join the grand queue at a place (`at=`), or go first in it (V486).
+QUEUE_ASKS = ("dispatch", "cancel", "behind", "hold", "join", "first")
+#: The grand queue's id (V486): its members' `queue`. It is no run's id, so no chain is named after it.
+GRAND = "grand"
+#: A relaunched grand member's place (`heimdall runs --resume-queue`): its `joined` kept, read once by wait_slot.
+GRAND_PLACE_VAR = "HEIMDALL_GRAND_PLACE"
 
 
 def ask_queue(run_id: str, what: str, **extra) -> bool:
@@ -703,6 +718,8 @@ def queue_of(entries: list[RunEntry], queue: str) -> list[RunEntry]:
     may not say it), then each run queued to the one before. A run dispatched out of it heads a queue of its own,
     and those queued to it follow it there."""
     members = [e for e in entries if e.queue_id == queue or (e.id == queue and not e.queue_id)]
+    if queue == GRAND:                                  # first in, first out: by when each joined (V486)
+        return sorted(members, key=lambda e: (e.queue.joined or e.started or 0, e.id))
     ids = {e.id for e in members}
     after: dict[str, list[RunEntry]] = {}
     for e in members:
@@ -743,7 +760,8 @@ def again(data: RunEntry) -> list[str]:
             skip = True
         elif arg == "--rerun" and not since and data.started:
             out += ["--rerun-since", repr(float(data.started))]
-        elif not arg.startswith(("--worker=", "--queued-to=", "--configured=")) and arg != "--detach" and not (arg == "--rerun" and since):
+        elif not arg.startswith(("--worker=", "--queued-to=", "--configured=")) and arg not in ("--detach", "--queue") \
+                and not (arg == "--rerun" and since):                   # --queue: the grand queue's place, not again
             out.append(arg)
     return [*out, "--detach"]
 

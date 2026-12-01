@@ -15,8 +15,8 @@ import pytest
 
 
 from runner import (
-    cli, execute, house_render, house_status, paths, record, record_snapshot, runs, runs_recorder, session,
-    session_plan, session_queue, session_signals)
+    cli, house_render, house_status, paths, record, record_snapshot, runs, runs_recorder, session,
+    session_plan, session_queue, session_signals, stopping)
 from runner import cli_runs
 
 
@@ -642,7 +642,7 @@ def test_a_request_applied_changes_the_cap_the_entry_and_tells_the_views(monkeyp
     run_id = entry(time.time(), name="a")
     bus, heard = Bus(), []
     bus.subscribe(type("Listener", (), {"event": staticmethod(lambda event: heard.append(event))})())
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     recorder = runs_recorder.Recorder(run_id)
     recorder.event({"k": "run", "state": "started", "points": 4, "parallelism": 1, "cores": 2})
     assert runs.entry(run_id).parallelism == 1 and runs.entry(run_id).point_cores == 2
@@ -665,7 +665,7 @@ def test_sigusr2_makes_a_worker_read_its_request_on_a_thread_of_its_own(monkeypa
     run_id = entry(time.time(), name="a")
     bus, heard = Bus(), []
     bus.subscribe(type("Listener", (), {"event": staticmethod(lambda event: heard.append(event))})())
-    stopper = execute.Stopper()
+    stopper = stopping.Stopper()
     previous = signal.getsignal(signal.SIGUSR2)
     try:
         session_signals.catch_control(stopper)

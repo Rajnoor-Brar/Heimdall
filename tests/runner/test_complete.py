@@ -56,7 +56,7 @@ def registry(monkeypatch):
 # ── the walk: commands, options and choices ─────────────────────────────────────────────────────
 
 def test_commands_and_options_come_from_the_parser():
-    assert ask("run", "--q") == (["--queued-to"], "plain")
+    assert ask("run", "--q") == (["--queue", "--queued-to"], "plain")
     assert ask("--plain", "r")[0] == ["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"]
     assert "--plain" in ask("--")[0] and "stats" in ask("s")[0] and "deck" not in ask("d")[0]
     assert ask("library", "")[0] == ["adopt", "list", "prune", "verify"]
@@ -196,7 +196,7 @@ def test_outside_a_work_dir_the_path_kinds_give_nothing_and_commands_still_compl
         monkeypatch.delenv(var)
     monkeypatch.chdir(tmp_path)
     assert ask("run", "")[0] == [] and ask("show", "")[0] == [] and ask("ls", "")[0] == []
-    assert "run" in ask("r")[0] and ask("run", "--q")[0] == ["--queued-to"]
+    assert "run" in ask("r")[0] and ask("run", "--q")[0] == ["--queue", "--queued-to"]
 
 
 # ── silent, read-only and quick, as bash calls it ───────────────────────────────────────────────
@@ -268,7 +268,7 @@ def reply(*words: str) -> tuple[list[str], list[str]]:
 
 def test_the_bash_function_sets_compreply_from_the_answer(tree):
     assert reply("r") == (["rank", "recognise", "refresh", "report", "reproduce", "run", "runs"], [])
-    assert reply("run", "--q") == (["--queued-to"], [])
+    assert reply("run", "--q") == (["--queue", "--queued-to"], [])
     assert reply("run", "Demo/jets/") == (["Demo/jets/01_first", "Demo/jets/02_second"], [])
     assert reply("run", "Demo/je") == (["Demo/jets"], [])
     assert reply("show", "Demo/jets/01_first/") == (["Demo/jets/01_first/pdf_a", "Demo/jets/01_first/pdf_a/"], ["-o nospace"])

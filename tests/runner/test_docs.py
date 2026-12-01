@@ -170,11 +170,11 @@ def test_every_setting_is_on_its_page():
 
 
 def test_a_key_is_a_table_its_keywords_a_list_then_its_prose():
-    block = docs.settings_page("plot").split("## `backend`\n", 1)[1].split("\n## ", 1)[0]
+    block = docs.settings_page("plot").split("## `formats`\n", 1)[1].split("\n## ", 1)[0]
     table, keywords, words = block.strip().split("\n\n", 2)
-    assert table.startswith("| Type | Default | Acceptable |") and '`"root"`' in table
+    assert table.startswith("| Type | Default | Acceptable |") and '`"svg"`' in table
     assert keywords.startswith('- `"default"`:')
-    assert "Paint" in words
+    assert "index.html" in words
 
 
 def test_a_key_nests_under_its_table():

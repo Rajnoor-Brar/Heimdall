@@ -72,16 +72,16 @@ def test_a_sheet_tiles_pages_at_their_own_size(layout, tmp_path):
 # ── plot.sheet's refusals (V89) ───────────────────────────────────────────────────────────────────────────
 
 def sheet_of(tmp_path, globs):
-    """A real errand drawing PDFs with ROOT, a sheet figure of `globs`, and two drawn pages of the set totality."""
+    """A real errand drawing PDFs, a sheet figure of `globs`, and two drawn pages of the set totality."""
     from helpers import parse, raw
     from runner import plot_figures
-    errand = parse(raw(plot={"backend": "root", "output": {"formats": ["pdf"]}}), tmp_path)
+    errand = parse(raw(plot={"output": {"formats": ["pdf"]}}), tmp_path)
     figure = plot_figures.Figure(key="s", kind="sheet", type="", name="both", objects=(), labels=(), table={},
                                  where="[plot.figures.s]", table_pages=tuple(globs), columns=2)
     root = tmp_path / "plots" / "totality"
     pages = []
     for name in ("d01-x01-y01", "d02-x01-y01"):
-        output = root / "root" / "em" / name
+        output = root / "mpl" / "em" / name
         output.parent.mkdir(parents=True, exist_ok=True)
         output.with_suffix(".pdf").write_text("not a pdf", encoding="utf-8")          # pdfinfo cannot read it
         pages.append(plot_figures.Page(f"totality/em/{name}", output.with_suffix(".toml"), output, cell="em",
@@ -95,7 +95,7 @@ def test_a_sheet_naming_a_page_not_drawn_is_said_and_skipped(tmp_path):
     errand, figure, pages = sheet_of(tmp_path, ["em/d01-*", "em/d09-*"])
     assert plot.sheet(errand, figure, pages, said.append) == 1
     assert said == ["plot: sheet both (totality): 'em/d09-*' names no page drawn here"]
-    assert not (tmp_path / "plots" / "totality" / "root" / "sheets").exists()
+    assert not (tmp_path / "plots" / "totality" / "mpl" / "sheets").exists()
 
 
 def test_a_sheet_whose_pages_no_set_has_is_said_and_skipped(tmp_path):
@@ -113,5 +113,5 @@ def test_a_sheet_the_layout_refuses_is_said_with_its_error_and_skipped(tmp_path)
     errand, figure, pages = sheet_of(tmp_path, ["em/*"])
     assert plot.sheet(errand, figure, pages, said.append) == 1
     (line,) = said
-    assert line.startswith("plot: sheet both (totality) (root): pdfinfo cannot read d01-x01-y01.pdf")
-    assert not list((tmp_path / "plots" / "totality" / "root").glob("sheets/*.pdf"))
+    assert line.startswith("plot: sheet both (totality): pdfinfo cannot read d01-x01-y01.pdf")
+    assert not list((tmp_path / "plots" / "totality" / "mpl").glob("sheets/*.pdf"))

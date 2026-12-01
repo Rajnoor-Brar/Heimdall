@@ -1,5 +1,5 @@
 """The plot stage's vocabulary (rank 4): a `Page` and a `Figure`, the figures an errand declares (`figures`, `by_class`,
-`group`) and the backends that draw them, with the choices `[plot]` reads from the schema."""
+`group`) and mpl, which draws them, with the choices `[plot]` reads from the schema."""
 
 from __future__ import annotations
 
@@ -9,13 +9,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import hepfiles, plugins, schema
-from .errors import HeimdallError
-from .paths import heimdall_root
+from . import hepfiles, schema
 from .sweep_sets import CURVE_FILLS
-
-
-BACKENDS = tuple(schema.keys("plot")["backend"]["choices"])
 
 
 FORMATS = tuple(schema.keys("output")["formats"]["choices"])
@@ -178,18 +173,8 @@ def _matches(path: str, glob: str, fulls=()) -> bool:
             or any(fnmatch.fnmatch(f, glob) for f in fulls))
 
 
-def backend(name: str):
-    """A backend other than Paint: framework/plot/<name>/backend.py, with validate(settings) and
-    draw(cells, settings, say) -> failed pages."""
-    path = heimdall_root() / "framework" / "plot" / name / "backend.py"
-    if not path.is_file():
-        raise HeimdallError(f"no plot backend '{name}'", hint=f"expected {path}")
-    return plugins.load(path, "backend")
-
-
-def backends(settings: dict) -> list[str]:
-    """[plot].backend: a name or a list of names (mpl when none is set, round 23). Paint's first when drawn."""
-    value = settings.get("backend", "mpl")
-    value = "mpl" if value == DEFAULT else value
-    names = [value] if isinstance(value, str) else list(value)
-    return sorted(dict.fromkeys(names), key=lambda n: n != "root")
+def mpl():
+    """What draws every page (round 24): framework/plot/mpl/backend.py, draw(cells, settings, say) -> failed pages.
+    Imported when first asked for, as matplotlib is heavy."""
+    from plot.mpl import backend
+    return backend

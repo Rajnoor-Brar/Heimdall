@@ -78,7 +78,7 @@ def test_every_palette_is_colours_and_distinct_is_the_default():
 
 
 def test_a_palette_is_a_name_or_colours_and_resolves_alike_in_the_runner_and_mpl():
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     for value in ("rainbow", ["#123456", "#abcdef"]):
         plot_style.check_style({"curves": {"palette": value}}, "here")
         assert plot_style.palette_of(value) == mpl._palette(value)

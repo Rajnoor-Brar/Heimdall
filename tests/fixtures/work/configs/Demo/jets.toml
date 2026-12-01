@@ -216,7 +216,6 @@ points = [
 ]
 
 [plot]
-backend     = "root"
 
 [plot.axes]
 auto_range = true

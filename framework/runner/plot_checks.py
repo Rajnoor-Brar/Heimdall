@@ -10,7 +10,7 @@ from . import derived, schema
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
 from .plot_data import Member
-from .plot_figures import DEFAULT, Figure, PLACEHOLDER, backends, by_class, figures, formats_of
+from .plot_figures import DEFAULT, Figure, PLACEHOLDER, by_class, figures, formats_of
 from .plot_style import check_fill_between, check_style, check_titles, chosen, errand_style, look_of, titles_of
 from .sweep import Listed, axes, group_key, group_labels, label_of, split_axes, tag_of
 from .sweep_sets import Group, check_set, chosen_points, set_entries
@@ -18,13 +18,10 @@ from .sweep_sets import Group, check_set, chosen_points, set_entries
 
 def validate(errand) -> None:
     """What [plot] needs beyond the schema (config.check_plot has every key, type and bound): the style
-    layers against base.toml, the backends' own limits, and [plot.data]'s file and map together. Keys
-    a backend cannot honour are errors at plan time, never dropped (v1's LegendXPos)."""
+    layers against base.toml, mpl's own limits, and [plot.data]'s file and map together. Keys mpl cannot
+    honour are errors at plan time, never dropped (v1's LegendXPos)."""
     settings = errand.plot
     where = f"{errand.path}: [plot]"
-    names = backends(settings)
-    if not names:
-        raise HeimdallError("[plot].backend names no backend", where=f"{where}.backend", hint='"root", "mpl" or both in a list')
     errand_style(errand)
     derived.axes(settings, errand.quantities, where)                   # its refusals at plan time, before any point runs
     derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")

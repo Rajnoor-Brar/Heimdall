@@ -269,8 +269,8 @@ def _retired(case, scratch):
     from runner import house_explain
     if case == "plot.overlay":
         config_check.check_plot({"overlay": {"d01-*": {"objects": ["d01-*"]}}}, "[plot]")
-    elif case == "backend yoda":
-        config_check.check_plot({"backend": "yoda"}, "[plot]")
+    elif case in ("backend yoda", "backend root", "backend mpl"):
+        config_check.check_plot({"backend": case.split()[1]}, "[plot]")
     elif case == "source project":
         plotdoc.check_source({"project": "Demo"}, scratch / "plot.toml")
     elif case == "{repo}":
@@ -289,7 +289,9 @@ def _retired(case, scratch):
 
 @pytest.mark.parametrize("case, message", [
     ("plot.overlay", r"unknown table \[plot.overlay\]"),
-    ("backend yoda", "'yoda'"),
+    ("backend yoda", "unknown key 'backend'"),
+    ("backend root", "unknown key 'backend'"),             # round 24: matplotlib draws every page
+    ("backend mpl", "unknown key 'backend'"),
     ("source project", "unknown key 'project'"),
     ("{repo}", r"unknown placeholder \{repo\}"),
     ("formerly", r"unknown key \[tool\].formerly"),

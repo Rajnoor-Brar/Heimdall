@@ -25,7 +25,6 @@ from __future__ import annotations
 import fnmatch
 import html
 import json
-import os
 import shutil
 import subprocess
 from dataclasses import replace
@@ -41,9 +40,9 @@ from .statstable import STATISTIC_COLUMNS, bars_wanted, statistics_of
 from .sweep import group_tag
 from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .plot_figures import (
-    BACKENDS, DEFAULT, FORMATS, Figure, PAINT_BATCH, Page, _matches, backend, backends, by_class, figures, formats_of)
+    DEFAULT, FORMATS, Figure, PAINT_BATCH, Page, _matches, by_class, figures, formats_of, mpl)
 from .plot_style import base_style, chosen, errand_style, for_root, look_of, merge_style, palette_of, style_of
-from .plot_data import _LOGS, convert, drawable, failure_log, logs_of, recorded, root_name, say_left
+from .plot_data import _LOGS, drawable, failure_log, logs_of, recorded, root_name, say_left
 from .plot_checks import _curve_label, _errand_shown, axes_of, compared, page_settings
 from .plot_pages import compare_pages, layered, pages
 
@@ -115,7 +114,7 @@ def metric_pages(errand, figure: Figure, todo: list[Page], where: Path) -> list[
             continue
         kept = [r for r in rows if r[figure.metric] == r[figure.metric]]
         (where / f"{stem}.yoda").write_text(module.scatter(path, points), encoding="utf-8")
-        root = convert(where / f"{stem}.yoda", where / f"{stem}.root") if "root" in backends(errand.plot) else None
+        root = None
         reference = rows[0]["reference"]
         compared = "" if figure.metric == "area" else f" against {reference}"
         table = layered(layered({"axes": {"y": {"label": f"{metric_label(figure.metric)}{compared}"}, "x": {"label": ""}}},
@@ -353,7 +352,7 @@ def _plan_outputs(errand, configuration, complete: list) -> list[str]:
     lines = []
     if complete:
         here = complete[0].folders
-        lines.append(f"pages ({', '.join(backends(settings))}; {', '.join(formats_of(settings))}): {here.plots}/<set>/<backend>/; "
+        lines.append(f"pages ({', '.join(formats_of(settings))}): {here.plots}/<set>/{DRAWER}/; "
                      f"documents in {here.pages}/<set>/")
     for figure in figures(errand):
         what = schema.figure_classes()[figure.kind].plan.format(
@@ -466,15 +465,14 @@ def sheet(errand, figure: Figure, todo: list[Page], say) -> int:
             return 1
         columns = figure.columns or min(3, len(chosen_pages))
         made = []
-        for name in (n for n in backends(errand.plot) if n in ("root", "mpl")):
-            drawn = [p if name == "root" else for_backend(p, name) for p in chosen_pages]
-            files = {fmt: [Path(f"{p.output}.{fmt}") for p in drawn] for fmt in formats_of(errand.plot)}
-            try:
-                formats = module.tile(files, chosen_pages[0].root / name / "sheets" / figure.name, columns)
-            except ValueError as error:
-                say(f"plot: {where} ({name}): {error}")
-                return 1
-            made += [f"{name}: {', '.join(formats)}"] if formats else []
+        drawn = [for_backend(p, DRAWER) for p in chosen_pages]
+        files = {fmt: [Path(f"{p.output}.{fmt}") for p in drawn] for fmt in formats_of(errand.plot)}
+        try:
+            formats = module.tile(files, chosen_pages[0].root / DRAWER / "sheets" / figure.name, columns)
+        except ValueError as error:
+            say(f"plot: {where}: {error}")
+            return 1
+        made += [", ".join(formats)] if formats else []
         say(f"plot: {where}, {len(chosen_pages)} page(s) in {columns} column(s)"
             + (f" ({'; '.join(made)})" if made else ": no pdf or png to tile"))
         tiled += 1
@@ -496,8 +494,8 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
     summary.html (V199)."""
     rows = []
     for folder in sorted(p for p in plots.iterdir() if p.is_dir()) if plots.is_dir() else ():
-        links = [f'<a href="{html.escape(folder.name)}/{b}/index.html">{b}</a>' for b in BACKENDS
-                 if (folder / b / "index.html").is_file()]
+        links = [f'<a href="{html.escape(folder.name)}/{DRAWER}/index.html">{DRAWER}</a>'] \
+            if (folder / DRAWER / "index.html").is_file() else []
         if links and (plots.parent / "statistics" / folder.name / "summary.html").is_file():
             links.append(f'<a href="../statistics/{html.escape(folder.name)}/summary.html">statistics</a>')
         if links:
@@ -510,6 +508,9 @@ def write_sets_index(plots: Path, title: str) -> Path | None:
                      + html.escape(title) + "</h1>\n<ul>\n" + "\n".join(rows) + "\n</ul>\n</body></html>\n", encoding="utf-8")
     return index
 
+
+#: The folder of a set's pages, plots/<set>/mpl/ (V164), until round 24 P3.3 drops the level.
+DRAWER = "mpl"
 
 #: The backend that draws a page Paint read but failed to draw, for a report (G6), and what a report says of it.
 FALLBACK = "mpl"
@@ -547,80 +548,33 @@ def _written(page: Page) -> None:
 
 
 def _draw(errand, paint: Path, todo: list[Page], title: str, say, fallback: list | None = None) -> int:
-    """Paint on these pages, then the other backends on the same pages, an index each (V164: plots/<set>/<backend>/,
-    cleared first). `fallback`: see draw."""
+    """The engine's numbers for these pages, then mpl draws them, an index a set (V164: plots/<set>/mpl/, cleared
+    first). A page the engine refuses is said failed and drawn by none. `fallback`: see draw."""
     say = progress.of(say)
-    names = backends(errand.plot)
-    others = [n for n in names if n != "root"]
-    # The engine computes every page's numbers (round 23); one Paint for many pages (V64) draws them (root).
-    rescue = fallback is not None and "root" in names
-    refused = _computed(todo)
+    refused = _computed(todo)                                # round 23: the engine, in this process
     failed = 0
-    if "root" not in names:                                  # Paint says a refused page's why when it draws
-        for name, why in refused.items():
-            failed += 1
-            say(f"plot: {name} failed: {why}")
+    for name, why in refused.items():
+        failed += 1
+        say(f"plot: {name} failed: {why}")
     groups: dict[tuple, list[Page]] = {}                     # a set's pages: one folder each
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
     for root, _ in groups:
-        for name in names:
-            _clear(root / name)
+        _clear(root / DRAWER)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
-    _with_statistics(todo)                                   # V160: a legend's numbers, before any backend draws
-    if "root" in names:
-        say.step("plot (root)", len(todo), "page")
-    warned: list[str] = []
-    outcomes = _paint(paint, [p.config for p in todo], [], sets={str(p.config): p.set for p in todo},
-                      counted=lambda n: say.count("plot (root)", n), warned=warned) if "root" in names else {}
-    rescued: list[Page] = []
-    for page in todo if "root" in names else ():
-        ok, why = outcomes[str(page.config)]
-        if page.computed is not None:
-            _written(page)                                   # Paint writes its stats.json as it draws: the engine's stay
-        if not ok:
-            failed += 1
-            say(f"plot: {page.name} failed: {why}")
-            read = rescue and page.computed is not None
-            if read:
-                rescued.append(page)
-            else:
-                page.ranges = {}                             # not drawn by the others either, as before
-            if rescue:
-                fallback.append((page.set, page.rel, FELL_BACK if read else "Paint did not read it"))
-    if "root" in names:
-        for line in dict.fromkeys(warned):                  # a page drawn, with what Paint warned of
-            say(f"plot (root): {line}")
-        where = Path(os.path.commonpath([str(p.config.parent) for p in todo]))  # the documents' folder
-        say.end("plot (root)", f"plot (root): {len(todo) - failed} of {len(todo)} page(s) drawn; configs in {where}")
-    if "root" in names:
-        for (root, set_), pages_ in groups.items():             # V70: the ROOT pages' own index, a set's
-            drawn = [(p.cell, p.rel, p.output) for p in pages_ if outcomes[str(p.config)][0]]
-            if drawn:
-                write_index(root / "root", f"{title} · {set_}" if set_ else title, drawn)
-    if others and failed:
-        todo = [p for p in todo if p.ranges]                 # a page Paint could not read has no ranges
-    for name in others:
-        cells: dict[str, list[Page]] = {}                    # a page set: one folder of pages (a cell's, or a merged figure's in it)
-        for page in todo:
-            cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, name))
-        module = backend(name)
-        say.step(f"plot ({name})", sum(len(c) for c in cells.values()), "page")
-        failed += module.draw(cells, errand.plot, say)
-        say.end(f"plot ({name})")                            # its last line, its own
-        if getattr(module, "INDEX", False):                  # a backend without its own index.html (V71)
-            for (root, set_), pages_ in groups.items():
-                drawn = [for_backend(p, name) for p in pages_ if p in todo]
-                drawn = [p for p in drawn if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
-                if drawn:
-                    write_index(root / name, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
-    if rescued and FALLBACK not in others:                 # G6: a report's page Paint read, by mpl alone
-        cells = {}
-        for page in rescued:
-            cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, FALLBACK))
-        say.step(f"plot ({FALLBACK})", len(rescued), "page")
-        failed += backend(FALLBACK).draw(cells, errand.plot, say)
-        say.end(f"plot ({FALLBACK})")
+    _with_statistics(todo)                                   # V160: a legend's numbers, before the page is drawn
+    todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
+    cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
+    for page in todo:
+        cells.setdefault(page.name.rpartition("/")[0], []).append(for_backend(page, DRAWER))
+    say.step(f"plot ({DRAWER})", sum(len(c) for c in cells.values()), "page")
+    failed += mpl().draw(cells, errand.plot, say)
+    say.end(f"plot ({DRAWER})")                              # its last line, its own
+    for (root, set_), pages_ in groups.items():
+        drawn = [for_backend(p, DRAWER) for p in pages_ if p in todo]
+        drawn = [p for p in drawn if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
+        if drawn:
+            write_index(root / DRAWER, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
     for root in {root.parent for root, set_ in groups if set_ and root is not None}:
         write_sets_index(root, title)                      # V164: plots/index.html, every set drawn there
     say.cleared.difference_update(set_ or "" for _, set_ in groups)

@@ -1984,28 +1984,6 @@
   "plot": {
    "type": "object",
    "properties": {
-    "backend": {
-     "description": "mpl (matplotlib), root (Paint), or a list of them\n\n`\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
-     "anyOf": [
-      {
-       "type": [
-        "string",
-        "array"
-       ],
-       "items": {
-        "type": "string",
-        "enum": [
-         "root",
-         "mpl"
-        ]
-       }
-      },
-      {
-       "const": "default"
-      }
-     ],
-     "default": "mpl"
-    },
     "objects": {
      "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
      "anyOf": [
@@ -2175,7 +2153,7 @@
      "additionalProperties": false,
      "properties": {
       "formats": {
-       "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+       "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
        "anyOf": [
         {
          "type": "array",
@@ -3980,28 +3958,6 @@
        "plot": {
         "type": "object",
         "properties": {
-         "backend": {
-          "description": "mpl (matplotlib), root (Paint), or a list of them\n\n`\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` (rivet-mkhtml) and `\"both\"` are retired",
-          "anyOf": [
-           {
-            "type": [
-             "string",
-             "array"
-            ],
-            "items": {
-             "type": "string",
-             "enum": [
-              "root",
-              "mpl"
-             ]
-            }
-           },
-           {
-            "const": "default"
-           }
-          ],
-          "default": "mpl"
-         },
          "objects": {
           "description": "YODA path globs that get pages (default: every 1D object)\n\nmatched against the option-free YODA path (`/photo_eic/d01-x01-y01`) or any variant's path. No object matching is an error.",
           "anyOf": [
@@ -4171,7 +4127,7 @@
           "additionalProperties": false,
           "properties": {
            "formats": {
-            "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
+            "description": "the pages' formats\n\n`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once",
             "anyOf": [
              {
               "type": "array",

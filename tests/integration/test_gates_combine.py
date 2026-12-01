@@ -54,7 +54,6 @@ values = [1, 2]
 tags   = ["s1", "s2"]
 
 [plot]
-backend = "root"
 objects = ["*d01-x01-y01"]
 
 [plot.output]

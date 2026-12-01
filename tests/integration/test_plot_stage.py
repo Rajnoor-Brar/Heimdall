@@ -49,11 +49,11 @@ def staged(errand, configuration, members, say, names=("plot", "stats"), narrowe
 
 @pytest.fixture
 def stage(scratch, request):
-    backend = getattr(request, "param", "root")
+    backend = getattr(request, "param", "mpl")                      # the errand's name only: mpl draws every page
     data = raw(errand__name=f"plotstage_{backend}", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["lepton"],
                quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"]},
                quantities__pdf__labels=["MSTW 2008 LO", "NNPDF 2.3 LO"],
-               plot={"backend": backend, "output": {"formats": ["png"], "dpi": 100}, "ratio": {"show": True},
+               plot={"output": {"formats": ["png"], "dpi": 100}, "ratio": {"show": True},
                      "curves": {"min_entries": 10}, "axes": {"range_pad": 1},
                      "data": {"file": str(LEGACY / "ydmrg" / "photo_eic_data.yoda"), "legend": "legacy",
                               "map": {"d01-x01-y01": "/REF/photo_eic/d01-x01-y01"}},
@@ -198,11 +198,11 @@ def test_the_plot_stage_computes_each_pages_numbers_and_paint_draws_only(stage, 
     real = plot._paint
     monkeypatch.setattr(plot, "_paint", lambda *a, **k: ran.append(a[2]) or real(*a, **k))
     drawn = []
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     real_draw = mpl.draw
     monkeypatch.setattr(mpl, "draw", lambda cells, s, say: drawn.extend(p for c in cells.values() for p in c)
                         or real_draw(cells, s, say))
-    monkeypatch.setattr(plot, "backend", lambda name: mpl)
+    monkeypatch.setattr(plot, "mpl", lambda: mpl)
     said = []
     assert painted(errand, configuration, plans, said.append, stats=False) == 0, said
     assert ran == [] and drawn and all(p.computed is not None and p.ranges == p.computed.to_ranges() for p in drawn)

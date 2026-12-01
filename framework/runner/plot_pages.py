@@ -20,12 +20,11 @@ from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, convert, data_source, drawable, merge, objects_of, raws_of, root_name, yoda_of)
-from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, backends, by_class, figures, group
+    Member, _cached, _sha, base_of, convert, data_source, drawable, objects_of, raws_of, root_name, yoda_of)
+from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, for_root, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
-from .record import manifest_file
 from .sweep import group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .tools_cards import merge_files
@@ -78,37 +77,27 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     page_groups, curve_groups = axes_of(configuration)
     sources = point_yodas(errand, complete)
     standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
-    root = _for_paint(errand, sources, out_dir / f"{configuration.folder}.root", out_dir / "merged.sha256",
-                      manifest_file(complete))
     classes = group(declared)
     drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
-    made = _pages(errand, complete, sources, root, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
+    made = _pages(errand, complete, sources, None, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
                   standins=standins)
     for figure in classes["merged"]:        # V82: points merged over an axis, for it alone
         members, yodas = _merged(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "merged" / figure.name)
         kept = [g for g in curve_groups if not set(g) & set(figure.over)]
-        root = _for_paint(errand, yodas, out_dir / "merged" / f"{figure.name}.root", out_dir / "merged" / f"{figure.name}.sha256")
-        made += _pages(errand, members, yodas, root, [replace(figure, kind="defined")], page_groups, kept,
+        made += _pages(errand, members, yodas, None, [replace(figure, kind="defined")], page_groups, kept,
                        out_dir / documents if documents else out_dir, here.plots, here.statistics, implicit=False,
                        folder=figure.name, grouped=False)
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
-        root = _for_paint(errand, yodas, out_dir / "scan" / f"{figure.name}.root", out_dir / "scan" / f"{figure.name}.sha256")
         table = layered({"axes": {"x": {"label": figure.x}, "y": {"label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " "))}}},
                         figure.table)
-        made += _pages(errand, members, yodas, root, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
+        made += _pages(errand, members, yodas, None, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
                                                               table=table, type=figure.type or "Scatter2D")],
                        page_groups, kept, out_dir / documents if documents else out_dir, here.plots, here.statistics,
                        implicit=False, grouped=False)
     return made
-
-
-def _for_paint(errand, sources: dict, target: Path, stamp: Path, points: Path | None = None) -> Path | None:
-    """The points' YODAs merged into one ROOT file for Paint, when Paint draws (round 23 P2.6: nothing else reads a
-    .root); None when it does not, and nothing is merged."""
-    return merge(sources, target, stamp, points) if "root" in backends(errand.plot) else None
 
 
 #: A scan figure's y axis title when it sets none (V85).
@@ -180,8 +169,7 @@ def compare_pages(errand, figure: Figure, sets: list[tuple]) -> list[Page]:
     first = next(plans[0] for c, plans in sets if c.errand is errand)    # this run's folder (V88)
     out_dir, res_dir = first.folders.compare(figure.name)
     page_groups, curve_groups = axes_of(sets[0][0].configuration)
-    root = _for_paint(errand, yodas, out_dir / f"{figure.name}.root", out_dir / "merged.sha256")
-    return _pages(errand, members, yodas, root, [replace(figure, kind="defined")], page_groups,
+    return _pages(errand, members, yodas, None, [replace(figure, kind="defined")], page_groups,
                   [[CONFIGURATION]] + curve_groups, out_dir, res_dir, res_dir / "statistics", implicit=False,
                   grouped=False, set_name="")
 

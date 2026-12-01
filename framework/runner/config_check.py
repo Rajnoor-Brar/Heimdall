@@ -285,7 +285,7 @@ def check_plot(plot: dict, where: str) -> None:
 
 def plot_rules(plot: dict, where: str) -> None:
     """[plot]'s rules beyond its keys: its texts, sets, looks and each figure's class. What needs the style (base.toml),
-    the objects or a backend is plot_checks.validate's and plot.pages'."""
+    the objects is plot_checks.validate's and plot.pages'."""
     _plot_texts(plot, where)
     if plot.get("sets") and plot["sets"] != schema.DEFAULT:                 # V159, V163: their shapes, when read
         set_entries(plot["sets"], f"{where}.sets")

@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import measure, plotdoc, progress, record
 from . import plot as plotting
-from . import plot_checks, plot_figures
+from . import plot_checks
 from .errors import HeimdallError
 from .paths import apps_dir, heimdall_root, results_root
 from .sweep_sets import TOTALITY, named_sets, totality
@@ -60,8 +60,6 @@ def _draw_for(plan: Plan, say) -> None:
                    if not isinstance(t, dict) or t.get("class") not in ("compare", "sheet", "metric")}
         settings = {**{k: v for k, v in settings.items() if k not in ("figures", "draw")}, **({"figures": figures} if figures else {})}
         settings["output"] = {**(settings.get("output") or {}), "formats": ["pdf", "png"]}
-        if drawing.backends:
-            settings["backend"] = list(dict.fromkeys([*plot_figures.backends(settings), *drawing.backends]))
         doc.plot = settings
         doc.stats = {k: v for k, v in (doc.stats or {}).items() if k not in drawing.look}
         key = _key(_sha(source.folder / plotdoc.FILE), json.dumps([settings, doc.stats], sort_keys=True, default=str),

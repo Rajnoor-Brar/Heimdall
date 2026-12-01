@@ -97,7 +97,6 @@ points = [
 ]
 
 [plot]
-backend     = ["root", "mpl"]
 
 [plot.axes]
 auto_range = false

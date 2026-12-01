@@ -673,18 +673,6 @@ doc     = "`false`: what it writes for a later group is a scratch file of the po
 
 # ── [plot] ───────────────────────────────────────────────────────────────────────────────────
 
-[plot.backend]
-type       = "str|list"
-items      = "str"
-choices    = ["root", "mpl"]
-default    = "mpl"
-default_ok = true
-doc        = "mpl (matplotlib), root (Paint), or a list of them"
-notes = """\
-  `\"mpl\"` (matplotlib, in-process) or `\"root\"` (Paint), or an array of them, from the same pages and numbers \
-  (the engine's). Only `\"root\"` merges the points' YODAs into ROOT files, which Paint reads. `\"yoda\"` \
-  (rivet-mkhtml) and `\"both\"` are retired"""
-
 [plot.objects]
 type       = "list"
 items      = "str"
@@ -892,8 +880,8 @@ default    = ["pdf"]
 default_ok = true
 doc        = "the pages' formats"
 notes = """\
-  `pdf`, `png`, `svg`, `eps`. The root backend writes \
-  `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, \
+  `pdf`, `png`, `svg`, `eps`. A drawing writes \
+  `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, \
   else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once"""
 
 # ── [plot.axes]: the axes together; their look is base.toml's [axes] ──────────────────────────────────

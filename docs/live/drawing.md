@@ -1,6 +1,6 @@
 ---
 id: live-drawing
-summary: how mpl draws a Run's pages: its pool takes the cores of the process's affinity, capped by [plot] workers; a redraw is the same bytes
+summary: how mpl, the one drawer, draws a Run's pages: [plot] has no backend; its pool takes the cores of the process's affinity, capped by [plot] workers; a redraw is the same bytes
 affects: plot-backends, settings-plot, plots-style
 issue: none
 ---
@@ -9,6 +9,7 @@ issue: none
 
 ## Now holds
 
+- **matplotlib draws every page** (round 24 P3.2, V474). `[plot] backend` is gone from the schema, so a document that names it meets the unknown-key error, as any retired form does; `plot_figures.mpl()` is the drawer (imported when first drawn). An old Run's `plot.toml` written with `backend = …` is refused until rewritten (P3.7).
 - **mpl's pool** draws `min(pages, cores of the process's affinity, [plot] workers)` pages at once (`mpl/backend.draw`, `_cores`): under `taskset -c 0-5` at most six, whatever the machine has. `os.cpu_count()` stands in where there is no affinity (macOS). One worker draws in-process.
 - **Same numbers, same bytes:** mpl saves a PDF with no creation date and an SVG with no date and its ids from a fixed salt (`mpl/backend.save`), so a page's hash changes only when its drawing does.
 - **The style's home is `framework/plot/style/`** (round 24 P3.1): `base.toml`, every look key and its default, and `markers.toml`, `data.marker`'s names as matplotlib draws them (no ROOT column). The runner, the docs and mpl read them there; `framework/plot/palettes.toml` stays where it is.
@@ -16,8 +17,9 @@ issue: none
 
 ## Decisions
 
+- **V474** `[plot] backend` is retired as an ordinary unknown key, not a warning or a migration: one drawer leaves nothing to choose (design 16 Q5).
 - **V469** mpl's pool is bounded by the process's affinity, not the machine's core count, and by `[plot] workers` (default 4), so a drawing started light stays light (design 16 Q25).
 
 ## Stable pages need
 
-- `plot-backends`: the pool's size. `settings-plot`: generated. `plots-style`: the style is `framework/plot/style/base.toml` (its `code:` names `src/Apps/Paint/base.toml`, so `test_docs` fails on it until it is crystallised).
+- `plot-backends`: one drawer, no `[plot] backend` (its link to the settings' `#backend` breaks `test_docs` until crystallised); the pool's size. `settings-plot`: generated. `plots-style`: the style is `framework/plot/style/base.toml` (its `code:` names `src/Apps/Paint/base.toml`, so `test_docs` fails on it until it is crystallised).

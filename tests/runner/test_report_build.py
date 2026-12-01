@@ -42,7 +42,6 @@ points = [
 ]
 
 [plot]
-backend = ["mpl"]
 draw = ["totality"]
 
 [members.A]

@@ -43,7 +43,6 @@ points = [
 ]
 
 [plot]
-backend = ["mpl"]
 draw = {draw}
 {sets}
 [members.A]
@@ -632,7 +631,6 @@ points = [
 ]
 
 [plot]
-backend = ["mpl"]
 
 [plot.sets.few]
 pages = []

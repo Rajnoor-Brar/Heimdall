@@ -9,17 +9,7 @@ Generated from the code; change it there. `heimdall explain <key>` says the same
 
 # `[plot]`
 
-[`backend`](#backend) · [`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
-
-## `backend`
-
-| Type | Default | Acceptable |
-|---|---|---|
-| string or list of strings | `"mpl"` | `"root"`, `"mpl"` |
-
-- `"default"`: the layer below's value, as if left out
-
-`"mpl"` (matplotlib, in-process) or `"root"` (Paint), or an array of them, from the same pages and numbers (the engine's). Only `"root"` merges the points' YODAs into ROOT files, which Paint reads. `"yoda"` (rivet-mkhtml) and `"both"` are retired.
+[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `objects`
 
@@ -203,7 +193,7 @@ A heat map's colour map: base.toml's `[heat]` A figure may override it.
 
 - `"default"`: the layer below's value, as if left out
 
-`pdf`, `png`, `svg`, `eps`. The root backend writes `plots/<set>/root/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
+`pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/mpl/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
 
 ## `[plot.axes]`
 

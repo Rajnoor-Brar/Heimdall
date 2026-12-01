@@ -23,7 +23,7 @@ def validated(scratch, **plot_table):
 
 
 def test_a_valid_plot_table_passes(scratch):
-    validated(scratch, backend="root", output={"formats": ["pdf", "png", "svg"], "dpi": 300},
+    validated(scratch, output={"formats": ["pdf", "png", "svg"], "dpi": 300},
               axes={"range_pad": 1, "x": {"range": ["default", 100]}, "y": {"gutter": 1.5, "range": [0, "default"]}},
               data={"file": "jets_data.yoda", "legend": "ZEUS", "map": {"d01-x01-y01": "/REF/X/d01-x01-y01"}},
               legend={"position": "top-left"},
@@ -32,7 +32,6 @@ def test_a_valid_plot_table_passes(scratch):
 
 @pytest.mark.parametrize("table, message", [
     ({"lgend": "top-right"}, "lgend"),                                   # the schema: an unknown key
-    ({"backend": "matplotlib"}, "backend"),
     ({"output": {"formats": ["jpg"]}}, "formats"),
     ({"legend": "top-left"}, "'legend' must be a table"),               # a table of the tree
     ({"curves": {"colour": "red"}}, "colour"),
@@ -109,7 +108,7 @@ def test_labels_come_from_the_rivet_plot_file_for_every_variant(work_built):
 @pytest.fixture(scope="module")
 def mpl():
     """framework/plot/mpl/backend.py, which draws the engine's numbers."""
-    return plot_figures.backend("mpl")
+    return plot_figures.mpl()
 
 
 def numbers(x, y, x_tool=False, y_tool=False):
@@ -190,18 +189,16 @@ def test_a_backslash_in_a_double_quoted_label_says_how_to_write_it(scratch):
 
 @pytest.mark.parametrize("colour, taken", [("#1f77b4", True), ("#1f77b480", True), ("kBlue", False), ("4", False),
                                            ("#1f77b", False), ("red", False)])
-@pytest.mark.parametrize("backend", ["root", "mpl"])
-def test_every_drawn_colour_is_rrggbb_or_rrggbbaa_in_both_backends(scratch, backend, colour, taken):
+def test_every_drawn_colour_is_rrggbb_or_rrggbbaa(scratch, colour, taken):
     """Round 08 P2.5: a palette entry, data.colour, a curve style's colour and fill_colour, a look and a curves.between
-    colour take "#rrggbb" or "#rrggbbaa", whichever backend draws; anything else is refused, by the key that holds
-    it, with one hint."""
+    colour take "#rrggbb" or "#rrggbbaa"; anything else is refused, by the key that holds it, with one hint."""
     places = {"curves.palette": {"curves": {"palette": ["#112233", colour]}},
               "data.colour": {"data": {"colour": colour}},
               "figure": {"figures": {"f": {"objects": ["d01*"], "data": {"colour": colour}}}},
               "curves.between": {"curves": {"between": [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": colour}]}},
               "looks": {"looks": {"pdf": {"MSTW08lo": colour}}}}
-    checked = [raw(errand__cfgs__one__sweeps=["pdf"], plot={"backend": backend, **plot_}) for plot_ in places.values()]
-    checked += [raw(plot={"backend": backend}, quantities__pdf__styles=[style, {}])
+    checked = [raw(errand__cfgs__one__sweeps=["pdf"], plot=plot_) for plot_ in places.values()]
+    checked += [raw(plot={"output": {"dpi": 100}}, quantities__pdf__styles=[style, {}])
                 for style in ({"colour": colour}, {"fill_colour": colour})]
     for where, text in zip([*places, "styles.colour", "styles.fill_colour"], checked):
         if taken:
@@ -236,15 +233,11 @@ def test_explicit_ranges_are_handed_to_mpl_even_when_data_exceed_them(mpl):
     assert mpl._limits(numbers((0, 1), (-2, 1))) == ((0.0, 1.0), (-2.0, 1.0))
 
 
-def test_both_backends_draw_the_same_pages_and_the_style_is_paints(scratch):
-    assert plot_figures.backends({}) == ["mpl"] and plot_figures.backends({"backend": "root"}) == ["root"]   # round 23: mpl
-    assert plot_figures.backends({"backend": ["mpl", "root", "mpl"]}) == ["root", "mpl"]
+def test_a_style_file_and_look_keys_are_read_together(scratch):
+    """Round 24: matplotlib draws every page; [plot] has no backend to name (test_config: an unknown key)."""
     (scratch / "talk.toml").write_text("[text]\ntitle = 12\n", encoding="utf-8")
-    validated(scratch, backend=["root", "mpl"], style_file=str(scratch / "talk.toml"),       # both read every key
-              text={"legend": 9}, legend={"position": [0.5, 0.9]})
-    for bad, message in (([], "names no backend"), (["root", "matplotlib"], "backend")):
-        with pytest.raises(HeimdallError, match=message):
-            validated(scratch, backend=bad)
+    validated(scratch, style_file=str(scratch / "talk.toml"), text={"legend": 9}, legend={"position": [0.5, 0.9]})
+    assert not hasattr(plot_figures, "backends") and not hasattr(plot_figures, "BACKENDS")
 
 
 # ── the style layers ──────────────────────────────────────────────────────────────────────────
@@ -266,7 +259,7 @@ def test_a_style_file_is_checked_like_plots_look_keys(scratch):
 
 # ── "default": keep it as it is (V55): a child's is its parent's; [plot]'s sets nothing ──────────
 
-DRAWING = {"backend": "default", "objects": "default", "style_file": "default", "output": {"formats": "default"},
+DRAWING = {"objects": "default", "style_file": "default", "output": {"formats": "default"},
            "ratio": {"show": "default"}, "axes": {"auto_range": "default", "range_pad": "default",
                                                   "x": {"gutter": "default"}, "y": {"gutter": "default"}},
            "curves": {"void_empty": "default", "min_entries": "default"}}
@@ -274,7 +267,7 @@ DRAWING = {"backend": "default", "objects": "default", "style_file": "default", 
 
 def test_every_drawing_option_takes_default(scratch):
     errand = validated(scratch, **DRAWING)
-    assert plot_figures.backends(errand.plot) == ["mpl"] and plot_figures.formats_of(errand.plot) == ["pdf"]   # round 23
+    assert plot_figures.formats_of(errand.plot) == ["pdf"]
     assert plot_style.errand_style(errand) == {}                             # no style file
 
 
@@ -486,7 +479,7 @@ def test_an_object_value_of_the_wrong_kind_is_refused(scratch):
 
 
 def test_the_mpl_backend_has_nothing_to_honour_in_a_default(scratch):
-    validated(scratch, backend="mpl", legend={"position": "default"}, output={"dpi": "default"})
+    validated(scratch, legend={"position": "default"}, output={"dpi": "default"})
 
 
 def test_macros_are_expanded_by_us_in_and_out_of_math():
@@ -532,7 +525,7 @@ def test_mpl_takes_the_page_and_its_text_from_the_style():
     """Round 08 P1.2: matplotlib's settings come from the page's style: its font, every text size (V50: the
     legend's title from text.header), the ticks and the curves' width."""
     style = plot_style.style_of({"output": {"font": "sans"}, "text": {"legend": 7.0, "header": 8.5}, "axes": {"tick_length": 4.0}})
-    rc = plot_figures.backend("mpl")._rc(style)
+    rc = plot_figures.mpl()._rc(style)
     assert rc["font.family"] == "sans-serif" and rc["legend.fontsize"] == 7.0 and rc["legend.title_fontsize"] == 8.5
     assert rc["axes.labelsize"] == style["text"]["title"] and rc["xtick.labelsize"] == style["text"]["labels"]
     assert rc["ytick.major.size"] == 4.0 and rc["ytick.minor.size"] == 2.0 and rc["xtick.top"] is True
@@ -691,12 +684,10 @@ def test_the_root_pages_get_an_index(scratch):
     assert '<object data="cell_b/d01.pdf"' in text and "gone" not in text
 
 
-def test_mpl_is_a_backend_and_draws_a_texts_lines_apart(scratch):
-    """V71: "mpl" may be named, and reads output.dpi as Paint does; a text's \\newline is a line break, each line with
-    its math closed (V47)."""
-    assert plot_figures.backends({"backend": ["mpl", "root"]}) == ["root", "mpl"]
-    validated(scratch, backend="mpl", output={"dpi": 100})
-    mpl = plot_figures.backend("mpl")
+def test_mpl_draws_a_texts_lines_apart(scratch):
+    """V71: mpl reads output.dpi; a text's \\newline is a line break, each line with its math closed (V47)."""
+    validated(scratch, output={"dpi": 100})
+    mpl = plot_figures.mpl()
     assert mpl._text(r"$a \newline b$") == "$a$\n$b$" and mpl.INDEX and mpl.colour("#00000080") == "#000000"   # its alpha goes as alpha=
 
 
@@ -705,7 +696,7 @@ def test_mpl_saves_the_same_bytes_each_time(scratch):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     for fmt in ("pdf", "svg"):
         made = []
         for n in (1, 2):
@@ -728,7 +719,7 @@ def test_mpl_marks_values_outside_explicit_y_limits(y_range, values, expected_y)
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     fig, ax = plt.subplots(figsize=(2, 2), dpi=100)
     ax.set_xlim(0, 1)
     ax.set_ylim(-1, 1)
@@ -768,7 +759,7 @@ def mpl_marks(curves, y_range, *, ratio_gap=None, logy=False, xlim=(0, 1), ylim=
         ax.set_yscale("log")
     ax.set_ylim(*ylim)
     before = len(ax.lines)
-    plot_figures.backend("mpl")._overflow_marks(ax, curves, y_range, rax)
+    plot_figures.mpl()._overflow_marks(ax, curves, y_range, rax)
     marks = [(line.get_color(), *line.get_xdata(), line.get_ydata()[0]) for line in ax.lines[before:]]
     height = ax.get_window_extent().height
     plt.close(fig)
@@ -815,7 +806,7 @@ def test_mpl_collects_curve_bins_for_overflow_marks():
     for i, value in enumerate((2.0, 5.0), start=1):
         estimate.bin(i).setVal(value)
         estimate.bin(i).setErr(0.0)
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     curve = {"label": "curve", "scatter": putils.mkPlotFriendlyScatter(estimate), "object": estimate, "look": {},
              "fill": None, "index": 0, "band": False, "markers": False}
     style = plot_style.base_style()
@@ -994,7 +985,7 @@ def test_a_short_figure_stays_inline_and_a_document_reads_back_as_it_was_written
                "long": {"objects": ["d03-x01-y01", "d04-x01-y01"], "titles": {"top_center": "a title long enough to pass the width"},
                         "axes": {"y": {"range": [0, 1000], "scale": "log"}}},
                "styled": {"objects": ["d05-*"], "legend": {"position": "top-left"}}}
-    data = {"source": {"format": FORMAT, "config": "Demo/t"}, "plot": {"backend": "root", "figures": figures}}
+    data = {"source": {"format": FORMAT, "config": "Demo/t"}, "plot": {"figures": figures}}
     text = plotdoc.dumps(data)
     assert 'd01 = { objects = ["d01-x01-y01"], axes = { y = { range = [0.001, 1000.0] } } }' in text.splitlines()
     assert 'd02 = { objects = ["d02-x01-y01"], axes = { y = { range = [0, 1000] } } }' in text.splitlines()
@@ -1065,7 +1056,7 @@ def test_fill_between_two_curves_binned_differently_is_refused_naming_the_first_
     ("mpl", [{"from": {"pdf": "MSTW08lo"}, "to": {"pdf": "NNPDF23lo"}, "colour": "kGray"}], "colour = 'kGray' is not one")])
 def test_fill_between_is_checked_at_plan_time_wherever_it_is_written(scratch, at, entries, message):
     table = {"curves": {"between": entries}}
-    plot_ = {"plot": {**table}, "mpl": {**table, "backend": "mpl"},
+    plot_ = {"plot": {**table}, "mpl": {**table},
              "set": {"sets": {"pdfs": {"pages": "none"}}, "figures": {"d01": {"objects": ["d01-*"], "sets": ["pdfs"], **table}}},
              "set_curves": {"sets": {"pdfs": {"pages": "none", **table}}},     # a set's curves is its curve filter
              "figure": {"figures": {"d01": {"objects": ["d01-*"], **table}}}}[at]
@@ -1079,7 +1070,7 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
     """Round 08 P1.3: curves.lines, as mkhtml's LineProperties: the palette's colours in turn, all solid, then the
     next style each time the palette wraps; a curve's own colour or line is its own. A style it does not know is
     refused."""
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     style = plot_style.merge_style(plot_style.base_style(), {"curves": {"palette": "mkhtml"}})     # five colours: the sixth wraps
     five = plot_style.palette_of("mkhtml")
     curves = [{"look": {}} for _ in range(6)] + [{"look": {"colour": "#000000"}}, {"look": {"line": "dotted"}}]
@@ -1100,7 +1091,7 @@ def test_mpl_cycles_mkhtmls_line_styles_when_the_palette_wraps(scratch):
 def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha):
     """Round 08 P2.6: an alpha is its own key; else the style-wide key a layer above base.toml sets (the page's
     [style]); else the colour's aa / 255; else base.toml's (Paint's alphaOf)."""
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     style = plot_style.base_style()
     style["curves"]["alpha"] = 0.25
     assert mpl._alpha(own, frozenset(given), "curves.alpha", style, colour, fallback) == pytest.approx(alpha)
@@ -1128,7 +1119,7 @@ def test_mpl_draws_palatino_without_latex():
     for the text and the math; no LaTeX run."""
     style = plot_style.base_style()
     style["output"]["font"] = "palatino"
-    rc = plot_figures.backend("mpl")._rc(style)
+    rc = plot_figures.mpl()._rc(style)
     assert rc["font.family"] == "serif" and rc["font.serif"][0] == "TeX Gyre Pagella"
     assert rc["mathtext.fontset"] == "custom" and rc["mathtext.it"] == "TeX Gyre Pagella:italic"
     assert "text.usetex" not in rc
@@ -1142,7 +1133,7 @@ def test_mpl_lays_a_curve_on_the_references_bins_by_mkhtmls_weighted_mean():
     yoda = pytest.importorskip("yoda")
     import numpy as np
     import yoda.plotting.utils as putils
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
 
     def scatter(edges, ys, errs):
         s = yoda.Scatter2D()
@@ -1172,7 +1163,7 @@ def test_mpl_puts_an_auto_legend_where_paint_chose():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     style = plot_style.base_style()
     style["legend"]["position"] = "auto"
     codes = {"top-center": "upper center", "center": "center", "middle-left": "center left",
@@ -1188,7 +1179,7 @@ def test_mpl_puts_an_auto_legend_where_paint_chose():
 
 def test_mpl_centres_the_ratio_title_on_its_pad():
     """The ratio pad's y title is at the pad's middle even with axes.titles_at_ends, as Paint draws it."""
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     style = plot_style.base_style()
     style["axes"]["titles_at_ends"] = True
     assert mpl._title_place("y", style)["loc"] == "top"
@@ -1202,7 +1193,7 @@ def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     fig, ax = plt.subplots(figsize=(4.67, 2.8))
     ax.set_yscale("log" if log else "linear")
     ax.set_ylim(*limits)
@@ -1216,7 +1207,7 @@ def test_mpl_leaves_out_the_main_pads_label_at_the_joint(log, limits, gone, kept
 def test_mpl_sets_a_y_title_clear_of_its_labels_by_default():
     """Round 08: axes.title_offset's y 0 is half a title's size from the tick labels, as ROOT's automatic offset; a
     fixed offset keeps its old rule."""
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     style = plot_style.base_style()
     assert style["axes"]["title_offset"][1] == 0
     assert mpl._title_place("y", style)["labelpad"] == pytest.approx(0.5 * style["text"]["title"])
@@ -1230,7 +1221,7 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
     from dataclasses import replace
     from runner import stages
     keys = ("one", "two", "three")
-    errand = parse(raw(plot={"backend": "root"}), tmp_path)          # the real types: a fake once hid a TypeError
+    errand = parse(raw(plot={"output": {"dpi": 100}}), tmp_path)     # the real types: a fake once hid a TypeError
     figure = plot_figures.Figure(key="cmp", kind="compare", type="", name="cmp", objects=("d01-*",), labels=(),
                                  table={}, where="[plot.figures.cmp]", configurations=keys)
     configuration = errand.pick(None)
@@ -1283,7 +1274,7 @@ class _Recording(__import__("concurrent.futures").futures.Executor):
 
 
 def _workers_drawn(monkeypatch, tmp_path, cores, settings) -> list:
-    mpl = plot_figures.backend("mpl")
+    mpl = plot_figures.mpl()
     _Recording.sizes = []
     monkeypatch.setattr(mpl, "ProcessPoolExecutor", _Recording)
     monkeypatch.setattr(mpl, "_page", lambda page, settings: None)

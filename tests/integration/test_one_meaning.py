@@ -150,7 +150,7 @@ def drawn(sources, backend: str, dotted: dict, name: str, fmt: str) -> Path:
                                "data": named(reference, data)},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves),
                      bands=[[]] * len(curves))
-    plot_figures.backend("mpl")._page(page, {})
+    plot_figures.mpl()._page(page, {})
     return where / f"mpl_{name}.{fmt}"
 
 

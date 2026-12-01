@@ -78,7 +78,7 @@ def test_the_work_dirs_latex_toml_adds_to_heimdalls(roots):
 def test_the_plot_code_is_in_framework_plot():
     assert (REPO / "framework" / "plot" / "mpl" / "backend.py").is_file()
     assert not (REPO / "framework" / "tools" / "mpl").exists() and not (REPO / "framework" / "tools" / "figures").exists()
-    assert plot_figures.backend("mpl") is not None
+    assert plot_figures.mpl() is not None
 
 
 def test_a_declared_quantity_reaches_its_tool_in_a_run(roots):

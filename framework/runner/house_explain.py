@@ -87,7 +87,7 @@ TABLE_TEXT = {
     "cfg": "[cfgs.<name>]: one configuration: what it varies, fixes and runs",
     "quantity": "[quantities.<q>]: a quantity: its points, fixed point and bindings",
     "tool": "[tools.<name>]: a tool table; its folder's own keys are `heimdall tools <folder>`",
-    "plot": "[plot]: the pages", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
+    "plot": "[plot]: the pages, every one drawn by matplotlib", "figure": "[plot.figures.<f>]: one figure's pages", "data": "[plot.data]: reference data",
     "across_from": "[plot.across_from]: the runs drawn together and how (the drawing's [from])",
     "cluster": "[cluster]: heimdall cluster's Slurm keys (machine.toml, heimdall.toml, the errand file, a configuration)",
     "stats": "[stats]: what the statistics compute",

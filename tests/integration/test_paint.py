@@ -297,7 +297,7 @@ def test_paints_ranges_are_what_mpl_is_handed(v1):
     page = plot_figures.Page("handed", config, where / "handed", object=variant,
                      document={"page": tomllib.loads(config.read_text(encoding="utf-8"))["page"]}, style=plot_style.base_style(),
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves))
-    (xlo, xhi), (ylo, yhi) = plot_figures.backend("mpl")._limits(engine.numbers(held(page)))      # round 23: the engine's
+    (xlo, xhi), (ylo, yhi) = plot_figures.mpl()._limits(engine.numbers(held(page)))      # round 23: the engine's
     assert (xlo, xhi, ylo) == (0.0, 3.5, 0.5) and yhi == pytest.approx(float(ranges["y"][1]), rel=1e-9)
 
 
@@ -481,7 +481,7 @@ def heat_drawn(where: Path, backend: str, name: str, style: dict, **keys) -> Pat
                      style=plot_style.merge_style(plot_style.base_style(), style), document={"page": document["page"],
                                                                                  "curve": document["curve"]},
                      sources=[where / "h2.yoda"], variants=[variant])
-    plot_figures.backend("mpl")._page(held(page), {})
+    plot_figures.mpl()._page(held(page), {})
     return where / f"mpl_{name}.png"
 
 
@@ -747,7 +747,7 @@ def test_mpl_draws_an_envelope_at_band_alpha_in_the_frame_and_the_ratio(v1, monk
     page = plot_figures.Page("mplband", config, where / "mplband", object=variant, ranges=ranges, style=style,
                      document={"page": {"logx": False, "logy": False, "ratio": True, "formats": ["png"]}, "curve": [{"label": "a"}]},
                      sources=[a.with_suffix(".yoda")], variants=[variant], bands=[[(b.with_suffix(".yoda"), variant)]])
-    backend, figures = plot_figures.backend("mpl"), []
+    backend, figures = plot_figures.mpl(), []
     real = backend._figure
     monkeypatch.setattr(backend, "_figure", lambda *args: figures.append(real(*args)) or figures[-1])
     backend._page(held(page), {})
@@ -780,7 +780,7 @@ def alpha_drawn(where: Path, backend: str, name: str, style: dict, look: dict | 
                      style=plot_style.merge_style(plot_style.base_style(), style),
                      document={"page": {**keys, "formats": ["png"]}, "style": style, "curve": [entry]},
                      sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
-    plot_figures.backend("mpl")._page(held(page), {})
+    plot_figures.mpl()._page(held(page), {})
     return where / f"mpl_{name}.png"
 
 
@@ -851,7 +851,7 @@ def test_page_aspect_sets_the_height_from_the_frames_width(scratch, backend, rat
                          style=plot_style.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
                          data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
                          variants=[variant], bands=[[]])
-        plot_figures.backend("mpl")._page(held(page), {})
+        plot_figures.mpl()._page(held(page), {})
         png = where / "mpl.png"
     base = plot_style.base_style()
     m, r = base["output"]["margins"], base["ratio"]
@@ -903,7 +903,7 @@ def scaled_png(where: Path, backend: str, name: str, values: list[float], style:
                      style=plot_style.style_of(document["style"]), document={**document, "page": {**keys, "formats": ["png"]}},
                      data=(curve.with_suffix(".yoda"), variant), sources=[curve.with_suffix(".yoda")],
                      variants=[variant], bands=[[]])
-    plot_figures.backend("mpl")._page(held(page), {})
+    plot_figures.mpl()._page(held(page), {})
     return where / f"mpl_{name}.png"
 
 
@@ -994,7 +994,7 @@ def test_paint_and_mpl_fill_the_same_bins_and_a_voided_bin_is_a_gap(scratch, to)
                      style=plot_style.merge_style(plot_style.base_style(), document["style"]),
                      document={"page": {"logx": False, "logy": False, "ratio": False, "formats": ["png"]}, "curve": document["curve"]},
                      sources=[curve.with_suffix(".yoda")], variants=[variant], bands=[[]])
-    plot_figures.backend("mpl")._page(held(page), {})
+    plot_figures.mpl()._page(held(page), {})
     mpl_shaded = shaded_bins(scratch / "mplfilled.png", edges, ranges["x"])
     assert paint_shaded == mpl_shaded == [True, False, False, True]
 
@@ -1038,7 +1038,7 @@ def titled(scratch, backend: str, curves: list[Path], titles: dict, name: str, *
                      document={"page": {k: v for k, v in document["page"].items() if k in ("ratio", "logx", "logy", "titles", "formats")},
                                "curve": sources},
                      sources=[c.with_suffix(".yoda") for c in curves], variants=[variant] * len(curves), bands=[[]] * len(curves))
-    plot_figures.backend("mpl")._page(held(page), {})
+    plot_figures.mpl()._page(held(page), {})
     return np.asarray(Image.open(scratch / f"mpl_{name}.png").convert("RGB"), dtype=int)
 
 
@@ -1158,7 +1158,7 @@ def test_twelve_curves_take_distincts_twelve_colours_and_a_thirteenth_is_said(sc
                              style=plot_style.style_of({}), document=document, sources=[c.with_suffix(".yoda") for c in curves[:count]],
                              variants=[variant] * count, bands=[[]] * count)
             lines = []
-            assert plot_figures.backend("mpl").draw({"": [held(page)]}, {"formats": ["svg"]}, lines.append) == 0, lines
+            assert plot_figures.mpl().draw({"": [held(page)]}, {"formats": ["svg"]}, lines.append) == 0, lines
             svg, said[count] = scratch / f"mpl_{name}.svg", "\n".join(lines)
         text = svg.read_text(encoding="utf-8").replace('stroke="black"', 'stroke="#000000"')     # ROOT's SVG names black
         stroked[count] = {c.lower() for c in re.findall(r'stroke[=:]\s*"?(#[0-9a-fA-F]{6})', text)}
@@ -1227,7 +1227,7 @@ def test_paints_ratio_is_mpls_on_merged_bins(scratch):
     read = lambda name: yoda.read(str(scratch / f"{name}.yoda"))["/photo_eic/d01-x01-y01"].mkScatter()
     ref = read("data")
     ref_edges = np.append(np.asarray(ref.xMins(), dtype=float), max(ref.xMaxs()))
-    y, errs = plot_figures.backend("mpl").on_bins(ref_edges, read("fine"))
+    y, errs = plot_figures.mpl().on_bins(ref_edges, read("fine"))
     ref_y = np.asarray(ref.yVals(), dtype=float)
     assert np.allclose(painted["ratio"][0], y / ref_y, rtol=1e-7, atol=0)
     assert np.allclose(painted["error"][0], errs[0] / np.abs(ref_y), rtol=1e-7, atol=0)

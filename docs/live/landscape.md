@@ -38,8 +38,9 @@ issue: none
 
 ## Decisions
 
-- The side profiles are the ranked points' own (P7c.4, 2026-12-02, the developer's word on mean and worst). Until then the best curve was the Marginals' untrimmed `best`, which counts vetoed points, so it could fall below every cell of the map.
-- The mean is arithmetic, over the ranked points (the developer's choice).
+- **V504** Round 34's choices: the axes' numbers are the values' from the run's `plot.toml`; the map takes the ranked points, the vetoed drawn apart; a log axis is triangulated in log10; the scale is `viridis_r`; words are squares in slots of their own; the summary's images are web-only (`document.Images`, `only = "html"`); `write_set` draws no landscape unless asked, and the stamp always says whether it did.
+- **V506** The side profiles are the ranked points' own (P7c.4, 2026-12-02, the developer's word on mean and worst). Until then the best curve was the Marginals' untrimmed `best`, which counts vetoed points, so it could fall below every cell of the map.
+- **V507** The mean is arithmetic, over the ranked points (the developer's choice). Gave up: the geometric mean; counting vetoed points.
 
 ## Stable pages need
 

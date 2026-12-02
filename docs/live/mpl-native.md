@@ -28,6 +28,11 @@ issue: none
 - **Fonts embedded, not Type 3** (P4.5): `pdf.fonttype` and `ps.fonttype` 42 for a page and a bar graph. Pagella is OpenType with CFF outlines, so `pdffonts` names it `CID Type 0C (OT)` and poppler warns of a mismatch; every reader tried draws it. Every PDF's bytes changed once; PNGs did not.
 - **A bar graph's PDF and SVG are undated** (P4.5): no `CreationDate`, an SVG's ids from a fixed salt, so a bar graph drawn twice from the same rows is the same bytes, as a page is.
 
+## Decisions
+
+- **V490** A page and a bar graph are drawn on a fresh `Figure` of their own (round 25 P4.3): making it and its axes is about 3 % of a page's 1.1 s (measured on the copy's `best` set). Gave up: one reused canvas per worker.
+- **V491** Round 25's open questions at their defaults (the developer's "do not pause", 2026-12-02): `legend.data_marker = "special"`, fonts embedded under `pdf.fonttype = 42`, the native title from `Title`, else `LegendTitle`. Gave up: Type 3 fonts, which avoid poppler's font warning and the stats stage's 37 s (Notes).
+
 ## Stable pages need
 
 - `plot-backends`: the drawer makes its own figures; no pyplot. Its layers, `LAYER`, bottom to top. Fonts embedded under `fonttype` 42; the bar graphs undated too.

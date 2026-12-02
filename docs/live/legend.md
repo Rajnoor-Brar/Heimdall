@@ -23,6 +23,10 @@ issue: none
   - **Where.** `"header"` puts the lines under `legend.header`'s line. `"corner"` puts them in the frame's corner `legend.quantities_at` (default `"top-left"`), `legend.inset` points in.
   - **The page document.** The lines are written there (`page.quantities`) only when they are shown.
 
+## Decisions
+
+- **V498** Round 28's choices: the header's gap is set on matplotlib's own legend packer (`legend._legend_box.sep`, a private attribute of matplotlib 3.11.2), so the legend stays one Legend; `legend.scale` scales its fonts, symbol and gaps but not `legend.inset`; an outline's and a hatch's lines take `curves.alpha`; a stack with a band is refused; "the page's fixed quantities" are the swept quantities with one value on every curve of the page, the study's constants left out. Gave up: a packer of Heimdall's own.
+
 ## Stable pages need
 
 - `plots-style`: `legend.header_gap`, `legend.scale`, `legend.quantities`, `legend.quantities_at`, `curves.fill_style`, `curves.stack`.

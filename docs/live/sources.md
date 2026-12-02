@@ -21,6 +21,10 @@ issue: none
   - **Reports.** A report reads a page's data from the page document's own file.
   - **`[plot.data].file = "rivet:<Analysis>"`** is unchanged, and now searches the same places.
 
+## Decisions
+
+- **V499** Rivet's reference file is found by searching `RIVET_DATA_PATH`, then Rivet's data folders, in Rivet's order (round 29), not by `rivet.findAnalysisRefFile`, which would load Rivet into Heimdall's process; the page document records Rivet's version under `version`, the core naming no tool. Gave up: importing the rivet module.
+
 ## Stable pages need
 
 - `plots-data`: `rivet:` map values, the search order, and what the page document records.

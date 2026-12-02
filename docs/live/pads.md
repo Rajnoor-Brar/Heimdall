@@ -31,6 +31,10 @@ issue: none
   - `fill_between` shades the main frame only.
 - **Edges and marks per pad** (P5d.2): under `axes.edge_labels = "inside"`, each pad's edge labels rest inside it. A pad with its own `range` gets overflow marks past it, as the main frame's `y_range` does, inside the frame where the gap to the next frame is too small.
 
+## Decisions
+
+- **V500** Round 30's choices: a pad of `[[plot.pads]]` is always linear (`ratio.scale = "log"` stays the ratio pad's); a ratio pad's window follows the ratio's rules, a difference's is symmetric about 0, a pull's symmetric and at least ±3; with pads, `ratio.show` draws no pad of its own; `fill_between` and `"drop"` act on the main frame and the ratio pad alone; only a pad with its own `range` gets overflow marks; `[plot.pads]` is a page key, a figure's list replacing [plot]'s. Gave up: a log pad among linear ones.
+
 ## Stable pages need
 
 - `plots-curves`: `[[plot.pads]]`, its keys and the default reference.

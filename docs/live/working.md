@@ -23,6 +23,10 @@ issue: none
 - **The flag** sets `plot_figures.WORKING` for the command alone. `drawing_settings` passes it to the drawing processes as `settings["working"]`. A detached plot runs its argv again, so the flag travels with it. It is a mode, not a `[heimdall]` preference.
 - **The factors:** a page with `curves.normalise` set records each curve's factor in its method, `method["factors"]` (its values after over before, on its first bin both hold). A page without a rule keeps its method.
 
+## Decisions
+
+- **V505** Round 35's choices: `PageNumbers.to_csv` lives in `engine/page.py`; `output.numbers` (default on) and `output.working` are `[plot.output]` keys, read from the drawing's settings, so no page document changes; `--working` is a context variable listed in `NOT_PREFERENCES`; the engine records `method["factors"]` only where `curves.normalise` is set; the data's dropped bins are named, not marked one by one; the working file is a second figure, the page saved first; its colours are palettes.toml's `[working]`. Gave up: a look key; marking each dropped bin.
+
 ## Stable pages need
 
 - `plots-style` / the output keys: `[plot.output] numbers` and `working`.

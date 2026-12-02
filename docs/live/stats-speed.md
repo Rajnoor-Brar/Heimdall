@@ -17,6 +17,14 @@ issue: none
 - **A marginal's best, untrimmed** (the developer's word, 2026-12-02): each marginal row holds its value's best point and that point's loss, the lowest over the value's slice with nothing trimmed (vetoed and broken points out, as from every number): `MarginalRow.best`, `best_point`. It is a column, "best loss, untrimmed ↓0", in the summary's marginal tables and in `rank` ("best ↓0"); `--json` has both fields. The Best by value tables carry the leaderboard's "Made by".
 - **A page's leaderboard** (round 26 C.2, item 12): `statistics/<set>/pages/<page>.csv` (place, point, cell, loss, rank), each point compared on the page by its loss there (the ranking's page losses, `stats.ranking.page_board`), with its rank on the set's leaderboard; the folder is emptied first. A page's marginals are the set's marginal rule over that page's losses (`page_marginals`). The summary's **Pages** section: a table a row a page, its `[stats] best_n` best points with their loss there (every page on the web page, sortable; in the PDF, the 10 pages where the set's leader has its highest loss), then those 10 pages' leaderboards (their first 25 points). `heimdall u-res rank AER --by-page PAGE` (a page's name, or its last part) prints its leaderboard and its marginals' headlines (`--json` the rows). `legend.metric = "rank"` puts each curve's place on its page after its entry, ranked as its set ranks (`(rank 2)`).
 
+## Decisions
+
+- **V492** A set's bar graphs are drawn in a process pool of `[plot] workers` (round 26 A.1); `write_set` and `bars.draw` default to 1, in process. Gave up: a shared canvas (V490).
+- **V493** `bars.py` is cut in four, not three (A.2): `summary_model.py` alone would have held about 770 lines, near the 800 limit, so the tables went to `summary_tables.py`; the shared helpers became public names.
+- **V494** A value's best points (C.1) are its ranked points by loss, compared across cells, each keeping its cell and rank; `best_by_value.csv` is not written when no quantity varies.
+- **V495** A marginal row's untrimmed best (the developer's word) is the lowest loss over the value's slice, vetoed and broken points included; the terminal's header says "best ↓0".
+- **V496** The summary PDF's "top 10 pages" (C.2) are those where the set's leader has its highest loss, where the best point is weakest; a page's leaderboard is cut at 25 as the set's is; `legend.metric = "rank"` ranks a page's rows alone with the set's settings.
+
 ## Stable pages need
 
 - `plots-summary`: the bar graphs drawn by `[plot] workers` processes; its `code:` line names `bars_page.py`, `summary_tables.py`, `summary_model.py` too.

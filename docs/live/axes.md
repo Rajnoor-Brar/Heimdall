@@ -21,6 +21,10 @@ issue: none
   - **Drawing.** `axes.x.integer = "centre" | "left" | "right"` (default `"centre"`) says where value n is drawn: over [n−½, n+½), [n, n+1) or (n−1, n]. The ticks sit on integers (when `axes.x.ticks` is `"auto"`).
   - **Numbers.** This is drawing only: every bin is 1 wide under each rule, so `stats.json` is the same under all three.
 
+## Decisions
+
+- **V497** Round 27's choices: `"centred"` edge labels are matplotlib's own centring, and `"drop"` cuts only a joined pad's joint; `[plot.axes.x] categories` re-indexes a numeric object's bins to i ± ½, so their statistics count each bin as width 1; a `.plot`'s LogX on a categorical page is drawn linear with a warning, not refused; an integer axis shifts the drawn edges by ½ while `stats.json` keeps its bytes; `[axes.grid_look] major` and `minor` are sub-tables of four keys. Gave up: refusing an analysis's own LogX.
+
 ## Stable pages need
 
 - `plots-style`: `axes.edge_labels`, `axes.x.grid`, `axes.y.grid`, `ratio.grid`, `[axes.grid_look]`, `ratio.unity`, `axes.x.integer`, `axes.x.category_rotation` (base.toml's keys; `keys.md` is generated).

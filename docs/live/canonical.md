@@ -26,6 +26,10 @@ issue: none
 - **C8, palettes:** `petroff10` and `petroff8` (matplotlib 3.10's, copied as hex). The default stays `distinct`.
 - **C9, metadata:** every PDF, SVG and PNG carries `Creator` "Heimdall, matplotlib <version>", `Title` the page's path, `Subject` the Run's name, and `Keywords` "doc:" plus 12 hex of the page document's sha256. A PDF carries no dates, and an SVG's ids are salted with the page's path. Two draws of an unchanged page are the same bytes.
 
+## Decisions
+
+- **V502** Round 32's choices: the data's stat part is drawn in the main frame alone; the label block adds `{summary}`, `{experiment}`, `{year}`, and `{energy}` is "√s = … TeV"; `axes.y.exponent = "label"` folds only a power of ten, an additive offset staying matplotlib's; y titles are aligned on every page with a pad; `curves.normalise = "data"` on a page without data is refused at that page; under- and overflow come from a `Histo1D`'s flow bins and are drawn on a linear, non-categorical x only; a file's `Creator` is "Heimdall, matplotlib <version>", no commit. Gave up: refusing at `check`; the commit in every page's bytes.
+
 ## Stable pages need
 
 - `plots-style`: `data.errors`, `axes.y.exponent`, `axes.x.flow`, `axes.x.flow_max`, the palettes (keys.md is generated).

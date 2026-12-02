@@ -28,6 +28,10 @@ issue: none
 - **A pad against a fit:** a pad's `reference = "fit:<label>"` compares with the fit on its curve's bins (see [pads](pads.md)).
 - **The numbers:** the method record's `fits` lists each fit's label, curve (numbered from 1), model, range and validity, only on a page with fits. `statistics/<set>/fits.csv` has one row for each fitted parameter: page, fit, curve, model, lo, hi, chi2, ndf, valid, parameter, value, error. A set without fits has no such file. It is written from the engine's numbers in the stats stage's process.
 
+## Decisions
+
+- **V501** Round 31's choices: iminuit's MIGRAD minimises Heimdall's own χ² (`errordef = LEAST_SQUARES`), not `LeastSquares`, which reads names from a signature; a gauss starts at the bins' maximum, mean and RMS, an exp at the first bin and b = 0, any other parameter at 1; a fit's unknown curve is refused at its page; `fits.csv` holds one row per parameter; `show = "box"` puts the numbers at the frame's lower left; a set's fits are in its stamp. Gave up: checking the curve at plan time.
+
 ## Stable pages need
 
 - `plots-curves`: `[[plot.fits]]` and its keys.

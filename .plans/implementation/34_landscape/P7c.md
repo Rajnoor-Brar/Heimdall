@@ -33,3 +33,10 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Seam:** a fixture set's stats folder
 - **Blocked by:** P7c.2
 - **Log:** 2026-12-02: `test_statstable.py -k landscape` passes: landscape/a-b.png written and on summary.html, none without the switch, the stamp takes the flag, `landscape_wanted` off with the bars.
+
+### P7c.4 Mean and worst beside the best; the matrices in a csv (S, the developer's word, 2026-12-02)
+- **Acceptance:** each pair and each value carry their best, mean (arithmetic) and worst loss over the ranked points; the side curves draw all three; the colour scale and the legend stand in the corner between the side curves; `<x>-<y>.csv` beside each page holds the three matrices side by side, one top row of x values, one left column of y values.
+- **Check:** `PYT tests/runner/test_landscape.py tests/runner/test_statstable.py`
+- **Files:** `framework/stats/landscape.py`, `framework/plot/figures/landscape.py`, `tests/runner/test_landscape.py`, `tests/runner/test_statstable.py`, `docs/live/landscape.md`
+- **Seam:** the fixture's ranking (three quantities) and its drawn page and csv
+- **Log:** 2026-12-02: the four new checks failed on the old code (no mean or worst, the legend above the side curve, no csv); after, the two files pass, 45 tests. Drawn and seen on the fixture: the numeric pair and a word pair; each side curve was given its own marker after the word pair showed three identical dots.

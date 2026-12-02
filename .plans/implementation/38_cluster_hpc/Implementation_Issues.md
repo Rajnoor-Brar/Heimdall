@@ -29,3 +29,9 @@ Job 173996 (n38, 8 cores now) ended FAILED after 00:55:24: FastJet 3.5.3 (its ne
 built and checked; ROOT 6.42.00's cmake: `The required package CFITSIO was not found` (6.42 dropped that builtin
 fallback too). Fixed in 5f6c3a9 (cfitsio in the base, apt, Homebrew). Resubmitted as job 174179. The packages built
 before it read `changed` in `stack status` (the base's list is in their digest); none rebuilds for it.
+
+## P6.3: the fourth build job stopped in ROOT's builtin xrootd: a node's systemd
+
+Job 174179 (n38) ended FAILED after 01:22:02, ROOT 6.42 configured (CFITSIO found) and building: its builtin xrootd,
+configured with none of ROOT's settings, found n38's `/usr/include/systemd` and `/usr/lib64/libsystemd.so`, then
+`systemd/sd-daemon.h: No such file` under conda's compiler. The base's ROOT now tells it not to look for systemd.

@@ -14,3 +14,11 @@ Job 173438 (n75, 8 CPUs) ended FAILED 1:0 after 01:19:22, in the base's `pixi in
 `failed to fetch libboost-headers-1.92.0-h707e725_5.conda … stream error received: unexpected internal error encountered`.
 A transient break in conda-forge's response, not a refused host (the probe reached conda-forge from a node). The same
 script was resubmitted as job 173686; the build resumes by its stamps. If it recurs, the base's fetch wants a retry.
+
+## P6.3: the second build job built on 1 core and stopped at FastJet's patch
+
+Job 173686 (n91, 8 CPUs) ended FAILED after 01:36:41: the base (215 packages, 45 min), lhapdf, pdfsets and
+hepmc3 built and checked; then `patch` of `fastjet-3.5.0-siscone-thread-local-ranlux.patch` on FastJet 3.5.3
+failed two hunks (3.5.3 marks `eta_min`/`eta_max` `SISCONE_WINDLL`). Fixed in 04ed987 (a 3.5.3 patch).
+Its log said `C++17 -O2, 1 cores (ROOT 1)`: `idle_cpus` took the node's load from the job's 8. Fixed in eca6f08
+(V517). Resubmitted as job 173996.

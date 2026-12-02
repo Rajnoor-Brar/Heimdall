@@ -22,3 +22,10 @@ hepmc3 built and checked; then `patch` of `fastjet-3.5.0-siscone-thread-local-ra
 failed two hunks (3.5.3 marks `eta_min`/`eta_max` `SISCONE_WINDLL`). Fixed in 04ed987 (a 3.5.3 patch).
 Its log said `C++17 -O2, 1 cores (ROOT 1)`: `idle_cpus` took the node's load from the job's 8. Fixed in eca6f08
 (V517). Resubmitted as job 173996.
+
+## P6.3: the third build job stopped at ROOT 6.42's configure: no CFITSIO
+
+Job 173996 (n38, 8 cores now) ended FAILED after 00:55:24: FastJet 3.5.3 (its new patch applied) and fjcontrib
+built and checked; ROOT 6.42.00's cmake: `The required package CFITSIO was not found` (6.42 dropped that builtin
+fallback too). Fixed in 5f6c3a9 (cfitsio in the base, apt, Homebrew). Resubmitted as job 174179. The packages built
+before it read `changed` in `stack status` (the base's list is in their digest); none rebuilds for it.

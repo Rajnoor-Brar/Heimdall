@@ -31,12 +31,13 @@ channels = ["conda-forge"]
 root      = ["libxml2", "libxml2-devel", "fftw", "libsqlite", "liblzma-devel", "lz4-c", "xxhash", "zstd", "zlib", "openssl",
              "libcurl", "libuuid", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
              "xorg-libxext", "glew", "ftgl", "gl2ps", "giflib", "libpng", "libjpeg-turbo", "nlohmann_json",
-             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu",
              "pcre2", "vdt", "gsl"]
 # libxml2-devel: the headers and libxml2.so (conda-forge split them off libxml2; without it ROOT turns xml off);
 # pcre2, vdt, GSL: ROOT 6.42 no longer falls back to its builtins for them (vdt's builtin is chosen in its recipe);
-# gl2ps: ROOT refuses opengl without it; nlohmann_json, OpenGL's GL, GLX, OpenGL and GLU: ROOT took them from /usr
-# until CMake was kept out of it (build_stack.BASE_CMAKE). Seen in the first source build of ROOT on the base, 2026-10-15.
+# gl2ps: ROOT refuses opengl without it; nlohmann_json and (Linux's, below) OpenGL's GL, GLX, OpenGL and GLU: ROOT took
+# them from /usr until CMake was kept out of it (build_stack.BASE_CMAKE). Seen in the first source build of ROOT on the
+# base, 2026-10-15. conda-forge has those four for Linux only (macOS: the SDK's OpenGL.framework; "No candidates were
+# found for libgl-devel" on osx-arm64, 2026-12-01).
 herwig    = ["gsl", "libboost-devel"]        # and ThePEG
 lhapdf    = ["yaml-cpp"]
 sherpa    = ["libzip", "bzip2"]
@@ -69,13 +70,13 @@ cflags  = "-I{base}/include"
 libraries = ["gcc_linux-64 {base_gcc}.*", "gxx_linux-64 {base_gcc}.*", "gfortran_linux-64 {base_gcc}.*",
              "gcc {base_gcc}.*", "gxx {base_gcc}.*", "gfortran {base_gcc}.*", "sysroot_linux-64",
              "libstdcxx", "libgcc", "libgfortran5",
-             "libgl-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
 
 [base.platform.linux-aarch64]
 libraries = ["gcc_linux-aarch64 {base_gcc}.*", "gxx_linux-aarch64 {base_gcc}.*",
              "gfortran_linux-aarch64 {base_gcc}.*", "gcc {base_gcc}.*", "gxx {base_gcc}.*",
              "gfortran {base_gcc}.*", "sysroot_linux-aarch64", "libstdcxx", "libgcc", "libgfortran5",
-             "libgl-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
+             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu", "xorg-libxmu", "xorg-libxi"]
 
 [base.platform.osx-arm64]                    # untested: the Xcode command-line tools' SDK is still needed
 libraries = ["clang_osx-arm64", "clangxx_osx-arm64", "gfortran_osx-arm64", "libcxx", "libgfortran5"]

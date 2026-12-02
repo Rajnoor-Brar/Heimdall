@@ -1486,3 +1486,24 @@ def test_rank_legend_puts_each_curves_place_on_its_page(stage):
     order = [r["point"] for r in csv.DictReader(open(board, encoding="utf-8"))]
     labels = {c["point"]: c["label"] for c in page["curve"]}
     assert [labels[p].rsplit("(rank ", 1)[1].rstrip(")") for p in order] == ["1", "2"]
+
+
+@pytest.mark.parametrize("where", ["header", "corner"])
+def test_a_pages_fixed_quantities_are_shown_where_legend_quantities_says(stage, monkeypatch, where):
+    """Round 28 P5b.4 (item 9): legend.quantities "header" or "corner": each page's swept quantities one on all its
+    curves (its page axis, lepton), `name = value`, in its document and drawn; "none", the default, writes nothing."""
+    from runner import plot, plot_figures
+    from plot.mpl import backend
+    errand, configuration, plans = stage
+    assert all("quantities" not in p.document["page"] for p in plot_pages.pages(errand, configuration, plans))
+    shown = replace(errand, plot={**errand.plot, "legend": {"quantities": where}})
+    made = plot_pages.pages(shown, configuration, plans)
+    assert {p.cell: tuple(p.document["page"]["quantities"]) for p in made} == {"em": ("lepton = em",), "ep": ("lepton = ep",)}
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    page = next(p for p in made if p.cell == "ep" and p.object.endswith("d01-x01-y01"))
+    assert not plot._computed([page])
+    page.output.parent.mkdir(parents=True, exist_ok=True)              # the stage's work, here by hand
+    plot_figures.mpl()._page(page, {})
+    texts = [t.get_text() for t in seen[0].findobj(lambda a: hasattr(a, "get_text"))]
+    assert any("lepton = ep" in t for t in texts)

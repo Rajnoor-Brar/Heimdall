@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
 
 ## `palette`
 
@@ -198,6 +198,22 @@ Bars (at the bin centres) | band | none.
 | string | `"none"` | `none`, `zero`, `axis` |
 
 : a curve's fill, down to y = 0 or to the frame's bottom.
+
+## `fill_style`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"solid"` | — |
+
+How a fill is drawn: solid | outline (its edge alone) | hatch:<pattern>, matplotlib's marks / \ | - + x o O . * (repeated for density: "hatch://"), in the fill's colour.
+
+## `stack`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+True: each curve drawn as the sum of those before it and itself, in order (a stack; the top is the total, measured and in the ratio); its fill from the curve below.
 
 ## `alpha`
 
@@ -523,7 +539,7 @@ Auto (the .plot's LogZ) | linear | log.
 
 # `legend`
 
-[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`data_marker`](#data_marker)
+[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`header_gap`](#header_gap) · [`scale`](#scale-3) · [`quantities`](#quantities) · [`quantities_at`](#quantities_at) · [`data_marker`](#data_marker)
 
 ## `position`
 
@@ -565,6 +581,38 @@ Points: the width of the "+" beside each entry.
 
 Points between the "+" and its text.
 
+## `header_gap`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+Points between legend.header's line and the first entry; "auto": as between two entries ((spacing − 1) × the text size)
+
+## `scale`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+The legend's size: text.legend, text.header, symbol, gap and header_gap, each × scale.
+
+## `quantities`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"none"` | `none`, `header`, `corner` |
+
+: the page's fixed quantities shown, a line each "name = value" (its swept quantities one on every curve: its page axes', its set's fixed ones), under legend.header's line or in a corner of the frame.
+
+## `quantities_at`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"top-left"` | `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+
+: their corner, with quantities = "corner".
+
 ## `data_marker`
 
 | Type | Default | Acceptable |
@@ -575,7 +623,7 @@ Special: in a legend of several columns (out-top, out-bottom) the data's entry h
 
 # `ratio`
 
-[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`scale`](#scale-3) · [`log_limits`](#log_limits) · [`ticks`](#ticks-2) · [`minor`](#minor-3) · [`decimals`](#decimals) · [`grid`](#grid-3) · [`unity`](#unity) · [`gap`](#gap-1)
+[`heights`](#heights) · [`range`](#range) · [`limits`](#limits) · [`scale`](#scale-4) · [`log_limits`](#log_limits) · [`ticks`](#ticks-2) · [`minor`](#minor-3) · [`decimals`](#decimals) · [`grid`](#grid-3) · [`unity`](#unity) · [`gap`](#gap-1)
 
 ## `heights`
 

@@ -103,6 +103,12 @@ CHANGED: dict[str, tuple] = {
     "axes.grid_look.minor.style": ("dashed", {**{"axes.grid": "both", "axes.grid_look.minor.colour": "#000000", "output.dpi": 300}, "axes.grid_look.minor.width": 3.0}),
     "axes.x.integer": ("left", {"source:integer": True}),               # an integer axis's sources
     "axes.x.category_rotation": (60.0, {"page:categories": ["a", "b", "c", "d"]}),   # the bins named
+    "legend.header_gap": (20.0, {}),                                    # round 28
+    "legend.scale": (2.0, {}),
+    "curves.fill_style": ("hatch:x", {"curves.fill": "zero"}),
+    "curves.stack": (True, {}),
+    "legend.quantities": ("corner", {"page:quantities": ["pdf = one"]}),
+    "legend.quantities_at": ("bottom-left", {"legend.quantities": "corner", "page:quantities": ["pdf = one"]}),
 }
 
 # key: the step that makes mpl draw it

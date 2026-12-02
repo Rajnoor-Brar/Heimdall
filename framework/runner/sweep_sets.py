@@ -33,9 +33,19 @@ CURVE_LINES = ("solid", "dashed", "dotted", "dashdot")
 #: What a curve's fill reaches down to (framework/plot/style/base.toml's curves.fill): nothing, y = 0, the frame's bottom.
 CURVE_FILLS = ("none", "zero", "axis")
 
+#: How a fill is drawn (round 28 P5b.3): solid, its outline alone, or hatched in a pattern of matplotlib's marks.
+HATCHES = "/\\|-+xoO.*"
+
+
+def fill_style_ok(value) -> bool:
+    """solid | outline | hatch:<pattern>, the pattern of HATCHES' marks (repeated for density: "hatch://")."""
+    if value in ("solid", "outline"):
+        return True
+    return isinstance(value, str) and value.startswith("hatch:") and bool(value[6:]) and set(value[6:]) <= set(HATCHES)
+
 
 #: A look's keys: its line's, then its fill's.
-LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_colour")
+LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_colour", "fill_style")
 
 
 #: Every drawn colour, in both backends: #rrggbb, or #rrggbbaa with an alpha.
@@ -52,7 +62,8 @@ def is_colour(value) -> bool:
 def check_curve_style(look, where: str) -> None:
     """A quantity value's curve look (V67): colour (COLOUR), line, width (points), alpha (its line's, 0 to 1, over its
     colour's own); its fill (CURVE_FILLS),
-    fill_alpha (0 to 1) and fill_colour (a colour; the curve's own when left out); "default" for a key is the
+    fill_alpha (0 to 1), fill_colour (a colour; the curve's own when left out) and fill_style (`fill_style_ok`);
+    "default" for a key is the
     style's, as if left out."""
     if not isinstance(look, dict):
         raise HeimdallError(f"a style is a table, {{ {', '.join(LOOK_KEYS)} }}", where=where)
@@ -68,6 +79,8 @@ def check_curve_style(look, where: str) -> None:
             ok = number and value > 0
         elif key == "fill":
             ok = value in CURVE_FILLS
+        elif key == "fill_style":
+            ok = fill_style_ok(value)
         elif key in ("alpha", "fill_alpha"):
             ok = number and 0 <= value <= 1
         else:
@@ -78,7 +91,8 @@ def check_curve_style(look, where: str) -> None:
                            hint={"colour": COLOUR_HINT, "fill_colour": COLOUR_HINT, "line": " | ".join(CURVE_LINES),
                                  "width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
                                  "alpha": "a number from 0 (clear) to 1 (opaque)",
-                                 "fill_alpha": "a number from 0 (clear) to 1 (opaque)"}[key])
+                                 "fill_alpha": "a number from 0 (clear) to 1 (opaque)",
+                                 "fill_style": f"solid | outline | hatch:<pattern> of {HATCHES}"}[key])
 
 
 #: What a merge entry may carry besides its quantity.

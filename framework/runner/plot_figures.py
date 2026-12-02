@@ -54,6 +54,8 @@ STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.gri
                  "axes.edge_labels": ("inside", "centred", "drop"),
                  **{k: ("auto", "none", "major", "both") for k in ("axes.x.grid", "axes.y.grid", "ratio.grid")},
                  "axes.x.integer": ("centre", "left", "right"),
+                 "legend.quantities": ("none", "header", "corner"),
+                 "legend.quantities_at": ("top-left", "top-right", "bottom-left", "bottom-right"),
                  **{f"axes.grid_look.{w}.style": ("solid", "dashed", "dotted", "dashdot") for w in ("major", "minor")},
                  "curves.errors": ("bars", "band", "none"),
                  "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}

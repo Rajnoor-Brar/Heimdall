@@ -43,6 +43,10 @@ lines   = ["solid", "dashed", "dashdot", "dotted"]   # a curve without its own l
 x_bars  = true               # a curve's error bars span its bin, as mkhtml's
 errors  = "bars"             # bars (at the bin centres) | band | none
 fill    = "none"             # none | zero | axis: a curve's fill, down to y = 0 or to the frame's bottom
+fill_style = "solid"         # how a fill is drawn: solid | outline (its edge alone) | hatch:<pattern>, matplotlib's marks
+                             # / \ | - + x o O . * (repeated for density: "hatch://"), in the fill's colour
+stack   = false              # true: each curve drawn as the sum of those before it and itself, in order (a stack; the
+                             # top is the total, measured and in the ratio); its fill from the curve below
 alpha      = 0.9            # 0 to 1: a curve's line, bars and markers. Each alpha here counts over a colour's own
                              # (#rrggbbaa) only when a layer above this file sets it; a curve style's own alpha beats both
 band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha
@@ -120,6 +124,13 @@ inset    = [12.0, 12.0]      # points from the frame's corner (x, y), for a name
 spacing  = 1.2               # line pitch, × the legend's text size
 symbol   = 12.0              # points: the width of the "+" beside each entry
 gap      = 5.0               # points between the "+" and its text
+header_gap = "auto"          # points between legend.header's line and the first entry; "auto": as between two entries
+                             # ((spacing − 1) × the text size)
+scale    = 1.0               # the legend's size: text.legend, text.header, symbol, gap and header_gap, each × scale
+quantities = "none"          # none | header | corner: the page's fixed quantities shown, a line each "name = value"
+                             # (its swept quantities one on every curve: its page axes', its set's fixed ones), under
+                             # legend.header's line or in a corner of the frame
+quantities_at = "top-left"   # top-left | top-right | bottom-left | bottom-right: their corner, with quantities = "corner"
 data_marker = "special"      # special: in a legend of several columns (out-top, out-bottom) the data's entry has a
                              # row of its own | common: it flows in the columns with the curves
 

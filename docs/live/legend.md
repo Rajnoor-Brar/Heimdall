@@ -1,0 +1,30 @@
+---
+id: live-legend
+summary: the legend's header gap and scale; fills drawn solid, as an outline or hatched; a stack of curves; the page's fixed quantities shown
+affects: plots-style, plot-backends, plots-curves
+issue: none
+---
+
+# The legend, fills and stacks (live)
+
+## Now holds
+
+- **The header's own gap** (round 28 P5b.1, item 10): `legend.header_gap`, in points, is the space between `legend.header`'s line and the first entry, in the frame and outside it. It is set on the legend's own packer (matplotlib's `_legend_box.sep`), not a box of Heimdall's. Its default, `"auto"`, keeps matplotlib's gap, the same as between two entries, so no page changes until it is set.
+- **The legend's scale** (round 28 P5b.2, item 2, Q14): `legend.scale` (default 1) multiplies the legend's sizes: `text.legend`, `text.header`, `legend.symbol`, `legend.gap` and `legend.header_gap`. `legend.spacing` is a multiple of the text size, so it follows. Scale 2 doubles each.
+- **Fill styles** (round 28 P5b.3, item 2, Q14): `curves.fill_style`, or a curve look's `fill_style`, says how a fill is drawn:
+  - `"solid"` (the default) fills as before;
+  - `"outline"` draws the fill's edge alone;
+  - `"hatch:<pattern>"` draws matplotlib's marks (`/ \ | - + x o O . *`, repeated for density) in the fill's colour (3.11's `hatchcolor`).
+
+  An outline's or a hatch's lines are drawn at the curve's line alpha. The legend box is drawn the same way as the fill.
+- **A stack** (round 28 P5b.3): `curves.stack = true` makes the engine draw each curve as the sum of the curves up to it, in order. Errors add in quadrature. The top curve is the total, and it is what is measured and drawn in the ratio pad. A stack is refused when its curves differ in binning, or when it has a band. Each stacked curve's fill starts at the curve below it, bin by bin. `method["stack"]` records the choice.
+- **The fixed quantities shown** (round 28 P5b.4, item 9): `legend.quantities = "none" | "header" | "corner"` (default `"none"`).
+  - **Which lines.** A line is written for each swept quantity whose value is the same on every curve of the page: its page axes, and its set's fixed quantities. Each line reads `name = value label`, in the errand's quantity order. A quantity with one value in the whole errand is left out.
+  - **Where.** `"header"` puts the lines under `legend.header`'s line. `"corner"` puts them in the frame's corner `legend.quantities_at` (default `"top-left"`), `legend.inset` points in.
+  - **The page document.** The lines are written there (`page.quantities`) only when they are shown.
+
+## Stable pages need
+
+- `plots-style`: `legend.header_gap`, `legend.scale`, `legend.quantities`, `legend.quantities_at`, `curves.fill_style`, `curves.stack`.
+- `plots-curves`: a curve look's `fill_style`; a stack's numbers.
+- `plot-backends`: the header gap on matplotlib's legend packer.

@@ -755,3 +755,92 @@ def test_an_integer_axis_draws_where_its_rule_says_and_measures_alike(scratch, m
         assert all(float(t).is_integer() for t in ax.get_xticks())
     assert len(stats) == 1 and len(set(spans)) == 3
 
+
+def _legend_of(scratch, monkeypatch, name, legend_style, position="top-right"):
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(LEGACY / f"mini_27x920_ep_{n}.yoda", n) for n in ("MSTW", "NNLO")]
+    drawn(scratch, name, curves, keys={"legend_header": "A header"},
+          style={"legend": {"position": position, **legend_style}})
+    fig = seen[0]
+    fig.canvas.draw()
+    legends = [a for a in fig.axes[0].get_children() + fig.legends if type(a).__name__ == "Legend" and a.get_visible()]
+    return fig, legends[0]
+
+
+@pytest.mark.parametrize("gap", [2.0, 12.0])
+@pytest.mark.parametrize("position", ["top-right", "out-right"])
+def test_legend_header_gap_is_the_points_between_the_header_and_the_first_entry(scratch, monkeypatch, gap, position):
+    """Round 28 P5b.1 (item 10): legend.header_gap, in points, between the header's line and the first entry's, ±0.5 pt;
+    in the frame and outside it."""
+    fig, legend = _legend_of(scratch, monkeypatch, f"hg{gap:g}{position}", {"header_gap": gap}, position)
+    renderer = fig.canvas.get_renderer()
+    header = legend.get_title().get_window_extent(renderer)
+    first = legend.get_texts()[0].get_window_extent(renderer)
+    rows = legend._legend_handle_box.get_window_extent(renderer)
+    assert first.y1 <= rows.y1 + 0.5
+    assert abs((header.y0 - rows.y1) * 72.0 / fig.dpi - gap) <= 0.5
+
+
+def test_legend_header_gap_auto_keeps_the_entries_own_gap(scratch, monkeypatch):
+    """header_gap "auto", the default: matplotlib's, as before round 28 (labelspacing × the text size)."""
+    _, legend = _legend_of(scratch, monkeypatch, "hgauto", {})
+    assert legend._legend_box.sep == pytest.approx(legend.labelspacing * legend._fontsize)
+
+
+def test_legend_scale_doubles_its_sizes_and_spacings(scratch, monkeypatch):
+    """Round 28 P5b.2 (item 2, Q14): legend.scale 2 doubles the entries' and header's sizes, the symbol, its gap and
+    the header gap."""
+    out = {}
+    for k in (1.0, 2.0):
+        _, legend = _legend_of(scratch, monkeypatch, f"ls{k:g}", {"scale": k, "header_gap": 3.0})
+        out[k] = (legend.get_texts()[0].get_fontsize(), legend.get_title().get_fontsize(),
+                  legend.handlelength * legend._fontsize, legend.handletextpad * legend._fontsize, legend._legend_box.sep)
+        monkeypatch.undo()
+    assert out[2.0] == pytest.approx(tuple(2 * v for v in out[1.0]))
+
+
+def _fills_of(fig):
+    from matplotlib.collections import FillBetweenPolyCollection
+    return [c for c in fig.axes[0].collections if isinstance(c, FillBetweenPolyCollection)]
+
+
+@pytest.mark.parametrize("how", ["outline", "hatch://", "hatch:x"])
+def test_a_fill_style_draws_the_fill_and_its_legend_box_alike(scratch, monkeypatch, how):
+    """Round 28 P5b.3 (item 2, Q14): curves.fill_style outline draws the fill's edge alone, hatch:<pattern> the pattern
+    in the fill's colour (3.11's hatchcolor); the legend's box is drawn the same way. A curve's own fill_style wins."""
+    import matplotlib.colors as mc
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "fa", [4.0, 3.0, 2.0, 1.0])
+    b = histogram(scratch, "fb", [3.0, 2.0, 1.0, 1.0])
+    curves = [curve(a, "a", style={"colour": "#ff0000"}), curve(b, "b", style={"colour": "#0000ff", "fill_style": "solid"})]
+    drawn(scratch, f"fill{how.replace(':', '').replace('/', 's')}", curves,
+          style={"curves": {"fill": "zero", "fill_style": how}, "legend": {"position": "top-right"}})
+    fig = seen[0]
+    styled, solid = _fills_of(fig)[0], _fills_of(fig)[-1]
+    assert mc.to_hex(solid.get_facecolor()[0]) == "#0000ff"                  # the curve's own: solid
+    assert len(styled.get_facecolor()) == 0 or styled.get_facecolor()[0][3] == 0.0      # nothing filled
+    if how == "outline":
+        assert mc.to_hex(styled.get_edgecolor()[0]) == "#ff0000"
+    else:
+        assert styled.get_hatch() == how[6:] and mc.to_hex(styled.get_hatchcolor()[0]) == "#ff0000"
+    box = fig.axes[0].get_legend() or next(a for a in fig.axes[0].get_children() if type(a).__name__ == "Legend")
+    patches = [h for h in box.legend_handles if type(h).__name__ == "Rectangle"]
+    assert patches and (patches[0].get_hatch() or None) == (how[6:] if how != "outline" else None)
+
+
+def test_a_stacks_fill_starts_at_the_curve_below(scratch, monkeypatch):
+    """curves.stack: the second curve is drawn as the sum, its fill from the first's values, not from 0."""
+    import numpy as np
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "sa", [4.0, 3.0, 2.0, 1.0])
+    b = histogram(scratch, "sb", [1.0, 1.0, 1.0, 1.0])
+    drawn(scratch, "stack", [curve(a, "a"), curve(b, "b")], style={"curves": {"fill": "zero", "stack": True}})
+    upper = _fills_of(seen[0])[-1]
+    ys = np.concatenate([p.vertices[:, 1] for p in upper.get_paths()])
+    assert ys.min() == pytest.approx(1.0) and ys.max() == pytest.approx(5.0)       # from a's lowest to the sum's highest

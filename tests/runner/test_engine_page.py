@@ -118,3 +118,29 @@ def test_a_categorical_axis_refuses_a_log_x_asked_and_draws_the_plots_own_linear
         page.numbers(asked, load.Reader())
     own = page.numbers(_discrete_page([mc], logx=True), load.Reader())
     assert not own.logx and page.CATEGORIES_LINEAR in own.warnings
+
+
+def test_a_stack_sums_the_curves_in_order_and_measures_its_total(scratch):
+    """Round 28 P5b.3: curves.stack: each curve the sum of those up to it, errors in quadrature; the top one, the total,
+    is what the ratio and the statistics take."""
+    a = _discrete_file(scratch, "a", ["x", "y"], [1.0, 2.0])
+    b = _discrete_file(scratch, "b", ["x", "y"], [3.0, 4.0])
+    data = _discrete_file(scratch, "data", ["x", "y"], [4.0, 6.0])
+    stacked = _discrete_page([a, b], data)
+    stacked.style = {"curves": {"stack": True}}
+    numbers = page.numbers(stacked, load.Reader())
+    assert numbers.curves[0].y.tolist() == [1.0, 2.0] and numbers.curves[1].y.tolist() == [4.0, 6.0]
+    assert numbers.curves[1].err.tolist() == pytest.approx([(1 + 9) ** 0.5, (4 + 16) ** 0.5])
+    assert numbers.ratios[1].y.tolist() == [1.0, 1.0] and numbers.statistics[1].chi2 == 0.0
+    assert numbers.method["stack"] is True
+    alone = page.numbers(_discrete_page([a, b], data), load.Reader())
+    assert alone.curves[1].y.tolist() == [3.0, 4.0] and alone.method["stack"] is False
+
+
+def test_a_stack_of_curves_on_different_bins_is_refused(scratch):
+    a = _discrete_file(scratch, "a", ["x", "y"], [1.0, 2.0])
+    b = _discrete_file(scratch, "b", ["x", "y", "z"], [3.0, 4.0, 5.0])
+    stacked = _discrete_page([a, b])
+    stacked.style = {"curves": {"stack": True}}
+    with pytest.raises(HeimdallError, match="curves.stack needs the curves on one binning"):
+        page.numbers(stacked, load.Reader())

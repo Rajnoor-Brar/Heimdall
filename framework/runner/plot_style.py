@@ -15,7 +15,7 @@ from .labels import canonical
 from .palettes import load as load_palettes
 from .paths import heimdall_root, resolve
 from .plot_figures import CURVE_LINES, DEFAULT, STYLE_CHOICES, STYLE_RANGES, TITLE_SLOTS
-from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, is_colour, values_of
+from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, fill_style_ok, is_colour, values_of
 from .sweep_sets import resolve as filter_values
 
 
@@ -134,6 +134,12 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
         elif name in MINOR:
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
+        elif name == "curves.fill_style":           # solid | outline | hatch:<pattern> (round 28)
+            ok = fill_style_ok(value)
+        elif name == "legend.header_gap":           # points, or "auto": the entries' own gap (round 28)
+            ok = value == "auto" or (_number(value) and value >= 0)
+        elif name == "legend.scale":
+            ok = _number(value) and value > 0
         elif name == "axes.x.category_rotation":    # degrees, or "auto": 0, or 45 where the names collide
             ok = value == "auto" or (_number(value) and -90 <= value <= 90)
         elif name == "axes.title_pad":              # points, or "auto", each side

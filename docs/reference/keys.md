@@ -263,6 +263,8 @@ plot.curves.lines | list | ["solid", "dashed", "dashdot", "dotted"]
 plot.curves.x_bars | true or false | true
 plot.curves.errors | string | "bars"
 plot.curves.fill | string | "none"
+plot.curves.fill_style | string | "solid"
+plot.curves.stack | true or false | false
 plot.curves.alpha | number | 0.9
 plot.curves.band_alpha | number | 0.25
 plot.curves.fill_alpha | number | 0.25
@@ -305,6 +307,10 @@ plot.legend.inset | list | [12.0, 12.0]
 plot.legend.spacing | number | 1.2
 plot.legend.symbol | number | 12.0
 plot.legend.gap | number | 5.0
+plot.legend.header_gap | string | "auto"
+plot.legend.scale | number | 1.0
+plot.legend.quantities | string | "none"
+plot.legend.quantities_at | string | "top-left"
 plot.legend.data_marker | string | "special"
 plot.ratio.heights | list | [5.0, 2.0]
 plot.ratio.range | list | [0.5, 1.5]

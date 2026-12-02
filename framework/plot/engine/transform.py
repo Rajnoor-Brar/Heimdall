@@ -118,6 +118,18 @@ def named(s: Series, names: list) -> Series:
     return s.but(lo=at - 0.5, hi=at + 0.5, categories=list(names), integer=False)
 
 
+def stacked(curves: list[Series]) -> list[Series]:
+    """Each curve the sum of the curves up to it, in order (curves.stack, round 28): values added, errors in quadrature,
+    a bin void in any so far void. One binning is the caller's to check."""
+    out, y, err2 = [], None, None
+    for c in curves:
+        y = c.y if y is None else y + c.y
+        err2 = c.err ** 2 if err2 is None else err2 + c.err ** 2
+        e = np.sqrt(err2)
+        out.append(c.but(y=y, err=e, err_lo=e, err_hi=e))
+    return out
+
+
 def area_of(s: Series) -> float:
     """Σ y·Δx over the finite bins, in order."""
     area = 0.0

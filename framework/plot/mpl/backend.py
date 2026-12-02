@@ -211,7 +211,8 @@ def _rc(style: dict) -> dict:
            "pdf.fonttype": 42, "ps.fonttype": 42,                  # fonts embedded as TrueType, not Type 3 (round 25 P4.5)
            **({"font.serif": _PALATINO, "mathtext.rm": _PALATINO[0], "mathtext.it": f"{_PALATINO[0]}:italic",
                "mathtext.bf": f"{_PALATINO[0]}:bold"} if style["output"]["font"] == "palatino" else {}),
-           "axes.labelsize": text["title"], "legend.fontsize": text["legend"], "legend.title_fontsize": text["header"],
+           "axes.labelsize": text["title"], "legend.fontsize": text["legend"] * float(style["legend"]["scale"]),
+           "legend.title_fontsize": text["header"] * float(style["legend"]["scale"]),             # legend.scale (round 28)
            "lines.linewidth": style["curves"]["width"], "legend.frameon": False, "axes.linewidth": axes["frame_width"]}
     for axis in ("x", "y"):
         out |= {f"{axis}tick.labelsize": text["labels"], f"{axis}tick.direction": "in",
@@ -313,7 +314,8 @@ def _fill_of(curve: dict, style: dict) -> dict | None:
     how = own.get("fill", style["curves"]["fill"])
     if how == "none":
         return None
-    return {"to": how, "own": own.get("fill_alpha"), "colour": own.get("fill_colour")}
+    return {"to": how, "own": own.get("fill_alpha"), "colour": own.get("fill_colour"),
+            "style": own.get("fill_style", style["curves"]["fill_style"])}
 
 
 def _r(values):
@@ -370,7 +372,7 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dic
         fill = c.get("fill")
         if fill:
             shade = fill["colour"] or name
-            out[-1]["fill"] = {"to": fill["to"], "colour": colour(shade),
+            out[-1]["fill"] = {"to": fill["to"], "colour": colour(shade), "style": fill["style"],
                                "alpha": _alpha(fill["own"], given, "curves.fill_alpha", style, shade, alphas["fill_alpha"])}
     return out
 
@@ -477,8 +479,12 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
 
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
-    legend = _legend(fig, ax, list(handles.values()), labels, _text(doc.get("legend_header", "")), style,
-                     numbers.legend or "top-right")
+    header, fixed = _text(doc.get("legend_header", "")), [_text(t) for t in doc.get("quantities", [])]
+    if fixed and style["legend"]["quantities"] == "header":   # round 28 P5b.4: the fixed quantities under the header
+        header = "\n".join(([header] if header else []) + fixed)
+    legend = _legend(fig, ax, list(handles.values()), labels, header, style, numbers.legend or "top-right")
+    if fixed and style["legend"]["quantities"] == "corner":
+        _quantities(ax, fixed, style)
     if style["axes"]["edge_labels"] == "inside":
         for a in (ax, rax) if rax is not None else (ax,):
             _inside(a.yaxis, "y")
@@ -798,7 +804,8 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
     over the fewest points. None with nothing to show."""
     if not labels:
         return None
-    s, size = style["legend"], float(style["text"]["legend"])
+    s, scale = style["legend"], float(style["legend"]["scale"])          # round 28 P5b.2: sizes and spacings alike
+    size = float(style["text"]["legend"]) * scale
     where = chosen if s["position"] in ("auto", "best") else s["position"]
     frame = ax.get_position()
     w_in, h_in = fig.get_size_inches()
@@ -818,12 +825,41 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
         place = {"loc": "center" if loc == "center center" else loc,
                  "bbox_to_anchor": ({"left": ix, "center": 0.5, "right": 1 - ix}[h], {"top": 1 - iy, "middle": 0.5, "bottom": iy}[v])}
     legend = ax.legend(handles, labels, title=header or None, borderaxespad=0.0, borderpad=0.0, frameon=False,
-                       labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) / size,
-                       handletextpad=float(s["gap"]) / size, alignment="right" if right else "left",
+                       labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) * scale / size,
+                       handletextpad=float(s["gap"]) * scale / size, alignment="right" if right else "left",
                        markerfirst=not right, **place)
+    _header_gap(legend, style)
     legend.set_zorder(LAYER["legend"])
     ax.add_artist(legend)
     return legend
+
+
+def _quantities(ax, lines: list[str], style: dict) -> None:
+    """legend.quantities "corner" (round 28 P5b.4): the page's fixed quantities, a line each, in the frame's corner
+    legend.quantities_at, legend.inset points in, at the legend's text size; over the curves."""
+    from matplotlib.offsetbox import AnchoredText
+    corner = style["legend"]["quantities_at"]
+    v, h = corner.split("-")
+    loc = f"{'upper' if v == 'top' else 'lower'} {h}"
+    fig = ax.get_figure()
+    frame, (w_in, h_in) = ax.get_position(), fig.get_size_inches()
+    ix, iy = (float(x) / 72.0 for x in style["legend"]["inset"])
+    ix, iy = ix / (frame.width * w_in), iy / (frame.height * h_in)
+    at = (ix if h == "left" else 1 - ix, 1 - iy if v == "top" else iy)
+    box = AnchoredText("\n".join(lines), loc=loc, bbox_to_anchor=at, bbox_transform=ax.transAxes, frameon=False,
+                       borderpad=0.0, pad=0.0,
+                       prop={"size": float(style["text"]["legend"]) * float(style["legend"]["scale"]),
+                             "ha": h, "multialignment": h})
+    box.set_zorder(LAYER["legend"])
+    ax.add_artist(box)
+
+
+def _header_gap(legend, style: dict) -> None:
+    """legend.header_gap (round 28 P5b.1): the points between the header and the first entry, × legend.scale, set on
+    the legend's own packer (matplotlib puts its title labelspacing from the entries); "auto" leaves that."""
+    gap = style["legend"]["header_gap"]
+    if gap != "auto" and legend.get_title().get_text():
+        legend._legend_box.sep = float(gap) * float(style["legend"]["scale"])
 
 
 def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: dict, bottom: tuple[float, bool],
@@ -846,6 +882,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
     marker, filled = shape["mpl"], shape.get("filled", True)
     markersize = float(data["marker_size"])
     handles, overflow, shown, ratios, fills, styles = {}, [], {}, {}, {}, {}
+    below = None                                     # curves.stack: the curve below's values
     if reference is not None:
         handles["data"] = _points(ax, reference["scatter"], colour(data["colour"]), marker, filled, markersize,
                                   float(style["curves"]["width"]), bool(data["x_bars"]), zorder=LAYER["data"], alpha=data_alpha)
@@ -857,8 +894,11 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
         down, up = np.abs(_r(np.asarray(s.yVals()) - np.asarray(s.yMins()))), np.abs(_r(np.asarray(s.yMaxs()) - np.asarray(s.yVals())))
         shown[k] = (edges, y)
         styles[k] = {"color": pen["color"]}
-        if pen.get("fill"):
-            fills[k] = _fill(ax, edges, y, pen["fill"], 0.0 if pen["fill"]["to"] == "zero" else bottom[0], bottom[1])
+        if pen.get("fill"):                          # a stack's from the curve below (round 28 P5b.3)
+            base = below if below is not None else 0.0 if pen["fill"]["to"] == "zero" else bottom[0]
+            fills[k] = _fill(ax, edges, y, {**pen["fill"], "line_alpha": pen["alpha"]}, base, bottom[1])
+        if style["curves"]["stack"]:                 # the engine's stack: every curve on one binning
+            below = y
         as_band = c["band"] or errors == "band"
         low, high = (y - down, y + up) if as_band else (y.copy(), y.copy())
         overflow.append({"edges": edges, "y": y, "low": low, "high": high, "zorder": zorder, **_line(pen)})
@@ -1001,18 +1041,35 @@ def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, ha
             handles[("between", n)] = Patch(facecolor=colour, alpha=b["alpha"], linewidth=0)
 
 
-def _fill(ax, edges, y, fill: dict, base: float, logy: bool):
+def _fill(ax, edges, y, fill: dict, base, logy: bool):
     """One fill (`_pens`': its colour and alpha): per run of finite bins (a voided bin is a gap), the steps closed down
-    to `base`; below every line (LAYER's fill). On a log axis a bin below the base fills nothing. Its legend box, a Patch,
-    is returned."""
+    to `base` (a number, or a stack's curve below, bin by bin); below every line (LAYER's fill). On a log axis a bin
+    below the base fills nothing. curves.fill_style (round 28 P5b.3): solid; outline, its edge alone; hatch:<pattern>,
+    the pattern in the fill's colour; an outline's and a hatch's lines at the curve's line alpha. Its legend box, a
+    Patch drawn the same way, is returned."""
     import numpy as np
     from matplotlib.patches import Patch
-    colour = fill["colour"]
+    colour, how = fill["colour"], fill.get("style", "solid")
+    if how == "solid":
+        look = {"facecolor": colour, "alpha": fill["alpha"], "linewidth": 0}
+    elif how == "outline":
+        look = {"facecolor": "none", "edgecolor": colour, "alpha": fill.get("line_alpha", 1.0),
+                "linewidth": float(_rc_value("lines.linewidth"))}
+    else:
+        look = {"facecolor": "none", "hatch": how[len("hatch:"):], "hatchcolor": colour, "edgecolor": "none",
+                "alpha": fill.get("line_alpha", 1.0), "linewidth": 0}
+    bases = np.broadcast_to(np.asarray(base, dtype=float), np.shape(y))
     for i, j in _runs(np.isfinite(y)):
-        top = np.maximum(y[i:j], base) if logy else y[i:j]
-        ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), base, step="post", color=colour, alpha=fill["alpha"],
-                        linewidth=0, zorder=LAYER["fill"])
-    return Patch(facecolor=colour, alpha=fill["alpha"], linewidth=0)
+        floor = bases[i:j]
+        top = np.maximum(y[i:j], floor) if logy else y[i:j]
+        ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), np.append(floor, floor[-1]), step="post",
+                        zorder=LAYER["fill"], **look)
+    return Patch(**look)
+
+
+def _rc_value(name: str):
+    import matplotlib
+    return matplotlib.rcParams[name]
 
 
 def _outside(fig, ax, rax, legend, style: dict, data: bool = False) -> None:
@@ -1046,6 +1103,7 @@ def _outside(fig, ax, rax, legend, style: dict, data: bool = False) -> None:
         shown, named = _columns(handles, labels, spot["ncol"], alone)
         placed = fig.legend(shown, named, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
                             frameon=False, **spot)
+        _header_gap(placed, style)
         placed.set_zorder(LAYER["legend"])
         if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:
             return

@@ -224,6 +224,15 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
                 banded.append(c)
     method["bands"] = banded
 
+    stacked = bool(_style(style, "curves", "stack", default=False))
+    if stacked and len(curves) > 1:                    # curves.stack (round 28 P5b.3): each the sum of those up to it
+        if banded:
+            raise HeimdallError("curves.stack is refused with a band: a stack sums curves, a band is their spread")
+        if not all(transform.same_binning(curves[0], c) for c in curves[1:]):
+            raise HeimdallError("curves.stack needs the curves on one binning; they differ")
+        curves = transform.stacked(curves)
+    method["stack"] = stacked
+
     every = list(curves) + [m for c in banded for m in members[c]] + ([data] if data is not None else [])
     auto_range, pad = bool(settings.get("auto_range")), int(settings.get("range_pad", 0))
     x = ranges.auto(every, pad) if auto_range else ranges.full(every)

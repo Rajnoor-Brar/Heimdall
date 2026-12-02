@@ -29,6 +29,7 @@ from .sweep import group_key, group_labels, group_tag
 from .sweep_sets import Group, chosen_points, set_cells, set_entries
 from .tools_cards import merge_files
 from .tools_point import label_of
+from .values import label_of as value_label
 
 
 # ── pages ────────────────────────────────────────────────────────────────────────────────────
@@ -548,6 +549,8 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
         document["fill_between"] = list(between)
     whole = style_of(layer, base=base)
     document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
+    if whole["legend"]["quantities"] != "none":       # round 28 P5b.4: written only when shown
+        document["page"]["quantities"] = fixed_lines(p, [plan for plan, _, _ in folded])
     # (the scale resolved: the statistics read log x from the page)
     _check_fills(name, document, whole)
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -560,6 +563,23 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
                 set=set_, rel=rel, root=root, numbers=numbers,
                 merged={plan.point.name: plan.context["members"] for plan, _, _ in folded if "members" in plan.context},
                 runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
+
+
+def fixed_lines(p: _Paging, plans: list) -> list[str]:
+    """legend.quantities' lines (round 28 P5b.4): each swept quantity whose value is one on every curve of the page (its
+    page axes', the set's fixed ones), `name = value label`, in the errand's quantity order. A quantity with one
+    value in the whole errand is the study's constant, and is left out."""
+    if not plans:
+        return []
+    quantities = _errand_of(p.errand, plans[0]).quantities
+    lines = []
+    for name, quantity in quantities.items():
+        if len(quantity.values) < 2 or quantity.silent:
+            continue
+        held = {plan.values.get(name) for plan in plans}
+        if len(held) == 1 and None not in held:
+            lines.append(f"{name} = {value_label(quantity, held.pop())}")
+    return lines
 
 
 def _check_types(p: _Paging, declared: list) -> None:

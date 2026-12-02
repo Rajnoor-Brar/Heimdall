@@ -35,3 +35,15 @@ before it read `changed` in `stack status` (the base's list is in their digest);
 Job 174179 (n38) ended FAILED after 01:22:02, ROOT 6.42 configured (CFITSIO found) and building: its builtin xrootd,
 configured with none of ROOT's settings, found n38's `/usr/include/systemd` and `/usr/lib64/libsystemd.so`, then
 `systemd/sd-daemon.h: No such file` under conda's compiler. The base's ROOT now tells it not to look for systemd.
+
+## P6.3: the fifth build job landed on n76, which has no outside network
+
+Job 174379 (n76) ended FAILED after 01:06:48 (about an hour of it the old trees removed and ROOT's source unpacked
+on NFS), in ROOT's configure: `Checking internet connectivity - failed` (one 10 s fetch of root.cern), then
+`clad` and `builtin_vdt` switched off silently, then a stop at `builtin_xrootd` and `builtin_rendercore`.
+`ssh n76` from the login node: `getent hosts root.cern` empty, curl 000 after 12 s; n38, n75, n87, n91 resolve it
+and fetch root.cern and conda-forge in about 1 s (2026-12-03). A node of `day` with no DNS: the probe checks
+one node, so it cannot see this. Resubmitted as job 174819 with `--exclude=n76`.
+Two findings for later, not this round's: (1) ROOT's configure on a node without network turns builtins off
+silently where it can, so a build there could finish with less than the recipe asks: the recipe could pass
+`-Dfail-on-missing=ON`; (2) `bootstrap.sh --slurm` has no `--exclude`.

@@ -48,6 +48,10 @@ INFO = ("host", "cpus (os.cpu_count)", "cpus (affinity)", "slurm cpus", "free: "
 FOLDER = Path(".cache") / "probe"
 LOGIN, NODE, TOKEN, LOCK = "login.json", "node.json", "token", "lock"
 NOT_HELD = "not held: locks are this node's only"
+#: The lock row's verdict when the login node serves the work dir's file system (local there, a network one on the
+#: node): a server's own flock never meets its clients', so the row cannot say whether two nodes' locks meet.
+SERVED = "unproven: the login node serves this file system; two jobs on two nodes would tell"
+NETWORK = ("nfs", "nfs4", "lustre", "gpfs", "beegfs", "cifs", "smb2", "ceph", "fuse")
 #: squeue's states of a job that has not ended.
 ACTIVE = {"PENDING", "RUNNING", "CONFIGURING", "COMPLETING", "SUSPENDED", "REQUEUED", "RESIZING", "STAGE_OUT"}
 
@@ -180,11 +184,19 @@ def verdict(name: str, login, there) -> str:
     return "differs, by design" if name.startswith(INFO) else "differs"
 
 
+def served(login: dict, there: dict) -> bool:
+    """Whether the login node serves the work dir's file system: local there, a network one on the node."""
+    here_, node_ = login.get("file system: work dir", ""), there.get("file system: work dir", "")
+    return node_.startswith(NETWORK) and not here_.startswith(NETWORK)
+
+
 def table(login: dict, there: dict) -> list[str]:
     """A row a check: its name, the login side's value, the node's, the verdict."""
     names = [n for n in login if n not in ("started", "written")]
     names += [n for n in there if n not in names and n not in ("started", "written")]
-    rows = [(n, str(login.get(n, "—")), str(there.get(n, "—")), verdict(n, login.get(n), there.get(n))) for n in names]
+    rows = [(n, str(login.get(n, "—")), str(there.get(n, "—")),
+             SERVED if n == "lock" and there.get(n) == NOT_HELD and served(login, there) else
+             verdict(n, login.get(n), there.get(n))) for n in names]
     widths = [max(len(r[i]) for r in [("check", "login", "node", "verdict"), *rows]) for i in range(3)]
     return [f"  {a:<{widths[0]}}  {b:<{widths[1]}}  {c:<{widths[2]}}  {d}"
             for a, b, c, d in [("check", "login", "node", "verdict"), *rows]]

@@ -86,6 +86,17 @@ def test_checks_say_what_fails_and_what_differs_by_design():
     assert cluster_probe.verdict("reach pypi", "reached", None) == "fails"
 
 
+def test_checks_leave_the_lock_unproven_where_the_login_node_serves_the_file_system():
+    """On hpc the login node is the NFS server: its own flock never meets a client's, though two nodes' do."""
+    login = {"file system: work dir": "ext2/ext3", "lock": "held"}
+    there = {"file system: work dir": "nfs", "lock": cluster_probe.NOT_HELD}
+    [row] = [r for r in cluster_probe.table(login, there) if r.split()[0] == "lock"]
+    assert row.endswith(cluster_probe.SERVED)
+    there["file system: work dir"] = "ext2/ext3"                # both local: the node's lock is its own
+    [row] = [r for r in cluster_probe.table(login, there) if r.split()[0] == "lock"]
+    assert row.endswith("differs")
+
+
 def test_checks_import_nothing_but_paths_and_errors():
     """The module runs on a site before any stack: a fresh interpreter, only framework/ on its path."""
     done = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(FRAMEWORK)!r})\n"

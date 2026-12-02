@@ -65,7 +65,7 @@ FREE = {
     ("plot", "head_to_head"), ("stats", "head_to_head"), ("report", "head_to_head"),
     ("overlay", "output"), ("overlay", "labels"), ("overlay", "objects"), ("overlay", "formats"), ("overlay", "ref"),
     ("status", "overrides"), ("clean", "overrides"), ("check", "overrides"), ("cluster", "points"), ("cluster", "overrides"),
-    ("cluster", "keep"), ("diff", "points"),
+    ("cluster", "keep"), ("cluster", "probe_wait"), ("diff", "points"),
     ("log", "attempt"), ("log", "run"), ("show", "attempt"),
     ("setup", "name"), ("setup", "example"),
     ("mark", "words"), ("tools", "package"), ("tools", "runs"), ("tools", "source"),

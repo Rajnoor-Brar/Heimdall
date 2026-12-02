@@ -127,9 +127,9 @@ kind    = "autotools"
 conda   = "fastjet-cxx"
 group   = "core"
 # SISCone's random-number state is one per process: threads clustering at once get other jets (L29).
-# The patch makes it per thread. fastjet.patch="" builds without it. Made on 3.5.0; 3.5.3 (2026-12-02) is not yet
-# built here: if it no longer applies, the build says so.
-patch   = "recipes/patches/fastjet-3.5.0-siscone-thread-local-ranlux.patch"
+# The patch makes it per thread. fastjet.patch="" builds without it. Made on 3.5.0 (its patch kept for a stack pinned
+# there), rebased on 3.5.3, which marks the eta range SISCONE_WINDLL.
+patch   = "recipes/patches/fastjet-3.5.3-siscone-thread-local-ranlux.patch"
 args    = ["--enable-shared", "--enable-allcxxplugins"]
 
 [packages.fjcontrib]

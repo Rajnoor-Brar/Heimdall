@@ -12,6 +12,8 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Seam:** `heimdall overlay` on a fixture YODA with `--ref`.
 - **Blocked by:** P3.5.
 - **Log:**
+  - 2026-12-02: `overlay --ref ANALYSIS[:GLOB]` and `--data FILE` (`cli_parse`, `cli_plot`, `overlay.reference`, `overlay.data_for`); the file found by `plot_data.rivet_reference` (Notes: a search of Rivet's data path, not `findAnalysisRefFile`). A page with data takes the ratio label "MC/Data"; the document's `data` records the file, the analysis and Rivet's version. Completion: `--data` a file, `--ref` free text.
+  - Check: `tests/integration/test_heimdall_plot.py -k overlay` (Notes: the CLI's own tests live there): `test_overlay_ref_draws_rivets_reference_data_as_data` (both forms) and `test_overlay_data_takes_any_yoda_and_an_unknown_analysis_is_said` pass, and fail on the old code (stashed).
 
 ### P5c.2 `rivet:` in `[plot.data].map` (S)
 - **Acceptance:**
@@ -21,3 +23,5 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Seam:** a page document's data entry.
 - **Blocked by:** P5c.1.
 - **Log:**
+  - 2026-12-02: a `[plot.data].map` value `"rivet:<Analysis>"` is `/REF/<Analysis>/<object>` in the file `rivet_reference` finds (`plot_pages._reference`); a map of `rivet:` values alone needs no `file` (`plot_checks.validate`); the document's `data` records file, analysis and version; `report_place` prefers it.
+  - Check: `tests/integration/test_plot_stage.py -k data_map_rivet` passes, and fails on the old code (stashed).

@@ -13,6 +13,8 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Seam:** a page with three pads: its numbers and its axes.
 - **Blocked by:** P5a.1 (edge labels per pad).
 - **Log:**
+  - 2026-12-02: `[[plot.pads]]` (`run.toml`, `plot_checks.check_pads`, `page_settings`); the engine's `Pad` and `_pads` (`PageNumbers.pads`, `method["pads"]`); `ratio.difference_of`, `pull_of`, `symmetric_window`; the backend's grid of frames, `_pad`, `_pad_window`, `_pad_label`, and `_axes`' `below`. The ratio pad of `ratio.show` keeps its own path (Notes).
+  - Check: `test_engine_page.py -k pads` (2) and `test_mpl_drawing.py -k pads` (three pads: data, a curve, a pull) pass, and fail on the old code (stashed).
 
 ### P5d.2 Edge labels and overflow marks per pad (S)
 - **Acceptance:**
@@ -22,3 +24,5 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Seam:** drawn extents and marks.
 - **Blocked by:** P5d.1.
 - **Log:**
+  - 2026-12-02: `_inside` on every frame's y, x on the lowest; `_overflow_marks` per pad with its own `range`, its room above bounded by the frame above (`over`).
+  - Check: `test_mpl_drawing.py -k pads_edges` passes, and fails on the old code.

@@ -42,3 +42,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where t
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds 26 to 35, no pauses), `83041b5`. Rounds 29, 30 and 31 were built in one tree and committed one concern a commit (split by snapshot; round 30 tested alone at its commit too). The whole suite at `819d7fe` (all three; iminuit from scratch on `PYTHONPATH`): 7 failed, 3985 passed, 3 skipped: the six known palette floors and the flake filed in round 27. Copy at `819d7fe`: no page changed from round 28 (`changed31.txt`, 0 lines): every new key defaults to the earlier look. Closed.

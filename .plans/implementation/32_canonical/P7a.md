@@ -10,7 +10,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `engine/load.py`, `engine/series.py`, `mpl/backend.py` (`_points`), `run.toml`
 - **Seam:** a fixture reference YODA with `stat` and `sys` sources → two error containers on its page
 - **Blocked by:** round 31
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k stat` passes; the data's stat part drawn as an inner capped bar, seen on a copy page.
 
 ### P7a.2 Asymmetric errors drawn, C2 (S)
 - **Acceptance:**
@@ -20,7 +20,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_points`, `_band`, the ratio)
 - **Seam:** a fixture with lo ≠ hi → the bars' segments
 - **Blocked by:** P7a.1
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k asymmetric` passes; each side's error as the input has it.
 
 ### P7a.3 An analysis label block, C3 (S)
 - **Acceptance:**
@@ -30,7 +30,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py`, `run.toml`, `plot_checks.py`, a new `framework/plot/mpl/meta.py` (Rivet's metadata, cached a process)
 - **Seam:** the block's text and extent on a fixture page
 - **Blocked by:** P7a.2
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k label_block` passes; ':' in page texts is a space (labels.mathtext), so the test text uses ', '.
 
 ### P7a.4 The exponent folded or placed, C4 (S)
 - **Acceptance:**
@@ -40,7 +40,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_axes`, `_titles`), `base.toml`
 - **Seam:** the y title's text and the offset text's visibility
 - **Blocked by:** P7a.3
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k exponent` passes, at values of 4e6 (matplotlib's offset starts at 10⁶).
 
 ### P7a.5 Y titles aligned always, C5 (XS)
 - **Acceptance:**
@@ -49,7 +49,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_figure`)
 - **Seam:** the titles' window extents
 - **Blocked by:** P7a.4
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k align` passes; the titles' anchors compared.
 
 ### P7a.6 Normalisation as a choice, C6 (M)
 - **Acceptance:**
@@ -60,7 +60,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `engine/transform.py`, `run.toml` (`[curves.normalise]` `:1015`, `[stats.normalise]` `:1103`), `plot_checks.py`, `stats/metrics.py`'s caller
 - **Seam:** the engine's arrays for each rule on a fixture
 - **Blocked by:** P7a.5
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k normalise` passes; "data" without data refused; test_house's choices updated.
 
 ### P7a.7 Under- and overflow shown, C7 (M)
 - **Acceptance:**
@@ -70,7 +70,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `engine/load.py`, `engine/series.py` (`flow_lo`, `flow_hi`), `mpl/backend.py`, `base.toml`
 - **Seam:** a fixture histogram with flow → its arrows' texts
 - **Blocked by:** P7a.6
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k flow` passes (arrows, flow_max, bins).
 
 ### P7a.8 The colour-blind palettes, C8 (XS)
 - **Acceptance:**
@@ -79,7 +79,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `framework/plot/palettes.toml`, `docs/` explain page
 - **Seam:** the loaded palette
 - **Blocked by:** P7a.7
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: petroff10 and petroff8 in palettes.toml; `test_style_read` rows pass.
 
 ### P7a.9 Files that say what made them, C9 (S)
 - **Acceptance:**
@@ -90,4 +90,4 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_page`)
 - **Seam:** the files' metadata and two draws' hashes
 - **Blocked by:** P7a.8
-- **Log:**
+- **Log:** 2026-12-02, 6bf28e7: `-k told` passes; the copy (changed32.txt) lists every page drawn: 492 PDFs and 492 PNGs of 492 pages, their metadata alone as C9 says.

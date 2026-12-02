@@ -53,3 +53,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where a
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds to 35, no pause), committed as `6bf28e7`. The whole suite at `6bf28e7`: 11 failed, 4011 passed, 3 skipped. Seven are the known failures: the six palette floors and the flaky `test_the_runs_together_by_their_marks`. The other four (`test_a_curve_with_an_infinite_number_is_drawn_not_a_crash`, `test_the_suffix_picks_the_codec[e.hepmc.gz]`, `test_a_point_run_as_a_job_equals_the_same_point_run_here`, `test_detach_returns_once_started_and_watch_follows_it_to_its_verdict`) failed because short pytest sessions I ran in the main checkout during the suite wiped the shared basetemp. Run alone at `6bf28e7`, all five cases pass. The copy: every drawn page changed (C9's metadata), seen by eye unchanged in drawing.

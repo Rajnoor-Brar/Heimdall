@@ -1,3 +1,10 @@
 # Implementation Notes
 
 Each decision made off the plan: its date, step, why and where.
+
+- 2026-12-02, P5a.1: `"centred"` is matplotlib's own centring; `"drop"` keeps the joint's old look (`_below_joint` and the ratio window's top cut) only on a joined pad. Under `"inside"` the ticks are made before their alignment is set (`get_major_ticks(len(locs))`), so a tick matplotlib adds later is not a copy of an edge's. The copy: every page changed (492, PNG and PDF; no bar graph), not only the joined ones of assumption 1: a tick on a frame's edge, x or y, leans inward on every page. Read on one page: the 10³ label hangs inside the top, 10⁻³ rests on the bottom, the ratio pad's ends lie within it. `changed27.txt` in the copy's folder.
+- 2026-12-02, P5a.2: `[axes.grid_look] major` and `minor` are sub-tables of four keys (not inline tables), so the generated pages and explain name each key; `run.toml`'s look tree has them. An alpha has the 0–1 bound of the others.
+- 2026-12-02, P5a.3: `[plot.axes.x] categories` re-indexes a numeric object's bins to i ± ½, so its statistics count each bin as width 1, as a string axis's do. A `.plot`'s own LogX on a categorical page is drawn linear with a warning (refusing the page would refuse an analysis's own object); `axes.x.scale` asked log, symlog or logit is refused. Data aligns by name with the first curve: a name the MC lacks is dropped (`method["align"] = "trimmed"`), no name in common drops the data. The rotation's "collide" is two neighbours' drawn names overlapping.
+- 2026-12-02, P5a.4: the engine holds value n at n ± ½ under every rule; the backend shifts the drawn edges and the x range by ±½ (`_at_integers`), so `stats.json` is byte-identical under all three (tested). Ticks on integers only when `axes.x.ticks` is "auto".
+- 2026-12-02: P5a's four steps are one commit (`9abeb93`): P5a.1 and P5a.2 share `_axes` and the edge code in `backend.py`, and the test file's rows for all four keys were written together.
+- 2026-12-02: `test_style_read` draws an integer-axis page for `axes.x.integer` (`"source:integer"` in a row's needs), and names the bins for `axes.x.category_rotation` (`"page:categories"`).

@@ -11,7 +11,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `framework/plot/mpl/backend.py`, `framework/plot/style/base.toml`.
 - **Seam:** the drawn label's extent.
 - **Blocked by:** P4.
-- **Log:**
+- **Log:** 2026-12-02: done in `9abeb93`. `test_mpl_drawing -k edge_labels`: 3 passed; they fail on the old code.
 
 ### P5a.2 Grids per axis and pad, item 5 (S)
 - **Acceptance:**
@@ -22,7 +22,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `backend.py:552-578`, `base.toml`.
 - **Seam:** the axes' gridline artists.
 - **Blocked by:** P4.
-- **Log:**
+- **Log:** 2026-12-02: done in `9abeb93`. `test_mpl_drawing -k grid`: passed; fails on the old code. `test_style_read`'s rows for each key pass.
 
 ### P5a.3 Categorical axes, item 7 (M)
 - **Acceptance:**
@@ -33,7 +33,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `engine/load.py`, `engine/series.py`, `engine/transform.py` (`align_to` by name), `backend.py`, `run.toml`, `plot_checks.py`.
 - **Seam:** a fixture YODA with a string axis → its page and its statistics.
 - **Blocked by:** P5a.1.
-- **Log:**
+- **Log:** 2026-12-02: done in `9abeb93`. `test_engine_load -k categor`, `test_engine_page -k categor`, `test_mpl_drawing -k categor`: 9 passed; all fail on the old code.
 
 ### P5a.4 Integer axes: where a value's bin sits, item 8 (S, Q13)
 - **Acceptance:**
@@ -44,4 +44,4 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `engine/load.py`, `engine/series.py`, `backend.py`, `base.toml`.
 - **Seam:** a fixture int-axis YODA, drawn three ways, measured once.
 - **Blocked by:** P5a.3.
-- **Log:**
+- **Log:** 2026-12-02: done in `9abeb93`. `test_engine_load -k integer`, `test_mpl_drawing -k integer`: passed, `stats.json` the same under all three rules; they fail on the old code.

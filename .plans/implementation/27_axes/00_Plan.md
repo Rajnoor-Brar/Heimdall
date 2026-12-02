@@ -45,3 +45,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where t
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds 26 to 35, no pauses), `9abeb93`. The whole suite (fast and slow together, at `9abeb93`): 7 failed, 3924 passed, 3 skipped. Six are the known palette floors (round 25's open question), one a flake found before this round (Implementation_Issues). Copy: every page changed (edge labels inside, on every page with a tick on a frame's edge), no bar graph; `changed27.txt`. Closed.

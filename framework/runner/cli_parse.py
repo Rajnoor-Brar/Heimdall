@@ -447,7 +447,8 @@ def parser() -> argparse.ArgumentParser:
     stop.add_argument("--hold", action="store_true", help=STOP_HOLD_HELP)
 
     batch = commands.add_parser("cluster", help="run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a finish job")
-    batch.add_argument("config", help="the errand file, as heimdall run names it")
+    batch.add_argument("config", nargs="?", help="the errand file, as heimdall run names it (or, with --status and "
+                                                 "--cancel, a Run: <A>/<E>/<R>); none with --probe")
     batch.add_argument("configuration", nargs="?", help="overrides [errand].configuration; under [errand].sweep_runs, submits only it")
     batch.add_argument("--points", metavar="SEL", help=POINTS_HELP)
     add_overrides(batch)
@@ -459,6 +460,11 @@ def parser() -> argparse.ArgumentParser:
     what.add_argument("--plan", action="store_true", help="say what it would do: write the job scripts and print the sbatch lines; submit nothing")
     what.add_argument("--status", action="store_true", help="the latest submission: each point's state (sacct, squeue)")
     what.add_argument("--cancel", action="store_true", help="scancel the latest submission's jobs")
+    what.add_argument("--probe", action="store_true", help="submit one short job that compares what a node sees with "
+                                                         "this login node (paths, file systems, locks, the tools' "
+                                                         "hashes, the network): a row a check; no errand")
+    batch.add_argument("--probe-wait", type=float, default=15, metavar="MIN",
+                       help="with --probe: minutes its job may stay pending before it is cancelled (default 15)")
 
     make = commands.add_parser("setup", help="make a work dir: the key folders, heimdall.toml and the template's files (never overwrites)")
     make.add_argument("dir", help="the work dir's folder: new, empty, or a work dir to complete")
@@ -618,7 +624,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel",
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force",
                      "no_wait", "hold", "restat", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),

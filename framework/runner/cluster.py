@@ -38,6 +38,7 @@ from pathlib import Path
 import tomli_w
 
 from . import tools_point
+from .cluster_probe import OPTIONS
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
@@ -49,9 +50,6 @@ from . import runs
 from .record import git_state, is_complete
 from .fileio import write_atomic
 
-#: A job's resources, as sbatch takes them: [cluster] key → option.
-OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",
-           "constraint": "--constraint", "gres": "--gres", "memory": "--mem"}
 #: Where a submission's files go, under the configuration's output folder.
 FOLDER = "cluster"
 RECORD = "jobs.toml"

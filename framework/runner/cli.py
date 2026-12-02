@@ -25,7 +25,7 @@ from pathlib import Path
 from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     plot_figures, serials, setup as setupmod, statstable)
-from . import groups, house_render, house_status, record_snapshot, tools_packages
+from . import cluster_probe, groups, house_render, house_status, record_snapshot, tools_packages
 from .config_imports import run_name
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
@@ -107,6 +107,13 @@ def cmd_cluster(args) -> int:
     run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
     its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py),
     found from the record without a plan."""
+    if args.probe:
+        if args.config:
+            raise HeimdallError("--probe takes no errand: it reads [cluster] from machine.toml and this work dir's "
+                                "heimdall.toml", hint="heimdall cluster --probe")
+        return cluster_probe.probe(paths.work_root(), wait=args.probe_wait)
+    if not args.config:
+        raise HeimdallError("heimdall cluster needs an errand file", hint="heimdall cluster CONFIG [CONFIGURATION], or --probe")
     if args.status or args.cancel:
         return _cluster_record(args)
     errand = configmod.load(args.config, sets=args.overrides)

@@ -1,0 +1,314 @@
+"""`heimdall cluster --probe` (rank 4; audit A1, C6): what a job on a node sees, against the login node.
+
+It runs on a site before any stack exists, as `python -m runner.cluster_probe probe` (PYTHONPATH at Heimdall's
+framework/), so it imports the standard library, runner.paths and runner.errors alone (a test imports it in a fresh
+interpreter with only framework/ on its path). One side a function:
+
+    here(folder)   on the login node: Heimdall, Himinbjorg and the work dir; CPUs, glibc, Python; each folder's file
+                   system and free space; a token written; the sha256 of heimdall and of each compiled app; a fifo
+                   made; conda-forge and PyPI reached
+    node(folder)   in the job: the same, the token read back, Slurm's CPUs and the job's affinity, and a non-blocking
+                   flock on the lock the login side holds (acquired: locks are this node's only)
+
+`probe(work)` writes <work>/.cache/probe/<stamp>/, runs `here`, holds the lock, submits one job of its own (the
+[cluster] setup lines, then this module's `node`: no gjallarhorn.sh), waits for its node.json, and prints a row a
+check, login | node | verdict.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .errors import HeimdallError
+from .paths import MACHINE_VAR, apps_dir, heimdall_root, himinbjorg, machine_settings, work_meta
+
+#: A job's resources, as sbatch takes them: [cluster] key → option (heimdall cluster's too).
+OPTIONS = {"time": "--time", "partition": "--partition", "account": "--account", "qos": "--qos",
+           "constraint": "--constraint", "gres": "--gres", "memory": "--mem"}
+#: The probe's own defaults, under what [cluster] says: a short job, two CPUs.
+DEFAULTS = {"time": "00:05:00", "cpus": 2}
+#: What each side reaches, in 5 s each ($HEIMDALL_PROBE_HOSTS, `name=url,…`, in its place: the tests').
+HOSTS = {"conda-forge": "https://conda.anaconda.org/conda-forge/noarch/repodata.json",
+         "pypi": "https://pypi.org/simple/"}
+#: Rows that tell, not test: a node differs from the login node in them by design.
+INFO = ("host", "cpus (os.cpu_count)", "cpus (affinity)", "slurm cpus", "free: ")
+FOLDER = Path(".cache") / "probe"
+LOGIN, NODE, TOKEN, LOCK = "login.json", "node.json", "token", "lock"
+NOT_HELD = "not held: locks are this node's only"
+#: squeue's states of a job that has not ended.
+ACTIVE = {"PENDING", "RUNNING", "CONFIGURING", "COMPLETING", "SUSPENDED", "REQUEUED", "RESIZING", "STAGE_OUT"}
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _file_system(path: Path) -> tuple[str, str]:
+    """The type of the file system holding `path` and its free space, or `fails: …`."""
+    try:
+        done = subprocess.run(["stat", "-f", "-c", "%T", str(path)], capture_output=True, text=True, encoding="utf-8")
+        return (done.stdout.strip() if done.returncode == 0 else "?"), f"{shutil.disk_usage(path).free / 1e9:.0f} GB"
+    except OSError as error:
+        return f"fails: {error.strerror or error}", "?"
+
+
+def _glibc() -> str:
+    try:
+        return " ".join(os.confstr("CS_GNU_LIBC_VERSION").split()[1:]) or "?"
+    except (AttributeError, ValueError, OSError):                 # not glibc (a Mac)
+        return "none"
+
+
+def _hosts() -> dict[str, str]:
+    given = os.environ.get("HEIMDALL_PROBE_HOSTS")
+    return dict(item.split("=", 1) for item in given.split(",") if "=" in item) if given else HOSTS
+
+
+def _reach(url: str) -> str:
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=5).close()
+        return "reached"
+    except urllib.error.HTTPError as error:                     # an answer is a reach
+        return "reached" if error.code < 500 else f"fails: HTTP {error.code}"
+    except (urllib.error.URLError, OSError) as error:
+        return f"fails: {getattr(error, 'reason', error)}"
+
+
+def _fifo(folder: Path, name: str) -> str:
+    try:
+        os.mkfifo(folder / name)
+        return "made"
+    except OSError as error:
+        return f"fails: {error.strerror or error}"
+
+
+def _common(folder: Path, work: Path, side: str) -> dict:
+    """What both sides check alike, keyed by the row's name."""
+    out = {"heimdall": str(heimdall_root()), "himinbjorg": str(himinbjorg()), "work dir": str(work),
+           "python": sys.version.split()[0], "cpus (os.cpu_count)": str(os.cpu_count()), "glibc": _glibc()}
+    for label, path in (("work dir", work), ("himinbjorg", himinbjorg()),
+                        ("$TMPDIR", Path(os.environ.get("TMPDIR") or "/tmp"))):
+        out[f"file system: {label}"], out[f"free: {label}"] = _file_system(path)
+    out["fifo in the probe's folder"] = _fifo(folder, f"fifo-{side}")
+    files = [heimdall_root() / "framework" / "bin" / "heimdall"]
+    apps = apps_dir()
+    files += sorted(p for p in apps.iterdir() if p.is_file()) if apps.is_dir() else []
+    for path in files:
+        label = f"sha256: {path.name}"
+        try:
+            out[label] = _sha256(path)[:16]
+        except OSError as error:
+            out[label] = f"fails: {error.strerror or error}"
+    for name, url in _hosts().items():
+        out[f"reach {name}"] = _reach(url)
+    return out
+
+
+def here(folder: Path, work: Path) -> dict:
+    """The login side: the common checks, the token written; written to login.json."""
+    token = os.urandom(8).hex()
+    (folder / TOKEN).write_text(token + "\n", encoding="utf-8")
+    out = {**_common(folder, work, "login"), "token": token, "lock": "held", "host": socket.gethostname(),
+           "slurm cpus": os.environ.get("SLURM_CPUS_PER_TASK", "—"),
+           "cpus (affinity)": str(len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else "?"}
+    _write(folder / LOGIN, out)
+    return out
+
+
+def node(folder: Path) -> dict:
+    """The node side, in the job: the common checks, the token read back, the lock tried; written to node.json last,
+    whole (renamed into place), so the login side never reads half of it."""
+    started = time.time()
+    work = Path(os.environ.get("HEIMDALL_WORK") or Path.cwd())
+    out = _common(folder, work, "node")
+    try:
+        out["token"] = (folder / TOKEN).read_text(encoding="utf-8").strip()
+    except OSError as error:
+        out["token"] = f"fails: {error.strerror or error}"
+    out["lock"] = lock_state(folder / LOCK)
+    out.update({"host": socket.gethostname(), "slurm cpus": os.environ.get("SLURM_CPUS_PER_TASK", "—"),
+                "cpus (affinity)": str(len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else "?",
+                "started": started, "written": time.time()})
+    _write(folder / NODE, out)
+    return out
+
+
+def lock_state(path: Path) -> str:
+    """`held` when another process holds a flock on `path` (the login side's, seen from here), else NOT_HELD."""
+    try:
+        with open(path, "a", encoding="utf-8") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return "held"
+            fcntl.flock(handle, fcntl.LOCK_UN)
+            return NOT_HELD
+    except OSError as error:
+        return f"fails: {error.strerror or error}"
+
+
+def _write(path: Path, data: dict) -> None:
+    part = path.with_name(path.name + ".part")
+    part.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    os.replace(part, path)
+
+
+def verdict(name: str, login, there) -> str:
+    """`fails` when the node's check failed or is missing, `same` when both sides agree, else `differs` (`differs, by
+    design` in a row that tells, INFO)."""
+    if there is None or str(there).startswith("fails"):
+        return "fails"
+    if str(login) == str(there):
+        return "same"
+    return "differs, by design" if name.startswith(INFO) else "differs"
+
+
+def table(login: dict, there: dict) -> list[str]:
+    """A row a check: its name, the login side's value, the node's, the verdict."""
+    names = [n for n in login if n not in ("started", "written")]
+    names += [n for n in there if n not in names and n not in ("started", "written")]
+    rows = [(n, str(login.get(n, "—")), str(there.get(n, "—")), verdict(n, login.get(n), there.get(n))) for n in names]
+    widths = [max(len(r[i]) for r in [("check", "login", "node", "verdict"), *rows]) for i in range(3)]
+    return [f"  {a:<{widths[0]}}  {b:<{widths[1]}}  {c:<{widths[2]}}  {d}"
+            for a, b, c, d in [("check", "login", "node", "verdict"), *rows]]
+
+
+def settings(work: Path) -> dict:
+    """[cluster] for the probe: machine.toml's under the work dir's heimdall.toml, over the probe's own defaults; no
+    errand (the probe runs before any)."""
+    machine = machine_settings().get("cluster", {})
+    keys = {**DEFAULTS, **{k: v for k, v in machine.items() if not isinstance(v, dict)}}
+    keys.update({k: v for k, v in work_meta(work)["cluster"].items() if not isinstance(v, dict)})
+    return keys
+
+
+def job_script(folder: Path, work: Path, keys: dict) -> str:
+    """The probe's job: its directives; the [cluster] setup lines; this module's node side, by this Python."""
+    q = shlex.quote
+    lines = ["#!/bin/bash", "# written by heimdall cluster --probe: what a node sees", "#SBATCH --job-name=heimdall-probe",
+             f"#SBATCH --output={folder / 'probe-%j.log'}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
+             f"#SBATCH --cpus-per-task={keys['cpus']}",
+             *(f"#SBATCH {option}={keys[key]}" for key, option in OPTIONS.items() if keys.get(key)),
+             *(f"#SBATCH {line}" for line in keys.get("sbatch", [])), ""]
+    lines += list(keys.get("setup", []))
+    exports = {MACHINE_VAR: str(himinbjorg()), "HEIMDALL_WORK": str(work),
+               "PYTHONPATH": str(heimdall_root() / "framework")}
+    if os.environ.get("HEIMDALL_APPS"):
+        exports["HEIMDALL_APPS"] = os.environ["HEIMDALL_APPS"]
+    lines += [f"export {var}={q(value)}" for var, value in exports.items()]
+    lines += [f"cd {q(str(work))}", f"exec {q(sys.executable)} -m runner.cluster_probe node {q(str(folder))}"]
+    return "\n".join(lines) + "\n"
+
+
+def _squeue(job: str) -> tuple[str, str]:
+    """The job's state and reason ('' when squeue no longer knows it)."""
+    done = subprocess.run(["squeue", "-h", "-j", job, "-o", "%T|%r"], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace")
+    fields = done.stdout.strip().splitlines()[0].split("|") if done.returncode == 0 and done.stdout.strip() else []
+    return (fields[0], fields[1] if len(fields) > 1 else "") if fields else ("", "")
+
+
+def _scancel(job: str) -> None:
+    subprocess.run(["scancel", job], capture_output=True)
+
+
+def probe(work: Path, wait: float = 15, poll: float = 5, out=print) -> int:
+    """Probe a node against this login node: 0 when no check fails, 1 when one does (`wait`: minutes a pending job may
+    wait before it is cancelled)."""
+    for command in ("sbatch", "squeue", "scancel"):
+        if not shutil.which(command):
+            raise HeimdallError(f"no {command} here: the probe submits a job to Slurm", hint="run it on the cluster's login node")
+    keys = settings(work)
+    folder = work / FOLDER / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    n = 1
+    while folder.exists():
+        n += 1
+        folder = folder.with_name(f"{folder.name.split('-n')[0]}-n{n}")
+    folder.mkdir(parents=True)
+    login = here(folder, work)
+    with open(folder / LOCK, "a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)                        # held while the node tries it
+        script = folder / "probe.sbatch"
+        script.write_text(job_script(folder, work, keys), encoding="utf-8")
+        done = subprocess.run(["sbatch", "--parsable", str(script)], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace")
+        if done.returncode != 0:
+            raise HeimdallError(f"sbatch failed: {(done.stderr or done.stdout).strip()[-300:]}", where=str(script))
+        job = done.stdout.strip().split(";")[0]
+        out(f"probe: job {job} ({keys['cpus']} CPUs, {keys['time']}) → {folder}")
+        begun, shown, gone = time.monotonic(), "", 0
+        try:
+            while not (folder / NODE).is_file():
+                state, reason = _squeue(job)
+                elapsed = time.monotonic() - begun
+                if state == "PENDING" and elapsed >= wait * 60:
+                    _scancel(job)
+                    raise HeimdallError(f"the probe's job {job} was still pending after {wait:g} min ({reason or '?'}): "
+                                        "cancelled", where=str(folder), hint="--probe-wait MIN waits longer (python -m runner.cluster_probe probe --wait MIN)")
+                if state not in ACTIVE:
+                    gone += 1
+                    if gone > 2:                                  # ended, and no node.json after two more looks
+                        raise HeimdallError(f"the probe's job {job} ended without its report",
+                                            where=str(folder / f"probe-{job}.log"), hint="its log says why")
+                line = f"  {state or 'ended'} {reason}".rstrip()
+                if line != shown:
+                    out(f"{line} ({elapsed:.0f} s)")
+                    shown = line
+                time.sleep(poll)
+        except KeyboardInterrupt:
+            _scancel(job)
+            out(f"probe: interrupted; cancelled job {job}")
+            return 130
+        seen = time.time()
+    there = json.loads((folder / NODE).read_text(encoding="utf-8"))
+    for row in table(login, there):
+        out(row)
+    out(f"  clock: node − login = {there['written'] - seen:+.1f} s (from −{poll:g} s to 0 when they agree: the poll)")
+    failed = [r for r in table(login, there)[1:] if r.rstrip().endswith("fails")]
+    if failed:
+        out(f"{len(failed)} check(s) fail; the job's log: {folder / f'probe-{job}.log'}")
+    return 1 if failed else 0
+
+
+def main(argv: list[str]) -> int:
+    """`python -m runner.cluster_probe probe [--wait MIN] [WORK]` (WORK: the work dir, default this folder's), or
+    `… node FOLDER` (the job's side)."""
+    if argv[:1] == ["node"] and len(argv) == 2:
+        node(Path(argv[1]))
+        return 0
+    if argv[:1] == ["probe"]:
+        rest, wait = argv[1:], 15.0
+        if rest[:1] == ["--wait"] and len(rest) >= 2:
+            wait, rest = float(rest[1]), rest[2:]
+        from .paths import find_work
+        work = Path(rest[0]).resolve() if rest else find_work()
+        if work is None:
+            raise HeimdallError("not inside a work dir", hint="cd into one, or name it: … probe WORK")
+        return probe(work, wait=wait)
+    print(main.__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except HeimdallError as error:
+        print(error.render(), file=sys.stderr)
+        sys.exit(2)

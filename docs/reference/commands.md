@@ -150,7 +150,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 
 | Argument | Meaning |
 |---|---|
-| `config` | the errand file, as heimdall run names it |
+| `[config]` | the errand file, as heimdall run names it (or, with --status and --cancel, a Run: <A>/<E>/<R>); none with --probe |
 | `[configuration]` | overrides [errand].configuration; under [errand].sweep_runs, submits only it |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
@@ -160,6 +160,8 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `--plan` | say what it would do: write the job scripts and print the sbatch lines; submit nothing |
 | `--status` | the latest submission: each point's state (sacct, squeue) |
 | `--cancel` | scancel the latest submission's jobs |
+| `--probe` | submit one short job that compares what a node sees with this login node (paths, file systems, locks, the tools' hashes, the network): a row a check; no errand |
+| `--probe-wait MIN` | with --probe: minutes its job may stay pending before it is cancelled (default 15) |
 
 ## `heimdall help`
 

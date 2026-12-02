@@ -852,6 +852,21 @@ doc  = "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits,
 notes = """\
   the ratio pad: `show`, and base.toml's `[ratio]`"""
 
+[plot.fits]
+page  = true
+type  = "list"
+items = "table"
+doc   = "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]"
+notes = """\
+  fits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \
+  \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, \
+  log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", \
+  show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A \
+  polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), \
+  else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from \
+  the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` \
+  compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s"""
+
 [plot.pads]
 page  = true
 type  = "list"

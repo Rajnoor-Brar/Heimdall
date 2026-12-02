@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[plot]`
 
-[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`fits`](#fits) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `objects`
 
@@ -158,6 +158,14 @@ What the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`
 | table | — | — |
 
 The ratio pad: `show`, and base.toml's `[ratio]` A figure may override it.
+
+## `fits`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of tables | — | — |
+
+Fits of the page's curves (round 31): each `{ curve = "<label>" (the first when left out), model = "pol0"…"pol5" | "exp" | "gauss" | "power" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = "line" | "band", show = "legend" | "box" | "none", label ("<model> fit"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = "fit:<label>"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s. A figure may override it.
 
 ## `pads`
 

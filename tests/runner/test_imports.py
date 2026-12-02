@@ -220,8 +220,9 @@ ENGINE = REPO / "framework" / "plot" / "engine"
 
 def test_the_engine_imports_numpy_yoda_and_runner_errors_and_never_draws():
     """Round 23 P1: framework/plot/engine computes a page's numbers for any backend: the standard library, numpy, yoda
-    (read inside its loader), runner.errors and runner.hepfiles, its own modules; never matplotlib or ROOT."""
-    allowed = {"numpy", "yoda", "runner"} | set(sys.stdlib_module_names)
+    (read inside its loader), runner.errors and runner.hepfiles, its own modules, and iminuit (fit.py's minimiser, read
+    inside `fit.fit`: round 31's Q11); never matplotlib or ROOT."""
+    allowed = {"numpy", "yoda", "runner", "iminuit"} | set(sys.stdlib_module_names)
     violations = []
     for path in sorted(ENGINE.glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

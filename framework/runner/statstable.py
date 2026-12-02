@@ -52,7 +52,8 @@ def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, 
     """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
     sha256 of the `stats.json` the engine wrote for it (None when it wrote none, or `measured(page)` is false: a page
     the engine refused this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
-    formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash). Style alone (a colour, a title) is in none
+    formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash); each page's
+    [[plot.fits]], where any page has them (fits.csv's). Style alone (a colour, a title) is in none
     of these: the engine's numbers are what it measured, not how a page looks."""
     listed = []
     for page in sorted(pages, key=lambda p: p.name):
@@ -62,6 +63,10 @@ def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, 
     body = {"pages": listed, "stats": dict(getattr(errand, "stats", None) or {}),
             "ranking": dict(getattr(errand, "ranking", None) or {}), "own": own_ranking(errand, set_),
             "formats": list(formats), "bars": bool(bars), "code": code_hash()}
+    fits = [[p.name, p.document["page"].get("fits")] for p in sorted(pages, key=lambda p: p.name)
+            if p.document.get("page", {}).get("fits")]
+    if fits:                                       # round 31: fits.csv's inputs; a set without fits keeps its stamp
+        body["fits"] = fits
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
 
 
@@ -198,6 +203,29 @@ def _csv(path: Path, columns: tuple, rows: list[dict]) -> None:
     fileio.write_atomic(path, out.getvalue())
 
 
+#: A set's fits (round 31 P5e.2), beside its statistics.csv: one row a fitted parameter.
+FITS = "fits.csv"
+FIT_COLUMNS = ("page", "fit", "curve", "model", "lo", "hi", "chi2", "ndf", "valid", "parameter", "value", "error")
+
+
+def fit_rows(pages: list) -> list[dict]:
+    """Every fit of the set's pages (the engine's numbers, in this process), a row a parameter (FIT_COLUMNS): its page,
+    label, curve, model and range, χ², ndf and validity, the parameter's value and error (empty where not finite)."""
+    import math
+    finite = lambda v: v if isinstance(v, float) and math.isfinite(v) else None
+    rows = []
+    for p in pages:
+        computed = getattr(p, "computed", None)
+        curves = p.document.get("curve", [])
+        for one in getattr(computed, "fits", ()) or ():
+            f = one.fit
+            common = {"page": p.rel or p.name, "fit": one.label, "curve": curves[one.curve]["label"] if one.curve < len(curves) else "",
+                      "model": f.model, "lo": f.range[0], "hi": f.range[1], "chi2": finite(f.chi2), "ndf": f.ndf, "valid": f.valid}
+            rows += [{**common, "parameter": n, "value": finite(v), "error": finite(e)}
+                     for n, v, e in zip(f.names, f.values, f.errors)]
+    return rows
+
+
 def write_best(path: Path, rows: list[dict]) -> None:
     """best_by_value's rows as a csv (ranking.BEST_COLUMNS), written whole; no rows, no file."""
     from stats.ranking import BEST_COLUMNS
@@ -234,6 +262,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     merged = {name: members for page in pages for name, members in getattr(page, "merged", {}).items()}
     drawn = [(p.rel, statistics_of(p, names) or []) for p in pages]
     rows = [r for _, page_rows in drawn for r in page_rows]
+    _csv(numbers / FITS, FIT_COLUMNS, fit_rows(pages))         # no fits, no file
     if not rows:
         return 0, 0
     flags = FLAGS.get()

@@ -886,3 +886,46 @@ def test_pads_edges_rest_inside_each_pad_and_a_pads_range_marks_its_overflow(scr
         assert aligned.get(round(lo, 6), "bottom") == "bottom" and aligned.get(round(hi, 6), "top") == "top"
     marks = lambda a: [line for line in a.lines if not line.get_clip_on()]
     assert marks(fig.axes[1]) and not marks(fig.axes[2])
+
+
+def _fitted(scratch, monkeypatch, name, fits, pads=()):
+    """A page of curve a (falling) over data, with these [[plot.fits]] (and pads), drawn by mpl: its figure and numbers."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "fa", [8.0, 6.0, 4.1, 2.0])
+    data = curve(histogram(scratch, "fdata", [8.5, 6.0, 3.5, 2.0]), "data")
+    made = page(scratch, name, [curve(a, "a")], data=data, keys={"fits": fits, "pads": list(pads)})
+    from runner import plot_figures
+    plot_figures.mpl()._page(made, {})
+    return seen[0], made.computed
+
+
+def test_a_fit_is_drawn_dashed_over_its_range_with_its_band_and_its_numbers_in_the_legend(scratch, monkeypatch):
+    """Round 31 P5e.2: a pol1 over [0.5, 3.5], drawn dashed in its curve's colour with its ±1σ band; its legend entry its
+    label, each parameter and χ²/ndf."""
+    fig, numbers = _fitted(scratch, monkeypatch, "fit", [{"model": "pol1", "range": [0.5, 3.5], "draw": "band", "label": "line"}])
+    ax = fig.axes[0]
+    dashed = [line for line in ax.lines if line.get_linestyle() == "--"]
+    assert len(dashed) == 1 and dashed[0].get_xdata().min() == pytest.approx(0.5) and dashed[0].get_xdata().max() == pytest.approx(3.5)
+    assert numbers.fits[0].fit.valid and numbers.method["fits"][0]["model"] == "pol1"
+    texts = [t.get_text() for t in (ax.get_legend() or fig.legends[0]).get_texts()]
+    assert any(t.startswith("line\nc0 = ") and "χ²/ndf" in t for t in texts)
+    assert any(type(c).__name__ in ("PolyCollection", "FillBetweenPolyCollection") for c in ax.collections)
+
+
+def test_a_fit_in_a_box_and_an_invalid_fit_said_not_drawn(scratch, monkeypatch):
+    fig, numbers = _fitted(scratch, monkeypatch, "fit_box", [{"model": "pol1", "show": "box", "label": "boxed"},
+                                                            {"model": "pol5", "label": "too many"}])
+    ax = fig.axes[0]
+    assert len([line for line in ax.lines if line.get_linestyle() == "--"]) == 1
+    assert any("fit 2 (too many): not valid" in w for w in numbers.warnings)
+    boxes = [a for a in ax.get_children() if type(a).__name__ == "AnchoredText"]
+    assert boxes and "boxed\nc0 = " in boxes[0].txt.get_text()
+
+
+def test_a_pad_takes_a_fit_as_its_reference(scratch, monkeypatch):
+    fig, numbers = _fitted(scratch, monkeypatch, "fit_pad", [{"model": "pol1", "label": "line"}],
+                           pads=[{"reference": "fit:line", "kind": "pull"}])
+    assert fig.axes[1].get_ylabel() == "pull vs line" and numbers.pads[0].against == "fit:line"
+    assert all(abs(v) < 3 for v in numbers.pads[0].series[0].y.tolist())

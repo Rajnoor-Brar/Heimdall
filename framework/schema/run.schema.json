@@ -2877,6 +2877,13 @@
      },
      "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
     },
+    "fits": {
+     "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
     "pads": {
      "description": "pads under the main frame, each against its own reference: [{ reference, curves, kind, range, height, label }]\n\npads under the main frame, in order, sharing its x axis (round 30): each `{ reference = \"data\" | \"<a curve's label>\", curves = [labels] (all but the reference when left out), kind = \"ratio\" | \"difference\" | \"pull\" (ratio when left out), range = [low, high], height, label }`. A ratio pad divides each curve by its reference (on the reference's bins, as the ratio pad does); a difference pad subtracts it; a pull pad shows (curve − reference) / √(σc² + σr²), its window symmetric about 0. `height` is the pad's part beside the main frame's `ratio.heights[0]` (`ratio.heights[1]` when left out); `range` the y range shown (found from the pad's values when left out); `label` its y title (\"MC / Data\", \"/ <label>\", \"− …\", \"pull vs …\" when left out). A pad against data on a page with none is left out, with a warning. With pads, `ratio.show` draws no other pad; without, `ratio.show` is the one ratio pad it was. A figure may set its own list, which replaces [plot]'s",
      "type": "array",
@@ -3823,6 +3830,20 @@
          }
         },
         "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+       },
+       "fits": {
+        "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object"
+          }
+         },
+         {
+          "const": "default"
+         }
+        ]
        },
        "pads": {
         "description": "as [plot].pads, for these pages\n\npads under the main frame, in order, sharing its x axis (round 30): each `{ reference = \"data\" | \"<a curve's label>\", curves = [labels] (all but the reference when left out), kind = \"ratio\" | \"difference\" | \"pull\" (ratio when left out), range = [low, high], height, label }`. A ratio pad divides each curve by its reference (on the reference's bins, as the ratio pad does); a difference pad subtracts it; a pull pad shows (curve − reference) / √(σc² + σr²), its window symmetric about 0. `height` is the pad's part beside the main frame's `ratio.heights[0]` (`ratio.heights[1]` when left out); `range` the y range shown (found from the pad's values when left out); `label` its y title (\"MC / Data\", \"/ <label>\", \"− …\", \"pull vs …\" when left out). A pad against data on a page with none is left out, with a warning. With pads, `ratio.show` draws no other pad; without, `ratio.show` is the one ratio pad it was. A figure may set its own list, which replaces [plot]'s",
@@ -5348,6 +5369,13 @@
           },
           "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
          },
+         "fits": {
+          "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+          "type": "array",
+          "items": {
+           "type": "object"
+          }
+         },
          "pads": {
           "description": "pads under the main frame, each against its own reference: [{ reference, curves, kind, range, height, label }]\n\npads under the main frame, in order, sharing its x axis (round 30): each `{ reference = \"data\" | \"<a curve's label>\", curves = [labels] (all but the reference when left out), kind = \"ratio\" | \"difference\" | \"pull\" (ratio when left out), range = [low, high], height, label }`. A ratio pad divides each curve by its reference (on the reference's bins, as the ratio pad does); a difference pad subtracts it; a pull pad shows (curve − reference) / √(σc² + σr²), its window symmetric about 0. `height` is the pad's part beside the main frame's `ratio.heights[0]` (`ratio.heights[1]` when left out); `range` the y range shown (found from the pad's values when left out); `label` its y title (\"MC / Data\", \"/ <label>\", \"− …\", \"pull vs …\" when left out). A pad against data on a page with none is left out, with a warning. With pads, `ratio.show` draws no other pad; without, `ratio.show` is the one ratio pad it was. A figure may set its own list, which replaces [plot]'s",
           "type": "array",
@@ -6294,6 +6322,20 @@
               }
              },
              "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+            },
+            "fits": {
+             "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
+             "anyOf": [
+              {
+               "type": "array",
+               "items": {
+                "type": "object"
+               }
+              },
+              {
+               "const": "default"
+              }
+             ]
             },
             "pads": {
              "description": "as [plot].pads, for these pages\n\npads under the main frame, in order, sharing its x axis (round 30): each `{ reference = \"data\" | \"<a curve's label>\", curves = [labels] (all but the reference when left out), kind = \"ratio\" | \"difference\" | \"pull\" (ratio when left out), range = [low, high], height, label }`. A ratio pad divides each curve by its reference (on the reference's bins, as the ratio pad does); a difference pad subtracts it; a pull pad shows (curve − reference) / √(σc² + σr²), its window symmetric about 0. `height` is the pad's part beside the main frame's `ratio.heights[0]` (`ratio.heights[1]` when left out); `range` the y range shown (found from the pad's values when left out); `label` its y title (\"MC / Data\", \"/ <label>\", \"− …\", \"pull vs …\" when left out). A pad against data on a page with none is left out, with a warning. With pads, `ratio.show` draws no other pad; without, `ratio.show` is the one ratio pad it was. A figure may set its own list, which replaces [plot]'s",

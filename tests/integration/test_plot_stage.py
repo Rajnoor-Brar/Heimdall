@@ -1532,3 +1532,24 @@ def test_data_map_rivet_draws_rivets_reference_data(stage, scratch, monkeypatch)
     unknown = replace(errand, plot={**errand.plot, "data": {"map": {"d01-x01-y01": "rivet:NOPE_2000_I1"}}})
     with pytest.raises(plot.HeimdallError, match="Rivet has no reference data for NOPE_2000_I1"):
         plot_pages.pages(unknown, configuration, plans)
+
+
+def test_fits_are_checked_drawn_and_written_to_fits_csv(stage):
+    """Round 31 P5e.2: [[plot.fits]] checked when the errand is (a bad expression, an unknown key), fitted on each page,
+    named in the method record, and each fit's parameters a row of statistics/<set>/fits.csv."""
+    import csv
+    from runner import plot_checks
+    errand, configuration, plans = stage
+    for fits, said in (([{"model": "open(x)"}], "holds what a model may not"), ([{"model": "pol1", "colour": "r"}], "has no key"),
+                       ([{"model": "pol1", "draw": "dots"}], "draw = 'dots' is not one")):
+        with pytest.raises(plot.HeimdallError, match=said):
+            plot_checks.validate(replace(errand, plot={**errand.plot, "fits": fits}))
+    fitted = replace(errand, plot={**errand.plot, "fits": [{"model": "pol1", "label": "line", "draw": "band"}]})
+    plot_checks.validate(fitted)
+    assert painted(fitted, configuration, plans, lambda line: None) == 0
+    rows = list(csv.DictReader(open(plans[0].folders.statistics / "totality" / "fits.csv", encoding="utf-8")))
+    d01 = [r for r in rows if r["page"] == "em/d01-x01-y01"]
+    assert [r["parameter"] for r in d01] == ["c0", "c1"] and {r["fit"] for r in d01} == {"line"}
+    assert all(r["model"] == "pol1" and r["valid"] == "True" and int(r["ndf"]) > 0 and r["value"] for r in d01)
+    assert painted(errand, configuration, plans, lambda line: None) == 0     # no fits again: measured again, no file
+    assert not (plans[0].folders.statistics / "totality" / "fits.csv").exists()

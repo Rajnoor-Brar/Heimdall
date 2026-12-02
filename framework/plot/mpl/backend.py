@@ -402,7 +402,7 @@ def _pad_label(pad, data_label: str) -> str:
     "− Data" or "− <label>" for a difference, "pull vs Data" or "pull vs <label>" for a pull."""
     if pad.label:
         return _text(pad.label)
-    name = data_label if pad.against == "data" else _text(pad.against)
+    name = data_label if pad.against == "data" else _text(pad.against[4:] if pad.against.startswith("fit:") else pad.against)
     return {"ratio": "MC / Data" if pad.against == "data" else f"/ {name}", "difference": f"− {name}",
             "pull": f"pull vs {name}"}[pad.kind]
 
@@ -442,7 +442,8 @@ def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: s
                          markerfacecolor=None if shape.get("filled", True) else "none",
                          elinewidth=float(style["curves"]["width"]), linewidth=0, zorder=LAYER["data"])
         else:
-            mine = [c.label for c in numbers.curves].index(pad.against)
+            mine = next(f.curve for f in numbers.fits if f.label == pad.against[4:]) if pad.against.startswith("fit:") \
+                else [c.label for c in numbers.curves].index(pad.against)
             edges = np.append(s.lo, s.hi[-1])
             _band(pax, edges, _r(s.y - s.err), _r(s.y + s.err), pens[mine]["color"], pens[mine]["band_alpha"],
                   _curve_layer(mine))
@@ -467,6 +468,48 @@ def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: s
     _ticks(pax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "linear")
     pax.yaxis.set_major_formatter(mpl.ticker.FormatStrFormatter("%g") if not style["ratio"]["decimals"]
                                   else mpl.ticker.ScalarFormatter(useOffset=False))
+
+
+def _fit_lines(one) -> list[str]:
+    """A fit's text (round 31 P5e.2): its label, each parameter as value ± error, and χ²/ndf."""
+    f = one.fit
+    ratio = f"{f.chi2 / f.ndf:.3g}" if f.ndf > 0 else "–"
+    return [_text(one.label)] + [f"{n} = {v:.4g} ± {e:.2g}" for n, v, e in zip(f.names, f.values, f.errors)] \
+        + [f"χ²/ndf = {f.chi2:.3g}/{f.ndf} = {ratio}"]
+
+
+def _fits(ax, numbers, pens: list, style: dict) -> list[tuple]:
+    """Each valid fit of the page drawn over its range in its curve's colour (dashed), with its ±1σ band at the curve's
+    band alpha for draw = "band": per fit, its legend handle and text (show = "legend": the label and its numbers;
+    "box": the label; "none": no entry), (None, "") for an invalid fit (said by the engine, not drawn)."""
+    import numpy as np
+    from matplotlib.lines import Line2D
+    out = []
+    for one in numbers.fits:
+        if not one.fit.valid:
+            out.append((None, ""))
+            continue
+        pen = pens[one.curve]
+        lo, hi = max(one.fit.range[0], numbers.x.lo), min(one.fit.range[1], numbers.x.hi)
+        x = np.geomspace(lo, hi, 200) if ax.get_xscale() == "log" and lo > 0 else np.linspace(lo, hi, 200)
+        zorder = _curve_layer(one.curve) + 0.5
+        look = dict(color=pen["color"], linestyle="--", linewidth=pen["linewidth"], alpha=pen["alpha"])
+        ax.plot(x, one.fit.at(x), zorder=zorder, **look)
+        if one.draw == "band":
+            low, high = one.fit.band(x)
+            ax.fill_between(x, low, high, color=pen["color"], alpha=pen["band_alpha"], linewidth=0, zorder=zorder)
+        text = {"legend": "\n".join(_fit_lines(one)), "box": _text(one.label), "none": ""}[one.show]
+        out.append((Line2D([], [], **look) if text else None, text))
+    return out
+
+
+def _fit_box(ax, boxed: list, style: dict) -> None:
+    """show = "box": every such fit's numbers in one box at the frame's lower left, at the legend's text size."""
+    from matplotlib.offsetbox import AnchoredText
+    box = AnchoredText("\n\n".join("\n".join(lines) for lines in boxed), loc="lower left", frameon=False,
+                       prop={"size": float(style["text"]["legend"]) * float(style["legend"]["scale"])})
+    box.set_zorder(LAYER["legend"])
+    ax.add_artist(box)
 
 
 def _pad_marks(pad, pens: list) -> list[dict]:
@@ -535,6 +578,7 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
                 "alpha": _alpha(b.get("alpha"), given, "curves.fill_alpha", style, name, style["curves"]["fill_alpha"])}
     between = [shading(b) for b in page.document.get("fill_between", [])]
     handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between, given)
+    fitted = _fits(ax, numbers, pens, style)               # round 31 P5e.2: each valid fit over its range
     ax.set_xlim(xlo, xhi)
     ax.set_ylim(*ylim)
 
@@ -580,12 +624,17 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
 
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
+    handles.update({("fit", n): h for n, (h, _) in enumerate(fitted) if h is not None})
+    labels += [text for h, text in fitted if h is not None]
     header, fixed = _text(doc.get("legend_header", "")), [_text(t) for t in doc.get("quantities", [])]
     if fixed and style["legend"]["quantities"] == "header":   # round 28 P5b.4: the fixed quantities under the header
         header = "\n".join(([header] if header else []) + fixed)
     legend = _legend(fig, ax, list(handles.values()), labels, header, style, numbers.legend or "top-right")
     if fixed and style["legend"]["quantities"] == "corner":
         _quantities(ax, fixed, style)
+    boxed = [_fit_lines(f) for f in numbers.fits if f.fit.valid and f.show == "box"]
+    if boxed:
+        _fit_box(ax, boxed, style)
     if style["axes"]["edge_labels"] == "inside":
         for a in (ax, *lows):                               # each joint's labels within their own pad
             _inside(a.yaxis, "y")

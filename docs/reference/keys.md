@@ -116,6 +116,7 @@ plot.text | table | -
 plot.axes | table | -
 plot.curves | table | -
 plot.ratio | table | -
+plot.fits | list of tables | -
 plot.pads | list of tables | -
 plot.legend | table | -
 plot.heat | table | -

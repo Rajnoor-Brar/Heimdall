@@ -181,7 +181,7 @@ def test_a_pad_against_absent_data_is_left_out_and_an_unknown_reference_or_a_fit
     numbers = page.numbers(_labelled_page(scratch, data=False, pads=[{}, {"reference": "a"}]), load.Reader())
     assert [p.against for p in numbers.pads] == ["a"] and numbers.pads[0].indices == (1,)
     assert any("pad 1: the page has no data" in w for w in numbers.warnings)
-    for pad, said in (({"reference": "c"}, "is no curve of the page"), ({"reference": "fit:a"}, "comes with fits"),
+    for pad, said in (({"reference": "c"}, "is no curve of the page"), ({"reference": "fit:a"}, "is no fit of the page"),
                       ({"curves": ["z"]}, "are not on the page"), ({"kind": "sum"}, "is not one of")):
         with pytest.raises(HeimdallError, match=said):
             page.numbers(_labelled_page(scratch, pads=[pad]), load.Reader())

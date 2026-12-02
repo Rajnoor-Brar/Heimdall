@@ -44,9 +44,11 @@ def validate(errand) -> None:
         raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
                        hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
     check_pads(settings.get("pads"), f"{where}.pads")
+    check_fits(settings.get("fits"), f"{where}.fits")
     for name, figure in (settings.get("figures") or {}).items():
         if isinstance(figure, dict):
             check_pads(figure.get("pads"), f"{where}.figures.{name}.pads")
+            check_fits(figure.get("fits"), f"{where}.figures.{name}.fits")
     rivet = [v for v in (data.get("map") or {}).values() if rivet_analysis(v)]
     if data.get("map") and "file" not in data and len(rivet) < len(data["map"]):    # a rivet: value names its file
         raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data",
@@ -82,6 +84,43 @@ def check_pads(pads, where: str) -> None:
                                 hint={"kind": "ratio | difference | pull", "reference": '"data" or a curve\'s label',
                                       "curves": "a list of curve labels", "range": "[low, high], low < high",
                                       "height": "a number above 0", "label": "a string"}[bad[0]])
+
+
+FIT_KEYS = ("curve", "model", "range", "draw", "show", "label", "start")
+
+
+def check_fits(fits, where: str) -> None:
+    """[[plot.fits]] (round 31): each a table of FIT_KEYS, its model one the engine takes (pol0–pol5, exp, gauss, power, an
+    expression that parses: plot.engine.fit.check), draw line | band, show legend | box | none, range two increasing
+    numbers, start a table of numbers. The curve is found when the page is drawn."""
+    from plot.engine import fit
+    if fits in (None, DEFAULT):
+        return
+    for n, one in enumerate(fits, start=1):
+        at = f"{where}[{n}]"
+        unknown = [k for k in one if k not in FIT_KEYS]
+        if unknown:
+            raise HeimdallError(f"a fit has no key '{unknown[0]}'", where=at,
+                                hint=did_you_mean(unknown[0], list(FIT_KEYS)) or f"its keys: {', '.join(FIT_KEYS)}")
+        if not isinstance(one.get("model"), str) or not one["model"]:
+            raise HeimdallError("a fit names no model", where=at, hint="pol0…pol5, exp, gauss, power, or an expression in x")
+        try:
+            fit.check(one["model"])
+        except HeimdallError as error:
+            raise HeimdallError(error.message, where=at, hint=error.hint) from None
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        given, start = one.get("range"), one.get("start", {})
+        ok = {"draw": one.get("draw", "line") in ("line", "band"), "show": one.get("show", "legend") in ("legend", "box", "none"),
+              "range": given is None or (isinstance(given, list) and len(given) == 2 and all(map(number, given))
+                                         and given[0] < given[1]),
+              "curve": isinstance(one.get("curve", ""), str), "label": isinstance(one.get("label", ""), str),
+              "start": isinstance(start, dict) and all(map(number, start.values()))}
+        bad = [k for k, v in ok.items() if not v]
+        if bad:
+            raise HeimdallError(f"a fit's {bad[0]} = {one.get(bad[0])!r} is not one", where=at,
+                                hint={"draw": "line | band", "show": "legend | box | none", "range": "[low, high], low < high",
+                                      "curve": "a curve's label", "label": "a string",
+                                      "start": "{ parameter = number }"}[bad[0]])
 
 
 def endpoints(name: str, tables: tuple) -> list:
@@ -392,6 +431,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         "x_range": endpoints("axes.x.range", ranges), "y_range": endpoints("axes.y.range", ranges),
         "ratio": bool(pick("ratio.show", ours("ratio.show"), ratio)),
         "pads": [dict(p) for p in pick("pads", [], [])],               # round 30: each against its own reference
+        "fits": [dict(f) for f in pick("fits", [], [])],               # round 31: each curve's fits
         "ratio_label": "MC/Data" if with_data else "Ratio",
         "normalise": pick("curves.normalise", ours("curves.normalise"), False),             # V68: "area" or false
         "void_empty": bool(pick("curves.void_empty", ours("curves.void_empty"), False)),   # neither tool voids by itself

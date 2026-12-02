@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from runner.errors import HeimdallError
 
 from . import legend as legends
+from . import fit as fits_
 from . import heat, load, ranges, transform
 from .ratio import difference_of, pull_of, ratio_of
 from .scales import scale_of, scaled
@@ -40,19 +41,67 @@ class Pad:
     label: str = ""
 
 
-def _pads(specs: list, curves: list, data: Series | None, warnings: list) -> tuple:
-    """Each [[plot.pads]] entry's numbers (round 30): its reference found ("data", or a curve by its label; "fit:…" is
-    refused until fits land), its curves (by label; all but the reference when none are named), each against it by
-    its kind. A pad against data on a page with none is left out, with a warning."""
+FIT_KEYS = ("curve", "model", "range", "draw", "show", "label", "start")
+
+
+@dataclass(frozen=True)
+class PageFit:
+    """One of a page's [[plot.fits]] (round 31 P5e.2): its label, the curve it fits (its index on the page), the result
+    (engine/fit.py's Fit), and how it is drawn ("line" or "band") and shown ("legend", "box" or "none")."""
+    label: str
+    curve: int
+    fit: fits_.Fit
+    draw: str = "line"
+    show: str = "legend"
+
+    def as_series(self, on: Series) -> Series:
+        """The fit on `on`'s bins: its value at each bin's centre within the fit's range (NaN outside), its error the
+        ±1σ band's half width. A pad's reference "fit:<label>"."""
+        import numpy as np
+        x = 0.5 * (on.lo + on.hi)
+        inside = (x >= self.fit.range[0]) & (x <= self.fit.range[1])
+        low, high = self.fit.band(x)
+        y = np.where(inside, self.fit.at(x), math.nan)
+        err = np.where(inside, 0.5 * (high - low), 0.0)
+        return on.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=self.label)
+
+
+def _fits(specs: list, curves: list, warnings: list) -> tuple:
+    """Each [[plot.fits]] entry fitted (round 31): its curve by label (the first when none is named), its model over its
+    range (the curve's bins when none), started at `start`. An invalid fit is kept, said in a warning, and not drawn."""
+    out, labels = [], [c.label for c in curves]
+    for n, spec in enumerate(specs, start=1):
+        name = spec.get("curve") or (labels[0] if labels else "")
+        if name not in labels:
+            raise HeimdallError(f"fit {n}: curve \"{name}\" is not on the page", hint=f"its curves: {', '.join(labels)}")
+        model, given = str(spec.get("model", "")), spec.get("range")
+        result = fits_.fit(curves[labels.index(name)], model, tuple(float(v) for v in given) if given else None,
+                           spec.get("start"))
+        label = str(spec.get("label") or f"{model} fit")
+        if not result.valid:
+            warnings.append(f"fit {n} ({label}): not valid, not drawn: {result.message}")
+        out.append(PageFit(label, labels.index(name), result, spec.get("draw", "line"), spec.get("show", "legend")))
+    return tuple(out)
+
+
+def _pads(specs: list, curves: list, data: Series | None, warnings: list, fits: tuple = ()) -> tuple:
+    """Each [[plot.pads]] entry's numbers (round 30): its reference found ("data", a curve by its label, or "fit:<label>",
+    round 31: the fit on its curve's bins), its curves (by label; all but the reference when none are named), each
+    against it by its kind. A pad against data on a page with none is left out, with a warning."""
     out = []
     labels = [c.label for c in curves]
+    fitted = {f.label: f for f in fits}
     for n, spec in enumerate(specs, start=1):
         kind, against = spec.get("kind", "ratio"), str(spec.get("reference", "data"))
         if kind not in PAD_KINDS:
             raise HeimdallError(f"pad {n}: kind \"{kind}\" is not one of {', '.join(PAD_KINDS)}")
         if against.startswith("fit:"):
-            raise HeimdallError(f"pad {n}: reference \"{against}\": a fit as a pad's reference comes with fits (round 31)")
-        if against == "data":
+            if against[4:] not in fitted:
+                raise HeimdallError(f"pad {n}: reference \"{against}\" is no fit of the page",
+                                    hint=f"its fits: {', '.join(fitted) or 'none'} ([[plot.fits]] label)")
+            one = fitted[against[4:]]
+            reference, mine = one.as_series(curves[one.curve]), None
+        elif against == "data":
             if data is None:
                 warnings.append(f"pad {n}: the page has no data; not drawn")
                 continue
@@ -110,6 +159,7 @@ class PageNumbers:
     logx: bool = False
     reference: str = "first"
     pads: tuple = ()
+    fits: tuple = ()
 
     def to_ranges(self) -> dict:
         """ranges.json as a dict (what Page.ranges held from Paint)."""
@@ -336,7 +386,11 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
     reference = data if data is not None else (curves[0] if curves else None)
     ratios = tuple(ratio_of(c, reference) for c in curves) if reference is not None else ()
     numbers_ = tuple(statistics(c, reference, span.lo, span.hi, logx) for c in curves) if reference is not None else ()
-    pads = _pads(settings.get("pads") or [], curves, data, warnings)
+    fits = _fits(settings.get("fits") or [], curves, warnings)
+    if fits:                                           # only where asked, as pads
+        method["fits"] = [{"label": f.label, "curve": f.curve + 1, "model": f.fit.model, "range": list(f.fit.range),
+                           "valid": f.fit.valid} for f in fits]
+    pads = _pads(settings.get("pads") or [], curves, data, warnings, fits)
     if pads:                                           # only where asked: a page without pads keeps its method
         method["pads"] = [{"kind": p.kind, "against": p.against, "curves": [i + 1 for i in p.indices]} for p in pads]
     x_tool = x_ends == (None, None) and x_gutter is None and not auto_range and sx.kind != "logit"
@@ -345,7 +399,7 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
                        tuple(i for i, v in enumerate(mask) if v), len(data) if data is not None else 0,
                        (float(data.lo[0]), float(data.hi[-1])) if data is not None else (0.0, 0.0), x_tool, y_tool,
                        where, ratios, numbers_, tuple(warnings), method, False, logx,
-                       "data" if data is not None else "first", pads)
+                       "data" if data is not None else "first", pads, fits)
 
 
 def statistics_of(numbers_: PageNumbers) -> list[Statistics]:

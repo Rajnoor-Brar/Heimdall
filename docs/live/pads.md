@@ -10,7 +10,7 @@ issue: none
 ## Now holds
 
 - **Pads as a list** (round 30 P5d.1, the developer's item 6, Q12): `[[plot.pads]]` (a figure may set its own list, which replaces [plot]'s). Each entry is a table:
-  - `reference`: `"data"` (the default) or a curve's label. A `"fit:<label>"` reference is refused until fits land (round 31).
+  - `reference`: `"data"` (the default) or a curve's label. `"fit:<label>"` names a fit of the page (round 31): the fit on its curve's bins, its error the ±1σ band's half width.
   - `curves`: the labels of the curves drawn against it. Left out, every curve but the reference.
   - `kind`: `"ratio"` (the default), `"difference"` or `"pull"`.
   - `range = [low, high]`, `height` and `label`: the y range, the pad's part beside the main frame's `ratio.heights[0]`, and its y title.

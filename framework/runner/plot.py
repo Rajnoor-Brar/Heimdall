@@ -26,7 +26,7 @@ from pathlib import Path
 
 import tomli_w
 
-from . import plugins, progress, schema
+from . import plot_figures, plugins, progress, schema
 from .errors import HeimdallError
 from .paths import heimdall_root, results_root
 from . import statstable
@@ -491,7 +491,7 @@ def _draw(errand, todo: list[Page], title: str, say) -> int:
     for page in todo:
         cells.setdefault(page.name.rpartition("/")[0], []).append(page)
     say.step("plot (mpl)", sum(len(c) for c in cells.values()), "page")
-    failed += mpl().draw(cells, errand.plot, say, page_log)
+    failed += mpl().draw(cells, plot_figures.drawing_settings(errand.plot), say, page_log)
     say.end("plot (mpl)")                                    # its last line, its own
     for (root, set_), pages_ in groups.items():
         drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]

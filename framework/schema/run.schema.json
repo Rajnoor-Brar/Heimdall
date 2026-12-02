@@ -2188,6 +2188,30 @@
         "pdf"
        ]
       },
+      "numbers": {
+       "description": "beside each page, <page>.numbers.csv: the numbers it drew, a row a bin and curve\n\nround 35 (H6): the curve's label, `lo`, `hi`, the value and its errors below and above, after every engine step, and with a ratio pad the curve over the reference on that bin with its errors; a header of `#` lines from the page's method record (normalise, voids, the statistics' span, the data's alignment, the x rule). Written from the numbers the page drew, never computed again",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "const": "default"
+        }
+       ],
+       "default": true
+      },
+      "working": {
+       "description": "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `plot --working`)\n\nround 35 (F5): the voided bins hatched, the x gutters shaded, the statistics' span bracketed, and a box naming the data's alignment, the normalisation and each curve's factor, the voids and the span, all from the page's method record. Its own file: the page itself is unchanged, byte for byte",
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "const": "default"
+        }
+       ],
+       "default": false
+      },
       "size": {
        "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",
        "type": "string",
@@ -4776,6 +4800,30 @@
             "default": [
              "pdf"
             ]
+           },
+           "numbers": {
+            "description": "beside each page, <page>.numbers.csv: the numbers it drew, a row a bin and curve\n\nround 35 (H6): the curve's label, `lo`, `hi`, the value and its errors below and above, after every engine step, and with a ratio pad the curve over the reference on that bin with its errors; a header of `#` lines from the page's method record (normalise, voids, the statistics' span, the data's alignment, the x rule). Written from the numbers the page drew, never computed again",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "const": "default"
+             }
+            ],
+            "default": true
+           },
+           "working": {
+            "description": "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `plot --working`)\n\nround 35 (F5): the voided bins hatched, the x gutters shaded, the statistics' span bracketed, and a box naming the data's alignment, the normalisation and each curve's factor, the voids and the span, all from the page's method record. Its own file: the page itself is unchanged, byte for byte",
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "const": "default"
+             }
+            ],
+            "default": false
            },
            "size": {
             "description": "inches: the PDF's page; the PNG is size × dpi pixels. [width, \"auto\"]: the height",

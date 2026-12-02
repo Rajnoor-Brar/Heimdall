@@ -17,7 +17,7 @@ from .plot import _computed, write_index
 from .plot_checks import page_settings
 from .hepfiles import base_path
 from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
-from .plot_figures import COUNTERS, Page, mpl
+from .plot_figures import COUNTERS, Page, drawing_settings, mpl
 from .plot_style import base_style, house_style, merge_style, style_file, style_of
 
 
@@ -180,7 +180,7 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
     cells: dict[str, list[Page]] = {}
     for page in drawable:
         cells.setdefault(page.name.rpartition("/")[0], []).append(page)
-    failed += mpl().draw(cells, settings, say) if cells else 0
+    failed += mpl().draw(cells, drawing_settings(settings), say) if cells else 0
     drawn = [("", p.rel, p.output) for p in drawable
              if any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in formats)]
     if drawn:

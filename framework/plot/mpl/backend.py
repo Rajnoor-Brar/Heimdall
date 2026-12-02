@@ -183,9 +183,20 @@ def _page(page, settings: dict) -> None:
         ground = page.style["output"]["background"]                                          # "none": transparent
         under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
         told = told_of(page)                                                                 # round 32 C9
+        tight = {"bbox_inches": "tight"} if drawn or outside else {}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
-            save(fig, f"{page.output}.{fmt}", fmt, **under, **({"bbox_inches": "tight"} if drawn or outside else {}),
-                 told=told)
+            save(fig, f"{page.output}.{fmt}", fmt, **under, **tight, told=told)
+        if heat:
+            return
+        output = (settings or {}).get("output") or {}
+        if output.get("numbers", True):                     # round 35 P7d.1: the numbers it drew, beside it
+            page.output.with_name(page.output.name + ".numbers.csv").write_text(numbers.to_csv(ratio=window is not None), encoding="utf-8")
+        if output.get("working", False) or (settings or {}).get("working"):     # P7d.2: --working, its own file
+            from . import working
+            again = _figure(curves, reference, page, numbers, window)
+            working.annotate(again.axes[0], numbers, float(page.style["text"]["legend"]) * 0.8)
+            for fmt in (["pdf"] if formats == "default" else formats):
+                save(again, f"{page.output}.working.{fmt}", fmt, **under, **tight, told=told)
 
 
 def new_figure(width: float, height: float, dpi: float):

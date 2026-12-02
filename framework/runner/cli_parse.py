@@ -178,6 +178,9 @@ def parser() -> argparse.ArgumentParser:
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
     draw.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
                      help="measure without the per-page bar graphs (the tables and summary are kept)")
+    draw.add_argument("--working", action="store_true",
+                      help="also draw each page's working file, <page>.working.<fmt>: what the engine did, marked "
+                           "(the page itself unchanged)")
     draw.add_argument("--head-to-head", metavar="PAGE|all", dest="head_to_head",
                       help="the summary plays this page's curves pairwise (\"<cell>/<object>\", a page's name, or all), over [ranking].head_to_head")
     add_keep(draw)
@@ -614,7 +617,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "status", "cancel",
-                     "no_wait", "hold", "restat", "json"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "hold", "restat", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "draw_sets", "stages"),

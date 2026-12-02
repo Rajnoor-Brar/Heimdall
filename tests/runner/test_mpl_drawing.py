@@ -1192,3 +1192,61 @@ def test_colour_by_keys_are_checked_as_a_style_is():
                       ({"colour_by": ""}, "is not of the kind"), ({"colour_by_after": -1}, "is not of the kind")):
         with pytest.raises(HeimdallError, match=said):
             plot_style.check_style({"curves": bad}, "here")
+
+
+def _saved(scratch, monkeypatch, name, settings, keys=None, curves=None):
+    """A page of two curves over data, a ratio pad, drawn by mpl with these settings: [(figure, path)] as saved."""
+    from plot.mpl import backend
+    from runner import plot_figures
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, path, *a, **k: (seen.append((fig, path)), save(fig, path, *a, **k)))
+    curves = curves or [curve(histogram(scratch, f"{name}_a", [4.0, 3.0, 2.0, 1.0]), "a"),
+                        curve(histogram(scratch, f"{name}_b", [5.0, 2.5, 2.0, 1.5]), "b")]
+    data = curve(histogram(scratch, f"{name}_d", [4.5, 2.8, 2.1, 1.2]), "data")
+    made = page(scratch, name, curves, data=data, keys={"ratio": True, **(keys or {})})
+    plot_figures.mpl()._page(made, settings)
+    return seen, made
+
+
+def test_numbers_csv_holds_each_bin_of_each_curve_as_drawn_with_its_ratio(scratch, monkeypatch):
+    """Round 35 P7d.1 (H6): <page>.numbers.csv beside the page: `#` lines from the method, then the data and each curve
+    a row a bin, its values those of the drawn steps, with its ratio to the data; output.numbers false writes none."""
+    import csv
+    seen, made = _saved(scratch, monkeypatch, "numbers_csv", {}, keys={"normalise": "area"})
+    text = (scratch / "numbers_csv.numbers.csv").read_text(encoding="utf-8")
+    head = [line for line in text.splitlines() if line.startswith("#")]
+    assert "# normalise: area" in head and any(line.startswith("# span: ") for line in head)
+    rows = list(csv.DictReader(line for line in text.splitlines() if not line.startswith("#")))
+    assert [r["curve"] for r in rows] == ["data"] * 4 + ["a"] * 4 + ["b"] * 4
+    ax = seen[0][0].axes[0]
+    steps = [line for line in ax.lines if line.get_drawstyle().startswith("steps")]
+    for label, line in zip("ab", steps):
+        mine = [float(r["value"]) for r in rows if r["curve"] == label]
+        assert mine == pytest.approx(list(line.get_ydata()[:-1]), rel=1e-6)          # the drawing holds 7 digits
+    numbers = made.computed
+    assert [float(r["ratio"]) for r in rows if r["curve"] == "a"] == pytest.approx(numbers.ratios[0].y.tolist(), rel=1e-9)
+    assert all(r["ratio"] == "" for r in rows if r["curve"] == "data")
+    _saved(scratch, monkeypatch, "numbers_off", {"output": {"numbers": False}})
+    assert not (scratch / "numbers_off.numbers.csv").exists()
+
+
+def test_working_draws_its_own_file_marked_and_leaves_the_page_byte_for_byte(scratch, monkeypatch):
+    """Round 35 P7d.2 (F5): with settings' "working" (plot --working) or output.working, <page>.working.png beside the
+    page: a voided bin hatched, the span's lines, a box naming the normalisation and each curve's factor; the page's own
+    bytes as without it; off by default."""
+    zeroed = [curve(histogram(scratch, f"w_{n}", values), n) for n, values in (("a", [4.0, 0.0, 2.0, 1.0]),
+                                                                                ("b", [5.0, 0.0, 2.0, 1.5]))]
+    keys = {"void_empty": True, "normalise": "first"}
+    plain, _ = _saved(scratch, monkeypatch, "work_plain", {}, keys=keys, curves=zeroed)
+    assert [p for _, p in plain] == [f"{scratch / 'work_plain'}.png"]
+    before = (scratch / "work_plain.png").read_bytes()
+    marked, made = _saved(scratch, monkeypatch, "work_plain", {"working": True}, keys=keys, curves=zeroed)
+    assert (scratch / "work_plain.png").read_bytes() == before
+    assert [p for _, p in marked] == [f"{scratch / 'work_plain'}.png", f"{scratch / 'work_plain'}.working.png"]
+    ax = marked[1][0].axes[0]
+    assert any(p.get_hatch() for p in ax.patches)                              # the voided bin
+    box = next(t.get_text() for t in ax.texts if "normalise:" in t.get_text())
+    assert "normalise: first" in box and "a: × " in box and "voided: 1 bin(s)" in box
+    assert made.computed.method["factors"] == pytest.approx([0.25, 0.2])
+    again, _ = _saved(scratch, monkeypatch, "work_key", {"output": {"working": True}}, keys=keys, curves=zeroed)
+    assert len(again) == 2

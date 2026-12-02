@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
+from contextvars import ContextVar
 import fnmatch
 import re
 from dataclasses import dataclass, field
@@ -40,6 +42,24 @@ DEFAULT = schema.DEFAULT  # "keep it as it is" (V55): a child's is its parent's;
 
 
 PLACEHOLDER = re.compile(r"\{(cell|[a-z]+:[A-Za-z0-9_.:+-]+)\}")    # V66; a LaTeX group never has the colon
+
+
+#: `heimdall plot --working` (round 35 P7d.2): true inside the command, which draws each page's working file too.
+WORKING: ContextVar[bool] = ContextVar("working", default=False)
+
+
+@contextmanager
+def working_on():
+    token = WORKING.set(True)
+    try:
+        yield
+    finally:
+        WORKING.reset(token)
+
+
+def drawing_settings(settings: dict | None) -> dict:
+    """What the drawing processes take: [plot], and "working" where the command asks for the working files."""
+    return {**(settings or {}), "working": True} if WORKING.get() else (settings or {})
 
 
 def formats_of(settings: dict) -> list[str]:

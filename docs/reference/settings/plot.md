@@ -209,6 +209,8 @@ A heat map's colour map: base.toml's `[heat]` A figure may override it.
 
 ## `[plot.output]`
 
+[`formats`](#formats) · [`numbers`](#numbers) · [`working`](#working)
+
 ### `formats`
 
 | Type | Default | Acceptable |
@@ -218,6 +220,26 @@ A heat map's colour map: base.toml's `[heat]` A figure may override it.
 - `"default"`: the layer below's value, as if left out
 
 `pdf`, `png`, `svg`, `eps`. A drawing writes `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once.
+
+### `numbers`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+- `"default"`: the layer below's value, as if left out
+
+Round 35 (H6): the curve's label, `lo`, `hi`, the value and its errors below and above, after every engine step, and with a ratio pad the curve over the reference on that bin with its errors; a header of `#` lines from the page's method record (normalise, voids, the statistics' span, the data's alignment, the x rule). Written from the numbers the page drew, never computed again.
+
+### `working`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+- `"default"`: the layer below's value, as if left out
+
+Round 35: the voided bins hatched, the x gutters shaded, the statistics' span bracketed, and a box naming the data's alignment, the normalisation and each curve's factor, the voids and the span, all from the page's method record. Its own file: the page itself is unchanged, byte for byte.
 
 ## `[plot.axes]`
 

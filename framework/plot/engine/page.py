@@ -135,6 +135,15 @@ def _pads(specs: list, curves: list, data: Series | None, warnings: list, fits: 
     return tuple(out)
 
 
+def _factor(before: Series, after: Series) -> float | None:
+    """The factor a normalisation scaled a curve by (round 35): its values after over before, on a bin both hold;
+    None where no bin does."""
+    for a, b in zip(after.y.tolist(), before.y.tolist()):
+        if math.isfinite(a) and math.isfinite(b) and b != 0.0:
+            return a / b
+    return None
+
+
 @dataclass(frozen=True)
 class PageNumbers:
     """Everything a page's drawing and statistics take from its inputs. `curves`, `data` and `bands` are as drawn (voided,
@@ -181,6 +190,37 @@ class PageNumbers:
         return (f'{{"x": [{g(self.x.lo)}, {g(self.x.hi)}], "y": [{g(self.y.lo)}, {g(self.y.hi)}], "largest": {g(self.largest)}, '
                 f'"voided": [{voided}], "data_bins": {self.data_bins}, "data_x": [{g(self.data_x[0])}, {g(self.data_x[1])}], '
                 f'"x_tool": {str(self.x_tool).lower()}, "y_tool": {str(self.y_tool).lower()}, "legend": "{self.legend}"}}')
+
+    def to_csv(self, ratio: bool = False) -> str:
+        """The page's numbers as drawn (round 35 P7d.1, H6): `#` lines from the method record (normalise, voids, the
+        statistics' span, the data's alignment, the x rule), then a row a bin and curve, the data first: its label,
+        lo, hi, value, err_lo, err_hi, and with `ratio` (a ratio pad drawn) the curve over the reference on that bin,
+        with its errors. Every number at 10 digits; one not finite is empty. Never recomputed: what the page drew."""
+        g = lambda v: "%.10g" % v if isinstance(v, (int, float)) and math.isfinite(v) else ""
+        m = self.method
+        lines = [f"# page: {self.name}",
+                 f"# normalise: {m.get('normalise', False)}",
+                 f"# void: {json.dumps(m.get('void', {}), sort_keys=True)}",
+                 f"# span: {g(self.span.lo)}, {g(self.span.hi)} (the statistics' x span)",
+                 f"# align: {m.get('align', 'no data')}",
+                 f"# x: {json.dumps(m.get('x', {}), sort_keys=True)}"]
+        head = ["curve", "lo", "hi", "value", "err_lo", "err_hi"] + (["ratio", "ratio_err_lo", "ratio_err_hi"] if ratio else [])
+        lines.append(",".join(head))
+
+        def quoted(text: str) -> str:
+            return '"' + text.replace('"', '""') + '"' if any(c in text for c in ',"\n') else text
+        drawn = ([(self.data, None)] if self.data is not None else []) + [
+            (c, self.ratios[i] if i < len(self.ratios) else None) for i, c in enumerate(self.curves)]
+        for series, over in drawn:
+            on = {(float(lo), float(hi)): j for j, (lo, hi) in enumerate(zip(over.lo, over.hi))} if over is not None else {}
+            for j in range(len(series.y)):
+                row = [quoted(series.label or ("data" if series.data else "")), g(float(series.lo[j])), g(float(series.hi[j])),
+                       g(float(series.y[j])), g(float(series.err_lo[j])), g(float(series.err_hi[j]))]
+                if ratio:
+                    k = on.get((float(series.lo[j]), float(series.hi[j])))
+                    row += [g(float(over.y[k])), g(float(over.err_lo[k])), g(float(over.err_hi[k]))] if k is not None else ["", "", ""]
+                lines.append(",".join(row))
+        return "\n".join(lines) + "\n"
 
     def to_stats_json(self) -> str:
         """Paint's `statisticsJson`: areas and χ² at 10 digits, the measured bins whole (`%.17g`), null for NaN."""
@@ -320,6 +360,7 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
             warnings.append(transform.DATA_DROPPED)
         data = aligned
 
+    before = list(curves)                              # round 35: each curve's factor, where a rule scales it
     rule = settings.get("normalise")                   # round 32 C6: one rule a name
     if rule not in (None, False) + NORMALISE:
         raise HeimdallError(f'[page].normalise must be false or one of {", ".join(NORMALISE)}')
@@ -339,6 +380,8 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
         members = [[transform.first_at_one(m) for m in band] for band in members]
         data = transform.first_at_one(data) if data is not None else None
     method["normalise"] = rule or False
+    if rule:                                           # only where scaled: a page without a rule keeps its method
+        method["factors"] = [_factor(b, c) for b, c in zip(before, curves)]
 
     banded = []
     for c, band in enumerate(members):

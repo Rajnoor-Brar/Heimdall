@@ -219,6 +219,24 @@ def test_run_s_help_says_a_sweep_is_a_queue_on_a_terminal_and_one_process_withou
     assert "With --plain, a pipe, cron, a Slurm job or HEIMDALL_DETACH=never, it runs in this process: a sweep is one job" in text
 
 
+def test_working_is_a_flag_of_plot_and_on_only_inside_the_command():
+    """Round 35 P7d.2: `plot --working` sets the drawing's "working" for that command alone; a mode, not a preference."""
+    from runner import plot_figures
+    assert cli_parse.parse(["plot", "A/E/R", "--working"]).working
+    assert not cli_parse.parse(["plot", "A/E/R"]).working
+    assert "working" in cli_parse.NOT_PREFERENCES
+    seen = []
+    old = cli.HANDLERS["plot"]
+    cli.HANDLERS["plot"] = lambda args: seen.append(plot_figures.drawing_settings({"workers": 2})) or 0
+    try:
+        cli._main(["plot", "A/E/R", "--working", "--plain"])
+        cli._main(["plot", "A/E/R", "--plain"])
+    finally:
+        cli.HANDLERS["plot"] = old
+    assert seen == [{"workers": 2, "working": True}, {"workers": 2}]
+    assert plot_figures.WORKING.get() is False
+
+
 def test_no_stat_bars_is_a_flag_of_plot_stats_and_report_and_the_bars_are_off_only_inside_the_command():
     """--no-stat-bars (design 16 § B): the three measuring commands take it; `_main` turns bars off for the handler alone."""
     from runner import statstable

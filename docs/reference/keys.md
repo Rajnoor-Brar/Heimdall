@@ -123,6 +123,8 @@ plot.legend | table | -
 plot.heat | table | -
 plot.figures | table | -
 plot.output.formats | list of strings | ["pdf"]
+plot.output.numbers | true or false | true
+plot.output.working | true or false | false
 plot.axes.auto_range | true or false | true
 plot.axes.range_pad | integer | 0
 plot.axes.x.range | list of numbers or strings | -

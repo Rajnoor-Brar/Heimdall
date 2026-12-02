@@ -926,6 +926,27 @@ notes = """\
   `plots/<set>/index.html`: a section per cell, each page by its PNG or SVG, \
   else an embedded PDF, linked to every format; add `png` for thumbnails a browser shows at once"""
 
+[output.numbers]
+type       = "bool"
+default    = true
+default_ok = true
+doc        = "beside each page, <page>.numbers.csv: the numbers it drew, a row a bin and curve"
+notes = """\
+  round 35 (H6): the curve's label, `lo`, `hi`, the value and its errors below and above, after every engine step, \
+  and with a ratio pad the curve over the reference on that bin with its errors; a header of `#` lines from the \
+  page's method record (normalise, voids, the statistics' span, the data's alignment, the x rule). Written from the \
+  numbers the page drew, never computed again"""
+
+[output.working]
+type       = "bool"
+default    = false
+default_ok = true
+doc        = "beside each page, <page>.working.<fmt>: the page with what the engine did marked (or `plot --working`)"
+notes = """\
+  round 35 (F5): the voided bins hatched, the x gutters shaded, the statistics' span bracketed, and a box naming \
+  the data's alignment, the normalisation and each curve's factor, the voids and the span, all from the page's \
+  method record. Its own file: the page itself is unchanged, byte for byte"""
+
 # ── [plot.axes]: the axes together; their look is base.toml's [axes] ──────────────────────────────────
 
 [axes.auto_range]

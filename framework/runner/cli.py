@@ -24,7 +24,7 @@ from pathlib import Path
 
 from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
-    serials, setup as setupmod, statstable)
+    plot_figures, serials, setup as setupmod, statstable)
 from . import groups, house_render, house_status, record_snapshot, tools_packages
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
@@ -441,7 +441,8 @@ def _main(argv: list[str]) -> int:
             _ask_keep(args)
         pages = args.command in HEAD_TO_HEAD and args.head_to_head
         bars = statstable.bars_off() if getattr(args, "no_stat_bars", False) else contextlib.nullcontext()
-        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), bars:
+        working = plot_figures.working_on() if getattr(args, "working", False) else contextlib.nullcontext()
+        with statstable.flagged({"head_to_head": args.head_to_head} if pages else {}), bars, working:
             return HANDLERS[args.command](args)
     except HeimdallError as error:
         print(error.render(), file=sys.stderr)

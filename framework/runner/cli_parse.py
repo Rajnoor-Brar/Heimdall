@@ -233,6 +233,10 @@ def parser() -> argparse.ArgumentParser:
     overlay.add_argument("--formats", default="pdf,png", help="pdf, png, svg, eps (default pdf,png)")
     overlay.add_argument("--ratio", action="store_true", help="a ratio panel against the first curve")
     overlay.add_argument("--style", metavar="FILE", help="a style file over framework/plot/style/base.toml")
+    overlay.add_argument("--ref", metavar="ANALYSIS[:GLOB]",
+                         help="draw Rivet's reference data for the analysis as data (its /REF objects matching the pages' "
+                              "objects; GLOB: only these), found as Rivet finds it")
+    overlay.add_argument("--data", metavar="FILE", help="draw this YODA's objects as data (/REF/… or the same path)")
 
     reported = commands.add_parser("report", help="a quick report of Runs' pages and numbers, built only when asked into "
                                                   "reports/, where results/ has its sources (a folder's: its report.toml)")

@@ -402,7 +402,9 @@ def _figure_data(build: _Build, figure: Figure, document: Path, target: Path, yo
         if found is not None and found.yoda is not None and found.yoda.is_file() and curve.get("path"):
             wanted.append((member, str(curve.get("label", member)), found.yoda, str(curve["path"])))
     data = page.get("data")
-    if isinstance(data, dict) and data.get("path") and ((source.doc.plot or {}).get("data") or {}).get("file"):
+    if isinstance(data, dict) and data.get("path") and data.get("yoda") and Path(str(data["yoda"])).is_file():
+        wanted.append(("data", str(data.get("label", "data")), Path(str(data["yoda"])), str(data["path"])))   # its own
+    elif isinstance(data, dict) and data.get("path") and ((source.doc.plot or {}).get("data") or {}).get("file"):
         try:
             file = plot_data.data_source(str(source.doc.plot["data"].get("file", "")), source.doc)
             wanted.append(("data", str(data.get("label", "data")), file, str(data["path"])))

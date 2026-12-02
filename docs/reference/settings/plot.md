@@ -387,7 +387,7 @@ The data's legend entry.
 |---|---|---|
 | table | — | — |
 
-MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A file without a map, or a map without a file, is an error.
+MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. A value `"rivet:<Analysis>"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the analysis and Rivet's version. A file without a map, or a map without a file (unless every value is `rivet:`), is an error.
 
 ## `[plot.ratio]`
 

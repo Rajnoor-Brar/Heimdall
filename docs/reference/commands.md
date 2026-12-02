@@ -337,6 +337,8 @@ overlay any YODA/ROOT files, with no errand file
 | `--formats FORMATS` | pdf, png, svg, eps (default pdf,png) |
 | `--ratio` | a ratio panel against the first curve |
 | `--style FILE` | a style file over framework/plot/style/base.toml |
+| `--ref ANALYSIS[:GLOB]` | draw Rivet's reference data for the analysis as data (its /REF objects matching the pages' objects; GLOB: only these), found as Rivet finds it |
+| `--data FILE` | draw this YODA's objects as data (/REF/… or the same path) |
 
 ## `heimdall u-rec diff`
 

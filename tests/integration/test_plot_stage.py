@@ -1507,3 +1507,28 @@ def test_a_pages_fixed_quantities_are_shown_where_legend_quantities_says(stage, 
     plot_figures.mpl()._page(page, {})
     texts = [t.get_text() for t in seen[0].findobj(lambda a: hasattr(a, "get_text"))]
     assert any("lepton = ep" in t for t in texts)
+
+
+def test_data_map_rivet_draws_rivets_reference_data(stage, scratch, monkeypatch):
+    """Round 29 P5c.2 (item 3): a [plot.data].map value "rivet:<Analysis>" is that analysis's /REF object in Rivet's
+    reference file, found as Rivet finds it (RIVET_DATA_PATH first), with no [plot.data].file; the page document
+    records the file, the analysis and Rivet's version. An analysis Rivet has no data for is said."""
+    import os
+    from runner import plot_checks
+    import yoda
+    ref = yoda.read(str(LEGACY / "ydmrg" / "photo_eic_data.yoda"))["/REF/photo_eic/d01-x01-y01"]
+    reference = scratch / "photo_eic.yoda"                             # a fixture analysis's reference file
+    yoda.write([ref], str(reference))
+    monkeypatch.setenv("RIVET_DATA_PATH", f"{scratch}{os.pathsep}{os.environ.get('RIVET_DATA_PATH', '')}")
+    errand, configuration, plans = stage
+    mapped = replace(errand, plot={**errand.plot, "data": {"legend": "ref", "map": {"d01-x01-y01": "rivet:photo_eic"}}})
+    plot_checks.validate(mapped)                                       # a map of rivet: values needs no file
+    made = plot_pages.pages(mapped, configuration, plans)
+    page = next(p for p in made if p.object.endswith("d01-x01-y01"))
+    data = page.document["data"]
+    assert data["yoda"] == str(reference) and data["path"] == "/REF/photo_eic/d01-x01-y01"
+    assert data["analysis"] == "photo_eic" and data["version"] and data["label"] == "ref"
+    assert not any("data" in p.document for p in made if not p.object.endswith("d01-x01-y01"))
+    unknown = replace(errand, plot={**errand.plot, "data": {"map": {"d01-x01-y01": "rivet:NOPE_2000_I1"}}})
+    with pytest.raises(plot.HeimdallError, match="Rivet has no reference data for NOPE_2000_I1"):
+        plot_pages.pages(unknown, configuration, plans)

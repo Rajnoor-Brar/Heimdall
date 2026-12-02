@@ -135,3 +135,47 @@ def test_heimdall_overlay_draws_files(scratch):
                           errors="replace", env=dict(os.environ, **env))
     assert done.returncode == 0, done.stderr
     assert (scratch / "results" / "plots" / "mini_27x920_ep_MSTW" / "photo_eic" / "d01-x01-y01.png").exists()
+
+
+def _reference_file(where: Path) -> Path:
+    """A fixture analysis's reference file, photo_eic.yoda: /REF/photo_eic/d01-x01-y01 and d02, the MC's own bins."""
+    yoda = pytest.importorskip("yoda")
+    mc = yoda.read(str(YODAS[0]))
+    made = []
+    for short in ("d01-x01-y01", "d02-x01-y01"):
+        obj = mc[f"/photo_eic/{short}"].mkEstimate() if hasattr(mc[f"/photo_eic/{short}"], "mkEstimate") else mc[f"/photo_eic/{short}"]
+        obj.setPath(f"/REF/photo_eic/{short}")
+        made.append(obj)
+    target = where / "photo_eic.yoda"
+    yoda.write(made, str(target))
+    return target
+
+
+@pytest.mark.parametrize("ref, with_data", [("photo_eic", {"d01-x01-y01", "d02-x01-y01"}),
+                                            ("photo_eic:d02*", {"d02-x01-y01"})])
+def test_overlay_ref_draws_rivets_reference_data_as_data(scratch, monkeypatch, ref, with_data):
+    """Round 29 P5c.1 (item 3): `overlay --ref ANALYSIS[:GLOB]` finds the analysis's reference file as Rivet does
+    (RIVET_DATA_PATH first) and draws each /REF object matching a page's object as its data, the ratio against it; the
+    document records the file, the analysis and Rivet's version."""
+    reference = _reference_file(scratch)
+    monkeypatch.setenv("RIVET_DATA_PATH", f"{scratch}:{__import__('os').environ.get('RIVET_DATA_PATH', '')}")
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    assert overlay.files([str(YODAS[0])], scratch / "pages", formats=["png"], ref=ref, ratio=True, say=lambda _: None) == 0
+    documents = {Path(d["page"]["name"]).name: d for d in configs(scratch / "cache")}
+    assert {name for name, d in documents.items() if "data" in d} == with_data
+    data = documents["d02-x01-y01"]["data"]
+    assert data["yoda"] == str(reference) and data["path"] == "/REF/photo_eic/d02-x01-y01"
+    assert data["analysis"] == "photo_eic" and data["version"]
+    assert documents["d02-x01-y01"]["page"]["ratio_label"] == "MC/Data"
+
+
+def test_overlay_data_takes_any_yoda_and_an_unknown_analysis_is_said(scratch, monkeypatch):
+    reference = _reference_file(scratch)
+    monkeypatch.setenv("HEIMDALL_CACHE", str(scratch / "cache"))
+    assert overlay.files([str(YODAS[0])], scratch / "pages", formats=["png"], objects=["/photo_eic/d01*"],
+                         data=str(reference), say=lambda _: None) == 0
+    [document] = configs(scratch / "cache")
+    assert document["data"]["path"] == "/REF/photo_eic/d01-x01-y01"
+    with pytest.raises(HeimdallError, match="Rivet has no reference data for NOPE_2000_I1") as said:
+        overlay.files([str(YODAS[0])], scratch / "pages", ref="NOPE_2000_I1", say=lambda _: None)
+    assert "looked for NOPE_2000_I1.yoda[.gz] in" in said.value.hint

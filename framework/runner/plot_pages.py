@@ -20,7 +20,8 @@ from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
 from .plot_data import (
-    Member, _cached, _sha, base_of, data_source, drawable, objects_of, raws_of, yoda_of)
+    Member, _cached, _sha, base_of, data_source, drawable, objects_of, raws_of, rivet_analysis, rivet_reference, rivet_version,
+    yoda_of)
 from .plot_figures import DEFAULT, Figure, Page, RIGHT_SLOTS, _matches, by_class, figures, group
 from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
@@ -350,6 +351,7 @@ class _Paging:
     claimed: dict = field(default_factory=dict)        # an object → the declared defined figure that takes its pages
     data: dict = field(default_factory=dict)
     data_file: Path | None = None                     # the reference data's file, found once, when a page draws it
+    rivet: dict = field(default_factory=dict)          # a `rivet:` map value's analysis → its file, found once
     by_page: dict = field(default_factory=dict)
     style: dict = field(default_factory=dict)
     base: dict = field(default_factory=dict)
@@ -613,12 +615,17 @@ def _todo(p: _Paging) -> list:
 
 def _reference(p: _Paging, override, here, short: str):
     """The reference data a page draws ([plot.data].map, unless data.use is false), its file found once: (its object or
-    None, the file)."""
+    None, the file, what the page document records of it). A map value `rivet:<Analysis>` (round 29 P5c.2) is that
+    analysis's /REF/<Analysis>/<object> in Rivet's own reference file, recorded with the analysis and Rivet's version."""
     drawn = p.data if chosen("data.use", True, True, (override, here)) is not False else {}
     reference = drawn.get("map", {}).get(short) if drawn else None
+    if analysis := rivet_analysis(reference):
+        if analysis not in p.rivet:
+            p.rivet[analysis] = rivet_reference(analysis, f"{p.where}.data.map.{short}")
+        return f"/REF/{analysis}/{short}", p.rivet[analysis], {"analysis": analysis, "version": rivet_version()}
     if reference and p.data_file is None:
         p.data_file = data_source(p.data["file"], p.errand)
-    return reference, p.data_file
+    return reference, p.data_file, {}
 
 
 def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, looks, path) -> list[Page]:
@@ -634,7 +641,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
         return [_heatmap(plan, full, *_located(p, set_, _place(p, key, f"{short}/{plan.point.name}")), here, override,
                          (p.style, p.base), key, _curve_fill(p, plan), set_)
                 for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
-    reference, source = _reference(p, override, here, short)
+    reference, source, provenance = _reference(p, override, here, short)
     band = _band_of(p, override, keys)
     line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
     curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
@@ -659,7 +666,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
         lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
         override, keys, here, (set_, rel, root, numbers),
         data_entry={"yoda": str(source), "path": reference,
-                    "label": canonical(fill(p.data.get("legend", "Data")))} if reference else None,
+                    "label": canonical(fill(p.data.get("legend", "Data"))), **provenance} if reference else None,
         data_of=(source, reference) if reference else None, weight=figure.weight if figure else None,
         between=fill_between_of(errand, chosen("curves.between", [], [], (override, here)), folded, p.yodas, name, fill))]
 

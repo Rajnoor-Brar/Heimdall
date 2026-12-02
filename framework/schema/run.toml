@@ -1503,7 +1503,10 @@ type = "table"
 doc  = "object = reference path, explicitly"
 notes = """\
   MC object name (`d01-x01-y01`) → reference path. **Explicit only**, never matched by name. \
-  A file without a map, or a map without a file, is an error."""
+  A value `\"rivet:<Analysis>\"` is that analysis's `/REF/<Analysis>/<object>` in Rivet's own reference \
+  file, found as Rivet finds it (RIVET_DATA_PATH first); the page document records the file, the \
+  analysis and Rivet's version. A file without a map, or a map without a file (unless every value is \
+  `rivet:`), is an error."""
 
 # ── [cluster]: heimdall cluster, a configuration as Slurm jobs (V114) ───────────────────────────────────────────
 # Also Himinbjorg's machine.toml [cluster] and a work dir's heimdall.toml [cluster] (the defaults, in

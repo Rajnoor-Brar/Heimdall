@@ -9,7 +9,7 @@ from pathlib import Path
 from . import derived, schema
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical, labels_of
-from .plot_data import Member
+from .plot_data import Member, rivet_analysis
 from .plot_figures import DEFAULT, Figure, PLACEHOLDER, by_class, figures, formats_of
 from .plot_style import (check_fill_between, check_style, check_titles, chosen, errand_style, look_of, native_slot,
                          titles_of)
@@ -43,8 +43,10 @@ def validate(errand) -> None:
     if "file" in data and not data.get("map"):
         raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
                        hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
-    if data.get("map") and "file" not in data:
-        raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data")
+    rivet = [v for v in (data.get("map") or {}).values() if rivet_analysis(v)]
+    if data.get("map") and "file" not in data and len(rivet) < len(data["map"]):    # a rivet: value names its file
+        raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data",
+                            hint='a map value "rivet:<Analysis>" needs none: Rivet\'s own reference data')
 
 
 def endpoints(name: str, tables: tuple) -> list:

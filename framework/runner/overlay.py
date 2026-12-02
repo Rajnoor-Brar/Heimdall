@@ -15,7 +15,8 @@ from .errors import HeimdallError
 from .paths import cache_root, results_root
 from .plot import _computed, write_index
 from .plot_checks import page_settings
-from .plot_data import objects_of, raws_of
+from .hepfiles import base_path
+from .plot_data import objects_of, raws_of, rivet_reference, rivet_version
 from .plot_figures import COUNTERS, Page, mpl
 from .plot_style import base_style, house_style, merge_style, style_file, style_of
 
@@ -92,11 +93,40 @@ def _root_curves(path: Path, label: str | None, work: Path, tag: str) -> list[tu
     return out
 
 
+def reference(ref: str | None, data: str | None) -> tuple[Path, str | None, dict] | None:
+    """The data an overlay draws (round 29 P5c.1): `--ref ANALYSIS[:GLOB]`, Rivet's reference file for the analysis
+    (`rivet_reference`), its objects those GLOB matches (by their path without /REF); `--data FILE`, any YODA.
+    (The file, the glob, what the page document records of it); None for neither."""
+    if ref and data:
+        raise HeimdallError("--ref and --data each name the data: give one")
+    if data:
+        found = Path(data).resolve()
+        if not found.is_file():
+            raise HeimdallError(f"no such file: {found}", where="--data")
+        return found, None, {}
+    if ref:
+        analysis, _, glob = ref.partition(":")
+        return rivet_reference(analysis, "--ref"), glob or None, {"version": rivet_version(), "analysis": analysis}
+    return None
+
+
+def data_for(path: str, held: list[str], glob: str | None) -> str | None:
+    """The data object for a page of `path`: /REF + its path (its analysis's options left out), else the same path;
+    one the glob does not match is not drawn."""
+    for candidate in ("/REF" + base_path(path), "/REF" + path, path, base_path(path)):
+        if candidate in held and (glob is None or fnmatch.fnmatch(candidate.removeprefix("/REF"), glob)
+                                  or fnmatch.fnmatch(candidate.rsplit("/", 1)[-1], glob)):
+            return candidate
+    return None
+
+
 def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None = None, objects: list[str] = (),
-          formats: list[str] = ("pdf", "png"), ratio: bool = False, style: str | None = None, say=print) -> int:
+          formats: list[str] = ("pdf", "png"), ratio: bool = False, style: str | None = None, say=print,
+          ref: str | None = None, data: str | None = None) -> int:
     """Overlay YODA and ROOT files: one page per object any of them holds, one curve per file (per point, for a
     merged sweep), the engine's numbers drawn by matplotlib. `style` is a style file over base.toml, as
-    [plot].style_file is for a run."""
+    [plot].style_file is for a run. `ref` or `data`: the data drawn on each page it has an object for (`reference`),
+    the ratio then against it."""
     paths = [Path(t).resolve() for t in targets]
     missing = [str(p) for p in paths if not p.is_file()]
     if missing:
@@ -122,21 +152,26 @@ def files(targets: list[str], outdir: Path | None, *, labels: list[str] | None =
         pages_of = [o for o in pages_of if any(fnmatch.fnmatch(o, g) for g in objects)]
     if not pages_of:
         raise HeimdallError("no 1D object to draw" + (f" matches {list(objects)}" if objects else ""))
+    drawn_data = reference(ref, data)
+    held = objects_of(drawn_data[0]) if drawn_data else []
     settings = {"output": {"formats": list(formats)}, "ratio": {"show": ratio}, "axes": {"auto_range": True}}
     layer = merge_style(house_style(), style_file(style) if style else {})   # the machine's and work dir's, then --style
     base = base_style()
     todo = []
     for path in pages_of:
         rel = path.strip("/").replace(":", "__")
-        page, _ = page_settings(settings, path, rel, outdir / rel, False)
+        against = data_for(path, held, drawn_data[1]) if drawn_data else None
+        page, _ = page_settings(settings, path, rel, outdir / rel, against is not None)
         document = {"page": page, "style": layer, "curve": [
             {"yoda": str(file), "path": path, **({"raw": found[path]} if found[path] else {}), "label": label}
             for label, file, found in curves if path in found]}
+        if against:
+            document["data"] = {"yoda": str(drawn_data[0]), "path": against, "label": "Data", **drawn_data[2]}
         config = work / f"{rel}.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(tomli_w.dumps(document), encoding="utf-8")
         todo.append(Page(rel, config, outdir / rel, object=path, document=document, style=style_of(layer, base=base),
-                         rel=rel, root=outdir))
+                         rel=rel, root=outdir, data=(drawn_data[0], against) if against else None))
     failed = 0
     for name, why in _computed(todo).items():
         failed += 1

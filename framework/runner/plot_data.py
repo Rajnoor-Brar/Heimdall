@@ -5,8 +5,11 @@ points recorded and drawable, and the failure logs."""
 from __future__ import annotations
 
 import contextvars
+import functools
+import os
 import json
 import re
+import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -86,18 +89,43 @@ def _cached(target: Path, stamp: Path, digest: str, build) -> bool:
     return True
 
 
+def rivet_reference(analysis: str, where: str = "") -> Path:
+    """An analysis's reference file, as Rivet finds it: RIVET_DATA_PATH's places first, then build/Rivet (ours), then
+    Rivet's own data directory (round 29: the same search for `overlay --ref` and a `rivet:` map value). Not found:
+    refused, naming the analysis and every place searched."""
+    places = [Path(p) for p in os.environ.get("RIVET_DATA_PATH", "").split(os.pathsep) if p] + list(hepfiles.rivet_dirs())
+    for place in dict.fromkeys(places):
+        for candidate in (place / f"{analysis}.yoda", place / f"{analysis}.yoda.gz"):
+            if candidate.is_file():
+                return candidate
+    raise HeimdallError(f"Rivet has no reference data for {analysis}", where=where or None,
+                        hint=f"looked for {analysis}.yoda[.gz] in {', '.join(map(str, dict.fromkeys(places)))}")
+
+
+@functools.lru_cache(maxsize=1)
+def rivet_version() -> str:
+    """The Rivet the stack has (`rivet-config --version`), "" when it cannot say: a resolved reference's provenance."""
+    try:
+        found = subprocess.run(["rivet-config", "--version"], capture_output=True, text=True, timeout=30, encoding="utf-8")
+        return found.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+#: A reference named as Rivet's own data: "rivet:<Analysis>" ([plot.data].file, a map value; round 29).
+RIVET_PREFIX = "rivet:"
+
+
+def rivet_analysis(value) -> str | None:
+    """The analysis a "rivet:<Analysis>" value names, else None."""
+    return value[len(RIVET_PREFIX):] if isinstance(value, str) and value.startswith(RIVET_PREFIX) else None
+
+
 def data_source(name: str, errand) -> Path:
-    """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (its data directory, or
-    build/Rivet for ours), which every installation has; anything else is under datasets/."""
-    if name.startswith("rivet:"):
-        analysis = name.split(":", 1)[1]
-        places = hepfiles.rivet_dirs()
-        for place in places:
-            for candidate in (place / f"{analysis}.yoda", place / f"{analysis}.yoda.gz"):
-                if candidate.is_file():
-                    return candidate
-        raise HeimdallError(f"Rivet has no reference data for {analysis}", where=f"{errand.path}: [plot.data].file",
-                       hint=f"looked for {analysis}.yoda[.gz] in {', '.join(map(str, places))}")
+    """[plot.data].file: `rivet:<Analysis>` is Rivet's own reference file (`rivet_reference`), which every
+    installation has; anything else is under datasets/."""
+    if rivet_analysis(name):
+        return rivet_reference(rivet_analysis(name), f"{errand.path}: [plot.data].file")
     source = resolve(name, "data", assignment=errand.assignment, where=f"{errand.path}: [plot.data].file")
     if not source.is_file():
         from .paths import dataset_listed

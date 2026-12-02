@@ -43,7 +43,8 @@ def cmd_overlay(args) -> int:
         raise HeimdallError(f"format '{wrong[0]}' is not one of {', '.join(plot_figures.FORMATS)}")
     labels = [x.strip() for x in args.labels.split(",")] if args.labels else None
     return 1 if overlay.files(args.files, Path(args.output) if args.output else None, labels=labels,
-                           objects=args.objects, formats=formats, ratio=args.ratio, style=args.style) else 0
+                           objects=args.objects, formats=formats, ratio=args.ratio, style=args.style,
+                           ref=args.ref, data=args.data) else 0
 
 
 def cmd_report(args) -> int:

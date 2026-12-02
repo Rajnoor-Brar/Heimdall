@@ -54,3 +54,11 @@ Every answer took the recommendation.
 ## Design plans 17 and 18 (runs control; command groups and the archive)
 
 Rounds 36 and 37 closed 2026-12-02 (their record in [Notes](../Notes.md)); their folders are in git at that close's parent.
+
+## Design plan 19's rounds (clusters and sites, approved 2026-12-02)
+
+| Round | Phase of design 19 | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| [38 the cluster, safe on `hpc`](38_cluster_hpc/00_Plan.md) | P1 | L (hours of build on `hpc`) | the downloads and the build on `hpc` (gate 2: yes); a pause before P6 | written 2026-12-02, not started |
+
+The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there, and round 20 keeps I-75 alone.

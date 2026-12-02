@@ -1,6 +1,6 @@
 # 19 Clusters and sites
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **gate 1 answered 2026-12-02** (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"). Gate 2 below is open: downloads, builds on a site, and two decisions where this plan departs from the developer's words or the audit's recommendation. Not approved for a round.
+Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **approved 2026-12-02.** Gate 1 answered 2026-12-02 (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"); gate 2 answered the same day, every item as recommended.
 
 ## What it makes
 
@@ -43,9 +43,9 @@ The developer's own words first, then "as recommended", each with the reason it 
 | D20 | **Remote ssh through a master Heimdall opens** per site (`ControlMaster`, `ControlPersist`), interactively the first time when a terminal is there. | One login serves every later call: two-factor sites ask once, and `param`'s session-count limit sees one session. |
 | D21 | Heimdall on a twin is updated by `heimdall site update <site>`, which pulls and says whether apps would rebuild; a rebuild is asked, as locally. | A rebuild changes every identity there (invariants). |
 
-## Gate 2: open, each with a recommendation
+## Gate 2 (2026-12-02): answered, every item as recommended
 
-Assumptions stand beside the questions. Correct any that are wrong.
+The developer: "site it is"; "yes rsync, always intended that"; "sure do all that". The items as they were asked:
 
 1. **The client's folder: `sites/<site>/`, not `cluster/<site>/`.** The developer wrote `cluster/` ("or whatever works best"). Recommended: `sites/`, because `--on` names a site and a site may be a workstation over ssh (`--with direct`), and because `cluster` already names a Run's submissions folder (`records/<A>/<E>/<R>/cluster/`, `cluster.py:56`) and is reserved in sweeps and `clean` (`sweep.py:84`, `house_clean.py:35`): two "cluster" folders of different meaning would confuse a reader and a grep.
 2. **Inputs up by rsync, not git.** The audit recommended git (Q11). Recommended now: **rsync** of `configs/`, `modules/`, `tools/` (and `heimdall.toml`), with the client's git state (revision, dirty) and a hash of what was sent recorded in the submission. Why the change: the developer's work dirs are not pushed anywhere, and a run on the lab PC needs no commit, so a run `--on hpc` should not either. Edits made on the twin are caught by a manifest the twin keeps of the last send (P4): a send over them is refused, naming the files.
@@ -70,10 +70,11 @@ Assumptions standing until corrected: the clusters are `hpc` and `param`; both S
 
 - 2026-12-02: audit written; gate 1 answered (D1–D21). D2 and D3 are the developer's answers to the questions numbered 5 and 6 in the summary of ambiguities (where a Run is numbered; one configuration on two sites), not the audit's Q5 and Q6.
 - 2026-12-02: departures put to gate 2: the folder's name (`sites/`), inputs by rsync.
+- 2026-12-02: gate 2 answered as recommended: `sites/<site>/`; inputs by rsync; `site init` sends by rsync; the three downloads, each at its phase; the stack built on `hpc` in a job. Plan approved.
 
 ## Progress
 
 - [x] Audit (`.plans/audits/cluster/`).
 - [x] Gate 1 answered.
-- [ ] Gate 2 answered; plan approved.
+- [x] Gate 2 answered; plan approved (2026-12-02).
 - [ ] Rounds written: P1, then each phase after the previous phase's milestone.

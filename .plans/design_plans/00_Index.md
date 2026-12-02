@@ -10,4 +10,4 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 16 matplotlib only | left `.plans/` at rounds 25–35's close; in git at that commit's parent | approved 2026-11-30, closed 2026-12-02 | rounds 22–35 |
 | 17 runs control | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 36 (and its small items) |
 | 18 command groups, archive | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 37 |
-| 19 clusters and sites | [19_cluster](19_cluster/00_Plan.md) | gate 1 answered 2026-12-02; gate 2 open | — |
+| 19 clusters and sites | [19_cluster](19_cluster/00_Plan.md) | approved 2026-12-02 | 38 (P1) |

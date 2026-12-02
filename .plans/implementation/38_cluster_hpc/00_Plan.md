@@ -1,0 +1,81 @@
+# Round 38: the cluster, safe on `hpc`
+
+Stage 3. Written 2026-12-02 from [design plan 19](../../design_plans/19_cluster/00_Plan.md)'s [P1](../../design_plans/19_cluster/P1_hpc.md) (approved 2026-12-02), against `1bd9da4`. Not ordered built yet: the developer's order starts it. One pause: after P5, before anything is done on `hpc`.
+
+## The gate
+
+Design 19's gates 1 and 2, every item as recommended. What binds this round:
+- D8: `threads = 0` refused for a cluster submission. D9: `[cluster] image` refused until design 19's P3.
+- D12: a tool's `cores = 0` counts no core; `[cluster] cpus` kept; the CPUs a job asks for printed with how they were reached.
+- D14: the bootstrap finds a Python ≥ 3.9 (with `tomli` below 3.11), else a `module load` named by `--module`, else pixi's Python.
+- D5: a site's modules only bootstrap.
+- Gate 2 item 4(a): downloads on `hpc` allowed: pixi 0.85.0 (about 25 MB, GitHub) and the base's packages from conda-forge (several GB). Item 5: the stack built on `hpc` in a Slurm job.
+- The names stay as they are in this round: `heimdall cluster`, `[cluster]`, `HEIMDALL_MACHINE`. Design 19's P2 and P3 rename them.
+
+Assumptions standing: the developer's `hpc` account (`ssh hpc`, account `gen`, partition `day`) is used for P6; the work dir there is a new one made by `heimdall setup` with the template's Demo, never a real study's.
+
+## Found while planning (at `1bd9da4`)
+
+- **`--status` and `--cancel` need no plan.** `configmod.for_configuration(configmod.load(...), key)` (`session_plan.py:44`) gives the errand and the configuration without choosing a serial. A Run's parent is `records/<A>/<run_folder or name>/` (`tools_point.run_dir`, `tools_point.py:185-188`), and every submission's `jobs.toml` names its `configuration` and `config` (`cluster.py:320-323`). A point's completeness without its plan: its `config/<point>/point.toml` holds its identity and library key (`record_snapshot.write_given`, `record_snapshot.py:117-122`), and `points/<point>/.complete` holds the one it completed with (`record.marker_text`, `record.py:338-341`).
+- **`cores = 0` today counts 1:** `execute.cores` tests `elif step.tool.cores:` (`execute.py:195`), and `[tool.cores]` has `min = 1` (`schema/run.toml:656-659`). The same count feeds `parallelism = "auto"` (`execute.py:205-209`) and the crowded warning: a tool that counts 0 counts 0 there too.
+- **Where `threads = 0` is resolved:** `config.py:413` (`_resolved_threads`, `config_chain.py:341-342`) and a `threads` quantity's 0 (`tools.py:131-133`). The configuration keeps only the resolved number: whether it was 0 is lost.
+- **The guard:** `active()` reads any nonzero `squeue` as "ended long ago" (`cluster.py:218-224`); `refusals` skips the guard without `squeue` (`cluster.py:246`); `jobs.toml` is written after the last `sbatch` (`cluster.py:320-323`).
+- **One test changes with D9:** `test_jobs_run_in_an_image_when_the_work_dir_names_one` (`tests/runner/test_cluster.py:371`) asserts the image's script; it becomes the refusal's test, and the script-building code stays for design 19's P3.
+- **pixi's pin is `recipes/base.toml`'s `[pixi]`** (release 0.85.0, url, sha256 per target); `build_stack.py` keeps it in `<Himinbjorg>/forge/pixi/` and its archive in `forge/downloads/`. The bootstrap uses the same pin, place and check, so `build_stack.py` finds pixi already there.
+- **The lab PC's checkout is 409 commits ahead of GitHub,** and pushing is not asked: Heimdall reaches `hpc` as a `git bundle`, cloned there (P6).
+
+## The execution map
+
+| Phase | What | Verified when | Blocked by | Size |
+|---|---|---|---|---|
+| [P1](P1_refusals.md) | `threads = 0` and `image` refused; the guard fails closed | `tests/runner/test_cluster.py` | — | S |
+| [P2](P2_from_the_record.md) | `--status`, `--cancel` from the record, no plan | `tests/runner/test_cluster.py -k "status or cancel"` | — | M |
+| [P3](P3_cores.md) | a tool's `cores = 0`; the CPUs a job asks for, explained | `tests/runner -k cores` | — | S |
+| [P4](P4_bootstrap.md) | `recipes/bootstrap.sh` | `tests/runner/test_bootstrap.py` | — | M |
+| [P5](P5_probe.md) | `heimdall cluster --probe` | `tests/runner/test_cluster_probe.py` | P1 | M |
+| ⏸ | **pause**: the fast suite, then the slow suite; the developer's word before P6 | | P1–P5 | |
+| [P6](P6_on_hpc.md) | on `hpc`: bootstrap, probe, the stack built, the Demo submitted | the Demo's 4 points complete; Progress holds the probe's table | P5, the pause | L (hours of build) |
+
+## How a step is done
+
+Read the code at the line given; write the test that fails on the old code; build; run the step's check; write the live doc (`docs/live/cluster-hpc.md`, affects `cluster`, `scale`) in the same commit; one commit a phase, staged by path, under `taskset -c 0-5 nice -n 10`.
+
+**Stop rule:** a check failing outside the step's scope gets an entry in `Implementation_Issues.md` with its output, the step is marked `blocked`, and the work goes on. On `hpc` (P6), a site fact that contradicts this plan (home not shared, no network on a node, `flock` local only) is written into Progress and `Implementation_Issues.md`, and P6 stops at that step: it is design 19's P2 or P3 to answer.
+
+## Decision log
+
+| Decision | Chosen | Why |
+|---|---|---|
+| D8's refusal at `--plan` too | yes: a plan that would be refused says so | the plan is where a user learns what a submission would do |
+| `Configuration.threads_auto` | a new field, true when the inherited `threads` was 0 or a `threads` quantity holds 0 | the resolved number cannot say whether it was 0 |
+| the guard's escape | `heimdall cluster … --force`, said in the output and recorded `forced = true` in `jobs.toml` | a site whose `squeue` is broken can still be used, knowingly |
+| `jobs.toml` before the first `sbatch` | written with `jobs = {}` and `state = "submitting"`, updated after each `sbatch`, `state = "submitted"` at the end | a process that dies mid-chain leaves a record the guard reads |
+| the probe's location | `<work>/.cache/probe/<stamp>/` | inside the work dir (what the nodes must see), in its disposable part |
+| Heimdall onto `hpc` | `git bundle create` of `main`, copied, `git clone` there | the checkout keeps git state, and nothing is pushed |
+
+## Always / Never
+
+As [design 19](../../design_plans/19_cluster/00_Plan.md)'s. And: never submit on `hpc` more than the Demo, the probe and the stack's build; never `--mem` on `hpc` (refused there, 05); `scancel` anything this round leaves pending before the round ends.
+
+## The ledger
+
+| Source item | Home |
+|---|---|
+| audit C1 (threads = 0) | P1.1 |
+| audit C2 (image jobs) | P1.2 (refusal); design 19 P3 (the fix) |
+| audit C3, S2 (status, cancel) | P2 |
+| audit C5 (guard) | P1.3 |
+| audit A9 (CPUs per tool) | P3 |
+| audit F2 (bootstrap) | P4 |
+| audit A1 (probe), C6 (locks across nodes) | P5, P6 |
+| audit D1 (stale `heimdall image`), D3 (`threads=$SLURM_CPUS_PER_TASK`) | P3.3 |
+| audit D2 (where module lines go), S5 | P3.3 (the rule in the live doc; the stable page at crystallising) |
+| audit D4 ("Proven so far") | P6.6 |
+| audit A2, A4, A5, A10, C4, S1, S3, S4 | design 19 P2 |
+| audit F1, F3, 06's QI1–QI6 | design 19 P3 |
+| audit 07, Q10–Q15 | design 19 P4 |
+| audit A6, A8 | design 19's later, on evidence |
+
+## Progress
+
+- 2026-12-02: written. Not started.

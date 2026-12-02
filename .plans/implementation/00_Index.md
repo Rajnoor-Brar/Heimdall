@@ -18,23 +18,7 @@ The wrap-up's design plan (approved 2026-11-29, its gate Q1–Q20) left `.plans/
 
 ## Design plan 16's rounds (matplotlib only, approved 2026-11-30)
 
-Rounds 22 (stat bars), 23 (the engine) and 24 (Paint retired) closed 2026-12-01; their record in [Notes](../Notes.md). The rest, written 2026-11-30, decision-complete from [design plan 16](../design_plans/16_mpl_only/00_Plan.md)'s gates. What every one of them shares: [mpl_common.md](mpl_common.md). One round at a time, in this order; each built only on the developer's order.
-
-| Round | Design 16 | Size | Ask-first inside | Status |
-|---|---|---|---|---|
-| [25 mpl native](25_mpl_native/00_Plan.md) | P4 | L | **⏸ at P4.7**: `changed.txt` read | written |
-| [26 stats speed](26_stats_speed/00_Plan.md) | P6 § A, § C (items 11, 12) | M | none | written |
-| [27 axes](27_axes/00_Plan.md) | P5a (items 1, 5, 7, 8) | M | none | written |
-| [28 legend](28_legend/00_Plan.md) | P5b (items 2, 9, 10) | M | none | written |
-| [29 sources](29_sources/00_Plan.md) | P5c (item 3) | M | none | written |
-| [30 pads](30_pads/00_Plan.md) | P5d (item 6) | M | none | written |
-| [31 fits](31_fits/00_Plan.md) | P5e (item 4) | M | iminuit's download (Q11: yes; P5e.0 names it first) | written |
-| [32 canonical](32_canonical/00_Plan.md) | catalogue C1–C9 | L | none | written; its assumptions open to correction |
-| [33 sweep colours](33_sweep_colours/00_Plan.md) | catalogue R1 | M | none | written; assumptions open |
-| [34 landscape](34_landscape/00_Plan.md) | catalogue F1 | M | none | written; assumptions open |
-| [35 working](35_working/00_Plan.md) | catalogue F5, H6 | M | none | written; assumptions open |
-
-The wrap-up's rounds 14–20 and these are not interleaved without the developer's word; round 17 may now be rewritten.
+Rounds 22–24 closed 2026-12-01 and rounds 25–35 on 2026-12-02; their records in [Notes](../Notes.md). The rounds, `mpl_common.md` and design plan 16 are in git at the close commit's parent. The wrap-up's rounds 14–20 are not interleaved with others without the developer's word; round 17 may now be rewritten.
 
 ## The gate's answers that still bind (2026-11-29)
 

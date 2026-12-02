@@ -32,10 +32,25 @@ An entry leaves when the developer has read it: a decision accepted is already i
   - `~/Himinbjorg/forge/backups/mpl_only/` and `forge/rewrites/mpl_only/`, once the rewrite is accepted;
   - `~/Himinbjorg/forge/scratch/mpl-only/` (the copy of a real study's Run, about 1 GB) only after rounds 25 and 26, which time against it.
 
+## Facts about the developer's files (2026-12-02)
+
+- **`[plot.output] numbers` is on by default** (round 35): every page drawn since writes `<page>.numbers.csv` beside it, in your work dirs too (one of them already has them). `numbers = false` in a config's `[plot.output]` stops it.
+- **`recipes/base.toml` holds your uncommitted macOS OpenGL change**; every commit of 2026-12-02 left it out.
+- **`~/Himinbjorg/machine.toml`'s `base_pypi = ["iminuit"]`** now duplicates `python_packages`' iminuit (`7edb13d`); yours to drop when the base is next made.
+- **Untracked in `.plans/`:** `Matplotlib.pdf`, `RootVmlp.pdf`, `RootVmpl.md`, yours, left alone.
+- **Yours to delete, when satisfied:** `~/Himinbjorg/forge/scratch/mpl-only/` (the copy of a real study's Run, about 1 GB, and `iminuit-site/`, which the rounds' test runs put on `PYTHONPATH`): rounds 25–35 are closed.
+
 ## Off-plan decisions awaiting your yes
 
 Each is what the code does now. The live docs that marked them "Off the plan" were merged into the stable pages at the crystallise of round 24 (`27565fd`, the live docs deleted in `9b5a5db`), where they read as plain fact; their old wording is in git at `9b5a5db^:docs/live/<file>`. A yes needs nothing; a no becomes an issue.
 
+- **Rounds 25–35 (2026-12-02):** each in its live doc's Decisions (`docs/live/`):
+  - V490 a fresh figure per page; V491 round 25's open questions at their defaults: fonts embedded under fonttype 42, which costs the stats stage about 37 s on the copy and makes poppler warn on every page PDF ("Mismatch between font type and embedded font file"; readers draw them right). A no: bar graphs back to Type 3 (`mpl-native`).
+  - V492–V496 the bar graphs' pool, `bars.py` in four, best by value, the untrimmed best (your word), the PDF's top pages (`stats-speed`); V497 axes; V498 the legend on a private matplotlib attribute; V499 Rivet's reference by search; V500 pads; V501 fits; V502 canonical.
+  - V503 sweep colours: `curves.colour_by = "auto"` past 8 curves is the default, so a page of more than 8 values of one quantity is coloured with a colour bar in place of legend entries (your question of 2026-12-02 on a 13-curve `ptmin_curves` page). `[plot.curves] colour_by = false` keeps the palette and legend. A no: the default `false` (`sweep-colours`).
+  - V504, V506, V507 the landscape; V505 the working file and `numbers.csv` on by default (`working`).
+  - Every set is measured again once at the first stats run after round 34 (the stamp's new fields).
+  - The recipes of 2026-12: every newer release taken, ROOT 6.42's builtins and system packages as `docs/live/recipes-2026-12.md` says (your word: all bumps, recipes only).
 - **Round 24 (2026-12-01):**
   - V476: a page's document holds YODA names and LaTeX labels only; a reader of an older one may find Paint's `object` (`decisions`, `internals/engine.md`).
   - V477, on your "resolve all": every metric is the registry's, from the measured bins; the engine's totals are measurements beside them (they agreed within 1e-9). I-148 done.
@@ -59,6 +74,15 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 - **Rounds 01–04 (2026-11-30):** V457, the folder's name built in `config_model.name_of`. (V462 accepted 2026-12-01.)
 
 ## Rounds
+
+### Rounds 25–35, matplotlib only, and the recipes of 2026-12, 2026-12-02 (stages 3 to 5)
+- **Source:** design plan 16 (approved 2026-11-30): P4 (round 25), P6 § A and § C (26), P5a–P5e (27–31), the catalogue's picks C1–C9, R1, F1, F5 with H6 (32–35); the developer's request for newer releases. In git at the close commit's parent: `.plans/implementation/25_*` … `35_*`, `mpl_common.md`, `.plans/design_plans/16_mpl_only/`.
+- **Commits:** `3d8cd01` … `46e9ef7` (`git log 3d8cd01^..46e9ef7`), then the close. Late on the developer's word: `b6af947` (landscape mean, worst, corner, csv). Review fixes: `de31491`, `46e9ef7`.
+- **Built:** no pyplot, one tick grammar, embedded fonts, native titles, a log ratio pad (25); the bar graphs in a pool, `bars.py` in four (26); edge labels, grids, categorical and integer axes (27); the legend's gap, scale, fills, stacks (28); Rivet's reference data (29); `[[plot.pads]]` (30); `[[plot.fits]]` (31); canonical pages (32); sweep colours (33); the tuning landscape with mean and worst beside the best and its matrices in a csv (34); each page's numbers and its working file (35). Recipes: the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt, their archives pinned; iminuit a framework package.
+- **Copy:** round 26's stats stage 207 s → 144 s, bar files byte-identical; round 33: 0 pages changed (no page of the copy has more than 7 curves); round 35: 0 of 2952 drawn files changed, 492 `numbers.csv`.
+- **Suite at the review** (`7edb13d`, alone, 25 min): 13 failed, 4044 passed, 3 skipped. Six were the recipes' (`test_stack_build`), fixed in `46e9ef7`; the rest known: the palette floors (I-207) and I-178. At the close: below.
+- **Review** (stage 4, by the session that built the rounds, on your order; Q2's fresh session waived). Read every round's notes, issues and logs, round 35's readers, round 34's stamp, round 33's paging, the recipes and the stack digest; probed what lists `plots/<set>/`, the copy's curve counts, `stack status` before and after the recipes, ROOT 6.42's apt and Homebrew names, mypy. **Five findings, each fixed:** a report took `<page>.working.<fmt>` for a page (`de31491`); 8 archives unpinned and 6 stack tests failing (`46e9ef7`, each archive downloaded once on your yes); `base = "system"` lacked ROOT 6.42's gl2ps, nlohmann_json, xxhash, and the Mac pcre2 and ftgl too (`46e9ef7`); the landscape's side best counted vetoed points (`b6af947`); a recipe comment wrong on vdt (`46e9ef7`). Said, not changed: nearly every built package reads `changed` in `stack status`. Unproven until built: I-209.
+- **Filed:** I-207, I-208, I-209; a line in I-178; mypy's `runs.py:722` in round 36's issues. Closed: I-168 (pool built, `bars.py` off `LEFT`, figure reuse declined as V490, one format declined by Q14).
 
 ### Rounds 22–24, matplotlib only, 2026-12-01 (stages 3 to 5)
 - **Source:** design plan 16 (approved 2026-11-30): § B and P4.1 (round 22), P0–P2 (round 23), P3 (round 24). The rounds are in git at this entry's commit's parent: `.plans/implementation/2{2,3,4}_*/`, with design 16's P0–P3 files.

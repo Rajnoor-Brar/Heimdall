@@ -7,3 +7,10 @@ Each finding left open: its output, and what it blocks.
 - **2026-12-02, P6.2: a node's clock is ahead of the login node's on `hpc`:** +61.5 s on n38 (the probe's clock row, ± 5 s), at least +4.6 s on n87. Anything that compares a file's mtime written on a node with a time taken on the login node (`--rerun-since`, a resumed `--rerun`; the registry's ages) may be off by a minute there. Design 19's P2 to weigh; the site's admins may fix NTP.
 - **2026-12-02, P6.2: `heimdall run` on `hpc`'s login node does not lock against jobs** (V516): the login node is the NFS server, and its `flock` never meets the nodes'. Two jobs lock each other. A user running points by hand on the login node while a submission runs the same points could write one point twice. Design 19's P2 to weigh (refuse a run on the login node beside a live submission of the same Run, or say it).
 - **2026-12-02, the pause: a second pytest session ran beside the slow suite**, the probe's 9 tests with their own `--basetemp`. The conftest's session fixtures still ran `make all` in the shared `forge/scratch/work` and each test cleared the shared `forge/scratch/runs`, so a slow test reading the registry then could have failed spuriously. The slow suite's count is taken from a rerun alone if it fails.
+
+## P6.3: the first build job failed on a download cut mid-stream
+
+Job 173438 (n75, 8 CPUs) ended FAILED 1:0 after 01:19:22, in the base's `pixi install`:
+`failed to fetch libboost-headers-1.92.0-h707e725_5.conda … stream error received: unexpected internal error encountered`.
+A transient break in conda-forge's response, not a refused host (the probe reached conda-forge from a node). The same
+script was resubmitted as job 173686; the build resumes by its stamps. If it recurs, the base's fetch wants a retry.

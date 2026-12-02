@@ -719,7 +719,7 @@ def queue_of(entries: list[RunEntry], queue: str) -> list[RunEntry]:
     and those queued to it follow it there."""
     members = [e for e in entries if e.queue_id == queue or (e.id == queue and not e.queue_id)]
     if queue == GRAND:                                  # first in, first out: by when each joined (V486)
-        return sorted(members, key=lambda e: (e.queue.joined or e.started or 0, e.id))
+        return sorted(members, key=lambda e: ((e.queue.joined if e.queue else None) or e.started or 0, e.id))
     ids = {e.id for e in members}
     after: dict[str, list[RunEntry]] = {}
     for e in members:

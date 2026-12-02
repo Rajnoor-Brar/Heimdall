@@ -145,7 +145,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [live-axes](live/axes.md): tick labels on a pad's edge rest inside it; a grid per axis and pad in its own look; categorical and integer x axes (4 KB)
 - [live-canonical](live/canonical.md): round 32's canonical nine: split data errors, asymmetric errors, a label block, the y exponent, aligned titles, normalise rules, flow, Petroff palettes, file metadata (4 KB)
-- [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (6 KB)
+- [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (7 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)
 - [live-landscape](live/landscape.md): the tuning landscape: each pair of a set's varied quantities' losses filled, the best starred, each value's best, mean and worst beside; its matrices in a csv (5 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fills drawn solid, as an outline or hatched; a stack of curves; the page's fixed quantities shown (3 KB)

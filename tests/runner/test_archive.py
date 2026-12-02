@@ -200,6 +200,9 @@ def _crafted(path: Path, members: list[tuple[str, bytes | str]]) -> Path:
     ([("records/B/other", b"x")], "would land outside"),
     ([("records/A/out", "../../../../outside")], "leaves records/A"),
     ([("records/A/abs", "/etc")], "leaves records/A"),
+    ([("records/A/a/l", ".."), ("records/A/a/l/z", "../.."), ("records/A/a/l/z/ESCAPED", b"x")],
+     "under one of the archive's links"),                        # each inside on paper; on disk z is the work dir
+    ([("records/A/d/l", ".."), ("records/A/q", "d/l/../..")], "leaves records/A"),     # through the link l
 ])
 def test_a_crafted_archive_is_refused_before_anything_is_written(works, members, refusal):
     _, second = works
@@ -207,6 +210,18 @@ def test_a_crafted_archive_is_refused_before_anything_is_written(works, members,
     with pytest.raises(HeimdallError, match=refusal):
         _reinstate(path, into=str(second))
     assert not (second / "records").exists()
+
+
+def test_nothing_is_written_through_a_link_the_target_already_holds(works):
+    _, second = works
+    outside = second.parent / "outside"
+    outside.mkdir()
+    (second / "reports/A").mkdir(parents=True)
+    os.symlink(outside, second / "reports/A/s")
+    path = _crafted(second.parent / "crafted.tar.gz", [("reports/A/s/f", b"x")])
+    with pytest.raises(HeimdallError, match="written through a link"):
+        _reinstate(path, into=str(second))
+    assert not any(outside.iterdir())
 
 
 def test_a_file_that_is_not_an_archive_is_refused(works):

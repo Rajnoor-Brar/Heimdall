@@ -219,38 +219,51 @@ def clear(p: Plan) -> int:
     return freed
 
 
-def _inside(base: str, link_dir: str, target: str) -> bool:
-    """Whether a link at `link_dir` to `target` (relative) stays under `base`, read as paths, not on a filesystem."""
+def _inside(base: str, link_dir: str, target: str, links: set[str]) -> bool:
+    """Whether a link at `link_dir` to `target` (relative) stays under `base`, read as paths, not on a filesystem: it
+    must not pass through another of the archive's links, whose own target would move it where this reading cannot see
+    (a chain of links each inside on paper once led out of the work dir)."""
     if os.path.isabs(target):
         return False
-    joined = os.path.normpath(os.path.join(link_dir, target))
+    at = link_dir.split("/")
+    steps = [s for s in target.split("/") if s not in ("", ".")]
+    for i, step in enumerate(steps):
+        if step == "..":
+            if not at:
+                return False
+            at.pop()
+            continue
+        at.append(step)
+        if i < len(steps) - 1 and "/".join(at) in links:
+            return False
+    joined = "/".join(at)
     return joined == base or joined.startswith(base + "/")
 
 
 def members(path: Path, manifest: dict) -> list[tarfile.TarInfo]:
     """The archive's members, each checked before anything is written: refused for an absolute path, a `..` part, a
-    member outside `<name>/<A>/` of the archived names, a device or other special file, or a link whose target leaves
-    `records/<A>/` or `results/<A>/` (or the folder it is in, for the other names)."""
+    member outside `<name>/<A>/` of the archived names, a device or other special file, a member under one of the
+    archive's links (pack writes none: a library link is a leaf), or a link whose target leaves `records/<A>/` or
+    `results/<A>/` (or the folder it is in, for the other names) or passes through another link."""
     assignment = manifest["assignment"]
     names = {name for name, _ in ROOTS}
-    out = []
     with tarfile.open(path, "r:gz") as tar:
-        for member in tar:
-            if member.name == MANIFEST:
-                continue
-            parts = Path(member.name).parts
-            if member.name.startswith("/") or ".." in parts or len(parts) < 2 or parts[0] not in names \
-                    or parts[1] != assignment:
-                raise HeimdallError(f"{path}: member {member.name} would land outside the assignment's folders: "
-                                    "refused")
-            if not (member.isfile() or member.isdir() or member.issym()):
-                raise HeimdallError(f"{path}: member {member.name} is a special file: refused")
-            if member.issym():
-                base = "/".join(parts[:2])
-                if not _inside(base, os.path.dirname(member.name), member.linkname):
-                    raise HeimdallError(f"{path}: link {member.name} → {member.linkname} leaves {base}: refused")
-            out.append(member)
-    return out
+        every = [m for m in tar if m.name != MANIFEST]
+    links = {"/".join(Path(m.name).parts) for m in every if m.issym()}
+    for member in every:
+        parts = Path(member.name).parts
+        if member.name.startswith("/") or ".." in parts or len(parts) < 2 or parts[0] not in names \
+                or parts[1] != assignment:
+            raise HeimdallError(f"{path}: member {member.name} would land outside the assignment's folders: refused")
+        if not (member.isfile() or member.isdir() or member.issym()):
+            raise HeimdallError(f"{path}: member {member.name} is a special file: refused")
+        if any("/".join(parts[:k]) in links for k in range(2, len(parts))):
+            raise HeimdallError(f"{path}: member {member.name} lies under one of the archive's links: refused")
+        if member.issym():
+            base = "/".join(parts[:2])
+            if not _inside(base, "/".join(parts[:-1]), member.linkname, links):
+                raise HeimdallError(f"{path}: link {member.name} → {member.linkname} leaves {base}: refused")
+    return every
 
 
 def unpack(path: Path, work: Path, manifest: dict, checked: list[tarfile.TarInfo]) -> tuple[list[str], list[str]]:
@@ -275,6 +288,9 @@ def unpack(path: Path, work: Path, manifest: dict, checked: list[tarfile.TarInfo
                 target.mkdir(parents=True, exist_ok=True)
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.parent.resolve().is_relative_to(base.resolve()):     # a link the target work dir already held
+                raise HeimdallError(f"{member.name} would be written through a link out of {base}: stopped there",
+                                    hint=f"remove that link in {base}, then reinstate again")
             if member.issym():
                 if target.is_symlink() or target.exists():
                     target.unlink()

@@ -436,13 +436,14 @@ def document(doc, numbers: dict, scale, tex, width: float) -> list[str]:
     for item in getattr(doc, "front", []):
         out += text(item, numbers, tex)
     for section in doc.sections:
-        if not section.items:
+        items = [i for i in section.items if getattr(i, "only", "") != "html"]     # round 34: the web page's alone
+        if not items:
             continue
-        if len(doc.sections) > 1 or len(section.items) > 1:
-            out.append(f"\\hdKeep{{{30 + keep(section.items[0]):.0f}bp}}")
-            if section.items[0].title.split("\n")[0] != section.title:        # a title said once, not over itself
+        if len(doc.sections) > 1 or len(items) > 1:
+            out.append(f"\\hdKeep{{{30 + keep(items[0]):.0f}bp}}")
+            if items[0].title.split("\n")[0] != section.title:        # a title said once, not over itself
                 out.append(f"\\hdStatSection{{{tex(section.title)}}}")
-        for item in section.items:
+        for item in items:
             out += _item(item, numbers, scale, tex, width)
     if numbers:
         out += ["\\begin{hdNotes}"]

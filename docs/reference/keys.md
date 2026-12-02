@@ -174,6 +174,7 @@ stats.metrics | list of strings | -
 stats.summary | table | -
 stats.best_n | integer | 5
 stats.bars | true or false | true
+stats.landscape | true or false | true
 stats.centres | string | "mid"
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"

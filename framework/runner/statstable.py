@@ -28,6 +28,7 @@ from .paths import heimdall_root, results_root
 CODE_FILES = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/bars*.py",
               "framework/plot/figures/summary_*.py", "framework/plot/figures/document.py",
               "framework/plot/figures/layout.py", "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py",
+              "framework/plot/figures/landscape.py",
               "framework/runner/statstable.py")
 #: A measured set's stamp, statistics/<set>/inputs.sha256: what its numbers were made from, written last.
 STAMP = "inputs.sha256"
@@ -48,12 +49,13 @@ def code_hash() -> str:
     return digest.hexdigest()
 
 
-def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, bars: bool = True) -> str:
+def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, bars: bool = True,
+             landscape: bool = False) -> str:
     """A set's stamp: the sha256 of a canonical JSON of what its numbers are made from: each page's name and the
     sha256 of the `stats.json` the engine wrote for it (None when it wrote none, or `measured(page)` is false: a page
     the engine refused this time), in name order; the errand's [stats] and [ranking]; the set's own ranking; the
     formats its bar graphs are made in, and whether they are drawn (`bars`); the statistics code (code_hash); each page's
-    [[plot.fits]], where any page has them (fits.csv's). Style alone (a colour, a title) is in none
+    [[plot.fits]], where any page has them (fits.csv's); whether its landscapes are drawn (round 34). Style alone (a colour, a title) is in none
     of these: the engine's numbers are what it measured, not how a page looks."""
     listed = []
     for page in sorted(pages, key=lambda p: p.name):
@@ -62,7 +64,7 @@ def stamp_of(pages: list, errand, set_: str, formats: list[str], measured=None, 
         listed.append([page.name, hashlib.sha256(path.read_bytes()).hexdigest() if ok else None])
     body = {"pages": listed, "stats": dict(getattr(errand, "stats", None) or {}),
             "ranking": dict(getattr(errand, "ranking", None) or {}), "own": own_ranking(errand, set_),
-            "formats": list(formats), "bars": bool(bars), "code": code_hash()}
+            "formats": list(formats), "bars": bool(bars), "landscape": bool(landscape), "code": code_hash()}
     fits = [[p.name, p.document["page"].get("fits")] for p in sorted(pages, key=lambda p: p.name)
             if p.document.get("page", {}).get("fits")]
     if fits:                                       # round 31: fits.csv's inputs; a set without fits keeps its stamp
@@ -77,6 +79,15 @@ def bars():
 
 
 _bars_module = bars                                             # for write_set, whose `bars` is the switch
+
+
+def landscape_module():
+    """framework/plot/figures/landscape.py, loaded as bars.py is (round 34 P7c.2): the tuning landscapes."""
+    return plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "landscape.py", "landscape")
+
+
+#: A set's landscapes, statistics/<set>/landscape/<x>-<y>.<fmt> (round 34).
+LANDSCAPE = "landscape"
 
 
 def heading_of(numbers: Path) -> str:
@@ -140,6 +151,12 @@ def bars_wanted(errand) -> bool:
     return flag if flag is not None else bool((getattr(errand, "stats", None) or {}).get("bars", True))
 
 
+def landscape_wanted(errand) -> bool:
+    """Whether a set's landscapes are drawn (round 34): `[stats] landscape` (default true), and the bar graphs wanted
+    (`--no-stat-bars` and `[stats] bars = false` turn them off too: the tables alone)."""
+    return bars_wanted(errand) and bool((getattr(errand, "stats", None) or {}).get("landscape", True))
+
+
 def sources_of(table: dict | None, over: dict | None, set_name: str, preset=()) -> dict:
     """Where each key of a set's ranking came from: "set <name>" for its own `ranking = {…}`, "[ranking]" for the errand's,
     "default" for one a preset gave it (`preset`: those keys)."""
@@ -176,6 +193,23 @@ def point_values(numbers: Path) -> dict:
                 chosen[quantity] = str(points[index]["tag"])
         if chosen:
             out[name] = chosen
+    return out
+
+
+def quantity_numbers(numbers: Path) -> dict:
+    """Each quantity's values as numbers where the run's plot document gives them, {quantity: {tag: value}} (round 34:
+    a landscape's axes); a value that is not a number is left out. {} when there is no document to read."""
+    import tomllib
+    try:
+        data = tomllib.loads((numbers.parent.parent / "plot.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    out: dict = {}
+    for name, quantity in (data.get("quantities") or {}).items():
+        for point in (quantity or {}).get("points") or []:
+            value = point.get("value")
+            if "tag" in point and isinstance(value, (int, float)) and not isinstance(value, bool):
+                out.setdefault(name, {})[str(point["tag"])] = float(value)
     return out
 
 
@@ -245,7 +279,7 @@ def write_pages(folder: Path, ranked) -> None:
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
               say=print, density: str = "normal", preset=(), bars: bool = True, workers: int = 1,
-              best_n: int = 5) -> tuple[int, int]:
+              best_n: int = 5, landscape: bool = False) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -254,7 +288,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     `phase("summary")` before the summary (bars.draw's); `work`: the set's working
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
     is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers); `best_n` ([stats] best_n): the points a value
-    of each quantity lists in best_by_value.csv and the summary (item 11). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
+    of each quantity lists in best_by_value.csv and the summary (item 11); `landscape`: each pair of the varied quantities'
+    landscape drawn into statistics/<set>/landscape/ and shown on the summary's web page (round 34). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -275,8 +310,18 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
                                     "best_n": int(best_n)})
     write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
     write_pages(numbers / PAGES, ranked)
+    shown_landscapes = []
+    if landscape:                                              # round 34: each pair's landscape, its PNG on the web page
+        from stats.landscape import landscapes
+        made = landscapes(ranked, values, quantity_numbers(numbers), best_n)
+        drawer = landscape_module()
+        drawer.draw(made, numbers / LANDSCAPE, formats)
+        kinds = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]        # as the drawer takes them
+        shown = next((f for f in ("png", "svg") if f in kinds), None)
+        shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
+                            for m in made] if shown else []
     module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
                          work=work, say=say, density=density, counted=counted, phase=phase, bars=bars,
-                         workers=workers, best_n=best_n)
+                         workers=workers, best_n=best_n, landscapes=shown_landscapes)
     return count, images

@@ -603,7 +603,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`centres`](#centres)
+[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`landscape`](#landscape) · [`centres`](#centres)
 
 ## `sets`
 
@@ -700,6 +700,14 @@ For each quantity the ranked points vary and each of its values, its best points
 | true or false | `true` | — |
 
 `false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more.
+
+## `landscape`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+Each pair of the quantities a set's ranked points vary (round 34): every pair of their values filled with the lowest loss among the points sharing it (profiled over the others), the points that ran as dots, the vetoed as crosses, the best starred, the top `best_n` ringed, and each quantity's best loss at its side; `<x>-<y>.<fmt>` in the plot's formats, shown on the summary's web page. A set varying one quantity draws none. Off with the bar graphs (`bars = false`, `--no-stat-bars`). Whether they are drawn is in the set's stamp.
 
 ## `centres`
 

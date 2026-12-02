@@ -249,7 +249,19 @@ def _text(text, numbers: dict) -> list[str]:
             "</figure>"]
 
 
+def _images(item) -> list[str]:
+    """Images beside the summary (round 34: the landscapes), each a link to its file around it, its caption under it."""
+    def one(src, caption):
+        at = html.escape(src, quote=True)
+        return (f'<p><a href="{at}"><img src="{at}" alt="{html.escape(caption, quote=True)}" style="max-width:100%"></a>'
+                f"<br>{text_of(caption)}</p>")
+    shown = "".join(one(src, caption) for src, caption in item.files)
+    return [f'<figure class="item" id="{anchor("i", item.key)}">', _caption(item), shown, "</figure>"]
+
+
 def _item(item, numbers: dict, scale) -> list[str]:
+    if hasattr(item, "files"):
+        return _images(item)
     if hasattr(item, "headers"):
         return _table(item, numbers)
     if hasattr(item, "values"):

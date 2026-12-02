@@ -33,6 +33,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
     drawing = statstable.bars_wanted(errand)                    # [stats] bars, --no-stat-bars (V468)
+    landscaped = statstable.landscape_wanted(errand)            # [stats] landscape (round 34)
     counted, images, tables, failed = 0, 0, [], 0
     measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
     total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
@@ -43,7 +44,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
         stamp = statstable.stamp_of(pages_, errand, set_, plot_figures.formats_of(errand.plot),
-                                    measured=lambda page: outcomes[str(page.config)][0], bars=drawing)
+                                    measured=lambda page: outcomes[str(page.config)][0], bars=drawing,
+                                    landscape=landscaped)
         stamped = numbers / statstable.STAMP
         if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
                 and stamped.read_text(encoding="utf-8").strip() == stamp):
@@ -74,7 +76,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
                                                 density=((errand.stats or {}).get("summary") or {}).get("density", "normal"),
                                                 preset=plot._preset_given(errand, "ranking"), bars=drawing,
                                                 workers=int((errand.plot or {}).get("workers", 4)),
-                                                best_n=int((errand.stats or {}).get("best_n", 5)))
+                                                best_n=int((errand.stats or {}).get("best_n", 5)), landscape=landscaped)
         except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
             say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
             failed += 1

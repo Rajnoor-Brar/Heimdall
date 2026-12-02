@@ -98,6 +98,17 @@ class Text:
 
 
 @dataclass
+class Images:
+    key: str
+    title: str
+    files: list                                     # (path relative to the summary, caption) an image
+    subtitle: str = ""
+    notes: tuple = ()
+    aside: bool = False
+    only: str = "html"                              # the web page alone: the PDF names no image file (round 34)
+
+
+@dataclass
 class Section:
     key: str
     title: str

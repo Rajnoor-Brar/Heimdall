@@ -1,0 +1,92 @@
+"""The tuning landscape (round 34 P7c.1, F1): for each pair of the quantities a set's ranked points vary, each pair of
+their values with the lowest loss among the points that share it (profiled over the other quantities; with two
+quantities, each point's own loss), the points that ran, the best, the top `best_n`, and the Marginals of both. A view
+of the ranking's own numbers: nothing is measured again."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from .ranking import Ranking, varied
+
+
+@dataclass(frozen=True)
+class Axis:
+    """One quantity of a landscape: its values in the order met, where each sits (the number it is, else its place),
+    whether those are numbers, and whether it is drawn logarithmic (numbers above 0, spanning more than a factor 100)."""
+    quantity: str
+    values: tuple
+    at: tuple
+    numeric: bool
+    log: bool
+
+    def of(self, value: str) -> float:
+        return self.at[self.values.index(value)]
+
+
+@dataclass(frozen=True)
+class Landscape:
+    """A pair's landscape: each pair of values met, (x, y, its lowest loss, whose it is); every ranked point at its pair
+    (`ran`), the vetoed ones apart; the best point and the top `best_n`, by rank; the quantities profiled over; the
+    Marginals of x and y (None for one the ranking has none of)."""
+    x: Axis
+    y: Axis
+    cells: tuple                     # (x, y, loss, point) a pair of values, the lowest loss among its points
+    ran: tuple                       # (x, y, point) every ranked point
+    vetoed: tuple                    # (x, y, point) every vetoed point
+    best: str
+    top: tuple                       # the best `best_n` points, best first
+    profiled: tuple
+    marginals: tuple                 # (x's Marginal or None, y's)
+
+    def at(self, point: str) -> tuple[float, float]:
+        """Where a point sits."""
+        return next((x, y) for x, y, p in self.ran + self.vetoed if p == point)
+
+
+def axis_of(quantity: str, values: list, numbers: dict | None = None) -> Axis:
+    """A quantity's axis: its values (tags) placed at the numbers `numbers` gives them ({tag: value}) where every one
+    is a number, else at their places 0, 1, …"""
+    try:
+        at = tuple(float((numbers or {}).get(v, v)) for v in values)
+        numeric = all(math.isfinite(a) for a in at)
+    except (TypeError, ValueError):
+        numeric = False
+    if not numeric:
+        at = tuple(float(i) for i in range(len(values)))
+    log = numeric and min(at) > 0 and max(at) > 100 * min(at)
+    return Axis(quantity, tuple(values), at, numeric, log)
+
+
+def landscapes(ranked: Ranking, values: dict | None = None, numbers: dict | None = None, best_n: int = 5) -> list[Landscape]:
+    """Each pair of the varied quantities' landscape, in the order the quantities are met. `values`: {point: {quantity:
+    tag}} (the ranking's own when None); `numbers`: {quantity: {tag: value}}, the values' numbers where known. A set
+    varying fewer than two quantities has none."""
+    values = ranked.values if values is None else values
+    known = [p for p in ranked.points if p.point in values]
+    good = sorted((p for p in known if p.rank is not None and p.loss == p.loss), key=lambda p: (p.rank, p.loss))
+    if not good:
+        return []
+    every = varied(values, {p.point for p in good})
+    names = list(every)
+    out = []
+    for i, xq in enumerate(names):
+        for yq in names[i + 1:]:
+            x, y = axis_of(xq, every[xq], (numbers or {}).get(xq)), axis_of(yq, every[yq], (numbers or {}).get(yq))
+
+            def place(p, x=x, y=y, xq=xq, yq=yq):
+                chosen = values[p.point]
+                vx, vy = str(chosen.get(xq)), str(chosen.get(yq))
+                return (x.of(vx), y.of(vy)) if vx in x.values and vy in y.values else None
+            lowest: dict = {}
+            for p in good:
+                if (where := place(p)) is not None and (where not in lowest or p.loss < lowest[where].loss):
+                    lowest[where] = p
+            cells = tuple((w[0], w[1], q.loss, q.point) for w, q in lowest.items())
+            ran = tuple((*w, p.point) for p in good if (w := place(p)) is not None)
+            vetoed = tuple((*w, p.point) for p in known if p.vetoed and (w := place(p)) is not None)
+            by = {m.quantity: m for m in ranked.marginals}
+            out.append(Landscape(x, y, cells, ran, vetoed, good[0].point, tuple(p.point for p in good[:max(1, int(best_n))]),
+                                 tuple(q for q in names if q not in (xq, yq)), (by.get(xq), by.get(yq))))
+    return out

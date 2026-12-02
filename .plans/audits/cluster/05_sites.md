@@ -14,7 +14,8 @@ Read from each login node over one ssh session (no download, nothing installed).
 | conda-forge, prefix.dev, PyPI, GitHub, LHAPDF | reachable | reachable |
 | Home | ext4 `/users/home` on the login node `n199`, its NFS server; the nodes mount it NFS v3, `local_lock=none` (probed 2026-12-02: locks cross between nodes, not with `n199`); no quota for `v25034` (`quota -v`: limits 0, 3.3 GB used, 2026-12-02); the site's quota policy unknown to the developer (2026-12-02); a web report ("HPC Clusters and IIT Mandi", 2026) claims 8 GB soft / 10 GB hard, which this account does not have. Scratch `/sd/scd/$USER`: GlusterFS, 5 TB, on the login node and (per the report) the nodes | Lustre `/home`, mounted **`flock`**; Lustre `/scratch`. Quotas, the developer's word (2026-12-02): home 50 GB, scratch 200 (unit to confirm); the report's 10 GB home and 2 TB scratch are wrong for this account |
 | Node CPUs | 8–64 a node, no SMT; 1-thread speed varies 1.6× (E5620 vs E5-2650 v4) | 80 on the login node; nodes unprobed |
-| Restrictions | — | ssh session count limited; no VS Code server |
+| Restrictions | — | ssh session count limited; no VS Code server. Login by key, no CAPTCHA or OTP: `ssh -o BatchMode=yes param` reached `login01` (2026-12-02; the developer's word too), so rsync needs no ControlMaster for authentication (the web report's 3-step login is not this account's) |
+| glibc, OS | 2.28 (the probe, login and node) | 2.17, CentOS Linux 7 (`ldd --version` on `login01`, 2026-12-02): conda-forge packages built for glibc 2.28 will not install there |
 
 ## What follows from it
 

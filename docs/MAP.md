@@ -147,7 +147,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-canonical](live/canonical.md): round 32's canonical nine: split data errors, asymmetric errors, a label block, the y exponent, aligned titles, normalise rules, flow, Petroff palettes, file metadata (4 KB)
 - [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (6 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (3 KB)
-- [live-landscape](live/landscape.md): the tuning landscape, a page for each pair of a set's varied quantities: their losses filled, the best starred, each quantity's best loss beside (3 KB)
+- [live-landscape](live/landscape.md): the tuning landscape: each pair of a set's varied quantities' losses filled, the best starred, each value's best, mean and worst beside; its matrices in a csv (4 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fills drawn solid, as an outline or hatched; a stack of curves; the page's fixed quantities shown (3 KB)
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (6 KB)
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (3 KB)

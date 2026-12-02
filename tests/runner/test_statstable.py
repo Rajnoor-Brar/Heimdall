@@ -556,7 +556,7 @@ def test_a_sets_landscape_is_drawn_linked_and_stamped_and_off_with_the_bars(tmp_
         page.document = {"curve": [{"label": p, "path": f"/A/{name}", "point": p} for p in ("p1", "p2", "p3")]}
         pages.append(page)
     statstable.write_set(pages, numbers, ["png"], ranking={"metrics": ["chi2_ndf"]}, landscape=True)
-    assert sorted(p.name for p in (numbers / "landscape").iterdir()) == ["a-b.png"]
+    assert sorted(p.name for p in (numbers / "landscape").iterdir()) == ["a-b.csv", "a-b.png"]          # the page and its matrices
     assert 'src="landscape/a-b.png"' in (numbers / "summary.html").read_text(encoding="utf-8")
     plain = run / "statistics" / "plain"
     statstable.write_set(pages, plain, ["png"], ranking={"metrics": ["chi2_ndf"]})

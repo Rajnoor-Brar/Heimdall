@@ -1,7 +1,9 @@
 """The tuning landscape (round 34 P7c.1, F1): for each pair of the quantities a set's ranked points vary, each pair of
 their values with the lowest loss among the points that share it (profiled over the other quantities; with two
-quantities, each point's own loss), the points that ran, the best, the top `best_n`, and the Marginals of both. A view
-of the ranking's own numbers: nothing is measured again."""
+quantities, each point's own loss), and its mean and worst there; the points that ran, the best, the top `best_n`, and
+each quantity's best, mean and worst loss per value (its side profile), with the Marginals of both. Every loss is a
+ranked point's (a rank and a finite loss; the vetoed are apart). A view of the ranking's own numbers: nothing is
+measured again."""
 
 from __future__ import annotations
 
@@ -27,18 +29,20 @@ class Axis:
 
 @dataclass(frozen=True)
 class Landscape:
-    """A pair's landscape: each pair of values met, (x, y, its lowest loss, whose it is); every ranked point at its pair
-    (`ran`), the vetoed ones apart; the best point and the top `best_n`, by rank; the quantities profiled over; the
-    Marginals of x and y (None for one the ranking has none of)."""
+    """A pair's landscape: each pair of values met, (x, y, its lowest loss, whose it is, the mean loss there (arithmetic),
+    the highest, how many points); every ranked point at its pair (`ran`), the vetoed ones apart; the best point and the
+    top `best_n`, by rank; the quantities profiled over; the Marginals of x and y (None for one the ranking has none
+    of); x's and y's side profiles, {value: (best, mean, worst, points)} over the ranked points with that value."""
     x: Axis
     y: Axis
-    cells: tuple                     # (x, y, loss, point) a pair of values, the lowest loss among its points
+    cells: tuple                     # (x, y, best, point, mean, worst, n): a pair of values over its ranked points
     ran: tuple                       # (x, y, point) every ranked point
     vetoed: tuple                    # (x, y, point) every vetoed point
     best: str
     top: tuple                       # the best `best_n` points, best first
     profiled: tuple
     marginals: tuple                 # (x's Marginal or None, y's)
+    sides: tuple = ({}, {})          # x's and y's {value: (best, mean, worst, n)}
 
     def at(self, point: str) -> tuple[float, float]:
         """Where a point sits."""
@@ -79,14 +83,32 @@ def landscapes(ranked: Ranking, values: dict | None = None, numbers: dict | None
                 chosen = values[p.point]
                 vx, vy = str(chosen.get(xq)), str(chosen.get(yq))
                 return (x.of(vx), y.of(vy)) if vx in x.values and vy in y.values else None
-            lowest: dict = {}
+            met: dict = {}                           # a pair of values → its ranked points, best first
             for p in good:
-                if (where := place(p)) is not None and (where not in lowest or p.loss < lowest[where].loss):
-                    lowest[where] = p
-            cells = tuple((w[0], w[1], q.loss, q.point) for w, q in lowest.items())
+                if (where := place(p)) is not None:
+                    met.setdefault(where, []).append(p)
+            cells = tuple((w[0], w[1], *_summed(ps)[:1], min(ps, key=lambda q: q.loss).point, *_summed(ps)[1:])
+                          for w, ps in met.items())
             ran = tuple((*w, p.point) for p in good if (w := place(p)) is not None)
             vetoed = tuple((*w, p.point) for p in known if p.vetoed and (w := place(p)) is not None)
             by = {m.quantity: m for m in ranked.marginals}
             out.append(Landscape(x, y, cells, ran, vetoed, good[0].point, tuple(p.point for p in good[:max(1, int(best_n))]),
-                                 tuple(q for q in names if q not in (xq, yq)), (by.get(xq), by.get(yq))))
+                                 tuple(q for q in names if q not in (xq, yq)), (by.get(xq), by.get(yq)),
+                                 (_side(good, values, xq, x), _side(good, values, yq, y))))
     return out
+
+
+def _summed(points) -> tuple:
+    """Points' (lowest, mean, highest loss, how many): the mean arithmetic."""
+    losses = [p.loss for p in points]
+    return min(losses), math.fsum(losses) / len(losses), max(losses), len(losses)
+
+
+def _side(good, values, quantity: str, axis: Axis) -> dict:
+    """A quantity's side profile: each of its values' (best, mean, worst, n) over the ranked points with it."""
+    by: dict = {}
+    for p in good:
+        tag = str(values[p.point].get(quantity))
+        if tag in axis.values:
+            by.setdefault(tag, []).append(p)
+    return {tag: _summed(by[tag]) for tag in axis.values if tag in by}

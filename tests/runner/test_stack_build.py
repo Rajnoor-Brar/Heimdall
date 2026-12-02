@@ -22,6 +22,14 @@ def bs():
     return plugins.load(REPO / "recipes" / "build_stack.py", "build_stack")
 
 
+def release(name: str) -> str:
+    """A recipe's release as the repo has it now (the pixi's from base.toml): a test names no version of its own."""
+    import tomllib
+    if name == "pixi":
+        return tomllib.loads((REPO / "recipes" / "base.toml").read_text(encoding="utf-8"))["pixi"]["release"]
+    return tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))["packages"][name]["release"]
+
+
 def planned(bs, prefix, *args):
     _, s, packages = bs.options([f"machine={prefix}", *args])
     c = bs.context(s)
@@ -46,7 +54,7 @@ def test_needs_are_added_only_when_missing(bs, tmp_path):
     assert added == order[:-1]
     stamps = tmp_path / "stack" / ".stamps"
     stamps.mkdir(parents=True)
-    for name in ("python", "hepmc3-3.3.1", "yoda-2.1.4"):
+    for name in ("python", f"hepmc3-{release('hepmc3')}", f"yoda-{release('yoda')}"):
         (stamps / name).touch()
     (tmp_path / "stack" / "fastjet" / "lib").mkdir(parents=True)    # FastJet installed otherwise: its dir
     (order, added), _, _ = planned(bs, tmp_path, "packages=rivet")
@@ -161,11 +169,11 @@ def test_the_dry_run_is_a_bash_script_and_writes_nothing(bs, tmp_path, capsys):
     env = prefix / "base" / ".pixi" / "envs" / "default"
     for line in ("set -euo pipefail", "-p0 -i " + str(REPO / "recipes/patches"), "--with-hepmcversion=3",
                  "make fragile-shared-install", f"cmake --build {prefix}/forge/build/root -j2",
-                 f"{prefix}/forge/downloads/pixi-0.81.0-", "sha256sum -c -", f"cat > {prefix}/base/pixi.toml <<'EOF'",
+                 f"{prefix}/forge/downloads/pixi-{release('pixi')}-", "sha256sum -c -", f"cat > {prefix}/base/pixi.toml <<'EOF'",
                  f"{prefix}/forge/pixi/bin/pixi install --manifest-path {prefix}/base/pixi.toml",
                  f"source {prefix}/base/activate.sh", f"{env}/bin/python {REPO}/recipes/pth.py",
                  f"-DPython3_EXECUTABLE={env}/bin/python", f"--with-zlib={env}", f"export LDFLAGS='-L{env}/lib -Wl,-rpath,{env}/lib",
-                 f"--with-root={prefix}/stack/root", "lhapdf install CT14lo CT14nlo", f"{prefix}/forge/downloads/root-6.40.04.tar.gz"):
+                 f"--with-root={prefix}/stack/root", "lhapdf install CT14lo CT14nlo", f"{prefix}/forge/downloads/root-{release('root')}.tar.gz"):
         assert line in script, line
     assert "apt-get" not in script and "-m venv" not in script and "unset VIRTUAL_ENV" in script
     assert script.index("pixi install") < script.index("source ") < script.index("# == python")
@@ -538,11 +546,11 @@ def test_the_dry_run_prints_the_whole_build_unless_resumed(bs, tmp_path, capsys)
     prefix = tmp_path / "heimdall"
     stamps = prefix / "stack" / ".stamps"
     stamps.mkdir(parents=True)
-    (stamps / "hepmc3-3.3.1").touch()
+    (stamps / f"hepmc3-{release('hepmc3')}").touch()
     bs.main(["--dry-run", f"machine={prefix}", "packages=rivet", "system=false"])
     whole = capsys.readouterr().out
     assert "# == hepmc3" in whole and "--retry-all-errors" in whole and "-C -" in whole
-    assert "cedar-tools.web.cern.ch/downloads/Rivet-4.1.4.tar.gz" in whole and "yoda.hepforge.org" in whole
+    assert f"cedar-tools.web.cern.ch/downloads/Rivet-{release('rivet')}.tar.gz" in whole and "yoda.hepforge.org" in whole
     bs.main(["--dry-run", "--resume", f"machine={prefix}", "packages=rivet", "system=false"])
     assert "# == hepmc3" not in capsys.readouterr().out
 
@@ -606,7 +614,7 @@ def test_yoda_takes_hdf5_only_from_the_stack(bs, tmp_path, capsys):
     assert yoda.index("--disable-h5") < yoda.index("--enable-h5")   # the later wins
     assert f"--with-hdf5={prefix}/stack/hdf5/bin/plain-h5cc" in yoda
     assert "plain-h5cc".endswith("h5cc")          # YODA's ax_lib_hdf5.m4: the name says "serial", else h5 is off
-    assert "hdf5-2.2.0.tar.gz -C" in script and "--strip-components=2" in script
+    assert f"hdf5-{release('hdf5')}.tar.gz -C" in script and "--strip-components=2" in script
     assert "recipes/helpers/h5cc_plain.py" in script
 
 
@@ -789,7 +797,7 @@ def test_a_conda_toolkit_takes_what_conda_forge_carries_ready_made(bs, tmp_path,
     whizard = next(line for line in out.out.splitlines() if "./configure" in line and "/whizard " in line)
     env = prefix / "base" / ".pixi" / "envs" / "default"
     assert f"--with-hepmc={env}" in whizard and f"--with-pythia8={env}" in whizard   # {dir_…}: the base's
-    assert "fastjet-3.5.0" not in out.out and "root_v6.40.04" not in out.out           # nothing ready-made is fetched
+    assert f"fastjet-{release('fastjet')}" not in out.out and f"root_v{release('root')}" not in out.out          # nothing ready-made is fetched
     bs.main(["--list", "@core-conda", f"machine={prefix}"])
     listing = capsys.readouterr().out
     assert any(line.startswith("root ") and " conda " in line for line in listing.splitlines())

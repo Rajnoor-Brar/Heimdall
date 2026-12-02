@@ -26,6 +26,11 @@ brew "gsl"            # ROOT (mathmore), ThePEG, Herwig
 brew "tbb"            # ROOT (imt): threads
 brew "boost"          # ThePEG, Herwig
 brew "fftw"           # ROOT
+brew "pcre2"          # ROOT 6.42 takes these five from the system, no longer its builtins
+brew "gl2ps"          #   (gl2ps: opengl)
+brew "ftgl"
+brew "nlohmann-json"
+brew "xxhash"
 brew "yaml-cpp"       # LHAPDF
 brew "xz"
 brew "zstd"           # ROOT; the framework

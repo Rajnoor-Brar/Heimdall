@@ -197,7 +197,7 @@ What the `pdfsets` package installs: the sets the configs and the tests use (the
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | 51 entries, in the file | — |
+| list | 54 entries, in the file | — |
 
 Base = "system": the system packages (Ubuntu 24.04 names), by what needs them. (base = "conda": recipes/base.toml.)
 

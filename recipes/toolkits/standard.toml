@@ -122,6 +122,7 @@ args    = ["-Dmomentum:STRING=GEV", "-Dlength:STRING=MM", "-DCMAKE_POLICY_VERSIO
 [packages.fastjet]
 release = "3.5.3"
 url     = "https://fastjet.fr/repo/fastjet-{release}.tar.gz"
+sha256  = "279cce38e6ba01811b2f1913e582e50c3845acf68e97f92413ed45ac4bb8de9c"
 kind    = "autotools"
 conda   = "fastjet-cxx"
 group   = "core"
@@ -134,6 +135,7 @@ args    = ["--enable-shared", "--enable-allcxxplugins"]
 [packages.fjcontrib]
 release = "1.105"
 url     = "https://fastjet.hepforge.org/contrib/downloads/fjcontrib-{release}.tar.gz"
+sha256  = "21ad3d62a53b24fc89819c2f8a2cb519d77cbc1ad56be7daae5994a611907bc2"
 kind    = "autotools"
 conda   = "fastjet-contrib"
 group   = "core"
@@ -146,6 +148,7 @@ post    = ["make fragile-shared-install"]             # libfastjetcontribfragile
 [packages.root]
 release = "6.42.00"                                   # 6.40.04 built here; 6.42.00 not yet (2026-12-02)
 url     = "https://root.cern/download/root_v{release}.source.tar.gz"
+sha256  = "9649ad16d5773bd05199eb5e3cca1580847a30c959e3e68c3717b471c154c4b2"
 kind    = "cmake"
 conda   = ["root", "root_base * cxx{cxx_std}*"]       # conda-forge builds it for C++20 and 23 only:
 conda_std = [20, 23]                                   # ready-made, the stack follows it (doc:build-fixes)
@@ -161,8 +164,9 @@ args = [
   "-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON",
 ]
 # Since 6.42, ROOT takes pcre2, civetweb (http), vdt and GSL (mathmore) from the system and no longer falls back to
-# its own builtins when they are missing. pcre2 and GSL come from the base (recipes/base.toml) or apt; civetweb is
-# not on conda-forge and vdt not in apt, so both are builtins, fetched from SPI during the build (release notes, 6.42).
+# its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash). They come from the base
+# (recipes/base.toml), apt (settings.toml) or Homebrew (platforms/mac/Brewfile); civetweb is not on conda-forge, and
+# vdt's builtin keeps one argument list for every base: both fetched from SPI during the build (release notes, 6.42).
 
 [packages.hdf5]
 release = "2.3.0"                                     # 2.x builds with CMake only
@@ -186,6 +190,7 @@ post = ["{python} {repo}/recipes/helpers/h5cc_plain.py {install} {release}"]
 release = "2.1.5"
 url     = ["https://cedar-tools.web.cern.ch/downloads/YODA-{release}.tar.gz",     # CEDAR: the releases' home now
            "https://yoda.hepforge.org/downloads?f=YODA-{release}.tar.gz"]
+sha256  = "72c24b2ae0fbd69cfb672b21a220ab9507f9740e5024d7b470a7e0040bf76fe7"
 kind    = "autotools"
 conda   = "yoda"
 group   = "core"
@@ -198,6 +203,7 @@ optional = { hdf5 = ["--enable-h5", "--with-hdf5={dir_hdf5}/bin/plain-h5cc", "--
 [packages.rivet]
 release = "4.1.5"
 url     = "https://cedar-tools.web.cern.ch/downloads/Rivet-{release}.tar.gz"      # HepForge stops at 4.1.3
+sha256  = "5347922f59e3badbff16863ae72a6d4add5bba2ac2b5b87f1fec7ae978ba0129"
 kind    = "autotools"
 conda   = "rivet"
 group   = "core"
@@ -360,6 +366,7 @@ optional.openmpi   = ["-DSHERPA_ENABLE_MPI=ON", "-DMPI_HOME={dir_openmpi}"]   # 
 [packages.madanalysis5]                               # before MadGraph, which is pointed at it when both build
 release = "1.11.3"                                    # recasting
 url     = "https://github.com/MadAnalysis/madanalysis5/archive/refs/tags/v{release}.tar.gz"
+sha256  = "0cb4d4a08f627dbcd2352b8f328f8211017139635f59f7db66b624f91aee8339"
 kind    = "unpack"                                    # a Python tree, run in place: stack/madanalysis5/bin/ma5
 needs   = ["root", "fastjet", "delphes"]
 probe   = "{install}/bin/ma5"
@@ -402,6 +409,7 @@ post = [
 [packages.whizard]
 release = "3.2.0"
 url     = "https://whizard.hepforge.org/downloads/?f=whizard-{release}.tar.gz"
+sha256  = "193efb6e2b5c5a141db16b0433885a195a987111f87c88edf4bb3ab5597c5c60"
 kind    = "autotools"
 group   = "extra"
 needs   = ["hepmc3", "fastjet", "lhapdf", "pythia8", "pdfsets"]
@@ -428,6 +436,7 @@ group   = "extra"
 [packages.geant4]
 release = "11.4.3"
 url     = "https://github.com/Geant4/geant4/archive/refs/tags/v{release}.tar.gz"
+sha256  = "9744527a2eb2cbc37f15b554fd653379fea57294e15fffa2db83fd484366c89d"
 kind    = "cmake"
 conda   = "geant4"
 group   = "extra"

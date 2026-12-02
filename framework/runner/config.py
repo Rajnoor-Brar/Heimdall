@@ -412,6 +412,10 @@ def _configuration(key: str, chain: list, shared: _Shared, where: str) -> Config
         description=inherited("description", ""), events=int(events),
         threads=_resolved_threads(int(inherited("threads"))), parallelism=1 if inherited("parallelism") == "auto" else int(inherited("parallelism")),
         parallelism_auto=inherited("parallelism") == "auto",
+        threads_auto=int(inherited("threads")) == 0 or (
+            "threads" in shared.quantities and ("threads" in swept or "threads" in static_values
+                                                 or any("threads" in getattr(e, "names", ()) for e in vary))
+            and any(type(v) is int and v == 0 for v in shared.quantities["threads"].values)),
         vary=vary, chosen=chosen, plot_points=list(plot_points), combine=list(combine),
         chain=(groups := _groups(tools_entries, f"{at}.chain", tools)),
         post=_groups(inherited("post", []), f"{at}.post", tools),

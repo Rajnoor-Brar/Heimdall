@@ -215,12 +215,21 @@ def _sbatch(argv: list[str]) -> str:
     return job
 
 
+#: What squeue says, exiting nonzero, of ids it no longer knows: they ended long ago.
+UNKNOWN = "Invalid job id"
+FORCE_HINT = "heimdall cluster … --force submits anyway"
+
+
 def active(ids: list[str]) -> list[str]:
-    """The lines of squeue for these jobs that have not ended ([] when squeue knows none of them)."""
+    """The lines of squeue for these jobs that have not ended ([] when squeue knows none of them). Any other failure
+    of squeue (a timeout, a controller down) raises: the guard fails closed."""
     done = subprocess.run(["squeue", "-h", "-o", SQUEUE, "-j", ",".join(ids)], capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
-    if done.returncode != 0:                           # ended long ago: squeue no longer knows the ids
-        return []
+    if done.returncode != 0:
+        said = (done.stderr or done.stdout).strip()
+        if UNKNOWN in said:                            # ended long ago: squeue no longer knows the ids
+            return []
+        raise HeimdallError(f"squeue failed: {said[-300:] or f'exit {done.returncode}'}", hint=FORCE_HINT)
     return [line for line in done.stdout.splitlines() if len(line.split("|")) >= 2 and line.split("|")[1] in ACTIVE]
 
 
@@ -234,16 +243,37 @@ def notes(planned) -> list[str]:
     return out
 
 
+def identity_refusals(planned) -> None:
+    """What a cluster cannot run as planned, said at --plan too (D8, D9): a threads of 0, resolved on this machine but
+    in each point's identity; an image, whose binaries are not the ones this plan hashed."""
+    errand, configuration = planned.errand, planned.configuration
+    where = f"{errand.path}: {run_name(errand, configuration)} · {configuration.key}"
+    if configuration.threads_auto:
+        raise HeimdallError("threads = 0 means every core of the machine that plans; on a cluster that is the login "
+                            "node's count, not a job's, and threads is in each point's identity", where=f"{where}: threads",
+                            hint="set threads to a number, and [cluster] cpus to match it")
+    if settings(configuration).get("image"):
+        raise HeimdallError("[cluster] image: a job in an image runs the image's binaries, but this plan hashed this "
+                            "machine's, so every point would be refused as changed", where=f"{where}: [cluster] image",
+                            hint="run on the image's own login shell (gjallarhorn --image NAME), or leave [cluster] image out")
+
+
 def refusals(planned, args) -> None:
     """What refuses a submission, said in configuration (before its config/ and its entry are written): no sbatch;
-    the latest submission's jobs still pending or running. Nothing for --plan."""
+    the latest submission's jobs still pending or running, or not checkable (no squeue, squeue failing) unless
+    --force. Nothing for --plan."""
     if getattr(args, "plan", False):
         return
     errand, configuration = planned.errand, planned.configuration
     _need("sbatch")
+    if getattr(args, "force", False):
+        return
     if (last := latest(planned)) is not None:
         ids = list(tomllib.loads((last / RECORD).read_text(encoding="utf-8"))["jobs"].values())
-        if ids and shutil.which("squeue") and active(ids):
+        if ids and not shutil.which("squeue"):
+            raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: no squeue here to check the "
+                                f"submission {last.name}'s jobs", where=str(last), hint=FORCE_HINT)
+        if ids and active(ids):
             raise HeimdallError(f"{run_name(errand, configuration)} · {configuration.key}: the submission {last.name} still has jobs pending or "
                            "running, and a second would run the same points in the same folders",
                            where=str(last), hint=f"heimdall cluster {args.config} {configuration.key} --status, or --cancel")
@@ -294,6 +324,20 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     if not todo:
         out("every point is complete: only the finish job (combined groups, post tools, plots)")
     ids: dict[str, str] = {}
+    forced = bool(getattr(args, "force", False))
+    if forced and not dry:
+        out("--force: the previous submission's jobs were not checked")
+    record = {"stamp": folder.name, "scheduler": merged.get("scheduler", "slurm"), "config": str(errand.path),
+              "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
+              "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
+              "state": "submitting", "forced": forced, "jobs": ids, "sbatch": {}}
+
+    def keep(state: str) -> None:                      # written before the first sbatch, after each: the guard reads it
+        record.update(state=state, jobs=dict(ids), sbatch={job: argv for job, (_, argv) in jobs.items() if argv})
+        write_atomic(folder / RECORD, tomli_w.dumps(record))
+
+    if not dry:
+        keep("submitting")
     previous = {"points": "pre", "finish": "points"}   # the points after the pre job, the finish after the points
     for job, (path, _) in jobs.items():
         argv = ["sbatch", "--parsable"]
@@ -311,16 +355,14 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         except HeimdallError:
             if ids and shutil.which("scancel"):        # no half a chain left queued
                 subprocess.run(["scancel", *ids.values()], capture_output=True)
+            keep("failed")
             raise
+        keep("submitting")
         out(f"  {job}: job {ids[job]}" + (f" (an array of {len(todo)})" if job == "points" else ""))
     if dry:
         out("dry run: nothing submitted; the scripts are in the folder above")
         return 0
-    record = {"stamp": folder.name, "scheduler": merged.get("scheduler", "slurm"), "config": str(errand.path),
-              "configuration": configuration.key, "sets": list(getattr(args, "overrides", None) or []), "rerun": rerun,
-              "work": str(work_root()), "heimdall": git_state(heimdall_root()), "points": [p.point.name for p in todo],
-              "jobs": ids, "sbatch": {job: argv for job, (_, argv) in jobs.items()}}
-    write_atomic(folder / RECORD, tomli_w.dumps(record))
+    keep("submitted")
     given = {"jobs": list(ids.values()), "submission": str(folder), "points": len(todo)}
     if entry is None or not runs.update(entry, **given):                 # V184
         runs.begin(runs.new_id(), {**entry_fields(planned), **given})

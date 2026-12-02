@@ -156,6 +156,7 @@ run a configuration as Slurm jobs (sbatch): a pre job, a point per array task, a
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
 | `--keep WHAT` | also keep (comma-separated): logs, journal, work (a finished point's whole working folder) on run and cluster; cache (card checks, the plot stage's working files) on run, cluster, plot and stats; style (--with's style written into each document) on plot. Also heimdall.toml's and machine.toml's [run] keep |
 | `--rerun` | submit complete points too, and rerun them |
+| `--force` | submit without checking the previous submission's jobs (a site whose squeue fails); said, and recorded in jobs.toml |
 | `--plan` | say what it would do: write the job scripts and print the sbatch lines; submit nothing |
 | `--status` | the latest submission: each point's state (sacct, squeue) |
 | `--cancel` | scancel the latest submission's jobs |

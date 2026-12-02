@@ -453,6 +453,8 @@ def parser() -> argparse.ArgumentParser:
     add_overrides(batch)
     add_keep(batch)
     batch.add_argument("--rerun", action="store_true", help="submit complete points too, and rerun them")
+    batch.add_argument("--force", action="store_true", help="submit without checking the previous submission's jobs "
+                                                            "(a site whose squeue fails); said, and recorded in jobs.toml")
     what = batch.add_mutually_exclusive_group()
     what.add_argument("--plan", action="store_true", help="say what it would do: write the job scripts and print the sbatch lines; submit nothing")
     what.add_argument("--status", action="store_true", help="the latest submission: each point's state (sacct, squeue)")

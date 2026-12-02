@@ -269,6 +269,56 @@ def test_a_second_submission_waits_for_the_first(work):
     assert len(work.submissions()) == 1
 
 
+def _failing_squeue(work, said: str) -> None:
+    (work.root.parent / "bin" / "squeue").write_text(f'#!/bin/bash\necho "{said}" >&2; exit 1\n', encoding="utf-8")
+
+
+def test_the_guard_refuses_when_squeue_fails(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    _failing_squeue(work, "slurm_load_jobs error: Socket timed out on send/recv operation")
+    done = work.heimdall("cluster", "P/c")
+    assert done.returncode == 2 and "squeue failed: slurm_load_jobs error: Socket timed out" in done.stderr
+    assert "--force" in done.stderr and len(work.submissions()) == 1
+
+
+def test_the_guard_reads_an_unknown_id_as_ended(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    _failing_squeue(work, "slurm_load_jobs error: Invalid job id specified")
+    done = work.heimdall("cluster", "P/c")
+    assert done.returncode == 0, done.stderr
+    assert len(work.submissions()) == 2
+
+
+def test_the_guard_refuses_with_no_squeue_and_a_previous_submission(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    (work.root.parent / "bin" / "squeue").unlink()
+    done = work.heimdall("cluster", "P/c", PATH=f"{work.root.parent / 'bin'}{os.pathsep}/usr/bin:/bin")
+    assert done.returncode == 2 and "no squeue here" in done.stderr and "--force" in done.stderr, done.stderr
+
+
+def test_force_submits_unchecked_and_says_so(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    _failing_squeue(work, "slurm_load_jobs error: Socket timed out")
+    done = work.heimdall("cluster", "P/c", "--force")
+    assert done.returncode == 0 and "--force: the previous submission's jobs were not checked" in done.stdout
+    saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
+    assert saved["forced"] is True and saved["state"] == "submitted"
+    first = tomllib.loads((work.submissions()[0] / cluster.RECORD).read_text(encoding="utf-8"))
+    assert first["forced"] is False and first["state"] == "submitted"
+
+
+def test_a_failed_sbatch_leaves_the_ids_so_far_and_state_failed(work):
+    (work.root.parent / "bin" / "sbatch").write_text(
+        '#!/bin/bash\nn=$(( $(cat "$STUBLOG.n" 2>/dev/null || echo 100) + 1 )); echo $n > "$STUBLOG.n"\n'
+        'if [ $n -gt 101 ]; then echo "sbatch: error: Batch job submission failed" >&2; exit 1; fi\necho "$n"\n',
+        encoding="utf-8")
+    done = work.heimdall("cluster", "P/c")
+    assert done.returncode == 2 and "sbatch failed" in done.stderr
+    saved = tomllib.loads((work.submissions()[-1] / cluster.RECORD).read_text(encoding="utf-8"))
+    assert saved["state"] == "failed" and saved["jobs"] == {"points": "101"}
+    assert "scancel 101" in work.calls()
+
+
 def test_no_sbatch_is_refused_unless_a_dry_run(work):
     done = work.heimdall("cluster", "P/c", PATH=os.environ["PATH"])
     assert done.returncode == 2 and "no sbatch here" in done.stderr
@@ -368,19 +418,53 @@ def test_writers_on_one_file_never_rename_each_others(scratch):
     assert target.read_text(encoding="utf-8") in texts and not list(scratch.glob("*.tmp"))
 
 
-def test_jobs_run_in_an_image_when_the_work_dir_names_one(work):
+def test_an_image_is_refused_until_planning_runs_inside_it(work):
     sif = work.root / "stack.sif"
     sif.write_text("an image", encoding="utf-8")
     work.heimdall_toml(f'[work]\nname = "t"\n[cluster]\nsetup = ["module load apptainer"]\nimage = "{sif}"\n')
-    work.config(cluster_lines='time = "00:10:00"')
     done = work.heimdall("cluster", "P/c", "--plan")
-    assert done.returncode == 0, done.stderr
-    [folder] = work.submissions()
-    text = (folder / "points.sbatch").read_text(encoding="utf-8")
+    assert done.returncode == 2 and "[cluster] image" in done.stderr and "gjallarhorn --image" in done.stderr, done.stderr
+    assert work.submissions() == [] and work.calls() == []
+
+
+def test_the_image_script_is_kept_for_when_planning_runs_inside_it(inside):
+    sif = inside.root / "stack.sif"
+    sif.write_text("an image", encoding="utf-8")
+    text = cluster.script(["--time=1"], {"setup": ["module load apptainer"], "image": str(sif)},
+                          ["heimdall", "run", "R", "--points", '"$point"'], title="t")
     assert "module load apptainer" in text and "source " not in text             # the image's own environment
-    assert 'runtime=$(command -v apptainer || command -v singularity)' in text
-    assert f'exec "$runtime" exec --cleanenv --bind {work.root}' in text and f"--env HEIMDALL_WORK={work.root}" in text
-    assert f"{sif} /opt/heimdall/launch.sh heimdall run " in text and '--points "$point"' in text
+    assert f'exec "$runtime" exec --cleanenv --bind {inside.root}' in text and f"{sif} /opt/heimdall/launch.sh heimdall run " in text
+
+
+def _threads(work, value: str, quantity: tuple = ()) -> None:
+    work.config()
+    path = work.root / "configs" / "P" / "c.toml"
+    text = path.read_text(encoding="utf-8").replace("threads = 1", f"threads = {value}")
+    if quantity:
+        text = text.replace('points = "q"', 'points = ["q", "threads"]') + "\n[quantities.threads]\npoints = [" + \
+            ", ".join(f'{{ tag = "t{v}", value = {v} }}' for v in quantity) + "]\n"
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize("plan", [True, False])
+def test_threads_zero_is_refused_at_plan_and_at_a_submission(work, plan):
+    _threads(work, "0")
+    done = work.heimdall("cluster", "P/c", *(["--plan"] if plan else []))
+    assert done.returncode == 2 and "threads = 0 means every core" in done.stderr and "[cluster] cpus" in done.stderr
+    assert work.submissions() == [] and work.calls() == []
+    assert work.heimdall("run", "P/c", "--plan").returncode == 0                  # heimdall run is unchanged
+
+
+def test_threads_quantity_holding_zero_is_refused(work):
+    _threads(work, "1", quantity=(0, 2))
+    done = work.heimdall("cluster", "P/c", "--plan")
+    assert done.returncode == 2 and "threads = 0" in done.stderr, done.stdout + done.stderr
+
+
+def test_threads_two_is_submitted(work):
+    _threads(work, "2", quantity=(1, 2))
+    done = work.heimdall("cluster", "P/c")
+    assert done.returncode == 0, done.stdout + done.stderr
 
 
 # ── a submission configured, then accepted: its jobs execute the Run as configured ──────────────────────

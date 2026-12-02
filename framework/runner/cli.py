@@ -113,6 +113,7 @@ def cmd_cluster(args) -> int:
     def plan(given, key: str, alone: bool):
         planned = session_plan.build_plans(whole, key, ask=submits and not args.plan)
         if submits:                                     # every refusal before anything is written or submitted
+            clustermod.identity_refusals(planned)       # at --plan too (D8, D9)
             session_plan.refuse_overwrites(planned, whole)
             clustermod.refusals(planned, args)
         return planned

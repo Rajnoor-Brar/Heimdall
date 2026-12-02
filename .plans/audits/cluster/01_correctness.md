@@ -4,7 +4,7 @@ Each finding: severity · verdict · overlaps · score (tech-debt: (impact + ris
 
 The ground rule `cluster.py`'s docstring states (`cluster.py:1-25`): a job is an ordinary `heimdall run <A>/<E>/<R> --as-configured`, and "a point run as a job equals the same point run by hand". Under `--as-configured`, `session_plan.py:67-71` plans each point again on the node and compares its identity with the one configuration recorded on the login node; a mismatch marks the point `changed` and it is **not run** (`CHANGED`, `session_plan.py:401`). So anything that makes the node's plan differ from the login node's silently costs the whole array. The emulated test (`tests/integration/test_cluster_emulated.py`) runs every job on the machine that planned it, so it cannot see any finding in this file.
 
-## C1 · `threads = 0` is resolved from the machine that plans, and hashed · P2 · confirmed by reading · new · score 28
+## C1 · `threads = 0` is resolved from the machine that plans, and hashed · P2 · confirmed by reading · new · score 28 · closed P1.1
 
 `config_chain.py:342` and `tools.py:133` resolve `threads = 0` to `os.cpu_count()` at plan time, and `threads` is in every identity (`identity.py:27`). The login node plans with its core count; the compute node re-plans with its own. Different hardware → every point `changed`, none run, the finish job draws nothing. Even on one node type, `os.cpu_count()` is the node's cores, not the allocation's (`--cpus-per-task`): a 128-core node given 4 CPUs runs 128 Pythia threads in a 4-CPU cgroup.
 
@@ -40,7 +40,7 @@ The entry gets `points` (the number submitted, `cluster.py:324`) but never `poin
 
 **Closed when:** the finish job writes the submission's verdict and counts from the markers (it runs last, `afterany`); `heimdall runs` shows `done 40/40` or `failed 3 of 40`.
 
-## C5 · A submission's double-run guard fails open · P3 · confirmed by reading · new · score 12
+## C5 · A submission's double-run guard fails open · P3 · confirmed by reading · new · score 12 · closed P1.3
 
 `refusals` (`cluster.py:237-249`) is the only guard against submitting the same points twice. It fails open when:
 - `squeue` fails (`active`, `cluster.py:222`: any nonzero exit is read as "ended long ago"; a slurmctld timeout is also nonzero);

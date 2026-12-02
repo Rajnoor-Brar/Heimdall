@@ -268,6 +268,8 @@ class Configuration:
     combine: list[str] = field(default_factory=list)    # swept quantities whose points are merged into one (V35)
     parallelism: int = 1                                # points run at once (V36); never in an identity
     parallelism_auto: bool = False                      # "auto" (V75): set from the plans, cores ÷ a point's
+    threads_auto: bool = False                          # threads was 0 (every core of the machine that plans), inherited
+                                                        # or a used `threads` quantity's value: refused on a cluster (D8)
     swept: bool = True                                  # run by [errand].sweep_runs (V38)
     title: str = ""                                     # the `run NN - <title> -` header of a sweep
     run_folder: str = ""                                # <A>/<run_folder>/…: [cfgs.<cfg>].name, else [errand].name (V46)

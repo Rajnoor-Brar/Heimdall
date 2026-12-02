@@ -852,6 +852,14 @@ doc  = "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits,
 notes = """\
   the ratio pad: `show`, and base.toml's `[ratio]`"""
 
+[plot.label]
+page = true
+type = "table"
+doc  = "[plot.label]: an analysis label block inside the frame (show, text, place)"
+notes = """\
+  an analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by \
+  default. Refused where legend.position names the same corner"""
+
 [plot.fits]
 page  = true
 type  = "list"
@@ -1059,13 +1067,16 @@ notes = """\
 [curves.normalise]
 page       = true
 type       = "str|bool"
-choices    = ["area", false]
+choices    = ["area", "data", "reference", "first", false]
 default    = false
 default_ok = true
-doc        = "\"area\": every curve and the data scaled to unit area over the bins drawn"
+doc        = "\"area\" unit area, \"data\" the data's area, \"reference\" the reference's, \"first\" the first bin at 1"
 notes = """\
   `\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the \
-  bins drawn (after voiding and the data's alignment), so pages compare shapes. \
+  bins drawn (after voiding and the data's alignment), so pages compare shapes. `\"data\"`: each \
+  curve scaled to the data's area over the data's bins (a page without data is refused); \
+  `\"reference\"`: to the page's reference's (the data, else the first curve); `\"first\"`: every \
+  curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). \
   The y label stays the `.plot`'s: set `axes.y.label` (e.g. \
   `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own"""
 
@@ -1101,6 +1112,29 @@ notes = """\
   a ratio pad: each curve over the data, or over the first curve when there are no data"""
 
 # ── [plot.legend]: the legend; its look is base.toml's [legend] ───────────────────────────────────────
+
+[label.show]
+page    = true
+type    = "bool"
+default = false
+doc     = "draw the analysis label block (round 32 C3)"
+
+[label.text]
+page       = true
+type       = "str"
+default_ok = true
+doc        = "the block's text: {analysis}, {summary}, {experiment}, {year}, {energy}, {inspire} (Rivet's), {run}"
+notes = """\
+  the label block's text. It may cite {analysis} (the analysis's name), {summary}, {experiment}, {year}, \
+  {energy} (\"√s = 7 TeV\") and {inspire}, from Rivet's AnalysisLoader, and {run}, the Run's name; any \
+  other {name} is refused"""
+
+[label.place]
+page    = true
+type    = "str"
+default = "top-left"
+choices = ["top-left", "top-right", "bottom-left", "bottom-right"]
+doc     = "the frame's corner the label block sits in"
 
 [legend.header]
 page       = true
@@ -1161,8 +1195,8 @@ notes = """\
 
 [stats.normalise]
 type    = "str|bool"
-choices = ["area", false]
-doc     = "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone"
+choices = ["area", "data", false]
+doc     = "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone, \"data\" each curve at the data's area"
 
 [stats.void_empty]
 type = "bool"

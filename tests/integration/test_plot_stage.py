@@ -1429,8 +1429,9 @@ BEAMS = [{"tag": "18x275", "value": [275, 18], "label": "$E_p$ = 275 GeV"},
 
 def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scratch):
     """pages = { beam_e = "all" }, curves = { beam_p = "all" } against one explicit set a beam_e value, its curves the
-    energies with it: the same page documents once the set's folder is out of their paths, and the same PNGs."""
+    energies with it: the same page documents once the set's folder is out of their paths, and the same PNGs' pixels."""
     import hashlib
+    from PIL import Image
     from runner import plotdoc
     derived = {"beam_p": {"from": "energies", "part": 0, "label": "$E_p$ = {} GeV"},
                "beam_e": {"from": "energies", "part": 1, "tag": "e{}"}}
@@ -1465,8 +1466,8 @@ def test_a_derived_set_draws_the_pages_the_explicit_sets_draw_file_for_file(scra
             assert document(d, (f"by_e/{beam}",)) == document(e, (beam,)), d
             page = tomllib.loads(d.read_text(encoding="utf-8"))
             assert [c["label"] for c in page["curve"]] == ["$E_p$ = 275 GeV", "$E_p$ = 100 GeV"]   # as written
-        sums = [[hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*.png"))]
-                for root in (plots / "by_e" / beam, plots / beam)]
+        sums = [[hashlib.sha256(Image.open(p).convert("RGBA").tobytes()).hexdigest() for p in sorted(root.rglob("*.png"))]
+                for root in (plots / "by_e" / beam, plots / beam)]       # the pixels: each file names its own page (C9)
         assert sums[0] == sums[1] and len(sums[0]) == 2
     doc, _, _ = plotdoc.load(plans[0].folders.results / "plot.toml")
     assert doc.quantities["beam_e"].tags == ["e18", "e5"]

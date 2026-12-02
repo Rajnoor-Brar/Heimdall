@@ -59,6 +59,7 @@ marker      = "circle"       # a name from markers.toml (beside this file): circ
 marker_size = 2.5            # points (lines.markersize)
 alpha       = 1.0            # 0 to 1: the points and bars; over data.colour's own alpha only when set above this file
 x_bars      = true           # the bin width as a horizontal bar
+errors      = "split"        # "split": where the data carry a stat source, its part an inner capped bar in the total; "total": one bar
 
 [axes]
 tick_length     = 9.0        # points; minor ticks are half as long (xtick.major.size; mkhtml's minor are 4)
@@ -101,12 +102,17 @@ integer = "centre"           # a discrete integer axis (a BinnedHisto<i>): where
                              # left [n, n+1) or right (n−1, n]; drawing only: every bin's width is 1, so its numbers are
                              # the same under all three. Ticks sit on integers
 category_rotation = "auto"   # a categorical axis's names, in degrees; "auto": 0, or 45 where they would collide
+flow  = "none"               # a histogram's under- and overflow: none | arrows (each curve's count past each end, in its
+                             # colour) | bins (a hatched half-width bin past each end, its tick "≤ a", "≥ b"); shown only
+flow_max = 4                 # "arrows": at most this many curves' counts at an end, then "+n more"
 
 [axes.y]                     # the y axis; the ratio pad's are ratio.ticks and ratio.minor
 scale = "auto"               # as axes.x.scale, by the .plot's LogY
 ticks = "auto"               # as axes.x.ticks
 minor = "auto"               # as axes.x.minor
 grid  = "auto"               # as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)
+exponent = "label"           # labels sharing a power of ten: "label" moves it into the y title ("[×10³]"), "corner"
+                             # leaves matplotlib's offset text above the axis, "off" writes the numbers whole
 margin = 0.1                 # with axes.y.gutter "native": the room above the largest value (and below a negative
                              # smallest), a fraction of it; on a log axis, of the decades' ends
 

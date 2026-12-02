@@ -86,7 +86,7 @@ def ratio_of(curve: Series, reference: Series) -> Series:
             band_hi[i] = weighted(curve, lo, hi, highs)[0] / r
             if band_lo[i] > band_hi[i]:
                 band_lo[i], band_hi[i] = band_hi[i], band_lo[i]
-    return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=band_lo, band_hi=band_hi, data=False,
+    return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=band_lo, band_hi=band_hi, data=False, stat_lo=[], stat_hi=[],
                          label=curve.label)
 
 
@@ -117,7 +117,8 @@ def difference_of(curve: Series, reference: Series) -> Series:
         ok = math.isfinite(value) and math.isfinite(r)
         y.append(value - r if ok else math.nan)
         err.append(error if ok else 0.0)
-    return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=curve.label)
+    return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=curve.label,
+                         stat_lo=[], stat_hi=[])
 
 
 def pull_of(curve: Series, reference: Series) -> Series:
@@ -130,7 +131,8 @@ def pull_of(curve: Series, reference: Series) -> Series:
         ok = math.isfinite(value) and math.isfinite(r) and sigma > 0
         y.append((value - r) / sigma if ok else math.nan)
     zero = [0.0] * len(y)
-    return reference.but(y=y, err=zero, err_lo=zero, err_hi=zero, band_lo=[], band_hi=[], data=False, label=curve.label)
+    return reference.but(y=y, err=zero, err_lo=zero, err_hi=zero, band_lo=[], band_hi=[], data=False, label=curve.label,
+                         stat_lo=[], stat_hi=[])
 
 
 def symmetric_window(series, x_lo: float, x_hi: float, least: float) -> tuple[float, float]:

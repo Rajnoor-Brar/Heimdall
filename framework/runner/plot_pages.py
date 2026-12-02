@@ -656,6 +656,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
                                    reference is not None, fill=fill, child=override)
     if figure is not None and figure.type == "Scatter2D":
         page["markers"] = True                                       # V86
+    page["run"] = p.errand.name or ""                                # round 32 C9: each file's Subject (and C3's {run})
     several = {plan.point.name for plan, _ in curves if len(variants[plan.point.name][path]) > 1}
     layer = merge_style(p.style, look_of(keys), look_of(override))
     return [_written(

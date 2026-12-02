@@ -180,8 +180,10 @@ def _page(page, settings: dict) -> None:
         outside = isinstance(page.style["legend"]["position"], str) and page.style["legend"]["position"].startswith("out-")
         ground = page.style["output"]["background"]                                          # "none": transparent
         under = {"transparent": True} if ground == "none" else {"facecolor": _rgba(ground)}
+        told = told_of(page)                                                                 # round 32 C9
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
-            save(fig, f"{page.output}.{fmt}", fmt, **under, **({"bbox_inches": "tight"} if drawn or outside else {}))
+            save(fig, f"{page.output}.{fmt}", fmt, **under, **({"bbox_inches": "tight"} if drawn or outside else {}),
+                 told=told)
 
 
 def new_figure(width: float, height: float, dpi: float):
@@ -194,13 +196,39 @@ def new_figure(width: float, height: float, dpi: float):
     return fig
 
 
-def save(fig, path: str, fmt: str, **options) -> None:
-    """A page's file, the same bytes each time it is drawn from the same numbers: no creation date in a PDF or an SVG,
-    an SVG's ids from a fixed salt."""
+def told_of(page) -> dict:
+    """What a page's files say made them (round 32 C9): Creator "Heimdall, matplotlib <version>", Title the page's
+    path, Subject the Run's name, Keywords "doc:" and the first 12 hex of the sha256 of its document (canonical JSON)."""
+    import hashlib
+    import json
+
     import matplotlib
-    dated = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}.get(fmt.lower())
-    with matplotlib.rc_context({"svg.hashsalt": "heimdall"}):
-        fig.savefig(path, format=fmt.upper(), **options, **({"metadata": dated} if dated else {}))
+    document = json.dumps(page.document, sort_keys=True, separators=(",", ":"), default=str)
+    return {"Creator": f"Heimdall, matplotlib {matplotlib.__version__}", "Title": page.rel or page.name,
+            "Subject": str(page.document.get("page", {}).get("run", "")),
+            "Keywords": "doc:" + hashlib.sha256(document.encode("utf-8")).hexdigest()[:12]}
+
+
+def save(fig, path: str, fmt: str, told: dict | None = None, **options) -> None:
+    """A page's file, the same bytes each time it is drawn from the same numbers: no creation date in a PDF or an SVG,
+    an SVG's ids from a fixed salt (the page's path, with `told`). `told` (told_of): what made it, in the PDF's Info,
+    the SVG's metadata and the PNG's text chunks."""
+    import matplotlib
+    told = dict(told or {})
+    kind = fmt.lower()
+    if kind == "pdf":
+        meta = {"CreationDate": None, "ModDate": None, **told} if told else {"CreationDate": None}
+    elif kind == "svg":
+        meta = {"Date": None, **({"Creator": told["Creator"], "Title": told["Title"], "Description": told["Subject"],
+                                  "Keywords": [told["Keywords"]]} if told else {})}
+    elif kind == "png":
+        meta = {k: v for k, v in told.items()} or None
+    else:
+        meta = None
+    if kind == "pdf" and told:
+        meta["Producer"] = told["Creator"]
+    with matplotlib.rc_context({"svg.hashsalt": told.get("Title", "heimdall") if told else "heimdall"}):
+        fig.savefig(path, format=fmt.upper(), **options, **({"metadata": meta} if meta else {}))
 
 
 def _rc(style: dict) -> dict:
@@ -470,6 +498,97 @@ def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: s
                                   else mpl.ticker.ScalarFormatter(useOffset=False))
 
 
+CORNERS = {"top-left": "upper left", "top-right": "upper right", "bottom-left": "lower left", "bottom-right": "lower right"}
+
+
+def _flows(numbers, end: str) -> list[tuple[int, float]]:
+    """Each curve's flow past `end` ("lo", "hi"), (its index, its value), where it is finite and not 0."""
+    return [(i, getattr(s, f"flow_{end}")) for i, s in enumerate(numbers.curves)
+            if math.isfinite(getattr(s, f"flow_{end}")) and getattr(s, f"flow_{end}") != 0]
+
+
+def _flow_arrows(ax, numbers, pens: list, style: dict) -> None:
+    """axes.x.flow "arrows" (round 32 C7): past each end with a flow, a line a curve, "◀ count" at the left and
+    "count ▶" at the right, in the curve's colour, inside the frame's lower corners; at most axes.x.flow_max lines,
+    then "+n more"."""
+    most = int(style["axes"]["x"]["flow_max"])
+    size = float(style["text"]["legend"]) * float(style["legend"]["scale"])
+    for end, x, ha in (("lo", 0.01, "left"), ("hi", 0.99, "right")):
+        found = _flows(numbers, end)
+        lines = [(f"◀ {v:.3g}" if end == "lo" else f"{v:.3g} ▶", pens[i]["color"]) for i, v in found[:most]]
+        if len(found) > most:
+            lines.append((f"+{len(found) - most} more", "black"))
+        for n, (text, shade) in enumerate(lines):
+            ax.text(x, 0.02 + n * 0.055, text, transform=ax.transAxes, ha=ha, va="bottom", color=shade, fontsize=size,
+                    zorder=LAYER["legend"])
+
+
+def _flow_bins(ax, numbers, pens: list, xlo: float, xhi: float) -> tuple[float, float, list]:
+    """axes.x.flow "bins" (round 32 C7): past each end with a flow, a half-width bin (half the end bin's width) holding
+    each curve's flow, hatched in its colour. Returns the x range grown to hold them, and each bin's centre and its
+    tick's text, "≤ a" or "≥ b" (`_flow_ticks`)."""
+    curves = numbers.curves
+    if not curves:
+        return xlo, xhi, []
+    first, last = curves[0], curves[0]
+    marks = []
+    for end, edge, width in (("lo", float(first.lo[0]), 0.5 * float(first.hi[0] - first.lo[0])),
+                             ("hi", float(last.hi[-1]), 0.5 * float(last.hi[-1] - last.lo[-1]))):
+        found = _flows(numbers, end)
+        if not found:
+            continue
+        a, b = (edge - width, edge) if end == "lo" else (edge, edge + width)
+        for i, value in found:
+            ax.bar(0.5 * (a + b), value, width=b - a, fill=False, hatch="////", edgecolor=pens[i]["color"],
+                   linewidth=pens[i]["linewidth"], zorder=_curve_layer(i))
+        marks.append((0.5 * (a + b), f"≤ {edge:g}" if end == "lo" else f"≥ {edge:g}"))
+        xlo, xhi = (min(xlo, a), xhi) if end == "lo" else (xlo, max(xhi, b))
+    return xlo, xhi, marks
+
+
+def _flow_ticks(lowest, marks: list, style: dict) -> None:
+    """The flow bins' ticks: each text under its bin's centre, below the lowest frame, as a tick label sits."""
+    import matplotlib as mpl
+    pad = float(mpl.rcParams["xtick.major.pad"]) + float(mpl.rcParams["xtick.major.size"])
+    for x, text in marks:
+        lowest.annotate(text, xy=(x, 0.0), xycoords=lowest.get_xaxis_transform(), xytext=(0.0, -pad),
+                        textcoords="offset points", ha="center", va="top", fontsize=float(style["text"]["labels"]))
+
+
+def _exponent(ax, how: str) -> None:
+    """axes.y.exponent (round 32 C4): where the y tick labels share a power of ten, "label" moves it into the y title
+    ("… [×10ⁿ]") and hides matplotlib's offset text; "off" writes the numbers whole; "corner" leaves matplotlib's own.
+    Labels sharing no power: nothing changes."""
+    import matplotlib as mpl
+    fmt = ax.yaxis.get_major_formatter()
+    if how == "corner" or not isinstance(fmt, mpl.ticker.ScalarFormatter):
+        return
+    if how == "off":
+        fmt.set_scientific(False)
+        return
+    fmt.set_locs(ax.yaxis.get_majorticklocs())
+    power = fmt.orderOfMagnitude
+    if power and not fmt.offset:                             # an added offset stays matplotlib's
+        ax.yaxis.offsetText.set_visible(False)
+        title = ax.get_ylabel()
+        ax.set_ylabel((title + " " if title else "") + rf"[$\times 10^{{{power}}}$]")
+
+
+def _label_block(ax, page, block: dict, style: dict) -> None:
+    """[plot.label] (round 32 C3): its text, each {field} filled from Rivet's metadata for the page's analysis and the
+    Run's name (meta.text_of), in a box without a frame at its corner of the main frame, at text.corner's size."""
+    from matplotlib.offsetbox import AnchoredText
+
+    from . import meta
+    text = meta.text_of(block.get("text", ""), page.object, page.document["page"].get("run", ""))
+    if not text.strip():
+        return
+    box = AnchoredText(_text(text), loc=CORNERS[block.get("place", "top-left")], frameon=False,
+                       prop={"size": float(style["text"]["corner"])})
+    box.set_zorder(LAYER["legend"])
+    ax.add_artist(box)
+
+
 def _fit_lines(one) -> list[str]:
     """A fit's text (round 31 P5e.2): its label, each parameter as value ± error, and χ²/ndf."""
     f = one.fit
@@ -579,6 +698,9 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     between = [shading(b) for b in page.document.get("fill_between", [])]
     handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between, given)
     fitted = _fits(ax, numbers, pens, style)               # round 31 P5e.2: each valid fit over its range
+    flow, flow_marks = style["axes"]["x"]["flow"], []
+    if flow == "bins" and sx == "linear" and not names:   # round 32 C7: room for a half-width bin past each end
+        xlo, xhi, flow_marks = _flow_bins(ax, numbers, pens, xlo, xhi)
     ax.set_xlim(xlo, xhi)
     ax.set_ylim(*ylim)
 
@@ -586,7 +708,7 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     lowest = lows[-1] if lows else ax
     for pax, pad in zip(lows if pads else (), pads):
         _pad(pax, pad, curves, pens, numbers, style, _text((page.document.get("data") or {}).get("label", "Data")))
-    if pads and style["axes"]["title_pad"][1] != "auto":
+    if pads:                                                 # round 32 C5: every frame's title in one column
         fig.align_ylabels((ax, *lows))
     if rax is not None:
         lo, hi = window
@@ -605,11 +727,12 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
             rax.yaxis.set_minor_formatter(mpl.ticker.NullFormatter())
         rax.yaxis.set_major_formatter(mpl.ticker.FormatStrFormatter("%g") if log or not style["ratio"]["decimals"]
                                       else mpl.ticker.ScalarFormatter(useOffset=False))
-        if style["axes"]["title_pad"][1] != "auto":           # a fixed pad: both titles in one column
-            fig.align_ylabels((ax, rax))
+        fig.align_ylabels((ax, rax))                          # round 32 C5: both titles in one column, always
     if logy:
         ax.yaxis.set_major_locator(mpl.ticker.LogLocator(base=10.0, numticks=np.inf))
         ax.yaxis.set_minor_locator(mpl.ticker.LogLocator(base=10.0, subs=np.arange(0.1, 1, 0.1), numticks=np.inf))
+    if not logy:
+        _exponent(ax, style["axes"]["y"]["exponent"])
     if rax is not None and not style["ratio"]["gap"] and style["axes"]["edge_labels"] == "drop":   # as Paint's
         ax.yaxis.set_major_formatter(_below_joint(mpl, ax.yaxis.get_major_formatter(), ax, float(style["text"]["labels"])))
     if doc.get("x_labels"):                                  # V160: a statistic's points named under their bins
@@ -632,6 +755,11 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     legend = _legend(fig, ax, list(handles.values()), labels, header, style, numbers.legend or "top-right")
     if fixed and style["legend"]["quantities"] == "corner":
         _quantities(ax, fixed, style)
+    if flow == "arrows":                                     # round 32 C7
+        _flow_arrows(ax, numbers, pens, style)
+    _flow_ticks(lowest, flow_marks, style)
+    if doc.get("label_block"):                               # round 32 C3: the analysis label block
+        _label_block(ax, page, doc["label_block"], style)
     boxed = [_fit_lines(f) for f in numbers.fits if f.fit.valid and f.show == "box"]
     if boxed:
         _fit_box(ax, boxed, style)
@@ -1044,6 +1172,8 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
     if reference is not None:
         handles["data"] = _points(ax, reference["scatter"], colour(data["colour"]), marker, filled, markersize,
                                   float(style["curves"]["width"]), bool(data["x_bars"]), zorder=LAYER["data"], alpha=data_alpha)
+        _stat(ax, reference["scatter"].s, colour(data["colour"]), markersize, float(style["curves"]["width"]),
+              data["errors"], data_alpha)
     for c, pen in zip(curves, pens):
         k, s = c["index"], c["scatter"]
         zorder = _curve_layer(k)
@@ -1159,6 +1289,16 @@ def _points(ax, s, shade: str, marker: str, filled: bool, size: float, width: fl
     return ax.errorbar(x, y, xerr=[x - lo, hi - x] if xbars else None, yerr=yerr if bars else None, fmt=marker,
                        color=shade, markersize=size, markerfacecolor=None if filled else "none", elinewidth=width,
                        linewidth=0, alpha=alpha, zorder=zorder)
+
+
+def _stat(ax, s, shade: str, size: float, width: float, errors: str, alpha: float) -> None:
+    """data.errors "split" (round 32 C1): where the data carry a `stat` source, its part of the error as an inner bar,
+    capped, over the total's; "total", or no `stat` source: nothing more."""
+    if errors != "split" or not len(s.stat_lo):
+        return
+    x = 0.5 * (s.lo + s.hi)
+    ax.errorbar(x, _r(s.y), yerr=[_r(s.stat_lo), _r(s.stat_hi)], fmt="none", ecolor=shade, elinewidth=width,
+                capsize=size, capthick=width, alpha=alpha, zorder=LAYER["data"] + 0.01)
 
 
 def _runs(finite) -> list[tuple[int, int]]:

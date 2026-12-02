@@ -55,6 +55,10 @@ CHANGED: dict[str, tuple] = {
     "data.marker_size": (6.0, {}),
     "data.x_bars": (False, {}),
     "data.alpha": (0.5, {}),
+    "data.errors": ("total", {"source:stat": True}),                     # data with a stat source
+    "axes.y.exponent": ("off", {"source:large": True}),                 # values sharing a power of ten
+    "axes.x.flow": ("arrows", {"source:flow": True}),                    # histograms with under- and overflow
+    "axes.x.flow_max": (1, {"source:flow": True, "axes.x.flow": "arrows"}),
     "axes.tick_length": (20.0, {}),
     "axes.ticks_all_sides": (False, {}),
     "axes.titles_at_ends": (False, {}),
@@ -166,10 +170,21 @@ def integer_sources(where: Path) -> tuple[list, Path]:
 
 def draw(sources, dotted: dict, name: str):
     """The page's PNG with `dotted` style keys over base.toml (and dpi 50 unless set), as pixels: a heat map's for a
-    heat.* key; "source:integer" draws curves on an integer axis."""
+    heat.* key; "source:integer" draws curves on an integer axis; "source:stat" data with a stat source; "source:large" values sharing a power of ten; "source:flow" histograms with flow."""
     where, curves, data = sources
     if dotted.get("source:integer"):
         curves, data = integer_sources(where)
+    if dotted.get("source:large"):                    # values to 9·10⁶: labels sharing 10⁶ (round 32 C4)
+        curves = [histogram(where, f"large_{n}", [v * 1e6 for v in values], edges=(0.0, 1.0, 2.0, 3.0, 4.0))
+                  for n, values in (("a", [9.0, 6.0, 4.0, 2.0]), ("b", [8.0, 7.0, 3.0, 2.5]))]
+        data = histogram(where, "large_data", [8.5e6, 6.5e6, 3.5e6, 2.2e6], edges=(0.0, 1.0, 2.0, 3.0, 4.0))
+    if dotted.get("source:flow"):                     # Histo1Ds with under- and overflow (round 32 C7)
+        from test_mpl_drawing import flowed
+        curves = [flowed(where, f"flow_{n}", values, 2.0, 1.0) for n, values in
+                  (("a", [9.0, 6.0, 4.0, 2.0]), ("b", [8.0, 7.0, 3.0, 2.5]))]
+    if dotted.get("source:stat"):                     # the data's errors in two sources, stat and sys (round 32 C1)
+        from test_mpl_drawing import sourced
+        data = sourced(where, "stat_data", [8.5, 6.5, 3.5, 2.2], [0.4, 0.4, 0.3, 0.3], [0.8, 0.6, 0.5, 0.4])
     style = nested({"output.dpi": 50, **{k: v for k, v in dotted.items() if not k.startswith(("page:", "source:"))}})
     page_keys = {k[5:]: v for k, v in dotted.items() if k.startswith("page:")}
     if any(k.startswith("heat.") or k == "axes.z.scale" for k in dotted):

@@ -49,6 +49,16 @@ class Reader:
         return found
 
 
+def _stat(obj) -> dict:
+    """An Estimate's statistical errors below and above (round 32 C1), where every bin carries a `stat` source; else
+    none (empty)."""
+    bins = list(obj.bins())
+    if not bins or not all(b.hasSource("stat") for b in bins):
+        return {}
+    parts = [b.errDownUp("stat") for b in bins]
+    return {"stat_lo": [_finite(abs(d)) for d, _ in parts], "stat_hi": [_finite(abs(u)) for _, u in parts]}
+
+
 def _estimate(obj) -> tuple[list, ...]:
     lo, hi, y, err, down, up = [], [], [], [], [], []
     for b in obj.bins():
@@ -102,8 +112,11 @@ def series(reader: Reader, yoda_file, path: str, *, data: bool = False, raw: str
         discrete = {"categories": edges} if kind.endswith("<s>") else {"integer": True}
     elif kind.startswith("Estimate1D") or kind == "BinnedEstimate1D":
         lo, hi, y, err, down, up = _estimate(obj)
+        discrete = _stat(obj)
     elif kind.startswith("Histo1D"):
         lo, hi, y, err, down, up = _histo(obj)
+        flows = obj.bins(True)                                      # round 32 C7: its under- and overflow
+        discrete = {"flow_lo": flows[0].sumW(), "flow_hi": flows[-1].sumW()} if len(flows) >= 2 else {}
     elif kind.startswith("Scatter2D"):
         lo, hi, y, err, down, up = _scatter(obj)
     elif kind.startswith("Counter"):

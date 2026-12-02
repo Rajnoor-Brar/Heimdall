@@ -2152,6 +2152,11 @@
        "description": "the bin width as a horizontal bar",
        "type": "string",
        "default": "true"
+      },
+      "errors": {
+       "description": "\"split\": where the data carry a stat source, its part an inner capped bar in the total; \"total\": one bar",
+       "type": "string",
+       "default": "\"split\""
       }
      },
      "description": "[plot.data]: the reference data (file, legend, map), whether it is drawn (use), and its look\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
@@ -2478,6 +2483,16 @@
          "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
          "type": "string",
          "default": "\"auto\""
+        },
+        "flow": {
+         "description": "a histogram's under- and overflow: none | arrows (each curve's count past each end, in its colour) | bins (a hatched half-width bin past each end, its tick \"≤ a\", \"≥ b\"); shown only",
+         "type": "string",
+         "default": "\"none\""
+        },
+        "flow_max": {
+         "description": "\"arrows\": at most this many curves' counts at an end, then \"+n more\"",
+         "type": "string",
+         "default": "4"
         }
        }
       },
@@ -2574,6 +2589,11 @@
          "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
          "type": "string",
          "default": "\"auto\""
+        },
+        "exponent": {
+         "description": "labels sharing a power of ten: \"label\" moves it into the y title (\"[×10³]\"), \"corner\" leaves matplotlib's offset text above the axis, \"off\" writes the numbers whole",
+         "type": "string",
+         "default": "\"label\""
         },
         "margin": {
          "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
@@ -2673,7 +2693,7 @@
        }
       },
       "normalise": {
-       "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+       "description": "\"area\" unit area, \"data\" the data's area, \"reference\" the reference's, \"first\" the first bin at 1\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. `\"data\"`: each curve scaled to the data's area over the data's bins (a page without data is refused); `\"reference\"`: to the page's reference's (the data, else the first curve); `\"first\"`: every curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
        "anyOf": [
         {
          "type": [
@@ -2682,6 +2702,9 @@
          ],
          "enum": [
           "area",
+          "data",
+          "reference",
+          "first",
           false
          ]
         },
@@ -2876,6 +2899,10 @@
       }
      },
      "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+    },
+    "label": {
+     "description": "[plot.label]: an analysis label block inside the frame (show, text, place)\n\nan analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by default. Refused where legend.position names the same corner",
+     "type": "object"
     },
     "fits": {
      "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
@@ -3108,6 +3135,11 @@
           "description": "the bin width as a horizontal bar",
           "type": "string",
           "default": "true"
+         },
+         "errors": {
+          "description": "\"split\": where the data carry a stat source, its part an inner capped bar in the total; \"total\": one bar",
+          "type": "string",
+          "default": "\"split\""
          }
         },
         "description": "as [plot].data, for these pages\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
@@ -3416,6 +3448,16 @@
             "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
             "type": "string",
             "default": "\"auto\""
+           },
+           "flow": {
+            "description": "a histogram's under- and overflow: none | arrows (each curve's count past each end, in its colour) | bins (a hatched half-width bin past each end, its tick \"≤ a\", \"≥ b\"); shown only",
+            "type": "string",
+            "default": "\"none\""
+           },
+           "flow_max": {
+            "description": "\"arrows\": at most this many curves' counts at an end, then \"+n more\"",
+            "type": "string",
+            "default": "4"
            }
           }
          },
@@ -3518,6 +3560,11 @@
             "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
             "type": "string",
             "default": "\"auto\""
+           },
+           "exponent": {
+            "description": "labels sharing a power of ten: \"label\" moves it into the y title (\"[×10³]\"), \"corner\" leaves matplotlib's offset text above the axis, \"off\" writes the numbers whole",
+            "type": "string",
+            "default": "\"label\""
            },
            "margin": {
             "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
@@ -3631,7 +3678,7 @@
           ]
          },
          "normalise": {
-          "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+          "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. `\"data\"`: each curve scaled to the data's area over the data's bins (a page without data is refused); `\"reference\"`: to the page's reference's (the data, else the first curve); `\"first\"`: every curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
           "anyOf": [
            {
             "type": [
@@ -3640,6 +3687,9 @@
             ],
             "enum": [
              "area",
+             "data",
+             "reference",
+             "first",
              false
             ]
            },
@@ -3830,6 +3880,17 @@
          }
         },
         "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+       },
+       "label": {
+        "description": "as [plot].label, for these pages\n\nan analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by default. Refused where legend.position names the same corner",
+        "anyOf": [
+         {
+          "type": "object"
+         },
+         {
+          "const": "default"
+         }
+        ]
        },
        "fits": {
         "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
@@ -4163,13 +4224,14 @@
      ]
     },
     "normalise": {
-     "description": "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone",
+     "description": "as [plot.curves].normalise, for the metrics: \"area\" compares shapes alone, \"data\" each curve at the data's area",
      "type": [
       "string",
       "boolean"
      ],
      "enum": [
       "area",
+      "data",
       false
      ]
     },
@@ -4644,6 +4706,11 @@
             "description": "the bin width as a horizontal bar",
             "type": "string",
             "default": "true"
+           },
+           "errors": {
+            "description": "\"split\": where the data carry a stat source, its part an inner capped bar in the total; \"total\": one bar",
+            "type": "string",
+            "default": "\"split\""
            }
           },
           "description": "[plot.data]: the reference data (file, legend, map), whether it is drawn (use), and its look\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
@@ -4970,6 +5037,16 @@
               "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
               "type": "string",
               "default": "\"auto\""
+             },
+             "flow": {
+              "description": "a histogram's under- and overflow: none | arrows (each curve's count past each end, in its colour) | bins (a hatched half-width bin past each end, its tick \"≤ a\", \"≥ b\"); shown only",
+              "type": "string",
+              "default": "\"none\""
+             },
+             "flow_max": {
+              "description": "\"arrows\": at most this many curves' counts at an end, then \"+n more\"",
+              "type": "string",
+              "default": "4"
              }
             }
            },
@@ -5066,6 +5143,11 @@
               "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
               "type": "string",
               "default": "\"auto\""
+             },
+             "exponent": {
+              "description": "labels sharing a power of ten: \"label\" moves it into the y title (\"[×10³]\"), \"corner\" leaves matplotlib's offset text above the axis, \"off\" writes the numbers whole",
+              "type": "string",
+              "default": "\"label\""
              },
              "margin": {
               "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
@@ -5165,7 +5247,7 @@
             }
            },
            "normalise": {
-            "description": "\"area\": every curve and the data scaled to unit area over the bins drawn\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+            "description": "\"area\" unit area, \"data\" the data's area, \"reference\" the reference's, \"first\" the first bin at 1\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. `\"data\"`: each curve scaled to the data's area over the data's bins (a page without data is refused); `\"reference\"`: to the page's reference's (the data, else the first curve); `\"first\"`: every curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
             "anyOf": [
              {
               "type": [
@@ -5174,6 +5256,9 @@
               ],
               "enum": [
                "area",
+               "data",
+               "reference",
+               "first",
                false
               ]
              },
@@ -5368,6 +5453,10 @@
            }
           },
           "description": "[plot.ratio]: the ratio pad: show, and its look (heights, range, limits, ticks, minor, decimals, gap)\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+         },
+         "label": {
+          "description": "[plot.label]: an analysis label block inside the frame (show, text, place)\n\nan analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by default. Refused where legend.position names the same corner",
+          "type": "object"
          },
          "fits": {
           "description": "fits of the page's curves: [{ curve, model, range, draw, show, label, start }]\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",
@@ -5600,6 +5689,11 @@
                "description": "the bin width as a horizontal bar",
                "type": "string",
                "default": "true"
+              },
+              "errors": {
+               "description": "\"split\": where the data carry a stat source, its part an inner capped bar in the total; \"total\": one bar",
+               "type": "string",
+               "default": "\"split\""
               }
              },
              "description": "as [plot].data, for these pages\n\nreference data and which object each maps to, whether it is drawn, and its look (base.toml's `[data]`): `[plot.data]`'s keys"
@@ -5908,6 +6002,16 @@
                  "description": "a categorical axis's names, in degrees; \"auto\": 0, or 45 where they would collide",
                  "type": "string",
                  "default": "\"auto\""
+                },
+                "flow": {
+                 "description": "a histogram's under- and overflow: none | arrows (each curve's count past each end, in its colour) | bins (a hatched half-width bin past each end, its tick \"≤ a\", \"≥ b\"); shown only",
+                 "type": "string",
+                 "default": "\"none\""
+                },
+                "flow_max": {
+                 "description": "\"arrows\": at most this many curves' counts at an end, then \"+n more\"",
+                 "type": "string",
+                 "default": "4"
                 }
                }
               },
@@ -6010,6 +6114,11 @@
                  "description": "as axes.x.grid, in the main pad (the ratio pad's: ratio.grid)",
                  "type": "string",
                  "default": "\"auto\""
+                },
+                "exponent": {
+                 "description": "labels sharing a power of ten: \"label\" moves it into the y title (\"[×10³]\"), \"corner\" leaves matplotlib's offset text above the axis, \"off\" writes the numbers whole",
+                 "type": "string",
+                 "default": "\"label\""
                 },
                 "margin": {
                  "description": "with axes.y.gutter \"native\": the room above the largest value (and below a negative smallest), a fraction of it; on a log axis, of the decades' ends",
@@ -6123,7 +6232,7 @@
                ]
               },
               "normalise": {
-               "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
+               "description": "as [plot.curves].normalise, for these pages\n\n`\"area\"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. `\"data\"`: each curve scaled to the data's area over the data's bins (a page without data is refused); `\"reference\"`: to the page's reference's (the data, else the first curve); `\"first\"`: every curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). The y label stays the `.plot`'s: set `axes.y.label` (e.g. `\"$1/\\sigma\\,\\mathrm{d}\\sigma/\\mathrm{d}E_T$\"`) on the pages it applies to. A figure may set it for its own",
                "anyOf": [
                 {
                  "type": [
@@ -6132,6 +6241,9 @@
                  ],
                  "enum": [
                   "area",
+                  "data",
+                  "reference",
+                  "first",
                   false
                  ]
                 },
@@ -6322,6 +6434,17 @@
               }
              },
              "description": "as [plot].ratio, for these pages\n\nthe ratio pad: `show`, and base.toml's `[ratio]`"
+            },
+            "label": {
+             "description": "as [plot].label, for these pages\n\nan analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by default. Refused where legend.position names the same corner",
+             "anyOf": [
+              {
+               "type": "object"
+              },
+              {
+               "const": "default"
+              }
+             ]
             },
             "fits": {
              "description": "as [plot].fits, for these pages\n\nfits of the page's curves (round 31): each `{ curve = \"<label>\" (the first when left out), model = \"pol0\"…\"pol5\" | \"exp\" | \"gauss\" | \"power\" | an expression in x (names, numbers, + - * / **, exp, log, sqrt, sin, cos), range = [low, high] (the curve's bins when left out), draw = \"line\" | \"band\", show = \"legend\" | \"box\" | \"none\", label (\"<model> fit\"), start = { parameter = value } }`. A polynomial is fitted by weighted least squares (numpy); the rest by iminuit (`bifrost -python iminuit`), else not drawn, with a warning. Its line is dashed in its curve's colour over the range, a band ±1σ from the covariance; its parameters and χ²/ndf in the legend entry or a box. A pad's `reference = \"fit:<label>\"` compares with it. statistics/<set>/fits.csv holds each fit's numbers. A figure's list replaces [plot]'s",

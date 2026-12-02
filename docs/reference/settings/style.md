@@ -241,7 +241,7 @@ True: each curve drawn as the sum of those before it and itself, in order (a sta
 
 # `data`
 
-[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`alpha`](#alpha-1) · [`x_bars`](#x_bars-1)
+[`colour`](#colour) · [`marker`](#marker) · [`marker_size`](#marker_size) · [`alpha`](#alpha-1) · [`x_bars`](#x_bars-1) · [`errors`](#errors-1)
 
 ## `colour`
 
@@ -282,6 +282,14 @@ Points (lines.markersize)
 | true or false | `true` | — |
 
 The bin width as a horizontal bar.
+
+## `errors`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"split"` | — |
+
+"split": where the data carry a stat source, its part an inner capped bar in the total; "total": one bar.
 
 # `axes`
 
@@ -433,7 +441,7 @@ As major's.
 
 ## `x`
 
-[`scale`](#scale) · [`ticks`](#ticks) · [`minor`](#minor-1) · [`grid`](#grid-1) · [`integer`](#integer) · [`category_rotation`](#category_rotation)
+[`scale`](#scale) · [`ticks`](#ticks) · [`minor`](#minor-1) · [`grid`](#grid-1) · [`integer`](#integer) · [`category_rotation`](#category_rotation) · [`flow`](#flow) · [`flow_max`](#flow_max)
 
 ### `scale`
 
@@ -483,9 +491,25 @@ A discrete integer axis (a BinnedHisto<i>): where value n's bin is drawn, centre
 
 A categorical axis's names, in degrees; "auto": 0, or 45 where they would collide.
 
+### `flow`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"none"` | — |
+
+A histogram's under- and overflow: none | arrows (each curve's count past each end, in its colour) | bins (a hatched half-width bin past each end, its tick "≤ a", "≥ b"); shown only.
+
+### `flow_max`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `4` | — |
+
+"arrows": at most this many curves' counts at an end, then "+n more".
+
 ## `y`
 
-[`scale`](#scale-1) · [`ticks`](#ticks-1) · [`minor`](#minor-2) · [`grid`](#grid-2) · [`margin`](#margin)
+[`scale`](#scale-1) · [`ticks`](#ticks-1) · [`minor`](#minor-2) · [`grid`](#grid-2) · [`exponent`](#exponent) · [`margin`](#margin)
 
 ### `scale`
 
@@ -518,6 +542,14 @@ As axes.x.minor.
 | string | `"auto"` | — |
 
 As axes.x.grid, in the main pad (the ratio pad's: ratio.grid)
+
+### `exponent`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"label"` | — |
+
+Labels sharing a power of ten: "label" moves it into the y title ("[×10³]"), "corner" leaves matplotlib's offset text above the axis, "off" writes the numbers whole.
 
 ### `margin`
 

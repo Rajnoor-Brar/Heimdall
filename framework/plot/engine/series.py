@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -19,7 +20,10 @@ class Series:
     and high errors, Q20); `err_lo` and `err_hi` are the errors below and above as the input had them. `raw`: each bin's
     raw entries (min_entries), empty when unknown. `band_lo`, `band_hi`: a band curve's envelope (V69), empty: none.
     `categories`: a categorical axis's names, bin i at i ± ½ (round 27); `integer`: a discrete integer axis, value n at
-    n ± ½ (where it is drawn is the style's axes.x.integer)."""
+    n ± ½ (where it is drawn is the style's axes.x.integer). `stat_lo`, `stat_hi`: the statistical part of the errors
+    below and above, where the input's Estimate carries a `stat` source (round 32 C1), empty: none; drawn only, never
+    measured (Q20). `flow_lo`, `flow_hi`: a histogram's under- and overflow (round 32 C7), NaN for anything else;
+    shown only, never measured."""
     lo: np.ndarray
     hi: np.ndarray
     y: np.ndarray
@@ -33,10 +37,14 @@ class Series:
     band_hi: np.ndarray = field(default_factory=lambda: _array([]))
     categories: tuple = ()
     integer: bool = False
+    stat_lo: np.ndarray = field(default_factory=lambda: _array([]))
+    stat_hi: np.ndarray = field(default_factory=lambda: _array([]))
+    flow_lo: float = math.nan
+    flow_hi: float = math.nan
 
     def __post_init__(self):
         object.__setattr__(self, "categories", tuple(str(c) for c in self.categories))
-        for name in ("lo", "hi", "y", "err", "err_lo", "err_hi", "raw", "band_lo", "band_hi"):
+        for name in ("lo", "hi", "y", "err", "err_lo", "err_hi", "raw", "band_lo", "band_hi", "stat_lo", "stat_hi"):
             object.__setattr__(self, name, _array(getattr(self, name)))
 
     def __len__(self) -> int:

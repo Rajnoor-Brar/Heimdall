@@ -116,6 +116,7 @@ plot.text | table | -
 plot.axes | table | -
 plot.curves | table | -
 plot.ratio | table | -
+plot.label | table | -
 plot.fits | list of tables | -
 plot.pads | list of tables | -
 plot.legend | table | -
@@ -275,6 +276,7 @@ plot.data.marker | string | "circle"
 plot.data.marker_size | number | 2.5
 plot.data.alpha | number | 1.0
 plot.data.x_bars | true or false | true
+plot.data.errors | string | "split"
 plot.axes.tick_length | number | 9.0
 plot.axes.ticks_all_sides | true or false | true
 plot.axes.grid | string | "major"
@@ -298,10 +300,13 @@ plot.axes.x.minor | string | "auto"
 plot.axes.x.grid | string | "auto"
 plot.axes.x.integer | string | "centre"
 plot.axes.x.category_rotation | string | "auto"
+plot.axes.x.flow | string | "none"
+plot.axes.x.flow_max | integer | 4
 plot.axes.y.scale | string | "auto"
 plot.axes.y.ticks | string | "auto"
 plot.axes.y.minor | string | "auto"
 plot.axes.y.grid | string | "auto"
+plot.axes.y.exponent | string | "label"
 plot.axes.y.margin | number | 0.1
 plot.axes.z.scale | string | "auto"
 plot.legend.position | string | "auto"

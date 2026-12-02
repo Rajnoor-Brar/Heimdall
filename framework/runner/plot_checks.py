@@ -45,6 +45,7 @@ def validate(errand) -> None:
                        hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
     check_pads(settings.get("pads"), f"{where}.pads")
     check_fits(settings.get("fits"), f"{where}.fits")
+    check_label(settings, where)
     for name, figure in (settings.get("figures") or {}).items():
         if isinstance(figure, dict):
             check_pads(figure.get("pads"), f"{where}.figures.{name}.pads")
@@ -84,6 +85,32 @@ def check_pads(pads, where: str) -> None:
                                 hint={"kind": "ratio | difference | pull", "reference": '"data" or a curve\'s label',
                                       "curves": "a list of curve labels", "range": "[low, high], low < high",
                                       "height": "a number above 0", "label": "a string"}[bad[0]])
+
+
+LABEL_FIELDS = ("analysis", "summary", "experiment", "year", "energy", "inspire", "run")
+
+
+def check_label(settings: dict, where: str) -> None:
+    """[plot.label] (round 32 C3): its text cites only LABEL_FIELDS, and its place is not the corner legend.position
+    names."""
+    import string
+    label = settings.get("label") or {}
+    if not isinstance(label, dict):
+        return
+    text = label.get("text")
+    if isinstance(text, str):
+        try:
+            cited = [name for _, name, _, _ in string.Formatter().parse(text) if name is not None]
+        except ValueError as error:
+            raise HeimdallError(f"[plot.label].text is not a text with {{fields}}: {error}", where=f"{where}.label.text") from None
+        unknown = [name for name in cited if name not in LABEL_FIELDS]
+        if unknown:
+            raise HeimdallError(f"[plot.label].text cites {{{unknown[0]}}}, which it may not",
+                                where=f"{where}.label.text", hint="it may cite " + ", ".join("{" + f + "}" for f in LABEL_FIELDS))
+    corner = (settings.get("legend") or {}).get("position")
+    if label.get("show") is True and corner is not None and corner == label.get("place", "top-left"):
+        raise HeimdallError(f"[plot.label] sits at {corner}, where the legend is", where=f"{where}.label.place",
+                            hint="another corner, or legend.position elsewhere")
 
 
 FIT_KEYS = ("curve", "model", "range", "draw", "show", "label", "start")
@@ -439,6 +466,8 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         "auto_range": bool(pick("axes.auto_range", ours("axes.auto_range"), False)),       # the tool's own range
         "range_pad": int(pick("axes.range_pad", ours("axes.range_pad"), 0)),
     }
+    if pick("label.show", ours("label.show"), False) is True:         # round 32 C3: only where shown
+        page["label_block"] = {"text": pick("label.text", "", ""), "place": pick("label.place", ours("label.place"), "top-left")}
     return page, override
 
 

@@ -139,3 +139,13 @@ def test_no_colour_is_written_in_the_runner_or_the_plotting_code():
                     isinstance(e, ast.Constant) and isinstance(e.value, float) and 0 <= e.value <= 1 for e in node.elts)):
                 found.append(f"{path.relative_to(framework)}:{node.lineno}: an (r, g, b)")
     assert not found, "colours written in the code:\n  " + "\n  ".join(found)
+
+
+def test_petroffs_palettes_are_matplotlibs_colours_and_distinct_stays_the_default():
+    """Round 32 C8: petroff10 and petroff8, as matplotlib 3.10's styles hold them (copied, so they do not move with it);
+    the default palette is still distinct."""
+    import matplotlib.style
+    for name in ("petroff10", "petroff8"):
+        shipped = [c.lower() for c in matplotlib.style.library[name]["axes.prop_cycle"].by_key()["color"]]
+        assert [c.lower() for c in plot_style.palettes()[name]] == shipped
+    assert plot_style.base_style()["curves"]["palette"] == "distinct"

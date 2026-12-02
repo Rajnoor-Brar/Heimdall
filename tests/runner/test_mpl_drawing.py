@@ -44,6 +44,36 @@ def histogram(where: Path, name: str, values, *, edges=(0.0, 1.0, 2.0, 3.0, 4.0)
     return target
 
 
+def sourced(where: Path, name: str, values, stat, sys, *, edges=(0.0, 1.0, 2.0, 3.0, 4.0), up=None) -> Path:
+    """A reference-shaped YODA file: `values` as an Estimate1D at PATH, each bin's error in two sources, `stat` and
+    `sys` (YODA's down part negative); `up`, when given, the stat source's part above instead of its part below."""
+    yoda = pytest.importorskip("yoda")
+    estimate = yoda.BinnedEstimate1D(list(edges), PATH)
+    for index, value in enumerate(values, start=1):
+        b = estimate.bin(index)
+        b.setVal(value)
+        b.setErr((-stat[index - 1], (up or stat)[index - 1]), "stat")
+        b.setErr((-sys[index - 1], sys[index - 1]), "sys")
+    target = where / f"{name}.yoda"
+    yoda.write([estimate], str(target))
+    return target
+
+
+def flowed(where: Path, name: str, values, under: float, over: float, *, edges=(0.0, 1.0, 2.0, 3.0, 4.0)) -> Path:
+    """A Histo1D at PATH: `values` filled at the bins' centres, `under` below the first edge, `over` past the last."""
+    yoda = pytest.importorskip("yoda")
+    h = yoda.BinnedHisto1D(list(edges), PATH)
+    for index, value in enumerate(values):
+        h.fill(0.5 * (edges[index] + edges[index + 1]), value)
+    if under:
+        h.fill(edges[0] - 1.0, under)
+    if over:
+        h.fill(edges[-1] + 1.0, over)
+    target = where / f"{name}.yoda"
+    yoda.write([h], str(target))
+    return target
+
+
 def curve(yoda: Path, label: str = "", path: str = PATH, **extra) -> dict:
     """A page document's curve: its YODA file and path, as the plot stage writes them."""
     return {"yoda": str(yoda), "path": path, "label": label or yoda.stem, **extra}
@@ -929,3 +959,175 @@ def test_a_pad_takes_a_fit_as_its_reference(scratch, monkeypatch):
                            pads=[{"reference": "fit:line", "kind": "pull"}])
     assert fig.axes[1].get_ylabel() == "pull vs line" and numbers.pads[0].against == "fit:line"
     assert all(abs(v) < 3 for v in numbers.pads[0].series[0].y.tolist())
+
+
+def _caps(fig) -> list:
+    """The main frame's error bars that carry caps (data.errors "split"'s inner bars)."""
+    from matplotlib.container import ErrorbarContainer
+    return [c for c in fig.axes[0].containers if isinstance(c, ErrorbarContainer) and c.lines[1]]
+
+
+@pytest.mark.parametrize("errors, inner", [("split", 1), ("total", 0)])
+def test_split_data_errors_draw_the_stat_part_capped_inside_the_total(scratch, monkeypatch, errors, inner):
+    """Round 32 C1: data with a stat source draw its part as an inner capped bar (data.errors "split", the default);
+    "total" one bar; data without a stat source one bar, whatever data.errors says."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "sa", [4.0, 3.0, 2.0, 1.0])
+    data = sourced(scratch, "sdata", [4.5, 3.0, 1.5, 1.0], [0.2, 0.2, 0.1, 0.1], [0.4, 0.3, 0.2, 0.2])
+    drawn(scratch, f"split_{errors}", [curve(a, "a")], data=curve(data, "data"), style={"data": {"errors": errors}})
+    caps = _caps(seen[0])
+    assert len(caps) == inner
+    if inner:
+        segments = caps[0].lines[2][0].get_segments()
+        assert [round(float(s[1][1] - s[0][1]), 6) for s in segments] == [0.4, 0.4, 0.2, 0.2]
+    plain = histogram(scratch, "plain", [4.5, 3.0, 1.5, 1.0])
+    drawn(scratch, f"split_none_{errors}", [curve(a, "a")], data=curve(plain, "data"), style={"data": {"errors": errors}})
+    assert not _caps(seen[1])
+
+
+def test_asymmetric_errors_are_drawn_as_they_are_in_the_frame_and_the_ratio(scratch, monkeypatch):
+    """Round 32 C2: data whose errors differ below and above draw each part, in the main frame and in the ratio pad
+    (over a curve of no error); the method record says the statistics take their mean (Q20)."""
+    from plot.mpl import backend
+    from matplotlib.container import ErrorbarContainer
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "asym_a", [4.0, 4.0, 4.0, 4.0], errors=[0.0, 0.0, 0.0, 0.0])
+    data = sourced(scratch, "asym_data", [4.0, 4.0, 4.0, 4.0], [0.4] * 4, [0.0] * 4, up=[0.8] * 4)
+    made = page(scratch, "asym", [curve(a, "a")], data=curve(data, "data"), keys={"ratio": True},
+                style={"data": {"errors": "total"}})
+    from runner import plot_figures
+    plot_figures.mpl()._page(made, {})
+    frame, ratio = seen[0].axes[:2]
+    bars = next(c for c in frame.containers if isinstance(c, ErrorbarContainer) and not c.lines[1])
+    spans = {(round(float(s[0][1]), 6), round(float(s[1][1]), 6)) for s in bars.lines[2][-1].get_segments()}
+    assert spans == {(3.6, 4.8)}
+    pad = next(c for c in ratio.containers if isinstance(c, ErrorbarContainer))
+    spans = {(round(float(s[0][1]), 6), round(float(s[1][1]), 6)) for s in pad.lines[2][-1].get_segments()}
+    assert spans == {(0.9, 1.2)}
+    assert made.computed.method["errors"]["measured"] == "their mean (Q20)"
+
+
+def test_a_label_block_is_filled_from_rivet_and_drawn_in_its_corner(scratch, monkeypatch):
+    """Round 32 C3: the label block's text with Rivet's metadata for the page's analysis and the Run's name, drawn
+    without a frame inside the main frame's corner; a page without one draws none."""
+    pytest.importorskip("rivet")
+    from plot.mpl import backend
+    from runner import plot_figures
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "label_a", [4.0, 3.0, 2.0, 1.0])
+    made = page(scratch, "label_block", [curve(a, "a")],
+                keys={"label_block": {"text": "{analysis}, {summary} [{run}]", "place": "bottom-right"}, "run": "r7"})
+    made.object = "/MC_JETS/d01-x01-y01"
+    plot_figures.mpl()._page(made, {})
+    ax = seen[0].axes[0]
+    boxes = [a for a in ax.get_children() if type(a).__name__ == "AnchoredText"]
+    assert [b.txt.get_text() for b in boxes] == ["MC_JETS, Monte Carlo validation observables for jet production [r7]"]
+    seen[0].canvas.draw()
+    box, frame = boxes[0].get_window_extent(), ax.get_window_extent()
+    assert box.x1 <= frame.x1 + 1 and box.y0 >= frame.y0 - 1 and box.y1 < frame.y0 + frame.height / 2
+    plot_figures.mpl()._page(page(scratch, "label_none", [curve(a, "a")]), {})
+    assert not [a for a in seen[1].axes[0].get_children() if type(a).__name__ == "AnchoredText"]
+
+
+@pytest.mark.parametrize("how", ["label", "corner", "off"])
+def test_a_shared_power_of_ten_goes_into_the_y_title_or_its_corner_or_away(scratch, monkeypatch, how):
+    """Round 32 C4: y labels sharing 10⁶ (values to 4·10⁶, past matplotlib's limits): "label" (the default) titles the axis "y [×10⁶]" and hides
+    the offset text; "corner" keeps matplotlib's; "off" writes the numbers whole. Labels sharing none are unchanged."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    big = histogram(scratch, "big", [4.0e6, 3.0e6, 2.0e6, 1.0e6])
+    drawn(scratch, f"exponent_{how}", [curve(big, "big")], keys={"y_label": "y"},
+          style={"axes": {"y": {"exponent": how}}})
+    ax = seen[0].axes[0]
+    seen[0].canvas.draw()
+    shown = ax.yaxis.offsetText.get_visible() and bool(ax.yaxis.offsetText.get_text())
+    assert (ax.get_ylabel(), shown) == {"label": (r"y [$\times 10^{6}$]", False), "corner": ("y", True),
+                                        "off": ("y", False)}[how]
+    small = histogram(scratch, "small", [4.0, 3.0, 2.0, 1.0])
+    drawn(scratch, f"exponent_small_{how}", [curve(small, "small")], keys={"y_label": "y"},
+          style={"axes": {"y": {"exponent": how}}})
+    assert seen[1].axes[0].get_ylabel() == "y"
+
+
+def test_the_y_titles_align_on_every_page_with_a_ratio_pad(scratch, monkeypatch):
+    """Round 32 C5: the main frame's and the ratio pad's y titles share one x, whatever axes.title_pad says, though
+    the main frame's tick labels are wider (values to 400 against the ratio's to 1.5)."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    wide = histogram(scratch, "wide", [400.0, 300.0, 200.0, 100.0])
+    data = curve(histogram(scratch, "wide_data", [410.0, 290.0, 210.0, 95.0]), "data")
+    drawn(scratch, "align", [curve(wide, "wide")], data=data, keys={"ratio": True, "y_label": "y", "ratio_label": "r"})
+    seen[0].canvas.draw()
+    renderer = seen[0].canvas.get_renderer()
+    main, ratio = (a.yaxis.label.get_transform().transform(a.yaxis.label.get_position())[0] for a in seen[0].axes[:2])
+    assert main == pytest.approx(ratio, abs=0.01)
+    assert seen[0].axes[0].yaxis.label.get_window_extent(renderer).x0 < seen[0].axes[0].get_window_extent().x0
+
+
+def _flow_page(scratch, monkeypatch, name, flow, curves=2, **style):
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    made = [curve(flowed(scratch, f"{name}_{n}", [4.0, 3.0, 2.0, 1.0], 1.5 + n, 0.25 * n), f"c{n}") for n in range(curves)]
+    drawn(scratch, name, made, style={"axes": {"x": {"flow": flow, **style}}})
+    return seen[0].axes[0]
+
+
+def test_flow_arrows_say_each_curves_count_past_each_end_and_none_draws_nothing(scratch, monkeypatch):
+    """Round 32 C7: axes.x.flow "arrows": each curve's underflow at the left ("◀ 1.5"), its overflow at the right when
+    not 0 (c0's is 0: no line); "none", the default, draws none."""
+    ax = _flow_page(scratch, monkeypatch, "flow_arrows", "arrows")
+    texts = sorted(t.get_text() for t in ax.texts)
+    assert texts == ["0.25 ▶", "◀ 1.5", "◀ 2.5"]
+    assert not [t for t in _flow_page(scratch, monkeypatch, "flow_none", "none").texts if "◀" in t.get_text()]
+
+
+def test_flow_arrows_stop_at_flow_max_and_say_how_many_more(scratch, monkeypatch):
+    ax = _flow_page(scratch, monkeypatch, "flow_max", "arrows", curves=4, flow_max=2)
+    lows = [t.get_text() for t in ax.texts if "◀" in t.get_text() or "more" in t.get_text()]
+    assert lows.count("+2 more") == 1 and len([t for t in lows if "◀" in t]) == 2
+
+
+def test_flow_bins_grow_the_range_by_half_a_bin_each_side_hatched(scratch, monkeypatch):
+    """axes.x.flow "bins": a hatched half-width bin past each end with a flow, the x range grown to hold it, its tick
+    "≤ 0" and "≥ 4"."""
+    ax = _flow_page(scratch, monkeypatch, "flow_bins", "bins")
+    assert ax.get_xlim() == pytest.approx((-0.5, 4.5))
+    hatched = [p for p in ax.patches if p.get_hatch()]
+    assert len(hatched) == 3 and {round(p.get_height(), 6) for p in hatched} == {1.5, 2.5, 0.25}
+    assert {t.get_text() for t in ax.texts} >= {"≤ 0", "≥ 4"}
+
+
+def test_metadata_say_what_made_each_file_and_two_draws_are_the_same_bytes(scratch):
+    """Round 32 C9: every format names Heimdall and matplotlib, the page's path, the Run and its document's hash
+    (doc:<12 hex>); a PDF's Info read by `re` on its bytes, a PNG's text by Pillow, an SVG's metadata as text. Drawn
+    twice, each format is the same bytes."""
+    import hashlib
+    import json
+    import re as regex
+    Image = pytest.importorskip("PIL.Image")
+    from runner import plot_figures
+    a = histogram(scratch, "meta_a", [4.0, 3.0, 2.0, 1.0])
+    made = page(scratch, "meta", [curve(a, "a")], keys={"formats": ["pdf", "png", "svg"], "run": "r9"})
+    made.rel = "totality/em/d01-x01-y01"
+    digest = "doc:" + hashlib.sha256(json.dumps(made.document, sort_keys=True, separators=(",", ":"),
+                                                default=str).encode("utf-8")).hexdigest()[:12]
+    plot_figures.mpl()._page(made, {})
+    first = {fmt: (scratch / f"meta.{fmt}").read_bytes() for fmt in ("pdf", "png", "svg")}
+    pdf = first["pdf"].decode("latin-1")
+    for key, value in (("Creator", "Heimdall, matplotlib "), ("Title", "totality/em/d01-x01-y01"), ("Subject", "r9"),
+                       ("Keywords", digest)):
+        assert regex.search(rf"/{key} \({regex.escape(value)}", pdf), key
+    assert "/CreationDate" not in pdf and "/ModDate" not in pdf
+    info = Image.open(scratch / "meta.png").info
+    assert info["Title"] == "totality/em/d01-x01-y01" and info["Subject"] == "r9" and info["Keywords"] == digest
+    svg = first["svg"].decode("utf-8")
+    assert "<dc:title>totality/em/d01-x01-y01</dc:title>" in svg and digest in svg and "Heimdall, matplotlib" in svg
+    plot_figures.mpl()._page(made, {})
+    assert {fmt: (scratch / f"meta.{fmt}").read_bytes() for fmt in ("pdf", "png", "svg")} == first

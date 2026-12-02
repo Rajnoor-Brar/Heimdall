@@ -31,6 +31,11 @@ sequential = [
     "#7F13EC", "#590DA5", "#BF89F5", "#660FBD", "#9942F0",
     "#137FEC", "#0D59A5", "#89BFF5", "#0F66BD", "#4299F0",
 ]
+# Petroff's colour-blind-safe cycles (round 32 C8): matplotlib 3.10's "petroff10" and "petroff8" styles, copied as hex so a
+# palette does not move with matplotlib (M. A. Petroff, "Accessible Color Sequences for Data Visualization", 2021).
+petroff10 = ["#3f90da", "#ffa90e", "#bd1f01", "#94a4a2", "#832db6", "#a96b59", "#e76300", "#b9ac70", "#717581", "#92dadd"]
+petroff8 = ["#1845fb", "#ff5e02", "#c91f16", "#c849a9", "#adad7d", "#86c8dd", "#578dff", "#656364"]
+
 print_distinct = [
     "#EC1313", "#0DA50D", "#8989F5", "#BD740F", "#F0F042",
     "#13ECEC", "#A50DA5", "#F589BF", "#0FBD66", "#9942F0",

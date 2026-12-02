@@ -142,6 +142,8 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = _number(value) and value > 0
         elif name == "axes.x.category_rotation":    # degrees, or "auto": 0, or 45 where the names collide
             ok = value == "auto" or (_number(value) and -90 <= value <= 90)
+        elif name == "axes.x.flow_max":             # a whole number of curves, at least 1 (round 32 C7)
+            ok = isinstance(value, int) and not isinstance(value, bool) and value >= 1
         elif name == "axes.title_pad":              # points, or "auto", each side
             ok = isinstance(value, list) and len(value) == 2 and all(v == "auto" or (_number(v) and v >= 0) for v in value)
         elif _number(mine):

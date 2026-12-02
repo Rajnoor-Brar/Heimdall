@@ -61,3 +61,37 @@ def test_the_voided_bins_and_the_datas_alignment_are_paints(name):
     assert numbers.data_bins == golden["ranges"]["data_bins"]
     if numbers.data_bins:
         assert list(numbers.data_x) == pytest.approx(golden["ranges"]["data_x"], rel=1e-9)
+
+
+def test_normalise_to_the_datas_area_over_its_span_and_the_first_bin_at_one():
+    """Round 32 C6: "data" and "reference" scale a curve to the reference's area over the reference's bins (a curve
+    reaching past them measured within them); "first" divides by the first finite, non-zero bin."""
+    data = s([2.0, 2.0], edges=(1.0, 2.0, 3.0))
+    curve = s([9.0, 1.0, 3.0, 9.0])                          # 4 within [1, 3], as the data's: unchanged
+    scaled = transform.to_area_of(curve, data)
+    assert transform.area_in(scaled, 1.0, 3.0) == pytest.approx(4.0) and scaled.y.tolist() == pytest.approx([9.0, 1.0, 3.0, 9.0])
+    half = transform.to_area_of(s([2.0, 2.0, 6.0, 2.0]), data)
+    assert half.y.tolist() == pytest.approx([1.0, 1.0, 3.0, 1.0]) and half.err[0] == pytest.approx(0.05)
+    first = transform.first_at_one(s([math.nan, 0.0, 4.0, 2.0]))
+    assert first.y.tolist()[2:] == [1.0, 0.5] and first.err[2] == pytest.approx(0.025)
+
+
+@pytest.mark.parametrize("rule, expected", [("data", [2.0, 1.0]), ("reference", [2.0, 1.0]), ("first", [1.0, 0.5]),
+                                            ("area", [2 / 3, 1 / 3])])
+def test_each_normalise_rule_is_named_in_the_method_record(scratch, rule, expected):
+    from test_engine_page import _discrete_page
+    from test_engine_page import _discrete_file
+    from plot.engine import page
+    a = _discrete_file(scratch, f"n_{rule}", ["x", "y"], [4.0, 2.0])
+    data = _discrete_file(scratch, f"nd_{rule}", ["x", "y"], [2.0, 1.0])
+    made = _discrete_page([a], data, normalise=rule)
+    numbers = page.numbers(made, load.Reader())
+    assert numbers.curves[0].y.tolist() == pytest.approx(expected) and numbers.method["normalise"] == rule
+
+
+def test_normalise_data_on_a_page_without_data_is_refused_naming_it(scratch):
+    from runner.errors import HeimdallError
+    from test_engine_page import _discrete_file, _discrete_page
+    from plot.engine import page
+    with pytest.raises(HeimdallError, match='"data" on p: the page has no data'):
+        page.numbers(_discrete_page([_discrete_file(scratch, "nn", ["x", "y"], [4.0, 2.0])], normalise="data"), load.Reader())

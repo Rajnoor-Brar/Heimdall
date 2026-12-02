@@ -24,6 +24,10 @@ from .stats import Statistics, statistics
 
 PAD_KINDS = ("ratio", "difference", "pull")
 
+#: curves.normalise's rules (round 32 C6): unit area; the data's area; the page's reference's (the data, else the
+#: first curve); the first drawn bin at 1.
+NORMALISE = ("area", "data", "reference", "first")
+
 
 @dataclass(frozen=True)
 class Pad:
@@ -63,7 +67,8 @@ class PageFit:
         low, high = self.fit.band(x)
         y = np.where(inside, self.fit.at(x), math.nan)
         err = np.where(inside, 0.5 * (high - low), 0.0)
-        return on.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=self.label)
+        return on.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=self.label,
+                      stat_lo=[], stat_hi=[])
 
 
 def _fits(specs: list, curves: list, warnings: list) -> tuple:
@@ -315,14 +320,25 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
             warnings.append(transform.DATA_DROPPED)
         data = aligned
 
-    area = settings.get("normalise")
-    if area not in (None, False, "area"):
-        raise HeimdallError('[page].normalise must be "area" or false')
-    if area == "area":
+    rule = settings.get("normalise")                   # round 32 C6: one rule a name
+    if rule not in (None, False) + NORMALISE:
+        raise HeimdallError(f'[page].normalise must be false or one of {", ".join(NORMALISE)}')
+    if rule == "data" and data is None:
+        raise HeimdallError(f'curves.normalise "data" on {name}: the page has no data',
+                            hint='"area", "reference" (its first curve), "first", or data for this page')
+    if rule == "area":
         curves = [transform.normalise(c) for c in curves]
         members = [[transform.normalise(m) for m in band] for band in members]
         data = transform.normalise(data) if data is not None else None
-    method["normalise"] = "area" if area == "area" else False
+    elif rule in ("data", "reference") and curves:
+        reference = data if data is not None else curves[0]
+        curves = [transform.to_area_of(c, reference) for c in curves]
+        members = [[transform.to_area_of(m, reference) for m in band] for band in members]
+    elif rule == "first":
+        curves = [transform.first_at_one(c) for c in curves]
+        members = [[transform.first_at_one(m) for m in band] for band in members]
+        data = transform.first_at_one(data) if data is not None else None
+    method["normalise"] = rule or False
 
     banded = []
     for c, band in enumerate(members):
@@ -343,6 +359,7 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
             raise HeimdallError("curves.stack needs the curves on one binning; they differ")
         curves = transform.stacked(curves)
     method["stack"] = stacked
+    method["errors"] = {"drawn": "below and above, each as the input has it", "measured": "their mean (Q20)"}
 
     every = list(curves) + [m for c in banded for m in members[c]] + ([data] if data is not None else [])
     auto_range, pad = bool(settings.get("auto_range")), int(settings.get("range_pad", 0))

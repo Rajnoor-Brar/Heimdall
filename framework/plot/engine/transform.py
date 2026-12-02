@@ -92,7 +92,8 @@ def align_to(data: Series, mc: Series) -> Series | None:
     cut = slice(best_start, best_start + best_length)
     n = len(data)
     return data.but(lo=data.lo[cut], hi=data.hi[cut], y=data.y[cut], err=data.err[cut], err_lo=data.err_lo[cut],
-                    err_hi=data.err_hi[cut], raw=data.raw[cut] if len(data.raw) == n else data.raw)
+                    err_hi=data.err_hi[cut], raw=data.raw[cut] if len(data.raw) == n else data.raw,
+                    stat_lo=data.stat_lo[cut] if len(data.stat_lo) else [], stat_hi=data.stat_hi[cut] if len(data.stat_hi) else [])
 
 
 def align_by_name(data: Series, mc: Series) -> Series | None:
@@ -105,7 +106,8 @@ def align_by_name(data: Series, mc: Series) -> Series | None:
     at, of = [j for j, _ in kept], [i for _, i in kept]
     pick = lambda a: a[of] if len(a) else a
     return data.but(lo=mc.lo[at], hi=mc.hi[at], y=data.y[of], err=data.err[of], err_lo=data.err_lo[of],
-                    err_hi=data.err_hi[of], raw=pick(data.raw), categories=[mc.categories[j] for j in at])
+                    err_hi=data.err_hi[of], raw=pick(data.raw), categories=[mc.categories[j] for j in at],
+                    stat_lo=pick(data.stat_lo), stat_hi=pick(data.stat_hi))
 
 
 def named(s: Series, names: list) -> Series:
@@ -139,12 +141,45 @@ def area_of(s: Series) -> float:
     return area
 
 
+def area_in(s: Series, lo: float, hi: float) -> float:
+    """Σ y·Δx over the finite bins lying within [lo, hi]."""
+    area = 0.0
+    for y, a, b in zip(s.y.tolist(), s.lo.tolist(), s.hi.tolist()):
+        if math.isfinite(y) and a >= lo - 1e-12 * abs(lo) and b <= hi + 1e-12 * abs(hi):
+            area += y * (b - a)
+    return area
+
+
+def times(s: Series, factor: float) -> Series:
+    """The series scaled by `factor`: its values, errors, band and statistical parts; left as it is when the factor
+    is not finite and above 0."""
+    if not (factor > 0) or not math.isfinite(factor):
+        return s
+    return s.but(y=s.y * factor, err=s.err * factor, err_lo=s.err_lo * factor, err_hi=s.err_hi * factor,
+                 band_lo=s.band_lo * factor, band_hi=s.band_hi * factor, stat_lo=s.stat_lo * factor,
+                 stat_hi=s.stat_hi * factor, flow_lo=s.flow_lo * factor, flow_hi=s.flow_hi * factor)
+
+
+def to_area_of(s: Series, reference: Series) -> Series:
+    """`s` scaled so its area over the reference's span is the reference's (curves.normalise "data", "reference")."""
+    lo, hi = float(reference.lo.min()), float(reference.hi.max())
+    mine = area_in(s, lo, hi)
+    return times(s, area_in(reference, lo, hi) / mine) if mine else s
+
+
+def first_at_one(s: Series) -> Series:
+    """`s` divided by its first finite, non-zero bin (curves.normalise "first")."""
+    first = next((y for y in s.y.tolist() if math.isfinite(y) and y != 0), None)
+    return times(s, 1.0 / first) if first is not None and first > 0 else s
+
+
 def normalise(s: Series) -> Series:
     """Unit area (V68); a curve with no positive finite area is left as it is."""
     area = area_of(s)
     if not (area > 0) or not math.isfinite(area):
         return s
-    return s.but(y=s.y / area, err=s.err / area, err_lo=s.err_lo / area, err_hi=s.err_hi / area)
+    return s.but(y=s.y / area, err=s.err / area, err_lo=s.err_lo / area, err_hi=s.err_hi / area,
+                 stat_lo=s.stat_lo / area, stat_hi=s.stat_hi / area, flow_lo=s.flow_lo / area, flow_hi=s.flow_hi / area)
 
 
 def envelope(central: Series, members: list[Series]) -> Series | None:

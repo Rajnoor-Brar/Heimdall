@@ -37,7 +37,7 @@ def test_ls_lists_every_configuration_and_marks_what_runs():
 
 
 @pytest.mark.parametrize("key, shown", [
-    ("plot.axes.y.gutter", "default  0.5"), ("[plot.curves].normalise", "choices  area, false"),
+    ("plot.axes.y.gutter", "default  0.5"), ("[plot.curves].normalise", "choices  area, data, reference, first, false"),
     ("quantities.pdf.points.style", "colour"), ("cfgs.one.events", "[cfgs.<name>].events"),
     ("events", "[errand].events"), ("tools.rivet.shards", "min      1"),
     ("plot.curves.band", "(<q> envelope)"),                                          # V90: a key's notes

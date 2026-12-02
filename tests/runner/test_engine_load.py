@@ -81,3 +81,27 @@ def test_an_integer_axis_loads_each_value_as_one_bin_about_it(scratch):
     s = load.series(load.Reader(), _discrete(scratch, [1, 2, 5], [1.0, 0.0, 4.0]), "/d")
     assert s.integer and s.categories == ()
     assert s.lo.tolist() == [0.5, 1.5, 4.5] and s.hi.tolist() == [1.5, 2.5, 5.5] and s.y.tolist() == [1.0, 0.0, 4.0]
+
+
+def test_a_stat_source_is_kept_beside_the_total_and_a_histogram_has_none(scratch):
+    """Round 32 C1: an Estimate whose bins carry a `stat` source loads its part below and above as `stat_lo`, `stat_hi`;
+    the total (stat and sys in quadrature) stays the error the statistics take. A histogram has none."""
+    from test_mpl_drawing import PATH, histogram, sourced
+    reader = load.Reader()
+    s = load.series(reader, sourced(scratch, "stat_source", [4.0, 2.0], [0.3, 0.1], [0.4, 0.2], edges=(0.0, 1.0, 2.0),
+                                    up=[0.5, 0.1]), PATH, data=True)
+    assert s.stat_lo.tolist() == pytest.approx([0.3, 0.1]) and s.stat_hi.tolist() == pytest.approx([0.5, 0.1])
+    assert s.err_lo.tolist() == pytest.approx([0.5, 0.05 ** 0.5])
+    assert not len(load.series(reader, histogram(scratch, "no_stat", [4.0, 2.0], edges=(0.0, 1.0, 2.0)), PATH).stat_lo)
+
+
+def test_a_histograms_flow_is_kept_and_an_estimate_has_none(scratch):
+    """Round 32 C7: a Histo1D's under- and overflow load as `flow_lo`, `flow_hi`, outside its bins and its numbers; an
+    Estimate's flow is NaN."""
+    import math
+    from test_mpl_drawing import PATH, flowed, histogram
+    reader = load.Reader()
+    s = load.series(reader, flowed(scratch, "flow", [4.0, 3.0], 1.5, 0.5, edges=(0.0, 1.0, 2.0)), PATH)
+    assert (s.flow_lo, s.flow_hi) == (1.5, 0.5) and s.y.tolist() == [4.0, 3.0]
+    e = load.series(reader, histogram(scratch, "no_flow", [4.0, 3.0], edges=(0.0, 1.0, 2.0)), PATH)
+    assert math.isnan(e.flow_lo) and math.isnan(e.flow_hi)

@@ -618,13 +618,19 @@ def test_fill_zero_on_a_log_axis_is_refused_naming_the_page(own, styled, refused
 
 
 def test_normalise_is_a_page_key_a_child_may_set(scratch):
-    """V68: false unless asked; an object's table overrides [plot]'s; "area" or false only."""
+    """V68: false unless asked; an object's table overrides [plot]'s; false or one of round 32's rules (C6), and [stats]
+    false, "area" or "data" alone."""
     assert page({})["normalise"] is False
     area = {"curves": {"normalise": "area"}}
     assert page(area)["normalise"] == "area"
     assert page(area, child={"curves": {"normalise": False}})["normalise"] is False
-    with pytest.raises(HeimdallError, match="must be one of area, false"):
+    with pytest.raises(HeimdallError, match="must be one of area, data, reference, first, false"):
         validated(scratch, curves={"normalise": "peak"})
+    for rule in ("data", "reference", "first"):
+        assert page({"curves": {"normalise": rule}})["normalise"] == rule
+    parse(raw(stats={"normalise": "data"}), scratch)
+    with pytest.raises(HeimdallError, match="normalise"):
+        parse(raw(stats={"normalise": "first"}), scratch)
 
 
 def test_a_cited_placeholder_is_checked_before_any_point_runs(scratch):
@@ -1322,3 +1328,15 @@ def test_a_heat_map_the_engine_refuses_is_said_with_paints_words(scratch):
     assert plot._computed(pages) == {"missed": "[page].x_range [5, 9] misses the heat map's 0 to 4"}
     assert pages[0].ranges == {"heatmap": True} and (pages[0].computed.x.lo, pages[0].computed.x.hi) == (0.0, 3.0)
     assert pages[1].computed is None and pages[1].ranges == {}
+
+
+def test_a_label_block_cites_only_its_fields_and_not_the_legends_corner(scratch):
+    """Round 32 C3: [plot.label]'s text may cite {analysis}, {summary}, {experiment}, {year}, {energy}, {inspire}, {run};
+    any other field is refused, and so is a shown block in the corner legend.position names."""
+    validated(scratch, label={"show": True, "text": "{experiment} {year}: {summary} ({energy}), {run}", "place": "bottom-left"},
+              legend={"position": "top-left"})
+    with pytest.raises(HeimdallError, match=r"cites \{lumi\}"):
+        validated(scratch, label={"text": "{lumi}"})
+    with pytest.raises(HeimdallError, match="where the legend is"):
+        validated(scratch, label={"show": True, "place": "top-right"}, legend={"position": "top-right"})
+    validated(scratch, label={"show": False, "place": "top-right"}, legend={"position": "top-right"})

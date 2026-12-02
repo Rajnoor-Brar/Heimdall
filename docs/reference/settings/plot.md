@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[plot]`
 
-[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`fits`](#fits) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`label`](#label) · [`fits`](#fits) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `objects`
 
@@ -159,6 +159,14 @@ What the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`
 
 The ratio pad: `show`, and base.toml's `[ratio]` A figure may override it.
 
+## `label`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+An analysis label block (round 32 C3), drawn inside the frame at `place` when `show` is true. Off by default. Refused where legend.position names the same corner. A figure may override it.
+
 ## `fits`
 
 | Type | Default | Acceptable |
@@ -239,7 +247,7 @@ Whole bins kept either side of the filled ones. A figure may override it.
 
 ## `[plot.axes.x]`
 
-[`range`](#range) · [`gutter`](#gutter) · [`categories`](#categories) · [`label`](#label)
+[`range`](#range) · [`gutter`](#gutter) · [`categories`](#categories) · [`label`](#label-1)
 
 ### `range`
 
@@ -284,7 +292,7 @@ The axis titles (LaTeX) A figure may override it.
 
 ## `[plot.axes.y]`
 
-[`range`](#range-1) · [`gutter`](#gutter-1) · [`label`](#label-1)
+[`range`](#range-1) · [`gutter`](#gutter-1) · [`label`](#label-2)
 
 ### `range`
 
@@ -340,12 +348,12 @@ Each entry shades between two curves of a page, bin by bin: `from` and `to` are 
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or true or false | `false` | `"area"`, `false` |
+| string or true or false | `false` | `"area"`, `"data"`, `"reference"`, `"first"`, `false` |
 
 - `"default"`: the layer below's value, as if left out
 - `"native"`: what the drawing tool does by itself, at any level
 
-`"area"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. The y label stays the `.plot`'s: set `axes.y.label` (e.g. `"$1/\sigma\,\mathrm{d}\sigma/\mathrm{d}E_T$"`) on the pages it applies to. A figure may set it for its own. A figure may override it.
+`"area"`: every curve, and the data, scaled to unit area, Σ value × bin width over the bins drawn (after voiding and the data's alignment), so pages compare shapes. `"data"`: each curve scaled to the data's area over the data's bins (a page without data is refused); `"reference"`: to the page's reference's (the data, else the first curve); `"first"`: every curve and the data divided by its first drawn bin, which is then 1 (round 32 C6). The y label stays the `.plot`'s: set `axes.y.label` (e.g. `"$1/\sigma\,\mathrm{d}\sigma/\mathrm{d}E_T$"`) on the pages it applies to. A figure may set it for its own. A figure may override it.
 
 ### `void_empty`
 
@@ -625,9 +633,9 @@ The objects measured: globs of their short names (d01-*) or YODA paths (default:
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or true or false | — | `"area"`, `false` |
+| string or true or false | — | `"area"`, `"data"`, `false` |
 
-As [plot.curves].normalise, for the metrics: "area" compares shapes alone.
+As [plot.curves].normalise, for the metrics: "area" compares shapes alone, "data" each curve at the data's area.
 
 ## `void_empty`
 

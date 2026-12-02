@@ -595,8 +595,12 @@ def available_kb() -> int:
 
 def idle_cpus() -> int:
     """The CPUs this process may use that are not busy now: those it may use (Linux: its affinity), less the
-    1-minute load average (runs going beside the build), at least one."""
+    1-minute load average (runs going beside the build), at least one. In a Slurm job they are the job's own,
+    at most $SLURM_CPUS_PER_TASK: the load average is the node's, other users' jobs on other CPUs (V517)."""
     usable = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 4)
+    if os.environ.get("SLURM_JOB_ID"):
+        given = os.environ.get("SLURM_CPUS_PER_TASK", "")
+        return max(1, min(usable, int(given)) if given.isdigit() else usable)
     try:
         busy = round(os.getloadavg()[0])
     except OSError:

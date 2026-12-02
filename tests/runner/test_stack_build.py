@@ -105,6 +105,22 @@ def test_zero_compilers_follow_what_the_machine_has_free(bs, monkeypatch):
     assert bs.compilers({"cores": 4, "root_cores": 4}) == (4, 4)
 
 
+def test_zero_cores_in_a_slurm_job_are_the_job_s_own(bs, monkeypatch):
+    """V517: a busy shared node's load average is other users' jobs; the job's CPUs are its own, all of them."""
+    monkeypatch.setattr(bs.os, "sched_getaffinity", lambda pid: set(range(8)), raising=False)
+    monkeypatch.setattr(bs.os, "getloadavg", lambda: (60.0, 0.0, 0.0))
+    monkeypatch.setattr(bs, "available_kb", lambda: 64_000_000)
+    monkeypatch.setenv("SLURM_JOB_ID", "173686")
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", "8")
+    assert bs.compilers({"cores": 0, "root_cores": 0}) == (8, 8)
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", "6")                       # an affinity wider than the job
+    assert bs.idle_cpus() == 6
+    monkeypatch.delenv("SLURM_CPUS_PER_TASK")
+    assert bs.idle_cpus() == 8
+    monkeypatch.delenv("SLURM_JOB_ID")
+    assert bs.idle_cpus() == 1                                            # outside Slurm the load counts
+
+
 def test_available_memory_is_linux_s_memavailable(bs, monkeypatch, tmp_path):
     meminfo = tmp_path / "meminfo"
     meminfo.write_text("MemTotal:       16131048 kB\nMemFree:  100 kB\nMemAvailable:    7978316 kB\n", encoding="utf-8")

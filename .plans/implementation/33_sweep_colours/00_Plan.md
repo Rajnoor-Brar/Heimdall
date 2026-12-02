@@ -43,3 +43,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where a
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds to 35, no pause), committed as `19bd00d`. Its tests (`-k colour_by`, `-k colour_bar`, the three `test_style_read` rows) pass, and each new test fails on the old code. The fast suite at `19bd00d`: 7 failed (the six palette floors and the flaky `test_the_runs_together_by_their_marks`), 3867 passed, 3 skipped. The copy at `19bd00d`: `changed33.txt` has 0 lines of 2952 files: no page of the copy has more than 8 curves of one quantity, and every other page keeps its bytes. Both suites at the round's end run once, at round 35's commit.

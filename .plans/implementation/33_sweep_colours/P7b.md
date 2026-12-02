@@ -11,7 +11,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_pens`), `run.toml`, `base.toml`
 - **Seam:** the pens of a fixture page of 12 curves of one quantity
 - **Blocked by:** round 32
-- **Log:**
+- **Log:** 2026-12-02: `-k colour_by` passes (12 curves linear in plasma, 3 in LogNorm; the stage's "auto" past colour_by_after, a named quantity, false, an unknown name refused; the style checks). Each new test fails on the old code. The three keys' `test_style_read` rows pass.
 
 ### P7b.2 A colour bar in place of the curves' legend (S)
 - **Acceptance:**
@@ -22,4 +22,4 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_legend`, `_right`)
 - **Seam:** the figure's colour bar axes and the legend's labels
 - **Blocked by:** P7b.1
-- **Log:**
+- **Log:** 2026-12-02: `-k colour_bar` passes (the bar right of the frame, its title the quantity, a tick a value, words too; no curve in the legend). Drawn and seen: a 12-curve page with a right title, which first sat on the bar (`_right`'s `beside` fixed it).

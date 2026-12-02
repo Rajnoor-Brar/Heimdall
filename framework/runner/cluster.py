@@ -423,20 +423,65 @@ def _states(ids: list[str]) -> dict:
     return states
 
 
-def status(planned, out=print) -> int:
-    """Each point of the latest submission: complete (its marker), else what Slurm says of its task."""
-    errand, configuration = planned.errand, planned.configuration
-    folder = latest(planned)
-    complete = sum(is_complete(p) for p in planned.every)
-    if folder is None:
-        out(f"{run_name(errand, configuration)} · {configuration.key}: no submission ({complete} of {len(planned.every)} point(s) complete)")
-        return 0
+def submissions_of(run: Path) -> list[Path]:
+    """A Run's submissions, records/<A>/<E>/<R>/cluster/<stamp>/ holding a jobs.toml, oldest first (a --plan's has none)."""
+    return sorted((p.parent for p in (run / FOLDER).glob(f"*/{RECORD}")), key=lambda p: p.name)
+
+
+def submissions(errand, configuration) -> list[Path]:
+    """A configuration's submissions in every Run of its errand, records/<A>/<run_folder or name>/*/cluster/*/, read
+    from their jobs.toml (its configuration and config), oldest first by stamp: no plan, so an errand edited since
+    (a new baseline, a new Run) still finds them."""
+    runs_of = records_root() / errand.assignment / (configuration.run_folder or errand.name)
+    found = []
+    for run in sorted(p for p in runs_of.glob("*") if p.is_dir()) if runs_of.is_dir() else []:
+        for folder in submissions_of(run):
+            try:
+                record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
+            except (OSError, tomllib.TOMLDecodeError):
+                continue
+            if record.get("configuration") == configuration.key and Path(record.get("config", "")) == Path(errand.path):
+                found.append(folder)
+    return sorted(found, key=lambda p: p.name)
+
+
+def _given_points(run: Path) -> dict[str, dict]:
+    """A Run's points as configuration recorded them, config/<point>/point.toml (its stages' left out)."""
+    out = {}
+    for path in sorted((run / "config").glob("*/point.toml")):
+        try:
+            given = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        if "stage" not in given:
+            out[path.parent.name] = given
+    return out
+
+
+def recorded_complete(run: Path, name: str, given: dict) -> bool:
+    """A point complete by its record alone: points/<name>/.complete (through a library link) holds what configuration
+    recorded, its library key (point.toml keeps its first 16 characters) or else its identity."""
+    try:
+        text = (run / "points" / name / ".complete").read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if given.get("library"):
+        return text.startswith(given["library"])
+    return bool(given.get("identity")) and text == given["identity"]
+
+
+def status(folder: Path, out=print) -> int:
+    """Each point of a submission (its folder): complete (its marker against its point.toml), else what Slurm says
+    of its task."""
     record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
+    run = folder.parent.parent
+    given = _given_points(run)
+    complete = sum(recorded_complete(run, name, g) for name, g in given.items())
     ids = record["jobs"]
     states = _states(list(ids.values())) if ids else {}
-    by_name = {p.point.name: p for p in planned.every}
-    out(f"{run_name(errand, configuration)} · {configuration.key}: submission {record['stamp']} ("
-        + ", ".join(f"{job} {job_id}" for job, job_id in ids.items()) + ")")
+    shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run} · {record['configuration']}"
+    out(f"{shown}: submission {record['stamp']} ("
+        + (", ".join(f"{job} {job_id}" for job, job_id in ids.items()) or record.get("state", "no jobs")) + ")")
     width = max([len(n) for n in record["points"]] + [6])
     counts: dict[str, int] = {}
 
@@ -449,31 +494,30 @@ def status(planned, out=print) -> int:
     if "pre" in ids:
         line("pre", states.get((ids["pre"], None), ""), next(folder.glob(f"logs/pre-{ids['pre']}.log"), None))
     for task, point in enumerate(record["points"], 1):
-        plan = by_name.get(point)
-        if plan is not None and is_complete(plan):
+        if point in given and recorded_complete(run, point, given[point]):
             line(point, "complete")
             continue
         job = ids.get("points", "")
-        line(point, states.get((job, task), states.get((job, None), "")) if plan is not None else "not in the plan any more",
+        line(point, states.get((job, task), states.get((job, None), "")) if point in given else "not in the Run any more",
              folder / "logs" / f"points-{job}_{task}.log")
     line("finish", states.get((ids.get("finish", ""), None), ""),
          next(folder.glob(f"logs/finish-{ids.get('finish', '')}.log"), None))
-    out(", ".join(f"{n} {w}" for w, n in counts.items()) + f"; {complete} of {len(planned.every)} point(s) complete")
+    out(", ".join(f"{n} {w}" for w, n in counts.items()) + f"; {complete} of {len(given)} point(s) complete")
     return 0
 
 
-def cancel(planned, out=print) -> int:
-    """scancel the latest submission's jobs."""
+def cancel(folder: Path, out=print) -> int:
+    """scancel a submission's jobs (its folder)."""
     _need("scancel")
-    folder = latest(planned)
-    if folder is None:
-        out(f"{run_name(planned.errand, planned.configuration)} · {planned.configuration.key}: no submission to cancel")
-        return 0
-    ids = list(tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))["jobs"].values())
-    done = subprocess.run(["scancel", *ids], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if done.returncode != 0:
-        raise HeimdallError(f"scancel failed: {(done.stderr or done.stdout).strip()[-300:]}", where=str(folder))
-    out(f"{run_name(planned.errand, planned.configuration)} · {planned.configuration.key}: cancelled the submission {folder.name} (jobs {' '.join(ids)})")
+    record = tomllib.loads((folder / RECORD).read_text(encoding="utf-8"))
+    ids = list(record["jobs"].values())
+    run = folder.parent.parent
+    shown = f"{run.relative_to(records_root()) if run.is_relative_to(records_root()) else run} · {record['configuration']}"
+    if ids:
+        done = subprocess.run(["scancel", *ids], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if done.returncode != 0:
+            raise HeimdallError(f"scancel failed: {(done.stderr or done.stdout).strip()[-300:]}", where=str(folder))
+    out(f"{shown}: cancelled the submission {folder.name} (jobs {' '.join(ids) or 'none'})")
     for entry in runs.entries():                                 # its registry entry (V184)
         if entry.cluster and entry.submission == str(folder):
             runs.update(entry.id, verdict="cancelled", finished=round(time.time(), 3))

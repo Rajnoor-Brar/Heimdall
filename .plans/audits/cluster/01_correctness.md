@@ -22,7 +22,7 @@ I-86 is already decided ("planning runs in the image and writes a `submit.sh` th
 
 **Closed when:** I-86 is built, or `heimdall cluster` with `[cluster] image` is refused until then; a test plans on "host" binaries and re-plans with others and sees the refusal.
 
-## C3 · `--status` and `--cancel` find the submission by planning the errand file again · P2 · plausible · new · score 24
+## C3 · `--status` and `--cancel` find the submission by planning the errand file again · P2 · plausible · new · score 24 · closed P2
 
 `cmd_cluster` (`cli.py:108-145`) loads and configures the errand file *as it is now* for `--status` and `--cancel` too, then `latest()` (`cluster.py:196`) looks under that plan's Run folder. With auto-serial, an errand edited since the submission (baseline parts changed) configures a new Run number, so:
 

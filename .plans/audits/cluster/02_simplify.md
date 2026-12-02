@@ -8,7 +8,7 @@
 
 **Never:** a job's own `heimdall run --as-configured` changes; jobs stay ordinary runs.
 
-## S2 · `--status` re-plans a whole configuration to read a TOML · P2 · score 20
+## S2 · `--status` re-plans a whole configuration to read a TOML · P2 · score 20 · closed P2
 
 `cmd_cluster` loads, imports and plans the errand (`cli.py:108-121`) to find `jobs.toml`. Reading the entry (or `records/…/cluster/<stamp>/jobs.toml`) is enough, and it also answers C3. The planned points are used only to say "complete" per point; `.complete` markers under the Run's folder give that without a plan.
 

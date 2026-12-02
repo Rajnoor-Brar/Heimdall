@@ -26,6 +26,7 @@ from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     plot_figures, serials, setup as setupmod, statstable)
 from . import groups, house_render, house_status, record_snapshot, tools_packages
+from .config_imports import run_name
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
 from . import session, session_plan
@@ -104,50 +105,74 @@ CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a c
 def cmd_cluster(args) -> int:
     """`heimdall cluster` (V114): each configuration (every swept one under [errand].sweep_runs) configured as heimdall
     run configures it (every refusal first), then accepted (its config/ and its entry, configure.commit) and submitted,
-    its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py)."""
+    its jobs executing the Run as configured; or its latest submission's state shown, or cancelled (runner/cluster.py),
+    found from the record without a plan."""
+    if args.status or args.cancel:
+        return _cluster_record(args)
     errand = configmod.load(args.config, sets=args.overrides)
     keys = errand.runs(args.configuration)
-    submits = not (args.status or args.cancel)
     whole = replace(RunRequest.of(args), stages=None)     # planned as configured: every stage
 
     def plan(given, key: str, alone: bool):
-        planned = session_plan.build_plans(whole, key, ask=submits and not args.plan)
-        if submits:                                     # every refusal before anything is written or submitted
-            clustermod.identity_refusals(planned)       # at --plan too (D8, D9)
-            session_plan.refuse_overwrites(planned, whole)
-            clustermod.refusals(planned, args)
+        planned = session_plan.build_plans(whole, key, ask=not args.plan)
+        clustermod.identity_refusals(planned)           # every refusal before anything is written or submitted
+        session_plan.refuse_overwrites(planned, whole)
+        clustermod.refusals(planned, args)
         return planned
 
     try:
-        configured = configuremod.configure(whole, errand, keys, plan=plan, say=submits)
+        configured = configuremod.configure(whole, errand, keys, plan=plan, say=True)
     except serials.Cancelled as cancelled:              # q to its question: nothing is submitted
         print(cancelled.message)
         return 0
     planned = {each.key: each.planned for each in configured}
     code = 0
-    if submits and any(planned[key].configuration.library for key in keys):
+    if any(planned[key].configuration.library for key in keys):
         print(CLUSTER_LIBRARY)
     for number, each in enumerate(configured, 1):
         key = each.key
         if number > 1:
             print()
-        if args.status:
-            code = max(code, clustermod.status(planned[key]))
-        elif args.cancel:
-            code = max(code, clustermod.cancel(planned[key]))
-        else:
-            for note in session_plan.notes_of(planned[key].plans):
-                print(f"note: {note}")
-            for warning in tools_packages.meta_notes(errand):
-                print(f"warning: {warning}")
-            if not args.plan:       # accepted: its config/ and its entry, before its jobs run
-                configuremod.commit([each], [clustermod.entry_fields(planned[key])])
-            try:
-                code = max(code, clustermod.submit(planned[key], args, entry=each.id))
-            except HeimdallError as error:
-                if each.id:
-                    runs.finish(each.id, 2, f"not submitted: {error.message}")
-                raise
+        for note in session_plan.notes_of(planned[key].plans):
+            print(f"note: {note}")
+        for warning in tools_packages.meta_notes(errand):
+            print(f"warning: {warning}")
+        if not args.plan:       # accepted: its config/ and its entry, before its jobs run
+            configuremod.commit([each], [clustermod.entry_fields(planned[key])])
+        try:
+            code = max(code, clustermod.submit(planned[key], args, entry=each.id))
+        except HeimdallError as error:
+            if each.id:
+                runs.finish(each.id, 2, f"not submitted: {error.message}")
+            raise
+    return code
+
+
+def _cluster_record(args) -> int:
+    """`heimdall cluster … --status` or `--cancel`: the latest submission, found from the record (no plan, V510): a
+    Run named `<A>/<E>/<R>` (or a path into it), its own; else each configuration's of the errand file, by its key."""
+    act = clustermod.status if args.status else clustermod.cancel
+    if (run := record_snapshot.record_of(args.config, need_snapshot=False)) is not None:
+        found = {str(run.relative_to(records_root())): clustermod.submissions_of(run)}
+    else:
+        try:
+            errand = configmod.load(args.config, sets=args.overrides)
+            found = {}
+            for key in errand.runs(args.configuration):
+                each, configuration = configmod.for_configuration(errand, key)
+                found[f"{run_name(each, configuration)} · {key}"] = clustermod.submissions(each, configuration)
+        except HeimdallError as error:
+            raise HeimdallError(error.message, where=error.where,
+                                hint=f"{error.hint + '; or ' if error.hint else ''}name the Run instead: heimdall cluster "
+                                     f"<A>/<E>/<R> --{'status' if args.status else 'cancel'}") from error
+    code = 0
+    for number, (shown, folders) in enumerate(found.items(), 1):
+        if number > 1:
+            print()
+        if not folders:
+            print(f"{shown}: no submission" + (" to cancel" if args.cancel else ""))
+            continue
+        code = max(code, act(folders[-1]))
     return code
 
 

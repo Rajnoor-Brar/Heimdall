@@ -347,6 +347,69 @@ def test_cancel_cancels_the_latest_submission(work):
     assert entry["verdict"] == "cancelled" and entry.get("finished")              # V184
 
 
+def _auto_serial(work) -> Path:
+    """The errand with no serial: its Run is chosen by its baseline, so an edit makes a new one."""
+    path = work.root / "configs" / "P" / "c.toml"
+    path.write_text(path.read_text(encoding="utf-8").replace("serial = 1\n", ""), encoding="utf-8")
+    return path
+
+
+def _edit(config: Path) -> None:
+    config.write_text(config.read_text(encoding="utf-8").replace("events = 10", "events = 20"), encoding="utf-8")
+
+
+def test_finding_a_submission_after_its_errand_changed(work):
+    config = _auto_serial(work)
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    [folder] = [p.parent for p in (work.root / "records" / "P" / "c").glob(f"*/cluster/*/{cluster.RECORD}")]
+    _edit(config)
+    done = work.heimdall("cluster", "P/c", "--status")
+    assert done.returncode == 0, done.stderr
+    assert f"submission {folder.name} (points 101, finish 102)" in done.stdout and "0 of 3 point(s) complete" in done.stdout
+
+
+def test_finding_a_submission_by_its_run(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    done = work.heimdall("cluster", f"P/c/{RUN}", "--status")
+    assert done.returncode == 0 and f"P/c/{RUN} · three: submission" in done.stdout, done.stdout + done.stderr
+    done = work.heimdall("cluster", str(work.root / "records" / "P" / "c" / RUN / "points"), "--status")
+    assert done.returncode == 0 and "(points 101, finish 102)" in done.stdout, done.stdout + done.stderr
+
+
+def test_finding_none_says_no_submission(work):
+    done = work.heimdall("cluster", "P/c", "--status")
+    assert done.returncode == 0 and done.stdout.strip() == "c · three: no submission", done.stdout + done.stderr
+    assert work.heimdall("cluster", "P/c", "--plan").returncode == 0                # a --plan is no submission
+    assert work.heimdall("cluster", "P/c", "--status").stdout.strip() == "c · three: no submission"
+
+
+def test_finding_an_errand_that_no_longer_loads_names_the_run(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    config = work.root / "configs" / "P" / "c.toml"
+    config.write_text(config.read_text(encoding="utf-8") + "\nnonsense = 1\n", encoding="utf-8")
+    done = work.heimdall("cluster", "P/c", "--status")
+    assert done.returncode == 2 and "name the Run instead: heimdall cluster <A>/<E>/<R> --status" in done.stderr
+    assert work.heimdall("cluster", f"P/c/{RUN}", "--status").returncode == 0
+
+
+def test_status_counts_a_marker_of_another_identity_as_not_complete(work):
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    assert work.heimdall("run", "P/c", "--points", "a,b", "--stages", "points", "--plain").returncode == 0
+    (work.root / "records" / "P" / "c" / RUN / "points" / "b" / ".complete").write_text("another\n", encoding="utf-8")
+    done = work.heimdall("cluster", "P/c", "--status")
+    lines = done.stdout.splitlines()
+    assert lines[1].split() == ["a", "complete"] and lines[2].split()[0] == "b" and "complete" not in lines[2]
+    assert "1 of 3 point(s) complete" in lines[-1]
+
+
+def test_cancel_finds_the_submission_after_its_errand_changed(work):
+    config = _auto_serial(work)
+    assert work.heimdall("cluster", "P/c").returncode == 0
+    _edit(config)
+    done = work.heimdall("cluster", "P/c", "--cancel")
+    assert done.returncode == 0 and work.calls()[-1] == "scancel 101 102", done.stdout + done.stderr
+
+
 def test_a_submission_is_one_registry_entry_and_its_jobs_none(work):
     """V184: heimdall cluster records its submission (its jobs, folder, config); each job's own heimdall run, under
     HEIMDALL_CLUSTER_JOB (exported by its script), records nothing; heimdall runs shows the submission."""

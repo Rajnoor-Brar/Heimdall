@@ -97,8 +97,13 @@ def test_drawn_fills_the_pairs_marks_the_best_and_the_top_and_puts_the_marginals
     assert labels == ["ran", "top 3", "best"]
     top, side, corner = fig.axes[1], fig.axes[2], fig.axes[3]
     assert [x.get_text() for x in corner.get_legend().get_texts()] == labels + ["best L", "mean L", "worst L"]
-    for curve in (top, side):                                   # the value's best, mean and worst
-        assert [line.get_label() for line in curve.get_lines()] == ["best L", "mean L", "worst L"]
+    for k, curve in enumerate((top, side)):                     # the value's best, mean and worst
+        lines = curve.get_lines()
+        assert [line.get_label() for line in lines] == ["best L", "mean L", "worst L"]
+        for line in lines:                                      # a line, one marker: at its lowest loss
+            loss = line.get_ydata() if k == 0 else line.get_xdata()
+            lowest = min(range(len(loss)), key=lambda i: loss[i])
+            assert line.get_linestyle() != "None" and line.get_markevery() == [lowest]
     (bar,) = corner.child_axes                                  # the colour scale in the top-right corner, over the legend
     assert bar.get_xlabel().startswith("loss L") and not corner.axison
     assert corner.get_position().x0 >= side.get_position().x0 and corner.get_position().y0 >= top.get_position().y0

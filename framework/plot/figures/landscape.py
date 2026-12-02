@@ -10,6 +10,7 @@ page says why. Loaded by its path, as bars.py is (statstable.landscape_module). 
 from __future__ import annotations
 
 import csv
+import math
 from pathlib import Path
 
 from runner import plugins
@@ -22,7 +23,7 @@ COLORMAP = "viridis_r"                       # low loss bright: the eye goes to 
 UNDATED = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}        # the same bytes from the same numbers
 LEVELS = 12
 SIDES = (("best L", "-", INK, "o"), ("mean L", "--", INK, "D"), ("worst L", ":", MUTED, "v"))  # a side's three curves:
-                                             # each its own marker, so a word's three points read apart without lines
+                                             # each its own marker, at its lowest loss; a word's points read apart
 
 
 def name_of(landscape) -> str:
@@ -144,16 +145,23 @@ def figure(landscape):
 
 def _marginal(ax, axis, side: dict, k: int, norm) -> None:
     """A quantity's side curves: each value's best, mean and worst loss over its ranked points (stats/landscape.py's
-    side profile), at the value's place; the loss axis as the map's colour scale. Words: points, no line between."""
+    side profile), at the value's place; the loss axis as the map's colour scale. Each curve a line with one marker,
+    at its lowest loss. Words: points, no line between, the lowest marked larger."""
     import matplotlib as mpl
     at = sorted((axis.of(v), numbers) for v, numbers in side.items())
     where = [a for a, _ in at]
-    width = 1.0 if axis.numeric else 0.0                      # no line between words
     for j, (label, style, colour, marker) in enumerate(SIDES):
         loss = [numbers[j] for _, numbers in at]
+        lowest = min(range(len(loss)), key=lambda i: loss[i] if math.isfinite(loss[i]) else math.inf)
         xy = (where, loss) if k == 0 else (loss, where)
-        ax.plot(*xy, linestyle=style, marker=marker, markersize=3, markerfacecolor=colour if j == 0 else SURFACE,
-                color=colour, linewidth=width, label=label)
+        face = colour if j == 0 else SURFACE
+        if axis.numeric:
+            ax.plot(*xy, linestyle=style, marker=marker, markevery=[lowest], markersize=5, markerfacecolor=face,
+                    color=colour, linewidth=1.0, label=label)
+        else:                                                 # no line between words: each point, the lowest larger
+            ax.plot(*xy, linestyle="none", marker=marker, markersize=3, markerfacecolor=face, color=colour, label=label)
+            ax.plot(xy[0][lowest], xy[1][lowest], linestyle="none", marker=marker, markersize=6, markerfacecolor=face,
+                    color=colour, label="_lowest")
     if k == 0:
         ax.set_ylabel("L", fontsize=8)
         ax.tick_params(labelbottom=False, labelsize=7)

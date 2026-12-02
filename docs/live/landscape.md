@@ -21,10 +21,10 @@ issue: none
 - **The page** (P7c.2): `framework/plot/figures/landscape.py`, loaded by its path as `bars.py` is.
   - The pairs' losses are filled by `tricontourf` on a Delaunay triangulation, made in log10 on a log axis. The scale is `viridis_r`, low loss bright, and logarithmic when the losses span more than a factor 100.
   - The points that ran are dots and the vetoed are crosses. The best is starred, and the rest of the top `best_n` are ringed.
-  - Above the map, x's side profile; at its right, y's: best (solid, filled dots), mean (dashed, diamonds) and worst (dotted, triangles).
+  - Above the map, x's side profile; at its right, y's: best (solid, filled dots), mean (dashed, diamonds) and worst (dotted, triangles). Each is a line with one marker, at its lowest loss (the developer's word, 2026-12-02).
   - In the corner between them, the colour scale across the top and the legend under it: the map's marks, then the three curves.
   - The title names the pair. On a profiled page it says what the page is profiled over.
-  - Where a quantity's values are words, each pair of values is a square coloured by its loss, each word in a slot of its own, and its side curves are points with no line between words: filling would invent a continuum between them.
+  - Where a quantity's values are words, each pair of values is a square coloured by its loss, each word in a slot of its own, and its side curves are points with no line between words, the lowest marked larger: filling would invent a continuum between them.
   - With fewer than three pairs, or pairs on one line, the page is a scatter coloured by loss.
   - In both cases, the title says why.
 - **The csv** (P7c.4): beside each page, `<x>-<y>.csv` holds three matrices side by side: the pairs' best, mean and worst loss.

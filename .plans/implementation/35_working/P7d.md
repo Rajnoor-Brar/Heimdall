@@ -10,7 +10,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py` (`_page`), `engine/numbers.py` (`to_csv`), `run.toml`
 - **Seam:** a fixture page's csv against its artists
 - **Blocked by:** round 32
-- **Log:**
+- **Log:** 2026-12-02, 440140f: `-k numbers_csv` passes: the data's and each curve's rows, their values those of the drawn steps (to the 7 digits the drawing holds; the csv writes the engine's 10), the curves' ratios those of `PageNumbers.ratios`, the method's lines; `output.numbers = false` writes none. Fails on the old code.
 
 ### P7d.2 The working layer, F5 (M)
 - **Acceptance:**
@@ -21,4 +21,4 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `mpl/backend.py`, a new `framework/plot/mpl/working.py`, `cli_parse.py`, `complete.py`, `run.toml`
 - **Seam:** a fixture page with a void and a span → the working file's artists
 - **Blocked by:** P7d.1
-- **Log:**
+- **Log:** 2026-12-02, 440140f: `-k working` passes in both files: the page's PNG byte for byte with and without `working`, the working file beside it with the void hatched and the box (normalise, each factor, the voids); `output.working` alike; `plot --working` sets it for its command alone. Fails on the old code. Drawn and seen: a page with a void, gutters and "first"; the box called the voided bins "curves", fixed to "bin 2, from 1".

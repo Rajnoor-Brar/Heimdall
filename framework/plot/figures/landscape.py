@@ -111,13 +111,14 @@ def figure(landscape):
     ax.scatter([bx], [by], marker="*", s=220, color=SURFACE, edgecolors=INK, linewidths=1.0, zorder=6, label="best")
     _set_axis(ax, "x", landscape.x)
     _set_axis(ax, "y", landscape.y)
-    ax.legend(loc="upper left", bbox_to_anchor=(0.0, -0.14 if landscape.x.numeric else -0.3), ncol=4, frameon=False,
-              fontsize=8)
 
     divider = make_axes_locatable(ax)
     top = divider.append_axes("top", size="22%", pad=0.08, sharex=ax)
     side = divider.append_axes("right", size="22%", pad=0.08, sharey=ax)
     bar = divider.append_axes("right", size="5%", pad=0.5)
+    handles, labels = ax.get_legend_handles_labels()            # above the side curve: clear of the x labels
+    top.legend(handles, labels, loc="center left", bbox_to_anchor=(1.03, 0.5), ncol=2, frameon=False, fontsize=7,
+               borderaxespad=0.0, handletextpad=0.3, columnspacing=0.8)
     _marginal(top, landscape.x, landscape.marginals[0], landscape.cells, 0, norm)
     _marginal(side, landscape.y, landscape.marginals[1], landscape.cells, 1, norm)
     colour = fig.colorbar(shown, cax=bar)

@@ -78,6 +78,7 @@ def test_drawn_fills_the_pairs_marks_the_best_and_the_top_and_puts_the_marginals
     assert ax.get_yscale() == "log" and ax.get_xscale() == "linear"
     labels = ax.get_legend_handles_labels()[1]
     assert labels == ["ran", "top 3", "best"]
+    assert [x.get_text() for x in fig.axes[1].get_legend().get_texts()] == labels       # above the side curve
     best = next(c for c in ax.collections if c.get_label() == "best")
     assert [tuple(o) for o in best.get_offsets()] == [made.at(made.best)]
     rings = next(c for c in ax.collections if c.get_label() == "top 3")

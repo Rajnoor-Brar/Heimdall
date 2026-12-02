@@ -35,7 +35,7 @@ An entry leaves when the developer has read it: a decision accepted is already i
 ## Facts about the developer's files (2026-12-02)
 
 - **`[plot.output] numbers` is on by default** (round 35): every page drawn since writes `<page>.numbers.csv` beside it, in your work dirs too (one of them already has them). `numbers = false` in a config's `[plot.output]` stops it.
-- **`recipes/base.toml` holds your uncommitted macOS OpenGL change**; every commit of 2026-12-02 left it out.
+- **Your macOS OpenGL change to `recipes/base.toml` is committed** (`b6e27b3`, on your word): the four GL packages for the Linux platforms only.
 - **`~/Himinbjorg/machine.toml`'s `base_pypi = ["iminuit"]`** now duplicates `python_packages`' iminuit (`7edb13d`); yours to drop when the base is next made.
 - **Untracked in `.plans/`:** `Matplotlib.pdf`, `RootVmlp.pdf`, `RootVmpl.md`, yours, left alone.
 - **Yours to delete, when satisfied:** `~/Himinbjorg/forge/scratch/mpl-only/` (the copy of a real study's Run, about 1 GB, and `iminuit-site/`, which the rounds' test runs put on `PYTHONPATH`): rounds 25–35 are closed.

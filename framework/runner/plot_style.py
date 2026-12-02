@@ -142,6 +142,10 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = _number(value) and value > 0
         elif name == "axes.x.category_rotation":    # degrees, or "auto": 0, or 45 where the names collide
             ok = value == "auto" or (_number(value) and -90 <= value <= 90)
+        elif name == "curves.colour_by":            # "auto", a quantity's name, or false (round 33)
+            ok = value is False or (isinstance(value, str) and bool(value))
+        elif name == "curves.colour_by_after":      # a whole number of curves
+            ok = isinstance(value, int) and not isinstance(value, bool) and value >= 0
         elif name == "axes.x.flow_max":             # a whole number of curves, at least 1 (round 32 C7)
             ok = isinstance(value, int) and not isinstance(value, bool) and value >= 1
         elif name == "axes.title_pad":              # points, or "auto", each side
@@ -172,11 +176,23 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
                                     hint=f"one of {', '.join(palettes())} (framework/plot/palettes.toml), or a list of colours")
         elif name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
             raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
+        if name == "curves.colormap" and not _colormap(value):
+            raise HeimdallError(f"style 'curves.colormap' = {value!r} is not a matplotlib colour map", where=where,
+                                hint="viridis, cividis, plasma, inferno, magma, turbo, or another of matplotlib.colormaps")
         if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
             raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
         if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
             raise HeimdallError(f"style '{name}' = {value!r} must be from {STYLE_RANGES[name][0]} to {STYLE_RANGES[name][1]}",
                                 where=where)
+
+
+def _colormap(name: str) -> bool:
+    """A matplotlib colour map's name (round 33): the perceptually even ones known without matplotlib, any other
+    looked up in matplotlib.colormaps."""
+    if name in ("viridis", "cividis", "plasma", "inferno", "magma", "turbo"):
+        return True
+    import matplotlib
+    return name in matplotlib.colormaps
 
 
 #: A curves.between entry's keys: its two curve filters, then how it is drawn.

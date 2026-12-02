@@ -2802,6 +2802,21 @@
        "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
        "type": "string",
        "default": "0.25"
+      },
+      "colour_by": {
+       "description": "a sweep's curves coloured by its value (round 33): \"auto\" a page of one quantity's values, more than colour_by_after of them; \"<quantity>\" always, by that quantity; false the palette",
+       "type": "string",
+       "default": "\"auto\""
+      },
+      "colour_by_after": {
+       "description": "\"auto\" colours a sweep of more curves than this",
+       "type": "string",
+       "default": "8"
+      },
+      "colormap": {
+       "description": "the colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)",
+       "type": "string",
+       "default": "\"viridis\""
       }
      },
      "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -3784,6 +3799,21 @@
           "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
           "type": "string",
           "default": "0.25"
+         },
+         "colour_by": {
+          "description": "a sweep's curves coloured by its value (round 33): \"auto\" a page of one quantity's values, more than colour_by_after of them; \"<quantity>\" always, by that quantity; false the palette",
+          "type": "string",
+          "default": "\"auto\""
+         },
+         "colour_by_after": {
+          "description": "\"auto\" colours a sweep of more curves than this",
+          "type": "string",
+          "default": "8"
+         },
+         "colormap": {
+          "description": "the colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)",
+          "type": "string",
+          "default": "\"viridis\""
          }
         },
         "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -5356,6 +5386,21 @@
             "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
             "type": "string",
             "default": "0.25"
+           },
+           "colour_by": {
+            "description": "a sweep's curves coloured by its value (round 33): \"auto\" a page of one quantity's values, more than colour_by_after of them; \"<quantity>\" always, by that quantity; false the palette",
+            "type": "string",
+            "default": "\"auto\""
+           },
+           "colour_by_after": {
+            "description": "\"auto\" colours a sweep of more curves than this",
+            "type": "string",
+            "default": "8"
+           },
+           "colormap": {
+            "description": "the colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)",
+            "type": "string",
+            "default": "\"viridis\""
            }
           },
           "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -6338,6 +6383,21 @@
                "description": "0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg",
                "type": "string",
                "default": "0.25"
+              },
+              "colour_by": {
+               "description": "a sweep's curves coloured by its value (round 33): \"auto\" a page of one quantity's values, more than colour_by_after of them; \"<quantity>\" always, by that quantity; false the palette",
+               "type": "string",
+               "default": "\"auto\""
+              },
+              "colour_by_after": {
+               "description": "\"auto\" colours a sweep of more curves than this",
+               "type": "string",
+               "default": "8"
+              },
+              "colormap": {
+               "description": "the colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)",
+               "type": "string",
+               "default": "\"viridis\""
               }
              },
              "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"

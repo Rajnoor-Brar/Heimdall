@@ -1510,6 +1510,26 @@ def test_a_pages_fixed_quantities_are_shown_where_legend_quantities_says(stage, 
     assert any("lepton = ep" in t for t in texts)
 
 
+def test_a_sweeps_curves_are_coloured_by_its_value_past_colour_by_after_or_when_named(stage):
+    """Round 33 P7b.1: curves.colour_by "auto" writes a page's `sweep` only past colour_by_after curves, each one
+    value of the one quantity varying over them (pdf, its values not numbers: their places); a quantity named, always,
+    for any count (lepton, its values numbers); false never; a name of no quantity refused."""
+    errand, configuration, plans = stage
+    assert all("sweep" not in p.document["page"] for p in plot_pages.pages(errand, configuration, plans))
+
+    def styled(**keys):
+        return replace(errand, plot={**errand.plot, "curves": {**errand.plot["curves"], **keys}})
+    made = plot_pages.pages(styled(colour_by_after=1), configuration, plans)
+    assert {json.dumps(p.document["page"].get("sweep"), sort_keys=True) for p in made} == {json.dumps(
+        {"auto": True, "labels": ["MSTW 2008 LO", "NNPDF 2.3 LO"], "numeric": False, "quantity": "pdf", "values": [0.0, 1.0]}, sort_keys=True)}
+    named = plot_pages.pages(styled(colour_by="lepton"), configuration, plans)
+    assert {(p.cell, tuple(p.document["page"]["sweep"]["values"])) for p in named} == {("em", (11.0, 11.0)), ("ep", (-11.0, -11.0))}
+    assert all("sweep" not in p.document["page"] for p in plot_pages.pages(styled(colour_by=False, colour_by_after=1),
+                                                                         configuration, plans))
+    with pytest.raises(plot.HeimdallError, match="names no quantity"):
+        plot_pages.pages(styled(colour_by="nope"), configuration, plans)
+
+
 def test_data_map_rivet_draws_rivets_reference_data(stage, scratch, monkeypatch):
     """Round 29 P5c.2 (item 3): a [plot.data].map value "rivet:<Analysis>" is that analysis's /REF object in Rivet's
     reference file, found as Rivet finds it (RIVET_DATA_PATH first), with no [plot.data].file; the page document

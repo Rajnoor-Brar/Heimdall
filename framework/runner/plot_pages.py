@@ -553,6 +553,8 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
     if whole["legend"]["quantities"] != "none":       # round 28 P5b.4: written only when shown
         document["page"]["quantities"] = fixed_lines(p, [plan for plan, _, _ in folded])
+    if (sweep := sweep_of(p, [plan for plan, _, _ in folded], whole["curves"], name)):   # round 33 P7b: only where coloured
+        document["page"]["sweep"] = sweep
     # (the scale resolved: the statistics read log x from the page)
     _check_fills(name, document, whole)
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -565,6 +567,37 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
                 set=set_, rel=rel, root=root, numbers=numbers,
                 merged={plan.point.name: plan.context["members"] for plan, _, _ in folded if "members" in plan.context},
                 runs={plan.point.name: plan.context["run"] for plan, _, _ in folded if plan.context.get("run")})
+
+
+def sweep_of(p: _Paging, plans: list, curves: dict, page: str) -> dict | None:
+    """The quantity a page's curves are coloured by (round 33 P7b.1), and each curve's value: curves.colour_by "auto"
+    a page whose curves are each one value of the one quantity varying over them, more than colour_by_after of them;
+    a quantity's name, always; false, never. Its values as numbers where every one is, else their places in the
+    quantity; their labels as the legend writes them. None: the palette, and the page's document as before."""
+    how = curves["colour_by"]
+    if how is False or not plans:
+        return None
+    auto = how == "auto"
+    quantities = _errand_of(p.errand, plans[0]).quantities
+    if how == "auto":
+        varying = [n for n, q in quantities.items() if not q.silent and len({plan.values.get(n) for plan in plans}) > 1]
+        held = [plan.values.get(varying[0]) for plan in plans] if len(varying) == 1 else []
+        if len(plans) <= curves["colour_by_after"] or not held or None in held or len(set(held)) < len(held):
+            return None
+        how = varying[0]
+    elif how not in quantities:
+        raise HeimdallError(f"style 'curves.colour_by' = {how!r} names no quantity of the run", where=page,
+                            hint="a quantity's name, \"auto\" or false; one of " + ", ".join(quantities))
+    quantity, held = quantities[how], [plan.values.get(how) for plan in plans]
+    if None in held:
+        raise HeimdallError(f"style 'curves.colour_by' = {how!r}: a curve of the page has no value of it", where=page)
+    try:
+        values = [float(quantity.values[i]) for i in held]
+        numeric = not any(isinstance(quantity.values[i], bool) for i in held)
+    except (TypeError, ValueError):
+        numeric = False
+    return {"quantity": how, "auto": auto, "numeric": numeric, "values": values if numeric else [float(i) for i in held],
+            "labels": [value_label(quantity, i) for i in held]}
 
 
 def fixed_lines(p: _Paging, plans: list) -> list[str]:

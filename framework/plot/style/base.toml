@@ -52,6 +52,10 @@ alpha      = 0.9            # 0 to 1: a curve's line, bars and markers. Each alp
 band_alpha = 0.25            # 0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha
 fill_alpha = 0.25            # 0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no
                              # transparency: what is not opaque is drawn opaque there; use pdf, png or svg
+colour_by  = "auto"          # a sweep's curves coloured by its value (round 33): "auto" a page of one quantity's values,
+                             # more than colour_by_after of them; "<quantity>" always, by that quantity; false the palette
+colour_by_after = 8          # "auto" colours a sweep of more curves than this
+colormap   = "viridis"       # the colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)
 
 [data]                       # the reference data
 colour      = "#000000"

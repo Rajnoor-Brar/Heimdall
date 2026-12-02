@@ -23,6 +23,9 @@ BASE = Path(__file__).resolve().parents[2] / "framework" / "plot" / "style" / "b
 TITLES = {"top_left": "top left", "top_center": "Top centre", "top_right": "top right", "right_up": "right up",
           "right_middle": "middle", "right_bottom": "bottom", "right_ratio": "ratio"}
 
+#: The page's two curves as one quantity's values (round 33), as plot_pages writes a named curves.colour_by's sweep.
+SWEPT = {"quantity": "mass", "auto": False, "numeric": True, "values": [1.0, 2.0], "labels": ["1", "2"]}
+
 # key: (its changed value, {other dotted key: value} drawn both times so that the key shows)
 CHANGED: dict[str, tuple] = {
     "output.size": ([5.5, 4.21], {"output.size": [4.67, 4.21], "output.aspect": "auto"}),   # a fixed size, against a fixed size
@@ -112,6 +115,9 @@ CHANGED: dict[str, tuple] = {
     "curves.fill_style": ("hatch:x", {"curves.fill": "zero"}),
     "curves.stack": (True, {}),
     "legend.quantities": ("corner", {"page:quantities": ["pdf = one"]}),
+    "curves.colour_by": (False, {"page:sweep": SWEPT}),                 # a sweep named: coloured, then the palette
+    "curves.colour_by_after": (1, {"page:sweep": {**SWEPT, "auto": True}}),   # "auto"'s two curves: past 1, not 8
+    "curves.colormap": ("magma", {"page:sweep": SWEPT}),
     "legend.quantities_at": ("bottom-left", {"legend.quantities": "corner", "page:quantities": ["pdf = one"]}),
 }
 

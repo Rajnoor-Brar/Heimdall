@@ -58,6 +58,8 @@ def _palette(value) -> list[str]:
 def _served_again(page) -> str:
     """What the page says when more of its curves take the palette than it holds, else ""."""
     palette = page.style["curves"]["palette"]
+    if _sweep_of(page.document, page.style):            # round 33: coloured by value, the palette unused
+        return ""
     plain = sum(1 for c in page.document.get("curve", []) if not (c.get("style") or {}).get("colour"))
     held = len(_palette(palette))
     if plain <= held:
@@ -382,16 +384,45 @@ def on_bins(ref_edges, scatter):
     return out, errs
 
 
-def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dict]:
+def _sweep_of(document: dict, style: dict) -> dict | None:
+    """The page's sweep its curves are coloured by (round 33), as plot_pages wrote it, unless the style says otherwise:
+    curves.colour_by false, or a sweep "auto" chose with colour_by_after curves or fewer."""
+    sweep, curves = document.get("page", {}).get("sweep"), style["curves"]
+    if not sweep or curves["colour_by"] is False:
+        return None
+    return None if sweep.get("auto") and len(sweep["values"]) <= curves["colour_by_after"] else sweep
+
+
+def _sweep_scale(sweep: dict, style: dict):
+    """A sweep's colours (round 33 P7b.1): curves.colormap over its values, linear, or logarithmic where they are numbers,
+    all above 0 and spanning more than a factor 100. One value alone sits at the map's middle."""
+    import matplotlib as mpl
+    import numpy as np
+    values = np.asarray(sweep["values"], dtype=float)
+    lo, hi = float(values.min()), float(values.max())
+    if sweep["numeric"] and lo > 0 and hi > 100 * lo:
+        norm = mpl.colors.LogNorm(lo, hi)
+    else:
+        norm = mpl.colors.Normalize(lo, hi) if hi > lo else mpl.colors.Normalize(lo - 1.0, hi + 1.0)
+    return norm, mpl.colormaps[style["curves"]["colormap"]]
+
+
+def _pens(curves: list, style: dict, given: frozenset = frozenset(), sweep: dict | None = None) -> list[dict]:
     """Each curve's pen (Draw.hh pens, V67): its own colour, line and width where its look gives them; the others
     take curves.palette in turn, and curves.lines' style, the next each time the palette wraps (mkhtml's
     LineProperties: five curves solid, the sixth dashed). Its line's alpha, its band's and its fill's are `_alpha`'s,
-    over the style's layers above base.toml (`given`); a fill's colour (None: the curve's) is resolved here."""
+    over the style's layers above base.toml (`given`); a fill's colour (None: the curve's) is resolved here. On a page
+    coloured by a sweep (round 33), every curve takes the colour map's colour at its value, the first line style."""
+    import matplotlib as mpl
     palette, lines, nxt, out = _palette(style["curves"]["palette"]), style["curves"]["lines"], 0, []
     alphas = style["curves"]
-    for c in curves:
+    scale = _sweep_scale(sweep, style) if sweep else None
+    for i, c in enumerate(curves):
         look, line = c["look"], lines[0]
-        if look.get("colour") is not None:
+        if scale:
+            norm, cmap = scale
+            name = mpl.colors.to_hex(cmap(norm(sweep["values"][i])))
+        elif look.get("colour") is not None:
             name = str(look["colour"])
         else:
             name, line, nxt = str(palette[nxt % len(palette)]), lines[(nxt // len(palette)) % len(lines)], nxt + 1
@@ -689,7 +720,8 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     _set_scale(ax, "y", "log" if logy else sy if sy != "log" else "linear", style)
 
     given = _given(page.document.get("style", {}))
-    pens = _pens(curves, style, given)
+    sweep = _sweep_of(page.document, style)
+    pens = _pens(curves, style, given, sweep)
 
     def shading(b):                                 # its colour as written, else its `from` curve's; its alpha by the rule
         name = b.get("colour") or pens[b["from"]]["own"]
@@ -745,7 +777,9 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     elif numbers.curves and numbers.curves[0].integer and style["axes"]["x"]["ticks"] == "auto":
         lowest.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))     # P5a.4: on integers
 
-    labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
+    if sweep:                                                # round 33 P7b.2: the curves in the colour bar
+        handles = {k: h for k, h in handles.items() if not isinstance(k, int)}
+    labels = ([reference["label"]] if reference else []) + ([] if sweep else [c["label"] for c in curves]) \
         + [_text(b["label"]) for b in between if b["label"]]
     handles.update({("fit", n): h for n, (h, _) in enumerate(fitted) if h is not None})
     labels += [text for h, text in fitted if h is not None]
@@ -771,7 +805,8 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
         _outside(fig, ax, rax, legend, style, data=reference is not None, below=lows)
-    _right(fig, ax, rax if not pads else lows[0], page, below=lows)
+    bar = _colour_bar(fig, ax, sweep, style, legend) if sweep else None
+    _right(fig, ax, rax if not pads else lows[0], page, below=lows, beside=(bar,) if bar else ())
     _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), lows[0] if lows else None)
     for i, (pax, pad) in enumerate(zip(lows if pads else (), pads)):     # P5d.2: a pad's marks past its own range
         if pad.range:
@@ -1503,10 +1538,33 @@ def _titles(ax, page) -> None:
 RIGHT = ("right_up", "right_middle", "right_bottom", "right_ratio")
 
 
-def _right(fig, ax, rax, page, below: list = ()) -> None:
+def _colour_bar(fig, ax, sweep: dict, style: dict, legend):
+    """A sweep's colour bar (round 33 P7b.2): beside the main frame, text.side points past its right edge (and an
+    out-right legend), a twentieth of its width wide and as tall as it; titled by the quantity, its ticks at the values
+    drawn (their labels) when there are at most 12, else its locator's (numbers) or every few labels."""
+    import matplotlib as mpl
+    norm, cmap = _sweep_scale(sweep, style)
+    frame, side = ax.get_position(), float(style["text"]["side"]) / 72.0 / fig.get_size_inches()[0]
+    x = frame.x1 + side
+    if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"] == "out-right":
+        renderer = fig.canvas.get_renderer()
+        x = max(x, legend.get_window_extent(renderer).transformed(fig.transFigure.inverted()).x1 + side)
+    cax = fig.add_axes((x, frame.y0, 0.05 * frame.width, frame.height))
+    bar = fig.colorbar(mpl.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+    bar.set_label(_text(sweep["quantity"]), fontsize=float(style["text"]["title"]))
+    values, labels = sweep["values"], [_text(t) for t in sweep["labels"]]
+    if len(values) <= 12 or not sweep["numeric"]:
+        step = max(1, math.ceil(len(values) / 12))
+        bar.set_ticks(values[::step], labels=labels[::step])
+        bar.ax.minorticks_off()
+    bar.ax.tick_params(labelsize=float(style["text"]["labels"]))
+    return cax
+
+
+def _right(fig, ax, rax, page, below: list = (), beside: tuple = ()) -> None:
     """titles.right_up, right_middle and right_bottom beside the main frame (hung from its top, at its middle, up from
     its bottom), right_ratio beside the ratio pad's middle: turned 270°, to read downward, half text.side past all that
-    is drawn on the right (the frames with their labels, an out-right legend). The page grows to hold them (saved with
+    is drawn on the right (the frames with their labels, an out-right legend, `beside`: a colour bar). The page grows to hold them (saved with
     bbox_inches="tight"); right_ratio is not drawn on a page without a ratio pad."""
     titles, side = page.document["page"].get("titles", {}), float(page.style["text"]["side"])
     slots = [(s, titles[s]) for s in RIGHT if titles.get(s) and (s != "right_ratio" or rax is not None)]
@@ -1515,7 +1573,8 @@ def _right(fig, ax, rax, page, below: list = ()) -> None:
     renderer = fig.canvas.get_renderer()
     fig.canvas.draw()
     to_figure = fig.transFigure.inverted()
-    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in ((ax, *below) if below else (ax, rax)) if a is not None]
+    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in ((ax, *below) if below else (ax, rax)) + tuple(beside)
+             if a is not None]
     drawn += [legend.get_window_extent(renderer).transformed(to_figure) for legend in fig.legends]
     x = max(b.x1 for b in drawn) + 0.5 * side / 72.0 / fig.get_size_inches()[0]
     main = ax.get_position()

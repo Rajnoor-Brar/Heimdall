@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap)
 
 ## `palette`
 
@@ -238,6 +238,30 @@ True: each curve drawn as the sum of those before it and itself, in order (a sta
 | number | `0.25` | — |
 
 0 to 1: a fill's and a curves.between's opacity, when its colour has no alpha. EPS has no transparency: what is not opaque is drawn opaque there; use pdf, png or svg.
+
+## `colour_by`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"auto"` | — |
+
+A sweep's curves coloured by its value (round 33): "auto" a page of one quantity's values, more than colour_by_after of them; "<quantity>" always, by that quantity; false the palette.
+
+## `colour_by_after`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `8` | — |
+
+"auto" colours a sweep of more curves than this.
+
+## `colormap`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"viridis"` | — |
+
+The colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)
 
 # `data`
 

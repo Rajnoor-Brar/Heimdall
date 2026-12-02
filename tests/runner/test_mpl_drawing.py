@@ -1131,3 +1131,64 @@ def test_metadata_say_what_made_each_file_and_two_draws_are_the_same_bytes(scrat
     assert "<dc:title>totality/em/d01-x01-y01</dc:title>" in svg and digest in svg and "Heimdall, matplotlib" in svg
     plot_figures.mpl()._page(made, {})
     assert {fmt: (scratch / f"meta.{fmt}").read_bytes() for fmt in ("pdf", "png", "svg")} == first
+
+
+def _swept(scratch, monkeypatch, name, values, *, numeric=True, style=None, n=None):
+    """A page of len(values) curves, one per value of a sweep "mass" ("m=<v>"), coloured by it as plot_pages writes
+    the page's `sweep`; drawn by mpl: its figure."""
+    from plot.mpl import backend
+    from runner import plot_figures
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    curves = [curve(histogram(scratch, f"{name}_{i}", [4.0 + i, 3.0, 2.0, 1.0]), f"m={v}") for i, v in enumerate(values)]
+    sweep = {"quantity": "mass", "auto": False, "numeric": numeric, "values": [float(v) if numeric else float(i) for i, v in enumerate(values)],
+             "labels": [str(v) for v in values]}
+    plot_figures.mpl()._page(page(scratch, name, curves, keys={"sweep": sweep}, style=style), {})
+    return seen[0]
+
+
+def test_colour_by_gives_each_curve_the_colour_maps_colour_at_its_value(scratch, monkeypatch):
+    """Round 33 P7b.1: a page coloured by a sweep: each curve's steps in curves.colormap at its value, linear over the
+    values; the first line style for all, past the palette's wrap; LogNorm where they span more than a factor 100."""
+    import matplotlib as mpl
+    values = [1.0 + i for i in range(12)]
+    fig = _swept(scratch, monkeypatch, "colour_by_lin", values, style={"curves": {"colormap": "plasma"}})
+    ax = fig.axes[0]
+    norm = mpl.colors.Normalize(1.0, 12.0)
+    want = [mpl.colors.to_hex(mpl.colormaps["plasma"](norm(v))) for v in values]
+    steps = [line for line in ax.lines if line.get_drawstyle().startswith("steps")]
+    assert [mpl.colors.to_hex(line.get_color()) for line in steps] == want
+    assert {line.get_linestyle() for line in steps} == {"-"}
+    logs = [1.0, 10.0, 1000.0]
+    ax = _swept(scratch, monkeypatch, "colour_by_log", logs).axes[0]
+    norm = mpl.colors.LogNorm(1.0, 1000.0)
+    steps = [line for line in ax.lines if line.get_drawstyle().startswith("steps")]
+    assert [mpl.colors.to_hex(line.get_color()) for line in steps] == [
+        mpl.colors.to_hex(mpl.colormaps["viridis"](norm(v))) for v in logs]
+
+
+def test_colour_bar_names_the_sweep_and_its_values_and_the_curves_leave_the_legend(scratch, monkeypatch):
+    """Round 33 P7b.2: a vertical colour bar right of the frame, titled by the quantity, a tick at each value (at most
+    12) labelled as the curves are; the legend keeps no curve."""
+    fig = _swept(scratch, monkeypatch, "colour_bar", [10, 20, 40], style={"legend": {"position": "top-right"}})
+    ax, bar = fig.axes[0], fig.axes[-1]
+    assert bar is not ax and bar.get_ylabel() == "mass"
+    assert [t.get_text() for t in bar.get_yticklabels()] == ["10", "20", "40"]
+    assert bar.get_position().x0 > ax.get_position().x1
+    legend = ax.get_legend()
+    assert legend is None or not any(t.get_text().startswith("m=") for t in legend.get_texts())
+    words = _swept(scratch, monkeypatch, "colour_bar_words", ["a", "b"], numeric=False).axes[-1]
+    assert [t.get_text() for t in words.get_yticklabels()] == ["a", "b"]
+
+
+def test_colour_by_keys_are_checked_as_a_style_is():
+    """Round 33: curves.colormap a matplotlib colour map (one outside the six common ones looked up); colour_by "auto",
+    a name or false; colour_by_after a whole number."""
+    from runner import plot_style
+    from runner.errors import HeimdallError
+    for good in ({"colormap": "coolwarm"}, {"colour_by": False}, {"colour_by": "mass"}, {"colour_by_after": 0}):
+        plot_style.check_style({"curves": good}, "here")
+    for bad, said in (({"colormap": "nope"}, "is not a matplotlib colour map"), ({"colour_by": True}, "is not of the kind"),
+                      ({"colour_by": ""}, "is not of the kind"), ({"colour_by_after": -1}, "is not of the kind")):
+        with pytest.raises(HeimdallError, match=said):
+            plot_style.check_style({"curves": bad}, "here")

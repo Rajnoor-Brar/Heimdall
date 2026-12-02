@@ -271,6 +271,9 @@ plot.curves.stack | true or false | false
 plot.curves.alpha | number | 0.9
 plot.curves.band_alpha | number | 0.25
 plot.curves.fill_alpha | number | 0.25
+plot.curves.colour_by | string | "auto"
+plot.curves.colour_by_after | integer | 8
+plot.curves.colormap | string | "viridis"
 plot.data.colour | string | "#000000"
 plot.data.marker | string | "circle"
 plot.data.marker_size | number | 2.5

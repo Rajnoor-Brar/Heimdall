@@ -7,13 +7,13 @@ Read from each login node over one ssh session (no download, nothing installed).
 | OS, glibc, kernel | Rocky 8.10, **2.28**, 4.18 | CentOS 7, **2.17**, 3.10 |
 | Python on the login node | 3.6.8 | **none** (modules: IntelPython 3.7, DL-Conda 3.7) |
 | git, gcc, bash | 2.43, 8.5, 4.4 | **1.8.3** (no `git -C`), 4.8.5 (module gcc 12, 13), 4.2 |
-| Slurm | 23.11, `CR_CORE`, task/cgroup + affinity, sacct on | 20.11, sacct on |
+| Slurm | 23.11, `CR_CORE`, task/cgroup + affinity, sacct on | 20.11, `CR_CORE`, task/cgroup with **`ConstrainCores = no`**, `TaskAffinity = no`, sacct on, `PrivateData = none` (every user's jobs visible), backfill |
 | Partitions, account | `day` (1 d) · `week` · `serial` · …; account `gen` | `standard` (10 d) · `cpu` · `hm` · `gpu`; account `iitmandi` |
 | `--mem` | **refused**: nodes report 1 MB | not tried |
 | Container runtime | none installed; user namespaces **on** (512888) | `module load apptainer/1.2.5`, **setuid** (`starter-suid` root, `allow setuid = yes`); user namespaces **off**, no subuid: run only, never build |
 | conda-forge, prefix.dev, PyPI, GitHub, LHAPDF | reachable | reachable |
 | Home | ext4 `/users/home` on the login node `n199`, its NFS server; the nodes mount it NFS v3, `local_lock=none` (probed 2026-12-02: locks cross between nodes, not with `n199`); no quota for `v25034` (`quota -v`: limits 0, 3.3 GB used, 2026-12-02); the site's quota policy unknown to the developer (2026-12-02); a web report ("HPC Clusters and IIT Mandi", 2026) claims 8 GB soft / 10 GB hard, which this account does not have. Scratch `/sd/scd/$USER`: GlusterFS, 5 TB, on the login node and (per the report) the nodes | Lustre `/home`, mounted **`flock`**; Lustre `/scratch`. Quotas, the developer's word (2026-12-02): home 50 GB, scratch 200 (unit to confirm); the report's 10 GB home and 2 TB scratch are wrong for this account |
-| Node CPUs | 8–64 a node, no SMT; 1-thread speed varies 1.6× (E5620 vs E5-2650 v4) | 80 on the login node; nodes unprobed |
+| Node CPUs | 8–64 a node, no SMT; 1-thread speed varies 1.6× (E5620 vs E5-2650 v4) | 48 a node (2 × 24, no SMT), Xeon Platinum 8268 on each seen (cn030, cn044, cn051, cn064); 1-thread speed alike (240–260 s); 80 on the login node |
 | Restrictions | — | ssh session count limited; no VS Code server. The CAPTCHA, OTP and password steps are a password login's; a public-key login skips them (the developer's word, 2026-12-02; `ssh -o BatchMode=yes param` reached `login01`). With a key, rsync and ssh from a client need no ControlMaster for authentication |
 | glibc, OS | 2.28 (the probe, login and node) | 2.17, CentOS Linux 7 (`ldd --version` on `login01`, 2026-12-02): conda-forge packages built for glibc 2.28 will not install there |
 
@@ -36,6 +36,13 @@ Read from each login node over one ssh session (no download, nothing installed).
 - **Clocks:** n76 about 17 s behind the controller.
 - **Pull and array, and 2-core jobs:** pull 4×8 + 8×4 vs an array of 40 × 4, 243 s vs 250 s, both 32 cores. 32 × 2 cores reached 36 at once, 8 × 4 + 16 × 2 reached 38, on n38, n87 and n118 besides the four.
 - **Largest first, then small:** 4×8 then 16×2 reached 40 cores at once; 4×8 then 4×4 then 8×2 also 40. The 8s take the four whole free nodes, the small jobs the gaps beside them (n38: one 4 or two to three 2s; n87, n118: 2 each). Best of the day: +25 % over the 32 of every 8/4 mix.
+
+## `param`'s nodes, measured (2026-12-03, `~/cpu_test/` there)
+
+- **Limits:** our association is account and QoS `iitmandi`: `MaxTRESPU cpu=1000`, no running-job cap a user; `standard` 10 days, `cpu` and `hm` 4 days; `MaxArraySize` 1001. That day: of 149 nodes, 41 down or drained and 63 `unk*` (not responding); 8 partly used `cn` nodes held about 100 free CPUs, with 48- to 128-CPU jobs pending ahead (`Priority`, `Resources`).
+- **The allocation is not a limit:** `ConstrainCores = no`, so every job may use all 48 CPUs (`Cpus_allowed_list` 0-47), and `nproc`, `hardware_concurrency()` and `sched_getaffinity` all say 48. Measured: 4 CPUs asked, 16 threads: 12.5 cores busy; 8 asked, 32 threads: 22.5; 16 asked, 64 threads: 31.8; 1 asked, 4 threads: 4.0. Threads past the request run on cores other jobs asked for, and others' threads on ours: a 1-CPU job on the crowded cn044 got 31 s of CPU in 214 s. Only `$SLURM_CPUS_PER_TASK` says what was asked for.
+- **Compute nodes cannot compile:** on cn044, `/usr/include/features.h` is missing though `rpm -q glibc-devel` says installed; the gcc 13.1.0 module and Spack's gcc 14.2.0 both fail on `#include <cstdio>` there. Spack's `glibc@2.17` is an external at `/usr`, so Spack brings no headers. The login node has them. A conda base's sysroot carries its own headers, as an image does; the system's compilers work on the login node only. Seen on cn044 alone so far.
+- **Two jobs killed:** the first 1- and 2-CPU benchmark jobs ended `FAILED 0:9` (their batch step `CANCELLED`, about 2 MB resident, no reason in sacct) after 3.5 and 5 minutes; their reruns completed. Cause unknown: a point killed mid-run must be left incomplete and rerun, as anywhere.
 
 ## `param`'s Spack (probed 2026-12-02, read-only)
 

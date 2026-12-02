@@ -28,7 +28,7 @@ stop_before = "30m"    # D18: SIGUSR1 this long before the time limit
 
 By the cap (D4): workers of the first size until its cap, `max_jobs` or `cores` is reached, then the next size; never more workers than the points can keep busy (a worker's slots × workers ≤ incomplete points). `--plan` prints the mix and how it was reached, and a size smaller than a point's `cores()` as a warning (the point runs on fewer CPUs than its threads: slower, same identity).
 
-**A worker** is `heimdall run <A>/<E>/<R> --as-configured` with no point named and `parallelism = SLURM_CPUS_PER_TASK // cores(point)` (at least 1): `"auto"` reads the allocation, not the node (A2, `os.sched_getaffinity` where Slurm binds, which `hpc` does). Workers share points by `PointLock` (D19): each walks the points in order and skips one another holds. `threads` comes from the plan, never from a worker's size: one identity whatever runs it.
+**A worker** is `heimdall run <A>/<E>/<R> --as-configured` with no point named and `parallelism = SLURM_CPUS_PER_TASK // cores(point)` (at least 1): `"auto"` reads the allocation, not the node (A2), from `$SLURM_CPUS_PER_TASK`: `os.sched_getaffinity` says the whole node on `param`, which does not bind (05, 2026-12-03). Workers share points by `PointLock` (D19): each walks the points in order and skips one another holds. `threads` comes from the plan, never from a worker's size: one identity whatever runs it.
 
 **The chain:** pre (as now) → workers (`afterok:pre`) → finish (`afterany` on every worker). The finish job counts incomplete points; if any, the submission's verdict says how many and that `run --with slurm` again runs only those.
 
@@ -38,7 +38,7 @@ By the cap (D4): workers of the first size until its cap, `max_jobs` or `cores` 
 
 ## Checks
 
-- Tests: the mix by the cap for `hpc`'s measured limits (a table of inputs and the workers they give); a worker's `parallelism` from a faked allocation (a real `os.sched_getaffinity` result type); two workers on one Run in `forge/scratch/` sharing 6 points without running one twice; the pause ending a worker; the alias's line.
+- Tests: the mix by the cap for `hpc`'s measured limits (a table of inputs and the workers they give); a worker's `parallelism` from `$SLURM_CPUS_PER_TASK`, with an affinity of the whole node beside it (`param`'s case); two workers on one Run in `forge/scratch/` sharing 6 points without running one twice; the pause ending a worker; the alias's line.
 - On `hpc`: the Demo with `sizes = [8, 2]`, `cores = 40`; `heimdall runs` and `-w` while it runs; one worker killed by `scancel`: its point left incomplete and run by `run --with slurm` again.
 
 ## Milestone

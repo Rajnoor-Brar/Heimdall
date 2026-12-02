@@ -19,7 +19,7 @@ issue: none
   - the x gutters shaded;
   - the statistics' span between dashed lines, bracketed over the frame;
   - a box naming the data's alignment, the normalisation and each curve's factor, the voids and the span.
-  The page itself is unchanged, byte for byte. Its colours are palettes.toml's `[working]`: `shade` (hatching and gutters), `span`, and `box` (translucent).
+  The page itself is unchanged, byte for byte. A report's pages (`report_sources.pages`) leave a working file out: it is a page marked up, not a page of the set. Its colours are palettes.toml's `[working]`: `shade` (hatching and gutters), `span`, and `box` (translucent).
 - **The flag** sets `plot_figures.WORKING` for the command alone. `drawing_settings` passes it to the drawing processes as `settings["working"]`. A detached plot runs its argv again, so the flag travels with it. It is a mode, not a `[heimdall]` preference.
 - **The factors:** a page with `curves.normalise` set records each curve's factor in its method, `method["factors"]` (its values after over before, on its first bin both hold). A page without a rule keeps its method.
 

@@ -189,6 +189,16 @@ def test_the_default_report_is_the_headline_and_each_set_its_document_draws(tree
 
 
 
+def test_a_pages_working_file_is_not_a_page(trees):
+    """Round 35's <page>.working.<fmt> beside a drawn page is that page marked up, not a page of the set."""
+    first = report_sources.sources(["P/validation/01_pdf"], "here")[0]
+    before = first.pages("totality")
+    page = before["18x275/d01-x01-y01"]
+    for fmt in ("pdf", "png"):
+        page.with_name(f"{page.stem}.working.{fmt}").write_bytes(page.read_bytes())
+    assert first.pages("totality") == before
+
+
 def test_the_default_leaderboard_names_every_category_in_order():
     from stats import metrics
     assert [k.partition(":")[2] for k in report_sources.HEADLINE if k.startswith("category:")] == list(metrics.CATEGORIES)

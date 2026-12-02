@@ -113,13 +113,15 @@ class Source:
                       key=natural) if plots.is_dir() else []
 
     def pages(self, set_: str, root: Path | None = None) -> dict[str, Path]:
-        """A set's drawn pages, name → file: its PDF (else its PNG). Sheets, indexes and an older drawing's backend
-        folders are not pages. `root`: a drawing's results/ instead of its folder (P6)."""
+        """A set's drawn pages, name → file: its PDF (else its PNG). Sheets, indexes, an older drawing's backend
+        folders and a page's working file (<page>.working.<fmt>, round 35) are not pages. `root`: a drawing's results/
+        instead of its folder (P6)."""
         where = (root or self.folder) / "plots" / set_
         found: dict[str, Path] = {}
         for path in sorted(where.rglob("*")) if where.is_dir() else ():
             rel = path.relative_to(where)
-            if path.suffix.lower() not in (".pdf", ".png") or rel.parts[0] in ("sheets", *OLDER_DRAWINGS):
+            if path.suffix.lower() not in (".pdf", ".png") or rel.parts[0] in ("sheets", *OLDER_DRAWINGS) \
+                    or rel.with_suffix("").suffix == ".working":
                 continue
             name = rel.with_suffix("").as_posix()
             if name not in found or path.suffix.lower() == ".pdf":

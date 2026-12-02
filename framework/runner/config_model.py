@@ -227,7 +227,7 @@ class Tool:
     consumes_events: bool | None = None
     shards: int = 1                                  # K > 1: K processes on a share of the events each (V31)
     settings: dict = field(default_factory=dict)     # native card settings, as written (V59)
-    cores: int = 0                                   # cores it keeps busy, for --plan's note (0: estimated, V60)
+    cores: int | None = None                         # cores it keeps busy, for --plan's note (None: estimated, V60; 0: none)
     filters: str = ""                                # its own filters.toml (beside the errand file), V61
     extra: dict = field(default_factory=dict)       # tool-specific keys and export requests
 

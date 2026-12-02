@@ -20,7 +20,7 @@
 
 `run.toml`'s `[cluster.scheduler]` (`schema/run.toml:1614`) accepts only `"slurm"`, and `jobs.toml` records it (`cluster.py:319`). HTCondor and PBS are an idea (I-105). Remove the key until a second scheduler exists. A key with one legal value is one more thing to read on the settings page.
 
-## S5 · Two places for module lines · P3 · score 12
+## S5 · Two places for module lines · P3 · score 12 · closed P3.3
 
 A cluster user's `module load …` can go in the stack's `setup_extra` (written to `<Himinbjorg>/machine.sh`, sourced by `gjallarhorn.sh` in every shell *and* every job: `heimdall_env.sh:282-284`) or `[cluster] setup` (job scripts only, before `gjallarhorn.sh`: `cluster.py:121`). `docs/stable/setup/cluster.md` says "Module lines go in `setup_extra`"; `docs/reference/settings/cluster.md` says `setup` is "what the nodes need that the login shell had". Both are right, for different lines, and neither page says which line goes where.
 

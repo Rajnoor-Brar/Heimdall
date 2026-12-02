@@ -135,9 +135,9 @@ Native card settings as written, `"HeavyIon:mode" = 1`, with no base card needed
 
 | Type | Default | Acceptable |
 |---|---|---|
-| integer | — | at least 1 |
+| integer | — | at least 0 |
 
-How many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more.
+How many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more.
 
 ## `shards`
 

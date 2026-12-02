@@ -655,11 +655,11 @@ notes = """\
 
 [tool.cores]
 type = "int"
-min  = 1
-doc  = "cores it keeps busy, for --plan's note (default: estimated)"
+min  = 0
+doc  = "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)"
 notes = """\
-  how many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is \
-  estimated as the generator's threads and one more"""
+  how many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no \
+  core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more"""
 
 [tool.shards]
 type    = "int"

@@ -305,7 +305,7 @@ def _tools(raw: dict, extras: dict, where: str) -> tuple[dict[str, Tool], dict]:
                           arguments=list(table.get("arguments", [])), consumes=list(table.get("consumes", [])),
                           config=table.get("config"), streamable=table.get("streamable"),
                           consumes_events=table.get("consumes_events"), shards=int(table.get("shards", 1)),
-                          settings=dict(table.get("settings", {})), cores=int(table.get("cores", 0)),
+                          settings=dict(table.get("settings", {})), cores=None if table.get("cores") is None else int(table["cores"]),
                           filters=table.get("filters", ""),
                           extra=own)
     keep = {tag: table["keep"] for tag, table in raw.get("tools", {}).items() if "keep" in table}

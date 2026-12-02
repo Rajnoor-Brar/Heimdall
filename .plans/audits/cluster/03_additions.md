@@ -57,7 +57,7 @@ A point's FIFOs and scratch files live in its folder under `records/` (`tools_po
 
 `[cluster] mail` exists (`cluster.py:104-105`). I-144's `notify = "command"` would fit the finish job: one line when a study ends, its counts (C4).
 
-## A9 · The CPUs a job asks for, per tool · P2 · confirmed by reading · score 24
+## A9 · The CPUs a job asks for, per tool · P2 · confirmed by reading · score 24 · closed P3.1–P3.2
 
 The developer's word (2026-12-02): a larger request waits longer in the queue, and some tools' load is negligible. Today, with `[cluster] cpus` unset, a job asks for `execute.cores()` (`execute.py:183-202`): a generator counts its `threads`, a tool its own `cores`, **every other tool 1**. A tool's `cores` has `min = 1` (`schema/run.toml:656-659`), so nothing can be counted as negligible: Pythia (4 threads) → Rivet → two light helpers asks for 7. `[cluster] cpus = N` overrides the whole count, but it is edited by hand whenever `threads` changes.
 

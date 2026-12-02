@@ -217,6 +217,17 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
     assert "#SBATCH --cpus-per-task=1" in (folder / "finish.sbatch").read_text(encoding="utf-8")
 
 
+def test_the_cpus_a_job_asks_for_say_how_they_were_reached(work):
+    done = work.heimdall("cluster", "P/c", "--plan")
+    assert done.returncode == 0, done.stderr
+    assert "  points: 3 CPUs: the busiest point's busiest group, make 3 (cores = 3)\n" in done.stdout
+    assert "  finish: 1 CPU (the finish job's default)\n" in done.stdout
+    work.config(cluster_lines='time = "00:10:00"\ncpus = 4\nfinish = { cpus = 2 }')
+    done = work.heimdall("cluster", "P/c")
+    assert done.returncode == 0, done.stderr
+    assert "  points: 4 CPUs ([cluster] cpus)\n" in done.stdout and "  finish: 2 CPUs ([cluster.finish] cpus)\n" in done.stdout
+
+
 def test_a_pooling_configuration_says_the_librarys_lock_once_and_one_that_does_not_never(work):
     from runner import cli
     done = work.heimdall("cluster", "P/c", "--plan")

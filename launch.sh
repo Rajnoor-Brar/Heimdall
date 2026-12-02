@@ -6,7 +6,7 @@
 #                                                            gjallarhorn, which Heimdall writes into ~/.zshrc)
 #   ~/Github/Heimdall/launch.sh heimdall run Starter/starter one command in that environment
 #   ~/Github/Heimdall/launch.sh --image <name> [--dev] [--gjallarhorn [title] | command…]
-#                                                            the same in an Apptainer image (heimdall image)
+#                                                            the same in an Apptainer image (heimdall u-env image)
 #
 # The environment (gjallarhorn.sh, env/heimdall_env.sh) is bash. In a bash already, `source gjallarhorn.sh` loads
 # it into that shell itself instead. On macOS this runs the base's bash, or Homebrew's (the system's is 3.2).
@@ -37,7 +37,7 @@ if [ -n "$image" ]; then
     runtime=$(command -v apptainer || command -v singularity) || {
         echo "no apptainer (or singularity) on PATH: the system's (apt install apptainer; module load apptainer)" >&2; exit 127; }
     case "$image" in */*|*.sif) sif=$image ;; *) sif=$machine/images/$image.sif ;; esac
-    [ -f "$sif" ] || { echo "no image $sif (heimdall image lists them; heimdall image build makes one)" >&2; exit 1; }
+    [ -f "$sif" ] || { echo "no image $sif (heimdall u-env image lists them; heimdall u-env image build makes one)" >&2; exit 1; }
     where=$PWD
     if [ -n "$title" ]; then where=$("$here/framework/bin/heimdall" recognise --path "$title") || exit 1; fi
     binds=(--bind "$where")

@@ -81,3 +81,4 @@ As [design 19](../../design_plans/19_cluster/00_Plan.md)'s. And: never submit on
 - 2026-12-02: written. Started on the developer's order.
 - P1 done: `tests/runner/test_cluster.py` 43 passed, `test_docs.py` passed. Decisions V508, V509 in the live doc.
 - P2 done: `test_cluster.py` 49 passed (5 of the new fail on the old code). V510.
+- P3 done: `test_cluster.py` and `test_parallel.py` 63 passed, `test_docs.py` passed. V511, V512. Found: `test_palettes.py` fails at HEAD (Implementation_Issues).

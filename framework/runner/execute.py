@@ -180,26 +180,33 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     return done, failed, stopped or stopper.halted
 
 
-def cores(plan: PointPlan) -> int:
-    """About how many cores a point keeps busy, for the plan's note: its busiest group, where a
-    generator counts its threads, a table's own `cores` what it says, an integrated program (a program
-    with a config file, in a point whose context has a generator that does not run as a process of its
-    own: generate_cards) the generator's threads and one more, anything else one (V60: no tool named)."""
-    busiest = 0
+def cores_parts(plan: PointPlan) -> list[tuple[str, int, str]]:
+    """The busiest group's tools, each as (tag, cores, why): a generator counts its threads ("threads"), a table's own
+    `cores` what it says ("cores = N"; 0 counts none), an integrated program (a program with a config file, in a point
+    whose context has a generator that does not run as a process of its own: generate_cards) the generator's threads
+    and one more ("threads + 1"), anything else one ("one") (V60: no tool named)."""
+    busiest: list[tuple[str, int, str]] = []
     integrated = any(s.group < 0 and s.folder.get("tool", "produces_events") for s in plan.rendered.values())
     for group in plan.groups:
-        count = 0
+        parts = []
         for step in group:
             if step.folder.get("tool", "produces_events"):
-                count += plan.threads
-            elif step.tool.cores:
-                count += step.tool.cores
+                parts.append((step.tag, plan.threads, "threads"))
+            elif step.tool.cores is not None:
+                parts.append((step.tag, step.tool.cores, f"cores = {step.tool.cores}"))
             elif integrated and step.folder.get("tool", "config_file"):
-                count += plan.threads + 1
+                parts.append((step.tag, plan.threads + 1, "threads + 1"))
             else:
-                count += 1
-        busiest = max(busiest, count)
-    return max(busiest, 1)
+                parts.append((step.tag, 1, "one"))
+        if not busiest or sum(n for _, n, _ in parts) > sum(n for _, n, _ in busiest):
+            busiest = parts
+    return busiest
+
+
+def cores(plan: PointPlan) -> int:
+    """About how many cores a point keeps busy, for the plan's note, `parallelism = "auto"` and a cluster job's CPUs:
+    its busiest group's (cores_parts), at least one."""
+    return max(sum(n for _, n, _ in cores_parts(plan)), 1)
 
 
 def auto_parallelism(plans: list[PointPlan]) -> int:

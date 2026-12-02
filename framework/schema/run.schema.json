@@ -580,9 +580,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -681,9 +681,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -782,9 +782,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -883,9 +883,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -984,9 +984,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1089,9 +1089,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1190,9 +1190,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1291,9 +1291,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1392,9 +1392,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1505,9 +1505,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1606,9 +1606,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1707,9 +1707,9 @@
        "type": "object"
       },
       "cores": {
-       "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
-       "minimum": 1
+       "minimum": 0
       },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
@@ -1813,9 +1813,9 @@
       "type": "object"
      },
      "cores": {
-      "description": "cores it keeps busy, for --plan's note (default: estimated)\n\nhow many cores it keeps busy, for `--plan`'s note and the crowded warning; an integrated program is estimated as the generator's threads and one more",
+      "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
       "type": "integer",
-      "minimum": 1
+      "minimum": 0
      },
      "shards": {
       "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",

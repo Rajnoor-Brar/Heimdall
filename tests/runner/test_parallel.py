@@ -219,3 +219,12 @@ def test_the_live_cap_is_the_stoppers_over_every_configuration_and_ceilinged(mon
     assert stopper.set_parallelism(2) is None and stopper.cap(4) == 2 and stopper.cap(1) == 2
     assert stopper.set_parallelism(10 ** 6) == 2 and stopper.parallelism == Stopper.CEILING
     assert stopper.set_parallelism(0) == Stopper.CEILING and stopper.parallelism == 1
+
+
+def test_a_tool_of_cores_zero_counts_no_core(scratch):
+    """A group of a generator (threads 4) and a table: 4 + 1 with no `cores`, 4 with `cores = 0`."""
+    _, _, p = plan(raw(errand__threads=4), scratch)
+    assert execute.cores(p) == 5
+    assert execute.cores_parts(p) == [("pythia", 4, "threads"), ("rivet", 1, "one")]
+    _, _, p = plan(raw(errand__threads=4, tools__rivet__cores=0), scratch)
+    assert execute.cores(p) == 4 and execute.cores_parts(p)[1] == ("rivet", 0, "cores = 0")

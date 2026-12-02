@@ -41,7 +41,7 @@ from . import tools_point
 from .config_check import check_cluster
 from .config_imports import run_name
 from .errors import HeimdallError
-from .execute import cores
+from .execute import cores, cores_parts
 from .image import image_path
 from .paths import (MACHINE_VAR, MARKER_FILE, STACK_VAR, heimdall_root, machine_file, himinbjorg, machine_settings,
                     records_root, work_meta, work_root)
@@ -233,6 +233,22 @@ def active(ids: list[str]) -> list[str]:
     return [line for line in done.stdout.splitlines() if len(line.split("|")) >= 2 and line.split("|")[1] in ACTIVE]
 
 
+def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
+    """A job's --cpus-per-task and how it was reached, as its line's tail: [cluster] cpus (or the job's own table's)
+    when set; else the finish job's one, or the busiest plan's busiest group, each tool's count and why
+    (execute.cores_parts)."""
+    own = merged.get(job, {}) if job in ("pre", "finish") else {}
+    if own.get("cpus"):
+        return int(own["cpus"]), f" ([cluster.{job}] cpus)"
+    if job == "finish":
+        return 1, " (the finish job's default)"
+    if merged.get("cpus"):
+        return int(merged["cpus"]), " ([cluster] cpus)"
+    busiest = max(plans, key=cores)
+    parts = " + ".join(f"{tag} {n} ({why})" for tag, n, why in cores_parts(busiest))
+    return cores(busiest), (": the busiest point's busiest group, " if job == "points" else ": its busiest group, ") + parts
+
+
 def notes(planned) -> list[str]:
     out = []
     if planned.configuration.parallelism > 1:
@@ -292,10 +308,11 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
     (folder / "logs").mkdir(parents=True)              # a dry run's folder has no record: never a submission
     name = f"heimdall-{run_name(errand, configuration)}-{configuration.key}"
     jobs: dict[str, tuple[Path, list[str]]] = {}       # job → (its script, its sbatch line once known)
+    asked: dict[str, tuple[int, str]] = {}             # job → its CPUs, and how they were reached
     if pre is not None:
         keys = job_settings(merged, "pre")
-        text = script(directives(keys, name=f"{name}-pre", log=folder / "logs" / "pre-%j.log",
-                                 cpus=int(keys.get("cpus") or cores(pre))),
+        asked["pre"] = cpus(merged, "pre", [pre])
+        text = script(directives(keys, name=f"{name}-pre", log=folder / "logs" / "pre-%j.log", cpus=asked["pre"][0]),
                       keys, heimdall_run(planned, args, "pre"), title=f"{run_name(errand, configuration)} · {configuration.key}: pre")
         jobs["pre"] = (folder / "pre.sbatch", [])
         write_atomic(folder / "pre.sbatch", text)
@@ -303,16 +320,17 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         keys = job_settings(merged, "points")
         write_atomic(folder / POINTS, "".join(p.point.name + "\n" for p in todo))
         throttle = f"%{merged['max_running']}" if merged.get("max_running") else ""
+        asked["points"] = cpus(merged, "points", todo)
         text = script(directives(keys, name=f"{name}-points", log=folder / "logs" / "points-%A_%a.log",
-                                 cpus=int(keys.get("cpus") or max(cores(p) for p in todo)),
+                                 cpus=asked["points"][0],
                                  array=f"1-{len(todo)}{throttle}"),
                       keys, heimdall_run(planned, args, "points", point=True),
                       title=f"{run_name(errand, configuration)} · {configuration.key}: points", points=folder / POINTS)
         jobs["points"] = (folder / "points.sbatch", [])
         write_atomic(folder / "points.sbatch", text)
     keys = job_settings(merged, "finish")
-    text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log",
-                             cpus=int(merged.get("finish", {}).get("cpus") or 1)),
+    asked["finish"] = cpus(merged, "finish", [])
+    text = script(directives(keys, name=f"{name}-finish", log=folder / "logs" / "finish-%j.log", cpus=asked["finish"][0]),
                   keys, heimdall_run(planned, args, finish_stages(configuration)), title=f"{run_name(errand, configuration)} · {configuration.key}: finish")
     jobs["finish"] = (folder / "finish.sbatch", [])
     write_atomic(folder / "finish.sbatch", text)
@@ -323,6 +341,8 @@ def submit(planned, args, out=print, entry: str | None = None) -> int:
         + (", and the pre tools" if pre is not None else "") + f" → {folder}")
     if not todo:
         out("every point is complete: only the finish job (combined groups, post tools, plots)")
+    for job, (count, how) in asked.items():
+        out(f"  {job}: {count} CPU{'s' if count != 1 else ''}{how}")
     ids: dict[str, str] = {}
     forced = bool(getattr(args, "force", False))
     if forced and not dry:

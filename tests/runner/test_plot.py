@@ -1098,7 +1098,7 @@ def test_mpl_finds_each_alpha_as_paint_does(own, given, colour, fallback, alpha)
     style["curves"]["alpha"] = 0.25
     assert mpl._alpha(own, frozenset(given), "curves.alpha", style, colour, fallback) == pytest.approx(alpha)
     assert mpl._given({"curves": {"alpha": 0.25, "fill": "default"}, "output": {"dpi": 50}}) == {"curves.alpha", "output.dpi"}
-    pens = mpl._pens([{"look": {"colour": "#0000FF80"}, "fill": {"to": "zero", "own": None, "colour": None}}], style)
+    pens = mpl._pens([{"look": {"colour": "#0000FF80"}, "fill": mpl._fill_of({"style": {"fill": "zero"}}, style)}], style)
     assert pens[0]["color"] == "#0000FF" and pens[0]["alpha"] == pytest.approx(128 / 255)
     assert pens[0]["fill"]["alpha"] == pytest.approx(128 / 255)
 

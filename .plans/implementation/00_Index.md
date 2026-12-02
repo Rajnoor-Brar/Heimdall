@@ -51,11 +51,6 @@ Every answer took the recommendation.
 - **The developer's hands:** I-07 (detach, watch, ssh, `--resume-queue` after a real reboot), I-131 (TAB completion on the lab PC and the cluster), I-88's GL viewers; I-82 (the Mac), I-85 (a real Apptainer image), I-87 (a real Slurm); I-180, I-181, I-182 (work dirs 1 and 2); Notes' list of scratch and backups to delete.
 - **Waiting, by decision:** I-80 on I-82; I-95 and I-96 change the identity, so they stay ideas; I-103 and I-104 are physics set-ups the developer chooses.
 
-## Design plans 17 and 18 (runs control; command groups and the archive), approved 2026-12-01
+## Design plans 17 and 18 (runs control; command groups and the archive)
 
-Ordered by the developer ahead of rounds 25–35, built in the session that wrote them.
-
-| Round | Design | Size | Ask-first inside | Status |
-|---|---|---|---|---|
-| [36 runs control](36_runs_control/00_Plan.md) | 17 P1–P3 | L | none | built; its review waits |
-| [37 command groups](37_command_groups/00_Plan.md) | 18 P1–P2 | L | none | built; its review waits |
+Rounds 36 and 37 closed 2026-12-02 (their record in [Notes](../Notes.md)); their folders are in git at that close's parent.

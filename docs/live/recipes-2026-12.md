@@ -24,6 +24,7 @@ issue: none
   - `base = "system"`: `apt_packages` has `libpcre2-dev` in place of `libpcre3-dev`, and `libgl2ps-dev`, `nlohmann-json3-dev`, `libxxhash-dev`, `libcfitsio-dev`; the Mac's Brewfile has `pcre2`, `gl2ps`, `ftgl`, `nlohmann-json`, `xxhash`, `cfitsio`;
   - `-Dbuiltin_civetweb=ON` (not on conda-forge) and `-Dbuiltin_vdt=ON` (one argument list for both bases), both fetched from SPI during the build;
   - `-Dbuiltin_pcre=ON` is gone.
+  - on the conda base, ROOT's builtin xrootd is told not to look for systemd (`recipes/base.toml`'s `[packages.root] pre`): it is configured with none of ROOT's settings, so on `hpc`'s nodes it found `/usr/include/systemd`, which the base's compiler does not see. ROOT uses xrootd's client only.
 - **The FastJet patch** made on 3.5.0 does not apply to 3.5.3; 3.5.3 has its own (live-cluster-hpc).
 - **iminuit** is in `python_packages`: the plots' fits of models other than polynomials need it.
 - `recipes/build_by_hand.txt` follows the same releases and ROOT flags.

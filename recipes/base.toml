@@ -105,6 +105,14 @@ pre     = ["{venv}/bin/python {repo}/recipes/pth.py {repo}"]
 # Configure scripts that look for a library in /usr/local and /usr (the zlib check of YODA, Rivet,
 # Pythia8 and ThePEG adds -I/usr/include, which mixes the OS's glibc headers into the base's), or "on the system"
 # (GSL, for ThePEG and Herwig), are told the base's.
+[packages.root]
+# ROOT's builtin xrootd is configured with none of ROOT's settings: its find_package(systemd) takes a node's
+# /usr/include/systemd, which conda's compiler does not see ("systemd/sd-daemon.h: No such file", hpc,
+# 2026-12-02). ROOT needs xrootd's client only (XRDCL_LIB_ONLY); systemd is its server's. The grep fails the build
+# when a release no longer has the line.
+pre   = ["sed -i 's/-DENABLE_CEPH=OFF/-DENABLE_CEPH=OFF -DCMAKE_DISABLE_FIND_PACKAGE_systemd=ON/' builtins/xrootd/CMakeLists.txt",
+         "grep -q CMAKE_DISABLE_FIND_PACKAGE_systemd builtins/xrootd/CMakeLists.txt"]
+
 [packages.yoda]
 extra = ["--with-zlib={base}"]
 

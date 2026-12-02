@@ -45,3 +45,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where a
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds to 35, no pause), committed as `b0d554b`. Its tests (`test_landscape.py`, `test_statstable.py -k landscape`) pass. The fast suite at `b0d554b` (after the two fixes in the notes): only the known failures (the palette floors and the flaky `test_the_runs_together_by_their_marks`). The landscapes drawn and seen on a fixture of 6 × 7 × 2 points. The round changes no page's drawing, so the copy is drawn once, at round 35, where its sets are measured again (the stamp) and their landscapes seen.

@@ -10,7 +10,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `framework/stats/landscape.py`, `tests/runner/test_landscape.py`
 - **Seam:** a fixture ranking of 3 quantities → the profiled arrays
 - **Blocked by:** round 26
-- **Log:**
+- **Log:** 2026-12-02: `test_landscape.py -k numbers` passes: three quantities make three pairs, each pair profiled over the third (its lowest loss, c = x everywhere); two quantities keep each point's own; one makes none; b's factor 1000 a log axis; words at their places.
 
 ### P7c.2 The landscape drawn (M)
 - **Acceptance:**
@@ -21,7 +21,7 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `framework/plot/figures/landscape.py`
 - **Seam:** the figure's artists on a fixture
 - **Blocked by:** P7c.1
-- **Log:**
+- **Log:** 2026-12-02: `-k drawn` passes (a TriContourSet, b's axis log, the best's star and the top's rings at their points, four axes, the profile said; one line and two pairs a scatter that says why; words as squares). Drawn and seen: α_s × pT0 over a tune and α_s × tune; the ticks at the joints and the words' fill fixed (notes).
 
 ### P7c.3 In the stats stage (S)
 - **Acceptance:**
@@ -32,4 +32,4 @@ From [design plan 16's catalogue](../../design_plans/16_mpl_only/P7_catalogue.md
 - **Files:** `framework/runner/statstable.py`, `run.toml`, the summary's html
 - **Seam:** a fixture set's stats folder
 - **Blocked by:** P7c.2
-- **Log:**
+- **Log:** 2026-12-02: `test_statstable.py -k landscape` passes: landscape/a-b.png written and on summary.html, none without the switch, the stamp takes the flag, `landscape_wanted` off with the bars.

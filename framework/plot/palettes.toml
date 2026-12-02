@@ -84,6 +84,13 @@ paint    = ["#EE3311", "#3366FF", "#109618", "#FF9900", "#990099"]
 major = "#efefef"
 minor = "#f9f9f9"
 
+[working]
+# a page's working file (round 35, framework/plot/mpl/working.py): a voided bin's hatching and a gutter's shade, the
+# statistics' span, and the box's fill (#rrggbbaa: the page shows through)
+shade = "#9a9a9a"
+span  = "#c0392b"
+box   = "#ffffffdd"
+
 [report]
 # a set's report: its bar graphs and summary (framework/plot/figures), and the report's web page; opaque, #rrggbb
 ink     = "#0b0b0b"

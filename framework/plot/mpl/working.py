@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import math
 
+from runner.palettes import load as load_palettes
+
 HATCH = "////"
-SHADE = "#9a9a9a"
-SPAN = "#c0392b"
+SHADE, SPAN, BOX = (load_palettes().working[k] for k in ("shade", "span", "box"))     # palettes.toml's [working]
 
 
 def _void(ax, numbers) -> list:
@@ -69,4 +70,4 @@ def annotate(ax, numbers, size: float = 7.0):
     _span(ax, numbers)
     return ax.text(0.02, 0.02, "\n".join(lines_of(numbers)), transform=ax.transAxes, ha="left", va="bottom",
                    fontsize=size, family="monospace", zorder=10,
-                   bbox={"boxstyle": "round,pad=0.4", "facecolor": "#ffffffdd", "edgecolor": SHADE, "linewidth": 0.6})
+                   bbox={"boxstyle": "round,pad=0.4", "facecolor": BOX, "edgecolor": SHADE, "linewidth": 0.6})

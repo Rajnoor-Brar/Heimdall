@@ -106,6 +106,7 @@ def test_the_shipped_file_loads_with_every_report_key():
     ("ink", '"#0b0b0b80"', "report.ink = '#0b0b0b80' is not an opaque colour"),     # the report's are opaque
     ("bar_wild", '"#e64980"', "report.bar_wild = '#e64980' is not two opaque colours"),
     ("muted", '"grey"', "report.muted = 'grey' is not an opaque colour"),
+    ("shade", '"grey"', "working.shade = 'grey' is not #rrggbb or #rrggbbaa"),        # round 35: a working file's
 ])
 def test_a_report_colour_that_is_not_rrggbb_is_refused_naming_its_key(scratch, monkeypatch, key, value, said):
     import re
@@ -120,6 +121,15 @@ def test_a_report_colour_that_is_not_rrggbb_is_refused_naming_its_key(scratch, m
             palettes.load()
     finally:
         palettes.load.cache_clear()
+
+
+def test_a_working_files_colours_are_palettes_toml_s():
+    """Round 35: [working]'s shade, span and box, the box translucent; working.py draws with them."""
+    from plot.mpl import working
+    from runner import palettes
+    shown = palettes.load().working
+    assert sorted(shown) == ["box", "shade", "span"] and len(shown["box"]) == 9
+    assert (working.SHADE, working.SPAN, working.BOX) == (shown["shade"], shown["span"], shown["box"])
 
 
 def test_no_colour_is_written_in_the_runner_or_the_plotting_code():

@@ -31,7 +31,7 @@ channels = ["conda-forge"]
 root      = ["libxml2", "libxml2-devel", "fftw", "libsqlite", "liblzma-devel", "lz4-c", "xxhash", "zstd", "zlib", "openssl",
              "libcurl", "libuuid", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
              "xorg-libxext", "glew", "ftgl", "gl2ps", "giflib", "libpng", "libjpeg-turbo", "nlohmann_json",
-             "pcre2", "vdt", "gsl"]
+             "pcre2", "vdt", "gsl", "cfitsio"]
 # libxml2-devel: the headers and libxml2.so (conda-forge split them off libxml2; without it ROOT turns xml off);
 # pcre2, vdt, GSL: ROOT 6.42 no longer falls back to its builtins for them (vdt's builtin is chosen in its recipe);
 # gl2ps: ROOT refuses opengl without it; nlohmann_json and (Linux's, below) OpenGL's GL, GLX, OpenGL and GLU: ROOT took

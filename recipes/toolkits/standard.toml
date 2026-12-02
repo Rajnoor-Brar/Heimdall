@@ -164,7 +164,7 @@ args = [
   "-Dbuiltin_civetweb=ON", "-Dbuiltin_vdt=ON",
 ]
 # Since 6.42, ROOT takes pcre2, civetweb (http), vdt and GSL (mathmore) from the system and no longer falls back to
-# its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash). They come from the base
+# its own builtins when they are missing (nor for ftgl, gl2ps, nlohmann_json, xxhash, cfitsio). They come from the base
 # (recipes/base.toml), apt (settings.toml) or Homebrew (platforms/mac/Brewfile); civetweb is not on conda-forge, and
 # vdt's builtin keeps one argument list for every base: both fetched from SPI during the build (release notes, 6.42).
 

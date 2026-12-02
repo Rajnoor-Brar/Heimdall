@@ -31,6 +31,7 @@ brew "gl2ps"          #   (gl2ps: opengl)
 brew "ftgl"
 brew "nlohmann-json"
 brew "xxhash"
+brew "cfitsio"       # ROOT 6.42 (fitsio): no builtin fallback either
 brew "yaml-cpp"       # LHAPDF
 brew "xz"
 brew "zstd"           # ROOT; the framework

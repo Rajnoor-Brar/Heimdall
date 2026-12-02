@@ -15,15 +15,16 @@ issue: none
   - by name: MadAnalysis5 1.11.3, SuperChic 5.7.3, podio 01-10, EDM4hep 01-03-01;
   - the base's pixi 0.85.0 (`recipes/base.toml`).
 - **None of these is built here yet.** The stack installed on the lab PC is still the old releases. A bumped package's stamp is named by its release, so the next build builds it, and what depends on it, App_Pythia included, so every point run on it reruns.
-- **Until then, `heimdall u-env stack status`** shows a bumped package as `installed` with no release, and nearly every other package built from source as `changed`: the base's library list grew (pcre2, vdt), which is in every such package's digest (`build_stack.base_hash`), and iminuit joined `python_packages`, in `python`'s. A changed package is only reported ("--rebuild <name> applies it"); nothing rebuilds for it.
+- **Until then, `heimdall u-env stack status`** shows a bumped package as `installed` with no release, and nearly every other package built from source as `changed`: the base's library list grew (pcre2, vdt, cfitsio), which is in every such package's digest (`build_stack.base_hash`), and iminuit joined `python_packages`, in `python`'s. A changed package is only reported ("--rebuild <name> applies it"); nothing rebuilds for it.
 - **Checksums:** every bumped recipe pins its archive's sha256. HDF5's and pixi's are the releases' published digests; the other eight were hashed from the archive downloaded once from the recipe's URL, on 2026-12-02, and not kept.
 - **ROOT 6.42** no longer falls back to its builtins for pcre2, civetweb, vdt and GSL (its release notes, "Moving from builtin dependencies"):
   - nor for ftgl, gl2ps, nlohmann_json and xxhash, which the base already held;
-  - pcre2, vdt and GSL are in the base's `root` libraries;
-  - `base = "system"`: `apt_packages` has `libpcre2-dev` in place of `libpcre3-dev`, and `libgl2ps-dev`, `nlohmann-json3-dev`, `libxxhash-dev`; the Mac's Brewfile has `pcre2`, `gl2ps`, `ftgl`, `nlohmann-json`, `xxhash`;
+  - nor for CFITSIO (`fitsio`, on by default): `hpc`'s first 6.42 configure stopped at `The required package CFITSIO was not found` (2026-12-02);
+  - pcre2, vdt, GSL and cfitsio are in the base's `root` libraries;
+  - `base = "system"`: `apt_packages` has `libpcre2-dev` in place of `libpcre3-dev`, and `libgl2ps-dev`, `nlohmann-json3-dev`, `libxxhash-dev`, `libcfitsio-dev`; the Mac's Brewfile has `pcre2`, `gl2ps`, `ftgl`, `nlohmann-json`, `xxhash`, `cfitsio`;
   - `-Dbuiltin_civetweb=ON` (not on conda-forge) and `-Dbuiltin_vdt=ON` (one argument list for both bases), both fetched from SPI during the build;
   - `-Dbuiltin_pcre=ON` is gone.
-- **The FastJet patch** was made on 3.5.0. Whether it applies to 3.5.3 is unproven until a build tries it.
+- **The FastJet patch** made on 3.5.0 does not apply to 3.5.3; 3.5.3 has its own (live-cluster-hpc).
 - **iminuit** is in `python_packages`: the plots' fits of models other than polynomials need it.
 - `recipes/build_by_hand.txt` follows the same releases and ROOT flags.
 
@@ -39,6 +40,6 @@ issue: none
 
 ## Stable pages need
 
-- `build-fixes`: the ROOT rows for 6.42 (pcre2, civetweb, vdt, GSL).
+- `build-fixes`: the ROOT rows for 6.42 (pcre2, civetweb, vdt, GSL, CFITSIO).
 - `stack`: Delphes 3.5.1 with ROOT 6.42 is untested.
 - `environment`: iminuit as a framework package.

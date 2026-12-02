@@ -11,7 +11,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `backend.py:597-628`, `base.toml`.
 - **Seam:** the drawn extents.
 - **Blocked by:** P4.
-- **Log:**
+- **Log:** 2026-12-02: done in `56df070`. `test_mpl_drawing -k header_gap`: 5 passed (2 pt and 12 pt, in the frame and out-right, "auto"); 3 fail on the old code, the 2 pt in-frame case and "auto" being within today's gap.
 
 ### P5b.2 Scaling, item 2 (S, Q14)
 - **Acceptance:**
@@ -21,7 +21,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `backend.py:597-628`, `base.toml`.
 - **Seam:** the legend's drawn extents at scale 1 and 2.
 - **Blocked by:** P5b.1.
-- **Log:**
+- **Log:** 2026-12-02: done in `56df070`. `test_mpl_drawing -k legend_scale`: passed; fails on the old code.
 
 ### P5b.3 Fill types, item 2 (M, Q14)
 - **Acceptance:**
@@ -32,7 +32,7 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `engine/page.py`, `backend.py:800-813`, `base.toml`, `run.toml`.
 - **Seam:** a stacked page's numbers and artists.
 - **Blocked by:** P5b.1.
-- **Log:**
+- **Log:** 2026-12-02: done in `56df070`. `test_engine_page -k stack`, `test_mpl_drawing -k 'fill_style or stack'`: 6 passed; all fail on the old code.
 
 ### P5b.4 The fixed quantities shown, item 9 (S)
 - **Acceptance:**
@@ -43,4 +43,4 @@ From [design plan 16's P5](../../design_plans/16_mpl_only/P5_expansion.md), move
 - **Files:** `framework/runner/plot_pages.py` (the lines, into the page document), `backend.py`, `base.toml`.
 - **Seam:** a page document's `quantities` and its drawn text.
 - **Blocked by:** P5b.1.
-- **Log:**
+- **Log:** 2026-12-02: done in `56df070`. `test_plot_stage -k quantities`: 2 passed (header, corner; none writes nothing); fail on the old code.

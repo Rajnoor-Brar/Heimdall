@@ -44,3 +44,4 @@ As [mpl_common.md](../mpl_common.md), and: an existing page changes only where t
 ## Progress
 
 - 2026-11-30: written, not started. Waiting for the developer's order to build.
+- 2026-12-02: built on the developer's order (rounds 26 to 35, no pauses), `56df070`. The whole suite (fast and slow together, at `56df070`): 11 failed, 3944 passed, 3 skipped. Six are the known palette floors (round 25's open question), one the flake filed in round 27. Four were `test_plot.py::test_mpl_finds_each_alpha_as_paint_does`: its hand-made fill dict lacked the new `style` key. It now comes from `_fill_of`, as the invariants want a fake (4 passed). Copy: no page changed (`changed28.txt`, 0 lines), as the round's keys all default to the earlier look. Closed.

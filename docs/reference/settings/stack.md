@@ -165,9 +165,9 @@ After a build: `gjallarhorn` and `bifrost` into ~/.bashrc and ~/.zshrc (a marked
 
 | Type | Default | Acceptable |
 |---|---|---|
-| list | 10 entries, in the file | — |
+| list | 11 entries, in the file | — |
 
-The Python packages (in the base, from conda-forge; or in the venv, from pip): the framework's. Add the analysis ones you want (scipy, pandas, pyhf, …).
+The Python packages (in the base, from conda-forge; or in the venv, from pip): the framework's. Add the analysis ones you want (scipy, pandas, pyhf, …). iminuit: the plots' fits of models other than polynomials.
 
 ## `ufo_models`
 

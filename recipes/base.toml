@@ -14,13 +14,13 @@
 
 # pixi, which makes the base: fetched into Himinbjorg's forge/pixi/ (its archive in forge/downloads/)
 [pixi]
-release = "0.81.0"
+release = "0.85.0"
 url     = "https://github.com/prefix-dev/pixi/releases/download/v{release}/pixi-{target}.tar.gz"
 
 [pixi.sha256]                            # each platform's archive, from the release's digests
-x86_64-unknown-linux-musl  = "7aa3ec39aecceff9062fa2ed4d42cbaa0bdc25ddea727d048e061cf188d434f6"
-aarch64-unknown-linux-musl = "9f8d2113fe9dc01788a65f5c2acec34fa56b1193461a5c3e9a775d6d2d621bcb"
-aarch64-apple-darwin       = "f4e32ea91970d4e11739488817979a5f2c6ebbb9cedb0d6dea74b2b790b272dc"
+x86_64-unknown-linux-musl  = "e3c34f16cb634d5f20ffd4aa60a2844b3cacbdb16b0566c2dfe1d89619f13cab"
+aarch64-unknown-linux-musl = "053b714663e5721d1362290279d66df98d3389f07cc4bb2782a9afa5a94d7ab3"
+aarch64-apple-darwin       = "99f893da09dda63ec038d4476f01c8f735b276781c6862bdd4415b9e944f4675"
 
 [base]
 channels = ["conda-forge"]
@@ -31,8 +31,10 @@ channels = ["conda-forge"]
 root      = ["libxml2", "libxml2-devel", "fftw", "libsqlite", "liblzma-devel", "lz4-c", "xxhash", "zstd", "zlib", "openssl",
              "libcurl", "libuuid", "krb5", "tbb-devel", "xorg-libx11", "xorg-libxpm", "xorg-libxft",
              "xorg-libxext", "glew", "ftgl", "gl2ps", "giflib", "libpng", "libjpeg-turbo", "nlohmann_json",
-             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu"]
+             "libgl-devel", "libopengl-devel", "libglx-devel", "libglu",
+             "pcre2", "vdt", "gsl"]
 # libxml2-devel: the headers and libxml2.so (conda-forge split them off libxml2; without it ROOT turns xml off);
+# pcre2, vdt, GSL: ROOT 6.42 no longer falls back to its builtins for them (vdt's builtin is chosen in its recipe);
 # gl2ps: ROOT refuses opengl without it; nlohmann_json, OpenGL's GL, GLX, OpenGL and GLU: ROOT took them from /usr
 # until CMake was kept out of it (build_stack.BASE_CMAKE). Seen in the first source build of ROOT on the base, 2026-10-15.
 herwig    = ["gsl", "libboost-devel"]        # and ThePEG

@@ -80,16 +80,16 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 ## stable/setup
 
-- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (2 KB)
-- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (5 KB)
-- [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (5 KB)
+- [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (2 KB) ⟵ live: live-recipes-2026-12
+- [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
+- [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
 - [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (2 KB)
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (5 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, what it can and cannot do (2 KB)
-- [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB)
-- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (7 KB)
-- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB)
+- [platforms](stable/setup/platforms.md): what differs on Ubuntu and on macOS; what is proven and what is not (2 KB) ⟵ live: live-recipes-2026-12
+- [stack](stable/setup/stack.md): how build_stack.py builds the stack: settings and their layers, cores, resuming, downloads, adding a package, what each package is (7 KB) ⟵ live: live-recipes-2026-12
+- [toolkits](stable/setup/toolkits.md): which set of packages to build: every toolkit, writing your own, isolated stacks, ready-made from conda-forge (4 KB) ⟵ live: live-recipes-2026-12
 - [verify](stable/setup/verify.md): how to check a new or changed machine: doctor, the support matrix, the tests, and comparing physics against a kept point (2 KB)
 
 ## stable/internals
@@ -151,6 +151,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-legend](live/legend.md): the legend's header gap and scale; fills drawn solid, as an outline or hatched; a stack of curves; the page's fixed quantities shown (3 KB)
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (6 KB)
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (3 KB)
+- [live-recipes-2026-12](live/recipes-2026-12.md): the recipes moved to the releases of 2026-12-02 (ROOT 6.42.00 among them), unbuilt; iminuit a framework package (2 KB)
 - [live-rivet-flags](live/rivet-flags.md): [tools.<rivet>] flags: more of rivet's own command-line flags, placed before the analyses (1 KB)
 - [live-runs-controls](live/runs-controls.md): heimdall runs JOB, --pause, --queued-to on --resume and --again, the runs ended in the last 8 hours, --jobs --force, --clean and the grand queue (8 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)

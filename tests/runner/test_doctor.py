@@ -96,13 +96,16 @@ def test_the_stack_status_comes_from_the_recipes(tmp_path, monkeypatch):
     monkeypatch.delenv("HEIMDALL_STACK", raising=False)
     stamps = tmp_path / "stack" / ".stamps"
     stamps.mkdir(parents=True)
-    (stamps / "fastjet-3.5.0").touch()                                 # built here, before digests
+    import tomllib
+    release = tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))[
+        "packages"]["fastjet"]["release"]                              # the recipe's, whichever it is
+    (stamps / f"fastjet-{release}").touch()                            # built here, before digests
     (tmp_path / "stack" / "hepmc3").mkdir()                            # there, but not built here
     lines = doctor.stack_status()
     assert lines[0] == f"the stack: {tmp_path.resolve() / 'stack'}"
     first = lines[2:lines.index("")]                                  # the recipes' block
     rows = {line.split()[0]: line.split()[1:] for line in first if not line.startswith("  (")}
-    assert rows["fastjet"][:2] == ["3.5.0", "built"] and rows["hepmc3"][:2] == ["?", "installed"]
+    assert rows["fastjet"][:2] == [release, "built"] and rows["hepmc3"][:2] == ["?", "installed"]
     assert "rivet" not in rows and any("libraries a module may require" in line for line in lines)
 
 

@@ -245,7 +245,9 @@ def test_the_stack_s_state_is_derived_and_printed_as_toml(root):
     a_held_base(machine, yoda="2.1.4")                                         # the base first: stamps hold it
     stamp_built(machine, "fastjet")
     from runner import doctor
+    release = tomllib.loads((REPO / "recipes" / "toolkits" / "standard.toml").read_text(encoding="utf-8"))[
+        "packages"]["fastjet"]["release"]                                       # the recipe's, whichever it is
     data = tomllib.loads(doctor.stack_toml())
-    assert data["packages"]["fastjet"] == {"version": "3.5.0", "how": "built", "folder": f"{machine}/stack/fastjet"}
+    assert data["packages"]["fastjet"] == {"version": release, "how": "built", "folder": f"{machine}/stack/fastjet"}
     assert data["packages"]["yoda"]["how"] == "ready-made" and data["packages"]["yoda"]["version"] == "2.1.4"
-    assert any(line.startswith("the tools:") and "fastjet 3.5.0 (built)" in line for line in bifrost.state())
+    assert any(line.startswith("the tools:") and f"fastjet {release} (built)" in line for line in bifrost.state())

@@ -15,7 +15,7 @@ issue: none
   - An expression is parsed by `ast`, never `eval`. It may hold names, numbers, + − × ÷ ** and exp, log, sqrt, sin, cos; anything else is refused. Its parameters are its names other than x, in order of first appearance.
   - The bins taken: those whose centres lie in the range, with a finite value and an error above 0.
   - The result holds the parameters, their errors and covariance, χ², ndf, and whether it is valid. Too few bins, a MIGRAD that did not converge, or an inaccurate covariance make it invalid, with the reason.
-  - **iminuit is not in the stack yet.** Without it, every model but the polynomials is invalid and says "needs iminuit". The developer adds it with `bifrost -python iminuit`.
+  - iminuit is one of `python_packages` (recipes/settings.toml) since 2026-12-02. Without it, every model but the polynomials is invalid and says "needs iminuit".
 - **Fits declared** (P5e.2): `[[plot.fits]]` (a figure's own list replaces [plot]'s). Each entry is a table:
   - `curve`: a curve's label; the first curve when left out.
   - `model`, `range = [low, high]` (all the curve's bins when left out), and `start = { parameter = value }`.

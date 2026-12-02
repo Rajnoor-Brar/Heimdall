@@ -31,9 +31,9 @@ shell_rc    = true         # after a build: `gjallarhorn` and `bifrost` into ~/.
                            # one for another checkout or Himinbjorg is left alone). false: never
 
 # The Python packages (in the base, from conda-forge; or in the venv, from pip): the framework's. Add the
-# analysis ones you want (scipy, pandas, pyhf, …).
+# analysis ones you want (scipy, pandas, pyhf, …). iminuit: the plots' fits of models other than polynomials.
 python_packages = ["numpy", "cython", "tomli_w", "rich", "pyyaml", "pillow", "matplotlib", "uproot",
-                   "awkward", "pytest"]
+                   "awkward", "pytest", "iminuit"]
 
 # What the `ufo-models` package (toolkit @bsm-models) fetches into MadGraph's models/: URLs of UFO
 # archives (.tgz, .tar.gz or .zip), e.g. from the FeynRules model database. Empty: nothing.
@@ -60,7 +60,7 @@ apt_packages = [
   "python3-venv", "python3-dev",
   # ROOT
   "libxml2-dev", "libfftw3-dev", "libsqlite3-dev", "libx11-dev", "libxpm-dev", "libxft-dev",
-  "libxext-dev", "liblzma-dev", "libpcre3-dev", "libglew-dev", "libgif-dev", "libftgl-dev",
+  "libxext-dev", "liblzma-dev", "libpcre2-dev", "libglew-dev", "libgif-dev", "libftgl-dev",
   "libgraphviz-dev", "libcurl4-openssl-dev", "uuid-dev", "libkrb5-dev", "libssl-dev",
   # ThePEG, Herwig; LHAPDF; Sherpa
   "libgsl-dev", "libboost-all-dev", "libyaml-cpp-dev", "libzip-dev", "libbz2-dev",

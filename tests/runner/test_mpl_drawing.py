@@ -844,3 +844,45 @@ def test_a_stacks_fill_starts_at_the_curve_below(scratch, monkeypatch):
     upper = _fills_of(seen[0])[-1]
     ys = np.concatenate([p.vertices[:, 1] for p in upper.get_paths()])
     assert ys.min() == pytest.approx(1.0) and ys.max() == pytest.approx(5.0)       # from a's lowest to the sum's highest
+
+
+def _pads_drawn(scratch, monkeypatch, name, pads):
+    """A page of curves a and b over data, with these [[plot.pads]], drawn by mpl: its figure."""
+    from plot.mpl import backend
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    a = histogram(scratch, "pa", [4.0, 3.0, 2.0, 1.0])
+    b = histogram(scratch, "pb", [5.0, 3.0, 1.0, 1.0])
+    data = curve(histogram(scratch, "pdata", [4.5, 3.0, 1.5, 1.0]), "data")
+    drawn(scratch, name, [curve(a, "a"), curve(b, "b")], data=data, keys={"ratio": True, "pads": pads, "x_label": "E"},
+          style={"output": {"aspect": 0.75}})
+    return seen[0]
+
+
+def test_three_pads_are_drawn_under_the_frame_each_titled_by_its_reference(scratch, monkeypatch):
+    """Round 30 P5d.1: a ratio pad against data, a difference pad against b and a pull pad: four frames sharing x, the x
+    title under the lowest alone, each pad's title naming its reference, the pull's window symmetric at least ±3, and
+    no ratio pad of ratio.show's besides."""
+    fig = _pads_drawn(scratch, monkeypatch, "pads", [{}, {"reference": "b", "curves": ["a"], "kind": "difference"},
+                                                    {"kind": "pull", "height": 1.0}])
+    ax, ratio, difference, pull = fig.axes
+    assert [a.get_ylabel() for a in (ratio, difference, pull)] == ["MC / Data", "− b", "pull vs data"]
+    assert [a.get_xlabel() for a in fig.axes] == ["", "", "", "E"]
+    assert pull.get_ylim()[0] == -pull.get_ylim()[1] and pull.get_ylim()[1] >= 3.0
+    assert difference.get_ylim()[0] == -difference.get_ylim()[1]
+    heights = [a.get_position().height for a in fig.axes]
+    assert heights[3] == pytest.approx(heights[1] / 2, rel=0.02) and heights[0] > heights[1]
+    assert all(a.get_shared_x_axes().joined(ax, a) for a in fig.axes[1:])
+
+
+def test_pads_edges_rest_inside_each_pad_and_a_pads_range_marks_its_overflow(scratch, monkeypatch):
+    """P5d.2: each pad's y labels at its edges rest inside it; a pad's own range gets overflow marks past it (a's
+    ratio of 4.0/4.5 over [0, 0.5] marked), none without one."""
+    fig = _pads_drawn(scratch, monkeypatch, "pads_edges", [{"range": [0.0, 0.5]}, {"kind": "pull"}])
+    fig.canvas.draw()
+    for pad in fig.axes[1:]:
+        lo, hi = pad.get_ylim()
+        aligned = {round(t.get_loc(), 6): t.label1.get_verticalalignment() for t in pad.yaxis.get_major_ticks()}
+        assert aligned.get(round(lo, 6), "bottom") == "bottom" and aligned.get(round(hi, 6), "top") == "top"
+    marks = lambda a: [line for line in a.lines if not line.get_clip_on()]
+    assert marks(fig.axes[1]) and not marks(fig.axes[2])

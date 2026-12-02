@@ -106,3 +106,39 @@ def window(ratios, x_lo: float, x_hi: float, shown: tuple, limits: tuple, log: b
                 low = v - e if math.isfinite(e) and v - e > 0 else v
                 lo, hi = min(lo, low / 1.1), max(hi, 1.1 * (v + (e if math.isfinite(e) else 0.0)))
     return max(lo, float(limits[0])), min(hi, float(limits[1]))
+
+
+def difference_of(curve: Series, reference: Series) -> Series:
+    """`curve` − `reference` on the reference's bins (a difference pad, round 30): the curve weighted as for a ratio,
+    its own error; NaN where either is void."""
+    y, err = [], []
+    for lo, hi, r in zip(reference.lo.tolist(), reference.hi.tolist(), reference.y.tolist()):
+        value, error = weighted(curve, lo, hi)
+        ok = math.isfinite(value) and math.isfinite(r)
+        y.append(value - r if ok else math.nan)
+        err.append(error if ok else 0.0)
+    return reference.but(y=y, err=err, err_lo=err, err_hi=err, band_lo=[], band_hi=[], data=False, label=curve.label)
+
+
+def pull_of(curve: Series, reference: Series) -> Series:
+    """(curve − reference) / √(σc² + σr²) on the reference's bins (a pull pad, round 30): no error of its own; NaN where
+    either is void or both errors are 0."""
+    y = []
+    for lo, hi, r, er in zip(reference.lo.tolist(), reference.hi.tolist(), reference.y.tolist(), reference.err.tolist()):
+        value, error = weighted(curve, lo, hi)
+        sigma = cmath.sqrt(error * error + er * er)
+        ok = math.isfinite(value) and math.isfinite(r) and sigma > 0
+        y.append((value - r) / sigma if ok else math.nan)
+    zero = [0.0] * len(y)
+    return reference.but(y=y, err=zero, err_lo=zero, err_hi=zero, band_lo=[], band_hi=[], data=False, label=curve.label)
+
+
+def symmetric_window(series, x_lo: float, x_hi: float, least: float) -> tuple[float, float]:
+    """A difference or pull pad's y range: symmetric about 0, at least ±`least`, widened to 1.1 × the largest |v ± err|
+    of the series on bins inside x."""
+    most = float(least)
+    for s in series:
+        for a, b, v, e in zip(s.lo.tolist(), s.hi.tolist(), s.y.tolist(), s.err.tolist()):
+            if math.isfinite(v) and b > x_lo and a < x_hi:
+                most = max(most, 1.1 * (abs(v) + (e if math.isfinite(e) else 0.0)))
+    return -most, most

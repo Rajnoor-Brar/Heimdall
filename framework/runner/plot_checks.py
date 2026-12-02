@@ -43,10 +43,45 @@ def validate(errand) -> None:
     if "file" in data and not data.get("map"):
         raise HeimdallError("[plot.data] names a file but no map", where=f"{where}.data",
                        hint='reference data are matched only through an explicit map, "d01-x01-y01" = "/REF/…/d01-x01-y01"')
+    check_pads(settings.get("pads"), f"{where}.pads")
+    for name, figure in (settings.get("figures") or {}).items():
+        if isinstance(figure, dict):
+            check_pads(figure.get("pads"), f"{where}.figures.{name}.pads")
     rivet = [v for v in (data.get("map") or {}).values() if rivet_analysis(v)]
     if data.get("map") and "file" not in data and len(rivet) < len(data["map"]):    # a rivet: value names its file
         raise HeimdallError("[plot.data] has a map but no file", where=f"{where}.data",
                             hint='a map value "rivet:<Analysis>" needs none: Rivet\'s own reference data')
+
+
+PAD_KEYS = ("reference", "curves", "kind", "range", "height", "label")
+
+
+def check_pads(pads, where: str) -> None:
+    """[[plot.pads]] (round 30): each a table of PAD_KEYS; kind ratio | difference | pull; reference a string;
+    curves a list of labels; range two increasing numbers; height a number above 0; label a string."""
+    if pads in (None, DEFAULT):
+        return
+    for n, pad in enumerate(pads, start=1):
+        at = f"{where}[{n}]"
+        unknown = [k for k in pad if k not in PAD_KEYS]
+        if unknown:
+            raise HeimdallError(f"a pad has no key '{unknown[0]}'", where=at,
+                                hint=did_you_mean(unknown[0], list(PAD_KEYS)) or f"its keys: {', '.join(PAD_KEYS)}")
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        given = pad.get("range")
+        ok = {"kind": pad.get("kind", "ratio") in ("ratio", "difference", "pull"),
+              "reference": isinstance(pad.get("reference", "data"), str),
+              "curves": isinstance(pad.get("curves", []), list) and all(isinstance(c, str) for c in pad.get("curves", [])),
+              "range": given is None or (isinstance(given, list) and len(given) == 2 and all(map(number, given))
+                                         and given[0] < given[1]),
+              "height": pad.get("height") is None or (number(pad["height"]) and pad["height"] > 0),
+              "label": isinstance(pad.get("label", ""), str)}
+        bad = [k for k, v in ok.items() if not v]
+        if bad:
+            raise HeimdallError(f"a pad's {bad[0]} = {pad.get(bad[0])!r} is not one", where=at,
+                                hint={"kind": "ratio | difference | pull", "reference": '"data" or a curve\'s label',
+                                      "curves": "a list of curve labels", "range": "[low, high], low < high",
+                                      "height": "a number above 0", "label": "a string"}[bad[0]])
 
 
 def endpoints(name: str, tables: tuple) -> list:
@@ -356,6 +391,7 @@ def page_settings(settings: dict, path: str, rel: str, output: Path, with_data: 
         "categories": list(pick("axes.x.categories", [], [])),          # round 27: a numeric object's bins named
         "x_range": endpoints("axes.x.range", ranges), "y_range": endpoints("axes.y.range", ranges),
         "ratio": bool(pick("ratio.show", ours("ratio.show"), ratio)),
+        "pads": [dict(p) for p in pick("pads", [], [])],               # round 30: each against its own reference
         "ratio_label": "MC/Data" if with_data else "Ratio",
         "normalise": pick("curves.normalise", ours("curves.normalise"), False),             # V68: "area" or false
         "void_empty": bool(pick("curves.void_empty", ours("curves.void_empty"), False)),   # neither tool voids by itself

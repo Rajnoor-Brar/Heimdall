@@ -250,6 +250,8 @@ def _at_integers(numbers, style: dict):
     return dataclasses.replace(
         numbers, curves=tuple(move(c) for c in numbers.curves), bands=tuple(tuple(move(m) for m in b) for b in numbers.bands),
         data=move(numbers.data) if numbers.data is not None else None, ratios=tuple(move(r) for r in numbers.ratios),
+        pads=tuple(dataclasses.replace(p, series=tuple(move(r) for r in p.series),
+                                       own=move(p.own) if p.own is not None else None) for p in numbers.pads),
         x=ranges.Range(numbers.x.lo + shift, numbers.x.hi + shift))
 
 
@@ -377,18 +379,101 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset()) -> list[dic
     return out
 
 
-def _size(style: dict, ratio: bool) -> tuple[float, float]:
+def _size(style: dict, ratio: bool, below: list | None = None) -> tuple[float, float]:
     """The page's inches, as Paint's Style::fitHeight finds them: output.size, or with output.aspect (size's height
     "auto") as tall as a main frame aspect times its width needs, with the margins and, on a page with a ratio pad,
-    the pad (ratio.heights, ratio.gap points apart)."""
+    the pad (ratio.heights, ratio.gap points apart); with [[plot.pads]] (round 30), `below` their heights, each its own
+    gap apart."""
     page = style["output"]
     width, height = page["size"]
     if page["aspect"] == "auto":
         return float(width), float(height)
     margins, heights = page["margins"], style["ratio"]["heights"]
     frame = float(page["aspect"]) * float(width) * (1 - margins["left"] - margins["right"])
-    tall = frame * (heights[0] + heights[1]) / heights[0] + float(style["ratio"]["gap"]) / 72.0 if ratio else frame
+    if below:
+        tall = frame * (heights[0] + sum(below)) / heights[0] + len(below) * float(style["ratio"]["gap"]) / 72.0
+    else:
+        tall = frame * (heights[0] + heights[1]) / heights[0] + float(style["ratio"]["gap"]) / 72.0 if ratio else frame
     return float(width), tall / (1 - margins["top"] - margins["bottom"])
+
+
+def _pad_label(pad, data_label: str) -> str:
+    """A pad's y title (round 30): its own, else one naming its reference: "MC / Data" or "/ <label>" for a ratio,
+    "− Data" or "− <label>" for a difference, "pull vs Data" or "pull vs <label>" for a pull."""
+    if pad.label:
+        return _text(pad.label)
+    name = data_label if pad.against == "data" else _text(pad.against)
+    return {"ratio": "MC / Data" if pad.against == "data" else f"/ {name}", "difference": f"− {name}",
+            "pull": f"pull vs {name}"}[pad.kind]
+
+
+PULL_LEAST = 3.0                                     # a pull pad's window: at least ±3 σ
+
+
+def _pad_window(pad, numbers, style: dict) -> tuple[float, float]:
+    """A pad's y range (round 30): its own `range`; else a ratio's as the ratio pad's (ratio.range widened, within
+    ratio.limits), a difference's symmetric about 0 around its curves and its reference's errors, a pull's symmetric,
+    at least ±PULL_LEAST."""
+    from plot.engine import ratio
+    if pad.range:
+        return pad.range
+    lo, hi = numbers.x.lo, numbers.x.hi
+    if pad.kind == "ratio":
+        return ratio.window(pad.series, lo, hi, style["ratio"]["range"], style["ratio"]["limits"])
+    if pad.kind == "difference":
+        low, high = ratio.symmetric_window(pad.series + ((pad.own,) if pad.own is not None else ()), lo, hi, 0.0)
+        return (low, high) if high > 0 else (-1.0, 1.0)
+    return ratio.symmetric_window(pad.series, lo, hi, PULL_LEAST)
+
+
+def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: str) -> None:
+    """One of [[plot.pads]] (round 30 P5d.1): its reference's own errors (the data's points at 1 or 0, a curve's band
+    in its colour), each of its curves against it in the curve's pen as the ratio pad draws them, its window, title
+    and y ticks (ratio.ticks, ratio.minor, ratio.decimals). Linear always."""
+    import matplotlib as mpl
+    import numpy as np
+    errors, data = style["curves"]["errors"], style["data"]
+    if pad.own is not None:
+        s, at = pad.own, 0.5 * (pad.own.lo + pad.own.hi)
+        if pad.own.data:
+            shape = _markers()[data["marker"]]
+            pax.errorbar(at, _r(s.y), xerr=[at - s.lo, s.hi - at] if data["x_bars"] else None, yerr=_r(s.err),
+                         fmt=shape["mpl"], color=colour(data["colour"]), markersize=float(data["marker_size"]),
+                         markerfacecolor=None if shape.get("filled", True) else "none",
+                         elinewidth=float(style["curves"]["width"]), linewidth=0, zorder=LAYER["data"])
+        else:
+            mine = [c.label for c in numbers.curves].index(pad.against)
+            edges = np.append(s.lo, s.hi[-1])
+            _band(pax, edges, _r(s.y - s.err), _r(s.y + s.err), pens[mine]["color"], pens[mine]["band_alpha"],
+                  _curve_layer(mine))
+    for i, s in zip(pad.indices, pad.series):
+        pen, c = pens[i], curves[i]
+        edges, y, err = np.append(s.lo, s.hi[-1]), _r(s.y), _r(s.err)
+        if all(np.isnan(v) for v in y):
+            continue
+        zorder, x = _curve_layer(i), 0.5 * (s.lo + s.hi)
+        _steps(pax, edges, y, pen, zorder)
+        if pad.kind == "pull":
+            continue
+        if c["band"] or errors == "band":
+            _band(pax, edges, y - err, y + err, pen["color"], pen["band_alpha"], zorder)
+        elif errors == "bars":
+            pax.errorbar(x, y, yerr=err, fmt="none", ecolor=pen["color"], elinewidth=pen["linewidth"],
+                         xerr=[x - s.lo, s.hi - x] if style["curves"]["x_bars"] else None, alpha=pen["alpha"],
+                         zorder=zorder)
+    lo, hi = _pad_window(pad, numbers, style)
+    pax.set_ylim(lo, hi)
+    pax.set_ylabel(_pad_label(pad, data_label), **_title_place("y", style, centred=True))
+    _ticks(pax.yaxis, style["ratio"]["ticks"], style["ratio"]["minor"], (lo, hi), "linear")
+    pax.yaxis.set_major_formatter(mpl.ticker.FormatStrFormatter("%g") if not style["ratio"]["decimals"]
+                                  else mpl.ticker.ScalarFormatter(useOffset=False))
+
+
+def _pad_marks(pad, pens: list) -> list[dict]:
+    """A pad's curves as `_overflow_marks` takes them (P5d.2): each one's edges, values and pen."""
+    import numpy as np
+    return [{"edges": np.append(s.lo, s.hi[-1]), "y": _r(s.y), "low": _r(s.y), "high": _r(s.y),
+             "zorder": _curve_layer(i), **_line(pens[i])} for i, s in zip(pad.indices, pad.series)]
 
 
 def _rgba(name: str) -> tuple[float, float, float, float]:
@@ -404,18 +489,29 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     import numpy as np
 
     style, doc = page.style, page.document["page"]
-    width, height = _size(style, bool(doc["ratio"]))
+    pads = tuple(numbers.pads)                       # round 30: [[plot.pads]], each its own frame; ratio.show none then
+    parts = [p.height or float(style["ratio"]["heights"][1]) for p in pads]
+    width, height = _size(style, bool(doc["ratio"]), parts or None)
     margins = style["output"]["margins"]
     frame = dict(left=margins["left"], right=1 - margins["right"], top=1 - margins["top"], bottom=margins["bottom"])
     fig = new_figure(width, height, float(style["output"]["dpi"]))
-    ratio = bool(doc["ratio"]) and window is not None
-    if ratio:
+    ratio = bool(doc["ratio"]) and window is not None and not pads
+    lows = []                                        # the frames under the main one: the ratio pad, or the pads
+    if pads:
+        gap, n = float(style["ratio"]["gap"]) / 72.0, len(pads) + 1
+        tall = height * (frame["top"] - frame["bottom"])
+        grid = fig.add_gridspec(n, 1, height_ratios=[float(style["ratio"]["heights"][0])] + parts,
+                                hspace=n * gap / max(tall - (n - 1) * gap, 1e-6), **frame)
+        ax, rax = fig.add_subplot(grid[0]), None
+        lows = [fig.add_subplot(grid[i], sharex=ax) for i in range(1, n)]
+    elif ratio:
         gap = float(style["ratio"]["gap"]) / 72.0                                   # inches between the frames
         tall = height * (frame["top"] - frame["bottom"])
         grid = fig.add_gridspec(2, 1, height_ratios=[float(h) for h in style["ratio"]["heights"]],
                                 hspace=2 * gap / max(tall - gap, 1e-6), **frame)
         ax = fig.add_subplot(grid[0])
         rax = fig.add_subplot(grid[1], sharex=ax)
+        lows = [rax]
     else:
         ax, rax = fig.add_subplot(fig.add_gridspec(1, 1, **frame)[0]), None
 
@@ -442,7 +538,12 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     ax.set_xlim(xlo, xhi)
     ax.set_ylim(*ylim)
 
-    _axes(ax, rax, doc, style)
+    _axes(ax, rax, doc, style, lows, [1.0 if p.kind == "ratio" else 0.0 for p in pads] or (1.0,))
+    lowest = lows[-1] if lows else ax
+    for pax, pad in zip(lows if pads else (), pads):
+        _pad(pax, pad, curves, pens, numbers, style, _text((page.document.get("data") or {}).get("label", "Data")))
+    if pads and style["axes"]["title_pad"][1] != "auto":
+        fig.align_ylabels((ax, *lows))
     if rax is not None:
         lo, hi = window
         log = style["ratio"]["scale"] == "log"
@@ -469,13 +570,13 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
         ax.yaxis.set_major_formatter(_below_joint(mpl, ax.yaxis.get_major_formatter(), ax, float(style["text"]["labels"])))
     if doc.get("x_labels"):                                  # V160: a statistic's points named under their bins
         s = curves[0]["scatter"]
-        (rax or ax).set_xticks(0.5 * (np.asarray(s.xMins()) + np.asarray(s.xMaxs())), [_text(t) for t in doc["x_labels"]],
+        lowest.set_xticks(0.5 * (np.asarray(s.xMins()) + np.asarray(s.xMaxs())), [_text(t) for t in doc["x_labels"]],
                                rotation=90)
-        (rax or ax).xaxis.set_minor_locator(mpl.ticker.NullLocator())
+        lowest.xaxis.set_minor_locator(mpl.ticker.NullLocator())
     elif names:                                              # round 27 P5a.3: a tick per category, its name
-        _categories(fig, rax or ax, numbers.curves[0], style["axes"]["x"]["category_rotation"])
+        _categories(fig, lowest, numbers.curves[0], style["axes"]["x"]["category_rotation"])
     elif numbers.curves and numbers.curves[0].integer and style["axes"]["x"]["ticks"] == "auto":
-        (rax or ax).xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))     # P5a.4: on integers
+        lowest.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))     # P5a.4: on integers
 
     labels = ([reference["label"]] if reference else []) + [c["label"] for c in curves] \
         + [_text(b["label"]) for b in between if b["label"]]
@@ -486,15 +587,19 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
     if fixed and style["legend"]["quantities"] == "corner":
         _quantities(ax, fixed, style)
     if style["axes"]["edge_labels"] == "inside":
-        for a in (ax, rax) if rax is not None else (ax,):
+        for a in (ax, *lows):                               # each joint's labels within their own pad
             _inside(a.yaxis, "y")
         if not doc.get("x_labels") and not names:
-            _inside((rax or ax).xaxis, "x")
+            _inside(lowest.xaxis, "x")
     _titles(ax, page)
     if legend is not None and isinstance(style["legend"]["position"], str) and style["legend"]["position"].startswith("out-"):
-        _outside(fig, ax, rax, legend, style, data=reference is not None)
-    _right(fig, ax, rax, page)
-    _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), rax)
+        _outside(fig, ax, rax, legend, style, data=reference is not None, below=lows)
+    _right(fig, ax, rax if not pads else lows[0], page, below=lows)
+    _overflow_marks(ax, overflow, doc.get("y_range", ["default", "default"]), lows[0] if lows else None)
+    for i, (pax, pad) in enumerate(zip(lows if pads else (), pads)):     # P5d.2: a pad's marks past its own range
+        if pad.range:
+            _overflow_marks(pax, _pad_marks(pad, pens), list(pad.range), lows[i + 1] if i + 1 < len(lows) else None,
+                            over=lows[i - 1] if i else ax)
     return fig
 
 
@@ -673,31 +778,35 @@ def _set_scale(ax, name: str, scale: str, style: dict) -> None:
 _GRID_WIDTH = 0.5                          # Draw.hh's gridWidth; the colours are palettes.toml's [grid], as Paint's
 
 
-def _axes(ax, rax, doc: dict, style: dict) -> None:
+def _axes(ax, rax, doc: dict, style: dict, below: list | None = None, unity: tuple = (1.0,)) -> None:
     """The axis titles, below the lowest frame and beside the main one, the ticks on every side asked, axes.<axis>.ticks
-    and .minor (`_ticks`; the ratio pad's y is ratio.ticks and .minor), and axes.grid under all else."""
-    lowest = rax if rax is not None else ax
+    and .minor (`_ticks`; the ratio pad's y is ratio.ticks and .minor), and axes.grid under all else. `below`: the
+    frames under the main one (the ratio pad, or round 30's pads), each with ratio.grid and, with ratio.unity, a line
+    at its `unity` value (1 for a ratio, 0 for a difference or pull)."""
+    below = list(below) if below else ([rax] if rax is not None else [])
+    lowest = below[-1] if below else ax
     lowest.set_xlabel(_text(doc.get("x_label", "")), **_title_place("x", style))
     ax.set_ylabel(_text(doc.get("y_label", "")), **_title_place("y", style))
-    if rax is not None:
-        ax.tick_params(axis="x", which="both", labelbottom=False)
-    for a in (ax, rax) if rax is not None else (ax,):
+    for a in ([ax] + below)[:-1]:
+        a.tick_params(axis="x", which="both", labelbottom=False)
+    for a in [ax] + below:
         a.tick_params(which="both", top=style["axes"]["ticks_all_sides"], right=style["axes"]["ticks_all_sides"])
     for name, axis, scale in (("x", ax.xaxis, ax.get_xscale()), ("y", ax.yaxis, ax.get_yscale())):
         _ticks(axis, style["axes"][name]["ticks"], style["axes"][name]["minor"], sorted(axis.get_view_interval()), scale)
-    for a in (ax, rax) if rax is not None else (ax,):       # the frame over all drawn in it (LAYER)
+    for a in [ax] + below:                                  # the frame over all drawn in it (LAYER)
         for part in (a.xaxis, a.yaxis, *a.spines.values()):
             part.set_zorder(LAYER["frame"])
-    for a, y_key in ((ax, ("axes", "y")), (rax, ("ratio",))) if rax is not None else ((ax, ("axes", "y")),):
+    for a, y_key in [(ax, ("axes", "y"))] + [(b, ("ratio",)) for b in below]:
         chosen = {"x": _grid_of(style, ("axes", "x")), "y": _grid_of(style, y_key)}   # over a heat map's cells; under the rest
         for which in ("major", "minor"):
             named = tuple(n for n in ("x", "y") if chosen[n] == "both" or (which == "major" and chosen[n] == "major"))
             if named:
                 a.add_artist(_grid(a, which, _grid_look(style, which), named))
-    if rax is not None and style["ratio"]["unity"]:         # the line at 1, in the frame's colour, under the curves
+    if style["ratio"]["unity"]:                             # the line at 1, in the frame's colour, under the curves
         import matplotlib
-        rax.axhline(1.0, color=matplotlib.rcParams["axes.edgecolor"], linewidth=float(style["axes"]["frame_width"]),
-                    zorder=LAYER["grid"])
+        for b, at in zip(below, unity):
+            b.axhline(at, color=matplotlib.rcParams["axes.edgecolor"], linewidth=float(style["axes"]["frame_width"]),
+                      zorder=LAYER["grid"])
 
 
 def _grid_of(style: dict, at: tuple) -> str:
@@ -1072,7 +1181,7 @@ def _rc_value(name: str):
     return matplotlib.rcParams[name]
 
 
-def _outside(fig, ax, rax, legend, style: dict, data: bool = False) -> None:
+def _outside(fig, ax, rax, legend, style: dict, data: bool = False, below: list = ()) -> None:
     """legend.position out-right, out-left, out-top, out-bottom (V185): the legend beside what is drawn (the
     frames with their labels and titles, as drawn), inset points away; above or below, in as many columns as
     fit the frame's width. `data`: its first entry is the data's, which legend.data_marker "special" sets in a row
@@ -1081,7 +1190,7 @@ def _outside(fig, ax, rax, legend, style: dict, data: bool = False) -> None:
     renderer = fig.canvas.get_renderer()
     fig.canvas.draw()
     to_figure = fig.transFigure.inverted()
-    axes = [a for a in (ax, rax) if a is not None]
+    axes = [ax, *below] if below else [a for a in (ax, rax) if a is not None]
     drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in axes]
     frame = ax.get_position()
     width_in, height_in = fig.get_size_inches()
@@ -1127,12 +1236,13 @@ def _columns(handles: list, labels: list[str], n: int, alone: bool) -> tuple[lis
     return [h for h, _ in cells], [t for _, t in cells]
 
 
-def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
+def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None, over=None) -> None:
     """Paint's overflow marks (the deleted src/Apps/Paint/Draw.hh): a curve's bin past an explicit `y_range` end gets a
     thin line in its colour 2 px beyond that frame edge, over the bin's part within x; curves past the same
     end in the same bin share its width, the nearest first. Where the figure has less room beyond the edge
     than the mark needs (the ratio pad `rax` joined to the frame), it is drawn 2 px inside instead. On a
-    log axis a value <= 0 is not marked; the data (`IsRef`) never are."""
+    log axis a value <= 0 is not marked; the data (`IsRef`) never are. `over`: a frame above (a pad's, round 30), whose
+    gap bounds the room above as `rax`'s does below."""
     bounds = [float(e) if isinstance(e, (int, float)) and not isinstance(e, bool) else None for e in y_range]
     if not any(bound is not None for bound in bounds):
         return
@@ -1160,7 +1270,8 @@ def _overflow_marks(ax, curves: list[dict], y_range: list, rax=None) -> None:
         return
     # pixels beyond each edge: with a ratio pad half the gap, as Paint's top pad is clipped there
     below = 0.5 * (frame.y0 - rax.get_window_extent().y1) if rax is not None else frame.y0
-    room = {True: fig.bbox.height - frame.y1, False: below}
+    room = {True: 0.5 * (over.get_window_extent().y0 - frame.y1) if over is not None else fig.bbox.height - frame.y1,
+            False: below}
     xlo, xhi = ax.get_xlim()
     if ax.get_xscale() == "log" and xlo <= 0:
         return
@@ -1203,7 +1314,7 @@ def _titles(ax, page) -> None:
 RIGHT = ("right_up", "right_middle", "right_bottom", "right_ratio")
 
 
-def _right(fig, ax, rax, page) -> None:
+def _right(fig, ax, rax, page, below: list = ()) -> None:
     """titles.right_up, right_middle and right_bottom beside the main frame (hung from its top, at its middle, up from
     its bottom), right_ratio beside the ratio pad's middle: turned 270°, to read downward, half text.side past all that
     is drawn on the right (the frames with their labels, an out-right legend). The page grows to hold them (saved with
@@ -1215,7 +1326,7 @@ def _right(fig, ax, rax, page) -> None:
     renderer = fig.canvas.get_renderer()
     fig.canvas.draw()
     to_figure = fig.transFigure.inverted()
-    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in (ax, rax) if a is not None]
+    drawn = [a.get_tightbbox(renderer).transformed(to_figure) for a in ((ax, *below) if below else (ax, rax)) if a is not None]
     drawn += [legend.get_window_extent(renderer).transformed(to_figure) for legend in fig.legends]
     x = max(b.x1 for b in drawn) + 0.5 * side / 72.0 / fig.get_size_inches()[0]
     main = ax.get_position()

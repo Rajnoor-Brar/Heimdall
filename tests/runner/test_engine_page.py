@@ -144,3 +144,44 @@ def test_a_stack_of_curves_on_different_bins_is_refused(scratch):
     stacked.style = {"curves": {"stack": True}}
     with pytest.raises(HeimdallError, match="curves.stack needs the curves on one binning"):
         page.numbers(stacked, load.Reader())
+
+
+def _labelled_page(where, data=True, pads=()):
+    """Curves a (1, 2) and b (3, 4), each value's error its own (a weight's √w²), and data (4, 6), with these pads."""
+    a = _discrete_file(where, "a", ["x", "y"], [1.0, 2.0])
+    b = _discrete_file(where, "b", ["x", "y"], [3.0, 4.0])
+    made = _discrete_page([a, b], _discrete_file(where, "data", ["x", "y"], [4.0, 6.0]) if data else None,
+                          pads=[dict(p) for p in pads])
+    for c, label in zip(made.document["curve"], ("a", "b")):
+        c["label"] = label
+    return made
+
+
+def test_pads_each_against_its_own_reference_ratio_difference_and_pull(scratch):
+    """Round 30 P5d.1: a ratio pad against the data (every curve), a difference pad against curve b (a alone) and a pull
+    pad against the data (b alone): each its own numbers, the method naming them."""
+    pads = [{}, {"reference": "b", "curves": ["a"], "kind": "difference"},
+            {"reference": "data", "curves": ["b"], "kind": "pull", "range": [-1, 1], "height": 0.5, "label": "pull"}]
+    numbers = page.numbers(_labelled_page(scratch, pads=pads), load.Reader())
+    ratio, difference, pull = numbers.pads
+    assert (ratio.kind, ratio.against, ratio.indices) == ("ratio", "data", (0, 1))
+    assert ratio.series[0].y.tolist() == pytest.approx([0.25, 1 / 3]) and ratio.series[1].y.tolist() == pytest.approx([0.75, 2 / 3])
+    assert ratio.own.y.tolist() == [1.0, 1.0] and ratio.own.data
+    assert (difference.indices, difference.series[0].y.tolist(), difference.series[0].err.tolist()) == ((0,), [-2.0, -2.0], [1.0, 2.0])
+    assert difference.own.y.tolist() == [0.0, 0.0] and difference.own.err.tolist() == [3.0, 4.0]
+    assert pull.series[0].y.tolist() == pytest.approx([-1 / 5, -2 / 52 ** 0.5]) and pull.own is None
+    assert (pull.range, pull.height, pull.label) == ((-1.0, 1.0), 0.5, "pull")
+    assert numbers.method["pads"] == [{"kind": "ratio", "against": "data", "curves": [1, 2]},
+                                      {"kind": "difference", "against": "b", "curves": [1]},
+                                      {"kind": "pull", "against": "data", "curves": [2]}]
+    assert "pads" not in page.numbers(_labelled_page(scratch), load.Reader()).method
+
+
+def test_a_pad_against_absent_data_is_left_out_and_an_unknown_reference_or_a_fit_is_refused(scratch):
+    numbers = page.numbers(_labelled_page(scratch, data=False, pads=[{}, {"reference": "a"}]), load.Reader())
+    assert [p.against for p in numbers.pads] == ["a"] and numbers.pads[0].indices == (1,)
+    assert any("pad 1: the page has no data" in w for w in numbers.warnings)
+    for pad, said in (({"reference": "c"}, "is no curve of the page"), ({"reference": "fit:a"}, "comes with fits"),
+                      ({"curves": ["z"]}, "are not on the page"), ({"kind": "sum"}, "is not one of")):
+        with pytest.raises(HeimdallError, match=said):
+            page.numbers(_labelled_page(scratch, pads=[pad]), load.Reader())

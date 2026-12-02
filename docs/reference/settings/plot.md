@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[plot]`
 
-[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `objects`
 
@@ -158,6 +158,14 @@ What the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`
 | table | — | — |
 
 The ratio pad: `show`, and base.toml's `[ratio]` A figure may override it.
+
+## `pads`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of tables | — | — |
+
+Pads under the main frame, in order, sharing its x axis (round 30): each `{ reference = "data" | "<a curve's label>", curves = [labels] (all but the reference when left out), kind = "ratio" | "difference" | "pull" (ratio when left out), range = [low, high], height, label }`. A ratio pad divides each curve by its reference (on the reference's bins, as the ratio pad does); a difference pad subtracts it; a pull pad shows (curve − reference) / √(σc² + σr²), its window symmetric about 0. `height` is the pad's part beside the main frame's `ratio.heights[0]` (`ratio.heights[1]` when left out); `range` the y range shown (found from the pad's values when left out); `label` its y title ("MC / Data", "/ <label>", "− …", "pull vs …" when left out). A pad against data on a page with none is left out, with a warning. With pads, `ratio.show` draws no other pad; without, `ratio.show` is the one ratio pad it was. A figure may set its own list, which replaces [plot]'s. A figure may override it.
 
 ## `legend`
 

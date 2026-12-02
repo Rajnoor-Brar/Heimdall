@@ -15,10 +15,70 @@ from runner.errors import HeimdallError
 
 from . import legend as legends
 from . import heat, load, ranges, transform
-from .ratio import ratio_of
+from .ratio import difference_of, pull_of, ratio_of
 from .scales import scale_of, scaled
 from .series import Series
 from .stats import Statistics, statistics
+
+
+PAD_KINDS = ("ratio", "difference", "pull")
+
+
+@dataclass(frozen=True)
+class Pad:
+    """One of a page's pads (round 30, [[plot.pads]]): its kind, what it is against ("data" or a curve's label), its
+    curves' indices on the page and their series against it, the reference's own (1 ± its relative error on a ratio
+    pad, 0 ± its error on a difference pad, none on a pull pad), and its range, height and y label as asked (None:
+    the style's, the window found)."""
+    kind: str
+    against: str
+    indices: tuple
+    series: tuple
+    own: Series | None = None
+    range: tuple | None = None
+    height: float | None = None
+    label: str = ""
+
+
+def _pads(specs: list, curves: list, data: Series | None, warnings: list) -> tuple:
+    """Each [[plot.pads]] entry's numbers (round 30): its reference found ("data", or a curve by its label; "fit:…" is
+    refused until fits land), its curves (by label; all but the reference when none are named), each against it by
+    its kind. A pad against data on a page with none is left out, with a warning."""
+    out = []
+    labels = [c.label for c in curves]
+    for n, spec in enumerate(specs, start=1):
+        kind, against = spec.get("kind", "ratio"), str(spec.get("reference", "data"))
+        if kind not in PAD_KINDS:
+            raise HeimdallError(f"pad {n}: kind \"{kind}\" is not one of {', '.join(PAD_KINDS)}")
+        if against.startswith("fit:"):
+            raise HeimdallError(f"pad {n}: reference \"{against}\": a fit as a pad's reference comes with fits (round 31)")
+        if against == "data":
+            if data is None:
+                warnings.append(f"pad {n}: the page has no data; not drawn")
+                continue
+            reference, mine = data, None
+        elif against in labels:
+            mine = labels.index(against)
+            reference = curves[mine]
+        else:
+            raise HeimdallError(f"pad {n}: reference \"{against}\" is no curve of the page",
+                                hint=f"\"data\", or a curve's label: {', '.join(labels)}")
+        named = spec.get("curves") or []
+        missing = [x for x in named if x not in labels]
+        if missing:
+            raise HeimdallError(f"pad {n}: curves {missing} are not on the page", hint=f"its curves: {', '.join(labels)}")
+        indices = tuple(labels.index(x) for x in named) if named else tuple(i for i in range(len(curves)) if i != mine)
+        made = {"ratio": ratio_of, "difference": difference_of, "pull": pull_of}[kind]
+        own = None
+        if kind == "ratio":
+            own = ratio_of(reference, reference).but(data=reference.data)
+        elif kind == "difference":
+            own = difference_of(reference, reference).but(data=reference.data)
+        given = spec.get("range")
+        out.append(Pad(kind, against, indices, tuple(made(curves[i], reference) for i in indices), own,
+                       tuple(float(v) for v in given) if given else None,
+                       float(spec["height"]) if spec.get("height") else None, str(spec.get("label", ""))))
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -49,6 +109,7 @@ class PageNumbers:
     heatmap: bool = False
     logx: bool = False
     reference: str = "first"
+    pads: tuple = ()
 
     def to_ranges(self) -> dict:
         """ranges.json as a dict (what Page.ranges held from Paint)."""
@@ -275,13 +336,16 @@ def numbers(page, reader: load.Reader | None = None) -> PageNumbers:
     reference = data if data is not None else (curves[0] if curves else None)
     ratios = tuple(ratio_of(c, reference) for c in curves) if reference is not None else ()
     numbers_ = tuple(statistics(c, reference, span.lo, span.hi, logx) for c in curves) if reference is not None else ()
+    pads = _pads(settings.get("pads") or [], curves, data, warnings)
+    if pads:                                           # only where asked: a page without pads keeps its method
+        method["pads"] = [{"kind": p.kind, "against": p.against, "curves": [i + 1 for i in p.indices]} for p in pads]
     x_tool = x_ends == (None, None) and x_gutter is None and not auto_range and sx.kind != "logit"
     y_tool = y_ends == (None, None) and y.tool and sy.kind != "logit"
     return PageNumbers(name, tuple(curves), data, tuple(tuple(m) for m in members), x, y, span, y.largest,
                        tuple(i for i, v in enumerate(mask) if v), len(data) if data is not None else 0,
                        (float(data.lo[0]), float(data.hi[-1])) if data is not None else (0.0, 0.0), x_tool, y_tool,
                        where, ratios, numbers_, tuple(warnings), method, False, logx,
-                       "data" if data is not None else "first")
+                       "data" if data is not None else "first", pads)
 
 
 def statistics_of(numbers_: PageNumbers) -> list[Statistics]:

@@ -44,7 +44,7 @@ affects: cluster, scale
 
 ## Stable pages need
 
-- setup/cluster.md: the two refusals; the guard, `--force` and `jobs.toml`'s `state` and `forced`; `--status` and `--cancel` from the record, by a Run's name too; D2's rule (`setup_extra` against `[cluster] setup`); D3's advice for another batch system replaced (a fixed `threads`, never `$SLURM_CPUS_PER_TASK`); the CPU line; D4's "Proven so far", rewritten from P6's results; the bootstrap's line on a site with no Python 3.9 (`sh recipes/bootstrap.sh`, `--module`, `--slurm`).
+- setup/cluster.md: the two refusals; the guard, `--force` and `jobs.toml`'s `state` and `forced`; `--status` and `--cancel` from the record, by a Run's name too; D2's rule (`setup_extra` against `[cluster] setup`); D3's advice for another batch system replaced (a fixed `threads`, never `$SLURM_CPUS_PER_TASK`); the CPU line; D4's "Proven so far", rewritten from [live-cluster-hpc-proven](cluster-hpc-proven.md); the bootstrap's line on a site with no Python 3.9 (`sh recipes/bootstrap.sh`, `--module`, `--slurm`).
 - setup/cluster.md: the probe, its command and its rows.
 - reference (generated): `[tool.cores]`'s 0.
 - design/decisions/stack.md: V517 beside V192.

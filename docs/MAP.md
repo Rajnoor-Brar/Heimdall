@@ -83,7 +83,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [base](stable/setup/base.md): the conda base: what it holds, what stays the OS's, updating it, and base=system (2 KB) ⟵ live: live-recipes-2026-12
 - [build-fixes-generators](stable/setup/build-fixes-generators.md): why the generator recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
 - [build-fixes](stable/setup/build-fixes.md): why the core recipes are written as they are: each problem a build hit and what is done about it (5 KB) ⟵ live: live-recipes-2026-12
-- [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (2 KB) ⟵ live: live-cluster-hpc
+- [cluster](stable/setup/cluster.md): Heimdall on a cluster without sudo: an image or a user-space build, filesystems, what has been proven (2 KB) ⟵ live: live-cluster-hpc-proven, live-cluster-hpc
 - [environment](stable/setup/environment.md): gjallarhorn, the shell's environment, heimdall utils build, bifrost, recognised work dirs, every environment variable (5 KB)
 - [fresh-machine](stable/setup/fresh-machine.md): from a clone to a working Heimdall on a new machine: what you need, the build, a first work dir, the checks (3 KB)
 - [images](stable/setup/images.md): Heimdall and Himinbjorg as one Apptainer image: building, using, what it can and cannot do (2 KB)
@@ -145,6 +145,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 
 - [live-axes](live/axes.md): tick labels on a pad's edge rest inside it; a grid per axis and pad in its own look; categorical and integer x axes (4 KB)
 - [live-canonical](live/canonical.md): round 32's canonical nine: split data errors, asymmetric errors, a label block, the y exponent, aligned titles, normalise rules, flow, Petroff palettes, file metadata (4 KB)
+- [live-cluster-hpc-proven](live/cluster-hpc-proven.md): what heimdall cluster proved on a real Slurm site (hpc): the site's facts, the stack built in jobs, the Demo's 4 points and finish, the probe's table (3 KB)
 - [live-cluster-hpc](live/cluster-hpc.md): heimdall cluster safe on a real Slurm site: refusals, a guard that fails closed, status from the record, cores = 0, the CPU line, the bootstrap, the probe (11 KB)
 - [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (7 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)

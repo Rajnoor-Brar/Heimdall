@@ -46,7 +46,7 @@ Read from each login node over one ssh session (no download, nothing installed).
 
 ## `param`'s queue, measured (2026-12-03, `~/cpu_test/` there)
 
-- **One job of ours ending kills our others on its node.** 147 of our jobs ran on 7 shared nodes; 86 ended `FAILED 0:9` (their batch step `CANCELLED`, SIGKILL), and each of those 86 had another of our jobs on the same node end at most 3 s before; none of the 61 that completed was killed without one. With one job of ours a node (the 16-core wave), none died. Most likely the site's epilog kills all of the user's processes on a node when any of their jobs ends. `hpc` does not: its waves packed our jobs on shared nodes and all completed. To report to `param`'s admins; until fixed, at most one job of ours a node there.
+- **One job of ours ending kills our others on its node.** 147 of our jobs ran on 7 shared nodes; 86 ended `FAILED 0:9` (their batch step `CANCELLED`, SIGKILL), and each of those 86 had another of our jobs on the same node end at most 3 s before; none of the 61 that completed was killed without one. With one job of ours a node (the 16-core wave), none died. The developer confirms it (2026-12-03): on `param` all of a user's jobs on a node are cleaned at once when one ends, a known behaviour of the site, not a fault to wait out. `hpc` does not: its waves packed our jobs on shared nodes and all completed. So on `param`, at most one job of ours a node, always.
 - **Waits by size, every user's jobs of the last 14 days** (`sacct -a`: 67 users; `standard`, `cpu`, `hm`; array tasks left out, since they wait behind their own siblings):
 
   | Cores a job | Jobs (users) | Started in ≤ 1 min | Median wait | 90 % started within |

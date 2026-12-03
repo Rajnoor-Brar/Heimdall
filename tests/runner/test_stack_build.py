@@ -714,6 +714,13 @@ def test_the_build_s_library_path_has_lib64_as_the_shell_s_does(bs, monkeypatch)
     assert "lib64" in (bs.REPO / "env" / "heimdall_env.sh").read_text(encoding="utf-8")
 
 
+def test_a_cmake_install_goes_into_lib_never_lib64(bs, tmp_path, capsys):
+    """What needs HepMC3 names hepmc3/lib: Pythia's configure, ThePEG's, rivet-build's flags."""
+    bs.main(["--dry-run", f"machine={tmp_path / 'heimdall'}", "packages=hepmc3", "base=system"])
+    [line] = [x for x in capsys.readouterr().out.splitlines() if x.lstrip().startswith("cmake -S") and "/hepmc3" in x]
+    assert "-DCMAKE_INSTALL_LIBDIR=lib " in line
+
+
 def test_another_cxx_standard_on_a_built_stack_is_refused(bs, tmp_path):
     prefix = tmp_path / "heimdall"
     stamps = prefix / "stack" / ".stamps"

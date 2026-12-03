@@ -1252,8 +1252,11 @@ def build(name: str, p: dict, c: dict, shell: Shell, have: set[str]) -> None:
     elif kind == "cmake":
         if c.get("base_hash") and not MAC:                         # on the base: nothing of the OS's /usr, whose
             args = [*BASE_CMAKE, *args]                           # headers its compiler never sees
+        # lib/, never lib64/ (CMake's choice on a RHEL-like OS): what needs it names <install>/lib (Pythia's
+        # configure found no HepMC3 in hepmc3/lib64 on hpc)
         shell.run(["cmake", "-S", k["src"], "-B", k["build"], f"-DCMAKE_INSTALL_PREFIX={k['install']}",
-                   "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_STANDARD={c['cxx_std']}", *args], env=env)
+                   "-DCMAKE_INSTALL_LIBDIR=lib", "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_STANDARD={c['cxx_std']}",
+                   *args], env=env)
         shell.run(["cmake", "--build", k["build"], jobs], env=env)
         shell.run(["cmake", "--install", k["build"]], env=env)
     for text in p.get("post", []):

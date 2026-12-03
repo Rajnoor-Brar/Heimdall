@@ -16,13 +16,13 @@ issue: none
   - [colour maps](../reference/colormaps.md) lists every name, by source.
 - **A colour map's value**, at every key alike: a name, `<name>_r` for its reverse, or stops: `["#ffffff", {"0.3" = "#fdd49e"}, "#7f0000"]`. A plain colour sits evenly between its positioned neighbours, the ends at 0 and 1 unless positioned; positions rise, each from 0 to 1; at least two stops. TOML reads an unquoted `{0.3 = …}` as the dotted key `{"0": {"3": …}}`: refused, saying to quote it.
 - **The keys:**
-  - `heat.map`, a heat map's colours: any map, default `magma_r` (was `viridis` or `cividis` alone).
+  - `heat.map`, a heat map's colours: any map, default `viridis` (was `viridis` or `cividis` alone).
   - `curves.colormap`, a sweep's curves coloured by value: any map; `curves.colormap_range = [lo, hi]` (new), the part of it the values spread over (default the whole, `[0.0, 1.0]`; `[0.0, 0.85]` leaves out a light end, which thin lines on white lose). The colour bar shows the same part. A heat map always takes its whole map.
-  - `[stats] landscape_map` (new): the landscape's, default `viridis_r`, the lowest loss at the bright end (was fixed in `landscape.py`). In the set's stamp, as `[stats]` is.
+  - `[stats] landscape_map` (new): the landscape's, default `viridis`, the lowest loss at its dark start (was `viridis_r`, bright, fixed in `landscape.py`). In the set's stamp, as `[stats]` is.
   - `palettes.toml`'s `[report] scale` and `ratio` (were the four colours `scale_light`, `scale_dark`, `ratio_neutral`, `ratio_warm`): the summary tables' shades, `report_scale` and `report_ratio` by default; `ratio` is read from its middle (a ratio's 1) toward its dark end above and its warm end below.
 - **Checked where it is set:** a layer's key with the merged style, since another layer may define the name (`plot_style.check_maps`, at the config's `errand_style`); `[stats] landscape_map` by the schema; `[report]`'s when palettes.toml is read.
 - **A page document** keeps its style's `[colormaps]` with its layers, so a folder copied away draws the same map.
-- At the defaults, every page, landscape and summary table is drawn byte for byte as before (the copy's statistics; a landscape drawn by the old and new code), but heat maps, now `magma_r`.
+- At the defaults, every page and summary table is drawn byte for byte as before (the copy's statistics), but the landscapes, now `viridis` (a landscape drawn by the old and new code in `viridis_r` was byte for byte the same).
 
 ## No longer holds
 
@@ -35,7 +35,7 @@ issue: none
 - **V531** Maps and their names in TOML, never in Python (the developer's word); matplotlib's names generated, Crameri's tables copied once, so a map does not move with a package (as `petroff10` was copied). A test greps the drawing code for a map's name.
 - **V532** Crameri's continuous maps, all 39 not in matplotlib (the categorical `*S` left out), from cmcrameri 2.0.2 on conda-forge (PyPI does not answer from the lab PC; the developer's yes to the download).
 - **V533** Stops as colours and `{"<position>" = colour}` (the developer's form); `colormap_range` defaults to the whole map, so no page changes (the developer's word).
-- **V534** `heat.map`'s default is `magma_r` (the developer's word, 2026-12-03); `curves.colormap` stays `viridis`, the landscape `viridis_r`.
+- **V534** The defaults (the developer's word, 2026-12-03, after trying `magma_r` and `RdPu_r`): `heat.map` and `curves.colormap` `viridis`; `[stats] landscape_map` `viridis`, so the best is the dark end.
 - **V535** A layer's own map name is checked against the merged style, not the layer alone; a run's kept document is not checked again until `--keep style` takes the config's.
 - **V536** The report's ratio is one diverging map read from its middle, sampled exactly between stops (not matplotlib's 256-entry table), so the summary's shades are byte-identical.
 

@@ -1281,11 +1281,11 @@ notes = """\
 [stats.landscape_map]
 type     = "str|list"
 colormap = true
-default  = "RdPu_r"
+default  = "viridis"
 doc      = "the landscape's colour map: a name (docs/reference/colormaps.md, _r reversed) or its stops; the lowest loss at its start"
 notes = """\
-  a colour map, as `heat.map` takes one (design plan 21): `viridis_r` puts the lowest loss, the best, at its bright \
-  end. Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again"""
+  a colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s \
+  dark end; `viridis_r` puts it at the bright one). Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again"""
 
 [stats.centres]
 type    = "str"

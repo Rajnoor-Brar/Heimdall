@@ -172,12 +172,12 @@ def test_an_axis_of_values_not_all_numbers_sits_at_their_places(given):
 
 
 def test_the_map_is_stats_landscape_map_a_name_or_its_stops():
-    """Design plan 21: the landscape is drawn in [stats] landscape_map (default viridis_r, the schema's), a name of any
+    """Design plan 21: the landscape is drawn in [stats] landscape_map (default viridis, the schema's), a name of any
     source or its own stops."""
     from runner import colormaps
     ranked, values = _ranked({"a": list(A), "b": list(B)}, _loss)
     (ab,) = landscape.landscapes(ranked, values, {"a": A, "b": B})
-    assert MAP == "viridis_r"
+    assert MAP == "viridis"
     for chosen in ("viridis_r", "batlow", "lajolla_r", ["#ff0000", {"0.7": "#00ff00"}, "#0000ff"]):
         drawn = _figure(ab, chosen)[1].axes[0].collections[0].get_cmap()
         made = colormaps.colormap(chosen)

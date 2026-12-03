@@ -785,7 +785,7 @@ Points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"magma_r"` | — |
+| string | `"viridis"` | — |
 
 A colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", {"0.3" = "#f80"}, "#800"].
 

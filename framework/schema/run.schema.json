@@ -3082,7 +3082,7 @@
      "properties": {
       "map": {
        "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-       "default": "\"magma_r\"",
+       "default": "\"viridis\"",
        "type": [
         "string",
         "array"
@@ -4116,7 +4116,7 @@
         "properties": {
          "map": {
           "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-          "default": "\"magma_r\"",
+          "default": "\"viridis\"",
           "type": [
            "string",
            "array"
@@ -4371,12 +4371,12 @@
      "default": true
     },
     "landscape_map": {
-     "description": "the landscape's colour map: a name (docs/reference/colormaps.md, _r reversed) or its stops; the lowest loss at its start\n\na colour map, as `heat.map` takes one (design plan 21): `viridis_r` puts the lowest loss, the best, at its bright end. Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again",
+     "description": "the landscape's colour map: a name (docs/reference/colormaps.md, _r reversed) or its stops; the lowest loss at its start\n\na colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s dark end; `viridis_r` puts it at the bright one). Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again",
      "type": [
       "string",
       "array"
      ],
-     "default": "viridis_r"
+     "default": "viridis"
     },
     "centres": {
      "description": "where a bin sits in x for tilt and roughness: its middle, or the centre of gravity of the reference's local exponential",
@@ -5739,7 +5739,7 @@
           "properties": {
            "map": {
             "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-            "default": "\"magma_r\"",
+            "default": "\"viridis\"",
             "type": [
              "string",
              "array"
@@ -6773,7 +6773,7 @@
              "properties": {
               "map": {
                "description": "a colour map (docs/reference/colormaps.md; _r reversed), or its stops: [\"#fff\", {\"0.3\" = \"#f80\"}, \"#800\"]",
-               "default": "\"magma_r\"",
+               "default": "\"viridis\"",
                "type": [
                 "string",
                 "array"

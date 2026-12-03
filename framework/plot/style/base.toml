@@ -160,5 +160,5 @@ unity     = false            # a line across the ratio pad at 1, in the frame's 
 gap       = 4.0              # points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 [heat]                       # a heat map's colours
-map = "magma_r"              # a colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", {"0.3" = "#f80"}, "#800"]
+map = "viridis"              # a colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", {"0.3" = "#f80"}, "#800"]
 whole_bins = true            # an explicit x or y range widened to the whole bins holding its ends; false: the ends given

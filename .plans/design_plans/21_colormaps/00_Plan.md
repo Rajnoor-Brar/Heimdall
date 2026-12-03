@@ -56,8 +56,8 @@ Each with a recommendation; answer only where you differ.
 
 - A Crameri map is stored as the release's 256 colours, `#rrggbb`, low to high; its `_r` is made, not stored.
 - A map named in a style layer is written into the page document with the layer, so a folder copied away draws the same; Crameri's and matplotlib's travel by name.
-- No identity hashes a style or a map: no point reruns. No default changes (Q3) but heat.map's (V534), so every other page and statistics figure is drawn as today.
-- ~~`heat.map`'s default stays `viridis`~~: the developer made it `magma_r` while it was built (V534); `curves.colormap`'s stays `viridis`; the landscape's stays `viridis_r`.
+- No identity hashes a style or a map: no point reruns. No default changes (Q3) but the landscape's (V534), so every other page and statistics figure is drawn as today.
+- `heat.map`'s default stays `viridis`; `curves.colormap`'s stays `viridis`; ~~the landscape's stays `viridis_r`~~: `viridis` (V534: the developer tried `magma_r` for heat maps and `RdPu_r` for the landscape while it was built, then settled these).
 - Python holds no map name: every default is in `base.toml`, the schema or `colormaps.toml`; `test_colormaps` greps the drawing code for colour-map names, as `test_no_colour_is_written_in_the_runner_or_the_plotting_code` does for colours.
 
 ## Decision log

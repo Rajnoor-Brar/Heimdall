@@ -735,9 +735,9 @@ Each pair of the quantities a set's ranked points vary (round 34): every pair of
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string or list | `"viridis_r"` | — |
+| string or list | `"viridis"` | — |
 
-A colour map, as `heat.map` takes one (design plan 21): `viridis_r` puts the lowest loss, the best, at its bright end. Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again.
+A colour map, as `heat.map` takes one (design plan 21): the lowest loss, the best, at the map's start (`viridis`'s dark end; `viridis_r` puts it at the bright one). Whether it changed is in the set's stamp (the errand's `[stats]`), so a new map draws the landscapes again.
 
 ## `centres`
 

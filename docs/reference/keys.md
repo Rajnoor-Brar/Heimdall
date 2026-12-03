@@ -177,7 +177,7 @@ stats.summary | table | -
 stats.best_n | integer | 5
 stats.bars | true or false | true
 stats.landscape | true or false | true
-stats.landscape_map | string or list | "viridis_r"
+stats.landscape_map | string or list | "viridis"
 stats.centres | string | "mid"
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"
@@ -338,7 +338,7 @@ plot.ratio.decimals | true or false | true
 plot.ratio.grid | string | "auto"
 plot.ratio.unity | true or false | false
 plot.ratio.gap | number | 4.0
-plot.heat.map | string | "magma_r"
+plot.heat.map | string | "viridis"
 plot.heat.whole_bins | true or false | true
 stack.machine | string | ""
 stack.base | string | "conda"

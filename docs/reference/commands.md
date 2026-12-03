@@ -29,6 +29,7 @@ plan and run a configuration
 | `--overwrite` | answers the question a Run with other points asks: overwrite it (its points the config has not removed, the config's new ones appended) |
 | `--new-serial` | answers the question a Run with other points asks: a new serial, that Run untouched |
 | `-D, --define KEY=VALUE` | override one value for this command (repeatable), in the file's own names: -D errand.events=100 |
+| `--here` | on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
@@ -196,6 +197,7 @@ the environment's packages (conda-forge; -python: PyPI), added, dropped or shown
 | `--conda` | -c, -conda: the tools (recipes) ready-made from conda-forge, what they need too |
 | `--build` | -b, -build: the tools built here from their recipes; -b@<toolkit>: with its changes |
 | `--yes` | switch without asking (it reruns points and rebuilds) |
+| `--here` | with -b or -c on a Slurm login node: build on this node, not as a Slurm job |
 
 ## `heimdall utils context`
 

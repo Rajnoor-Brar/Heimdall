@@ -243,6 +243,8 @@ cluster.image | string | -
 cluster.sbatch | list of strings | []
 cluster.pre | table | -
 cluster.finish | table | -
+cluster.build | table | -
+cluster.login_cores | integer | 4
 tools.merge.equivalent | flag | true
 tools.rivet.analyses | list | required
 tools.rivet.options | table | -

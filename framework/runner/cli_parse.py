@@ -138,6 +138,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--as-configured", action="store_true", help=argparse.SUPPRESS)   # a record: into it, as configured
     run.add_argument("--sweep-member", metavar="KEY", help=argparse.SUPPRESS)  # one configuration of a sweep's chain
     add_overrides(run)
+    run.add_argument("--here", action="store_true",
+                     help="on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs")
     run.add_argument("--mark", metavar="NAME",
                      help="mark each Run this job makes or resumes (over the one it has and its "
                           "configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40")
@@ -543,6 +545,8 @@ def parser() -> argparse.ArgumentParser:
                         help="-b, -build: the tools built here from their recipes; -b@<toolkit>: with its changes")
     bridge.add_argument("--toolkit", metavar="KIT", help=argparse.SUPPRESS)
     bridge.add_argument("--yes", action="store_true", help="switch without asking (it reruns points and rebuilds)")
+    bridge.add_argument("--here", action="store_true",
+                        help="with -b or -c on a Slurm login node: build on this node, not as a Slurm job")
 
     images = commands.add_parser("image", help="Apptainer images of Heimdall and a Himinbjorg: list them, or build one",
                                  description="An image holds a clean copy of this Heimdall and a Himinbjorg built "
@@ -624,7 +628,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: Every other option, by its dest, and why a file never sets it: a mode or a target is one command's job, a
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
-    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force",
+    **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force", "here",
                      "no_wait", "hold", "restat", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),

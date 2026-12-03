@@ -1737,6 +1737,23 @@ notes = """\
   the resource keys for the finish job only (the combined groups, the post tools and the plots), \
   over the others; its `cpus` default to 1"""
 
+[cluster.build]
+type = "table"
+doc  = "time, cpus, … for a stack build a login node submits (machine.toml)"
+notes = """\
+  the resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a \
+  login node, over machine.toml's `[cluster]`; its `cpus` default to 8, and its `time` (or `[cluster]`'s) \
+  is required"""
+
+[cluster.login_cores]
+type    = "int"
+min     = 1
+default = 4
+doc     = "on a login node, the cores a command takes when it would take them all (utils build's make -j)"
+notes = """\
+  on a login node (machine.toml has `[cluster]`), the cores a command takes when it would otherwise take every \
+  one: `heimdall utils build`'s `make -j` unless `-j` is given"""
+
 # ── the tree: where each table of a file is, and what checks it ──────────────────────────────────
 # [tree.<file>]: a table's dotted path in that file → { table = <schema table> } (checked by it: an unknown key,
 # a type, a bound), or { tree = <tree> } (that tree's tables mounted here, its "" at this path), or
@@ -1803,6 +1820,7 @@ notes = """\
 ""             = { table = "cluster" }
 "pre"          = { table = "cluster", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 "finish"       = { table = "cluster", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
+"build"        = { table = "cluster", only = ["time", "partition", "account", "qos", "constraint", "gres", "memory", "cpus", "sbatch"] }
 
 [tree.report]
 ""             = { table = "report" }

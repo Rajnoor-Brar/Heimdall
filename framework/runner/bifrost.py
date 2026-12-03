@@ -27,7 +27,7 @@ from pathlib import Path
 import datetime
 import shutil
 
-from . import paths, plugins, shellrc, workdirs
+from . import paths, plugins, shellrc, site, workdirs
 from .errors import HeimdallError, did_you_mean
 
 KEYS = {False: "base_packages", True: "base_pypi"}
@@ -281,7 +281,7 @@ def cost(switching: list[str], packages: dict, bs, c: dict) -> list[str]:
     return out
 
 
-def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, out=print, ask=None) -> int:
+def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, out=print, ask=None, here: bool = False) -> int:
     """bifrost -c|-b[@toolkit] <tool>…: the machine's choice recorded in machine.toml ([packages.<tool>] from),
     then build_stack.py with those tools. A switch of an installed package says what it costs and asks."""
     if not names:
@@ -370,7 +370,12 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
                     on.add(name)
                     rebuild.append(name)
         words = [f"{n}@{toolkit}" if toolkit else n for n in names]
-        build([f"packages={' '.join(words + rebuild)}", *(["--rebuild", " ".join(rebuild)] if rebuild else [])])
+        argv = [f"packages={' '.join(words + rebuild)}", *(["--rebuild", " ".join(rebuild)] if rebuild else [])]
+        if site.on_login(here):                                    # doc:live-site-role: a login node builds in a job
+            site.submit_build(argv, out=out)
+            out("  machine.toml holds the choice now; if the job fails, the build's log says why")
+        else:
+            build(argv)
     except (SystemExit, Exception) as failure:
         if before is None:
             file.unlink(missing_ok=True)
@@ -446,7 +451,8 @@ def main(args) -> int:
         if args.python or args.drop or args.shell or (args.conda and args.build):
             raise HeimdallError("-c and -b take tools alone", hint="bifrost -c <tool>…, or bifrost -b[@toolkit] <tool>…")
         ask = input if sys.stdin.isatty() else None
-        return tools(args.packages, conda=args.conda, toolkit=args.toolkit or "", yes=args.yes, ask=ask)
+        return tools(args.packages, conda=args.conda, toolkit=args.toolkit or "", yes=args.yes, ask=ask,
+                     here=getattr(args, "here", False))
     if args.toolkit:
         raise HeimdallError("--toolkit goes with -b", hint="bifrost -b@<toolkit> <tool>")
     if args.shell:

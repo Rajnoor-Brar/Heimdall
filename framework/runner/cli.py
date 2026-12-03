@@ -25,7 +25,7 @@ from pathlib import Path
 from . import (
     cluster as clustermod, config as configmod, configure as configuremod, doctor as doctormod, paths, runs,
     plot_figures, serials, setup as setupmod, statstable)
-from . import cluster_probe, groups, house_render, house_status, record_snapshot, tools_packages
+from . import cluster_probe, groups, house_render, house_status, record_snapshot, site, tools_packages
 from .config_imports import run_name
 from .errors import HeimdallError, did_you_mean
 from .request import RunRequest
@@ -88,6 +88,8 @@ def cmd_run(args) -> int:
     start; a stop or a pause starts no more. On a terminal, and with --detach, the run is a worker of its own, which
     this process follows (or leaves) (V183)."""
     _ask_keep(args)
+    if _to_slurm(args):
+        return cmd_cluster(args)
     request = RunRequest.of(args)
     resumes = os.environ.pop(runs.RESUMES_VAR, "") if request.worker else ""
     try:
@@ -96,6 +98,35 @@ def cmd_run(args) -> int:
         if resumes:
             runs.update(resumes, resumed_by=None, resumed=None)
         raise
+
+
+#: heimdall run's options that heimdall cluster has no counterpart for: on a login node they need --here.
+RUN_ONLY = ("detach", "queued_to", "grand", "priority", "overwrite", "new_serial", "mark", "rerun_since", "restat", "wait",
+            "journal", "logs", "card")
+
+
+def _to_slurm(args) -> bool:
+    """Whether `heimdall run` goes to Slurm, as `heimdall cluster` (doc:live-site-role): on a login node, a run of
+    points, unless --here; what only reads (--plan, --why, --show-config) and a later stage alone stay here. A
+    run-only option is refused there, with --here as its hint. When it goes, args is made a cluster's."""
+    if not site.on_login(getattr(args, "here", False)) or args.worker or args.as_configured or args.sweep_member:
+        return False
+    if args.plan or args.why or args.show_config:
+        return False
+    if args.stages and "run" not in args.stages.replace(",", " ").split():
+        return False
+    given = [name for name in RUN_ONLY if getattr(args, name, None)]
+    if given or args.stages:
+        option = f"--{(given or ['stages'])[0].replace('_', '-')}"
+        raise HeimdallError(f"this is a Slurm login node ([cluster] in machine.toml): heimdall run submits its points as "
+                            f"heimdall cluster does, which takes no {option}",
+                            hint=f"--here runs it on this login node; or leave {option} out")
+    print("this is a Slurm login node ([cluster] in machine.toml): the points go to Slurm, as heimdall cluster submits "
+          "them; --here runs them on this node", file=sys.stderr)
+    for name in ("status", "cancel", "probe", "force"):
+        setattr(args, name, False)
+    args.probe_wait = 15
+    return True
 
 
 CLUSTER_LIBRARY = ("library: points are pooled under a file lock (flock); on a cluster file system that does not share locks "
@@ -290,7 +321,7 @@ def cmd_build(args) -> int:
             return 1
     goals = list(args.targets) or ["all"]
     goals += ["tests"] if args.tests and "tests" not in goals else []
-    jobs = str(args.jobs or os.cpu_count() or 1)
+    jobs = str(args.jobs or (min(os.cpu_count() or 1, site.login_cores()) if site.role() == "login" else os.cpu_count() or 1))
     if not args.framework and not args.plan and goals == ["all"]:
         print(_build_line(make, jobs), file=sys.stderr, flush=True)
     os.execvp("make", make + ["-j", jobs, *(["-n"] if args.plan else []), *goals])
@@ -329,18 +360,6 @@ def cmd_docs(args) -> int:
     return 0
 
 
-def _system_python() -> str:
-    """The first python3 on PATH that is not the machine's venv's or base's: the stack's builder makes them."""
-    from .paths import himinbjorg
-    venvs = {str((himinbjorg() / "venv" / "bin").resolve())}
-    if os.environ.get("HEIMDALL_VENV"):
-        venvs.add(str((Path(os.environ["HEIMDALL_VENV"]) / "bin").resolve()))
-    for folder in os.environ.get("PATH", "").split(os.pathsep):
-        candidate = Path(folder) / "python3"
-        if folder and str(Path(folder).resolve()) not in venvs and candidate.is_file() and os.access(candidate, os.X_OK):
-            return str(candidate)
-    return sys.executable
-
 
 def cmd_stack(args) -> int:
     """`heimdall u-env stack build|list|status|doctor`: the stack's builder (recipes/build_stack.py; on macOS
@@ -369,10 +388,15 @@ def cmd_stack(args) -> int:
         raise HeimdallError(f"no 'heimdall u-env stack {action}'", hint=did_you_mean(action, ("build", "list", "status", "doctor"))
                        or "heimdall u-env stack build|list|status|doctor")
     root = heimdall_root()
+    here = "--here" in rest
+    rest = [word for word in rest if word != "--here"]
+    if action == "build" and site.on_login(here) and not any(word in site.READS for word in rest):
+        site.submit_build(rest)                                 # doc:live-site-role: a login node builds in a job
+        return 0
     if platform.system() == "Darwin" and action == "build":
         argv = ["bash", str(root / "recipes" / "platforms" / "mac" / "build.sh"), *rest]
     else:
-        argv = [_system_python(), str(root / "recipes" / "build_stack.py"), *(["--list"] if action == "list" else []), *rest]
+        argv = [site.builder_python(), str(root / "recipes" / "build_stack.py"), *(["--list"] if action == "list" else []), *rest]
     os.execvp(argv[0], argv)
 
 

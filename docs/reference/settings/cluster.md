@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[cluster]`
 
-[`scheduler`](#scheduler) · [`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish)
+[`scheduler`](#scheduler) · [`time`](#time) · [`partition`](#partition) · [`account`](#account) · [`qos`](#qos) · [`constraint`](#constraint) · [`gres`](#gres) · [`memory`](#memory) · [`cpus`](#cpus) · [`max_running`](#max_running) · [`mail`](#mail) · [`setup`](#setup) · [`image`](#image) · [`sbatch`](#sbatch) · [`pre`](#pre) · [`finish`](#finish) · [`build`](#build) · [`login_cores`](#login_cores)
 
 ## `scheduler`
 
@@ -138,3 +138,19 @@ The resource keys (`time`, `partition`, `account`, `qos`, `constraint`, `gres`, 
 | table | — | — |
 
 The resource keys for the finish job only (the combined groups, the post tools and the plots), over the others; its `cpus` default to 1.
+
+## `build`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+The resource keys for a stack build that `heimdall u-env stack build` or `bifrost -b`/`-c` submits from a login node, over machine.toml's `[cluster]`; its `cpus` default to 8, and its `time` (or `[cluster]`'s) is required.
+
+## `login_cores`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `4` | at least 1 |
+
+On a login node (machine.toml has `[cluster]`), the cores a command takes when it would otherwise take every one: `heimdall utils build`'s `make -j` unless `-j` is given.

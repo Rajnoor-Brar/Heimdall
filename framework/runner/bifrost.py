@@ -373,7 +373,8 @@ def tools(names: list[str], conda: bool, toolkit: str = "", yes: bool = False, o
         argv = [f"packages={' '.join(words + rebuild)}", *(["--rebuild", " ".join(rebuild)] if rebuild else [])]
         if site.on_login(here):                                    # doc:live-site-role: a login node builds in a job
             site.submit_build(argv, out=out)
-            out("  machine.toml holds the choice now; if the job fails, the build's log says why")
+            if choice:
+                out("  machine.toml holds the choice now; if the job fails, the build's log says why")
         else:
             build(argv)
     except (SystemExit, Exception) as failure:

@@ -133,7 +133,8 @@ def test_bifrost_build_on_a_login_node_is_a_job(machine, monkeypatch):
     monkeypatch.setattr(bifrost, "build", lambda argv: pytest.fail("built on the login node"))
     said: list[str] = []
     assert bifrost.tools(["sherpa"], conda=False, toolkit="primary", out=said.append) == 0
-    assert submitted == [["packages=sherpa@primary"]] and any("machine.toml holds the choice" in s for s in said)
+    assert submitted == [["packages=sherpa@primary"]]
+    assert not any("machine.toml holds the choice" in s for s in said)   # sherpa is built anyway: no choice
     built: list[list[str]] = []
     monkeypatch.setattr(bifrost, "build", lambda argv: built.append(argv))
     bifrost.tools(["sherpa"], conda=False, out=lambda _: None, here=True)

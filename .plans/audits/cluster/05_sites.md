@@ -44,6 +44,25 @@ Read from each login node over one ssh session (no download, nothing installed).
 - **Compute nodes cannot compile:** on cn044, `/usr/include/features.h` is missing though `rpm -q glibc-devel` says installed; the gcc 13.1.0 module and Spack's gcc 14.2.0 both fail on `#include <cstdio>` there. Spack's `glibc@2.17` is an external at `/usr`, so Spack brings no headers. The login node has them. A conda base's sysroot carries its own headers, as an image does; the system's compilers work on the login node only. Seen on cn044 alone so far.
 - **Two jobs killed:** the first 1- and 2-CPU benchmark jobs ended `FAILED 0:9` (their batch step `CANCELLED`, about 2 MB resident, no reason in sacct) after 3.5 and 5 minutes; their reruns completed. Cause unknown: a point killed mid-run must be left incomplete and rerun, as anywhere.
 
+## `param`'s queue, measured (2026-12-03, `~/cpu_test/` there)
+
+- **One job of ours ending kills our others on its node.** 147 of our jobs ran on 7 shared nodes; 86 ended `FAILED 0:9` (their batch step `CANCELLED`, SIGKILL), and each of those 86 had another of our jobs on the same node end at most 3 s before; none of the 61 that completed was killed without one. With one job of ours a node (the 16-core wave), none died. Most likely the site's epilog kills all of the user's processes on a node when any of their jobs ends. `hpc` does not: its waves packed our jobs on shared nodes and all completed. To report to `param`'s admins; until fixed, at most one job of ours a node there.
+- **Waits by size, every user's jobs of the last 14 days** (`sacct -a`: 67 users; `standard`, `cpu`, `hm`; array tasks left out, since they wait behind their own siblings):
+
+  | Cores a job | Jobs (users) | Started in ≤ 1 min | Median wait | 90 % started within |
+  |---|---|---|---|---|
+  | 1–2 | 311 (16) | 86–97 % | 0 | 30 min |
+  | 3–4 | 90 (8) | 100 % | 0 | 0 |
+  | 5–8 | 409 (11) | 77–90 % | 0 | 1–33 min |
+  | 9–16 | 195 (15) | 47–75 % | 0–6 min | 2.6–6 h |
+  | 17–32 | 222 (13) | 31–37 % | 33–39 min | 8–37 h |
+  | 48 (a node) | 363 (18) | 6–16 % | 5–9 h | 39–77 h |
+  | 49–96 (two nodes) | 69 (8) | 4 % | 6 h | 38 h |
+
+  The ranges are over two time-limit classes (≤ 1 day, longer); neither class waits reliably less.
+- **One job of each size at 08:06:** 1–24 cores started in 18–19 s; 32 and 48 waited 30 min (`Priority`, `Resources`; the scheduler's estimate 4 h on) and were cancelled. `sbatch --test-only` said 38 min for every size up to 24: it does not model backfill.
+- **How many at once** (98 CPUs free on 7 partly used nodes: 24, 23, 17, 15, 9, 9, 1; no node free whole; each wave asked for more than was free; 60 s of work each): 8 × 16 → 3 at once (48 cores); 14 × 8 → 10 (80); 28 × 4 → 22 (88); 52 × 2 → 46 (92); 4×16 + 6×8 + 8×4 + 12×2 submitted largest first → 22 (84). Each single size reached exactly what the gaps hold; the mix less than 2s alone, its 2s starting only once the larger had ended (one run each). The first start of a wave 15–30 s after submission: the scheduler's cycle. The user's limit, 1000 CPUs, was never near: the free gaps are the limit.
+
 ## `param`'s Spack (probed 2026-12-02, read-only)
 
 - `module load spack` sets `SPACK_ROOT=/home/apps/spack` and loads DL-Conda 3.7; `source /home/apps/spack/share/spack/setup-env.sh` makes `spack` (a `1.0.0.dev0` snapshot, though the module says 0.20.0; arch `linux-centos7-cascadelake`).

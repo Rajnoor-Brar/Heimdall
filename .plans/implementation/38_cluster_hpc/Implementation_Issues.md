@@ -70,3 +70,11 @@ never reached. The stale `stack/hepmc3/lib64/` (its 6 files all in lib/ anew) re
 first. The last build, no arguments, is job 175460.
 The build ended by writing its `# >>> Heimdall >>>` block (the `gjallarhorn` and `bifrost` functions) into hpc's
 `~/.bashrc` and `~/.zshrc` (shell_rc's default): not asked before. Left for the developer's word.
+
+## P6.4: Rivet's flags named the stale hepmc3/lib64
+
+`heimdall utils build` in the Demo work dir: `cannot find -lHepMC3` linking Rivet_photo_eic.so. Rivet was rebuilt
+(job 175435) while the old `stack/hepmc3/lib64/` still stood beside the new lib/, and its configure took lib64:
+`rivet-config`, `rivet-build`, `rivet.pc`, `libRivet.la` name it. The order was mine (lib64 removed after, not
+before). A finding for later: a rebuild installs over the old install folder without clearing it, so a stale file
+of the old install can be found by what builds next. `--rebuild rivet` submitted.

@@ -55,3 +55,9 @@ features, import ROOT, fill and fit), YODA 2.1.5 in 15 min; Rivet 4.1.5 built, t
 `libHepMC3.so.4: cannot open shared object file`. HepMC3 installed into `stack/hepmc3/lib64/` (CMake on a RHEL-like
 OS); the build's environment had `lib/` only, though `env/heimdall_env.sh` has both. Fixed; resubmitted.
 n89 has 16 CPUs and 13 GB: 8 ROOT compilers fitted, with no headroom to spare.
+
+## P6.3: the seventh build job: Rivet built; Pythia 8 built without HepMC3 (lib64 again)
+
+Job 175406 (n89) ended FAILED after 01:54:12: Rivet 4.1.5 built and checked (1 h 40 min); Pythia 8318's configure:
+`Disabling HEPMC3 - library HepMC3 missing` (it looks in hepmc3/lib). The build's library path was a partial
+fix: every CMake install now goes into lib/. Resubmitted with `--rebuild hepmc3`, which rebuilds what needs it.

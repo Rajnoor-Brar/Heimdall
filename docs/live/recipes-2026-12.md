@@ -25,7 +25,8 @@ issue: none
   - `-Dbuiltin_civetweb=ON` (not on conda-forge) and `-Dbuiltin_vdt=ON` (one argument list for both bases), both fetched from SPI during the build;
   - `-Dbuiltin_pcre=ON` is gone.
   - on the conda base, ROOT's builtin xrootd is told not to look for systemd (`recipes/base.toml`'s `[packages.root] pre`): it is configured with none of ROOT's settings, so on `hpc`'s nodes it found `/usr/include/systemd`, which the base's compiler does not see. ROOT uses xrootd's client only.
-- **The FastJet patch** made on 3.5.0 does not apply to 3.5.3; 3.5.3 has its own (live-cluster-hpc).
+- **FastJet 3.5.3 is patched by `recipes/patches/fastjet-3.5.3-siscone-thread-local-ranlux.patch`** (`fastjet.patch` in `recipes/toolkits/standard.toml`): the 3.5.0 patch's change, rebased where 3.5.3 marks the two `eta_min`/`eta_max` declarations `SISCONE_WINDLL` (empty off Windows). The 3.5.0 patch stays for a stack pinned to 3.5.0. Applied by hand and with `patch -p0` to a fresh 3.5.3 on `hpc`.
+- **The build's own library path has each install's `lib64/` beside `lib/`** (`build_stack.environment`), as `env/heimdall_env.sh` already had: CMake installs there on a RHEL-like OS (`hpc`: HepMC3), and Rivet's checks found no `libHepMC3.so.4` (job 174819, 2026-12-03).
 - **iminuit** is in `python_packages`: the plots' fits of models other than polynomials need it.
 - `recipes/build_by_hand.txt` follows the same releases and ROOT flags.
 
@@ -42,5 +43,6 @@ issue: none
 ## Stable pages need
 
 - `build-fixes`: the ROOT rows for 6.42 (pcre2, civetweb, vdt, GSL, CFITSIO).
+- `build-fixes` and internals/cxx-kits.md: the FastJet patch is the 3.5.3 one; `build-fixes`: the build's `lib64/`.
 - `stack`: Delphes 3.5.1 with ROOT 6.42 is untested.
 - `environment`: iminuit as a framework package.

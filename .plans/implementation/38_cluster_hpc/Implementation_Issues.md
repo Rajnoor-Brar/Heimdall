@@ -61,3 +61,12 @@ n89 has 16 CPUs and 13 GB: 8 ROOT compilers fitted, with no headroom to spare.
 Job 175406 (n89) ended FAILED after 01:54:12: Rivet 4.1.5 built and checked (1 h 40 min); Pythia 8318's configure:
 `Disabling HEPMC3 - library HepMC3 missing` (it looks in hepmc3/lib). The build's library path was a partial
 fix: every CMake install now goes into lib/. Resubmitted with `--rebuild hepmc3`, which rebuilds what needs it.
+
+## P6.3: the eighth build job completed: HepMC3 in lib/, Rivet and Pythia 8 checked; ThePEG, Herwig, Delphes left
+
+Job 175435 (n89) COMPLETED in 01:56:51: HepMC3 into lib/, Rivet 4.1.5 (1 h 40 min) and Pythia 8318 (HepMC3 now
+in it) built and checked. `--rebuild hepmc3` builds only it and what needs it: ThePEG, Herwig and Delphes were
+never reached. The stale `stack/hepmc3/lib64/` (its 6 files all in lib/ anew) removed, since the shell puts lib64
+first. The last build, no arguments, is job 175460.
+The build ended by writing its `# >>> Heimdall >>>` block (the `gjallarhorn` and `bifrost` functions) into hpc's
+`~/.bashrc` and `~/.zshrc` (shell_rc's default): not asked before. Left for the developer's word.

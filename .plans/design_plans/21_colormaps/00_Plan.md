@@ -1,6 +1,6 @@
 # 21 Colour maps, one registry in TOML
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-02 and 03: every matplotlib colour map, Crameri's batlow, lajolla, lapaz, vik, roma, berlin and romaO, a user's own maps, colour maps and heat maps sharing one definition, and "do not hard code maps and their lists in Python code, save in external tomls". Status: **draft, gate 1 open (2026-12-03).**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-02 and 03: every matplotlib colour map, Crameri's batlow, lajolla, lapaz, vik, roma, berlin and romaO, a user's own maps, colour maps and heat maps sharing one definition, and "do not hard code maps and their lists in Python code, save in external tomls". Status: **draft, gate 1 answered (2026-12-03): Q3 and Q4 as the developer said, the rest as recommended; awaiting approval.**
 
 ## What it makes
 
@@ -46,8 +46,8 @@ Each with a recommendation; answer only where you differ.
 
 - **Q1 Crameri's source.** Download the `cmcrameri` source archive from PyPI once (name, version and size given before fetching), copy its tables into `colormaps.toml`, delete the archive; or Crameri's Zenodo release (Scientific colour maps 8, a larger zip). **Recommended: PyPI's `cmcrameri` sdist**, smaller, the same tables, MIT.
 - **Q2 Which of Crameri's.** The six you named (berlin is matplotlib's already); or every continuous map of the release, about 35 more (`batlowK`, `batlowW`, `oslo`, `davos`, `hawaii`, `bam`, `cork`, `vanimo`, …), about 2.6 KB of TOML each. **Recommended: all of them**: one fetch, no code, and the categorical (`*S`) variants left out.
-- **Q3 `curves.colormap_range`.** A new key, the part of the map a sweep's curves take. Default `[0.0, 0.85]` (the light end cut, so the highest value is not a pale line; existing coloured sweeps change colour, such as a 13-curve `ptmin_curves` page) or `[0.0, 1.0]` (nothing changes). **Recommended: `[0.0, 0.85]`.** A heat map always takes the whole map.
-- **Q4 Where a user's maps live.** `[colormaps]` in any style layer (Himinbjorg's `style.toml`, a work dir's, a style file, a config's `[plot]`), plus inline and positioned stops in any map key. **Recommended: all.** A name that is already matplotlib's or Crameri's is refused, and so is a map of fewer than two stops; a colour is `#rrggbb` or `#rrggbbaa`.
+- **Q3 `curves.colormap_range`.** **Answered 2026-12-03: `[0.0, 1.0]`**, nothing changes. A new key, the part of the map a sweep's curves take. Default `[0.0, 0.85]` (the light end cut, so the highest value is not a pale line; existing coloured sweeps change colour, such as a 13-curve `ptmin_curves` page) or `[0.0, 1.0]` (nothing changes). **Recommended: `[0.0, 0.85]`.** A heat map always takes the whole map.
+- **Q4 Where a user's maps live.** **Answered 2026-12-03:** stops written as `map = ["#ff0000", {"0.3" = "#ff2200"}, "#ff7700"]` (below). `[colormaps]` in any style layer (Himinbjorg's `style.toml`, a work dir's, a style file, a config's `[plot]`), plus inline and positioned stops in any map key. **Recommended: all.** A name that is already matplotlib's or Crameri's is refused, and so is a map of fewer than two stops; a colour is `#rrggbb` or `#rrggbbaa`.
 - **Q5 The summary tables' scales.** Become two maps in `colormaps.toml`'s `[heimdall]` (`report_scale`, `report_ratio`), each two stops as today, with `palettes.toml`'s four keys removed; or stay as they are. **Recommended: maps**, so the same registry covers them and a user can name any map for them (`[report] scale = "lapaz"`).
 - **Q6 The landscape's key, and plan 20.** `[stats] landscape_map = "viridis_r"` (a schema key, default in TOML), carried by plan 20 P5 into its landscape view; build this plan before plan 20's P5. **Recommended: yes**, and plan 20's P5 notes the key.
 - **Q7 Showing the maps.** A generated reference page, `docs/reference/colormaps.md`: every name by source, with its stops' count; or that and a swatch image per map. **Recommended: the list only**; a swatch sheet is an idea for later.
@@ -56,11 +56,15 @@ Each with a recommendation; answer only where you differ.
 
 - A Crameri map is stored as the release's 256 colours, `#rrggbb`, low to high; its `_r` is made, not stored.
 - A map named in a style layer is written into the page document with the layer, so a folder copied away draws the same; Crameri's and matplotlib's travel by name.
-- No identity hashes a style or a map: no point reruns. Only pages and statistics figures drawn after the change look different, and only where a default changed (Q3, and nothing else).
+- No identity hashes a style or a map: no point reruns. No default changes (Q3), so every page and statistics figure is drawn as today.
 - `heat.map`'s default stays `viridis`; `curves.colormap`'s stays `viridis`; the landscape's stays `viridis_r`.
 - Python holds no map name: every default is in `base.toml`, the schema or `colormaps.toml`; `test_colormaps` greps the drawing code for colour-map names, as `test_no_colour_is_written_in_the_runner_or_the_plotting_code` does for colours.
 
 ## Decision log
+
+- 2026-12-03, the developer (Q3): `curves.colormap_range` defaults to `[0.0, 1.0]`.
+- 2026-12-03, the developer (Q4), the stops' form: a list whose items are a colour, spaced evenly between its positioned neighbours (the ends at 0 and 1 unless positioned), or a one-entry table `{"<position>" = "<colour>"}`. The position must be quoted: TOML reads `{0.3 = …}` as the dotted key `{"0": {"3": …}}`, which is refused with that hint. Positions rise, each in 0–1; at least two stops.
+- 2026-12-03, Q1, Q2, Q5, Q6, Q7 as recommended (the gate's "answer only where you differ").
 
 - 2026-12-02, the developer: matplotlib's built-in maps (not MATLAB's), and Crameri's batlow, lajolla, lapaz, vik, roma, berlin, romaO.
 - 2026-12-03, the developer: no map or list of maps in Python; in TOML.
@@ -78,3 +82,4 @@ Each with a recommendation; answer only where you differ.
 ## Progress
 
 - 2026-12-03: written; gate 1 open.
+- 2026-12-03: gate 1 answered; awaiting approval.

@@ -1452,10 +1452,12 @@ def make_base(s: dict, c: dict, packages: dict, order: list[str], shell: Shell) 
 
 
 def environment(s: dict, c: dict, packages: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
-    """The build's paths (each install's bin/, lib/ and Python directory; the venv first) and [env]."""
+    """The build's paths (each install's bin/, lib/ and lib64/ and Python directory; the venv first) and [env].
+    lib64/ as env/heimdall_env.sh has it: CMake installs there on a RHEL-like OS (HepMC3 on hpc, where Rivet's
+    checks then found no libHepMC3.so.4)."""
     dirs = dict.fromkeys(f"{c['inst']}/{p.get('install', n)}" for n, p in packages.items() if p["kind"] != "none")
     paths = {"PATH": [f"{c['venv']}/bin", *(f"{d}/bin" for d in dirs)],
-             "DYLD_LIBRARY_PATH" if MAC else "LD_LIBRARY_PATH": [f"{d}/lib" for d in dirs],
+             "DYLD_LIBRARY_PATH" if MAC else "LD_LIBRARY_PATH": [f"{d}/{sub}" for d in dirs for sub in ("lib", "lib64")],
              "PYTHONPATH": [*(f"{d}/lib/python{c['py']}/site-packages" for d in dirs),
                             *(f"{d}/lib" for d in dirs)]}             # ROOT's and Pythia's modules sit in lib/
     return paths, {key: expand(value, c) for key, value in s["env"].items()}

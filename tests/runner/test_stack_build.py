@@ -706,6 +706,14 @@ def test_overrides_append_and_reach_the_environment(bs, tmp_path, monkeypatch):
     assert s["env"]["MY_FLAG"] == "yes" and s["pdf_sets"] == ["CT10", "cteq6l1"]
 
 
+def test_the_build_s_library_path_has_lib64_as_the_shell_s_does(bs, monkeypatch):
+    """CMake installs into lib64/ on a RHEL-like OS: a package checked against HepMC3 there must find it."""
+    monkeypatch.setattr(bs, "MAC", False)
+    paths, _ = bs.environment({"env": {}}, {"inst": "/S", "venv": "/V", "py": "3.12"}, {"hepmc3": {"kind": "cmake"}})
+    assert paths["LD_LIBRARY_PATH"] == ["/S/hepmc3/lib", "/S/hepmc3/lib64"]
+    assert "lib64" in (bs.REPO / "env" / "heimdall_env.sh").read_text(encoding="utf-8")
+
+
 def test_another_cxx_standard_on_a_built_stack_is_refused(bs, tmp_path):
     prefix = tmp_path / "heimdall"
     stamps = prefix / "stack" / ".stamps"

@@ -12,6 +12,6 @@
 
 `docs/stable/setup/cluster.md`: "sized with `-D errand.threads=$SLURM_CPUS_PER_TASK`". `threads` is in the identity, so one study run in allocations of different sizes never reuses a point. **Closed when:** the advice is a fixed `threads` with `--cpus-per-task` set to match, or C1's answer.
 
-## D4 · "Proven so far" · stays true · confirmed
+## D4 · "Proven so far" · stays true · confirmed · closed P6.6 (live-cluster-hpc-proven; the stable page at crystallising)
 
 The page's last line (emulated Slurm only, Way B never run) matches I-87 and the tests. Once A1 runs on the real cluster, this line is the one to rewrite, with the site's results.

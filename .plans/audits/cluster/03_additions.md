@@ -13,7 +13,7 @@ What a user does on the lab PC, and where the cluster leaves them today:
 | a failure says what failed | `--status` per point, then the log path | fine |
 | a rerun runs only what is incomplete | the same: a new `heimdall cluster X` submits incomplete points only | fine; say so in the guide |
 
-## A1 · `heimdall cluster --probe`: the site checked before a study · P1 · score 32
+## A1 · `heimdall cluster --probe`: the site checked before a study · P1 · score 32 · closed P5, P6.2, P6.4
 
 The first real submission should not be a study. One tiny job (one node; a two-task array for the lock) that checks, from a compute node, what `docs/stable/setup/cluster.md` assumes, and prints one line each:
 

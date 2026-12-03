@@ -51,7 +51,7 @@ Two jobs writing one point's folder is the cost. `PointLock` (`record.py:392`) s
 
 **Closed when:** `jobs.toml` (or the entry) is written before the first `sbatch` and updated per job; an `squeue` failure that is not "invalid job id" refuses with its message.
 
-## C6 · Locks across nodes are unproven · P2 · plausible · overlaps I-87 · score 20
+## C6 · Locks across nodes are unproven · P2 · plausible · overlaps I-87 · score 20 · closed P6.2: they cross between nodes on hpc, not with the login node (V516)
 
 `flock` holds the library index (`library.py:200, 212`), the queue (`runs.py:673`), a Run's drawing (`stages.py:358`) and the JSONL appends (`fileio.py:48`). On Lustre mounted `localflock`, or old NFS, these lock one node only. `cli.py:100` says so once when a configuration pools. Nothing probes it.
 

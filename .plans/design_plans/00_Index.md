@@ -11,3 +11,5 @@ Stage 2 of [work](../../docs/rules/work.md)'s pipeline, one folder a plan, in th
 | 17 runs control | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 36 (and its small items) |
 | 18 command groups, archive | left `.plans/` at rounds 36–37's close; in git at that commit's parent | approved 2026-12-01, closed 2026-12-02 | 37 |
 | 19 clusters and sites | [19_cluster](19_cluster/00_Plan.md) | approved 2026-12-02 | 38 (P1) |
+| 20 statistics, decoupled | [20_stats](20_stats/00_Plan.md) | draft, gate 1 open (2026-12-03) | — |
+| 21 colour maps | [21_colormaps](21_colormaps/00_Plan.md) | draft, gate 1 open (2026-12-03) | — |

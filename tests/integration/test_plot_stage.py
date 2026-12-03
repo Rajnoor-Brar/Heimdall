@@ -358,6 +358,37 @@ def test_a_2d_object_is_a_heat_map_per_point(stage):
 
 @pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex tiles a sheet's PDF")
 
+def test_a_heat_map_in_a_configs_own_colour_map_keeps_it_in_its_document(stage, scratch):
+    """Design plan 21: [plot.colormaps] names a map that [plot.heat] map takes; the page document's style holds the map,
+    so a folder copied away draws it the same; a name no layer defines is refused by the config's style."""
+    from runner import plot_style, plotdoc
+    yoda = pytest.importorskip("yoda")
+    errand, configuration, plans = stage
+    h = yoda.Histo2D(4, 0, 4, 3, 0, 3, "/photo_eic/d90-x01-y01")
+    for i in range(60):
+        h.fill(i % 4 + 0.5, i % 3 + 0.5, 1.0 + i % 5)
+    extra = plans[0].folders.record / "h2.yoda"
+    yoda.write([h], str(extra))
+    for plan in plans:
+        product = plot_data.yoda_of(plan)
+        product.write_text(product.read_text(encoding="utf-8") + "\n" + extra.read_text(encoding="utf-8"), encoding="utf-8")
+    ember = ["#ffffff", {"0.3": "#fdd49e"}, "#7f0000"]
+    errand.plot["colormaps"], errand.plot["heat"] = {"ember": ember}, {"map": "ember_r"}
+    assert staged(errand, configuration, plans, lambda line: None) == 0
+    by = {p.rel: p for p in plot_pages.pages(errand, configuration, plans)}
+    (name,) = [n for n in by if "/d90-x01-y01/" in n][:1]
+    assert by[name].document["style"]["colormaps"] == {"ember": ember} and by[name].document["style"]["heat"]["map"] == "ember_r"
+    away = scratch / "away" / "01"
+    shutil.copytree(plans[0].folders.results, away)
+    shutil.rmtree(away / "plots")
+    doc, kept, members = plotdoc.load(away / "plot.toml")
+    assert painted(doc, kept, members, lambda line: None) == 0
+    assert (away / "plots" / "totality" / name).with_suffix(".png").is_file()
+    errand.plot["heat"] = {"map": "nope"}                     # the config's own check, as a new run's
+    with pytest.raises(plot.HeimdallError, match="is not a colour map"):
+        plot_style.errand_style(errand)
+
+
 def test_a_right_titles_slot_is_refused_on_a_heat_map(stage):
     """A heat map's colour scale is on its right edge: a right slot there is refused, naming it; its top slots are drawn."""
     yoda = pytest.importorskip("yoda")

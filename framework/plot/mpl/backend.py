@@ -31,6 +31,7 @@ import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 
+from runner import colormaps
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
 from runner.paths import heimdall_root, work_build
@@ -406,7 +407,8 @@ def _sweep_of(document: dict, style: dict) -> dict | None:
 
 def _sweep_scale(sweep: dict, style: dict):
     """A sweep's colours (round 33 P7b.1): curves.colormap over its values, linear, or logarithmic where they are numbers,
-    all above 0 and spanning more than a factor 100. One value alone sits at the map's middle."""
+    all above 0 and spanning more than a factor 100. One value alone sits at the map's middle. The values spread over
+    curves.colormap_range's part of the map (plan 21), the colour bar showing that part."""
     import matplotlib as mpl
     import numpy as np
     values = np.asarray(sweep["values"], dtype=float)
@@ -415,7 +417,23 @@ def _sweep_scale(sweep: dict, style: dict):
         norm = mpl.colors.LogNorm(lo, hi)
     else:
         norm = mpl.colors.Normalize(lo, hi) if hi > lo else mpl.colors.Normalize(lo - 1.0, hi + 1.0)
-    return norm, mpl.colormaps[style["curves"]["colormap"]]
+    return norm, _map_part(_colormap(style, "curves", "colormap"), style["curves"].get("colormap_range", [0.0, 1.0]))
+
+
+def _colormap(style: dict, table: str, key: str):
+    """The colour map at a look key (heat.map, curves.colormap): a name or its stops, from runner.colormaps and the
+    style's own [colormaps] (plan 21)."""
+    return colormaps.colormap(style[table][key], style.get("colormaps"), where=f"style '{table}.{key}'")
+
+
+def _map_part(cmap, part):
+    """`cmap` from part[0] to part[1] of its length (curves.colormap_range), itself for the whole."""
+    import matplotlib as mpl
+    import numpy as np
+    lo, hi = float(part[0]), float(part[1])
+    if (lo, hi) == (0.0, 1.0):
+        return cmap
+    return mpl.colors.ListedColormap(cmap(np.linspace(lo, hi, 256)), name=f"{cmap.name}[{lo:g}:{hi:g}]")
 
 
 def _pens(curves: list, style: dict, given: frozenset = frozenset(), sweep: dict | None = None) -> list[dict]:
@@ -879,7 +897,7 @@ def _heatmap(page):
                                           bottom=margins["bottom"])[0])
     ax.set_xscale(_scale(doc, style, "x"))
     ax.set_yscale(_scale(doc, style, "y"))
-    mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=style["heat"]["map"], norm=norm, rasterized=False,
+    mesh = ax.pcolormesh(xs, ys, np.ma.masked_invalid(z), cmap=_colormap(style, "heat", "map"), norm=norm, rasterized=False,
                          zorder=LAYER["cells"])
     numbers = _numbers(page)                             # the engine's: its ends widened to whole bins
     ax.set_xlim(numbers.x.lo, numbers.x.hi)

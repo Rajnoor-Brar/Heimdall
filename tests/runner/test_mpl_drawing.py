@@ -1182,13 +1182,17 @@ def test_colour_bar_names_the_sweep_and_its_values_and_the_curves_leave_the_lege
 
 
 def test_colour_by_keys_are_checked_as_a_style_is():
-    """Round 33: curves.colormap a matplotlib colour map (one outside the six common ones looked up); colour_by "auto",
-    a name or false; colour_by_after a whole number."""
+    """Round 33: curves.colormap a colour map (design plan 21: a name, its _r, or stops; a name no layer of the merged
+    style knows is refused there, since another layer's [colormaps] may define it); colour_by "auto", a name or false;
+    colour_by_after a whole number."""
     from runner import plot_style
     from runner.errors import HeimdallError
-    for good in ({"colormap": "coolwarm"}, {"colour_by": False}, {"colour_by": "mass"}, {"colour_by_after": 0}):
+    for good in ({"colormap": "coolwarm"}, {"colormap": "batlow_r"}, {"colormap": ["#ffffff", "#000000"]},
+                 {"colour_by": False}, {"colour_by": "mass"}, {"colour_by_after": 0}):
         plot_style.check_style({"curves": good}, "here")
-    for bad, said in (({"colormap": "nope"}, "is not a matplotlib colour map"), ({"colour_by": True}, "is not of the kind"),
+    with pytest.raises(HeimdallError, match="is not a colour map"):
+        plot_style.check_maps(plot_style.style_of({"curves": {"colormap": "nope"}}), "here")
+    for bad, said in (({"colormap": ["#ffffff"]}, "at least two"), ({"colour_by": True}, "is not of the kind"),
                       ({"colour_by": ""}, "is not of the kind"), ({"colour_by_after": -1}, "is not of the kind")):
         with pytest.raises(HeimdallError, match=said):
             plot_style.check_style({"curves": bad}, "here")

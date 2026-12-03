@@ -11,7 +11,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from . import cli_parse, groups, knowledge, schema
+from . import cli_parse, colormaps, groups, knowledge, schema
 from .paths import heimdall_root
 
 
@@ -232,6 +232,25 @@ def keys_page() -> str:
     return "\n".join([*out, "```"]) + "\n"
 
 
+def colormaps_page() -> str:
+    """Every colour map a map key takes (design plan 21), by its source, from runner.colormaps's files."""
+    shipped = colormaps.shipped()
+    out = _head("colormaps", "every colour map heat.map, curves.colormap, [stats] landscape_map and [report] take, by source",
+                "framework/plot/colormaps.toml, framework/plot/colormaps_matplotlib.toml, framework/runner/colormaps.py")
+    out += ["# Colour maps", "", "Generated from the colour maps' files; change them there (`make colormaps` for "
+            "matplotlib's). Every name also takes `_r`, its reverse: `batlow_r`. A key takes a name, or the stops of a "
+            'map of its own: `map = ["#ffffff", {"0.3" = "#fdd49e"}, "#7f0000"]` (a plain colour evenly between its '
+            "positioned neighbours, the ends at 0 and 1 unless positioned). A style layer names its own under "
+            "`[colormaps]` (a config's `[plot.colormaps]`): `ember = [\"#ffffff\", \"#ef6548\", \"#7f0000\"]`.", ""]
+    about = {"matplotlib": "matplotlib's own, as the installed matplotlib has them.",
+             "crameri": "Fabio Crameri's Scientific colour maps 8.0 (MIT), each its published 256 colours: perceptually "
+                        "even and readable with colour-vision deficiency.",
+             "heimdall": "Heimdall's own: the summary tables' shades, palettes.toml's [report] scale and ratio."}
+    for source, maps in shipped.items():
+        out += [f"## {source}", "", about[source], "", ", ".join(f"`{name}`" for name in maps), ""]
+    return "\n".join(out).rstrip() + "\n"
+
+
 def context_page() -> str:
     """docs/client/CONTEXT.md: what an AI in a work dir needs first. The model's page and the first errand file are the
     guide's own, so this cannot contradict them; the rest is the CLI's words and where to look."""
@@ -275,6 +294,7 @@ def generated() -> dict[str, str]:
     """Whole pages under docs/, by path. The map comes last: it lists what the others are on disk."""
     out = {f"reference/settings/{name}.md": settings_page(name) for name in SETTINGS}
     return out | {"reference/commands.md": commands_page(), "reference/keys.md": keys_page(),
+                  "reference/colormaps.md": colormaps_page(),
                   "client/CONTEXT.md": context_page()}
 
 

@@ -12,7 +12,7 @@ import math
 
 import pytest
 
-from runner import plot, plot_figures, plot_style
+from runner import plot_figures, plot_style
 from runner.errors import HeimdallError
 
 #: sRGB (linear) to XYZ, and D65's white.
@@ -99,7 +99,8 @@ def test_the_shipped_file_loads_with_every_report_key():
     loaded = palettes.load()
     assert set(palettes.REPORT) <= set(loaded.report) and loaded.grid.keys() >= {"major", "minor"}
     assert {"running", "done", "failed"} <= set(loaded.terminal["state"]) and "ongoing" in loaded.terminal["count"]
-    assert loaded.rgb("ratio_neutral") == (240 / 255, 240 / 255, 238 / 255)
+    assert loaded.rgb("ink") == (11 / 255, 11 / 255, 11 / 255)
+    assert (loaded.report["scale"], loaded.report["ratio"]) == ("report_scale", "report_ratio")   # colour maps (plan 21)
 
 
 @pytest.mark.parametrize("key, value, said", [
@@ -107,6 +108,8 @@ def test_the_shipped_file_loads_with_every_report_key():
     ("bar_wild", '"#e64980"', "report.bar_wild = '#e64980' is not two opaque colours"),
     ("muted", '"grey"', "report.muted = 'grey' is not an opaque colour"),
     ("shade", '"grey"', "working.shade = 'grey' is not #rrggbb or #rrggbbaa"),        # round 35: a working file's
+    ("scale", '"pastels"', "report.scale = 'pastels' is not a colour map"),           # plan 21: a map's name
+    ("ratio", '["#ffffff"]', "a colour map's stops are a list of at least two"),
 ])
 def test_a_report_colour_that_is_not_rrggbb_is_refused_naming_its_key(scratch, monkeypatch, key, value, said):
     import re

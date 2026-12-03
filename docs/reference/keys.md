@@ -177,6 +177,7 @@ stats.summary | table | -
 stats.best_n | integer | 5
 stats.bars | true or false | true
 stats.landscape | true or false | true
+stats.landscape_map | string or list | "viridis_r"
 stats.centres | string | "mid"
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"
@@ -277,6 +278,7 @@ plot.curves.fill_alpha | number | 0.25
 plot.curves.colour_by | string | "auto"
 plot.curves.colour_by_after | integer | 8
 plot.curves.colormap | string | "viridis"
+plot.curves.colormap_range | list | [0.0, 1.0]
 plot.data.colour | string | "#000000"
 plot.data.marker | string | "circle"
 plot.data.marker_size | number | 2.5
@@ -336,7 +338,7 @@ plot.ratio.decimals | true or false | true
 plot.ratio.grid | string | "auto"
 plot.ratio.unity | true or false | false
 plot.ratio.gap | number | 4.0
-plot.heat.map | string | "viridis"
+plot.heat.map | string | "magma_r"
 plot.heat.whole_bins | true or false | true
 stack.machine | string | ""
 stack.base | string | "conda"

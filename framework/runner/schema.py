@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import colormaps
 from .errors import HeimdallError, did_you_mean
 from .paths import heimdall_root
 
@@ -435,6 +436,8 @@ def check_value(key: str, value, entry: dict, where: str) -> None:
             if isinstance(item, (str, bool)) and not any(type(item) is type(c) and item == c for c in item_choices):
                 shown = ", ".join(c if isinstance(c, str) else str(c).lower() for c in item_choices)
                 raise HeimdallError(f"'{key}' entries must be one of {shown}, not {item!r}", where=where)
+    if entry.get("colormap"):                    # a colour map's name or its stops (design plan 21)
+        colormaps.check(key, value, where)
     for item in members if "min" in entry else ():
         if _is(item, "float") and item < entry["min"]:
             raise HeimdallError(f"'{key}' must be at least {entry['min']}", where=where, hint=f"got {item!r}")
@@ -486,6 +489,8 @@ def _look_json(entry: dict) -> dict:
         return {"description": entry["doc"], "default": value, "anyOf": [{"enum": ["auto"]}, {
             "type": "object", "additionalProperties": False, "minProperties": 1, "properties": {
                 "count": {"type": "integer", "minimum": 1, "maximum": 99}, "interval": {"type": "number", "exclusiveMinimum": 0}}}]}
+    if entry["look"] in colormaps.MAP_KEYS:         # a colour map's name or its stops (design plan 21)
+        return {"description": entry["doc"], "default": value, "type": ["string", "array"]}
     kind = ("boolean" if isinstance(value, bool) else "number" if isinstance(value, (int, float)) else
             "array" if isinstance(value, list) else "string")
     return {"description": entry["doc"], "type": kind, "default": value}
@@ -498,6 +503,10 @@ def _with_look(table: dict, page: bool = False) -> dict:
         holder = table
         for part in at[:-1]:
             holder = holder["properties"][part]
+        if "checked_by" in entry:                    # [plot.colormaps]: names and their stops, its reader's to check
+            holder["properties"][at[-1]] = {"type": "object", "additionalProperties": {"type": "array"},
+                                            "description": "a style layer's own colour maps: a name and its stops"}
+            continue
         made = {"type": "object", "additionalProperties": False, "properties": {
             **({k: _json_key(v) for k, v in keys(entry["table"], page=page).items()} if "table" in entry else {}),
             **{k: _look_json(v) for k, v in look_keys(entry["look"]).items() if v["look"] not in BASE_ONLY}}}

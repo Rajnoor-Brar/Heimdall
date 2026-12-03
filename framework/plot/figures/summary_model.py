@@ -25,12 +25,10 @@ bars_page = plugins.load(Path(__file__).with_name("bars_page.py"), "bars_page")
 tables = plugins.load(Path(__file__).with_name("summary_tables.py"), "summary_tables")
 is_finite, latex_label, shown_value, number_or_none = (bars_page.is_finite, bars_page.latex_label, bars_page.shown_value,
                                                        bars_page.number_or_none)
-(COMPARED, DARK, NEUTRAL, SHADING, WARM, rows_of, point_labels) = (tables.COMPARED, tables.DARK, tables.NEUTRAL,
-                                                                   tables.SHADING, tables.WARM, tables.rows_of,
-                                                                   tables.point_labels)
-(_crossed, _fraction, _natural, _notes_of, _parts, _ranking, _shade, _table, _table_of) = (
+(COMPARED, SHADING, rows_of, point_labels) = (tables.COMPARED, tables.SHADING, tables.rows_of, tables.point_labels)
+(_crossed, _fraction, _natural, _notes_of, _parts, _ranking, _shade, _table, _table_of, _toward) = (
     tables._crossed, tables._fraction, tables._natural, tables._notes_of, tables._parts, tables._ranking, tables._shade,
-    tables._table, tables._table_of)
+    tables._table, tables._table_of, tables._toward)
 
 INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
 
@@ -234,7 +232,7 @@ def _matches(rows: list[dict], st, notes: dict, ranked) -> list:
                 else:
                     f = min(abs(v) / biggest, 1.0)                  # a curve with an infinite loss: ±∞, the darkest
                     row.append(("+∞" if v == math.inf else "−∞" if v == -math.inf else f"{v:+.2f}",
-                                _shade(f, NEUTRAL, DARK if v < 0 else WARM), "white" if f > 0.55 else INK))
+                                _toward(f, v < 0), "white" if f > 0.55 else INK))
             row.append((shown_value(losses[a]) if losses.get(a) == losses.get(a) else "–", SURFACE, INK))
             styled.append(row)
         items += _made(_table(f"head-to-head-{n}", f"Head to head: {out['page']}" + ("\nthe row's loss less the column's"
@@ -331,7 +329,7 @@ def _baseline(rows: list[dict], st, notes: dict, ranked) -> list:
         if v is None or v != v:
             return ("–", SURFACE, MUTED)
         f = min(abs(v) / biggest, 1.0) if math.isfinite(v) else 1.0
-        return (_shown_delta(v), _shade(f, NEUTRAL, DARK if v < 0 else WARM), "white" if f > 0.55 else INK)
+        return (_shown_delta(v), _toward(f, v < 0), "white" if f > 0.55 else INK)
     by_cell = list(dict.fromkeys(r.cell for r in result.rows))
     banded = len(by_cell) > 1 and all(by_cell)
     ordered = [r for c in by_cell for r in sorted((r for r in result.rows if r.cell == c), key=lambda r: r.delta)]

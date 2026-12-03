@@ -19,7 +19,7 @@ from pathlib import Path
 from stats.table import (COUNTS, FORMAT, REGISTRY_COLUMNS, SIDECAR, STATISTIC_COLUMNS, TEXT, columns_for, default_metrics, format_of,  # noqa: F401 (re-exported)
                          read, sidecar, statistics_of, write_statistics)
 
-from . import plugins
+from . import plugins, schema
 from .paths import heimdall_root, results_root
 
 
@@ -157,6 +157,11 @@ def landscape_wanted(errand) -> bool:
     return bars_wanted(errand) and bool((getattr(errand, "stats", None) or {}).get("landscape", True))
 
 
+def landscape_map(errand):
+    """The landscape's colour map (design plan 21): `[stats] landscape_map`, else the schema's default."""
+    return (getattr(errand, "stats", None) or {}).get("landscape_map", schema.default("stats", "landscape_map"))
+
+
 def sources_of(table: dict | None, over: dict | None, set_name: str, preset=()) -> dict:
     """Where each key of a set's ranking came from: "set <name>" for its own `ranking = {…}`, "[ranking]" for the errand's,
     "default" for one a preset gave it (`preset`: those keys)."""
@@ -279,7 +284,7 @@ def write_pages(folder: Path, ranked) -> None:
 def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
               over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
               say=print, density: str = "normal", preset=(), bars: bool = True, workers: int = 1,
-              best_n: int = 5, landscape: bool = False) -> tuple[int, int]:
+              best_n: int = 5, landscape: bool = False, landscape_map=None) -> tuple[int, int]:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
     the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
     any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
@@ -289,7 +294,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     folder under .cache/, where the summary is typeset, at `density` ([stats.summary]); `say`, its line when pdflatex
     is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers); `best_n` ([stats] best_n): the points a value
     of each quantity lists in best_by_value.csv and the summary (item 11); `landscape`: each pair of the varied quantities'
-    landscape drawn into statistics/<set>/landscape/ and shown on the summary's web page (round 34). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
+    landscape drawn into statistics/<set>/landscape/ and shown on the summary's web page (round 34), in `landscape_map`
+    ([stats] landscape_map, its default the schema's: design plan 21). A TeX error in the summary is bars.Typesetting, raised once everything else is written."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -315,7 +321,8 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
         from stats.landscape import landscapes
         made = landscapes(ranked, values, quantity_numbers(numbers), best_n)
         drawer = landscape_module()
-        drawer.draw(made, numbers / LANDSCAPE, formats)
+        drawer.draw(made, numbers / LANDSCAPE, formats,
+                    schema.default("stats", "landscape_map") if landscape_map is None else landscape_map)
         kinds = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]        # as the drawer takes them
         shown = next((f for f in ("png", "svg") if f in kinds), None)
         shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")

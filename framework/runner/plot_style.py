@@ -9,7 +9,7 @@ import functools
 import tomllib
 from pathlib import Path
 
-from . import hepfiles, schema
+from . import colormaps, hepfiles, schema
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical
 from .palettes import load as load_palettes
@@ -85,6 +85,10 @@ MINOR = ("axes.x.minor", "axes.y.minor", "ratio.minor")
 
 BASE_ONLY = schema.BASE_ONLY
 
+#: A style layer's own colour maps (design plan 21): [colormaps] at its top, each a name and its stops, named by any
+#: colour map key (MAP_KEYS: a name, with _r, or its stops). Not base.toml's: base.toml has none.
+MAPS, MAP_KEYS = colormaps.MAPS, colormaps.MAP_KEYS
+
 #: The values no drawing can use, refused at `check`: (the test, what it asks), for a value of the right kind.
 BOUNDS = {
     "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
@@ -102,6 +106,9 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
     base = base_style() if base is None else base
     for key, value in layer.items():
         name = f"{at}.{key}" if at else key
+        if not at and key == MAPS:                  # the layer's own colour maps (plan 21)
+            colormaps.check_user(value, where)
+            continue
         if key in base and value == DEFAULT:        # set nothing: the layer below, at last base.toml, decides
             continue
         if key not in base:
@@ -132,6 +139,12 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
             ok = _number(value) and value > 0
         elif name == "curves.palette":              # a palette's name, or the colours themselves
             ok = isinstance(value, str) or isinstance(value, list) and bool(value)
+        elif name in MAP_KEYS:                      # a colour map: a name (with _r), or its stops (plan 21)
+            mine_maps = layer.get(MAPS) if not at else None
+            colormaps.check(f"style '{name}'", value, where, names_too=False, user=mine_maps)
+            continue
+        elif name == "curves.colormap_range":       # a part of the map, 0 <= lo < hi <= 1 (plan 21)
+            ok = isinstance(value, list) and len(value) == 2 and all(_number(v) for v in value) and 0 <= value[0] < value[1] <= 1
         elif name in MINOR:
             ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
         elif name == "curves.fill_style":           # solid | outline | hatch:<pattern> (round 28)
@@ -176,9 +189,6 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
                                     hint=f"one of {', '.join(palettes())} (framework/plot/palettes.toml), or a list of colours")
         elif name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
             raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
-        if name == "curves.colormap" and not _colormap(value):
-            raise HeimdallError(f"style 'curves.colormap' = {value!r} is not a matplotlib colour map", where=where,
-                                hint="viridis, cividis, plasma, inferno, magma, turbo, or another of matplotlib.colormaps")
         if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
             raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
         if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
@@ -186,13 +196,20 @@ def check_style(layer: dict, where: str, base: dict | None = None, at: str = "")
                                 where=where)
 
 
-def _colormap(name: str) -> bool:
-    """A matplotlib colour map's name (round 33): the perceptually even ones known without matplotlib, any other
-    looked up in matplotlib.colormaps."""
-    if name in ("viridis", "cividis", "plasma", "inferno", "magma", "turbo"):
-        return True
-    import matplotlib
-    return name in matplotlib.colormaps
+def check_maps(style: dict, where: str) -> None:
+    """A merged style's colour map keys (MAP_KEYS), each a name its layers know: matplotlib's, the shipped, or a
+    layer's [colormaps] (`check_style` leaves a name to this, since another layer may define it)."""
+    for name in MAP_KEYS:
+        table, key = name.split(".")
+        value = style.get(table, {}).get(key, DEFAULT)
+        if value != DEFAULT:
+            colormaps.check(f"style '{name}'", value, where, user=style.get(MAPS))
+
+
+def colormap_of(style: dict, name: str):
+    """A page's colour map at the look key `name` (MAP_KEYS'), as matplotlib draws it."""
+    table, key = name.split(".")
+    return colormaps.colormap(style[table][key], style.get(MAPS), where=f"style '{name}'")
 
 
 #: A curves.between entry's keys: its two curve filters, then how it is drawn.
@@ -412,15 +429,20 @@ def errand_style(errand) -> dict:
     named = settings.get("style_file", DEFAULT)
     layer = style_file(named, errand.assignment, f"{where}.style_file", getattr(errand, "folder", None)) if named != DEFAULT else {}
     check_style(look_of(settings), where)
-    return merge_style(house_style(), layer, look_of(settings))
+    merged = merge_style(house_style(), layer, look_of(settings))
+    check_maps(merge_style(base_style(), merged), where)
+    return merged
 
 
 def look_of(table: dict, base: dict | None = None) -> dict:
     """The look keys of a table of [plot]'s tree ([plot], a set's keys, a figure's): its keys that are base.toml's at
     the same path, nested as base.toml nests them; a style layer. Its other keys are the runner's (what is drawn)."""
-    base = base_style() if base is None else base
+    top, base = base is None, base_style() if base is None else base
     out = {}
     for key, value in table.items() if isinstance(table, dict) else ():
+        if top and key == MAPS:                     # a [plot]'s own colour maps: a style layer's (plan 21)
+            out[key] = value
+            continue
         if key not in base:
             continue
         if isinstance(base[key], dict):
@@ -433,10 +455,10 @@ def look_of(table: dict, base: dict | None = None) -> dict:
 
 def without_look(table: dict, base: dict | None = None) -> dict:
     """A table of [plot]'s tree with its look keys taken out (look_of's): what is drawn, a table emptied by it gone."""
-    base = base_style() if base is None else base
+    top, base = base is None, base_style() if base is None else base
     out = {}
     for key, value in table.items():
-        if key in base and not isinstance(base[key], dict):
+        if top and key == MAPS or key in base and not isinstance(base[key], dict):
             continue
         if key in base and isinstance(value, dict):
             if inner := without_look(value, base[key]):

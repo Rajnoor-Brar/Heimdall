@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range)
 
 ## `palette`
 
@@ -261,7 +261,15 @@ A sweep's curves coloured by its value (round 33): "auto" a page of one quantity
 |---|---|---|
 | string | `"viridis"` | — |
 
-The colours a value takes: a matplotlib colour map (viridis, cividis, plasma, magma, ...)
+The colours a value takes: a colour map (docs/reference/colormaps.md; _r reversed), or its stops.
+
+## `colormap_range`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list | `[0.0, 1.0]` | — |
+
+The part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end.
 
 # `data`
 
@@ -777,9 +785,9 @@ Points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 | Type | Default | Acceptable |
 |---|---|---|
-| string | `"viridis"` | `viridis`, `cividis` |
+| string | `"magma_r"` | — |
 
-(matplotlib's own colour maps)
+A colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", {"0.3" = "#f80"}, "#800"].
 
 ## `whole_bins`
 

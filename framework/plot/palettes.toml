@@ -105,11 +105,10 @@ bar_above   = "#2a78d6"
 bar_below   = "#e8710a"
 bar_too_big = ["#6741d9", "#e0a800"]
 bar_wild    = ["#e64980", "#d62828"]
-# the summary's tables: one hue light to dark, and a ratio's 1 and below it
-scale_light   = "#eff4fb"
-scale_dark    = "#14457a"
-ratio_neutral = "#f0f0ee"
-ratio_warm    = "#8f3d14"
+# the summary's tables' shades, each a colour map (framework/plot/colormaps.toml, design plan 21): `scale` one hue light to
+# dark; `ratio` a ratio's or a difference's, warm below, its middle the ratio's 1, dark above. Any map's name, or its stops
+scale = "report_scale"
+ratio = "report_ratio"
 # a card's highlighted code in the web page (typeset.py's \definecolor hdnumber, hdkeyword in the PDF)
 code_number  = "#0b6e4f"
 code_keyword = "#7b3fb5"

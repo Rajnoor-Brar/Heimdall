@@ -56,7 +56,7 @@ $(APPS)/Herwig/HerwigDefaults.rpo: $(HERWIG)
 ALL += $(APPS)/Herwig/HerwigDefaults.rpo
 endif
 
-.PHONY: all tests test test-slow check clean configure list schema docs registry
+.PHONY: all tests test test-slow check clean configure list schema docs registry colormaps
 all: $(ALL)
 tests: $(TESTS)
 test: all tests
@@ -76,6 +76,8 @@ list:
 	@printf '%s\n' $(ALL) $(TESTS)
 schema:                         # framework/schema/run.schema.json from run.toml (V55)
 	cd framework && python3 -m runner.schema
+colormaps:                      # framework/plot/colormaps_matplotlib.toml, matplotlib's colour maps' names (design plan 21)
+	cd framework && python3 -m runner.colormaps
 docs:                           # the generated pages (docs/reference, CONTEXT.md, MAP.md), from the schema, base.toml, settings.toml and the CLI (V91)
 	cd framework && python3 -m runner.docs
 registry:                       # env/packages.sh, the shell's install folders, from the recipes (V123)

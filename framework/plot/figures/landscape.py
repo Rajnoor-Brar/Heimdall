@@ -13,13 +13,12 @@ import csv
 import math
 from pathlib import Path
 
-from runner import plugins
+from runner import colormaps, plugins
 
 _here = Path(__file__).parent
 document = plugins.load(_here / "document.py", "document")
 INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
 
-COLORMAP = "viridis_r"                       # low loss bright: the eye goes to the best
 UNDATED = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}        # the same bytes from the same numbers
 LEVELS = 12
 SIDES = (("best L", "-", INK, "o"), ("mean L", "--", INK, "D"), ("worst L", ":", MUTED, "v"))  # a side's three curves:
@@ -74,7 +73,7 @@ def _set_axis(ax, which: str, axis) -> None:
     getattr(ax, f"set_{which}label")(axis.quantity)
 
 
-def figure(landscape):
+def figure(landscape, colormap):
     """The landscape's figure: the map at the lower left, x's side curves above it, y's at its right, and in the corner
     between them the colour scale over the legend. Axes in that order: map, top, side, corner, colour bar."""
     import matplotlib as mpl
@@ -87,7 +86,7 @@ def figure(landscape):
     grid = fig.add_gridspec(2, 2, width_ratios=(4.0, 1.7), height_ratios=(1.7, 4.0), wspace=0.06, hspace=0.06)
     ax = fig.add_subplot(grid[1, 0])
     xs, ys, losses = (np.array([c[k] for c in landscape.cells], dtype=float) for k in range(3))
-    norm, cmap = _norm(losses), mpl.colormaps[COLORMAP]
+    norm, cmap = _norm(losses), colormaps.colormap(colormap, where="[stats] landscape_map")
     flat = why_flat(landscape)
     if flat:
         square = not (landscape.x.numeric and landscape.y.numeric)
@@ -207,9 +206,9 @@ def write_csv(landscape, path: Path) -> Path:
     return path
 
 
-def draw(landscapes: list, folder: Path, formats: list[str]) -> list[Path]:
-    """Each landscape's page into `folder`, in each of `formats` (png, pdf, svg; png when none is), and its csv
-    (write_csv): the files written."""
+def draw(landscapes: list, folder: Path, formats: list[str], colormap) -> list[Path]:
+    """Each landscape's page into `folder`, in each of `formats` (png, pdf, svg; png when none is), in `colormap` ([stats]
+    landscape_map, a colour map's name or stops: runner.colormaps), and its csv (write_csv): the files written."""
     import matplotlib
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     written = []
@@ -218,7 +217,7 @@ def draw(landscapes: list, folder: Path, formats: list[str]) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
         for landscape in landscapes:
-            fig = figure(landscape)
+            fig = figure(landscape, colormap)
             for fmt in formats:
                 path = folder / f"{name_of(landscape)}.{fmt}"
                 fig.savefig(path, dpi=150, facecolor=SURFACE, bbox_inches="tight",

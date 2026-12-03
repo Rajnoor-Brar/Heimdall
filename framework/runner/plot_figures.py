@@ -81,7 +81,7 @@ STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.gri
                  "data.errors": ("split", "total"),
                  "axes.y.exponent": ("label", "corner", "off"),
                  "axes.x.flow": ("none", "arrows", "bins"),
-                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS, "heat.map": ("viridis", "cividis")}
+                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
 
 
 #: curves.lines' styles (a curve's own `line`, Paint's names).

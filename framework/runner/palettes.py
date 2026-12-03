@@ -13,6 +13,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
+from . import colormaps
 from .errors import HeimdallError
 from .paths import heimdall_root
 
@@ -20,7 +21,9 @@ COLOUR = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
 OPAQUE = re.compile(r"#[0-9a-fA-F]{6}")
 #: [report]'s keys, each one colour, or (above, below) for the cut bars.
 REPORT = ("ink", "muted", "grid", "surface", "series", "accent", "bar_above", "bar_below", "bar_too_big", "bar_wild",
-          "scale_light", "scale_dark", "ratio_neutral", "ratio_warm", "code_number", "code_keyword")
+          "code_number", "code_keyword")
+#: [report]'s colour maps (design plan 21): a colour map's name or stops, runner.colormaps's.
+REPORT_MAPS = ("scale", "ratio")
 PAIRS = ("bar_too_big", "bar_wild")
 #: [working]'s keys (round 35): a page's working file.
 WORKING = ("shade", "span", "box")
@@ -30,7 +33,7 @@ WORKING = ("shade", "span", "box")
 class Palettes:
     curves: dict[str, list[str]]           # [palettes]: a name, its colours first to last
     grid: dict[str, str]                   # [grid]: major, minor
-    report: dict[str, object]              # [report]: REPORT's keys
+    report: dict[str, object]              # [report]: REPORT's keys and REPORT_MAPS'
     terminal: dict[str, dict[str, str]]    # [terminal]: state and count, each word's rich style
     working: dict[str, str] = field(default_factory=dict)    # [working]: WORKING's keys
 
@@ -70,6 +73,8 @@ def load() -> Palettes:
               if key in PAIRS else isinstance(value, str) and OPAQUE.fullmatch(value))
         if not ok:
             refuse(f"report.{key}", value, "two opaque colours, #rrggbb" if key in PAIRS else "an opaque colour, #rrggbb")
+    for key in REPORT_MAPS:
+        colormaps.check(f"report.{key}", report.get(key), str(where))
     working = table.get("working", {})
     for key in WORKING:
         if not (isinstance(working.get(key), str) and COLOUR.fullmatch(working[key])):

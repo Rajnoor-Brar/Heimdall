@@ -118,6 +118,7 @@ CHANGED: dict[str, tuple] = {
     "curves.colour_by": (False, {"page:sweep": SWEPT}),                 # a sweep named: coloured, then the palette
     "curves.colour_by_after": (1, {"page:sweep": {**SWEPT, "auto": True}}),   # "auto"'s two curves: past 1, not 8
     "curves.colormap": ("magma", {"page:sweep": SWEPT}),
+    "curves.colormap_range": ([0.2, 0.8], {"page:sweep": SWEPT}),       # plan 21: a part of the map
     "legend.quantities_at": ("bottom-left", {"legend.quantities": "corner", "page:quantities": ["pdf = one"]}),
 }
 

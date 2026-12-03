@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from runner import plugins
+from runner import colormaps, plugins
 from runner.palettes import load as load_palettes
 from stats import metrics as M
 
@@ -37,8 +37,9 @@ CROSSED_NOTE = ("Page cells against curves: each entry a point's mean over the p
 # ── the summary's tables: a metric each (V174) ───────────────────────────────────────────────────────────
 
 _COLOURS = load_palettes()                          # palettes.toml's [report]
-LIGHT, DARK = _COLOURS.rgb("scale_light"), _COLOURS.rgb("scale_dark")          # one hue, light to dark
-NEUTRAL, WARM = _COLOURS.rgb("ratio_neutral"), _COLOURS.rgb("ratio_warm")      # a ratio's 1, and below it
+SCALE, RATIO = _COLOURS.report["scale"], _COLOURS.report["ratio"]               # colour maps (runner.colormaps)
+LIGHT, DARK = colormaps.sample(SCALE, 0.0), colormaps.sample(RATIO, 1.0)        # one hue's light; dark, above a ratio's 1
+NEUTRAL, WARM = colormaps.sample(RATIO, 0.5), colormaps.sample(RATIO, 0.0)      # a ratio's 1, and below it
 
 #: How a table's cells are shaded, by its rule, as its subtitle says.
 SHADING = {"cost": "Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; the darkest is "
@@ -62,9 +63,16 @@ def _short(objects: list[str]) -> dict[str, str]:
     return trimmed if len(set(trimmed.values())) == len(objects) else names
 
 
-def _shade(fraction: float, low=LIGHT, high=DARK) -> tuple:
+def _shade(fraction: float) -> tuple:
+    """A cell's shade, `fraction` (0 to 1) along [report] scale's map."""
+    return colormaps.sample(SCALE, fraction)
+
+
+def _toward(fraction: float, dark: bool) -> tuple:
+    """A ratio's or a difference's shade: `fraction` (0 to 1) from [report] ratio's middle (a ratio's 1) toward its
+    dark end, or toward its warm one."""
     f = min(max(fraction, 0.0), 1.0)
-    return tuple(a + (b - a) * f for a, b in zip(low, high))
+    return colormaps.sample(RATIO, 0.5 + f / 2 if dark else 0.5 - f / 2)
 
 
 def _fraction(name: str, st, rule: str, found: list[float]):
@@ -240,8 +248,8 @@ def _crossed(rows: list[dict], key: str, notes: dict, st):
         if value is None:
             return ("–", SURFACE, MUTED, False)
         f = scale(value)
-        pole = (NEUTRAL, DARK if value >= 1 else WARM) if rule == "ratio" else (LIGHT, DARK)
-        return (shown_value(value), _shade(f, *pole), "white" if f > 0.55 else INK, bold)
+        shade = _toward(f, value >= 1) if rule == "ratio" else _shade(f)
+        return (shown_value(value), shade, "white" if f > 0.55 else INK, bold)
     styled = []
     for r in down:
         values = [entry(r, c) for c in across]
@@ -301,8 +309,8 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
                 row.append(("–", SURFACE, MUTED))
             else:
                 f = scale(value)
-                pole = (NEUTRAL, DARK if value >= 1 else WARM) if rule == "ratio" else (LIGHT, DARK)
-                row.append((shown_value(value), _shade(f, *pole), "white" if f > 0.55 else INK))
+                shade = _toward(f, value >= 1) if rule == "ratio" else _shade(f)
+                row.append((shown_value(value), shade, "white" if f > 0.55 else INK))
         styled.append(row)
     against = (f" against {', '.join(latex_label(r) for r in references)}" if len(references) <= 2
                else " against each page's reference")

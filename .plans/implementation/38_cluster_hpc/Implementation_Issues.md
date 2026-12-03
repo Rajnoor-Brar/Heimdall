@@ -47,3 +47,11 @@ one node, so it cannot see this. Resubmitted as job 174819 with `--exclude=n76`.
 Two findings for later, not this round's: (1) ROOT's configure on a node without network turns builtins off
 silently where it can, so a build there could finish with less than the recipe asks: the recipe could pass
 `-Dfail-on-missing=ON`; (2) `bootstrap.sh --slurm` has no `--exclude`.
+
+## P6.3: the sixth build job: ROOT 6.42 and YODA built; Rivet's checks found no libHepMC3.so.4
+
+Job 174819 (n89; n76 excluded) ended FAILED after 05:01:51: ROOT 6.42.00 built and checked in 3 h 14 min (version,
+features, import ROOT, fill and fit), YODA 2.1.5 in 15 min; Rivet 4.1.5 built, then `import rivet`:
+`libHepMC3.so.4: cannot open shared object file`. HepMC3 installed into `stack/hepmc3/lib64/` (CMake on a RHEL-like
+OS); the build's environment had `lib/` only, though `env/heimdall_env.sh` has both. Fixed; resubmitted.
+n89 has 16 CPUs and 13 GB: 8 ROOT compilers fitted, with no headroom to spare.

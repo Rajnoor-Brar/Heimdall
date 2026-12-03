@@ -35,3 +35,10 @@ never submits.
   `test_encoding` was this round's (`builder_python`'s subprocess named no encoding), fixed before the commit; the 6
   palette tests fail at HEAD without this round (round 38's Implementation_Issues). `test_cluster_emulated.py` passed.
   The lab PC's role read: `workstation` (its machine.toml has no `[cluster]`).
+- P5 done on `hpc` (2026-12-03): Heimdall rsynced at `751b3ec`; machine.toml (the bootstrap's template, every key a
+  comment; backed up as `machine.toml.bak-20261203`) given `[cluster]` account `gen`, partition `day`,
+  `sbatch = ["--exclude=n76"]` and `[cluster.build]` time `23:00:00`, cpus 8. `site.role()` read `login`.
+  `bifrost -b@primary sherpa` on the login node wrote `forge/build-<stamp>.sbatch` and submitted job 176228
+  (8 CPUs, no `--mem`); it ran on n122 in 23 min 21 s: `sherpa 3.0.5: check version: ok`, `check HepMC3, Rivet and
+  LHAPDF interfaces: ok`. `heimdall u-env stack status` shows `sherpa 3.0.5 built`. Found: bifrost said
+  "machine.toml holds the choice now" with no choice written (sherpa is built anyway); fixed in `466d228`.

@@ -1,6 +1,6 @@
 # 21 Colour maps, one registry in TOML
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-02 and 03: every matplotlib colour map, Crameri's batlow, lajolla, lapaz, vik, roma, berlin and romaO, a user's own maps, colour maps and heat maps sharing one definition, and "do not hard code maps and their lists in Python code, save in external tomls". Status: **draft, gate 1 answered (2026-12-03): Q3 and Q4 as the developer said, the rest as recommended; awaiting approval.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the developer's requests of 2026-12-02 and 03: every matplotlib colour map, Crameri's batlow, lajolla, lapaz, vik, roma, berlin and romaO, a user's own maps, colour maps and heat maps sharing one definition, and "do not hard code maps and their lists in Python code, save in external tomls". Status: **approved 2026-12-03 ("seems reasonably small, flesh out and just implement it"); built 2026-12-03, stages 2 to 3 in one session (small work, work.md); its decisions in [the live doc](../../../docs/live/colormaps.md).**
 
 ## What it makes
 
@@ -56,8 +56,8 @@ Each with a recommendation; answer only where you differ.
 
 - A Crameri map is stored as the release's 256 colours, `#rrggbb`, low to high; its `_r` is made, not stored.
 - A map named in a style layer is written into the page document with the layer, so a folder copied away draws the same; Crameri's and matplotlib's travel by name.
-- No identity hashes a style or a map: no point reruns. No default changes (Q3), so every page and statistics figure is drawn as today.
-- `heat.map`'s default stays `viridis`; `curves.colormap`'s stays `viridis`; the landscape's stays `viridis_r`.
+- No identity hashes a style or a map: no point reruns. No default changes (Q3) but heat.map's (V534), so every other page and statistics figure is drawn as today.
+- ~~`heat.map`'s default stays `viridis`~~: the developer made it `magma_r` while it was built (V534); `curves.colormap`'s stays `viridis`; the landscape's stays `viridis_r`.
 - Python holds no map name: every default is in `base.toml`, the schema or `colormaps.toml`; `test_colormaps` greps the drawing code for colour-map names, as `test_no_colour_is_written_in_the_runner_or_the_plotting_code` does for colours.
 
 ## Decision log
@@ -83,3 +83,5 @@ Each with a recommendation; answer only where you differ.
 
 - 2026-12-03: written; gate 1 open.
 - 2026-12-03: gate 1 answered; awaiting approval.
+- 2026-12-03: approved and built. The download (cmcrameri 2.0.2, conda-forge, 302 KB, sha256 checked; PyPI unreachable) asked first, its 39 continuous tables copied, the archive deleted. P1.1–P1.4, P2.1–P2.3 done. Found while building: `docs/stable/internals/runner.md` was 7 bytes under its 12,000-byte cap, so `colormaps.py` shares `palettes.py`'s row (a stable page touched only as test_docs's rank table requires, as round 38 did); a run's kept document is not checked again for a new map name until `--keep style` (V535); base.toml's `[heat] map` became `magma_r` by the developer mid-build (V534). Commit `ee33491`.
+- Checks at `ee33491`: the fast suite alone, 6 failed (I-207's six, the palette floors), 3983 passed, 3 skipped; the slow suite alone, 160 passed. The copy's statistics measured again (`--restat`, 117 s): the summary tables' and bar graphs' images byte-identical, the summary PDFs differing in pdflatex's date alone; a landscape drawn by the old and new code byte-identical in png, pdf, svg and csv. ruff clean on `framework`; mypy clean. Next: the review (stage 4), by another session.

@@ -14,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 from runner import PLUGINS_MAY_IMPORT as PLUGIN_MAY_IMPORT, RANKS
 
 REPO = Path(__file__).resolve().parents[2]
@@ -236,3 +238,43 @@ def test_the_engine_imports_numpy_yoda_and_runner_errors_and_never_draws():
                 if top not in allowed or (top == "runner" and full not in ("runner.errors", "runner.hepfiles")):
                     violations.append(f"{path.name} imports {full}")
     assert not violations, "\n".join(violations)
+
+
+DRAW = REPO / "framework" / "draw"
+
+
+def test_the_draw_package_imports_only_the_standard_library_and_runner_rank_zero():
+    """Round 41 (W3): framework/draw schedules and never draws: the standard library, runner.errors, runner.plugins and
+    runner.fileio, and its own modules, at module level; nothing else."""
+    allowed_runner = {"errors", "plugins", "fileio"}
+    stdlib = set(sys.stdlib_module_names) | {"__future__"}
+    violations = []
+    for path in sorted(DRAW.glob("*.py")):
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.Import):
+                found = [(a.name, a.name.split(".")[0]) for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    continue
+                found = [(f"{node.module}.{a.name}", node.module.split(".")[0]) for a in node.names]
+            else:
+                continue
+            for full, top in found:
+                if top == "runner":
+                    if full.split(".")[1] not in allowed_runner:
+                        violations.append(f"{path.name} imports {full}")
+                elif top not in stdlib:
+                    violations.append(f"{path.name} imports {full}")
+    assert not violations, "\n".join(violations)
+
+
+@pytest.mark.xfail(strict=True, reason="plot/mpl/backend.py's pool until round 41 P2.1, bars.py's until P4.2")
+def test_only_the_draw_pool_names_a_process_pool():
+    """Round 41 § Never: one pool a command, draw/pool.py's; no other module under framework/ makes its own."""
+    found = []
+    for path in sorted((REPO / "framework").rglob("*.py")):
+        if path == DRAW / "pool.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        found += [f"{path.relative_to(REPO)}: {word}" for word in ("ProcessPoolExecutor", "multiprocessing") if word in text]
+    assert not found, "\n".join(found)

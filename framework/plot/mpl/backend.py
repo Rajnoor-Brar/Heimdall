@@ -31,6 +31,7 @@ import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 
+from draw.pool import cores as _cores
 from runner import colormaps
 from runner.labels import lines_of, mathtext
 from runner.palettes import load as load_palettes
@@ -107,14 +108,6 @@ def draw(cells: dict, settings: dict, say, log=None) -> int:
             say(f"plot (mpl): {page.name}: {again}")
     say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")
     return failed
-
-
-def _cores() -> int:
-    """The cores this process may run on (`taskset` narrows them), else the machine's (macOS has no affinity)."""
-    try:
-        return len(os.sched_getaffinity(0))
-    except AttributeError:
-        return os.cpu_count() or 1
 
 
 def _one(job) -> tuple[str, str]:

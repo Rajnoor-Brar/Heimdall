@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[plot]`
 
-[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`label`](#label) · [`fits`](#fits) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
+[`objects`](#objects) · [`sets`](#sets) · [`looks`](#looks) · [`derived`](#derived) · [`across`](#across) · [`across_from`](#across_from) · [`only_import_used`](#only_import_used) · [`draw`](#draw) · [`split`](#split) · [`workers`](#workers) · [`max_tasks_per_child`](#max_tasks_per_child) · [`stop_grace`](#stop_grace) · [`style_file`](#style_file) · [`titles`](#titles) · [`data`](#data) · [`output`](#output) · [`text`](#text) · [`axes`](#axes) · [`curves`](#curves) · [`ratio`](#ratio) · [`label`](#label) · [`fits`](#fits) · [`pads`](#pads) · [`legend`](#legend) · [`heat`](#heat) · [`figures`](#figures)
 
 ## `objects`
 
@@ -91,7 +91,23 @@ At most this many points on a page: each cell (a `plot_points` cell, or a set) c
 |---|---|---|
 | integer | `4` | at least 1 |
 
-Mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process. The stats stage draws a set's bar graphs the same way.
+A command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for every pass (round 41): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process.
+
+## `max_tasks_per_child`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `100` | at least 1 |
+
+Jobs a drawing worker runs before it is replaced: a leak in one drawing stays small.
+
+## `stop_grace`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `10` | at least 0 |
+
+Seconds a stop lets running drawings finish before they are ended.
 
 ## `style_file`
 

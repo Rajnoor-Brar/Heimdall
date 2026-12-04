@@ -794,10 +794,22 @@ notes = """\
 type    = "int"
 min     = 1
 default = 4
-doc     = "the most processes that draw pages, and the stats stage's bar graphs, at once (also bounded by the cores this process may use)"
+doc     = "the most drawings a command makes at once, every kind: pages, bar graphs, landscapes, a summary's typesetting and its pages (also bounded by the cores this process may use)"
 notes = """\
-  mpl draws `min(pages, cores of this process's affinity, workers)` pages at once: under `taskset -c 0-5`, at most \
-  six whatever the machine has; 1 draws in-process. The stats stage draws a set's bar graphs the same way"""
+  A command draws `min(jobs, cores of this process's affinity, workers)` at once, through one pool it keeps for \
+  every pass (round 41, V542): under `taskset -c 0-5`, at most six whatever the machine has; 1 draws in-process"""
+
+[plot.max_tasks_per_child]
+type    = "int"
+min     = 1
+default = 100
+doc     = "jobs a drawing worker runs before it is replaced: a leak in one drawing stays small"
+
+[plot.stop_grace]
+type    = "float"
+min     = 0
+default = 10
+doc     = "seconds a stop lets running drawings finish before they are ended"
 
 [plot.style_file]
 path = "style_file"

@@ -109,6 +109,8 @@ plot.only_import_used | true or false | true
 plot.draw | list of strings | -
 plot.split | integer | -
 plot.workers | integer | 4
+plot.max_tasks_per_child | integer | 100
+plot.stop_grace | number | 10
 plot.style_file | string | -
 plot.titles | table | -
 plot.data | table | -

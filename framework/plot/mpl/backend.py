@@ -29,7 +29,7 @@ from __future__ import annotations
 import functools
 import math
 import os
-from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 from draw.pool import cores as _cores
 from runner import colormaps
@@ -78,47 +78,77 @@ def _markers() -> dict:
 
 
 def draw(cells: dict, settings: dict, say, log=None) -> int:
-    """Every page of every cell; returns how many were not drawn. `log(name, traceback)`, the caller's, keeps a failed
-    page's traceback and gives its path, or None (V204: `plot_data.page_log` while a drawing is under way)."""
-    pages = [p for every in cells.values() for p in every]
-    for page in pages:
-        page.output.parent.mkdir(parents=True, exist_ok=True)
-    workers = max(1, min(len(pages), _cores(), int((settings or {}).get("workers", 4))))     # [plot] workers (Q25)
-    jobs = [(page, settings) for page in pages]
+    """Every page of every cell, one pass of jobs through the command's pool (draw.pool, V542); returns how many were not
+    drawn. `log(name, traceback)`, the caller's, keeps a failed page's traceback and gives its path, or None (V204:
+    `plot_data.page_log` while a drawing is under way)."""
+    from draw import pool
+    from draw.graph import Graph
+    listed = jobs(cells, settings)
     count = getattr(say, "count", None)                      # a progress.Reporter: each page drawn, counted
-    outcomes = []
-    if workers == 1:
-        for job in jobs:
-            outcomes.append(_one(job))
-            if count:
-                count("plot (mpl)", len(outcomes))
-    else:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            for why in pool.map(_one, jobs):
-                outcomes.append(why)
-                if count:
-                    count("plot (mpl)", len(outcomes))
+    settled = []
+
+    def said(job, state):
+        settled.append(job.id)
+        if count:
+            count("plot (mpl)", len(settled))
+    settings = settings or {}
+    outcome = pool.run(Graph(job for job, _ in listed), workers=int(settings.get("workers", 4)), say_done=said,   # Q25
+                       tasks_per_child=int(settings.get("max_tasks_per_child", 100)), grace=float(settings.get("stop_grace", 10)))
+    return said_of(listed, outcome, len(cells), say, log)
+
+
+def said_of(listed, outcome, sets: int, say, log=None) -> int:
+    """What a pass of pages leaves said: each page that failed, with why (and its log), a page whose curves took the
+    palette again, and the end line; returns the pages not drawn."""
     failed = 0
-    for page, (why, trace) in zip(pages, outcomes):
+    for job, page in listed:
+        why, trace = outcome.failed.get(job.id) or ((f"not drawn: it needed {outcome.skipped[job.id]}", "")
+                                                    if job.id in outcome.skipped else ("stopped", "") if job.id in outcome.stopped else ("", ""))
         if why:
             failed += 1
-            kept = log(page.name, trace) if log else None
+            kept = log(page.name, trace) if log and trace else None
             say(f"plot (mpl): {page.name} failed: {why}" + (f" (log: {kept})" if kept else ""))
         elif not page.document.get("page", {}).get("heatmap") and (again := _served_again(page)):
             say(f"plot (mpl): {page.name}: {again}")
-    say(f"plot (mpl): {len(pages) - failed} of {len(pages)} page(s) drawn in {len(cells)} page set(s)")
+    say(f"plot (mpl): {len(listed) - failed} of {len(listed)} page(s) drawn in {sets} page set(s)")
     return failed
 
 
-def _one(job) -> tuple[str, str]:
-    """(why, its traceback) of a page that failed, ("", "") of one drawn."""
-    page, settings = job
-    try:
-        _page(page, settings)
-        return "", ""
-    except Exception as error:                     # one page's failure is that page's (as Paint's)
-        import traceback
-        return f"{type(error).__name__}: {error}", traceback.format_exc()
+def jobs(cells: dict, settings: dict, group: str = "plot") -> list:
+    """Each page a `py` job (draw.graph.Job, V542) with its page: id `<set>/<name>`, group `<group>:<set>`, its cost
+    its curves, its files its writes, drawn by `_drawn` in a worker."""
+    from draw.graph import Call, Job
+    out = []
+    for name, pages in cells.items():
+        for page in pages:
+            page.output.parent.mkdir(parents=True, exist_ok=True)
+            out.append((Job(f"{name}/{page.name}", "py", Call(__name__, "_drawn", (page, settings)),
+                            writes=tuple(Path(p) for p in outputs(page, settings)), group=f"{group}:{name}", label="page",
+                            cost=float(max(1, len(page.document.get("curve", []))))), page))
+    return out
+
+
+def outputs(page, settings: dict) -> list[str]:
+    """The files `_page` writes for a page: a file a format, its numbers beside a 1D page's (output.numbers), and its
+    working twin a format (output.working, --working)."""
+    formats = page.document["page"].get("formats", ["pdf"])
+    formats = ["pdf"] if formats == "default" else formats
+    out = [f"{page.output}.{fmt}" for fmt in formats]
+    if page.document["page"].get("heatmap"):
+        return out
+    output = (settings or {}).get("output") or {}
+    if output.get("numbers", True):
+        out.append(f"{page.output}.numbers.csv")
+    if output.get("working", False) or (settings or {}).get("working"):
+        out += [f"{page.output}.working.{fmt}" for fmt in formats]
+    return out
+
+
+def _drawn(page, settings, *, writes=()) -> int:
+    """A page job's work: the page drawn, each of its files written under the name the pool gave it (`writes`, in
+    `outputs`' order); its curves' count."""
+    _page(page, settings, dict(zip(outputs(page, settings), map(str, writes))))
+    return len(page.document.get("curve", []))
 
 
 def _text(text: str) -> str:
@@ -158,8 +188,12 @@ def _alpha(own, given: frozenset, key: str, style: dict, name, fallback: float) 
 
 # ── one page ───────────────────────────────────────────────────────────────────────────────────
 
-def _page(page, settings: dict) -> None:
+def _page(page, settings: dict, named: dict | None = None) -> None:
+    """One page drawn and saved; `named` maps a file `outputs` lists to the name it is written under (a job's)."""
     import matplotlib
+
+    def to(path: str) -> str:
+        return (named or {}).get(path, path)
 
     os.environ["RIVET_ANALYSIS_PATH"] = str(work_build() / "Rivet")
     os.environ["RIVET_DATA_PATH"] = os.pathsep.join(filter(None, [str(work_build() / "Rivet"), os.environ.get("RIVET_DATA_PATH")]))
@@ -179,18 +213,18 @@ def _page(page, settings: dict) -> None:
         told = told_of(page)                                                                 # round 32 C9
         tight = {"bbox_inches": "tight"} if drawn or outside else {}
         for fmt in (["pdf"] if formats == "default" else formats):                         # the page grows to hold them
-            save(fig, f"{page.output}.{fmt}", fmt, **under, **tight, told=told)
+            save(fig, to(f"{page.output}.{fmt}"), fmt, **under, **tight, told=told)
         if heat:
             return
         output = (settings or {}).get("output") or {}
         if output.get("numbers", True):                     # round 35 P7d.1: the numbers it drew, beside it
-            page.output.with_name(page.output.name + ".numbers.csv").write_text(numbers.to_csv(ratio=window is not None), encoding="utf-8")
+            Path(to(f"{page.output}.numbers.csv")).write_text(numbers.to_csv(ratio=window is not None), encoding="utf-8")
         if output.get("working", False) or (settings or {}).get("working"):     # P7d.2: --working, its own file
             from . import working
             again = _figure(curves, reference, page, numbers, window)
             working.annotate(again.axes[0], numbers, float(page.style["text"]["legend"]) * 0.8)
             for fmt in (["pdf"] if formats == "default" else formats):
-                save(again, f"{page.output}.working.{fmt}", fmt, **under, **tight, told=told)
+                save(again, to(f"{page.output}.working.{fmt}"), fmt, **under, **tight, told=told)
 
 
 def new_figure(width: float, height: float, dpi: float):

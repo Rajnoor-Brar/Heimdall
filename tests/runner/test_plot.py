@@ -1282,26 +1282,26 @@ def test_base_style_is_parsed_once_a_change(tmp_path, monkeypatch):
 
 
 class _Recording(__import__("concurrent.futures").futures.Executor):
-    """A ProcessPoolExecutor's stand-in of the real kind (an Executor): it records its size and maps in-process."""
-    sizes: list = []
+    """The command's pool's stand-in of the real kind (an Executor): it runs each job in-process."""
 
-    def __init__(self, max_workers=None):
-        _Recording.sizes.append(max_workers)
-
-    def map(self, fn, *iterables, **_):
-        return map(fn, *iterables)
+    def submit(self, fn, *args, **kwargs):
+        done = __import__("concurrent.futures").futures.Future()
+        done.set_result(fn(*args, **kwargs))
+        return done
 
 
 def _workers_drawn(monkeypatch, tmp_path, cores, settings) -> list:
+    """The slots `draw.pool` asks its pool for (round 41: the command's one pool, V542), each page's files touched."""
+    from draw import pool
     mpl = plot_figures.mpl()
-    _Recording.sizes = []
-    monkeypatch.setattr(mpl, "ProcessPoolExecutor", _Recording)
-    monkeypatch.setattr(mpl, "_page", lambda page, settings: None)
-    monkeypatch.setattr(mpl.os, "sched_getaffinity", lambda pid: set(cores), raising=False)
+    sizes = []
+    monkeypatch.setattr(pool, "_executor", lambda workers, tasks: sizes.append(workers) or _Recording())
+    monkeypatch.setattr(mpl, "_page", lambda page, settings, named=None: [Path(f).touch() for f in (named or {}).values()])
+    monkeypatch.setattr(pool.os, "sched_getaffinity", lambda pid: set(cores), raising=False)
     pages = [plot_figures.Page(f"s/d{i:02d}", tmp_path / f"d{i:02d}.toml", tmp_path / "mpl" / f"d{i:02d}",
                                document={"page": {"heatmap": True}}) for i in range(10)]
     assert mpl.draw({"s": pages}, settings, lambda line: None) == 0
-    return _Recording.sizes
+    return sorted(set(sizes))
 
 
 def test_mpl_draws_with_as_many_workers_as_its_affinity_allows_capped_by_plot_workers(monkeypatch, tmp_path):

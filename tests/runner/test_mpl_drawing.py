@@ -142,30 +142,25 @@ def test_a_page_is_saved_in_every_format(scratch):
 
 
 def test_the_pool_is_bounded_by_the_processs_affinity_and_by_workers(scratch, monkeypatch):
-    """Round 25 P4.1 (V469): under a fake affinity of two cores, three pages and `[plot] workers` 4 start two workers;
-    `workers` 1 draws in this process."""
+    """Round 25 P4.1 (V469), on the command's pool since round 41 (V542): under a fake affinity of two cores, three pages
+    and `[plot] workers` 4 take two slots; one page draws in this process."""
+    from draw import pool
     from plot.mpl import backend
     started = []
 
-    class Pool:                                        # a pool that draws in-process, keeping its size
-        def __init__(self, max_workers):
-            started.append(max_workers)
+    class Pool(__import__("concurrent.futures").futures.Executor):       # draws in-process, keeping its size
+        def submit(self, fn, *args, **kwargs):
+            done = __import__("concurrent.futures").futures.Future()
+            done.set_result(fn(*args, **kwargs))
+            return done
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            return False
-
-        def map(self, fn, jobs):
-            return map(fn, jobs)
-
-    monkeypatch.setattr(backend.os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
-    monkeypatch.setattr(backend, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(pool.os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(pool, "_executor", lambda workers, tasks: started.append(workers) or Pool())
     pages = [page(scratch, f"p{i}", [curve(histogram(scratch, f"h{i}", [5.0, 3.0, 4.0, 2.0]))]) for i in range(3)]
     assert backend.draw({"": pages}, {"workers": 4}, lambda line: None) == 0
-    assert started == [2]
-    assert backend.draw({"": pages[:1]}, {"workers": 4}, lambda line: None) == 0 and started == [2]
+    assert set(started) == {2}
+    started.clear()
+    assert backend.draw({"": pages[:1]}, {"workers": 4}, lambda line: None) == 0 and started == []
 
 
 def test_a_page_mpl_cannot_draw_is_counted_and_said_and_the_rest_are_drawn(scratch):

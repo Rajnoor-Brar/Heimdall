@@ -16,12 +16,18 @@ from .ranking import Ranking, varied
 @dataclass(frozen=True)
 class Axis:
     """One quantity of a landscape: its values in the order met, where each sits (the number it is, else its place),
-    whether those are numbers, and whether it is drawn logarithmic (numbers above 0, spanning more than a factor 100)."""
+    whether those are numbers, and whether it is drawn logarithmic (numbers above 0, spanning more than a factor 100);
+    `label`, what a reader sees for the quantity (round 40, V539: its axis title), its name when none is given."""
     quantity: str
     values: tuple
     at: tuple
     numeric: bool
     log: bool
+    label: str = ""
+
+    @property
+    def shown(self) -> str:
+        return self.label or self.quantity
 
     def of(self, value: str) -> float:
         return self.at[self.values.index(value)]
@@ -49,9 +55,9 @@ class Landscape:
         return next((x, y) for x, y, p in self.ran + self.vetoed if p == point)
 
 
-def axis_of(quantity: str, values: list, numbers: dict | None = None) -> Axis:
+def axis_of(quantity: str, values: list, numbers: dict | None = None, label: str = "") -> Axis:
     """A quantity's axis: its values (tags) placed at the numbers `numbers` gives them ({tag: value}) where every one
-    is a number, else at their places 0, 1, …"""
+    is a number, else at their places 0, 1, …; `label` its title."""
     try:
         at = tuple(float((numbers or {}).get(v, v)) for v in values)
         numeric = all(math.isfinite(a) for a in at)
@@ -60,13 +66,15 @@ def axis_of(quantity: str, values: list, numbers: dict | None = None) -> Axis:
     if not numeric:
         at = tuple(float(i) for i in range(len(values)))
     log = numeric and min(at) > 0 and max(at) > 100 * min(at)
-    return Axis(quantity, tuple(values), at, numeric, log)
+    return Axis(quantity, tuple(values), at, numeric, log, label)
 
 
-def landscapes(ranked: Ranking, values: dict | None = None, numbers: dict | None = None, best_n: int = 5) -> list[Landscape]:
+def landscapes(ranked: Ranking, values: dict | None = None, numbers: dict | None = None, best_n: int = 5,
+               labels: dict | None = None) -> list[Landscape]:
     """Each pair of the varied quantities' landscape, in the order the quantities are met. `values`: {point: {quantity:
-    tag}} (the ranking's own when None); `numbers`: {quantity: {tag: value}}, the values' numbers where known. A set
-    varying fewer than two quantities has none."""
+    tag}} (the ranking's own when None); `numbers`: {quantity: {tag: value}}, the values' numbers where known; `labels`:
+    {quantity: its axis title} (V539). A set varying fewer than two quantities has none."""
+    labels = labels or {}
     values = ranked.values if values is None else values
     known = [p for p in ranked.points if p.point in values]
     good = sorted((p for p in known if p.rank is not None and p.loss == p.loss), key=lambda p: (p.rank, p.loss))
@@ -77,7 +85,7 @@ def landscapes(ranked: Ranking, values: dict | None = None, numbers: dict | None
     out = []
     for i, xq in enumerate(names):
         for yq in names[i + 1:]:
-            x, y = axis_of(xq, every[xq], (numbers or {}).get(xq)), axis_of(yq, every[yq], (numbers or {}).get(yq))
+            x, y = (axis_of(q, every[q], (numbers or {}).get(q), labels.get(q, "")) for q in (xq, yq))
 
             def place(p, x=x, y=y, xq=xq, yq=yq):
                 chosen = values[p.point]

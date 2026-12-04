@@ -70,7 +70,7 @@ def _set_axis(ax, which: str, axis) -> None:
     elif not axis.numeric:
         getattr(ax, f"set_{which}ticks")(list(axis.at), [str(v) for v in axis.values],
                                          **({"rotation": 90} if which == "x" else {}))
-    getattr(ax, f"set_{which}label")(axis.quantity)
+    getattr(ax, f"set_{which}label")(axis.shown)                      # its label (V539)
 
 
 def figure(landscape, colormap):
@@ -135,7 +135,7 @@ def figure(landscape, colormap):
     curves, names = top.get_legend_handles_labels()
     corner.legend(handles + curves, labels + names, loc="upper left", bbox_to_anchor=(0.0, 0.58), ncol=2,
                   frameon=False, fontsize=7, borderaxespad=0.0, handletextpad=0.3, columnspacing=0.8)
-    title = f"{landscape.x.quantity} × {landscape.y.quantity}"
+    title = f"{landscape.x.shown} × {landscape.y.shown}"
     said = [f"profiled over {', '.join(landscape.profiled)}: each pair its lowest loss"] if landscape.profiled else []
     said += [flat] if flat else []
     top.set_title(title + ("\n" + "; ".join(said) if said else ""), fontsize=9, color=INK, loc="left")

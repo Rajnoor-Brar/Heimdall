@@ -154,6 +154,16 @@ def test_a_source_says_where_it_came_from(trees):
     assert second.facts()["incomplete"] == ["B"] and first.label("events") == "10M" and first.label("folder") == "pdf"
 
 
+def test_a_sources_reference_curve_names_its_quantity_by_its_label(trees):
+    """Round 40 (V539): the facts' "against the curve q = t" reads q's label: the vocabulary's for pdf, an errand's own."""
+    from dataclasses import replace
+    first, _ = report_sources.sources(["P/validation"], "here")
+    first.doc.stats = {"reference": {"pdf": "MSTW08lo"}}
+    assert first.facts()["against"] == "the curve PDF = MSTW08lo"
+    first.doc.quantities["pdf"] = replace(first.doc.quantities["pdf"], label="parton densities")
+    assert first.facts()["against"] == "the curve parton densities = MSTW08lo"
+
+
 def test_a_marked_source_names_its_mark(trees):
     """V223: a source's facts carry its document's [source].mark, and --list and the front pages show it."""
     document = trees / "results" / "P" / "validation" / "01_pdf" / "plot.toml"

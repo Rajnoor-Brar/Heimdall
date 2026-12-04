@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from .config_model import Quantity
 from .errors import HeimdallError, did_you_mean
+from .quantities import quantity_label
 from .sweep import tag_of
 
 
-#: A derived axis's keys (doc:plots-sets): its source quantity, the part of each list value, its formats.
-KEYS = ("from", "part", "tag", "label")
+#: A derived axis's keys (doc:plots-sets): its source quantity, the part of each list value, its formats, its own label (V541).
+KEYS = ("from", "part", "tag", "label", "axis_label")
 
 
 def _formatted(form: str, part, what: str, name: str, source: str, tag: str, here: str) -> str:
@@ -24,7 +25,8 @@ def _formatted(form: str, part, what: str, name: str, source: str, tag: str, her
 def axes(plot: dict | None, quantities: dict, where: str) -> dict[str, tuple[Quantity, list[int]]]:
     """[plot.derived] (doc:plots-sets): each derived axis, a quantity whose values are the distinct `part`s
     of its source's list values, in the order they first appear, tagged and labelled by its formats; and, for each
-    of the source's values in turn, the index of its part. Refused, naming the source's value by its tag: a name
+    of the source's values in turn, the index of its part. Its label is `axis_label`, else its source's label with the part
+    (`$E$ (part 1)`), and a part's label without `label` is `<its label> = <part>` (V541). Refused, naming the source's value by its tag: a name
     already a quantity's, a source that is no quantity, a value that is not a list or too short, a format that
     fails on a part, two parts with one tag. A derived axis already among `quantities` (a loaded document's) is
     kept as it is."""
@@ -51,9 +53,9 @@ def axes(plot: dict | None, quantities: dict, where: str) -> dict[str, tuple[Qua
                                 or f"the quantities: {', '.join(plain)}")
         if isinstance(part, bool) or not isinstance(part, int) or part < 0:
             raise HeimdallError(f"{name}'s part must be a whole number from 0", where=here, hint=f"got {part!r}")
-        for key in ("tag", "label"):
+        for key in ("tag", "label", "axis_label"):
             if key in entry and not isinstance(entry[key], str):
-                raise HeimdallError(f"{name}'s {key} must be a string, a format of the part", where=here,
+                raise HeimdallError(f"{name}'s {key} must be a string" + (", a format of the part" if key != "axis_label" else ""), where=here,
                                     hint=f"got {entry[key]!r}")
         quantity = quantities[source]
         parts, index, first = [], [], {}
@@ -71,14 +73,15 @@ def axes(plot: dict | None, quantities: dict, where: str) -> dict[str, tuple[Qua
             index.append(parts.index(value[part]))
         tags = [_formatted(entry["tag"], p, "tag", name, source, first[k], here) if "tag" in entry else str(p)
                 for k, p in enumerate(parts)]
+        axis_label = entry.get("axis_label") or f"{quantity_label(quantity)} (part {part})"      # V541
         labels = [_formatted(entry["label"], p, "label", name, source, first[k], here) if "label" in entry
-                  else f"{name} = {p}" for k, p in enumerate(parts)]
+                  else f"{axis_label} = {p}" for k, p in enumerate(parts)]
         for k, tag in enumerate(tags):
             if tags.index(tag) != k:
                 raise HeimdallError(f"{name}'s parts {parts[tags.index(tag)]!r} ({source}'s value {first[tags.index(tag)]}) "
                                     f"and {parts[k]!r} ({source}'s value {first[k]}) both have the tag {tag}", where=here,
                                     hint="a tag format tells every part apart: {} keeps the part as it is")
-        out[name] = (Quantity(name, parts, tags=tags, labels=labels, derived_from=source), index)
+        out[name] = (Quantity(name, parts, tags=tags, labels=labels, derived_from=source, label=axis_label), index)
     return out
 
 

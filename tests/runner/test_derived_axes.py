@@ -60,11 +60,23 @@ def test_a_derived_axis_is_the_parts_of_its_sources_values_in_the_order_they_fir
     assert beam2.values == [5, 10, 18, 27.5] and beam2.tags == ["b2_5", "b2_10", "b2_18", "b2_27.5"]
     assert beam2.labels[0] == "$E_e$ = 5 GeV" and beam2.derived_from == "energies"
     assert beam1.values == [41, 100, 275, 920] and beam1.tags == ["41", "100", "275", "920"]   # the defaults
-    assert beam1.labels == ["beam1 = 41", "beam1 = 100", "beam1 = 275", "beam1 = 920"]
+    assert beam1.labels == ["$E$ (part 0) = 41", "$E$ (part 0) = 100", "$E$ (part 0) = 275", "$E$ (part 0) = 920"]   # V541
+    assert (beam1.label, beam2.label) == ("$E$ (part 0)", "$E$ (part 1)")
     by_name = {m.point.name: m for m in members}
     assert by_name["18x275_MSTW08lo"].values["beam2"] == 2 and by_name["18x275_MSTW08lo"].values["beam1"] == 2
     assert "beam1" not in by_name["bare"].values                              # a member without the source has none
     assert doc.quantities["energies"].derived_from is None
+
+
+def test_a_derived_axis_takes_its_axis_label_and_its_parts_labels_from_it(scratch):
+    """V541: axis_label is the axis's label and its parts' default; `label` still formats a part; its tags unchanged."""
+    doc, _, _ = plotdoc.load(a_document({"beam1": {"from": "energies", "part": 0, "axis_label": "$E_p$"},
+                                         "beam2": {"from": "energies", "part": 1, "axis_label": "$E_e$", "label": "{} GeV"}}))
+    beam1, beam2 = doc.quantities["beam1"], doc.quantities["beam2"]
+    assert beam1.label == "$E_p$" and beam1.labels[0] == "$E_p$ = 41" and beam1.tags[0] == "41"
+    assert beam2.label == "$E_e$" and beam2.labels[0] == "5 GeV"
+    with pytest.raises(HeimdallError, match="axis_label must be a string"):
+        plotdoc.load(a_document({"beam1": {"from": "energies", "part": 0, "axis_label": 3}}))
 
 
 def test_parts_shared_by_two_values_are_one_value_of_the_axis(scratch):

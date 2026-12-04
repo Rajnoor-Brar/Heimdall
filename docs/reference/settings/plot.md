@@ -43,7 +43,7 @@ The pages' cells, instead of the `plot_points` grid. An entry is a selector, a l
 |---|---|---|
 | table | — | — |
 
-[plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<name> = <part>`. Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`
+[plot.derived.<name>]: a plot-time quantity, in no identity, named as a quantity is in a set's `pages`, `curves`, `where`, `look` and `reference`. `from`: the quantity whose values are lists; `part`: which element of each (from 0); its values are the distinct parts, in the order they first appear. `tag` and `label` are Python formats of the part (`{}`, `{:02d}`): left out, the tag is the part as text and the label `<axis label> = <part>`. `axis_label`: the axis's own label, what a reader sees for it; left out, its source's label with the part, `$E$ (part 1)`. Refused at plan time, naming the source's value: a name already a quantity's, a source that is no quantity, a value not a list or too short, a format that fails on a part, two parts with one tag; and in `[ranking].by`
 
 ## `across`
 

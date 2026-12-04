@@ -16,6 +16,7 @@ from . import hepfiles, plot_style, plugins, schema
 from .errors import HeimdallError
 from .labels import canonical, labels_of
 from .paths import heimdall_root
+from .quantities import quantity_label
 from .plot_checks import (
     _banded, _curve_label, _curve_look, _errand_of, _errand_shown, axes_of, check_figures, endpoints, filler,
     override_of, page_settings, texts_of)
@@ -96,7 +97,7 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
         kept = [g for g in curve_groups if figure.x not in g]
-        table = layered({"axes": {"x": {"label": figure.x}, "y": {"label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " "))}}},
+        table = layered({"axes": {"x": {"label": quantity_label(errand.quantities[figure.x], axis=True)}, "y": {"label": SCAN_LABELS.get(figure.y, figure.y.replace(":", " "))}}},
                         figure.table)
         made += _pages(errand, members, yodas, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
                                                               table=table, type=figure.type or "Scatter2D")],
@@ -608,7 +609,7 @@ def sweep_of(p: _Paging, plans: list, curves: dict, page: str) -> dict | None:
 
 def fixed_lines(p: _Paging, plans: list) -> list[str]:
     """legend.quantities' lines (round 28 P5b.4): each swept quantity whose value is one on every curve of the page (its
-    page axes', the set's fixed ones), `name = value label`, in the errand's quantity order. A quantity with one
+    page axes', the set's fixed ones), `label = value label` (V539), in the errand's quantity order. A quantity with one
     value in the whole errand is the study's constant, and is left out."""
     if not plans:
         return []
@@ -619,7 +620,7 @@ def fixed_lines(p: _Paging, plans: list) -> list[str]:
             continue
         held = {plan.values.get(name) for plan in plans}
         if len(held) == 1 and None not in held:
-            lines.append(f"{name} = {value_label(quantity, held.pop())}")
+            lines.append(f"{quantity_label(quantity)} = {value_label(quantity, held.pop())}")      # V539: its label
     return lines
 
 

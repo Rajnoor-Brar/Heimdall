@@ -218,6 +218,20 @@ def quantity_numbers(numbers: Path) -> dict:
     return out
 
 
+def quantity_labels(numbers: Path, axis: bool = False) -> dict:
+    """Each quantity's label as the run's plot document gives it (V539: its own, else the vocabulary's, else its name;
+    `axis`: with the vocabulary's unit), {quantity: label}; {} when there is no document to read."""
+    import tomllib
+    from .config_model import Quantity
+    from .quantities import quantity_label
+    try:
+        data = tomllib.loads((numbers.parent.parent / "plot.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    return {name: quantity_label(Quantity(name, [], label=str((table or {}).get("label", ""))), axis=axis)
+            for name, table in (data.get("quantities") or {}).items()}
+
+
 #: A set's best points per quantity value (item 11), beside its statistics.csv.
 BEST = "best_by_value.csv"
 
@@ -319,7 +333,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     shown_landscapes = []
     if landscape:                                              # round 34: each pair's landscape, its PNG on the web page
         from stats.landscape import landscapes
-        made = landscapes(ranked, values, quantity_numbers(numbers), best_n)
+        made = landscapes(ranked, values, quantity_numbers(numbers), best_n, quantity_labels(numbers, axis=True))
         drawer = landscape_module()
         drawer.draw(made, numbers / LANDSCAPE, formats,
                     schema.default("stats", "landscape_map") if landscape_map is None else landscape_map)
@@ -330,5 +344,5 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     module = module or _bars_module()
     images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
                          work=work, say=say, density=density, counted=counted, phase=phase, bars=bars,
-                         workers=workers, best_n=best_n, landscapes=shown_landscapes)
+                         workers=workers, best_n=best_n, landscapes=shown_landscapes, labels=quantity_labels(numbers))
     return count, images

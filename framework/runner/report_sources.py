@@ -27,6 +27,7 @@ from . import config as configmod
 from . import config_check, config_imports, config_model, plot_pages
 from .errors import HeimdallError, did_you_mean
 from .paths import config_file, config_name, configs_root, results_root
+from .quantities import quantity_label
 from .sweep_sets import OLDER_DRAWINGS, TOTALITY, named_sets
 
 
@@ -148,7 +149,8 @@ class Source:
         complete = self.complete()
         reference = (self.doc.stats or {}).get("reference", "data")
         if isinstance(reference, dict):
-            against = "the curve " + ", ".join(f"{q} = {t}" for q, t in reference.items())
+            known = self.doc.quantities or {}                             # a quantity by its label (V539)
+            against = "the curve " + ", ".join(f"{quantity_label(known[q]) if q in known else q} = {t}" for q, t in reference.items())
         elif reference == "curves" or not ((self.doc.plot or {}).get("data") or {}).get("file"):
             against = "each page's first curve"
         else:

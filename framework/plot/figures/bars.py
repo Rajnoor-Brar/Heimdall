@@ -51,13 +51,14 @@ METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summa
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
          heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal",
-         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, landscapes=()) -> int:
+         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, landscapes=(), labels=None) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
     `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work` at `density`, its lines to `say`); the
     number of images. `counted(n)`: called after the n-th page with rows is drawn; `phase("summary")`: before the
     summary. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary alone. `workers` above 1: the
     pages drawn in a process pool of that many, bounded by the cores (each page alone, so the same bytes; round 26).
-    `best_n`: the summary's Best by value ([stats] best_n); `landscapes`: its Landscapes, (path, caption) (round 34)."""
+    `best_n`: the summary's Best by value ([stats] best_n); `landscapes`: its Landscapes, (path, caption) (round 34);
+    `labels`: {quantity: its label} (round 40, V539)."""
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     made = 0
@@ -71,7 +72,7 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
     if phase is not None:
         phase("summary")
     made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, density, best_n=best_n,
-                                 landscapes=landscapes))
+                                 landscapes=landscapes, labels=labels))
     return made
 
 

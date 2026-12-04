@@ -99,3 +99,56 @@ def test_identity_a_label_moves_no_point(scratch):
     named = ids(raw(quantities__ptmin={**PTMIN, "label": "$p_T^{min}$"},
                     quantities__pdf={**raw()["quantities"]["pdf"], "label": "parton densities"}, **swept))
     assert len(plain) == 4 and plain == named
+
+
+# ── the reader-facing sites (P4.3) ──────────────────────────────────────────────────────────────
+
+def _landscape(labels=None):
+    from stats import landscape
+    from test_landscape import A, B, _loss, _ranked
+    ranked, values = _ranked({"a": list(A), "b": list(B), "c": ["x", "y"]}, _loss)
+    return landscape.landscapes(ranked, values, {"a": A, "b": B}, best_n=3, labels=labels)[0]
+
+
+def test_sites_the_landscape_shows_labels_and_its_csv_keeps_the_names(tmp_path):
+    """The axes and the title by the labels the caller passes (with no label, the names, as before); the CSV's head keeps
+    the names, and so does its file's name."""
+    from test_landscape import _figure
+    plain, named = _landscape(), _landscape({"a": r"$p_T$ [GeV]", "b": r"$\alpha_s$"})
+    _, fig = _figure(plain)
+    assert (fig.axes[0].get_xlabel(), fig.axes[0].get_ylabel()) == ("a", "b")
+    assert fig.axes[1].get_title(loc="left").startswith("a × b")
+    drawer, fig = _figure(named)
+    assert (fig.axes[0].get_xlabel(), fig.axes[0].get_ylabel()) == (r"$p_T$ [GeV]", r"$\alpha_s$")
+    assert fig.axes[1].get_title(loc="left").startswith(r"$p_T$ [GeV] × $\alpha_s$")
+    one, two = drawer.write_csv(plain, tmp_path / "plain.csv"), drawer.write_csv(named, tmp_path / "named.csv")
+    assert one.read_bytes() == two.read_bytes() and drawer.name_of(plain) == drawer.name_of(named)
+
+
+def test_sites_the_summarys_best_by_value_names_a_quantity_by_its_label():
+    from stats import ranking
+    from runner import statstable
+    base = {"cell": "c", "page": "p1", "object": "run/pt/jet", "is_reference": False, "ndf": 10, "bins": 10, "reference": "data"}
+    rows = [{**base, "point": p, "curve": p, "chi2_ndf": v} for p, v in (("py8_a", 1.0), ("py8_b", 2.0))]
+    values = {"py8_a": {"pdf": "a"}, "py8_b": {"pdf": "b"}}
+    ranked = ranking.rank(rows, ranking.settings_of({"metrics": ["chi2_ndf"]}), values=values)
+
+    def table(**labels):
+        model = statstable.bars().summary_model(rows, "h", ranked, best_n=1, **labels)
+        return next(s for s in model.sections if s.key == "best-by-value").items[0]
+    plain, named = table(), table(labels={"pdf": "PDF"})
+    assert plain.key == named.key == "best-pdf"
+    assert plain.title.startswith("Best by pdf") and named.title.startswith("Best by PDF")
+    assert [r.label for r in named.rows][::2] == ["PDF = a", "PDF = b"]
+
+
+def test_sites_the_stats_read_labels_from_the_runs_document(tmp_path):
+    """statstable.quantity_labels: from the Run's plot document, its own label, else the vocabulary's, else the name."""
+    from runner import statstable
+    numbers = tmp_path / "statistics" / "totality"
+    numbers.mkdir(parents=True)
+    (tmp_path / "plot.toml").write_text('[quantities.ptmin]\nlabel = "$p_T$"\npoints = []\n\n[quantities.sqrts]\npoints = []\n\n'
+                                        '[quantities.lepton]\npoints = []\n', encoding="utf-8")
+    assert statstable.quantity_labels(numbers) == {"ptmin": "$p_T$", "sqrts": r"$\sqrt{s}$", "lepton": "lepton"}
+    assert statstable.quantity_labels(numbers, axis=True)["sqrts"] == r"$\sqrt{s}$ [GeV]"
+    assert statstable.quantity_labels(tmp_path / "no" / "run" / "here") == {}

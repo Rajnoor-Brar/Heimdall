@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                density="normal", counted=None, phase=None, bars=True, workers=1, best_n=5, landscapes=()) -> int:
+                density="normal", counted=None, phase=None, bars=True, workers=1, best_n=5, landscapes=(), labels=None) -> int:
     """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return 0
@@ -1691,3 +1691,33 @@ def test_entries_that_read_alike_are_said(stage):
     plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [{**spec, "look": {"line": "lepton"}}]}), configuration,
                      plans, notes=said)
     assert not [n for n in said if "read alike" in n]
+
+
+# ── quantity labels (round 40) ──────────────────────────────────────────────────────────────────
+
+def _labelled(errand, **labels):
+    return replace(errand, quantities={n: replace(q, label=labels.get(n, q.label)) for n, q in errand.quantities.items()})
+
+
+def test_the_fixed_lines_name_a_quantity_by_its_label(stage):
+    """V539: legend.quantities' lines read `label = value`: the name with no label, as before; its label with one."""
+    errand, configuration, plans = stage
+    shown = replace(errand, plot={**errand.plot, "legend": {"quantities": "header"}})
+    assert {tuple(p.document["page"]["quantities"]) for p in plot_pages.pages(shown, configuration, plans)} == \
+        {("lepton = em",), ("lepton = ep",)}
+    made = plot_pages.pages(_labelled(shown, lepton=r"$\ell$"), configuration, plans)
+    assert {tuple(p.document["page"]["quantities"]) for p in made} == {(r"$\ell$ = em",), (r"$\ell$ = ep",)}
+    assert {p.cell for p in made} == {"em", "ep"}                         # folders keep the tags
+
+
+def test_a_scan_figures_x_title_is_its_quantitys_label(scratch):
+    """V539, V540: a scan figure's x title is its quantity's label, the vocabulary's unit added on an axis."""
+    data = raw(errand__name="plotscan", errand__cfgs__one__sweeps=["lepton", "pdf"], errand__cfgs__one__plot_points=["pdf"],
+               quantities__lepton={"key": {"pythia": "Beams:idB"}, "values": [11, -11], "tags": ["em", "ep"],
+                                   "label": r"lepton ID"},
+               plot={"output": {"formats": ["png"]}, "figures": {"xs": {"class": "scan", "x": "lepton", "y": "sigma"}}})
+    errand = parse(data, scratch)
+    configuration = errand.pick(None)
+    plans = completed(errand, configuration)
+    page, = [p for p in plot_pages.pages(errand, configuration, plans) if p.rel.endswith("/xs")][:1]
+    assert page.document["page"]["x_label"] == "lepton ID"

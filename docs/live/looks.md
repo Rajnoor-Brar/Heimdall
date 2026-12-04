@@ -22,9 +22,10 @@ issue: none
 
 ## Decisions
 
-- **V544** One vocabulary of looks for every owner: a key's name, kind, choices and range are written once, in `look.toml`, and a leaf name two owners use has one kind (S1: one name, one meaning). Each owner's values are its own: plot's in `base.toml`, stats' in `framework/stats/style.toml`; neither reads the other's.
+- **V544** One vocabulary of looks for every owner: a key's name, kind, choices and range are written once, in `look.toml`, and a leaf name two owners use has one kind (S1: one name, one meaning). Each owner's values are its own: plot's in `base.toml`, stats' in `framework/stats/style.toml`; a style file's `[stats]` table is stats', the rest plot's; neither reads the other's. A drawing takes its owner's resolved look as an argument and reads every colour, size and resolution from it.
 
 ## Stable pages need
 
 - `plots-style`: the vocabulary, where a key's kind and choices are written; `check_style` by it; `resolve`; a style file's `[stats]` table.
+- `plots-statistics`, `plots-summary`: stats' look (`stats/style.toml`, a house's `[stats]`), what it colours and sizes; the report's in `[report]`; the landscape's map from the look.
 - `errand-file`: `[stats] formats`.

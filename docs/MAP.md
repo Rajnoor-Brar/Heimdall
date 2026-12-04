@@ -154,7 +154,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)
 - [live-landscape](live/landscape.md): the tuning landscape: each pair of a set's varied quantities' losses filled, the best starred, each value's best, mean and worst beside; its matrices in a csv (5 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key (7 KB)
-- [live-looks](live/looks.md): the looks' vocabulary: look.toml's kinds and keys for every owner, the grammars in code, one checker of a style layer (4 KB)
+- [live-looks](live/looks.md): the looks' vocabulary: look.toml's kinds and keys for every owner, the grammars in code, one checker of a style layer (5 KB)
 - [live-mpl-native](live/mpl-native.md): matplotlib in its own terms: no pyplot, a figure of its own per page; one tick grammar for every axis; the ROOT-worded keys renamed (7 KB)
 - [live-pads](live/pads.md): pads under the main frame as a list, each against its own reference: a ratio, a difference or a pull (4 KB)
 - [live-quantity-labels](live/quantity-labels.md): a quantity's label, LaTeX shown wherever a reader sees the quantity; the vocabulary's labels; an axis's unit (4 KB)

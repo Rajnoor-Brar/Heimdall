@@ -7,16 +7,14 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from runner import colormaps, plugins
-from runner.palettes import load as load_palettes
+from runner import plugins
 from stats import metrics as M
 
 document = plugins.load(Path(__file__).with_name("document.py"), "document")
 bars_page = plugins.load(Path(__file__).with_name("bars_page.py"), "bars_page")
 is_finite, latex_label, shown_value = bars_page.is_finite, bars_page.latex_label, bars_page.shown_value
 
-SERIES = document.SERIES
-INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
+INK, MUTED, SURFACE, SERIES = document.INK, document.MUTED, document.SURFACE, document.SERIES     # Paints: the look's
 
 #: What each summary page's number is and how the engine computes it (as Paint did, in the deleted
 #: src/Apps/Paint/Transform.hh), as its footnote.
@@ -36,10 +34,8 @@ CROSSED_NOTE = ("Page cells against curves: each entry a point's mean over the p
 
 # ── the summary's tables: a metric each (V174) ───────────────────────────────────────────────────────────
 
-_COLOURS = load_palettes()                          # palettes.toml's [report]
-SCALE, RATIO = _COLOURS.report["scale"], _COLOURS.report["ratio"]               # colour maps (runner.colormaps)
-LIGHT, DARK = colormaps.sample(SCALE, 0.0), colormaps.sample(RATIO, 1.0)        # one hue's light; dark, above a ratio's 1
-NEUTRAL, WARM = colormaps.sample(RATIO, 0.5), colormaps.sample(RATIO, 0.0)      # a ratio's 1, and below it
+#: A ratio's bars: dark above its 1, warm below, the ends of the look's [summary] ratio_map.
+DARK, WARM = document.Paint("ratio_map", 1.0), document.Paint("ratio_map", 0.0)
 
 #: How a table's cells are shaded, by its rule, as its subtitle says.
 SHADING = {"cost": "Shading: the darker a cell, the higher its cost. The palest is a value inside its good threshold; the darkest is "
@@ -63,16 +59,16 @@ def _short(objects: list[str]) -> dict[str, str]:
     return trimmed if len(set(trimmed.values())) == len(objects) else names
 
 
-def _shade(fraction: float) -> tuple:
-    """A cell's shade, `fraction` (0 to 1) along [report] scale's map."""
-    return colormaps.sample(SCALE, fraction)
+def _shade(fraction: float) -> document.Paint:
+    """A cell's shade, `fraction` (0 to 1) along the look's [summary] map."""
+    return document.Paint("map", fraction)
 
 
-def _toward(fraction: float, dark: bool) -> tuple:
-    """A ratio's or a difference's shade: `fraction` (0 to 1) from [report] ratio's middle (a ratio's 1) toward its
-    dark end, or toward its warm one."""
+def _toward(fraction: float, dark: bool) -> document.Paint:
+    """A ratio's or a difference's shade: `fraction` (0 to 1) from the look's [summary] ratio_map's middle (a ratio's
+    1) toward its dark end, or toward its warm one."""
     f = min(max(fraction, 0.0), 1.0)
-    return colormaps.sample(RATIO, 0.5 + f / 2 if dark else 0.5 - f / 2)
+    return document.Paint("ratio_map", 0.5 + f / 2 if dark else 0.5 - f / 2)
 
 
 def _fraction(name: str, st, rule: str, found: list[float]):

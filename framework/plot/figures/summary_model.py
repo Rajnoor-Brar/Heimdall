@@ -30,7 +30,7 @@ is_finite, latex_label, shown_value, number_or_none = (bars_page.is_finite, bars
     tables._crossed, tables._fraction, tables._natural, tables._notes_of, tables._parts, tables._ranking, tables._shade,
     tables._table, tables._table_of, tables._toward)
 
-INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
+INK, MUTED, SURFACE = document.INK, document.MUTED, document.SURFACE        # Paints: the renderer's look paints them
 
 
 # ── the leaderboard: ranked by stats/ranking.py ────────────────────────────────────────────────────────────
@@ -533,23 +533,25 @@ NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)
 
 
 def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None, say=print, density: str = "normal", best_n: int = 5,
-               landscapes=(), labels=None) -> list[Path]:
-    """The summary (V174, V196): `target`.html the document as one page (V199), whatever the formats; then
-    summary.tex, typeset by typeset.summary at `density` into `work` (the set's working folder; a folder of its own
+               work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
+               look: dict) -> list[Path]:
+    """The summary (V174, V196), in `look` (stats', resolved: its colours and maps, its page's resolutions, its
+    [summary] density): `target`.html the document as one page (V199), whatever the formats; then
+    summary.tex, typeset by typeset.summary at the look's density into `work` (the set's working folder; a folder of its own
     when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
-    DPIS[1]) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
+    the look's last resolution) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
     error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
     NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `best_n`, `landscapes` and
     `labels`: summary_model's. The files written."""
     model = summary_model(rows, heading, ranking, best_n=best_n, landscapes=landscapes, labels=labels)
+    scale = document.Scale(look)
     written = []
     if not (model.sections or model.facts or model.notes or model.front):
         return written
     target.parent.mkdir(parents=True, exist_ok=True)
     if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
-        page_.write_text(webpage.render(model, document.note_numbers(model), document), encoding="utf-8")
+        page_.write_text(webpage.render(model, document.note_numbers(model), scale), encoding="utf-8")
         written.append(page_)
     if not shutil.which("pdflatex"):
         if model.sections:
@@ -558,7 +560,8 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
     source = work / "summary.tex"
-    source.write_text(typeset.summary(model, document.note_numbers(model), document, layout.tex, density=density),
+    source.write_text(typeset.summary(model, document.note_numbers(model), scale, layout.tex,
+                                      density=look["summary"]["density"]),
                       encoding="utf-8")
     try:
         pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
@@ -571,7 +574,7 @@ def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str 
         written.append(target.with_suffix(".pdf"))
     for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
         old.unlink()
-    for fmt, tool in (("png", ["pdftoppm", "-r", str(document.DPIS[1]), "-png"]), ("svg", ["pdftocairo", "-svg"])):
+    for fmt, tool in (("png", ["pdftoppm", "-r", str(scale.DPIS[-1]), "-png"]), ("svg", ["pdftocairo", "-svg"])):
         if fmt not in formats:
             continue
         if not shutil.which(tool[0]):

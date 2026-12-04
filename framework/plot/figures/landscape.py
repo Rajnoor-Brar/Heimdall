@@ -17,12 +17,11 @@ from runner import colormaps, plugins
 
 _here = Path(__file__).parent
 document = plugins.load(_here / "document.py", "document")
-INK, MUTED, GRID, SURFACE = document.INK, document.MUTED, document.GRID, document.SURFACE
 
 UNDATED = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}        # the same bytes from the same numbers
 LEVELS = 12
-SIDES = (("best L", "-", INK, "o"), ("mean L", "--", INK, "D"), ("worst L", ":", MUTED, "v"))  # a side's three curves:
-                                             # each its own marker, at its lowest loss; a word's points read apart
+SIDES = (("best L", "-", "ink", "o"), ("mean L", "--", "ink", "D"), ("worst L", ":", "muted", "v"))  # a side's three
+                                             # curves, each its look's colour and its own marker, at its lowest loss
 
 
 def name_of(landscape) -> str:
@@ -73,25 +72,28 @@ def _set_axis(ax, which: str, axis) -> None:
     getattr(ax, f"set_{which}label")(axis.shown)                      # its label (V539)
 
 
-def figure(landscape, colormap):
-    """The landscape's figure: the map at the lower left, x's side curves above it, y's at its right, and in the corner
+def figure(landscape, look: dict):
+    """The landscape's figure in `look` (stats', resolved: its colours, and its [landscape] map, a colour map's name or
+    stops: runner.colormaps): the map at the lower left, x's side curves above it, y's at its right, and in the corner
     between them the colour scale over the legend. Axes in that order: map, top, side, corner, colour bar."""
     import matplotlib as mpl
     import numpy as np
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
-    fig = Figure(figsize=(7.2, 6.6), facecolor=SURFACE)
+    scale = document.Scale(look)
+    ink, muted, surface = scale.INK, scale.MUTED, scale.SURFACE
+    fig = Figure(figsize=(7.2, 6.6), facecolor=surface)
     FigureCanvasAgg(fig)
     grid = fig.add_gridspec(2, 2, width_ratios=(4.0, 1.7), height_ratios=(1.7, 4.0), wspace=0.06, hspace=0.06)
     ax = fig.add_subplot(grid[1, 0])
     xs, ys, losses = (np.array([c[k] for c in landscape.cells], dtype=float) for k in range(3))
-    norm, cmap = _norm(losses), colormaps.colormap(colormap, where="[stats] landscape_map")
+    norm, cmap = _norm(losses), colormaps.colormap(look["landscape"]["map"], where="[stats] landscape_map")
     flat = why_flat(landscape)
     if flat:
         square = not (landscape.x.numeric and landscape.y.numeric)
         shown = ax.scatter(xs, ys, c=losses, cmap=cmap, norm=norm, s=420 if square else 60, marker="s" if square else "o",
-                           edgecolors=INK, linewidths=0.4, zorder=2)
+                           edgecolors=ink, linewidths=0.4, zorder=2)
         ax.margins(0.12)
         for which, axis in (("x", landscape.x), ("y", landscape.y)):
             if not axis.numeric:                            # a word: a slot of its own, ½ either side
@@ -106,14 +108,14 @@ def figure(landscape, colormap):
         shown = ax.tricontourf(Triangulation(xs, ys, triangles), losses, levels=levels, cmap=cmap, norm=norm, zorder=1)
     if landscape.vetoed:
         ax.scatter([v[0] for v in landscape.vetoed], [v[1] for v in landscape.vetoed], marker="x", s=14,
-                   color=MUTED, linewidths=0.8, zorder=3, label="vetoed")
-    ax.scatter([r[0] for r in landscape.ran], [r[1] for r in landscape.ran], s=6, color=INK, zorder=4, label="ran")
+                   color=muted, linewidths=0.8, zorder=3, label="vetoed")
+    ax.scatter([r[0] for r in landscape.ran], [r[1] for r in landscape.ran], s=6, color=ink, zorder=4, label="ran")
     ring = [landscape.at(p) for p in landscape.top[1:]]
     if ring:
-        ax.scatter([r[0] for r in ring], [r[1] for r in ring], s=90, facecolors="none", edgecolors=INK, linewidths=1.0,
+        ax.scatter([r[0] for r in ring], [r[1] for r in ring], s=90, facecolors="none", edgecolors=ink, linewidths=1.0,
                    zorder=5, label=f"top {len(landscape.top)}")
     bx, by = landscape.at(landscape.best)
-    ax.scatter([bx], [by], marker="*", s=220, color=SURFACE, edgecolors=INK, linewidths=1.0, zorder=6, label="best")
+    ax.scatter([bx], [by], marker="*", s=220, color=surface, edgecolors=ink, linewidths=1.0, zorder=6, label="best")
     _set_axis(ax, "x", landscape.x)
     _set_axis(ax, "y", landscape.y)
 
@@ -121,8 +123,8 @@ def figure(landscape, colormap):
     side = fig.add_subplot(grid[1, 1], sharey=ax)
     corner = fig.add_subplot(grid[0, 1])
     corner.set_axis_off()
-    _marginal(top, landscape.x, landscape.sides[0], 0, norm)
-    _marginal(side, landscape.y, landscape.sides[1], 1, norm)
+    _marginal(top, landscape.x, landscape.sides[0], 0, norm, scale)
+    _marginal(side, landscape.y, landscape.sides[1], 1, norm, scale)
     bar = corner.inset_axes((0.06, 0.80, 0.88, 0.09))        # the colour scale across the corner's top
     colour = fig.colorbar(shown, cax=bar, orientation="horizontal")
     if not isinstance(norm, mpl.colors.LogNorm):           # round ticks, not the levels' edges
@@ -138,22 +140,23 @@ def figure(landscape, colormap):
     title = f"{landscape.x.shown} × {landscape.y.shown}"
     said = [f"profiled over {', '.join(landscape.profiled)}: each pair its lowest loss"] if landscape.profiled else []
     said += [flat] if flat else []
-    top.set_title(title + ("\n" + "; ".join(said) if said else ""), fontsize=9, color=INK, loc="left")
+    top.set_title(title + ("\n" + "; ".join(said) if said else ""), fontsize=9, color=ink, loc="left")
     return fig
 
 
-def _marginal(ax, axis, side: dict, k: int, norm) -> None:
+def _marginal(ax, axis, side: dict, k: int, norm, scale) -> None:
     """A quantity's side curves: each value's best, mean and worst loss over its ranked points (stats/landscape.py's
     side profile), at the value's place; the loss axis as the map's colour scale. Each curve a line with one marker,
     at its lowest loss. Words: points, no line between, the lowest marked larger."""
     import matplotlib as mpl
     at = sorted((axis.of(v), numbers) for v, numbers in side.items())
     where = [a for a, _ in at]
-    for j, (label, style, colour, marker) in enumerate(SIDES):
+    for j, (label, style, role, marker) in enumerate(SIDES):
+        colour = scale.colours[role]
         loss = [numbers[j] for _, numbers in at]
         lowest = min(range(len(loss)), key=lambda i: loss[i] if math.isfinite(loss[i]) else math.inf)
         xy = (where, loss) if k == 0 else (loss, where)
-        face = colour if j == 0 else SURFACE
+        face = colour if j == 0 else scale.SURFACE
         if axis.numeric:
             ax.plot(*xy, linestyle=style, marker=marker, markevery=[lowest], markersize=5, markerfacecolor=face,
                     color=colour, linewidth=1.0, label=label)
@@ -171,7 +174,7 @@ def _marginal(ax, axis, side: dict, k: int, norm) -> None:
         ax.tick_params(labelleft=False, labelsize=7)
         if isinstance(norm, mpl.colors.LogNorm):
             ax.set_xscale("log")
-    ax.grid(True, color=GRID, linewidth=0.5)
+    ax.grid(True, color=scale.GRID, linewidth=0.5)
     if not isinstance(norm, mpl.colors.LogNorm):           # no loss tick in the quarter at the map's joint
         lo, hi = ax.get_ylim() if k == 0 else ax.get_xlim()
         ticks = [v for v in mpl.ticker.MaxNLocator(4).tick_values(lo, hi) if lo + 0.25 * (hi - lo) <= v <= hi]
@@ -206,9 +209,9 @@ def write_csv(landscape, path: Path) -> Path:
     return path
 
 
-def draw(landscapes: list, folder: Path, formats: list[str], colormap) -> list[Path]:
-    """Each landscape's page into `folder`, in each of `formats` (png, pdf, svg; png when none is), in `colormap` ([stats]
-    landscape_map, a colour map's name or stops: runner.colormaps), and its csv (write_csv): the files written."""
+def draw(landscapes: list, folder: Path, formats: list[str], *, look: dict) -> list[Path]:
+    """Each landscape's page into `folder`, in each of `formats` (png, pdf, svg; png when none is), in `look` (stats',
+    resolved: figure's), a PNG at its last resolution, and its csv (write_csv): the files written."""
     import matplotlib
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     written = []
@@ -217,10 +220,10 @@ def draw(landscapes: list, folder: Path, formats: list[str], colormap) -> list[P
     folder.mkdir(parents=True, exist_ok=True)
     with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
         for landscape in landscapes:
-            fig = figure(landscape, colormap)
+            fig = figure(landscape, look)
             for fmt in formats:
                 path = folder / f"{name_of(landscape)}.{fmt}"
-                fig.savefig(path, dpi=150, facecolor=SURFACE, bbox_inches="tight",
+                fig.savefig(path, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"], bbox_inches="tight",
                             **({"metadata": UNDATED[fmt]} if fmt in UNDATED else {}))
                 written.append(path)
             written.append(write_csv(landscape, folder / f"{name_of(landscape)}.csv"))

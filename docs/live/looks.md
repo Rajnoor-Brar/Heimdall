@@ -16,6 +16,9 @@ issue: none
 - **`framework/stats/style.toml`** holds stats' values: `[colours]` (ink, muted, gridline, surface, series, accent, the bars' colours), `[page]` (size, body, small, dpis), `[landscape] map`, `[summary]` (density, map, ratio_map), its keys `look.toml`'s `[keys.stats]`.
 - **A `style.toml`'s `[stats]` table is stats' layer** (P3.2): `house_style()` is the rest, plot's, as before; `house_stats()` is the `[stats]` tables, checked as stats'. `plot_style.stats_look(stats)` resolves stats' look: its defaults, the house's `[stats]`, then the errand's `[stats.landscape_map]` and `[stats.summary] density`, which keep their names.
 - **`[stats] formats`** (P3.2): the formats of the bar graphs and the landscapes, `default` meaning `[plot]`'s output formats; `measure` reads it through `plot_style.stats_formats(errand)`.
+- **Stats' drawings take their look** (P3.3): `statstable.write_set(…, stats=)` resolves it once a set (`stats_look`) and passes it to `bars.draw`, `bars_page.page`, `landscape.draw` and `summary_of` (`look=`), which read every colour, the page's size, the text's sizes and the resolutions from it. The summary's model names a colour by its role, a `document.Paint` (`ink`, `surface`, a place on `[summary] map` or `ratio_map`); a `document.Scale(look)` paints them in `webpage` and `typeset`, and draws the bar graphs and landscapes. No module under `framework/plot/figures/` reads `palettes.toml` (`test_look.py`).
+- **The report keeps `[report]`** (W8): its summaries and bars are painted by `report_place._scale`, stats' defaults with `palettes.toml [report]`'s colours and maps.
+- **An errand without `[stats] landscape_map`** draws the look's `[landscape] map` (`stats/style.toml`'s, or a house's `[stats.landscape]`), no longer the schema's default.
 
 ## Decisions
 

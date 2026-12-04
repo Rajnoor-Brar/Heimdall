@@ -17,8 +17,6 @@ from __future__ import annotations
 import html
 import re
 
-from runner.palettes import load as load_palettes
-
 #: TeX's commands as characters, for a label's $…$.
 SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "δ", "Delta": "Δ", "epsilon": "ε",
            "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "Theta": "Θ", "kappa": "κ", "lambda": "λ",
@@ -28,7 +26,6 @@ SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "Gamma": "Γ", "delta": "
            "rightarrow": "→", "leftarrow": "←", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠",
            "approx": "≈", "sim": "∼", "infty": "∞", "sqrt": "√", "langle": "⟨", "rangle": "⟩", "prime": "′",
            "circ": "°", "gg": "≫", "ll": "≪", "propto": "∝", "sum": "Σ", "int": "∫", "partial": "∂"}
-INK, SURFACE = load_palettes().report["ink"], load_palettes().report["surface"]   # document.py's: a cell of them needs no style
 SPACES = {",": "\u2009", ";": "\u2005", ":": "\u2005", " ": " ", "!": "", "quad": "\u2003", "qquad": "\u2003\u2003"}
 
 CSS = """
@@ -165,7 +162,7 @@ def _caption(item) -> str:
     return f'<figcaption><span class="title">{text_of(item.title)}</span>{sub}</figcaption>'
 
 
-def _table(table, numbers: dict) -> list[str]:
+def _table(table, numbers: dict, scale) -> list[str]:
     heads = "".join(f'<th data-col="{j}">{text_of(h)}</th>' for j, h in enumerate(table.headers))
     out = [f'<figure class="item" id="{anchor("i", table.key)}">', _caption(table),
            '<div class="scroll"><table class="sortable">',
@@ -182,9 +179,9 @@ def _table(table, numbers: dict) -> list[str]:
         cells = []
         for cell in row.cells:
             kinds = " ".join(k for k, on in (("b", cell.bold), ("l", getattr(cell, "align", "center") == "left")) if on)
-            style = ";".join(f"{name}:{colour(value)}" for name, value, plain in (("background", cell.fill, SURFACE),
-                                                                                ("color", cell.ink, INK))
-                             if colour(value) != plain)              # the page's own colours go without saying
+            style = ";".join(f"{name}:{colour(value)}" for name, value, plain in (
+                ("background", scale.paint(cell.fill), scale.SURFACE), ("color", scale.paint(cell.ink), scale.INK))
+                             if colour(value) != plain)              # the look's own colours go without saying
             cells.append(f'<td{f" class={chr(34)}{kinds}{chr(34)}" if kinds else ""}'
                          f'{f" style={chr(34)}{style}{chr(34)}" if style else ""}>{text_of(cell.text)}</td>')
         kinds = " ".join(k for k, on in (("pin", getattr(row, "pinned", False)),) if on)
@@ -263,7 +260,7 @@ def _item(item, numbers: dict, scale) -> list[str]:
     if hasattr(item, "files"):
         return _images(item)
     if hasattr(item, "headers"):
-        return _table(item, numbers)
+        return _table(item, numbers, scale)
     if hasattr(item, "values"):
         return _ranking(item, numbers, scale)
     return _text(item, numbers)
@@ -271,7 +268,7 @@ def _item(item, numbers: dict, scale) -> list[str]:
 
 def render(document, numbers: dict, scale) -> str:
     """`document` as one HTML page: its heading and facts, its contents (each section, and the items of a section
-    of a few), its sections, its notes numbered as `numbers` says."""
+    of a few), its sections, its notes numbered as `numbers` says; its colours painted by `scale` (document.Scale)."""
     heading = text_of(document.heading or "Statistics")
     out = ["<!DOCTYPE html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',

@@ -285,7 +285,7 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
     target = folder / f"{stem}__{slug(part.set)}"
     data = target.with_suffix(".csv")
     build.copy(part.csv, data)
-    page = build.write(target.with_suffix(".html"), bars.webpage.render(document, numbers, bars.document))
+    page = build.write(target.with_suffix(".html"), bars.webpage.render(document, numbers, _scale(bars)))
     summary = part.csv.with_name("summary.html")
     if summary.is_file():
         build.copy(summary, build.out / STATS / "summaries" / f"{slug(part.source.address)}__{slug(part.set)}.html")
@@ -295,10 +295,21 @@ def _part(build: _Build, bars, part: Part, folder: Path, stem: str, say, method:
         if made is not None and any(s.key == "leaderboard" for s in document.sections) else ()
     shown = dataclasses.replace(document, notes={k: v for k, v in document.notes.items() if not _method_note(k)},
                                 front=[f for f in document.front if f.key != "front-method"]) if method else document
-    lines = _typeset().document(shown, bars.document.note_numbers(shown), _typeset().measured(bars.document, density),
+    lines = _typeset().document(shown, bars.document.note_numbers(shown), _typeset().measured(_scale(bars), density),
                                 _layout().tex, TEXT_W)
     return Typeset(heading, "statistics" + (" · as this report measures it" if part.look and "measures" not in heading else ""),
                    lines, [data], page, notes={k: document.notes[k] for k in numbers}, refer=method, record=record)
+
+
+def _scale(bars):
+    """The report's statistics' look (W8), a document.Scale: stats' defaults (framework/stats/style.toml), their colours
+    and maps the report's own, palettes.toml's [report], as before round 41."""
+    from . import look
+    from .palettes import load as load_palettes
+    report, base = load_palettes().report, look.defaults("stats")
+    colours = {key: report["grid" if key == "gridline" else key] for key in base["colours"]}
+    maps = {"map": report["scale"], "ratio_map": report["ratio"]}
+    return bars.document.Scale({**base, "colours": colours, "summary": {**base["summary"], **maps}})
 
 
 def _raw_rows(path: Path) -> list[dict]:
@@ -328,7 +339,7 @@ def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bo
         mine = pages[name]
         title = ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)
         against = next((r.get("reference", "") for r in mine if r.get("reference")), "")
-        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, typeset.measured(bars.document, density),
+        lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, typeset.measured(_scale(bars), density),
                               tex, TEXT_W)
         buffer = io.StringIO()
         out = csv.DictWriter(buffer, fieldnames=list(mine[0]), lineterminator="\n")

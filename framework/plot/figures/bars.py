@@ -50,10 +50,12 @@ METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summa
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
-         heading: str = "", ranking=None, work: Path | None = None, say=print, density: str = "normal",
-         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, landscapes=(), labels=None) -> int:
+         heading: str = "", ranking=None, work: Path | None = None, say=print,
+         counted=None, phase=None, bars: bool = True, workers: int = 1, best_n: int = 5, landscapes=(), labels=None, *,
+         look: dict) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
-    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work` at `density`, its lines to `say`); the
+    `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`, its lines to `say`), all in `look`
+    (stats', resolved: plot_style.stats_look); the
     number of images. `counted(n)`: called after the n-th page with rows is drawn; `phase("summary")`: before the
     summary. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary alone. `workers` above 1: the
     pages drawn in a process pool of that many, bounded by the cores (each page alone, so the same bytes; round 26).
@@ -64,21 +66,22 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
     made = 0
     every = [r for _, rows in pages for r in rows]
     names = metrics_on(every, st) or default_names()
-    jobs = [(rows, folder / name, formats, name, names) for name, rows in pages if rows] if bars else []
+    jobs = [(rows, folder / name, formats, name, names, look) for name, rows in pages if rows] if bars else []
     for drawn, written in enumerate(_drawn(jobs, workers), 1):
         made += bool(written)
         if counted is not None:
             counted(drawn)
     if phase is not None:
         phase("summary")
-    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, density, best_n=best_n,
-                                 landscapes=landscapes, labels=labels))
+    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n=best_n,
+                            landscapes=landscapes, labels=labels, look=look))
     return made
 
 
 def _page_job(job) -> list[Path]:
-    """bars.page of one job (its rows, target, formats, title, names): a pool's unit."""
-    return page(*job)
+    """bars.page of one job (its rows, target, formats, title, names, look): a pool's unit."""
+    *given, look = job
+    return page(*given, look=look)
 
 
 def _drawn(jobs: list, workers: int):

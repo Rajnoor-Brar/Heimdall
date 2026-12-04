@@ -368,7 +368,7 @@ def test_each_density_builds_the_summary_with_its_lengths(tmp_path, level):
     lengths = bars.typeset.density_of(level)
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     numbers, work = tmp_path / "statistics" / "totality", tmp_path / "work"
-    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work, density=level)
+    statstable.write_set(pages, numbers, ["pdf"], bars, ranking={"metrics": ["chi2_ndf"]}, work=work, stats={"summary": {"density": level}})
     tex = (work / "summary.tex").read_text(encoding="utf-8")
     line = f"{round(lengths['body'] * lengths['stretch'], 1):g}"
     assert rf"\@setfontsize\normalsize{{{lengths['body']:g}}}{{{line}}}" in tex and rf"\hdSize{{{lengths['table']:g}}}" in tex

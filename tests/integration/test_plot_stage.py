@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from runner import (
-    cli_parse, cli_plot, identity, labels, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
+    cli_parse, cli_plot, identity, labels, look, measure, plot, plot_checks, plot_data, plot_pages, plot_style, quantities, record, statstable,
     sweep, tools)
 
 from support import BUILD, apps  # noqa: E402
@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                density="normal", counted=None, phase=None, bars=True, workers=1, best_n=5, landscapes=(), labels=None) -> int:
+                counted=None, phase=None, bars=True, workers=1, best_n=5, landscapes=(), labels=None, *, look) -> int:
     """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return 0
@@ -1282,7 +1282,8 @@ def test_the_summary_is_scored_by_category(stage):
     assert [r.band for r in table.rows] == [True, False, False, True, False, False]
     assert any(c.text == "ref" for r in table.rows for c in r.cells)
     for key in names:                                   # every block fits the page; the mean on the last
-        lines = bars.typeset.table(items[key], {}, bars.document, bars.layout.tex, bars.typeset.TEXT_W)
+        lines = bars.typeset.table(items[key], {}, bars.document.Scale(look.resolve("stats")), bars.layout.tex,
+                                   bars.typeset.TEXT_W)
         specs = [[float(w) for w in re.findall(r"p\{([\d.]+)bp\}", line)] for line in lines if line.startswith(r"\begin{hdTable}")]
         assert sum(len(spec) - 1 for spec in specs) == 18                         # the label column, then the data's
         assert all(sum(w + 2 * bars.typeset.PAD for w in spec) <= bars.typeset.TEXT_W for spec in specs)

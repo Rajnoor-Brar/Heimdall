@@ -11,7 +11,7 @@ the same facts, items and notes, set in the report's fonts and colours (the macr
   table's text at its level's size.
 
 * `document(doc, numbers, scale, tex, width)`: its facts, then each section's items, then its notes, numbered as
-  `numbers` says (document.note_numbers). `scale` is document.py itself (its colours, its bars' reach, its text widths);
+  `numbers` says (document.note_numbers). `scale` is a document.Scale (a look's colours, its bars' reach, its text widths);
   `tex` the escaper (layout.tex: specials escaped, `$…$` kept); `width` the text's width in bp.
 * A **table** is one `longtable` a column block: the fewest blocks that fit the width, as the A4 layout cut them (its
   data columns in order, its last `tail` columns on the last block), each with the row labels; its header again on
@@ -35,8 +35,6 @@ import math
 import re
 import tomllib
 from pathlib import Path
-
-from runner.palettes import load as load_palettes
 
 SIZE = 8.0                      # pt: a table's text, as the preamble's \hdTable sets it
 PAD = 5.0                       # bp: a cell's padding, each side (\tabcolsep)
@@ -63,7 +61,7 @@ def density_of(level: str) -> dict:
 
 
 class measured:
-    """`scale` (document.py) with a table's text measured at `level`'s table size, where typeset measures at SIZE."""
+    """`scale` (a document.Scale) with a table's text measured at `level`'s table size, where typeset measures at SIZE."""
 
     def __init__(self, scale, level: str = "normal"):
         self._scale, self._factor = scale, density_of(level)["table"] / SIZE
@@ -267,15 +265,17 @@ def _title(item, numbers: dict, tex) -> list[str]:
     return lines
 
 
-def _cell(cell, tex, ink: str, surface: str) -> str:
+def _cell(cell, tex, scale) -> str:
+    """A table's cell in TeX, its ink and fill painted by `scale`; the look's own ink and surface go without saying."""
+    ink, fill = scale.paint(cell.ink), scale.paint(cell.fill)
     text = tex(cell.text) if cell.text not in ("", None) else ""
     if cell.bold and text:
         text = f"\\textbf{{{text}}}"
-    if _hex(cell.ink) != _hex(ink) and text:
-        text = f"\\textcolor[HTML]{{{_hex(cell.ink)}}}{{{text}}}"
+    if _hex(ink) != _hex(scale.INK) and text:
+        text = f"\\textcolor[HTML]{{{_hex(ink)}}}{{{text}}}"
     if getattr(cell, "align", "center") == "left":
         text = "\\raggedright\\arraybackslash " + text
-    fill = "" if _hex(cell.fill) == _hex(surface) else f"\\cellcolor[HTML]{{{_hex(cell.fill)}}}"
+    fill = "" if _hex(fill) == _hex(scale.SURFACE) else f"\\cellcolor[HTML]{{{_hex(fill)}}}"
     return fill + text
 
 
@@ -325,7 +325,7 @@ def table(item, numbers: dict, scale, tex, width: float) -> list[str]:
                 out.append("\\midrule")
             label = tex(row.label)
             label = f"\\textbf{{{label}}}" if row.bold else label
-            out.append(label + " & " + " & ".join(_cell(row.cells[j], tex, scale.INK, scale.SURFACE)
+            out.append(label + " & " + " & ".join(_cell(row.cells[j], tex, scale)
                                                   if j < len(row.cells) else "" for j in block) + "\\\\")
         out.append("\\end{hdTable}")
     return out
@@ -475,8 +475,8 @@ def unicode(texts: list[str]) -> list[str]:
     return [f"\\DeclareUnicodeCharacter{{{ord(c):04X}}}{{" + (f"\\ensuremath{{{MATH[c]}}}" if c in MATH else "?") + "}"
             for c in odd]
 
-#: A set's summary's look, the report's defaults: its font, its body's size in pt (None: its density's), its accent.
-LOOK = {"font": "sans", "size": None, "accent": load_palettes().report["accent"]}
+#: A set's summary's look: its font, its body's size in pt (None: its density's); its accent is its scale's (the look's).
+LOOK = {"font": "sans", "size": None}
 #: The text's width in bp, as PREAMBLE's geometry leaves it: A4, 18 mm each side.
 TEXT_W = 595.28 - 2 * 18 * 72 / 25.4
 #: The summary's sections: each starts a page, is in the contents and heads its pages, over PREAMBLE's \hdStatSection.
@@ -487,10 +487,11 @@ SECTIONS = (r"\let\hdStatSectionBase\hdStatSection",
 
 def summary(doc, numbers: dict, scale, tex, width: float = TEXT_W, look: dict | None = None,
             density: str = "normal") -> str:
-    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys; a size None is the density's body) and
+    """A set's summary as a whole .tex file: PREAMBLE in `look` (LOOK's keys and the accent, `scale`'s by default; a
+    size None is the density's body) and
     `density`, its links coloured in the accent; a title, the contents (a line a section, each a link), then the
     document as `document` sets it, its tables measured at the density's size, each section on a page of its own."""
-    look = {**LOOK, **(look or {})}
+    look = {**LOOK, "accent": scale.ACCENT, **(look or {})}
     scale = measured(scale, density)
     heading = tex(doc.heading) if doc.heading else "Statistics"
     lines = [preamble(look["font"], look["accent"], look["size"], heading, density),

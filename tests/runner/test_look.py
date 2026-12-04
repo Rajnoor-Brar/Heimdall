@@ -3,6 +3,8 @@ grammars kept in code, and a style layer checked by it."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from runner import look, plot_figures, plot_style, schema
@@ -137,3 +139,32 @@ def test_formats_stats_drawings_take_stats_formats_else_plots():
     from types import SimpleNamespace
     assert plot_style.stats_formats(SimpleNamespace(plot={"output": {"formats": ["pdf", "png"]}}, stats={})) == ["pdf", "png"]
     assert plot_style.stats_formats(SimpleNamespace(plot={"output": {"formats": ["pdf"]}}, stats={"formats": ["svg"]})) == ["svg"]
+
+
+# ── stats' drawings take their look (P3.3) ───────────────────────────────────────────────────────────
+
+#: The modules under framework/plot/figures/ that may read palettes.toml or name its [report]: none. The report's own
+#: path (runner/report_*.py) reads [report] and hands the drawings its look (report_place._scale).
+REPORT_READERS: set[str] = set()
+
+
+def test_no_stats_drawing_reads_the_palettes_or_report():
+    import re
+    figures = Path(look.__file__).resolve().parents[1] / "plot" / "figures"
+    reading = {path.name for path in figures.glob("*.py")
+               if re.search(r"load_palettes|runner\.palettes|palettes\.load|\[report\]|\.report\b", path.read_text(encoding="utf-8"))}
+    assert reading == REPORT_READERS
+
+
+def test_a_look_paints_the_models_roles_and_the_report_keeps_its_own():
+    from runner import report_place, statstable
+    bars = statstable.bars()
+    stats = look.resolve("stats", {"colours": {"ink": "#123456"}, "summary": {"map": ["#000000", "#ffffff"]}})
+    scale = bars.document.Scale(stats)
+    assert scale.paint(bars.document.INK) == "#123456" and scale.paint("white") == "white"
+    assert scale.paint(bars.document.Paint("map", 0.5)) == (0.5, 0.5, 0.5)
+    assert scale.colour_of(1.0, 2.0, 100.0, bars.document.SERIES, None) == stats["colours"]["series"]
+    assert scale.colour_of(-1e9, 2.0, 100.0) == stats["colours"]["bar_wild"][1]
+    from runner.palettes import load
+    report = report_place._scale(bars)
+    assert report.INK == load().report["ink"] and report.maps["map"] == load().report["scale"]

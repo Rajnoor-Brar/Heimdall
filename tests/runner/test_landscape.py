@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from runner import schema
+from runner import look
 from stats import landscape, ranking
 from test_stats_ranking import row
 
@@ -77,15 +77,20 @@ def test_numbers_of_two_quantities_are_each_points_own_and_of_one_none():
     assert landscape.landscapes(one, values) == []
 
 
-#: The landscape's colour map, as an errand without [stats] landscape_map draws it (the schema's default).
-MAP = schema.default("stats", "landscape_map")
+#: The landscape's colour map, as an errand without [stats] landscape_map draws it: stats' look's (framework/stats/style.toml).
+MAP = look.defaults("stats")["landscape"]["map"]
+
+
+def drawn_in(colormap=MAP) -> dict:
+    """Stats' look, its landscape in `colormap`."""
+    return {**look.resolve("stats"), "landscape": {"map": colormap}}
 
 
 def _figure(made, colormap=MAP):
     from runner import plugins
     from runner.paths import heimdall_root
     drawer = plugins.load(heimdall_root() / "framework" / "plot" / "figures" / "landscape.py", "landscape")
-    return drawer, drawer.figure(made, colormap)
+    return drawer, drawer.figure(made, drawn_in(colormap))
 
 
 def test_drawn_fills_the_pairs_marks_the_best_and_the_top_and_puts_the_marginals_beside():
@@ -135,7 +140,7 @@ def test_drawn_too_few_or_one_line_of_pairs_is_a_scatter_that_says_why(tmp_path)
     assert isinstance(fig.axes[0].collections[0], PathCollection)
     pair = replace(ab, cells=ab.cells[:2])
     assert "too few" in drawer.why_flat(pair)
-    written = drawer.draw([pair], tmp_path / "landscape", ["png", "pdf", "eps"], MAP)
+    written = drawer.draw([pair], tmp_path / "landscape", ["png", "pdf", "eps"], look=drawn_in())
     assert [p.name for p in written] == ["a-b.png", "a-b.pdf", "a-b.csv"]
 
 
@@ -148,7 +153,7 @@ def test_the_csv_holds_best_mean_and_worst_as_three_matrices_side_by_side(tmp_pa
     ab = landscape.landscapes(ranked, values, {"a": A, "b": B})[0]
     ab = replace(ab, cells=tuple(c for c in ab.cells if not (c[0] == 3.0 and c[1] == 1000.0)))      # one pair unmet
     drawer = _figure(ab)[0]
-    drawer.draw([ab], tmp_path, ["png"], MAP)
+    drawer.draw([ab], tmp_path, ["png"], look=drawn_in())
     rows = list(csv.reader((tmp_path / "a-b.csv").open(encoding="utf-8")))
     head = rows[0]
     assert head[0].startswith("b \\ a: best L") and head[1:4] == ["1", "2", "3"]
@@ -172,8 +177,8 @@ def test_an_axis_of_values_not_all_numbers_sits_at_their_places(given):
 
 
 def test_the_map_is_stats_landscape_map_a_name_or_its_stops():
-    """Design plan 21: the landscape is drawn in [stats] landscape_map (default viridis, the schema's), a name of any
-    source or its own stops."""
+    """Design plan 21: the landscape is drawn in [stats] landscape_map (default viridis, stats' look's [landscape] map),
+    a name of any source or its own stops."""
     from runner import colormaps
     ranked, values = _ranked({"a": list(A), "b": list(B)}, _loss)
     (ab,) = landscape.landscapes(ranked, values, {"a": A, "b": B})

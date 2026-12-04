@@ -15,7 +15,7 @@ from .labels import canonical
 from .palettes import load as load_palettes
 from .paths import heimdall_root, resolve
 from .plot_figures import DEFAULT, TITLE_SLOTS
-from .sweep_sets import _filter_shape, check_curve_style, is_colour, values_of
+from .sweep_sets import _filter_shape, check_curve_style, is_colour, values_of  # noqa: F401 (is_colour: test_palettes)
 from .sweep_sets import resolve as filter_values
 
 

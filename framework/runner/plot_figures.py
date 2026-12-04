@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import hepfiles, look, schema
-from .sweep_sets import CURVE_FILLS
 
 
 FORMATS = tuple(schema.keys("output")["formats"]["choices"])

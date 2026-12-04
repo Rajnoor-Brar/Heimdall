@@ -300,17 +300,19 @@ def _quantity(q) -> dict:
     out = {"points": _rows(list(q.values), [tag_of(q, i) for i in indices], [label_of(q, i) for i in indices], list(q.styles))}
     if q.silent:
         out["silent"] = True
+    if q.label:                                           # V539: what a reader sees for it, written only when set
+        out["label"] = q.label
     if q.bundles:                                         # resolved, as tags: the document's sets name them alone
         out["bundles"] = {name: [tag_of(q, i) for i in found] for name, found in q.bundles.items()}
     return out
 
 
 #: A document's [quantities.<q>]'s keys: `exclude`, an older document's, is read as its [axes].chosen.
-QUANTITY_KEYS = ("points", "exclude", "silent", "bundles")
+QUANTITY_KEYS = ("points", "exclude", "silent", "bundles", "label")
 
 
 def _quantity_of(name: str, table: dict, where: str = "") -> Quantity:
-    """A document's [quantities.<q>]: its points (V172), and its bundles as tags lists."""
+    """A document's [quantities.<q>]: its points (V172), its label (V539), and its bundles as tags lists."""
     for key in table:
         if key not in QUANTITY_KEYS:
             raise HeimdallError(f"unknown key '{key}'", where=f"{where}[quantities.{name}]",
@@ -319,7 +321,7 @@ def _quantity_of(name: str, table: dict, where: str = "") -> Quantity:
     styles = [dict(r.get("style", {})) for r in rows]
     quantity = Quantity(name, [r.get("value") for r in rows], tags=[str(r["tag"]) for r in rows],
                         labels=[r.get("label", r["tag"]) for r in rows], styles=styles if any(styles) else [],
-                        silent=bool(table.get("silent", False)))
+                        silent=bool(table.get("silent", False)), label=str(table.get("label", "")))
     quantity.bundles = values.read_bundles(quantity, dict(table.get("bundles", {})), f"{where}[quantities.{name}]")
     return quantity
 

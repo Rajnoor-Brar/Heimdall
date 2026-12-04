@@ -503,7 +503,7 @@ Merged over the errand file's `[cluster]`, key by key, for this configuration's 
 
 # `[quantities.<q>]`
 
-[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`bundles`](#bundles) · [`points`](#points-2) · [`fixed`](#fixed-1) · [`fields`](#fields)
+[`shape`](#shape) · [`to`](#to) · [`format`](#format) · [`description`](#description-2) · [`label`](#label) · [`bundles`](#bundles) · [`points`](#points-2) · [`fixed`](#fixed-1) · [`fields`](#fields)
 
 ## `shape`
 
@@ -536,6 +536,14 @@ A Python format for the value: `"{}*GeV"`
 | string | — | — |
 
 What the quantity is.
+
+## `label`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | — | — |
+
+The quantity's own label (round 40), in **LaTeX** as a point's label is (`'$p_T^{\mathrm{min}}$'`; TLatex refused with its LaTeX as the hint): shown wherever a reader sees the quantity (a page's fixed lines and key lines, an axis title, a derived axis's labels, the landscape's axes, the summary's groups), never where a user types it (folder and file names, tags, config keys, CSV cells, the terminal, `--plan`). Left out: the vocabulary's label (`schema/quantities.toml`), else its name. An axis title adds the vocabulary's unit, `label [unit]`, when the label does not hold it. In no identity: setting it reruns nothing.
 
 ## `bundles`
 
@@ -571,7 +579,7 @@ A compound quantity: `{ <field> = <its binding> }`, each field a quantity of its
 
 ## A row of `points`
 
-[`tag`](#tag) · [`value`](#value) · [`label`](#label) · [`style`](#style)
+[`tag`](#tag) · [`value`](#value) · [`label`](#label-1) · [`style`](#style)
 
 ### `tag`
 

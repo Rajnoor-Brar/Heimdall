@@ -279,11 +279,12 @@ def _quantity(name: str, table: dict, at: str) -> Quantity:
                                 styles=[{k: v for k, v in s.items() if v != DEFAULT} for s in table.get("styles", [])],
                                 shape=table.get("shape", ""),
                                 target=_as_list(table.get("target")), format=table.get("format", ""),
-                                description=table.get("description", ""),
+                                description=table.get("description", ""), label=table.get("label", ""),
                                 silent=silent)
     quantity.bundles = read_bundles(quantity, table.get("bundles", {}), at)
     check_shapes(quantity, at)                                          # V58: the vocabulary's shape
     no_tlatex(quantity.labels, f"{at}.labels")
+    no_tlatex(quantity.label, f"{at}.label")
     return quantity
 
 

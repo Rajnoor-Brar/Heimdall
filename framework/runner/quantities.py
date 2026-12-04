@@ -36,7 +36,7 @@ def shipped_vocabulary() -> dict:
 
 
 #: What a folder's quantities.toml entry may say to declare a name the vocabulary lacks.
-DECLARING = ("shape", "unit", "doc", "per_beam", "unnamed")
+DECLARING = ("shape", "unit", "doc", "per_beam", "unnamed", "label")
 _VOCABULARY: tuple[dict, dict] | None = None             # (the chains it was made from, the vocabulary)
 
 
@@ -65,7 +65,7 @@ def _declared(chains: dict) -> dict:
                 declared = {k: entry[k] for k in DECLARING if k in entry}
                 if key in shipped:
                     raise HeimdallError(f"{name} declares '{key}', which Heimdall's vocabulary has", where=str(path),
-                                   hint="map it without shape, unit and doc: its meaning is the vocabulary's")
+                                   hint="map it without shape, unit, label and doc: its meaning is the vocabulary's")
                 _check_shape_text(declared["shape"], f"{path}: {key}.shape")
                 if key in where and {k: v for k, v in out[key].items() if k != "declared"} != declared:
                     raise HeimdallError(f"'{key}' is declared twice, differently", where=str(path), hint=f"and in {where[key]}")
@@ -321,6 +321,19 @@ def check_shapes(quantity, where: str) -> None:
             unit = f" in {entry['unit']}" if entry.get("unit") else ""
             raise HeimdallError(f"[quantities.{quantity.name}] value {place} is {value!r}, not {_shape_text(entry['shape'])}{unit}",
                            where=where, hint=entry.get("doc", ""))
+
+
+def quantity_label(quantity, *, axis: bool = False) -> str:
+    """What a reader sees for a quantity (V539, V540): its own `label`, else the vocabulary's for its name (a derived
+    axis's is its own, built from its source's: derived.axes), else its name. On an axis (`axis`), `label [unit]` when
+    the vocabulary gives a unit the label does not hold. A pseudo-quantity (@run, @mark, …) is its name."""
+    name = quantity.name
+    if name.startswith("@"):
+        return name
+    entry = vocabulary().get(name) or {}
+    label = quantity.label or entry.get("label") or name
+    unit = entry.get("unit")
+    return f"{label} [{unit}]" if axis and unit and unit not in label else label
 
 
 # ── providers: things a value needs installed (doc:tool-contract, category 1) ─────────────────────────────

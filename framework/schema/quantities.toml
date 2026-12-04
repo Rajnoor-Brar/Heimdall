@@ -8,6 +8,8 @@
 #   shape    "float" | "int" | "pdg" (a PDG id) | "str" | "bool", several joined by "|", or a list of
 #            shapes: a list value with one entry each, in order
 #   unit     the unit of a number
+#   label    what a reader sees for it, in LaTeX (V540): an errand's [quantities.<q>] label over it, its
+#            name when neither; an axis title adds the unit, `label [unit]`
 #   builtin  true: the runner provides it from the configuration (events, threads); declared as a
 #            quantity it may be swept, and each point then has that value (V56)
 #   per_beam true: a list in the run's beam order, [beam A, beam B] (V62). A tool whose card needs its
@@ -18,6 +20,7 @@
 [energies]
 shape    = ["float", "float"]
 unit     = "GeV"
+label    = '$E$'
 per_beam = true
 unnamed  = ["hadron", "lepton"]       # the order of a point that names no beams (V62)
 doc      = "the beam energies, [beam A, beam B]: the run's order, which each tool's card is given"
@@ -25,31 +28,38 @@ doc      = "the beam energies, [beam A, beam B]: the run's order, which each too
 [sqrts]
 shape = "float"
 unit  = "GeV"
+label = '$\sqrt{s}$'
 doc   = "the centre-of-mass energy, for symmetric beams"
 
 [beam_a]
 shape = "pdg"
+label = 'beam A'
 doc   = "beam A's PDG id"
 
 [beam_b]
 shape = "pdg"
+label = 'beam B'
 doc   = "beam B's PDG id"
 
 [beams]
 shape    = ["pdg", "pdg"]
+label    = 'beams'
 per_beam = true
 doc      = "the beams' PDG ids, [beam A, beam B]: they name the run's beam order"
 
 [pdf]
 shape = "str|int"
+label = 'PDF'
 doc   = "the proton PDF: an LHAPDF set (as each tool writes it), or a generator's own set number"
 
 [events]
 shape   = "int"
+label   = 'events'
 builtin = true
 doc     = "events per point (the configuration's event_count)"
 
 [threads]
 shape   = "int"
+label   = 'threads'
 builtin = true
 doc     = "threads per generator (the configuration's threads)"

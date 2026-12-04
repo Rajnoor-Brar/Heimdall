@@ -72,6 +72,7 @@ quantities.<q>.shape | string or list | -
 quantities.<q>.to | string or table | -
 quantities.<q>.format | string | -
 quantities.<q>.description | string | -
+quantities.<q>.label | string | -
 quantities.<q>.bundles | table | -
 quantities.<q>.points | list | -
 quantities.<q>.fixed | string or integer or number | -

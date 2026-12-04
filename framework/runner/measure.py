@@ -25,83 +25,87 @@ def measures_nothing(errand) -> bool:
 NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
 
 
-def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> int:
-    """Each set's statistics (V160, V164): statistics/<set>/statistics.csv, cleared first, its bar graphs and
-    summary, then its stamp (statstable.stamp_of); a set whose stamp is what its inputs give now is kept as it is,
-    and says so, unless `force` (--restat). A set whose summary pdflatex fails is said, unstamped, and
-    failed, what it wrote kept. (the rows written or kept, the sets failed)."""
+def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False):
+    """Each set's statistics (V160, V164), computed here a set after another, then drawn as one pass (round 41 P4.2):
+    statistics/<set>/statistics.csv, cleared first, then its bar graphs, landscapes and summary as jobs, a group a set
+    (`stats:<set>`). A set whose stamp is what its inputs give now (statstable.stamp_of) is kept as it is, and says so,
+    unless `force` (--restat). The pass's finish stamps each set whose group is whole (V444: out first, in last); a set
+    whose summary pdflatex fails is said, unstamped, and failed, what it wrote kept; a set a stop cut stays in
+    `say.cleared`, unstamped. (the pass, `rows()`: (the rows written or kept, the sets failed) once it is finished.)"""
+    from draw.graph import Pass
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
     drawing = statstable.bars_wanted(errand)                    # [stats] bars, --no-stat-bars (V468)
     landscaped = statstable.landscape_wanted(errand)            # [stats] landscape (round 34)
-    counted, images, tables, failed = 0, 0, [], 0
+    formats, look = plot_style.stats_formats(errand), plot_style.stats_look(errand.stats)
     measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
-    total = sum(len([p for p in pages_ if outcomes[str(p.config)][0]]) for _, pages_ in measured_)
     if measured_:
-        say.step("stats", total, "page")
-    done, kept = 0, []
+        say.step("stats", len(measured_), "set")               # its sets; their drawing is the draw row's (W2)
+    done, counted, kept, listed, sets = 0, 0, [], [], []
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
-        stamp = statstable.stamp_of(pages_, errand, set_, plot_style.stats_formats(errand),
-                                    measured=lambda page: outcomes[str(page.config)][0], bars=drawing,
-                                    landscape=landscaped)
+        stamp = statstable.stamp_of(pages_, errand, set_, formats, measured=lambda page: outcomes[str(page.config)][0],
+                                    bars=drawing, landscape=landscaped)
         stamped = numbers / statstable.STAMP
+        done += 1
         if (not force and stamped.is_file() and (numbers / "statistics.csv").is_file()
                 and stamped.read_text(encoding="utf-8").strip() == stamp):
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
             say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept")
             kept.append(len(statstable.read(numbers / "statistics.csv")))
-            done += len(read)
             say.count("stats", done)
             continue
         stamped.unlink(missing_ok=True)                         # out first, in last: a torn pair is measured again (V444)
         plot._clear(numbers)
-        own = statstable.own_ranking(errand, set_)
-
-        latest = [done]                                          # the count the summary's phase is shown at
-
-        def counting(n: int, before: int = done) -> None:
-            latest[0] = before + n
-            say.count("stats", latest[0])
-
-        def phasing(word: str) -> None:
-            say.count("stats", latest[0], phase=word)
-
-        try:
-            count, drawn = statstable.write_set(read, numbers, plot_style.stats_formats(errand), bars,
-                                                statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
-                                                ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
-                                                work=_summary_work(pages_), say=say,
-                                                preset=plot._preset_given(errand, "ranking"), bars=drawing,
-                                                workers=int((errand.plot or {}).get("workers", 4)),
-                                                best_n=int((errand.stats or {}).get("best_n", 5)), landscape=landscaped,
-                                                stats=errand.stats)
-        except bars.Typesetting as error:                       # its numbers, bar graphs and web page are kept
-            say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
-            failed += 1
-            done += len(read)
+        made = statstable.tables(read, numbers, statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
+                                 errand.ranking, over=statstable.own_ranking(errand, set_), set_name=set_,
+                                 preset=plot._preset_given(errand, "ranking"),
+                                 best_n=int((errand.stats or {}).get("best_n", 5)))
+        if made is None:                                        # a set with no rows: its pages read, none drawn
             say.count("stats", done)
             continue
-        if count:                                               # last: a measurement stopped half way has none
-            fileio.write_atomic(numbers / statstable.STAMP, stamp + "\n")
-        done += len(read)
-        if count:
+        group = f"stats:{set_ or numbers.name}"
+        while any(group == g for *_, g, _ in sets):             # two roots' sets of one name
+            group += "+"
+        jobs, finished = statstable.jobs(made, formats, bars, look=look, work=_summary_work(pages_), say=say,
+                                         bars=drawing, landscape=landscaped, group=group)
+        say.cleared.add(set_ or "")                             # half drawn until finished (a stop names it)
+        listed += jobs
+        sets.append((set_, numbers, stamp, group, finished))
+        counted += made.count
+        say.count("stats", done, note=f"{counted} curve(s), {len(sets)} set(s)")
+    got = [sum(kept), 0]
+
+    def finish(outcome) -> int:
+        counted, tables, images, failed = 0, [], 0, 0
+        for set_, numbers, stamp, group, finished in sets:
+            if not any(job.group == group and job.id in outcome.stopped for job in listed):
+                say.cleared.discard(set_ or "")
+            try:
+                count, drawn = finished(outcome)
+            except bars.Typesetting as error:                   # its numbers, bar graphs and web page are kept
+                say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
+                failed += 1
+                continue
+            if group not in outcome.incomplete:                 # last: a set a stop cut has none
+                fileio.write_atomic(numbers / statstable.STAMP, stamp + "\n")
             counted += count
             tables.append(numbers)
             images += drawn
-            say.count("stats", done, note=f"{counted} curve(s), {len(tables)} set(s) · {_imaged(images, drawing)}")
-        else:                                                   # a set with no rows: its pages read, none drawn
-            say.count("stats", done)
-    also = f", {len(kept)} set(s) kept" if kept else ""
-    if counted:
-        shown = tables[0] if len(tables) == 1 else tables[0].parent
-        say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {_imaged(images, drawing)}{also} → {shown}")
-    elif kept:
-        say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
-    elif measured_:
-        say.end("stats")
-    return counted + sum(kept), failed
+        got[:] = [counted + sum(kept), failed]
+        if outcome.stopped:                                     # a stop's lines are the command's
+            return failed
+        also = f", {len(kept)} set(s) kept" if kept else ""
+        if counted:
+            shown = tables[0] if len(tables) == 1 else tables[0].parent
+            say.end("stats", f"stats: statistics of {counted} curve(s), {len(tables)} set(s), {_imaged(images, drawing)}{also} → {shown}")
+        elif kept:
+            say.end("stats", f"stats: {len(kept)} set(s) kept, their inputs unchanged (--restat measures them again)")
+        elif measured_:
+            say.end("stats")
+        return failed
+    return Pass(listed, finish), lambda: tuple(got)
 
 
 def _imaged(images: int, drawing: bool) -> str:
@@ -158,20 +162,21 @@ def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
     plot_data.say_left(errand, say)
     token = plot_data._LOGS.set(plot_data.logs_of(plans) or plot_data._LOGS.get())
     try:
-        return _measure(errand, configuration, plans, say, picked, force)
+        return plot.run_stages([listed(errand, configuration, plans, say, picked, force)], errand, say)[0]
     finally:
         plot_data._LOGS.reset(token)
 
 
-def _measure(errand, configuration, plans, say, picked=None, force=False) -> int:
-    """The statistics alone (V168): the pages [plot] defines (as `measured` reads them), their documents in the
-    working folder's stats/, read by the engine (numbers, no images: their stats.json); each set's
-    statistics/<set>/, its bar graphs, and the metric figures' pages. The pages the engine could not read."""
+def listed(errand, configuration, plans, say, picked=None, force=False) -> plot.Stage:
+    """The statistics alone (V168), listed (round 41 P4.2): the pages [plot] defines (as `measured` reads them), their
+    documents in the working folder's stats/, read by the engine (numbers, no images: their stats.json); each set's
+    statistics/<set>/ (_tables), its drawing one pass; then the metric figures' pages. Its `failed`: the pages the
+    engine could not read."""
     if not errand.plot:
-        return 0
+        return plot.Stage()
     if measures_nothing(errand):
         say(NOTHING_MEASURED)
-        return 0
+        return plot.Stage()
     numbers = measured(errand, picked)
     notes: list[str] = []
     todo = plot_pages.pages(numbers, configuration, plans, notes, documents="stats")
@@ -182,7 +187,7 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
         say(f"stats: {note}")
     if not todo:
         say("stats: no complete point has a YODA product to measure")
-        return 0
+        return plot.Stage()
     refused = plot._computed(todo)                     # round 23: the engine, in this process
     outcomes = {str(p.config): (p.name not in refused, refused.get(p.name, "")) for p in todo}
     failed = 0
@@ -194,17 +199,19 @@ def _measure(errand, configuration, plans, say, picked=None, force=False) -> int
     groups: dict[tuple, list[plot_figures.Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    rows, broken = _tables(numbers, groups, outcomes, say, force)
-    failed += broken
-    if not rows and not broken:
-        say("stats: no page has numbers (heat maps and unread pages have none)")
+    sets, rows = _tables(numbers, groups, outcomes, say, force)
     read = [p for p in todo if outcomes[str(p.config)][0]]
-    failed += _metric_figures(numbers, configuration, read, plans, say)
     title = f"{plot._run_name(errand, configuration)} · {configuration.folder}"
-    for plots in {root.parent for root, set_ in groups if set_ and root is not None}:
-        if (plots / "index.html").is_file():           # drawn before it was measured: its sets now link their numbers
-            plot.write_sets_index(plots, title)
-    return failed
+
+    def then() -> int:
+        if rows() == (0, 0):
+            say("stats: no page has numbers (heat maps and unread pages have none)")
+        bad = _metric_figures(numbers, configuration, read, plans, say)
+        for plots in {root.parent for root, set_ in groups if set_ and root is not None}:
+            if (plots / "index.html").is_file():           # drawn before it was measured: its sets now link their numbers
+                plot.write_sets_index(plots, title)
+        return bad
+    return plot.Stage([sets], then, failed)
 
 
 def _metric_figures(errand, configuration, todo: list, plans: list, say) -> int:

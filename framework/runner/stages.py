@@ -16,8 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
-    execute, fileio, library, plot, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder, stopping,
-    tools_point)
+    execute, fileio, library, plot, plot_data, plotdoc, post, progress, record, record_snapshot, runs, runs_recorder,
+    stopping, tools_point)
 from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
@@ -458,24 +458,47 @@ def on_document(doc, target: Path, configuration, members: list, say, names, *, 
                 narrowed: str | None = None, force: bool = False, already: int = 0) -> int:
     """A plot document's own stages of `names`, in DOCUMENT_STAGES' order: `plot` draws its pages and `stats` measures
     them (measure.py; `picked`: these sets; `force`: every set, unchanged or not, --restat), both under its drawing lock
-    (`drawing`); then `report` builds its report (`report_after`; `already`: what failed in this job's stages before
-    these), the lock let go, since a report reads the pages and writes only reports/. Each is a section of the
-    drawing's progress (SECTIONS). The pages and sets that failed, and the report's 1 when it failed."""
-    from . import measure
+    (`drawing`) and drawn in one pass (_drawn); then `report` builds its report (`report_after`; `already`: what failed
+    in this job's stages before these), the lock let go, since a report reads the pages and writes only reports/. Each
+    is a section of the drawing's progress (SECTIONS). The pages and sets that failed, and the report's 1 when it
+    failed."""
     say = progress.of(say)
     say.of = say.of or shown_target(target)
     failed = 0
 
     with drawing(target) if {"plot", "stats"} & set(names) else contextlib.nullcontext():
-        if "plot" in names:
-            failed += _sectioned(say, "plot", lambda voice: plot.draw(doc, configuration, members, voice))
-        if "stats" in names:
-            failed += _sectioned(say, "stats", lambda voice: measure.measure(doc, configuration, members, voice,
-                                                                            picked=picked, force=force))
+        failed += _drawn(doc, configuration, members, say, names, picked, force)
     if "report" in names:                         # the lock let go: a report reads the pages and writes reports/
         failed += _sectioned(say, "report", lambda voice: report_after(doc, target, voice, narrowed=narrowed,
                                                                       failed=failed + already))
     return failed
+
+
+def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool) -> int:
+    """plot's and stats' stages of `names` listed, each in its section (plot.listed, measure.listed), then drawn as one
+    pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the first's section; each finished
+    in its order, plot's lines then stats', and its section closed. What failed."""
+    from . import measure
+    order = [stage for stage in ("plot", "stats") if stage in names]
+    if not order:
+        return 0
+    voices = [say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage]) for stage in order]
+    token, closed = plot_data._LOGS.set(plot_data.logs_of(members) or plot_data._LOGS.get()), []
+    try:
+        stages = []
+        for stage, voice in zip(order, voices):
+            plot_data.say_left(doc, voice)
+            stages.append(plot.listed(doc, configuration, members, voice) if stage == "plot" else
+                          measure.listed(doc, configuration, members, voice, picked=picked, force=force))
+        failed = plot.run_stages(stages, doc, voices[0],
+                                 each=lambda i, bad: closed.append(voices[i].close("FAILED" if bad else "ok")))
+    except BaseException as raised:
+        for voice in voices[len(closed):]:                      # each section closed once
+            voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")
+        raise
+    finally:
+        plot_data._LOGS.reset(token)
+    return sum(failed)
 
 
 def _sectioned(say, stage: str, run) -> int:

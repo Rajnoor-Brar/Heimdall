@@ -5,13 +5,15 @@ from __future__ import annotations
 
 import shutil
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from draw import pool
 from draw.graph import Graph
-from runner import look, statstable
+from runner import look, measure, plot, progress, statstable
 
 from test_statstable import NUMBERS, page_with_numbers
 
@@ -29,19 +31,21 @@ def pinned(monkeypatch):
     monkeypatch.setattr(pool.os, "sched_getaffinity", lambda pid: set(range(6)), raising=False)
 
 
-def a_set(tmp_path: Path, name: str = "run") -> tuple[list, Path]:
+def a_set(tmp_path: Path, name: str = "run", set_: str = "totality") -> tuple[list, Path]:
     """Two pages of three points varying two quantities (a landscape's pair), as test_statstable's landscape set."""
     run = tmp_path / name
-    numbers = run / "statistics" / "totality"
+    numbers = run / "statistics" / set_
     numbers.mkdir(parents=True)
-    (run / "plot.toml").write_text(
+    if not (run / "plot.toml").is_file():
+        (run / "plot.toml").write_text(
         '[quantities.a]\npoints = [{ tag = "lo", value = 1.0 }, { tag = "hi", value = 2.0 }]\n'
-        '[quantities.b]\npoints = [{ tag = "x", value = "ex" }, { tag = "y", value = "why" }]\n'
-        '[members.p2]\nchoice = { a = 0, b = 0 }\n[members.p3]\nchoice = { a = 1, b = 1 }\n', encoding="utf-8")
+            '[quantities.b]\npoints = [{ tag = "x", value = "ex" }, { tag = "y", value = "why" }]\n'
+            '[members.p2]\nchoice = { a = 0, b = 0 }\n[members.p3]\nchoice = { a = 1, b = 1 }\n', encoding="utf-8")
     three = NUMBERS + [{**NUMBERS[1], "chi2": 44.0}]
     pages = []
     for page_name in ("d01-x01-y01", "d02-x01-y01"):
-        page = page_with_numbers(tmp_path / f"{name}-pages", page_name, three, bins=True)
+        page = page_with_numbers(tmp_path / f"{name}-pages" / set_, page_name, three, bins=True)
+        page.set, page.root, page.numbers = set_, run / "plots" / set_, numbers
         page.document = {"curve": [{"label": p, "path": f"/A/{page_name}", "point": p} for p in ("p1", "p2", "p3")]}
         pages.append(page)
     return pages, numbers
@@ -112,3 +116,80 @@ def test_a_bar_graph_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeyp
     assert [line for line in said if "failed" in line] == [
         f"stats: totality: bar d02-x01-y01 failed: did not write {numbers / 'bars' / 'never'}"]
     assert (numbers / "bars" / "d01-x01-y01.png").is_file() and (numbers / "summary.html").is_file()
+
+
+SETS = ("s1", "s2", "s3")
+
+
+def three_sets(tmp_path: Path, formats: list[str], workers: int = 1) -> tuple[SimpleNamespace, dict, dict]:
+    """Three sets of a_set's pages in one run, as measure._tables takes them: (an errand measuring them, the pages by
+    (root, set), the engine's outcome a page)."""
+    groups = {}
+    for set_ in SETS:
+        pages, _ = a_set(tmp_path, set_=set_)
+        groups[(pages[0].root, set_)] = pages
+    outcomes = {str(p.config): (True, "") for pages in groups.values() for p in pages}
+    errand = SimpleNamespace(plot={"workers": workers}, stats={"formats": formats, "landscape": False},
+                             ranking={"metrics": ["chi2_ndf"]}, path="", included={})
+    return errand, groups, outcomes
+
+
+def stamps(tmp_path: Path) -> dict:
+    return {set_: (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).is_file() for set_ in SETS}
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_three_sets_are_one_pass_the_same_at_one_worker_and_at_six(tmp_path, pinned):
+    """P4.2: three sets' drawings, each a group `stats:<set>`, run in one pass: every set stamped, the same files and
+    bytes at one worker and six; the wall times printed (Notes keeps them), not asserted."""
+    out, took = {}, {}
+    for workers in (1, 6):
+        where = tmp_path / f"w{workers}" / "one"                  # the heading: its folder's last two parts
+        errand, groups, outcomes = three_sets(where, ["png", "pdf"], workers)
+        said = []
+        began = time.perf_counter()
+        drawn, rows = measure._tables(errand, groups, outcomes, said.append)
+        assert plot.run_passes([drawn], errand, progress.of(said.append)) == 0
+        took[workers] = time.perf_counter() - began
+        assert {job.group for job in drawn.jobs} == {f"stats:{set_}" for set_ in SETS}
+        assert rows() == (18, 0) and stamps(where) == dict.fromkeys(SETS, True)
+        assert said[-1].startswith("stats: statistics of 18 curve(s), 3 set(s), 9 bar graph(s) → ")
+        out[workers] = {set_: files(where / "run" / "statistics" / set_) for set_ in SETS}
+    print(f"three sets: {took[1]:.1f} s at one worker, {took[6]:.1f} s at six")
+    assert out[1] == out[6]
+
+
+def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch):
+    """P4.2: a stop after the 4th job settles: a set every job of which was done is stamped and let go of; the others
+    unstamped, left in `say.cleared` for the stop to name."""
+    from draw.graph import Graph
+    bars = statstable.bars()
+    real = shutil.which
+    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    errand, groups, outcomes = three_sets(tmp_path, ["png"])
+    say = progress.of(lambda line: None)
+    drawn, rows = measure._tables(errand, groups, outcomes, say)
+    assert say.cleared == set(SETS)
+    settled = []
+    outcome = pool.run(Graph(drawn.jobs), workers=1, say_done=lambda job, state: state == "stopped" or settled.append(job.id),
+                       should_stop=lambda: len(settled) >= 4)
+    drawn.finish(outcome)
+    whole = {group.partition(":")[2] for group in outcome.whole}
+    assert len(settled) == 4 and whole and whole != set(SETS)
+    assert stamps(tmp_path) == {set_: set_ in whole for set_ in SETS}
+    assert say.cleared == set(SETS) - whole
+
+
+def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
+    """A second measuring with nothing changed keeps every set ("unchanged since …: kept") and lists no job."""
+    bars = statstable.bars()
+    real = shutil.which
+    monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
+    errand, groups, outcomes = three_sets(tmp_path, ["png"])
+    drawn, _ = measure._tables(errand, groups, outcomes, print)
+    plot.run_passes([drawn], errand, progress.of(print))
+    said = []
+    again, rows = measure._tables(errand, groups, outcomes, said.append)
+    assert again.jobs == [] and [line.rpartition(": ")[2] for line in said] == ["kept"] * 3
+    again.finish(pool.Outcome())
+    assert said[-1] == "stats: 3 set(s) kept, their inputs unchanged (--restat measures them again)" and rows() == (18, 0)

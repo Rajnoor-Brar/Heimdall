@@ -175,4 +175,4 @@ def test_the_across_document_the_cluster_scripts_and_a_sets_stamp_are_written_wh
     tables = inspect.getsource(measure._tables)
     assert "fileio.write_atomic(numbers / statstable.STAMP" in tables and ".write_text(" not in tables
     assert tables.index("stamped.unlink(missing_ok=True)") < tables.index("plot._clear(numbers)") \
-        < tables.index("statstable.write_set(")
+        < tables.index("statstable.tables(") < tables.index("fileio.write_atomic(numbers")

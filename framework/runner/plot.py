@@ -22,6 +22,8 @@ from __future__ import annotations
 import fnmatch
 import html
 import shutil
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import tomli_w
@@ -205,14 +207,25 @@ def draw(errand, configuration, plans, say) -> int:
     say_left(errand, say)
     token = _LOGS.set(logs_of(plans))
     try:
-        return _draw_stage(errand, configuration, plans, say)
+        return run_stages([listed(errand, configuration, plans, say)], errand, say)[0]
     finally:
         _LOGS.reset(token)
 
 
-def _draw_stage(errand, configuration, plans, say) -> int:
+@dataclass
+class Stage:
+    """A drawing's stage listed (round 41 P4.2): its passes, run with another stage's in one pool.run (run_stages);
+    `then`, what follows them once they have run (plot's sheets, stats' metric figures), not on a stop; `failed`, what
+    failed before any job was listed."""
+    passes: list = field(default_factory=list)
+    then: Callable[[], int] = lambda: 0
+    failed: int = 0
+
+
+def listed(errand, configuration, plans, say) -> Stage:
+    """The plot stage listed: its pages' pass (_listed), then its sheets."""
     if not errand.plot:
-        return 0
+        return Stage()
     _, other = drawable(plans)
     if other:                                        # V158: drawn as recorded, and named
         names = ", ".join(p.point.name for p in other[:4]) + (", …" if len(other) > 4 else "")
@@ -222,12 +235,11 @@ def _draw_stage(errand, configuration, plans, say) -> int:
     todo = pages(errand, configuration, plans, notes)
     for note in dict.fromkeys(notes):                # V163: an axis a set pages by itself, a reference that matched nothing
         say(f"plot: {note}")
-    failed = _draw(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say) if todo else 0
     if not todo:
         say("plot: no complete point has a YODA product to draw")
-    for figure in by_class(errand)["sheet"] if todo else ():
-        failed += sheet(errand, figure, todo, say)
-    return failed
+        return Stage()
+    return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say)],
+                 lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"]))
 
 
 def draw_compares(errand, configuration, plans, say, done: set, others=None) -> int:
@@ -480,6 +492,26 @@ def _draw(errand, todo: list[Page], title: str, say, should_stop=None) -> int:
 def run_passes(passes: list, errand, say, should_stop=None) -> int:
     """Passes run as one graph through the command's pool (draw.pool, V542), at most `[plot] workers` jobs at once; each
     finished with the outcome, a stop's too (V543: what was whole is kept). The jobs that failed, by each finish."""
+    outcome = _pooled(passes, errand, say, should_stop)
+    return sum(p.finish(outcome) for p in passes)
+
+
+def run_stages(stages: list[Stage], errand, say, should_stop=None, each=None) -> list[int]:
+    """Stages' passes as one graph (run_passes' pool, its `draw` row said by `say`), then each stage in its order: its
+    passes finished, then its `then`, then `each(i, failed)`. What failed, a stage each."""
+    from draw.pool import Outcome
+    passes = [p for s in stages for p in s.passes]
+    outcome = _pooled(passes, errand, say, should_stop) if any(p.jobs for p in passes) else Outcome()   # no draw row
+    failed = []
+    for i, s in enumerate(stages):
+        failed.append(s.failed + sum(p.finish(outcome) for p in s.passes) + s.then())
+        if each is not None:
+            each(i, failed[-1])
+    return failed
+
+
+def _pooled(passes: list, errand, say, should_stop=None):
+    """One pool.run of these passes' jobs: its outcome; on a stop, every pass finished with the stop's, and raised."""
     from draw import pool
     from draw.graph import Graph
     settings = plot_figures.drawing_settings(errand.plot)
@@ -494,7 +526,7 @@ def run_passes(passes: list, errand, say, should_stop=None) -> int:
             p.finish(stop.outcome)
         raise
     say.end("draw")                                          # its last line, its own
-    return sum(p.finish(outcome) for p in passes)
+    return outcome
 
 
 def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):

@@ -30,8 +30,11 @@ class Reporter:
         self.began = time.time()
 
     def stage_of(self, stage: str) -> "Reporter":
-        """The same voice for the next stage of one drawing ("reporting" after "plotting")."""
-        return Reporter(self._say, bus=self.bus, stage=stage, of=self.of, prefix=self.prefix)
+        """The same voice for the next stage of one drawing ("reporting" after "plotting"): its half-drawn sets the
+        same set (`cleared`), so a stop names stats' with plot's."""
+        voice = Reporter(self._say, bus=self.bus, stage=stage, of=self.of, prefix=self.prefix)
+        voice.cleared = self.cleared
+        return voice
 
     def __call__(self, text: str) -> None:
         self.say(text)
@@ -92,6 +95,7 @@ class Drawn:
     def __init__(self, say, jobs):
         self.count = getattr(say, "count", None)
         self.totals: dict[str, int] = {}
+        self.known = {job.id for job in jobs}
         for job in jobs:
             self.totals[job.label or "job"] = self.totals.get(job.label or "job", 0) + 1
         self.done: dict[str, int] = {}
@@ -100,6 +104,11 @@ class Drawn:
     def __call__(self, job, state: str) -> None:
         self.settled += 1
         kind = job.label or "job"
+        if job.id not in self.known:                  # a job another's `after` added (a summary's pages): counted in
+            self.known.add(job.id)
+            self.totals[kind] = self.totals.get(kind, 0) + 1
+            if self.count:
+                self.count("draw", self.settled - 1, total=len(self.known))
         if state == "done":
             self.done[kind] = self.done.get(kind, 0) + 1
         elif state in ("failed", "skipped"):

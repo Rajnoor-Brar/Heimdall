@@ -450,7 +450,7 @@ A ratio pad: each curve over the data, or over the first curve when there are no
 
 ## `[plot.legend]`
 
-[`header`](#header) · [`metric`](#metric)
+[`header`](#header) · [`metric`](#metric) · [`names`](#names)
 
 ### `header`
 
@@ -470,6 +470,14 @@ The legend's first line, inherited the same way. Children inherit every key thei
 | string | `"none"` | `"none"`, `"rank"`, `"area"`, `"abs_area"`, `"yield_weighted_abs_dev"`, `"yield_ratio"`, `"mean_bin_ratio"`, `"mean_abs_ratio_dev"`, `"chi2"`, `"chi2_ndf"`, `"chi2_sigma"`, `"poisson_dev"`, `"tail_excess_sigma"`, `"log_yield_ratio"`, `"log_dev_shrunk"`, `"log_dev_l4"`, `"consensus_dev"`, `"js_divergence"`, `"ad_distance"`, `"tilt"`, `"pull_autocorr"`, `"peak_pull2"`, `"peak_deviance"`, `"log_ratio_roughness"`, `"n_eff"`, `"hole_fraction"`, `"log_roughness"`, `"smoothness_chi2"`, `"tail_nonlinearity"`, `"tail_slope"`, `"negative_share"`, `"peak_bin_ratio"`, `"yield_sign"` |
 
 One of a statistics table's metrics, or one of the registry (`heimdall utils explain plot.legend.metric` lists them), after each curve's legend entry, measured against the page's reference as the stats stage measures it; the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv. A figure may override it.
+
+### `names`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string or list or table | `"auto"` | — |
+
+Which of the quantities that differ among a page's curves its legend entries name (round 40). `"auto"`: every one that differs (when none does, every one). A list, `["E_e", "Q2_min"]`: only those, in that order, where they differ on the page. `{ hide = ["pdf"] }`: every one that differs but these. `[]`: no quantity, the entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a set's own legend or a figure's, never in a style file. A figure may override it.
 
 ## `[plot.figures.<name>]`
 

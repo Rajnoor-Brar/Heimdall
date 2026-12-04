@@ -1178,6 +1178,20 @@ notes = """\
   the reference's own entry gets none. `rank`: each curve's place on its page by its loss there, ranked as its set \
   ranks ([ranking], the set's own over it): the page's leaderboard, statistics/<set>/pages/<page>.csv"""
 
+[legend.names]
+page    = true
+type    = "str|list|table"
+default = "auto"
+doc     = "the varied quantities a curve's legend entry names: \"auto\", a list of them, or { hide = [...] }"
+notes = """\
+  which of the quantities that differ among a page's curves its legend entries name (round 40, V537). `\"auto\"`: \
+  every one that differs (when none does, every one). A list, `[\"E_e\", \"Q2_min\"]`: only those, in that order, \
+  where they differ on the page. `{ hide = [\"pdf\"] }`: every one that differs but these. `[]`: no quantity, the \
+  entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; \
+  naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name \
+  that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a \
+  set's own legend or a figure's, never in a style file"""
+
 # ── [plot.titles]: the text around the frame ──────────────────────────────────────────────────────────
 
 [titles.native]

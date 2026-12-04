@@ -14,7 +14,7 @@ from .plot_figures import DEFAULT, Figure, PLACEHOLDER, by_class, figures, forma
 from .plot_style import (check_fill_between, check_style, check_titles, chosen, errand_style, look_of, native_slot,
                          titles_of)
 from .sweep import Listed, axes, group_key, group_labels, label_of, split_axes, tag_of
-from .sweep_sets import Group, check_set, chosen_points, set_entries
+from .sweep_sets import Group, check_legend_names, check_set, chosen_points, set_entries
 
 
 def validate(errand) -> None:
@@ -24,7 +24,12 @@ def validate(errand) -> None:
     settings = errand.plot
     where = f"{errand.path}: [plot]"
     errand_style(errand)
-    derived.axes(settings, errand.quantities, where)                   # its refusals at plan time, before any point runs
+    named = [*errand.quantities, *derived.axes(settings, errand.quantities, where)]    # its refusals at plan time too
+    for table, at in [(settings, where)] + [(s.keys, s.where or f"{where}.sets.{s.name}") for s in set_entries(
+            settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list))] \
+            + [(f.table, f.where) for f in figures(errand)]:
+        if schema.has_path(table, "legend.names"):                     # V537: the names a legend entry may show
+            check_legend_names(schema.at_path(table, "legend.names"), named, at)
     derived.refuse_in_by((getattr(errand, "ranking", None) or {}).get("by"), settings, f"{errand.path}: [ranking].by")
     for spec in set_entries(settings.get("sets"), f"{where}.sets") if isinstance(settings.get("sets"), (dict, list)) else ():
         derived.refuse_in_by((spec.ranking or {}).get("by"), settings, f"{where}.sets.{spec.name}.ranking.by")
@@ -523,9 +528,9 @@ def _curve_look(errand, plan, curve_groups, looks=None) -> dict:
     return look
 
 
-def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
+def _curve_label(errand, plan, curve_groups, fill=lambda text: text, blank: bool = False) -> str:
     """The curve axes' labels at its point, after its own (a compared configuration's, V83); the run's
-    name when it has neither."""
+    name when it has neither, and "" when `blank` (legend.names naming nothing, V537)."""
     if isinstance(plan, Group):                           # a merge's curve: the axes it keeps, then its own label
         labels = [canonical(fill(label)) for g in curve_groups if g[0] in errand.quantities and g[0] in plan.values
                   for label in group_labels(errand.quantities, g, plan.values)]
@@ -537,7 +542,7 @@ def _curve_label(errand, plan, curve_groups, fill=lambda text: text) -> str:
     labels = [canonical(fill(f"{serial}·{label}" if serial and g[0] == "@mark" else label))      # across: a Run is always named
               for g in curve_groups if g[0] in errand.quantities and g[0] in known
               for label in group_labels(errand.quantities, g, known)]
-    return ", ".join(own + labels) or _errand_shown(errand)
+    return ", ".join(own + labels) or ("" if blank else _errand_shown(errand))
 
 
 def _errand_shown(errand) -> str:

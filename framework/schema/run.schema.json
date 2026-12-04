@@ -3023,6 +3023,15 @@
        ],
        "default": "none"
       },
+      "names": {
+       "description": "the varied quantities a curve's legend entry names: \"auto\", a list of them, or { hide = [...] }\n\nwhich of the quantities that differ among a page's curves its legend entries name (round 40, V537). `\"auto\"`: every one that differs (when none does, every one). A list, `[\"E_e\", \"Q2_min\"]`: only those, in that order, where they differ on the page. `{ hide = [\"pdf\"] }`: every one that differs but these. `[]`: no quantity, the entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a set's own legend or a figure's, never in a style file",
+       "type": [
+        "string",
+        "array",
+        "object"
+       ],
+       "default": "auto"
+      },
       "position": {
        "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
        "type": "string",
@@ -4050,6 +4059,21 @@
              "negative_share",
              "peak_bin_ratio",
              "yield_sign"
+            ]
+           },
+           {
+            "const": "default"
+           }
+          ]
+         },
+         "names": {
+          "description": "as [plot.legend].names, for these pages\n\nwhich of the quantities that differ among a page's curves its legend entries name (round 40, V537). `\"auto\"`: every one that differs (when none does, every one). A list, `[\"E_e\", \"Q2_min\"]`: only those, in that order, where they differ on the page. `{ hide = [\"pdf\"] }`: every one that differs but these. `[]`: no quantity, the entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a set's own legend or a figure's, never in a style file",
+          "anyOf": [
+           {
+            "type": [
+             "string",
+             "array",
+             "object"
             ]
            },
            {
@@ -5680,6 +5704,15 @@
             ],
             "default": "none"
            },
+           "names": {
+            "description": "the varied quantities a curve's legend entry names: \"auto\", a list of them, or { hide = [...] }\n\nwhich of the quantities that differ among a page's curves its legend entries name (round 40, V537). `\"auto\"`: every one that differs (when none does, every one). A list, `[\"E_e\", \"Q2_min\"]`: only those, in that order, where they differ on the page. `{ hide = [\"pdf\"] }`: every one that differs but these. `[]`: no quantity, the entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a set's own legend or a figure's, never in a style file",
+            "type": [
+             "string",
+             "array",
+             "object"
+            ],
+            "default": "auto"
+           },
            "position": {
             "description": "auto (mkhtml's rule: where the reference leaves room, a corner or the middle of an edge or the frame) | top-right | top-left | bottom-right | bottom-left | best, or [x, y]: its top-right corner in fractions of the frame (then right-aligned); or outside the frame, which shrinks to make room: out-right | out-left (a column beside it) | out-top | out-bottom (as many columns as fit its width)",
             "type": "string",
@@ -6707,6 +6740,21 @@
                   "negative_share",
                   "peak_bin_ratio",
                   "yield_sign"
+                 ]
+                },
+                {
+                 "const": "default"
+                }
+               ]
+              },
+              "names": {
+               "description": "as [plot.legend].names, for these pages\n\nwhich of the quantities that differ among a page's curves its legend entries name (round 40, V537). `\"auto\"`: every one that differs (when none does, every one). A list, `[\"E_e\", \"Q2_min\"]`: only those, in that order, where they differ on the page. `{ hide = [\"pdf\"] }`: every one that differs but these. `[]`: no quantity, the entries blank, the curves told apart by their looks. A name matches a group of entangled quantities holding it; naming a derived axis shows it, hiding its source hides it. Text only: a curve keeps its colour and line. A name that is no quantity of the run is refused at check. An errand's page key, not a look: set in [plot.legend], a set's own legend or a figure's, never in a style file",
+               "anyOf": [
+                {
+                 "type": [
+                  "string",
+                  "array",
+                  "object"
                  ]
                 },
                 {

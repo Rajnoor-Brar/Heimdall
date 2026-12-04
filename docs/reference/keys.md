@@ -146,6 +146,7 @@ plot.data.map | table | -
 plot.ratio.show | true or false | false
 plot.legend.header | string | -
 plot.legend.metric | string | "none"
+plot.legend.names | string or list or table | "auto"
 plot.figures.<name>.class | string | "defined"
 plot.figures.<name>.type | string | -
 plot.figures.<name>.name | string | -

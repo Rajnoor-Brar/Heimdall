@@ -27,7 +27,7 @@ from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .sweep import group_key, group_labels, group_tag
-from .sweep_sets import Group, chosen_points, set_cells, set_entries
+from .sweep_sets import Group, chosen_points, legend_groups, set_cells, set_entries
 from .tools_cards import merge_files
 from .tools_point import label_of
 from .values import label_of as value_label
@@ -460,9 +460,10 @@ def _curve_fill(p: _Paging, plan):
     return filler([p.known[plan.point.name]], p.where)
 
 
-def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, dict, dict]]:
+def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list, tuple, dict, dict]]:
     """V159, V163, V164: the pages' cells, (set, key within it, members, {cell}'s text or None, the groups that
-    label their curves, the set's page keys, each curve's look by point name): by plot_points (curves by the
+    tell their curves apart, the groups their entries name and whether those are blank (legend.names, V537), the
+    set's page keys, each curve's look by point name): by plot_points (curves by the
     curve axes; the set `set_name`), or by [plot].sets; each cut by split. A V159 set's or a cut's curves are
     labelled by the quantities that differ on it; a V163 set's by its curve axes that differ (set_cells)."""
     made = _set_cells(p, override)
@@ -482,7 +483,9 @@ def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list,
         if labelled is None or (was_cut and labelled is p.curve_groups):
             differ = [g for g in every if len({group_key(g, m.point.choice) for m in members}) > 1]
             labelled = differ or every
-        out.append((set_, key, members, text, labelled, keys, looks))
+        names = chosen("legend.names", "auto", "auto", (override, layered(p.settings, page_keys(keys))))   # V537
+        out.append((set_, key, members, text, labelled, legend_groups(labelled, names, p.errand.quantities, members),
+                    keys, looks))
     return out
 
 
@@ -640,9 +643,9 @@ def _todo(p: _Paging) -> list:
     figure pages by its own `sets` or `split`, and each such figure's own cells for its objects."""
     own = {o: f for o, f in p.claimed.items() if o in p.objects and ({"sets", "split"} & set(f.table))}
     todo = [(*cell, path) for cell in _cells(p, {}) for path in p.objects
-            if path not in own and _chosen_objects(p, cell[5], path)]
+            if path not in own and _chosen_objects(p, cell[6], path)]
     todo += [(*cell, path) for path, f in own.items() for cell in _cells(p, override_of(f.table))
-             if _chosen_objects(p, cell[5], path)]
+             if _chosen_objects(p, cell[6], path)]
     return todo
 
 
@@ -661,7 +664,7 @@ def _reference(p: _Paging, override, here, short: str):
     return reference, p.data_file, {}
 
 
-def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, looks, path) -> list[Page]:
+def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, keys, looks, path) -> list[Page]:
     """Stage 6: an object's page in a cell (a heat map's, a page per member and variant)."""
     errand, settings, variants = p.errand, p.settings, p.variants
     short = path.rsplit("/", 1)[-1]
@@ -677,6 +680,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
     reference, source, provenance = _reference(p, override, here, short)
     band = _band_of(p, override, keys)
     line_groups = [g for g in labelled if not set(g) & set(band)]     # what tells a band curve from another
+    named, blank = [g for g in legend[0] if not set(g) & set(band)], legend[1]     # what its entry names (V537)
     curves = [(plan, full) for plan in members for full in variants.get(plan.point.name, {}).get(path, [])]
     fill = _page_fill(p, [plan for plan, _ in curves] or members, cell_text)
     folded = _banded(curves, p.curve_groups, band, lambda q, f: variants[q.point.name][path].index(f))
@@ -694,7 +698,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, keys, loo
     layer = merge_style(p.style, look_of(keys), look_of(override))
     return [_written(
         p, name, config, output, key, path, page, layer, folded,
-        lambda plan, full, folded_members: _curve_label(errand, plan, line_groups, _curve_fill(p, plan))
+        lambda plan, full, folded_members: _curve_label(errand, plan, named, _curve_fill(p, plan), blank)
         + (f" [{full.strip('/').split('/')[0].partition(':')[2]}]" if plan.point.name in several else "")
         + (envelope if folded_members else ""),
         lambda plan: {**_curve_look(errand, plan, line_groups, settings.get("looks")), **looks.get(plan.point.name, {})},
@@ -721,7 +725,7 @@ def _overlay_pages(p: _Paging, figure) -> list[Page]:
         paths.append(found[0])
     labels = list(figure.labels) or [q.rsplit("/", 1)[-1] for q in paths]
     made = []
-    for set_, key, members, cell_text, labelled, keys, _ in _cells(p, override_of(table)):
+    for set_, key, members, cell_text, _, (labelled, blank), keys, _ in _cells(p, override_of(table)):
         rel = _place(p, key, name)
         full_name, config, output, root, numbers = _located(p, set_, rel)
         here = layered(settings, page_keys(keys))
@@ -744,7 +748,8 @@ def _overlay_pages(p: _Paging, figure) -> list[Page]:
         made.append(_written(
             p, full_name, config, output, key, f"/overlay/{name}", page, layer, folded,
             lambda plan, full, folded_members: named[(plan.point.name, full)]
-            + (f", {_curve_label(errand, plan, line_groups, _curve_fill(p, plan))}" if len(lines) > 1 else "")
+            + (f", {label}" if len(lines) > 1 and (label := _curve_label(errand, plan, line_groups, _curve_fill(p, plan), blank))
+               else "")
             + (envelope if folded_members else ""),
             lambda plan: {}, override, keys, here, (set_, rel, root, numbers), overlay=name, weight=figure.weight))
     return made

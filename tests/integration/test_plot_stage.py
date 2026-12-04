@@ -1605,3 +1605,47 @@ def test_fits_are_checked_drawn_and_written_to_fits_csv(stage):
     assert all(r["model"] == "pol1" and r["valid"] == "True" and int(r["ndf"]) > 0 and r["value"] for r in d01)
     assert painted(errand, configuration, plans, lambda line: None) == 0     # no fits again: measured again, no file
     assert not (plans[0].folders.statistics / "totality" / "fits.csv").exists()
+
+
+# ── legend names (round 40) ─────────────────────────────────────────────────────────────────────
+
+FOUR_CURVES = {"name": "four", "curves": {"lepton": "all", "pdf": "all"}, "objects": ["d01-*"]}
+
+
+def _entries(errand, configuration, plans, **legend) -> list[tuple]:
+    """The d01 page of a set paging nothing over lepton × pdf (the automatic look: lepton the line, pdf the colour):
+    each curve's (label, style); `legend` the set's own legend keys."""
+    spec = {**FOUR_CURVES, **({"legend": legend} if legend else {})}
+    made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans)
+    page, = [p for p in made if p.object.endswith("d01-x01-y01")]
+    return [(c["label"], c.get("style")) for c in page.document["curve"]]
+
+
+def test_legend_names_choose_what_an_entry_names_and_leave_the_looks(stage):
+    """V537: "auto" is today's (both quantities); a list keeps those; hide drops one; [] blanks them; the colour and
+    line of every curve the same in all."""
+    errand, configuration, plans = stage
+    auto = _entries(errand, configuration, plans)
+    assert [label for label, _ in auto] == ["em, MSTW 2008 LO", "em, NNPDF 2.3 LO", "ep, MSTW 2008 LO", "ep, NNPDF 2.3 LO"]
+    assert _entries(errand, configuration, plans, names="auto") == auto
+    looks = [style for _, style in auto]
+    assert len({json.dumps(s, sort_keys=True) for s in looks}) == 4
+    for legend, labels in (({"names": ["lepton"]}, ["em", "em", "ep", "ep"]),
+                           ({"names": {"hide": ["lepton"]}}, ["MSTW 2008 LO", "NNPDF 2.3 LO"] * 2),
+                           ({"names": ["pdf", "lepton"]}, ["MSTW 2008 LO, em", "NNPDF 2.3 LO, em", "MSTW 2008 LO, ep",
+                                                           "NNPDF 2.3 LO, ep"]),
+                           ({"names": []}, [""] * 4)):
+        got = _entries(errand, configuration, plans, **legend)
+        assert [label for label, _ in got] == labels and [style for _, style in got] == looks
+
+
+def test_legend_names_layer_a_sets_own_over_plots(stage):
+    """[plot.legend] names for every set; a set's own over it; on plot_points' pages too (the totality)."""
+    errand, configuration, plans = stage
+    plot_wide = replace(errand, plot={**errand.plot, "legend": {"names": ["lepton"]},
+                                      "sets": [FOUR_CURVES, {**FOUR_CURVES, "name": "own", "legend": {"names": ["pdf"]}}]})
+    made = plot_pages.pages(plot_wide, configuration, plans)
+    labels = {p.set: [c["label"] for c in p.document["curve"]] for p in made if p.object.endswith("d01-x01-y01")}
+    assert labels == {"four": ["em", "em", "ep", "ep"], "own": ["MSTW 2008 LO", "NNPDF 2.3 LO"] * 2}
+    totality = plot_pages.pages(replace(errand, plot={**errand.plot, "legend": {"names": []}}), configuration, plans)
+    assert {c["label"] for p in totality for c in p.document["curve"] if "label" in c and p.cell} == {""}

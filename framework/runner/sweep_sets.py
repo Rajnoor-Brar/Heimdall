@@ -587,6 +587,56 @@ def derived_shown(quantities: dict, axes: list, named, varies) -> list:
     return out
 
 
+#: legend.names' forms (V537), for a refusal's hint.
+NAMES_FORMS = '"auto"; a list of quantities, ["pdf"]; { hide = ["pdf"] }; [] for blank entries'
+
+
+def check_legend_names(value, quantities, where: str) -> None:
+    """legend.names (V537): "auto", a list of strings, or a table whose one key `hide` holds a list of strings; each
+    string a quantity of the run or a derived axis (`quantities`, their names). Refused, naming legend.names."""
+    here = f"{where}.legend.names"
+    if value in ("auto", "default"):
+        return
+    listed = value.get("hide") if isinstance(value, dict) and set(value) == {"hide"} else value
+    if not isinstance(listed, list) or not all(isinstance(n, str) for n in listed):
+        raise HeimdallError(f"legend.names = {value!r} is none of its forms", where=here, hint=NAMES_FORMS)
+    for name in listed:
+        if name not in quantities:
+            raise HeimdallError(f"legend.names: '{name}' is no quantity of the run", where=here,
+                                hint=did_you_mean(name, list(quantities)) or f"the quantities: {', '.join(quantities)}")
+
+
+def legend_groups(labelled: list, names, quantities: dict, members: list, values=None) -> tuple[list, bool]:
+    """The groups a page's curve entries name under legend.names (V537), and whether the entries are blank. "auto":
+    `labelled`. A list: for each name in order, the first group of `labelled` holding it, kept where it varies among
+    `members` (or where nothing of `labelled` varies: a page labelled by every group); a derived axis of a source in
+    `labelled`, varying, by itself. `{ hide }`: `labelled` less each group holding a hidden name or a derived axis of
+    one. Blank when nothing is left of a list or a hide (`[]` too): the entries name no quantity."""
+    if names in ("auto", "default", None):
+        return labelled, False
+    values = values or values_of
+
+    def varies(group) -> bool:
+        return len({tuple(values(m).get(q, -1) for q in group) for m in members}) > 1
+
+    if isinstance(names, dict):
+        hidden = set(names.get("hide") or ())
+        hidden |= {d for d, q in quantities.items() if getattr(q, "derived_from", None) in hidden}
+        kept = [g for g in labelled if not set(g) & hidden]
+        return kept, not kept
+    anything = any(varies(g) for g in labelled)
+    out = []
+    for name in names:
+        group = next((g for g in labelled if name in g and g not in out), None)
+        source = getattr(quantities.get(name), "derived_from", None)
+        if group is not None:
+            if varies(group) or not anything:
+                out.append(group)
+        elif source and any(source in g for g in labelled) and varies([name]):
+            out.append([name])
+    return out, not out
+
+
 def value_order(quantity, index) -> tuple:
     """Where a curve sorts by `quantity`: by its value when the quantity's values are all numbers (E_e 5, 9, 10, 18),
     else by the value's place in the quantity; a curve without the quantity last."""

@@ -14,8 +14,6 @@ import re
 import sys
 from pathlib import Path
 
-import pytest
-
 from runner import PLUGINS_MAY_IMPORT as PLUGIN_MAY_IMPORT, RANKS
 
 REPO = Path(__file__).resolve().parents[2]
@@ -268,7 +266,6 @@ def test_the_draw_package_imports_only_the_standard_library_and_runner_rank_zero
     assert not violations, "\n".join(violations)
 
 
-@pytest.mark.xfail(strict=True, reason="plot/mpl/backend.py's pool until round 41 P2.1, bars.py's until P4.2")
 def test_only_the_draw_pool_names_a_process_pool():
     """Round 41 § Never: one pool a command, draw/pool.py's; no other module under framework/ makes its own."""
     found = []

@@ -396,16 +396,16 @@ def test_without_pdftoppm_the_summary_has_its_pdf_and_says_its_png_pages_are_not
     assert (numbers / "summary.pdf").is_file() and not list(numbers.glob("summary/summary_*.png"))
 
 
-def test_the_count_moves_as_each_bar_graph_is_drawn_and_ends_before_the_summarys_phase(tmp_path, monkeypatch):
+def test_the_count_moves_as_each_bar_graph_settles_and_ends_with_the_summarys_phase(tmp_path, monkeypatch):
+    """Round 41 (V542): the summary's web page and summary.tex are written as the set's jobs are listed; the count moves
+    as each bar graph's job settles, then the summary's phase."""
     bars = statstable.bars()
-    order = []
-    monkeypatch.setattr(bars, "page", lambda rows, path, *a, **k: order.append(("page", path.name)) or path)
-    monkeypatch.setattr(bars, "summary_of", lambda *a, **k: order.append(("summary",)) or tmp_path / "summary")
+    order, real = [], bars.summary_files
+    monkeypatch.setattr(bars, "summary_files", lambda *a, **k: order.append(("summary",)) or real(*a, **k))
     pages = [page_with_numbers(tmp_path / "pages", name, NUMBERS) for name in ("d01-x01-y01", "d02-x01-y01")]
     statstable.write_set(pages, tmp_path / "statistics" / "totality", ["png"], bars, ranking={"metrics": ["chi2_ndf"]},
                          counted=lambda n: order.append(("counted", n)), phase=lambda word: order.append(("phase", word)))
-    assert order == [("page", "d01-x01-y01"), ("counted", 1), ("page", "d02-x01-y01"), ("counted", 2),
-                     ("phase", "summary"), ("summary",)]
+    assert order == [("summary",), ("counted", 1), ("counted", 2), ("phase", "summary")]
 
 
 def test_the_csv_and_its_sidecar_are_each_written_whole_then_renamed(tmp_path, monkeypatch):
@@ -447,15 +447,13 @@ def test_a_sets_stamp_says_whether_its_bars_were_drawn(tmp_path):
     assert statstable.stamp_of(pages, stamp_errand(), "mine", ["png"], bars=False) != on
 
 
-def test_the_bar_graphs_drawn_in_a_pool_are_the_same_bytes_in_the_same_order(tmp_path, monkeypatch):
-    """Round 26 A.1: `workers` above 1 draws the pages in a process pool; each page is drawn alone, so its bytes are
-    those of the one-process drawing, and the count still moves page by page."""
-    import concurrent.futures
-    pools = []
-    real = concurrent.futures.ProcessPoolExecutor
-    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", lambda **k: pools.append(k) or real(**k))
-    import plot.mpl.backend as backend
-    monkeypatch.setattr(backend, "_cores", lambda: 4)
+def test_the_bar_graphs_drawn_on_the_commands_pool_are_the_same_bytes_at_one_worker_and_at_two(tmp_path, monkeypatch):
+    """Round 26 A.1, round 41 (V542): `workers` above 1 draws the pages on the command's pool (draw.pool), each page a
+    job of its own, so its bytes are those of the one-process drawing, and the count still moves page by page."""
+    from draw import pool
+    slots, real = [], pool._executor
+    monkeypatch.setattr(pool, "_executor", lambda workers, tasks: slots.append(workers) or real(workers, tasks))
+    monkeypatch.setattr(pool.os, "sched_getaffinity", lambda pid: set(range(4)), raising=False)
     pages = [measured_page(tmp_path / "pages", name) for name in ("d01-x01-y01", "d02-x01-y01", "d03-x01-y01")]
     out = {}
     for workers in (1, 2):
@@ -465,7 +463,7 @@ def test_the_bar_graphs_drawn_in_a_pool_are_the_same_bytes_in_the_same_order(tmp
                              workers=workers)
         assert drawn == [1, 2, 3]
         out[workers] = {p.relative_to(numbers): p.read_bytes() for p in sorted((numbers / "bars").iterdir())}
-    assert pools == [{"max_workers": 2}]
+    assert set(slots) == {2}
     assert out[1] == out[2] and len(out[1]) == 6
 
 

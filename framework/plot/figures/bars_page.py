@@ -167,15 +167,46 @@ def page_figure(rows: list[dict], title: str, columns: int, bar: float, label: f
     return fig
 
 
-def page(rows: list[dict], target: Path, formats: list[str], title: str, names=None, *, look: dict) -> list[Path]:
-    """One page's statistics in `look` (stats', resolved: its colours, page size and resolutions): a panel a metric on
-    (`names`, else the default ones), a bar per curve; more curves than a page holds continue on further pages
-    (`target`.pdf holds them all, `target`_NN.png one each)."""
-    scale = document.Scale(look)
+def _laid(rows: list[dict], names, scale) -> tuple:
+    """A page's panels, label width, grid and chunks of curves: (shown, label, columns, bar, chunks)."""
     shown = panels(names)
     label = max([scale.width(latex_label(r["curve"]), 8) for r in rows] + [0.5]) + 0.12
     columns, _, bar, per = grid(len(rows), label, scale, len(shown))
-    chunks = [rows[s:s + per] for s in range(0, len(rows), per)] or [rows]
+    return shown, label, columns, bar, [rows[s:s + per] for s in range(0, len(rows), per)] or [rows]
+
+
+def _named(target: Path, formats: list[str], chunks: int) -> list[Path]:
+    """The files a page of `chunks` chunks writes, in the order written: a file a format, or with several a PDF of
+    them all and a file a chunk of each other format."""
+    if chunks == 1:
+        return [target.with_suffix(f".{fmt}") for fmt in formats]
+    named = []
+    for number in range(1, chunks + 1):
+        for fmt in formats:
+            path = target.with_suffix(".pdf") if fmt == "pdf" else target.with_name(f"{target.name}_{number:02d}.{fmt}")
+            if path not in named:
+                named.append(path)
+    return named
+
+
+def files(rows: list[dict], target: Path, formats: list[str], names=None, *, look: dict) -> list[Path]:
+    """The files `page` writes for these rows (round 41: a drawing job names them before it runs)."""
+    return _named(target, formats, len(_laid(rows, names, document.Scale(look))[4]))
+
+
+def page_job(rows: list[dict], target: Path, formats: list[str], title: str, names, look: dict, *, writes) -> list[Path]:
+    """`page` as a drawing job (draw.pool): each of `files`' paths written as the job's partial one, `writes`."""
+    to = dict(zip(files(rows, target, formats, names, look=look), writes))
+    return page(rows, target, formats, title, names, look=look, to=to)
+
+
+def page(rows: list[dict], target: Path, formats: list[str], title: str, names=None, *, look: dict,
+         to: dict | None = None) -> list[Path]:
+    """One page's statistics in `look` (stats', resolved: its colours, page size and resolutions): a panel a metric on
+    (`names`, else the default ones), a bar per curve; more curves than a page holds continue on further pages
+    (`target`.pdf holds them all, `target`_NN.png one each). `to`: a file's path written to another (a job's partial one)."""
+    scale = document.Scale(look)
+    shown, label, columns, bar, chunks = _laid(rows, names, scale)
     written = []
     target.parent.mkdir(parents=True, exist_ok=True)
     import matplotlib
@@ -184,14 +215,14 @@ def page(rows: list[dict], target: Path, formats: list[str], title: str, names=N
     # fonts embedded as TrueType, as a page's (round 25 P4.5); a PdfPages writes its fonts as it closes, so inside
     with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
         try:
-            _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages, scale)
+            _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages, scale, to or {})
         finally:
             for pdf in pdf_pages:
                 pdf.close()
     return written
 
 
-def _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages, scale) -> None:
+def _write(chunks, target, formats, title, columns, bar, label, shown, undated, written, pdf_pages, scale, to) -> None:
     """Each chunk's figure saved in each format, a PDF of several chunks as one PdfPages (kept in `pdf_pages`), a PNG at
     `scale`'s last resolution."""
     for number, chunk in enumerate(chunks, 1):
@@ -201,11 +232,12 @@ def _write(chunks, target, formats, title, columns, bar, label, shown, undated, 
             if fmt == "pdf" and len(chunks) > 1:
                 if not pdf_pages:
                     from matplotlib.backends.backend_pdf import PdfPages
-                    pdf_pages.append(PdfPages(target.with_suffix(".pdf"), metadata=undated["pdf"]))
+                    pdf_pages.append(PdfPages(to.get(target.with_suffix(".pdf"), target.with_suffix(".pdf")),
+                                              metadata=undated["pdf"]))
                     written.append(target.with_suffix(".pdf"))
                 pdf_pages[0].savefig(fig, facecolor=scale.SURFACE)
                 continue
             path = target.with_suffix(f".{fmt}") if len(chunks) == 1 else \
                 target.with_name(f"{target.name}_{number:02d}.{fmt}")
-            fig.savefig(path, dpi=scale.DPIS[-1], facecolor=scale.SURFACE, **({"metadata": undated[fmt]} if fmt in undated else {}))
+            fig.savefig(to.get(path, path), dpi=scale.DPIS[-1], facecolor=scale.SURFACE, **({"metadata": undated[fmt]} if fmt in undated else {}))
             written.append(path)

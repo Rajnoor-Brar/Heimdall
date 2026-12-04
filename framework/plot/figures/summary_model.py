@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from runner import plugins
@@ -532,68 +533,123 @@ class Typesetting(ValueError):
 NO_TEX = "stats: summary.pdf not made: pdflatex is not on PATH (summary.html is)"
 
 
-def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
-               work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
-               look: dict) -> list[Path]:
-    """The summary (V174, V196), in `look` (stats', resolved: its colours and maps, its page's resolutions, its
-    [summary] density): `target`.html the document as one page (V199), whatever the formats; then
-    summary.tex, typeset by typeset.summary at the look's density into `work` (the set's working folder; a folder of its own
-    when none is given), made a PDF by pdflatex: `target`.pdf when "pdf" is a format, and a PNG (pdftoppm, at
-    the look's last resolution) or SVG (pdftocairo) a page in the folder `target`, <target name>_<NN>.<fmt>, in the PDF's order. A TeX
-    error is Typesetting, its .tex and .log left in `work`. Without pdflatex, `summary.html` alone, and `say` says
-    NO_TEX; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `best_n`, `landscapes` and
-    `labels`: summary_model's. The files written."""
+@dataclass
+class Summary:
+    """A summary written but not yet typeset (round 41): its files so far (the web page), its `source` (summary.tex in
+    its working folder; None without pdflatex), and where its PDF and pages go."""
+    written: list
+    source: Path | None
+    target: Path
+    formats: list
+    look: dict
+
+
+def summary_files(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
+                  work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
+                  look: dict) -> Summary | None:
+    """The summary's model, and what is written in this process: `target`.html the document as one page (V199), whatever
+    the formats, then summary.tex in `work` (the set's working folder; a folder of its own when none is given), set in
+    `look` (stats', resolved: its colours and maps, its [summary] density) by typeset.summary. Without pdflatex, the web
+    page alone, and `say` says NO_TEX. None when the rows give nothing to say. `best_n`, `landscapes` and `labels`:
+    summary_model's."""
     model = summary_model(rows, heading, ranking, best_n=best_n, landscapes=landscapes, labels=labels)
-    scale = document.Scale(look)
-    written = []
     if not (model.sections or model.facts or model.notes or model.front):
-        return written
+        return None
+    scale = document.Scale(look)
+    made = Summary([], None, target, list(formats), look)
     target.parent.mkdir(parents=True, exist_ok=True)
     if model.sections:                                                   # the facts alone make no web page
         page_ = target.with_suffix(".html")
         page_.write_text(webpage.render(model, document.note_numbers(model), scale), encoding="utf-8")
-        written.append(page_)
+        made.written.append(page_)
     if not shutil.which("pdflatex"):
         if model.sections:
             say(NO_TEX)
-        return written
+        return made
     work = Path(work) if work is not None else Path(tempfile.mkdtemp(prefix="heimdall-summary-"))
     work.mkdir(parents=True, exist_ok=True)
-    source = work / "summary.tex"
-    source.write_text(typeset.summary(model, document.note_numbers(model), scale, layout.tex,
-                                      density=look["summary"]["density"]),
-                      encoding="utf-8")
-    try:
-        pdf = layout.pdflatex(source, f"the summary of {heading or target.parent.name}", runs=3)   # the contents move the pages
-    except ValueError as error:
-        log = source.with_suffix(".log")
-        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else ""
-        raise Typesetting(next((line for line in text.splitlines() if line.startswith("!")), str(error)), log) from error
-    if "pdf" in formats:
-        shutil.copyfile(pdf, target.with_suffix(".pdf"))
-        written.append(target.with_suffix(".pdf"))
-    for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
-        old.unlink()
-    for fmt, tool in (("png", ["pdftoppm", "-r", str(scale.DPIS[-1]), "-png"]), ("svg", ["pdftocairo", "-svg"])):
-        if fmt not in formats:
-            continue
-        if not shutil.which(tool[0]):
-            say(f"stats: summary {fmt.upper()} pages not made: {tool[0]} is not on PATH")
-            continue
-        written += _pages_of(pdf, target, fmt, tool)
+    made.source = work / "summary.tex"
+    made.source.write_text(typeset.summary(model, document.note_numbers(model), scale, layout.tex,
+                                           density=look["summary"]["density"]), encoding="utf-8")
+    return made
+
+
+def summary_jobs(summary: Summary | None, group: str, say=print) -> list:
+    """The summary's typesetting as a drawing job (round 41, draw.graph): one command, pdflatex three times in its
+    working folder (the contents move the pages), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is
+    done, in this process, the old pages are removed and a job added a page and format: a PNG (pdftoppm, at the look's
+    last resolution) or an SVG (pdftocairo), <target name>_<NN>.<fmt> in the folder `target`, in the PDF's order;
+    without pdftoppm or pdftocairo, `say` says so and those pages are not made. No job without summary.tex."""
+    from draw.graph import Job
+    if summary is None or summary.source is None:
+        return []
+    source, target, formats = summary.source, summary.target, summary.formats
+    pdf, latex = source.with_suffix(".pdf"), ["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name]
+    copied = [(["cp", str(pdf), str(target.with_suffix(".pdf"))], None)] if "pdf" in formats else []
+    typeset_id = f"{group}:summary"
+
+    def pages(_result) -> list:
+        for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
+            old.unlink()
+        tools = [(fmt, tool) for fmt, tool in (("png", ["pdftoppm", "-r", str(summary.look["page"]["dpis"][-1]), "-png"]),
+                                                ("svg", ["pdftocairo", "-svg"])) if fmt in formats]
+        for fmt, tool in tools:
+            if not shutil.which(tool[0]):
+                say(f"stats: summary {fmt.upper()} pages not made: {tool[0]} is not on PATH")
+        tools = [(fmt, tool) for fmt, tool in tools if shutil.which(tool[0])]
+        if not tools:
+            return []
+        count = _page_count(pdf)
+        listed = []
+        for fmt, tool in tools:
+            for n in range(1, count + 1):
+                path = target / f"{target.name}_{n:02d}.{fmt}"
+                out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
+                listed.append(Job(f"{group}:summary:{fmt}:{n:02d}", "cmd",
+                                  (([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], None),), needs=(typeset_id,),
+                                  writes=(path,), group=group, label="summary page"))
+        return listed
+    return [Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
+                writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
+                cost=1e9, after=pages)]                  # first in its set: the longest, and its pages wait on it
+
+
+def summary_typeset(summary: Summary | None, outcome, group: str) -> list[Path]:
+    """The summary's files once its pass is over: the web page, the PDF and the pages its jobs made. Its typesetting
+    failed: Typesetting, with TeX's first error and the log left in its working folder."""
+    if summary is None:
+        return []
+    written = list(summary.written)
+    why = outcome.failed.get(f"{group}:summary")
+    if why is not None:
+        log = summary.source.with_suffix(".log")
+        text = log.read_text(errors="replace", encoding="utf-8") if log.is_file() else why[1]
+        raise Typesetting(next((line for line in text.splitlines() if line.startswith("!")), why[0]), log)
+    if f"{group}:summary" in outcome.done:
+        written += [summary.target.with_suffix(".pdf")] if "pdf" in summary.formats else []
+        written += sorted(p for job, p in _page_files(summary, group) if job in outcome.done)
     return written
 
 
-def _pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
-    """`pdf`'s pages as `fmt` files in the folder `target`, <target name>_<NN>.<fmt>, by `tool` (poppler's): one call
-    a page, so each is named in the PDF's order whatever the tool would number it."""
-    target.mkdir(parents=True, exist_ok=True)
-    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, check=True)
-                                    .stdout.decode("utf-8", "replace"), re.M).group(1))
-    made = []
-    for n in range(1, count + 1):
-        path = target / f"{target.name}_{n:02d}.{fmt}"
-        out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
-        subprocess.run([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], capture_output=True, check=True)
-        made.append(path)
-    return made
+def _page_files(summary: Summary, group: str) -> list[tuple[str, Path]]:
+    target = summary.target
+    return [(f"{group}:summary:{p.suffix[1:]}:{p.stem.rsplit('_', 1)[1]}", p)
+            for p in (target.glob(f"{target.name}_*.*") if target.is_dir() else [])]
+
+
+def _page_count(pdf: Path) -> int:
+    return int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, check=True)
+                         .stdout.decode("utf-8", "replace"), re.M).group(1))
+
+
+def summary_of(rows: list[dict], target: Path, formats: list[str], heading: str = "", ranking=None,
+               work: Path | None = None, say=print, best_n: int = 5, landscapes=(), labels=None, *,
+               look: dict, workers: int = 1) -> list[Path]:
+    """The summary (V174, V196), in `look`, as one pass of its own (summary_files, summary_jobs, summary_typeset): the
+    files written. A TeX error is Typesetting, its .tex and .log left in `work`."""
+    from draw import pool
+    from draw.graph import Graph
+    made = summary_files(rows, target, formats, heading, ranking, work, say, best_n, landscapes, labels, look=look)
+    jobs = summary_jobs(made, "summary", say)
+    outcome = pool.run(Graph(jobs), workers=workers) if jobs else None
+    return summary_typeset(made, outcome, "summary") if outcome else (made.written if made else [])

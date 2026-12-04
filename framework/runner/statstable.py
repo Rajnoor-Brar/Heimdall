@@ -14,7 +14,9 @@ import hashlib
 import json
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 from stats.table import (COUNTS, FORMAT, REGISTRY_COLUMNS, SIDECAR, STATISTIC_COLUMNS, TEXT, columns_for, default_metrics, format_of,  # noqa: F401 (re-exported)
                          read, sidecar, statistics_of, write_statistics)
@@ -290,27 +292,27 @@ def write_pages(folder: Path, ranked) -> None:
         _csv(folder / f"{page}.csv", PAGE_COLUMNS, page_board(ranked, page))
 
 
-def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
-              over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
-              say=print, preset=(), bars: bool = True, workers: int = 1, best_n: int = 5, landscape: bool = False,
-              stats: dict | None = None) -> tuple[int, int]:
-    """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked as
-    the errand's `ranking` with the set's own `over` it says), then each page's bar graph and the summary (bars.draw), when
-    any page has numbers. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures'
-    page weights and the method record, and the summary is drawn from that same ranking. (rows written, images made).
-    `module`: bars, loaded once by the caller; `counted(n)`: called as the n-th page with rows is drawn, and
-    `phase("summary")` before the summary (bars.draw's); `work`: the set's working
-    folder under .cache/, where the summary is typeset; `say`, its line when pdflatex
-    is not on PATH; `bars` false: no page's bar graph (bars_wanted); `workers`: the bar graphs' pool ([plot] workers); `best_n` ([stats] best_n): the points a value
-    of each quantity lists in best_by_value.csv and the summary (item 11); `landscape`: each pair of the varied quantities'
-    landscape drawn into statistics/<set>/landscape/ and shown on the summary's web page (round 34). Everything drawn is in
-    stats' look, resolved once here (plot_style.stats_look, V544): framework/stats/style.toml, the house's [stats], then
-    `stats`' (the errand's [stats]) landscape_map and summary.density. A TeX error in the summary is bars.Typesetting,
-    raised once everything else is written."""
-    from stats import ranking as engine
+@dataclass
+class Tables:
+    """A set's numbers, written (round 41: compute, then draw): what its drawing is listed from. `drawn`: each page's
+    name and rows; `count`: the rows written; `ranked`: the engine's ranking of them."""
+    numbers: Path
+    drawn: list
+    count: int
+    ranked: object
+    values: dict
+    best_n: int
 
-    from .plot_style import stats_look
-    look = stats_look(stats)
+
+def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
+           set_name: str = "", preset=(), best_n: int = 5) -> Tables | None:
+    """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked
+    as the errand's `ranking` with the set's own `over` it says), fits.csv, best_by_value.csv and the pages' boards, in
+    this process. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures' page
+    weights and the method record, and the drawing (`jobs`) is listed from that same ranking. None when no page has
+    numbers. `best_n` ([stats] best_n): the points a value of each quantity lists in best_by_value.csv and the summary
+    (item 11)."""
+    from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
     values = point_values(numbers)
@@ -319,7 +321,7 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
     rows = [r for _, page_rows in drawn for r in page_rows]
     _csv(numbers / FITS, FIT_COLUMNS, fit_rows(pages))         # no fits, no file
     if not rows:
-        return 0, 0
+        return None
     flags = FLAGS.get()
     sources = {**sources_of(ranking, over, set_name, preset), **{k: "--" + k.replace("_", "-") for k in flags}}
     page_weights = {(p.rel or p.name): float(p.weight) for p in pages if getattr(p, "weight", None) is not None}
@@ -330,18 +332,65 @@ def write_set(pages: list, numbers: Path, formats: list[str], module=None, names
                                     "best_n": int(best_n)})
     write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
     write_pages(numbers / PAGES, ranked)
-    shown_landscapes = []
-    if landscape:                                              # round 34: each pair's landscape, its PNG on the web page
+    return Tables(numbers, drawn, count, ranked, values, int(best_n))
+
+
+def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
+         bars: bool = True, landscape: bool = False, group: str = "stats") -> tuple[list, Callable]:
+    """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
+    plot_style.stats_look): with `landscape`, each pair of the varied quantities' landscape a job (its csv written here)
+    into statistics/<set>/landscape/, shown on the summary's web page (round 34); then each page's bar graph and the
+    summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's working folder under
+    .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars` false: no page's bar
+    graph (bars_wanted). (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
+    bars.Typesetting.)"""
+    from draw.graph import Call, Job
+    numbers, listed, shown_landscapes = made.numbers, [], []
+    if landscape:
         from stats.landscape import landscapes
-        made = landscapes(ranked, values, quantity_numbers(numbers), best_n, quantity_labels(numbers, axis=True))
-        drawer = landscape_module()
-        drawer.draw(made, numbers / LANDSCAPE, formats, look=look)
-        kinds = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]        # as the drawer takes them
-        shown = next((f for f in ("png", "svg") if f in kinds), None)
+        drawn = landscapes(made.ranked, made.values, quantity_numbers(numbers), made.best_n, quantity_labels(numbers, axis=True))
+        drawer, folder = landscape_module(), numbers / LANDSCAPE
+        for one in drawn:
+            folder.mkdir(parents=True, exist_ok=True)
+            drawer.write_csv(one, folder / f"{drawer.name_of(one)}.csv")
+            listed.append(Job(f"{group}:landscape:{drawer.name_of(one)}", "py",
+                              Call(Path(drawer.__file__), "draw_one", (one, folder, formats, look)),
+                              writes=tuple(drawer.outputs(one, folder, formats)), group=group, label="landscape",
+                              cost=float(len(one.cells))))
+        shown = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
         shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
-                            for m in made] if shown else []
+                            for m in drawn] if shown else []
     module = module or _bars_module()
-    images = module.draw(drawn, numbers / "bars", formats, summary=numbers / "summary", heading=heading_of(numbers), ranking=ranked,
-                         work=work, say=say, counted=counted, phase=phase, bars=bars, workers=workers, best_n=best_n,
-                         landscapes=shown_landscapes, labels=quantity_labels(numbers), look=look)
-    return count, images
+    drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
+                                    heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
+                                    best_n=made.best_n, landscapes=shown_landscapes, labels=quantity_labels(numbers),
+                                    look=look, group=group)
+
+    def finish(outcome) -> tuple[int, int]:
+        for job in listed + drawing:                           # a drawing that failed is said; the rest are kept
+            if job.id in outcome.failed and job.label != "summary":
+                say(f"stats: {numbers.name}: {job.label} {job.id.rpartition(':')[2]} failed: {outcome.failed[job.id][0]}")
+        return made.count, finished(outcome)
+    return listed + drawing, finish
+
+
+def write_set(pages: list, numbers: Path, formats: list[str], module=None, names=None, ranking: dict | None = None, *,
+              over: dict | None = None, set_name: str = "", counted=None, phase=None, work: Path | None = None,
+              say=print, preset=(), bars: bool = True, workers: int = 1, best_n: int = 5, landscape: bool = False,
+              stats: dict | None = None) -> tuple[int, int]:
+    """A set's numbers and drawing as one pass of its own (`tables`, then `jobs` through the command's pool, draw.pool,
+    at most `workers` at once): (rows written, images made). Everything drawn is in stats' look, resolved once here
+    (plot_style.stats_look, V544): framework/stats/style.toml, the house's [stats], then `stats`' (the errand's [stats])
+    landscape_map and summary.density. `counted(n)`: called as the n-th page's bar graph settles, and
+    `phase("summary")` once they all have (bars.settled). A TeX error in the summary is bars.Typesetting, raised once
+    everything else is written."""
+    from draw import pool
+    from draw.graph import Graph
+
+    from .plot_style import stats_look
+    made = tables(pages, numbers, names, ranking, over=over, set_name=set_name, preset=preset, best_n=best_n)
+    if made is None:
+        return 0, 0
+    module = module or _bars_module()
+    listed, finish = jobs(made, formats, module, look=stats_look(stats), work=work, say=say, bars=bars, landscape=landscape)
+    return finish(pool.run(Graph(listed), workers=workers, say_done=module.settled(listed, counted, phase)))

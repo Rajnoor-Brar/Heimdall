@@ -209,22 +209,42 @@ def write_csv(landscape, path: Path) -> Path:
     return path
 
 
+def formats_of(formats: list[str]) -> list[str]:
+    """The formats a landscape is drawn in: png, pdf and svg of `formats`, png when none is."""
+    return [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
+
+
+def outputs(landscape, folder: Path, formats: list[str]) -> list[Path]:
+    """A landscape's figure's files, a format each (its csv is write_csv's)."""
+    return [folder / f"{name_of(landscape)}.{fmt}" for fmt in formats_of(formats)]
+
+
+def draw_one(landscape, folder: Path, formats: list[str], look: dict, *, writes) -> list[Path]:
+    """One landscape's figure as a drawing job (round 41, draw.pool): each of `outputs`' files written as the job's
+    partial one, `writes`."""
+    _save(landscape, list(zip(outputs(landscape, folder, formats), writes)), look)
+    return outputs(landscape, folder, formats)
+
+
+def _save(landscape, paths: list[tuple[Path, Path]], look: dict) -> None:
+    """The figure in `look`, saved for each (file, written as): a PNG at the look's last resolution."""
+    import matplotlib
+    with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
+        fig = figure(landscape, look)
+        for path, to in paths:
+            fig.savefig(to, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"], bbox_inches="tight",
+                        **({"metadata": UNDATED[path.suffix[1:]]} if path.suffix[1:] in UNDATED else {}))
+
+
 def draw(landscapes: list, folder: Path, formats: list[str], *, look: dict) -> list[Path]:
     """Each landscape's page into `folder`, in each of `formats` (png, pdf, svg; png when none is), in `look` (stats',
     resolved: figure's), a PNG at its last resolution, and its csv (write_csv): the files written."""
-    import matplotlib
-    formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     written = []
     if not landscapes:
         return written
     folder.mkdir(parents=True, exist_ok=True)
-    with matplotlib.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.hashsalt": "heimdall"}):
-        for landscape in landscapes:
-            fig = figure(landscape, look)
-            for fmt in formats:
-                path = folder / f"{name_of(landscape)}.{fmt}"
-                fig.savefig(path, dpi=look["page"]["dpis"][-1], facecolor=look["colours"]["surface"], bbox_inches="tight",
-                            **({"metadata": UNDATED[fmt]} if fmt in UNDATED else {}))
-                written.append(path)
-            written.append(write_csv(landscape, folder / f"{name_of(landscape)}.csv"))
+    for landscape in landscapes:
+        made = outputs(landscape, folder, formats)
+        _save(landscape, [(path, path) for path in made], look)
+        written += [*made, write_csv(landscape, folder / f"{name_of(landscape)}.csv")]
     return written

@@ -66,11 +66,11 @@ def stage(scratch, request):
 
 
 
-def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print,
-                counted=None, phase=None, bars=True, workers=1, best_n=5, landscapes=(), labels=None, *, look) -> int:
-    """bars.draw making no image: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
+def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print, bars=True,
+                best_n=5, landscapes=(), labels=None, *, look, group="stats") -> tuple:
+    """bars.jobs listing no drawing: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
-    return 0
+    return [], lambda outcome: 0
 
 
 @pytest.fixture(autouse=True)
@@ -78,7 +78,7 @@ def no_report(request, monkeypatch):
     """The report left out, unless the test is marked `report`: the numbers are measured and written all the same. Its
     sets are stamped apart (the code's hash), so a reported test never keeps a set drawn without its report."""
     if request.node.get_closest_marker("report") is None:
-        monkeypatch.setattr(statstable.bars(), "draw", _unreported)      # the one module, loaded once a process
+        monkeypatch.setattr(statstable.bars(), "jobs", _unreported)      # the one module, loaded once a process
         monkeypatch.setattr(statstable, "code_hash", lambda: "unreported")
 
 

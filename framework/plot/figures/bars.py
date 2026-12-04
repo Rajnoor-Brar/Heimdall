@@ -20,13 +20,15 @@ tips, in text ink; the reference curve (a page without data) is named, not drawn
 (runner/statstable.py).
 
 The work is in three siblings, each loaded by its path (round 26 A.2): bars_page.py (a page's graph), summary_tables.py
-(the summary's tables) and summary_model.py (the summary as a document, and its files). This file draws a set: its
-pages' graphs, in a pool when asked, then its summary; and it gives their public names to its callers.
+(the summary's tables) and summary_model.py (the summary as a document, and its files). This file lists a set's
+drawing as jobs (its pages' graphs, its summary's typesetting and pages: round 41) and draws them as one pass; and it
+gives their public names to its callers.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 
 from runner import plugins
 from stats import ranking as S
@@ -46,7 +48,33 @@ COMPARED, rows_of, means_of, point_labels, distance = (summary_tables.COMPARED, 
                                                        summary_tables.means_of, summary_tables.point_labels,
                                                        summary_tables.distance)
 summary_model, summary_of, Typesetting, NO_TEX = summary.summary_model, summary.summary_of, summary.Typesetting, summary.NO_TEX
+summary_files, summary_jobs, summary_typeset = summary.summary_files, summary.summary_jobs, summary.summary_typeset
 METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summary.facts_of, summary.metrics_on
+
+
+def jobs(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
+         heading: str = "", ranking=None, work: Path | None = None, say=print, bars: bool = True, best_n: int = 5,
+         landscapes=(), labels=None, *, look: dict, group: str = "stats") -> tuple[list, Callable]:
+    """draw's work as one pass's jobs in `group` (round 41, V542): each page's bar graph a `py` job (label "bar", its
+    curves its cost); the summary's web page and summary.tex written here, its typesetting and its pages `cmd` jobs
+    (summary_jobs). (the jobs, `finish(outcome)`: the images made, a bar graph each and the summary; its typesetting's
+    failure raised as Typesetting.)"""
+    from draw.graph import Call, Job
+    st = ranking.settings if ranking is not None else S.settings_of()
+    formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
+    every = [r for _, rows in pages for r in rows]
+    names = metrics_on(every, st) or default_names()
+    listed = [Job(f"{group}:bar:{name}", "py", Call(_here / "bars_page.py", "page_job", (rows, folder / name, formats, name, names, look)),
+                  writes=tuple(bars_page.files(rows, folder / name, formats, names, look=look)), group=group, label="bar",
+                  cost=float(len(rows))) for name, rows in pages if rows and bars]
+    made = summary_files(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n, landscapes,
+                         labels, look=look)
+    listed += summary_jobs(made, group, say)
+
+    def finish(outcome) -> int:
+        drawn = sum(1 for job in listed if job.label == "bar" and job.id in outcome.done)
+        return drawn + bool(summary_typeset(made, outcome, group))
+    return listed, finish
 
 
 def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
@@ -55,42 +83,31 @@ def draw(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], 
          look: dict) -> int:
     """Every page's image into `folder` (a panel a metric on), then the summary (`summary`, else folder/summary, under
     `heading`, of `ranking`: the rows' stats.ranking.Ranking; typeset in `work`, its lines to `say`), all in `look`
-    (stats', resolved: plot_style.stats_look); the
-    number of images. `counted(n)`: called after the n-th page with rows is drawn; `phase("summary")`: before the
-    summary. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary alone. `workers` above 1: the
-    pages drawn in a process pool of that many, bounded by the cores (each page alone, so the same bytes; round 26).
-    `best_n`: the summary's Best by value ([stats] best_n); `landscapes`: its Landscapes, (path, caption) (round 34);
-    `labels`: {quantity: its label} (round 40, V539)."""
-    st = ranking.settings if ranking is not None else S.settings_of()
-    formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
-    made = 0
-    every = [r for _, rows in pages for r in rows]
-    names = metrics_on(every, st) or default_names()
-    jobs = [(rows, folder / name, formats, name, names, look) for name, rows in pages if rows] if bars else []
-    for drawn, written in enumerate(_drawn(jobs, workers), 1):
-        made += bool(written)
-        if counted is not None:
-            counted(drawn)
-    if phase is not None:
+    (stats', resolved: plot_style.stats_look), as one pass of `jobs` through the command's pool (draw.pool) at most
+    `workers` at once; the number of images. `counted(n)`: called as the n-th page's bar graph settles;
+    `phase("summary")`: once they all have. `bars` false ([stats] bars, --no-stat-bars): no page's image, the summary
+    alone. `best_n`: the summary's Best by value ([stats] best_n); `landscapes`: its Landscapes, (path, caption)
+    (round 34); `labels`: {quantity: its label} (round 40, V539)."""
+    from draw import pool
+    from draw.graph import Graph
+    listed, finish = jobs(pages, folder, formats, summary, heading, ranking, work, say, bars, best_n, landscapes, labels,
+                          look=look)
+    return finish(pool.run(Graph(listed), workers=workers, say_done=settled(listed, counted, phase)))
+
+
+def settled(listed: list, counted=None, phase=None):
+    """A pass's `say_done` for a set's jobs, as draw counts them: `counted(n)` as the n-th bar graph settles,
+    `phase("summary")` once they all have (at once when there is none)."""
+    total, done = sum(1 for job in listed if job.label == "bar"), []
+    if phase is not None and not total:
         phase("summary")
-    made += bool(summary_of(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n=best_n,
-                            landscapes=landscapes, labels=labels, look=look))
-    return made
 
-
-def _page_job(job) -> list[Path]:
-    """bars.page of one job (its rows, target, formats, title, names, look): a pool's unit."""
-    *given, look = job
-    return page(*given, look=look)
-
-
-def _drawn(jobs: list, workers: int):
-    """Each job's written files, in the jobs' order: in this process, or in a pool of `workers` when above 1."""
-    from plot.mpl.backend import _cores
-    workers = max(1, min(len(jobs), _cores(), int(workers)))
-    if workers == 1:
-        yield from (_page_job(job) for job in jobs)
-        return
-    from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        yield from pool.map(_page_job, jobs)
+    def said(job, state) -> None:
+        if job.label != "bar":
+            return
+        done.append(job.id)
+        if counted is not None:
+            counted(len(done))
+        if phase is not None and len(done) == total:
+            phase("summary")
+    return said

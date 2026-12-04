@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import hepfiles, schema
+from . import hepfiles, look, schema
 from .sweep_sets import CURVE_FILLS
 
 
@@ -68,29 +68,16 @@ def formats_of(settings: dict) -> list[str]:
     return ["pdf"] if value == DEFAULT else list(value)
 
 
-STYLE_CHOICES = {"output.font": ("palatino", "serif", "sans", "mono"), "axes.grid": ("none", "major", "both"),
-                 **{f"axes.{a}.scale": AXIS_SCALES for a in "xy"}, "axes.z.scale": ("auto", "linear", "log"),
-                 "ratio.scale": ("linear", "log"), "legend.data_marker": ("special", "common"),
-                 "axes.edge_labels": ("inside", "centred", "drop"),
-                 **{k: ("auto", "none", "major", "both") for k in ("axes.x.grid", "axes.y.grid", "ratio.grid")},
-                 "axes.x.integer": ("centre", "left", "right"),
-                 "legend.quantities": ("none", "header", "corner"),
-                 "legend.quantities_at": ("top-left", "top-right", "bottom-left", "bottom-right"),
-                 **{f"axes.grid_look.{w}.style": ("solid", "dashed", "dotted", "dashdot") for w in ("major", "minor")},
-                 "curves.errors": ("bars", "band", "none"),
-                 "data.errors": ("split", "total"),
-                 "axes.y.exponent": ("label", "corner", "off"),
-                 "axes.x.flow": ("none", "arrows", "bins"),
-                 "curves.fill": CURVE_FILLS, "legend.position": LEGENDS}
+#: Each style key's choices: the looks' vocabulary's (framework/schema/look.toml, round 41).
+STYLE_CHOICES = look.choices("plot")
 
 
 #: curves.lines' styles (a curve's own `line`, Paint's names).
 CURVE_LINES = ("solid", "dashed", "dashdot", "dotted")
 
 
-#: The style's numbers that have a range, (low, high), both allowed.
-STYLE_RANGES = {"curves.band_alpha": (0, 1), "curves.fill_alpha": (0, 1), "curves.alpha": (0, 1), "data.alpha": (0, 1),
-                **{f"axes.grid_look.{w}.alpha": (0, 1) for w in ("major", "minor")}}
+#: The style's numbers that have a range, (low, high), both allowed: the looks' vocabulary's.
+STYLE_RANGES = look.ranges("plot")
 
 
 COUNTERS = hepfiles.COUNTERS

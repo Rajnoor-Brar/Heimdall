@@ -1,0 +1,206 @@
+# framework/schema/look.toml — the looks' vocabulary (round 41, V544, doc:plots-style): every look key of each owner,
+# its kind, and the choices or range of its own. Names and rules only: each owner's values are its own (plot's in
+# framework/plot/style/base.toml, stats' in framework/stats/style.toml), and a key means one thing whoever owns it.
+#
+# [kinds.<kind>]: what a value of the kind is. `type` one of number, int, bool, str, list (shaped as the owner's
+# default: numbers of its length, or names), pair (two numbers), any (the `check` is the whole test); `check` a
+# grammar kept in code (runner/look.py's CHECKS), run after the type. [keys.<owner>]: "<dotted key>" = { kind, … }:
+# `choices` (a str value is one of them), `auto` (true: "auto" is taken as it is), `above` / `min` / `max` (a number,
+# or each number of a list), `says` (what a value outside them is told; without it, the kind's own words), `range`
+# (true: told "must be from min to max").
+
+[kinds.number]
+type = "number"
+
+[kinds.length]                 # points
+type = "number"
+
+[kinds.inches]
+type = "number"
+
+[kinds.text_size]              # points
+type = "number"
+
+[kinds.fraction]               # of the page, or of a value: 0 to 1 where a key says
+type = "number"
+
+[kinds.alpha]
+type = "number"
+
+[kinds.int]
+type = "int"
+
+[kinds.bool]
+type = "bool"
+
+[kinds.str]
+type = "str"
+
+[kinds.choice]
+type = "str"
+
+[kinds.colour]                 # #rrggbb or #rrggbbaa
+type  = "str"
+check = "colour"
+
+[kinds.background]             # a colour, or "none"
+type  = "str"
+check = "background"
+
+[kinds.colours]                # a list of colours
+type  = "list"
+check = "colours"
+
+[kinds.palette]                # a palette's name (framework/plot/palettes.toml), or its colours
+type  = "any"
+check = "palette"
+
+[kinds.colormap]               # a colour map's name (with _r), or its stops (design plan 21)
+type  = "any"
+check = "colormap"
+
+[kinds.pair]
+type = "pair"
+
+[kinds.list]
+type = "list"
+
+[kinds.ticks]                  # "auto", { count = N } or { interval = x } (round 25)
+type  = "any"
+check = "ticks"
+
+[kinds.minor]                  # "auto", or 0 to 99 gaps
+type  = "any"
+check = "minor"
+
+[kinds.legend_position]        # a choice, or [x, y]
+type  = "any"
+check = "legend_position"
+
+[kinds.output_size]            # [width, height], or [width, "auto"]
+type  = "any"
+check = "output_size"
+
+[kinds.title_pad]              # points, or "auto", each side
+type  = "any"
+check = "title_pad"
+
+[kinds.unit_range]             # a part of [0, 1], low below high
+type  = "any"
+check = "unit_range"
+
+[kinds.marker]                 # a name of framework/plot/style/markers.toml
+type  = "str"
+check = "marker"
+
+[kinds.lines]                  # Paint's line names
+type  = "list"
+check = "lines"
+names = ["solid", "dashed", "dashdot", "dotted"]
+
+[kinds.fill_style]             # solid | outline | hatch:<pattern> (round 28)
+type  = "any"
+check = "fill_style"
+
+[kinds.colour_by]              # "auto", a quantity's name, or false (round 33)
+type  = "any"
+check = "colour_by"
+
+[kinds.formats]                # file formats
+type = "list"
+
+[keys.plot]
+"output.size"                   = { kind = "output_size", above = 0, says = "each side must be above 0 inches" }
+"output.aspect"                 = { kind = "number", auto = true, above = 0 }
+"output.background"             = { kind = "background" }
+"output.dpi"                    = { kind = "number", above = 0, says = "must be above 0" }
+"output.font"                   = { kind = "choice", choices = ["palatino", "serif", "sans", "mono"] }
+"output.margins.left"           = { kind = "fraction" }
+"output.margins.right"          = { kind = "fraction" }
+"output.margins.top"            = { kind = "fraction" }
+"output.margins.bottom"         = { kind = "fraction" }
+"text.title"                    = { kind = "text_size" }
+"text.labels"                   = { kind = "text_size" }
+"text.legend"                   = { kind = "text_size" }
+"text.header"                   = { kind = "text_size" }
+"text.page_title"               = { kind = "text_size" }
+"text.corner"                   = { kind = "text_size" }
+"text.side"                     = { kind = "text_size" }
+"curves.palette"                = { kind = "palette" }
+"curves.width"                  = { kind = "length" }
+"curves.lines"                  = { kind = "lines" }
+"curves.x_bars"                 = { kind = "bool" }
+"curves.errors"                 = { kind = "choice", choices = ["bars", "band", "none"] }
+"curves.fill"                   = { kind = "choice", choices = ["none", "zero", "axis"] }
+"curves.fill_style"             = { kind = "fill_style" }
+"curves.stack"                  = { kind = "bool" }
+"curves.alpha"                  = { kind = "alpha", min = 0, max = 1, range = true }
+"curves.band_alpha"             = { kind = "alpha", min = 0, max = 1, range = true }
+"curves.fill_alpha"             = { kind = "alpha", min = 0, max = 1, range = true }
+"curves.colour_by"              = { kind = "colour_by" }
+"curves.colour_by_after"        = { kind = "int", min = 0 }
+"curves.colormap"               = { kind = "colormap" }
+"curves.colormap_range"         = { kind = "unit_range" }
+"data.colour"                   = { kind = "colour" }
+"data.marker"                   = { kind = "marker" }
+"data.marker_size"              = { kind = "length" }
+"data.alpha"                    = { kind = "alpha", min = 0, max = 1, range = true }
+"data.x_bars"                   = { kind = "bool" }
+"data.errors"                   = { kind = "choice", choices = ["split", "total"] }
+"axes.tick_length"              = { kind = "length" }
+"axes.ticks_all_sides"          = { kind = "bool" }
+"axes.grid"                     = { kind = "choice", choices = ["none", "major", "both"] }
+"axes.titles_at_ends"           = { kind = "bool" }
+"axes.title_pad"                = { kind = "title_pad" }
+"axes.label_offset"             = { kind = "length" }
+"axes.frame_width"              = { kind = "length", above = 0, says = "must be above 0 points" }
+"axes.symlog_linear"            = { kind = "number", above = 0 }
+"axes.edge_labels"              = { kind = "choice", choices = ["inside", "centred", "drop"] }
+"axes.grid_look.major.colour"   = { kind = "str" }
+"axes.grid_look.major.alpha"    = { kind = "alpha", min = 0, max = 1, range = true }
+"axes.grid_look.major.width"    = { kind = "length" }
+"axes.grid_look.major.style"    = { kind = "choice", choices = ["solid", "dashed", "dotted", "dashdot"] }
+"axes.grid_look.minor.colour"   = { kind = "str" }
+"axes.grid_look.minor.alpha"    = { kind = "alpha", min = 0, max = 1, range = true }
+"axes.grid_look.minor.width"    = { kind = "length" }
+"axes.grid_look.minor.style"    = { kind = "choice", choices = ["solid", "dashed", "dotted", "dashdot"] }
+"axes.x.scale"                  = { kind = "choice", choices = ["auto", "linear", "log", "symlog", "logit"] }
+"axes.x.ticks"                  = { kind = "ticks" }
+"axes.x.minor"                  = { kind = "minor" }
+"axes.x.grid"                   = { kind = "choice", choices = ["auto", "none", "major", "both"] }
+"axes.x.integer"                = { kind = "choice", choices = ["centre", "left", "right"] }
+"axes.x.category_rotation"      = { kind = "number", auto = true, min = -90, max = 90 }
+"axes.x.flow"                   = { kind = "choice", choices = ["none", "arrows", "bins"] }
+"axes.x.flow_max"               = { kind = "int", min = 1 }
+"axes.y.scale"                  = { kind = "choice", choices = ["auto", "linear", "log", "symlog", "logit"] }
+"axes.y.ticks"                  = { kind = "ticks" }
+"axes.y.minor"                  = { kind = "minor" }
+"axes.y.grid"                   = { kind = "choice", choices = ["auto", "none", "major", "both"] }
+"axes.y.exponent"               = { kind = "choice", choices = ["label", "corner", "off"] }
+"axes.y.margin"                 = { kind = "fraction", min = 0, says = "must be 0 or more" }
+"axes.z.scale"                  = { kind = "choice", choices = ["auto", "linear", "log"] }
+"legend.position"               = { kind = "legend_position", choices = ["auto", "top-right", "top-left", "bottom-right", "bottom-left", "best", "out-right", "out-left", "out-top", "out-bottom"] }
+"legend.inset"                  = { kind = "list" }
+"legend.spacing"                = { kind = "number" }
+"legend.symbol"                 = { kind = "length" }
+"legend.gap"                    = { kind = "length" }
+"legend.header_gap"             = { kind = "length", auto = true, min = 0 }
+"legend.scale"                  = { kind = "number", above = 0 }
+"legend.quantities"             = { kind = "choice", choices = ["none", "header", "corner"] }
+"legend.quantities_at"          = { kind = "choice", choices = ["top-left", "top-right", "bottom-left", "bottom-right"] }
+"legend.data_marker"            = { kind = "choice", choices = ["special", "common"] }
+"legend.key"                    = { kind = "bool" }
+"legend.key_colour"             = { kind = "str" }
+"ratio.heights"                 = { kind = "list", above = 0, says = "each height must be above 0" }
+"ratio.range"                   = { kind = "list" }
+"ratio.limits"                  = { kind = "list" }
+"ratio.scale"                   = { kind = "choice", choices = ["linear", "log"] }
+"ratio.log_limits"              = { kind = "list" }
+"ratio.ticks"                   = { kind = "ticks" }
+"ratio.minor"                   = { kind = "minor" }
+"ratio.decimals"                = { kind = "bool" }
+"ratio.grid"                    = { kind = "choice", choices = ["auto", "none", "major", "both"] }
+"ratio.unity"                   = { kind = "bool" }
+"ratio.gap"                     = { kind = "length", min = 0, says = "must be 0 or more points" }
+"heat.map"                      = { kind = "colormap" }
+"heat.whole_bins"               = { kind = "bool" }

@@ -9,13 +9,13 @@ import functools
 import tomllib
 from pathlib import Path
 
-from . import colormaps, hepfiles, schema
+from . import colormaps, hepfiles, look, schema
 from .errors import HeimdallError, did_you_mean
 from .labels import canonical
 from .palettes import load as load_palettes
 from .paths import heimdall_root, resolve
-from .plot_figures import CURVE_LINES, DEFAULT, STYLE_CHOICES, STYLE_RANGES, TITLE_SLOTS
-from .sweep_sets import COLOUR_HINT, _filter_shape, check_curve_style, fill_style_ok, is_colour, values_of
+from .plot_figures import DEFAULT, TITLE_SLOTS
+from .sweep_sets import _filter_shape, check_curve_style, is_colour, values_of
 from .sweep_sets import resolve as filter_values
 
 
@@ -63,14 +63,7 @@ def palette_of(value) -> list[str]:
     return list(value)
 
 
-def markers() -> dict:
-    """framework/plot/style/markers.toml: each name data.marker takes, {"mpl": its matplotlib marker, "filled": False
-    for an open one}."""
-    path = heimdall_root() / "framework" / "plot" / "style" / "markers.toml"
-    try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise HeimdallError(f"cannot read the marker names: {error}", where=str(path)) from None
+markers = look.markers                   # data.marker's names (framework/plot/style/markers.toml)
 
 
 def _number(value) -> bool:
@@ -79,9 +72,9 @@ def _number(value) -> bool:
 
 #: The keys of an axis's ticks, one grammar each (round 25): labelled ticks ("auto", or a table of `count`, at most N a
 #: round step apart, or `interval`, a step of its own; whichever is set last wins) and the gaps a step is cut into
-#: ("auto", N, 0 for none).
-TICKS = ("axes.x.ticks", "axes.y.ticks", "ratio.ticks")
-MINOR = ("axes.x.minor", "axes.y.minor", "ratio.minor")
+#: ("auto", N, 0 for none). The looks' vocabulary's (framework/schema/look.toml).
+TICKS = look.of_kind("plot", "ticks")
+MINOR = look.of_kind("plot", "minor")
 
 BASE_ONLY = schema.BASE_ONLY
 
@@ -89,111 +82,11 @@ BASE_ONLY = schema.BASE_ONLY
 #: colour map key (MAP_KEYS: a name, with _r, or its stops). Not base.toml's: base.toml has none.
 MAPS, MAP_KEYS = colormaps.MAPS, colormaps.MAP_KEYS
 
-#: The values no drawing can use, refused at `check`: (the test, what it asks), for a value of the right kind.
-BOUNDS = {
-    "axes.frame_width": (lambda v: v > 0, "must be above 0 points"),
-    "output.dpi": (lambda v: v > 0, "must be above 0"),
-    "output.size": (lambda v: v[0] > 0 and (v[1] == "auto" or v[1] > 0), "each side must be above 0 inches"),
-    "ratio.heights": (lambda v: all(h > 0 for h in v), "each height must be above 0"),
-    "ratio.gap": (lambda v: v >= 0, "must be 0 or more points"),
-    "axes.y.margin": (lambda v: v >= 0, "must be 0 or more"),
-}
-
-
 def check_style(layer: dict, where: str, base: dict | None = None, at: str = "") -> None:
-    """A style layer names only keys base.toml has, each a value of the same kind: a number for a
-    number, a pair for a pair, a list for the palette. legend.position is "auto", a corner or [x, y]."""
-    base = base_style() if base is None else base
-    for key, value in layer.items():
-        name = f"{at}.{key}" if at else key
-        if not at and key == MAPS:                  # the layer's own colour maps (plan 21)
-            colormaps.check_user(value, where)
-            continue
-        if key in base and value == DEFAULT:        # set nothing: the layer below, at last base.toml, decides
-            continue
-        if key not in base:
-            raise HeimdallError(f"the style has no key '{name}'", where=where,
-                           hint=did_you_mean(key, list(base)) or f"framework/plot/style/base.toml has: {', '.join(base)}")
-        mine = base[key]
-        if name in BASE_ONLY:
-            raise HeimdallError(f"style '{name}' is base.toml's own: no style sets it", where=where,
-                                hint="ratio.range and ratio.limits, above 0, are a log ratio pad's to set")
-        if name in TICKS:                           # "auto" | {count = N} | {interval = x} (round 25)
-            if not ticks_ok(value):
-                raise HeimdallError(f"style '{name}' = {value!r} is not \"auto\", {{ count = N }} (1 to 99) or "
-                                    f"{{ interval = x }} (above 0)", where=where,
-                                    hint=f"{name} = {{ count = {value} }}" if isinstance(value, int) else "")
-            continue
-        if isinstance(mine, dict) or isinstance(value, dict):
-            if not (isinstance(mine, dict) and isinstance(value, dict)):
-                raise HeimdallError(f"style '{name}' must be {'a table' if isinstance(mine, dict) else 'a value'}", where=where)
-            check_style(value, where, mine, name)
-            continue
-        if name == "legend.position" and isinstance(value, list):
-            ok = len(value) == 2 and all(_number(v) for v in value)
-        elif name == "output.size":                 # [width, height], or [width, "auto"] with output.aspect
-            ok = isinstance(value, list) and len(value) == 2 and _number(value[0]) and (_number(value[1]) or value[1] == "auto")
-        elif name == "output.aspect":
-            ok = value == "auto" or (_number(value) and value > 0)
-        elif name == "axes.symlog_linear":
-            ok = _number(value) and value > 0
-        elif name == "curves.palette":              # a palette's name, or the colours themselves
-            ok = isinstance(value, str) or isinstance(value, list) and bool(value)
-        elif name in MAP_KEYS:                      # a colour map: a name (with _r), or its stops (plan 21)
-            mine_maps = layer.get(MAPS) if not at else None
-            colormaps.check(f"style '{name}'", value, where, names_too=False, user=mine_maps)
-            continue
-        elif name == "curves.colormap_range":       # a part of the map, 0 <= lo < hi <= 1 (plan 21)
-            ok = isinstance(value, list) and len(value) == 2 and all(_number(v) for v in value) and 0 <= value[0] < value[1] <= 1
-        elif name in MINOR:
-            ok = value == "auto" or (isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99)
-        elif name == "curves.fill_style":           # solid | outline | hatch:<pattern> (round 28)
-            ok = fill_style_ok(value)
-        elif name == "legend.header_gap":           # points, or "auto": the entries' own gap (round 28)
-            ok = value == "auto" or (_number(value) and value >= 0)
-        elif name == "legend.scale":
-            ok = _number(value) and value > 0
-        elif name == "axes.x.category_rotation":    # degrees, or "auto": 0, or 45 where the names collide
-            ok = value == "auto" or (_number(value) and -90 <= value <= 90)
-        elif name == "curves.colour_by":            # "auto", a quantity's name, or false (round 33)
-            ok = value is False or (isinstance(value, str) and bool(value))
-        elif name == "curves.colour_by_after":      # a whole number of curves
-            ok = isinstance(value, int) and not isinstance(value, bool) and value >= 0
-        elif name == "axes.x.flow_max":             # a whole number of curves, at least 1 (round 32 C7)
-            ok = isinstance(value, int) and not isinstance(value, bool) and value >= 1
-        elif name == "axes.title_pad":              # points, or "auto", each side
-            ok = isinstance(value, list) and len(value) == 2 and all(v == "auto" or (_number(v) and v >= 0) for v in value)
-        elif _number(mine):
-            ok = _number(value)
-        elif isinstance(mine, list):
-            ok = isinstance(value, list) and bool(value) and (
-                len(value) == len(mine) and all(_number(v) for v in value) if all(_number(v) for v in mine)
-                else all(isinstance(v, (str, int)) and not isinstance(v, bool) for v in value))
-        else:
-            ok = type(value) is type(mine)
-        if not ok:
-            raise HeimdallError(f"style '{name}' = {value!r} is not of the kind base.toml gives it ({mine!r})", where=where)
-        if name in BOUNDS and not BOUNDS[name][0](value):
-            raise HeimdallError(f"style '{name}' = {value!r}: {BOUNDS[name][1]}", where=where)
-        if name in STYLE_CHOICES and isinstance(value, str) and value not in STYLE_CHOICES[name]:
-            raise HeimdallError(f"style '{name}' must be one of {', '.join(STYLE_CHOICES[name])}, not '{value}'", where=where)
-        if name == "data.marker" and value not in markers():
-            raise HeimdallError(f"style 'data.marker' = {value!r} is not a marker", where=where,
-                                hint=f"one of {', '.join(markers())}")
-        if name == "output.background" and value != "none" and not is_colour(value):
-            raise HeimdallError(f"style 'output.background' = {value!r} is not a colour", where=where,
-                                hint=COLOUR_HINT + ', or "none" for no background')
-        if name == "curves.palette" and isinstance(value, str):
-            if value not in palettes():
-                raise HeimdallError(f"style 'curves.palette' = {value!r} is not a palette", where=where,
-                                    hint=f"one of {', '.join(palettes())} (framework/plot/palettes.toml), or a list of colours")
-        elif name in ("curves.palette", "data.colour") and not all(map(is_colour, value if isinstance(value, list) else [value])):
-            raise HeimdallError(f"style '{name}' = {value!r} is not a colour", where=where, hint=COLOUR_HINT)
-        if name == "curves.lines" and any(v not in CURVE_LINES for v in value):
-            raise HeimdallError(f"style 'curves.lines' takes {', '.join(CURVE_LINES)}, not {value!r}", where=where)
-        if name in STYLE_RANGES and not STYLE_RANGES[name][0] <= value <= STYLE_RANGES[name][1]:
-            raise HeimdallError(f"style '{name}' = {value!r} must be from {STYLE_RANGES[name][0]} to {STYLE_RANGES[name][1]}",
-                                where=where)
+    """A style layer names only keys base.toml has, each a value its rule in the looks' vocabulary takes
+    (framework/schema/look.toml, round 41: `look.check`): a number for a number, a pair for a pair, a list for the
+    palette, a choice of its choices, a value within its bounds."""
+    look.check("plot", layer, where, base_style() if base is None else base, at)
 
 
 def check_maps(style: dict, where: str) -> None:
@@ -336,15 +229,7 @@ def _check_fills(name: str, document: dict, style: dict) -> None:
                                 where=f"{name}: curve {curve['label']!r}", hint='fill = "axis", or axes.y.scale = "linear"')
 
 
-def ticks_ok(value) -> bool:
-    """An axis's `ticks`: "auto", or a table of `count` (a whole 1 to 99), `interval` (a number above 0) or both."""
-    if value == "auto":
-        return True
-    if not isinstance(value, dict) or not value or set(value) - {"count", "interval"}:
-        return False
-    count, interval = value.get("count", 1), value.get("interval", 1.0)
-    return (isinstance(count, int) and not isinstance(count, bool) and 1 <= count <= 99
-            and _number(interval) and interval > 0)
+ticks_ok = look.ticks_ok                # an axis's `ticks` grammar
 
 
 def last_ticks(value):

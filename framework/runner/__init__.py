@@ -15,7 +15,7 @@ RANKS = {
     "tools_check": 2, "identity": 2,
     "execute": 3, "execute_prelim": 3, "stopping": 3, "status": 3, "record": 3, "record_snapshot": 3, "library": 3,
     "jobqueue": 3, "archive": 3, "results": 3, "serials": 3,
-    "watch": 4, "watch_reducer": 4, "plot": 4, "plot_figures": 4, "plot_style": 4, "plot_data": 4, "plot_checks": 4,
+    "watch": 4, "watch_reducer": 4, "plot": 4, "plot_figures": 4, "plot_style": 4, "look": 4, "plot_data": 4, "plot_checks": 4,
     "plot_pages": 4, "overlay": 4, "measure": 4, "plotdoc": 4, "statstable": 4, "rankcmd": 4, "report": 4,
     "report_sources": 4, "report_plan": 4, "report_place": 4, "report_tex": 4, "report_html": 4, "post": 4,
     "cluster": 4, "cluster_probe": 4, "site": 4,

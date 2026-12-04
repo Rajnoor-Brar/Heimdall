@@ -44,7 +44,7 @@ A file that held several jobs is cut into a family of modules, one job each: its
 | 3 | `serials.py` | a Run's baseline and which Run a run goes into: `choose`, `approve`, the serial question ([run-flow](run-flow.md)) |
 | 3 | `results.py` | a run's results from Python, read from `points.json` |
 | 4 | `watch.py`, `watch_reducer.py` | the reducer of events (`State`), the live and plain views, `heimdall runs -w` |
-| 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the points' objects, the figure checks, the pages, the engine's numbers and mpl's drawing; `heimdall u-res overlay` on files |
+| 4 | `plot.py`, `plot_figures.py`, `plot_style.py`, `look.py`, `plot_data.py`, `plot_checks.py`, `plot_pages.py`, `overlay.py` | the plot stage: the figures, a page's style layers, the looks' vocabulary, the points' objects, the figure checks, the pages, the engine's numbers and mpl's drawing; `heimdall u-res overlay` on files |
 | 4 | `measure.py` | the stats stage: the pages read by the engine for their metrics, each set's statistics table, bar graphs and summary, then the metric figures; it imports `plot`, and `plot` never imports it |
 | 4 | `plotdoc.py` | a run's plot document, `results/<A>/<E>/<R>/plot.toml`: written by the run (the user's `[plot]` and `[stats]` kept), read by every drawing as a `Doc`, a `DocConfiguration` and members |
 | 4 | `statstable.py` | the statistics table: a page's numbers as rows, a set's `statistics.csv` written and read back (`read`), its bar graphs and summary (`write_set`, through `figures/bars.py`) |

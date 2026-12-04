@@ -32,6 +32,7 @@ issue: none
 
 ## Stable pages need
 
-- `errand-file`: `[quantities.<q>] label`; the vocabulary's `label`.
+- `errand-file`: `[quantities.<q>] label`.
+- `sweeps`: the vocabulary's `label` (V540), its header comment's row.
 - `plots-sets`: `[plot.derived.<d>] axis_label` and the derived defaults (V541); where a quantity is shown by its label.
 - `plots-style`: the fixed lines and the scan figure's x title by the label.

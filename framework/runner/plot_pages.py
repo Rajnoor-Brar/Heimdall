@@ -27,7 +27,7 @@ from .plot_style import (
     _check_fills, base_style, chosen, errand_style, fill_between_of, look_of, merge_style, palette_of,
     scale_of, style_of, titles_of)
 from .sweep import group_key, group_labels, group_tag
-from .sweep_sets import Group, chosen_points, legend_groups, set_cells, set_entries
+from .sweep_sets import Group, chosen_points, legend_groups, legend_key, read_alike, set_cells, set_entries
 from .tools_cards import merge_files
 from .tools_point import label_of
 from .values import label_of as value_label
@@ -468,24 +468,26 @@ def _cells(p: _Paging, override) -> list[tuple[str, str, list, str | None, list,
     labelled by the quantities that differ on it; a V163 set's by its curve axes that differ (set_cells)."""
     made = _set_cells(p, override)
     if made is None:
-        made = [(p.set_name, key, members, None, p.curve_groups, {}, {}) for key, members in p.by_page.items()]
+        made = [(p.set_name, key, members, None, p.curve_groups, {}, {}, {}) for key, members in p.by_page.items()]
     cut = []
-    for set_, key, members, text, labelled, keys, looks in made:
+    for set_, key, members, text, labelled, keys, looks, roles in made:
         split = int(chosen("split", 0, 0, (override, keys, p.settings)) or 0) if p.grouped else 0
         if not split:
-            cut.append((set_, key, members, text, labelled, keys, looks, False))
+            cut.append((set_, key, members, text, labelled, keys, looks, roles, False))
             continue
-        cut += [(set_, f"{key}-{i}" if key else f"part{i}", members[at:at + split], text, labelled, keys, looks, True)
+        cut += [(set_, f"{key}-{i}" if key else f"part{i}", members[at:at + split], text, labelled, keys, looks, roles, True)
                 for i, at in enumerate(range(0, len(members), split), start=1)]
     every = p.page_groups + p.curve_groups
     out = []
-    for set_, key, members, text, labelled, keys, looks, was_cut in cut:
+    for set_, key, members, text, labelled, keys, looks, roles, was_cut in cut:
         if labelled is None or (was_cut and labelled is p.curve_groups):
             differ = [g for g in every if len({group_key(g, m.point.choice) for m in members}) > 1]
             labelled = differ or every
         names = chosen("legend.names", "auto", "auto", (override, layered(p.settings, page_keys(keys))))   # V537
-        out.append((set_, key, members, text, labelled, legend_groups(labelled, names, p.errand.quantities, members),
-                    keys, looks))
+        shown, blank = legend_groups(labelled, names, quantities := p.errand.quantities, members)
+        read_alike(p.notes if p.notes is not None else [], set_, key, labelled, shown, members, roles, quantities)
+        out.append((set_, key, members, text, labelled, (shown, blank, legend_key(roles, shown, members, looks, quantities)),
+                    keys, looks))   # V538: the key of a hidden quantity with a look
     return out
 
 
@@ -506,7 +508,7 @@ def _set_cells(p: _Paging, override) -> list:
             if p.notes is not None:
                 p.notes.extend(said)
             made += [(spec.name, c.key, [p.standins[m.point.name] if isinstance(m, Group) else m for m in c.members],
-                      c.text, c.labelled, spec.keys, c.looks) for c in found]
+                      c.text, c.labelled, spec.keys, c.looks, c.roles) for c in found]
             continue
         picked = []
         for selector in spec.selectors:
@@ -519,7 +521,7 @@ def _set_cells(p: _Paging, override) -> list:
         if name.startswith("#"):
             name = picked[0].point.name if picked else name[1:]
         if picked:
-            made.append((name, "", picked, name, None, spec.keys, {}))
+            made.append((name, "", picked, name, None, spec.keys, {}, {}))
     return made
 
 
@@ -553,7 +555,8 @@ def _written(p: _Paging, name, config, output, cell, object_, page, layer, folde
     if between:
         document["fill_between"] = list(between)
     whole = style_of(layer, base=base)
-    document["page"] = {**page, **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
+    document["page"] = {**{k: v for k, v in page.items() if k != "legend_key" or whole["legend"]["key"]},
+                        **{f"log{axis}": scale_of(document, axis, whole) == "log" for axis in "xy"}}
     if whole["legend"]["quantities"] != "none":       # round 28 P5b.4: written only when shown
         document["page"]["quantities"] = fixed_lines(p, [plan for plan, _, _ in folded])
     if (sweep := sweep_of(p, [plan for plan, _, _ in folded], whole["curves"], name)):   # round 33 P7b: only where coloured
@@ -693,6 +696,7 @@ def _object_pages(p: _Paging, set_, key, members, cell_text, labelled, legend, k
                                    reference is not None, fill=fill, child=override)
     if figure is not None and figure.type == "Scatter2D":
         page["markers"] = True                                       # V86
+    page.update({"legend_key": legend[2]} if legend[2] and not band else {})    # V538: _written keeps it with legend.key
     page["run"] = p.errand.name or ""                                # round 32 C9: each file's Subject (and C3's {run})
     several = {plan.point.name for plan, _ in curves if len(variants[plan.point.name][path]) > 1}
     layer = merge_style(p.style, look_of(keys), look_of(override))
@@ -725,7 +729,7 @@ def _overlay_pages(p: _Paging, figure) -> list[Page]:
         paths.append(found[0])
     labels = list(figure.labels) or [q.rsplit("/", 1)[-1] for q in paths]
     made = []
-    for set_, key, members, cell_text, _, (labelled, blank), keys, _ in _cells(p, override_of(table)):
+    for set_, key, members, cell_text, _, (labelled, blank, _), keys, _ in _cells(p, override_of(table)):
         rel = _place(p, key, name)
         full_name, config, output, root, numbers = _located(p, set_, rel)
         here = layered(settings, page_keys(keys))

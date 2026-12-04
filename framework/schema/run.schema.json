@@ -3085,6 +3085,16 @@
        "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
        "type": "string",
        "default": "\"special\""
+      },
+      "key": {
+       "description": "a hidden quantity's key (round 40, V538): legend.names hides a quantity a set's look colours or dashes; after the curves' entries, its label, then an entry per value by its colour or dash",
+       "type": "string",
+       "default": "true"
+      },
+      "key_colour": {
+       "description": "the key's dashes are drawn in this colour",
+       "type": "string",
+       "default": "\"#000000\""
       }
      },
      "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -4134,6 +4144,16 @@
           "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
           "type": "string",
           "default": "\"special\""
+         },
+         "key": {
+          "description": "a hidden quantity's key (round 40, V538): legend.names hides a quantity a set's look colours or dashes; after the curves' entries, its label, then an entry per value by its colour or dash",
+          "type": "string",
+          "default": "true"
+         },
+         "key_colour": {
+          "description": "the key's dashes are drawn in this colour",
+          "type": "string",
+          "default": "\"#000000\""
          }
         },
         "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -5766,6 +5786,16 @@
             "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
             "type": "string",
             "default": "\"special\""
+           },
+           "key": {
+            "description": "a hidden quantity's key (round 40, V538): legend.names hides a quantity a set's look colours or dashes; after the curves' entries, its label, then an entry per value by its colour or dash",
+            "type": "string",
+            "default": "true"
+           },
+           "key_colour": {
+            "description": "the key's dashes are drawn in this colour",
+            "type": "string",
+            "default": "\"#000000\""
            }
           },
           "description": "[plot.legend]: the legend: header, metric, and its look (position, inset, spacing, symbol, gap)\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"
@@ -6815,6 +6845,16 @@
                "description": "special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves",
                "type": "string",
                "default": "\"special\""
+              },
+              "key": {
+               "description": "a hidden quantity's key (round 40, V538): legend.names hides a quantity a set's look colours or dashes; after the curves' entries, its label, then an entry per value by its colour or dash",
+               "type": "string",
+               "default": "true"
+              },
+              "key_colour": {
+               "description": "the key's dashes are drawn in this colour",
+               "type": "string",
+               "default": "\"#000000\""
               }
              },
              "description": "as [plot].legend, for these pages\n\nthe legend: its first line (`header`), a metric after each entry (`metric`), and base.toml's `[legend]`"

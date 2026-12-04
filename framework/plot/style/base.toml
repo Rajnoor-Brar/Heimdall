@@ -144,6 +144,10 @@ quantities = "none"          # none | header | corner: the page's fixed quantiti
 quantities_at = "top-left"   # top-left | top-right | bottom-left | bottom-right: their corner, with quantities = "corner"
 data_marker = "special"      # special: in a legend of several columns (out-top, out-bottom) the data's entry has a
                              # row of its own | common: it flows in the columns with the curves
+key      = true              # a hidden quantity's key (round 40, V538): legend.names hides a quantity a set's look
+                             # colours or dashes; after the curves' entries, its label, then an entry per value by
+                             # its colour or dash
+key_colour = "#000000"       # the key's dashes are drawn in this colour
 
 [ratio]
 heights   = [5.0, 2.0]       # the main pad to the ratio pad (mkhtml's 6:3)

@@ -1649,3 +1649,45 @@ def test_legend_names_layer_a_sets_own_over_plots(stage):
     assert labels == {"four": ["em", "em", "ep", "ep"], "own": ["MSTW 2008 LO", "NNPDF 2.3 LO"] * 2}
     totality = plot_pages.pages(replace(errand, plot={**errand.plot, "legend": {"names": []}}), configuration, plans)
     assert {c["label"] for p in totality for c in p.document["curve"] if "label" in c and p.cell} == {""}
+
+
+def test_a_hidden_quantity_with_a_look_gets_a_key(stage, monkeypatch):
+    """V538: names = ["pdf"] hides lepton, which the automatic look dashes: one key, its label then em and ep with their
+    dashes, in the page's document and drawn; "auto" none; legend.key = false none."""
+    from runner import plot_figures
+    from plot.mpl import backend
+    errand, configuration, plans = stage
+
+    def d01(**legend):
+        spec = {**FOUR_CURVES, "legend": legend}
+        made = plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans)
+        return next(p for p in made if p.object.endswith("d01-x01-y01"))
+    page = d01(names=["pdf"])
+    lines = [c["style"]["line"] for c in page.document["curve"]]          # the looks are the set's: em solid, ep dashed
+    assert page.document["page"]["legend_key"] == [{"title": "lepton", "entries": [
+        {"label": "em", "line": "solid"}, {"label": "ep", "line": "dashed"}]}]
+    assert lines == ["solid", "solid", "dashed", "dashed"]
+    assert "legend_key" not in d01().document["page"] and "legend_key" not in d01(names=["pdf"], key=False).document["page"]
+    seen, save = [], backend.save
+    monkeypatch.setattr(backend, "save", lambda fig, *a, **k: (seen.append(fig), save(fig, *a, **k)))
+    assert not plot._computed([page])
+    page.output.parent.mkdir(parents=True, exist_ok=True)              # the stage's work, here by hand
+    plot_figures.mpl()._page(page, {})
+    from matplotlib.legend import Legend
+    drawn = {tuple(t.get_text() for t in legend.get_texts()) for legend in seen[0].findobj(Legend)}
+    assert drawn == {("legacy", "MSTW 2008 LO", "NNPDF 2.3 LO", "MSTW 2008 LO", "NNPDF 2.3 LO", "lepton", "em", "ep")}, drawn
+
+
+def test_entries_that_read_alike_are_said(stage):
+    """V538: look = "palette" gives lepton no look; names = ["pdf"] then leaves em and ep of a pdf one entry: said, once."""
+    errand, configuration, plans = stage
+    said = []
+    spec = {**FOUR_CURVES, "look": "palette", "legend": {"names": ["pdf"]}}
+    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [spec]}), configuration, plans, notes=said)
+    alike = [n for n in said if "read alike" in n]
+    assert alike == ["set four: on four, em_MSTW08lo and ep_MSTW08lo read alike in the legend (legend.names hides lepton, "
+                     "which has no look): give lepton a look, or name it"]
+    said.clear()
+    plot_pages.pages(replace(errand, plot={**errand.plot, "sets": [{**spec, "look": {"line": "lepton"}}]}), configuration,
+                     plans, notes=said)
+    assert not [n for n in said if "read alike" in n]

@@ -810,6 +810,9 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
         handles = {k: h for k, h in handles.items() if not isinstance(k, int)}
     labels = ([reference["label"]] if reference else []) + ([] if sweep else [c["label"] for c in curves]) \
         + [_text(b["label"]) for b in between if b["label"]]
+    for n, (h, text) in enumerate(_key(doc.get("legend_key", []) if style["legend"]["key"] else [], style, pens)):  # V538
+        handles[("key", n)] = h
+        labels.append(text)
     handles.update({("fit", n): h for n, (h, _) in enumerate(fitted) if h is not None})
     labels += [text for h, text in fitted if h is not None]
     header, fixed = _text(doc.get("legend_header", "")), [_text(t) for t in doc.get("quantities", [])]
@@ -1182,6 +1185,20 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
     legend.set_zorder(LAYER["legend"])
     ax.add_artist(legend)
     return legend
+
+
+def _key(keys: list, style: dict, pens: list) -> list[tuple]:
+    """legend_key's entries (round 40, V538): each key's title on a line of its own (no handle), then a line per value,
+    a dash's in legend.key_colour, a colour's solid, at the curves' width."""
+    from matplotlib.lines import Line2D
+    width = pens[0]["linewidth"] if pens else 1.0
+    out = []
+    for key in keys:
+        out.append((Line2D([], [], linestyle="none", marker="none"), _text(key["title"])))
+        out += [(Line2D([], [], color=colour(e["colour"]) if "colour" in e else colour(style["legend"]["key_colour"]),
+                        linestyle=_LINES[e.get("line", "solid")], linewidth=width), _text(e["label"]))
+                for e in key["entries"]]
+    return out
 
 
 def _quantities(ax, lines: list[str], style: dict) -> None:

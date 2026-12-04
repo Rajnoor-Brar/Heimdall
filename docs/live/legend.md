@@ -1,6 +1,6 @@
 ---
 id: live-legend
-summary: the legend's header gap and scale; fills drawn solid, as an outline or hatched; a stack of curves; the page's fixed quantities shown; which varied quantities an entry names
+summary: the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key
 affects: plots-style, plot-backends, plots-curves, plots-sets
 issue: none
 ---
@@ -30,16 +30,21 @@ issue: none
   - A name matches an entangled group holding it. A derived axis named is shown when it varies; hiding a source hides its derived axes.
   - A name that is no quantity of the run (nor a derived axis) is refused at check, naming `legend.names`, with `did_you_mean`.
   - Text only: each curve keeps its colour and line. `--plan`'s lines still name every group.
+- **The key of a hidden quantity** (round 40): when `legend.names` hides a quantity that a set's look colours or dashes (its `look`, or the automatic one: `Cell.roles`), the legend gets, after the curves' entries and before the fits', a line with the quantity's label, then an entry per value in curve order, drawn in that value's colour (solid), or with its dash in `legend.key_colour` (default `#000000`). The page's document holds it as `page.legend_key`.
+  - Only a set's look roles: a value's own style (`[quantities.<q>]` points' `style`, `[plot.looks]`) gets none, nor a page with a band.
+  - `legend.key = false` (a look in `base.toml`) drops it.
+- **Entries that read alike:** when `legend.names` leaves two curves of a page the same entry and only quantities with no look (no role of the set, no style of their own) tell them apart, the plot stage says so, once per set and quantity: `set <s>: on <cell>, <a> and <b> read alike in the legend (legend.names hides <q>, which has no look): give <q> a look, or name it`.
 
 ## Decisions
 
 - **V498** Round 28's choices: the header's gap is set on matplotlib's own legend packer (`legend._legend_box.sep`, a private attribute of matplotlib 3.11.2), so the legend stays one Legend; `legend.scale` scales its fonts, symbol and gaps but not `legend.inset`; an outline's and a hatch's lines take `curves.alpha`; a stack with a band is refused; "the page's fixed quantities" are the swept quantities with one value on every curve of the page, the study's constants left out. Gave up: a packer of Heimdall's own.
 
 - **V537** `legend.names` is an errand page key, not a look: it is decided before drawing, beside `legend.header` and `legend.metric`, layered by `plot_style.chosen`. It is applied in `plot_pages._cells`' last loop (`sweep_sets.legend_groups`), the one place the plot_points and the sets' cells both pass, and changes only the text: a curve's look keeps the groups that tell the curves apart. `[]` gives blank entries, never the Run's name; so does a list or hide that leaves nothing on a page.
+- **V538** The key of a hidden quantity is drawn only for a set's look roles (`Cell.roles`): a title line, the quantity's label, then an entry per value with its dash or colour. `legend.key` and `legend.key_colour` are looks in `base.toml`; the page document carries the key only when `legend.key` is true, and the backend honours it too. A quantity counts as having a look when the set gives it a role or it has styles of its own; the "read alike" line is said only when every quantity telling two curves apart has none.
 
 ## Stable pages need
 
-- `plots-style`: `legend.header_gap`, `legend.scale`, `legend.quantities`, `legend.quantities_at`, `curves.fill_style`, `curves.stack`.
+- `plots-style`: `legend.key`, `legend.key_colour` (V538); `legend.header_gap`, `legend.scale`, `legend.quantities`, `legend.quantities_at`, `curves.fill_style`, `curves.stack`.
 - `plots-curves`: a curve look's `fill_style`; a stack's numbers.
 - `plot-backends`: the header gap on matplotlib's legend packer.
-- `plots-sets`: `legend.names`, per set and in `[plot.legend]` (V537).
+- `plots-sets`: `legend.names`, per set and in `[plot.legend]` (V537); the key of a hidden quantity and the "read alike" line (V538).

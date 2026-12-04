@@ -120,6 +120,10 @@ CHANGED: dict[str, tuple] = {
     "curves.colormap": ("magma", {"page:sweep": SWEPT}),
     "curves.colormap_range": ([0.2, 0.8], {"page:sweep": SWEPT}),       # plan 21: a part of the map
     "legend.quantities_at": ("bottom-left", {"legend.quantities": "corner", "page:quantities": ["pdf = one"]}),
+    "legend.key": (False, {"page:legend_key": [{"title": "lepton", "entries": [{"label": "em", "line": "solid"},
+                                                                         {"label": "ep", "line": "dashed"}]}]}),   # round 40
+    "legend.key_colour": ("#ff0000", {"page:legend_key": [{"title": "lepton", "entries": [{"label": "em", "line": "solid"},
+                                                                                        {"label": "ep", "line": "dashed"}]}]}),
 }
 
 # key: the step that makes mpl draw it

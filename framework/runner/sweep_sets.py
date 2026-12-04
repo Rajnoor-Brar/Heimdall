@@ -637,6 +637,49 @@ def legend_groups(labelled: list, names, quantities: dict, members: list, values
     return out, not out
 
 
+def legend_key(roles: dict, shown: list, members: list, looks: dict, quantities: dict, values=None) -> list[dict]:
+    """The legend's key (V538): for each look role of the set (`roles`, role → quantity) whose quantity no shown group
+    holds and which takes several values among `members`, its label (quantity_label) and an entry per value, in curve
+    order, with that value's colour or dash as `looks` (point name → style) gives the first curve of it."""
+    from .quantities import quantity_label
+    values = values or values_of
+    out = []
+    for role, q in roles.items():
+        if any(q in g for g in shown) or q not in quantities:
+            continue
+        first = {}
+        for m in members:
+            first.setdefault(values(m).get(q), getattr(m, "point", m).name)
+        first.pop(None, None)
+        if len(first) > 1:
+            out.append({"title": quantity_label(quantities[q]), "entries": [
+                {"label": label_of(quantities[q], i), **({role: looks[n][role]} if role in looks.get(n, {}) else {})}
+                for i, n in first.items()]})
+    return out
+
+
+def read_alike(said: list, name: str, cell: str, labelled: list, shown: list, members: list, roles: dict,
+               quantities: dict, values=None) -> None:
+    """What the plot stage says (into `said`) of a cell whose legend.names leaves two curves the same entry (V538): for
+    a quantity that alone tells them apart and carries no look (no role of the set, no style of its own), the first
+    such pair, once per set and quantity."""
+    values = values or values_of
+    seen = {}
+    for m in members:
+        key = tuple(tuple(values(m).get(q, -1) for q in g) for g in shown)
+        if key not in seen:
+            seen[key] = m
+            continue
+        other = seen[key]
+        apart = [q for g in labelled for q in g if values(m).get(q) != values(other).get(q)]
+        bare = [q for q in apart if q not in roles.values() and not getattr(quantities.get(q), "styles", None)]
+        if bare and len(bare) == len(apart) and not any(s.startswith(f"set {name}: ") and f"hides {bare[0]}," in s
+                                                        for s in said):
+            a, b = (getattr(x, "point", x).name for x in (other, m))
+            said.append(f"set {name}: on {cell or name}, {a} and {b} read alike in the legend (legend.names hides "
+                        f"{bare[0]}, which has no look): give {bare[0]} a look, or name it")
+
+
 def value_order(quantity, index) -> tuple:
     """Where a curve sorts by `quantity`: by its value when the quantity's values are all numbers (E_e 5, 9, 10, 18),
     else by the value's place in the quantity; a curve without the quantity last."""

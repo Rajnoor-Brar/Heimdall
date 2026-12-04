@@ -331,6 +331,8 @@ plot.legend.scale | number | 1.0
 plot.legend.quantities | string | "none"
 plot.legend.quantities_at | string | "top-left"
 plot.legend.data_marker | string | "special"
+plot.legend.key | true or false | true
+plot.legend.key_colour | string | "#000000"
 plot.ratio.heights | list | [5.0, 2.0]
 plot.ratio.range | list | [0.5, 1.5]
 plot.ratio.limits | list | [0.0, 3.0]

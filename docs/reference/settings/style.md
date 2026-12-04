@@ -603,7 +603,7 @@ Auto (the .plot's LogZ) | linear | log.
 
 # `legend`
 
-[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`header_gap`](#header_gap) · [`scale`](#scale-3) · [`quantities`](#quantities) · [`quantities_at`](#quantities_at) · [`data_marker`](#data_marker)
+[`position`](#position) · [`inset`](#inset) · [`spacing`](#spacing) · [`symbol`](#symbol) · [`gap`](#gap) · [`header_gap`](#header_gap) · [`scale`](#scale-3) · [`quantities`](#quantities) · [`quantities_at`](#quantities_at) · [`data_marker`](#data_marker) · [`key`](#key) · [`key_colour`](#key_colour)
 
 ## `position`
 
@@ -684,6 +684,22 @@ The legend's size: text.legend, text.header, symbol, gap and header_gap, each ×
 | string | `"special"` | — |
 
 Special: in a legend of several columns (out-top, out-bottom) the data's entry has a row of its own | common: it flows in the columns with the curves.
+
+## `key`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `true` | — |
+
+A hidden quantity's key (round 40): legend.names hides a quantity a set's look colours or dashes; after the curves' entries, its label, then an entry per value by its colour or dash.
+
+## `key_colour`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"#000000"` | — |
+
+The key's dashes are drawn in this colour.
 
 # `ratio`
 

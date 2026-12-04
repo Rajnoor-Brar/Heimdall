@@ -649,7 +649,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres)
+[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres)
 
 ## `sets`
 
@@ -746,6 +746,16 @@ For each quantity the ranked points vary and each of its values, its best points
 | true or false | `true` | — |
 
 `false` (or `--no-stat-bars` on plot, stats and report, for that job): no statistics/<set>/bars/; the tables, the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's stamp, so turning them on again measures the set once more.
+
+## `formats`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| list of strings | `"default"` | `"png"`, `"pdf"`, `"svg"` |
+
+- `"default"`: the layer below's value, as if left out
+
+Round 41: stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are `[plot.output] formats` as before.
 
 ## `landscape`
 

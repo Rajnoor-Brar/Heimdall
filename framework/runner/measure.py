@@ -12,7 +12,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from . import fileio, plot, plot_checks, plot_data, plot_figures, plot_pages, progress, statstable
+from . import fileio, plot, plot_checks, plot_data, plot_figures, plot_pages, plot_style, progress, statstable
 
 
 def measures_nothing(errand) -> bool:
@@ -43,7 +43,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
-        stamp = statstable.stamp_of(pages_, errand, set_, plot_figures.formats_of(errand.plot),
+        stamp = statstable.stamp_of(pages_, errand, set_, plot_style.stats_formats(errand),
                                     measured=lambda page: outcomes[str(page.config)][0], bars=drawing,
                                     landscape=landscaped)
         stamped = numbers / statstable.STAMP
@@ -69,7 +69,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False) -> i
             say.count("stats", latest[0], phase=word)
 
         try:
-            count, drawn = statstable.write_set(read, numbers, plot_figures.formats_of(errand.plot), bars,
+            count, drawn = statstable.write_set(read, numbers, plot_style.stats_formats(errand), bars,
                                                 statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                                 ranking=errand.ranking, over=own, set_name=set_, counted=counting, phase=phasing,
                                                 work=_summary_work(pages_), say=say,

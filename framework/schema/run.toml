@@ -1306,6 +1306,17 @@ notes = """\
   the summary with its bars in TeX and declared `metric` figures are kept. Whether they were drawn is in the set's \
   stamp, so turning them on again measures the set once more"""
 
+[stats.formats]
+type       = "list"
+items      = "str"
+choices    = ["png", "pdf", "svg"]
+default    = "default"
+default_ok = true
+doc        = "the formats of stats' drawings, the bar graphs and the landscapes; `default`, [plot]'s, until round 42 gives them their own"
+notes = """\
+  round 41 (V544): stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are \
+  `[plot.output] formats` as before"""
+
 [stats.landscape]
 type    = "bool"
 default = true

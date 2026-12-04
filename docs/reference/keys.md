@@ -180,6 +180,7 @@ stats.metrics | list of strings | -
 stats.summary | table | -
 stats.best_n | integer | 5
 stats.bars | true or false | true
+stats.formats | list of strings | "default"
 stats.landscape | true or false | true
 stats.landscape_map | string or list | "viridis"
 stats.centres | string | "mid"

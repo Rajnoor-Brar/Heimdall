@@ -263,3 +263,53 @@ def check(owner: str, layer: dict, where: str, defaults: dict, at: str = "") -> 
         if not (isinstance(mine, dict) and isinstance(value, dict)):
             raise HeimdallError(f"style '{name}' must be {'a table' if isinstance(mine, dict) else 'a value'}", where=where)
         check(owner, value, where, mine, name)
+
+
+# ── an owner's look: its defaults with the layers over them ──────────────────────────────────────
+
+def last_ticks(value):
+    """`ticks` as set last: a table keeps only its last key (count or interval, as written), so a later layer's
+    either one overrides the other; "auto" overrides both."""
+    if isinstance(value, dict) and value:
+        key = list(value)[-1]
+        return {key: value[key]}
+    return value
+
+
+def merge(owner: str, *layers: dict, at: str = "") -> dict:
+    """Later layers win, key by key, into nested tables; a "default" value sets nothing. A `ticks` key is one value,
+    never merged: the layer that sets it last wins whole (`last_ticks`)."""
+    out: dict = {}
+    whole = of_kind(owner, "ticks")
+    for layer in layers:
+        for key, value in layer.items():
+            name = f"{at}.{key}" if at else key
+            if value == DEFAULT:
+                continue
+            if name in whole:
+                out[key] = last_ticks(value)
+                continue
+            out[key] = merge(owner, out.get(key, {}), value, at=name) if isinstance(value, dict) else value
+    return out
+
+
+def defaults(owner: str) -> dict:
+    """An owner's defaults, a fresh copy: plot's base.toml, stats' framework/stats/style.toml."""
+    import copy
+    return copy.deepcopy(_defaults(owner, (heimdall_root() / OWNERS[owner][0]).read_text(encoding="utf-8")))
+
+
+@functools.cache
+def _defaults(owner: str, text: str) -> dict:
+    return tomllib.loads(text)
+
+
+def resolve(owner: str, *layers: dict, base: dict | None = None, checked: bool = True) -> dict:
+    """An owner's whole look (V544): its defaults (`base`, when the caller has read them), then each layer, the last
+    winning, key by key. Each layer is checked against the owner's keys unless the caller checked it where it was
+    read (`checked=False`)."""
+    base = defaults(owner) if base is None else base
+    if checked:
+        for layer in layers:
+            check(owner, layer, f"the {owner} look", base)
+    return merge(owner, base, *layers)

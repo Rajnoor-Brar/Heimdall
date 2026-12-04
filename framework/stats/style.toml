@@ -1,0 +1,34 @@
+# framework/stats/style.toml — stats' own looks (round 41, V544, doc:plots-statistics): the values the bar graphs, the
+# landscapes and the summary draw with, stats' alone (S1: plot keeps base.toml's, and neither reads the other's). Their
+# names and rules are the looks' vocabulary's (framework/schema/look.toml, [keys.stats]). A style.toml's [stats] table
+# (Himinbjorg's, then the work dir's) lays its keys over these; [stats] landscape_map and summary.density, the errand's.
+# Copied from palettes.toml's [report] as it stood at 6866e04; the report and the web pages' CSS read [report] until
+# round 43 (W8).
+
+[colours]                     # opaque, #rrggbb
+ink        = "#0b0b0b"
+muted      = "#52514e"
+gridline   = "#e4e3df"
+surface    = "#fcfcfb"
+series     = "#2a78d6"        # a ranking's bars, unless it names its own
+accent     = "#2a78d6"        # section numbers, kickers
+# a bar's colours (the developer, 2026-10-26), above its base and below it: blue and orange as it is, violet and
+# golden yellow when too big (cut), pink and red when absurd
+bar_above   = "#2a78d6"
+bar_below   = "#e8710a"
+bar_too_big = ["#6741d9", "#e0a800"]
+bar_wild    = ["#e64980", "#d62828"]
+
+[page]
+size  = [8.27, 11.69]         # inches, A4 portrait
+body  = 7.0                   # pt: text measured and wrapped by default
+small = 6.5
+dpis  = [100, 150]            # text measured at the figure's own resolution and the PNGs'
+
+[landscape]
+map = "viridis"               # the loss's colour map
+
+[summary]
+density   = "normal"          # how tightly it is set: compact, dense, normal, roomy, spacious
+map       = "report_scale"    # its tables' shades, one hue light to dark (framework/plot/colormaps.toml)
+ratio_map = "report_ratio"    # a ratio's or a difference's: warm below, its middle 1, dark above

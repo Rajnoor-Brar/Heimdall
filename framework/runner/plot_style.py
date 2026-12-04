@@ -21,20 +21,29 @@ from .sweep_sets import resolve as filter_values
 
 # ── the style: framework/plot/style/base.toml and the layers over it ─────────────────────────────
 
-def _read_style(path: Path, checked: bool = False) -> dict:
+def _read_style(path: Path, checked: bool = False, branches: bool = False) -> dict:
     """A style file parsed (and with `checked`, its keys checked) once a content: the file is read each time, which is
     cheap, and parsed again only when it changed. Keyed by the text, not the mtime, whose tick of a few ms lets two
-    writes share one. The table is shared: callers hand out a copy."""
-    return _parsed_style(str(path), path.read_text(encoding="utf-8"), checked)
+    writes share one. The table is shared: callers hand out a copy. `branches`: a house style.toml, whose [stats]
+    table is stats' layer (round 41, V544), checked as stats' looks."""
+    return _parsed_style(str(path), path.read_text(encoding="utf-8"), checked, branches)
 
 
 @functools.cache
-def _parsed_style(where: str, text: str, checked: bool) -> dict:
+def _parsed_style(where: str, text: str, checked: bool, branches: bool = False) -> dict:
     """`_read_style`'s cache. A failure is not kept."""
     layer = tomllib.loads(text)
     if checked:
-        check_style(layer, where)
+        check_style({k: v for k, v in layer.items() if not (branches and k == STATS)}, where)
+        if branches and STATS in layer:
+            if not isinstance(layer[STATS], dict):
+                raise HeimdallError("a style's [stats] is a table of stats' looks", where=where)
+            look.check("stats", layer[STATS], f"{where}: [stats]", look.defaults("stats"))
     return layer
+
+
+#: A house style.toml's branch of stats' looks (round 41, S1): beside plot's keys at its top.
+STATS = "stats"
 
 
 def base_style() -> dict:
@@ -232,36 +241,20 @@ def _check_fills(name: str, document: dict, style: dict) -> None:
 ticks_ok = look.ticks_ok                # an axis's `ticks` grammar
 
 
-def last_ticks(value):
-    """`ticks` as set last: a table keeps only its last key (count or interval, as written), so a later layer's
-    either one overrides the other; "auto" overrides both."""
-    if isinstance(value, dict) and value:
-        key = list(value)[-1]
-        return {key: value[key]}
-    return value
+last_ticks = look.last_ticks
 
 
 def merge_style(*layers: dict, at: str = "") -> dict:
     """Later layers win, key by key, into nested tables; a "default" value sets nothing. An axis's `ticks` is
-    one value, never merged: the layer that sets it last wins whole (`last_ticks`)."""
-    out: dict = {}
-    for layer in layers:
-        for key, value in layer.items():
-            name = f"{at}.{key}" if at else key
-            if value == DEFAULT:
-                continue
-            if name in TICKS:
-                out[key] = last_ticks(value)
-                continue
-            out[key] = merge_style(out.get(key, {}), value, at=name) if isinstance(value, dict) else value
-    return out
+    one value, never merged: the layer that sets it last wins whole (`look.merge`)."""
+    return look.merge("plot", *layers, at=at)
 
 
 def style_of(*layers: dict, base: dict | None = None) -> dict:
     """A page's whole style: base.toml with each layer over it, key by key, in this order (the house's style.toml,
     [plot].style_file, [plot]'s look keys, the figure's). What the mpl backend draws from (Page.style)
     for a page whose [style] is the layers merged. `base`: base.toml as read."""
-    style = merge_style(base_style() if base is None else base, *layers)
+    style = look.resolve("plot", *layers, base=base_style() if base is None else base, checked=False)   # checked where read
     output = style["output"]
     if (output["aspect"] != "auto") != (output["size"][1] == "auto"):
         raise HeimdallError(f"the style's output.size = {output['size']!r} and output.aspect = {output['aspect']!r} do not agree",
@@ -294,16 +287,45 @@ def style_file(value: str, assignment: str = "", where: str = "", folder: Path |
 
 def house_style() -> dict:
     """The style's layers over base.toml that are not a run's: Himinbjorg's style.toml (every work
-    dir's on this machine), then the work dir's style.toml (its studies'), each checked."""
+    dir's on this machine), then the work dir's style.toml (its studies'), each checked; a [stats] table is stats'
+    (`house_stats`), not plot's."""
+    return merge_style(*({k: v for k, v in layer.items() if k != STATS} for layer in _house_layers()))
+
+
+def house_stats() -> dict:
+    """Stats' layer of the house's style.toml files (V544): each one's [stats] table, Himinbjorg's then the work dir's."""
+    return look.merge("stats", *(layer.get(STATS, {}) for layer in _house_layers()))
+
+
+def stats_look(stats: dict | None = None) -> dict:
+    """Stats' whole look (V544): framework/stats/style.toml, the house's [stats] layers, then the errand's own look keys,
+    `[stats] landscape_map` and `summary.density` (S1: they keep their names, read as the errand's layer)."""
+    stats = stats or {}
+    errand: dict = {}
+    if stats.get("landscape_map", DEFAULT) != DEFAULT:
+        errand["landscape"] = {"map": stats["landscape_map"]}
+    if density := (stats.get("summary") or {}).get("density"):
+        errand["summary"] = {"density": density}
+    return look.resolve("stats", house_stats(), errand, checked=False)     # each checked where it was read
+
+
+def stats_formats(errand) -> list[str]:
+    """Stats' drawings' formats: `[stats] formats`, else (`default`) [plot]'s (plot_figures.formats_of)."""
+    from .plot_figures import formats_of
+    value = (getattr(errand, "stats", None) or {}).get("formats", DEFAULT)
+    return formats_of(errand.plot) if value == DEFAULT else list(value)
+
+
+def _house_layers() -> list[dict]:
     from .paths import find_work, himinbjorg
     layers = []
     for path in (himinbjorg() / "style.toml", *([find_work() / "style.toml"] if find_work() else [])):
         if path.is_file():
             try:
-                layers.append(copy.deepcopy(_read_style(path, checked=True)))
+                layers.append(copy.deepcopy(_read_style(path, checked=True, branches=True)))
             except tomllib.TOMLDecodeError as error:
                 raise HeimdallError(f"cannot parse the style file: {error}", where=str(path)) from None
-    return merge_style(*layers)
+    return layers
 
 
 def errand_style(errand) -> dict:

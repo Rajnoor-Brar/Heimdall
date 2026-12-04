@@ -73,3 +73,67 @@ def test_a_layer_is_refused_in_the_style_s_words(layer, words):
 
 def test_auto_and_default_are_taken_where_they_are():
     plot_style.check_style({"legend": {"header_gap": "auto"}, "output": {"aspect": "auto", "dpi": "default"}}, "w")
+
+
+def test_the_density_choices_are_the_errand_checks():
+    from runner.config_check import DENSITIES
+    assert look.choices("stats")["summary.density"] == DENSITIES
+
+
+# ── resolve, the [stats] branch, [stats] formats (P3.2) ──────────────────────────────────────────────
+
+def test_resolve_is_the_owners_defaults_with_each_layer_over_them():
+    plain = look.resolve("stats")
+    assert plain == look.defaults("stats") and plain["colours"]["ink"] == "#0b0b0b"
+    over = look.resolve("stats", {"colours": {"ink": "#101010"}}, {"colours": {"ink": "#202020"}, "page": {"body": "default"}})
+    assert over["colours"]["ink"] == "#202020" and over["page"]["body"] == plain["page"]["body"]
+    with pytest.raises(HeimdallError, match="style 'colours.ink' = 'black' is not a colour"):
+        look.resolve("stats", {"colours": {"ink": "black"}})
+    with pytest.raises(HeimdallError, match="the style has no key 'colours.inc'") as caught:
+        look.resolve("stats", {"colours": {"inc": "#000000"}})
+    assert "ink" in caught.value.hint
+
+
+def test_resolve_plot_is_style_of_unchanged():
+    layer = {"legend": {"gap": 7.0}, "axes": {"x": {"ticks": {"count": 4}}}}
+    assert plot_style.style_of(layer) == plot_style.merge_style(plot_style.base_style(), layer)
+
+
+@pytest.fixture
+def house(tmp_path, monkeypatch):
+    """A work dir of the test's own, its style.toml written by the test (never a real one)."""
+    from runner import paths
+    monkeypatch.setattr(paths, "find_work", lambda: tmp_path)
+    return tmp_path / "style.toml"
+
+
+def test_branch_a_style_tomls_stats_table_is_stats_and_the_rest_plots(house):
+    house.write_text('[legend]\ngap = 7.5\n\n[stats.colours]\nink = "#123456"\n', encoding="utf-8")
+    plot_house = plot_style.house_style()
+    assert plot_house == {"legend": {"gap": 7.5}}
+    assert plot_style.house_stats() == {"colours": {"ink": "#123456"}}
+    assert plot_style.stats_look()["colours"]["ink"] == "#123456"
+    assert plot_style.style_of(plot_house)["legend"]["gap"] == 7.5 and "colours" not in plot_style.style_of(plot_house)
+
+
+def test_branch_a_bad_stats_key_is_refused_naming_its_branch(house):
+    house.write_text('[stats.colours]\nink = "dark"\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match="is not a colour") as caught:
+        plot_style.house_stats()
+    assert caught.value.where.endswith("style.toml: [stats]")
+    house.write_text('[stats]\ncolours = "dark"\n', encoding="utf-8")
+    with pytest.raises(HeimdallError, match="must be a table"):
+        plot_style.house_stats()
+
+
+def test_branch_the_errands_look_keys_are_stats_last_layer(house):
+    house.write_text('[stats.landscape]\nmap = "magma"\n', encoding="utf-8")
+    assert plot_style.stats_look({})["landscape"]["map"] == "magma"
+    got = plot_style.stats_look({"landscape_map": "cividis", "summary": {"density": "roomy"}})
+    assert got["landscape"]["map"] == "cividis" and got["summary"]["density"] == "roomy"
+
+
+def test_formats_stats_drawings_take_stats_formats_else_plots():
+    from types import SimpleNamespace
+    assert plot_style.stats_formats(SimpleNamespace(plot={"output": {"formats": ["pdf", "png"]}}, stats={})) == ["pdf", "png"]
+    assert plot_style.stats_formats(SimpleNamespace(plot={"output": {"formats": ["pdf"]}}, stats={"formats": ["svg"]})) == ["svg"]

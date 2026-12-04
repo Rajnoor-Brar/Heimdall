@@ -4425,6 +4425,26 @@
      "type": "boolean",
      "default": true
     },
+    "formats": {
+     "description": "the formats of stats' drawings, the bar graphs and the landscapes; `default`, [plot]'s, until round 42 gives them their own\n\nround 41 (V544): stats' drawings take their formats from `[stats]`, not `[plot]`; left `default`, they are `[plot.output] formats` as before",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "png",
+         "pdf",
+         "svg"
+        ]
+       }
+      },
+      {
+       "const": "default"
+      }
+     ],
+     "default": "default"
+    },
     "landscape": {
      "description": "draw each pair of a set's varied quantities as a tuning landscape into statistics/<set>/landscape/\n\neach pair of the quantities a set's ranked points vary (round 34): every pair of their values filled with the lowest loss among the points sharing it (profiled over the others), the points that ran as dots, the vetoed as crosses, the best starred, the top `best_n` ringed, and each quantity's best loss at its side; `<x>-<y>.<fmt>` in the plot's formats, shown on the summary's web page. A set varying one quantity draws none. Off with the bar graphs (`bars = false`, `--no-stat-bars`). Whether they are drawn is in the set's stamp",
      "type": "boolean",

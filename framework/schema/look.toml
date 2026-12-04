@@ -204,3 +204,23 @@ type = "list"
 "ratio.gap"                     = { kind = "length", min = 0, says = "must be 0 or more points" }
 "heat.map"                      = { kind = "colormap" }
 "heat.whole_bins"               = { kind = "bool" }
+
+[keys.stats]
+"colours.ink"         = { kind = "colour" }
+"colours.muted"       = { kind = "colour" }
+"colours.gridline"    = { kind = "colour" }
+"colours.surface"     = { kind = "colour" }
+"colours.series"      = { kind = "colour" }
+"colours.accent"      = { kind = "colour" }
+"colours.bar_above"   = { kind = "colour" }
+"colours.bar_below"   = { kind = "colour" }
+"colours.bar_too_big" = { kind = "colours" }
+"colours.bar_wild"    = { kind = "colours" }
+"page.size"           = { kind = "output_size", above = 0, says = "each side must be above 0 inches" }
+"page.body"           = { kind = "text_size", above = 0, says = "must be above 0" }
+"page.small"          = { kind = "text_size", above = 0, says = "must be above 0" }
+"page.dpis"           = { kind = "list", above = 0, says = "each must be above 0" }
+"landscape.map"       = { kind = "colormap" }
+"summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
+"summary.map"         = { kind = "colormap" }
+"summary.ratio_map"   = { kind = "colormap" }

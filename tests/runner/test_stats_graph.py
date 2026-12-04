@@ -193,3 +193,41 @@ def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
     assert again.jobs == [] and [line.rpartition(": ")[2] for line in said] == ["kept"] * 3
     again.finish(pool.Outcome())
     assert said[-1] == "stats: 3 set(s) kept, their inputs unchanged (--restat measures them again)" and rows() == (18, 0)
+
+
+def pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
+    """6866e04's summary_model._pages_of, poppler called a page after another: what the page jobs are checked against."""
+    import re
+    import subprocess
+    target.mkdir(parents=True, exist_ok=True)
+    count = int(re.search(r"^Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, check=True)
+                                    .stdout.decode("utf-8", "replace"), re.M).group(1))
+    made = []
+    for n in range(1, count + 1):
+        path = target / f"{target.name}_{n:02d}.{fmt}"
+        out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
+        subprocess.run([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], capture_output=True, check=True)
+        made.append(path)
+    return made
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_the_summary_pages_are_jobs_with_the_serial_calls_bytes_and_old_pages_go(tmp_path, pinned):
+    """P4.3: a summary of three pages or more, each page and format its own job, done; the same files and bytes as
+    poppler's serial calls (6866e04's _pages_of) on the same PDF; a page beyond the new count, left by an older
+    summary, removed."""
+    pages, numbers = a_set(tmp_path)
+    old = numbers / "summary" / "summary_99.png"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"an older summary's page")
+    outcome, _, _ = drawn(pages, numbers, ["png", "svg"], 6, tmp_path / "work")
+    made = sorted(p.name for p in (numbers / "summary").iterdir())
+    count = len(made) // 2
+    assert count >= 3 and not old.exists()
+    assert {job for job in outcome.done if job.startswith("stats:summary:")} == {
+        f"stats:summary:{fmt}:{n:02d}" for fmt in ("png", "svg") for n in range(1, count + 1)}
+    serial = tmp_path / "serial" / "summary"
+    dpi = look.resolve("stats")["page"]["dpis"][-1]
+    pages_of(tmp_path / "work" / "summary.pdf", serial, "png", ["pdftoppm", "-r", str(dpi), "-png"])
+    pages_of(tmp_path / "work" / "summary.pdf", serial, "svg", ["pdftocairo", "-svg"])
+    assert files(numbers / "summary") == files(serial)

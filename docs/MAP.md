@@ -50,9 +50,9 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-quantity-labels
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-landscape
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-drawing, live-landscape
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-legend, live-mpl-native, live-pads, live-quantity-labels, live-sweep-colours, live-working
-- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-colormaps, live-landscape, live-mpl-native, live-stats-speed
+- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-mpl-native, live-stats-speed
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
 - [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape
@@ -102,14 +102,14 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [data-model](stable/internals/data-model.md): the runner's types, which module owns each, and what each holds (4 KB)
 - [docs-system](stable/internals/docs-system.md): how the docs are generated and checked; the page model, the map, the drift report, the site (2 KB)
 - [engine](stable/internals/engine.md): the plot engine inside: a page's numbers from its YODA inputs, in Paint's order; its files, its loading, heat maps; what is load-bearing (6 KB)
-- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB) ⟵ live: live-runs-controls, live-watch-eta
+- [events](stable/internals/events.md): how a tool's status reaches the views: pipes, filter rules, digests, the event stream and its listeners (10 KB) ⟵ live: live-drawing, live-runs-controls, live-watch-eta
 - [extending](stable/internals/extending.md): how to add a standard tool, a metric or a figure class, and what each must touch (4 KB)
 - [failures](stable/internals/failures.md): how a chain of processes fails and how each way is handled; attribution; exit codes (2 KB)
 - [identity](stable/internals/identity.md): what a point's identity hashes, how seeds follow from it, what skips a point and what reruns it; the library key; a Run's baseline, which is no identity (8 KB)
 - [layout](stable/internals/layout.md): Heimdall's folders, Himinbjorg's and a work dir's; what is in git; how the roots are found; where a run's files go (5 KB)
 - [live-runs](stable/internals/live-runs.md): a run as a worker and a client; a plot job; signals and pausing; the run registry, an entry, its state and its stage as values (10 KB) ⟵ live: live-runs-controls
-- [plot-backends](stable/internals/plot-backends.md): how matplotlib, the one drawer, draws every page from the engine's numbers and one style; its pool, same bytes for the same page, its failures (3 KB) ⟵ live: live-axes, live-canonical, live-fits, live-legend, live-mpl-native, live-pads, live-stats-speed, live-sweep-colours, live-working
-- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, page documents, the engine's numbers, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB)
+- [plot-backends](stable/internals/plot-backends.md): how matplotlib, the one drawer, draws every page from the engine's numbers and one style; its pool, same bytes for the same page, its failures (3 KB) ⟵ live: live-axes, live-canonical, live-drawing, live-fits, live-legend, live-mpl-native, live-pads, live-stats-speed, live-sweep-colours, live-working
+- [plot-stage](stable/internals/plot-stage.md): the plot stage inside: members, page documents, the engine's numbers, drawing, its lock and steps, when statistics are measured or kept, what a record gives a drawing (9 KB) ⟵ live: live-drawing
 - [provenance](stable/internals/provenance.md): what a run records and where: provenance.json, attempts.jsonl, points.json, mark, identity.json (7 KB) ⟵ live: live-runs-controls
 - [run-flow](stable/internals/run-flow.md): a run from command to pages: configuration then execution, planning, which Run, one point, scopes, points at once, several runs, combine, and where each check lives (12 KB)
 - [run-queue](stable/internals/run-queue.md): a run queued to another waits in its queue, last or first; a sweep of runs is such a queue; dispatch, cancel, prioritise, hold, and a queue lost to a reboot (10 KB) ⟵ live: live-runs-controls
@@ -150,6 +150,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-cluster-hpc](live/cluster-hpc.md): heimdall cluster safe on a real Slurm site: refusals, a guard that fails closed, status from the record, cores = 0, the CPU line, the bootstrap, the probe (11 KB)
 - [live-colormaps](live/colormaps.md): colour maps, one registry: matplotlib's, Crameri's and a style's own, by name (with _r) or stops, for heat.map, curves.colormap, [stats] landscape_map and the report (5 KB)
 - [live-command-groups](live/command-groups.md): the command groups utils, u-res, u-rec, u-lib and u-env, the moved names' hidden aliases, and u-lib archive and reinstate (7 KB)
+- [live-drawing](live/drawing.md): drawing as jobs: one graph a pass, one forkserver pool a command, the budget, failures and stops (1 KB)
 - [live-fits](live/fits.md): fits of a page's curves: polynomials by numpy, other models by iminuit; drawn, shown and written to fits.csv (4 KB)
 - [live-landscape](live/landscape.md): the tuning landscape: each pair of a set's varied quantities' losses filled, the best starred, each value's best, mean and worst beside; its matrices in a csv (5 KB)
 - [live-legend](live/legend.md): the legend's header gap and scale; fill styles; a stack of curves; the fixed quantities shown; which varied quantities an entry names; a hidden quantity's key (7 KB)

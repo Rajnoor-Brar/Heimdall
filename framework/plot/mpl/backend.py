@@ -84,13 +84,13 @@ def draw(cells: dict, settings: dict, say, log=None) -> int:
     from draw import pool
     from draw.graph import Graph
     listed = jobs(cells, settings)
-    count = getattr(say, "count", None)                      # a progress.Reporter: each page drawn, counted
+    count = getattr(say, "count", None)                      # a progress.Reporter: each page settled, counted
     settled = []
 
     def said(job, state):
         settled.append(job.id)
         if count:
-            count("plot (mpl)", len(settled))
+            count("draw", len(settled))
     settings = settings or {}
     outcome = pool.run(Graph(job for job, _ in listed), workers=int(settings.get("workers", 4)), say_done=said,   # Q25
                        tasks_per_child=int(settings.get("max_tasks_per_child", 100)), grace=float(settings.get("stop_grace", 10)))
@@ -115,14 +115,14 @@ def said_of(listed, outcome, sets: int, say, log=None) -> int:
 
 
 def jobs(cells: dict, settings: dict, group: str = "plot") -> list:
-    """Each page a `py` job (draw.graph.Job, V542) with its page: id `<set>/<name>`, group `<group>:<set>`, its cost
+    """Each page a `py` job (draw.graph.Job, V542) with its page: id `<group>:<name>`, group `<group>:<set>`, its cost
     its curves, its files its writes, drawn by `_drawn` in a worker."""
     from draw.graph import Call, Job
     out = []
     for name, pages in cells.items():
         for page in pages:
             page.output.parent.mkdir(parents=True, exist_ok=True)
-            out.append((Job(f"{name}/{page.name}", "py", Call(__name__, "_drawn", (page, settings)),
+            out.append((Job(f"{group}:{page.name}", "py", Call(__name__, "_drawn", (page, settings)),
                             writes=tuple(Path(p) for p in outputs(page, settings)), group=f"{group}:{name}", label="page",
                             cost=float(max(1, len(page.document.get("curve", []))))), page))
     return out

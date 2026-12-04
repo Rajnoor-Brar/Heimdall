@@ -1252,7 +1252,8 @@ def test_a_compare_figure_three_configurations_name_is_drawn_once_a_job(tmp_path
     monkeypatch.setattr(plot, "compare_pages", lambda e, f, sets: ["page"])
     monkeypatch.setattr(plot, "logs_of", lambda plans: None)
     drawn = []
-    monkeypatch.setattr(plot, "_draw", lambda e, made, title, say: drawn.append(title) or 0)
+    from draw.graph import Pass                                        # round 41: every figure listed, one pass
+    monkeypatch.setattr(plot, "_listed", lambda e, made, title, say, group: drawn.append(title) or Pass([], lambda o: 0))
     found = []
     for key in keys:
         target = tmp_path / key / "plot.toml"

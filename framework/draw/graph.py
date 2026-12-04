@@ -45,6 +45,14 @@ class Job:
             raise HeimdallError(f"drawing job {self.id!r}: a cmd job runs argv", hint="((argv, cwd), …)")
 
 
+@dataclass
+class Pass:
+    """What one caller draws in a pass: its jobs, and `finish(outcome) -> failed`, its own in the parent once the pass
+    is over (stopped or not): its lines, indexes and stamps. Several callers' passes run as one graph."""
+    jobs: list
+    finish: Callable[[object], int]
+
+
 class Graph:
     """The jobs of one pass, checked whole: `add` checks what an `after` adds against all of them."""
 

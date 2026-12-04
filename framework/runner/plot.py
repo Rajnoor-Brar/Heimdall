@@ -239,7 +239,7 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
         return 0
     say = progress.of(say)
     token = _LOGS.set(logs_of(plans))
-    failed = 0
+    passes = []
     try:
         for figure in by_class(errand)["compare"]:
             key = f"{errand.assignment}/{getattr(errand, 'name', '')}/{figure.name}"   # an errand's compare/<name>
@@ -261,10 +261,10 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
                 continue
             made = compare_pages(errand, figure, sets)
             say(f"plot: compare {figure.name}, {len(named)} configurations")
-            failed += _draw(errand, made, f"{_errand_shown(errand)} · {figure.name}", say)
+            passes.append(_listed(errand, made, f"{_errand_shown(errand)} · {figure.name}", say, "compare"))
+        return run_passes(passes, errand, say) if passes else 0            # every figure's pages in one pass (V542)
     finally:
         _LOGS.reset(token)
-    return failed
 
 
 #: What each figure class makes, and where, for --plan (V170).
@@ -470,34 +470,63 @@ def _written(page: Page) -> None:
                                                                            encoding="utf-8")
 
 
-def _draw(errand, todo: list[Page], title: str, say) -> int:
+def _draw(errand, todo: list[Page], title: str, say, should_stop=None) -> int:
     """The engine's numbers for these pages, then mpl draws them, an index a set (V164: plots/<set>/, cleared first but
     for an older drawing's backend folders). A page the engine refuses is said failed and drawn by none."""
     say = progress.of(say)
+    return run_passes([_listed(errand, todo, title, say)], errand, say, should_stop)
+
+
+def run_passes(passes: list, errand, say, should_stop=None) -> int:
+    """Passes run as one graph through the command's pool (draw.pool, V542), at most `[plot] workers` jobs at once; each
+    finished with the outcome, a stop's too (V543: what was whole is kept). The jobs that failed, by each finish."""
+    from draw import pool
+    from draw.graph import Graph
+    settings = plot_figures.drawing_settings(errand.plot)
+    jobs = [job for p in passes for job in p.jobs]
+    say.step("draw", len(jobs), "job")                       # one row for every kind drawn (W2)
+    try:
+        outcome = pool.run(Graph(jobs), workers=int(settings.get("workers", 4)), say_done=progress.Drawn(say, jobs),   # Q25
+                           should_stop=should_stop or (lambda: False), grace=float(settings.get("stop_grace", 10)),
+                           tasks_per_child=int(settings.get("max_tasks_per_child", 100)))
+    except KeyboardInterrupt as stop:
+        for p in passes:
+            p.finish(stop.outcome)
+        raise
+    say.end("draw")                                          # its last line, its own
+    return sum(p.finish(outcome) for p in passes)
+
+
+def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):
+    """A set of pages' pass (draw.graph.Pass): the engine's numbers, each set's folder cleared, each page a job; its
+    finish says the failures, writes the indexes, and lets go of the sets a stop left whole (`say.cleared`)."""
+    from draw.graph import Pass
     refused = _computed(todo)                                # round 23: the engine, in this process
-    failed = 0
     for name, why in refused.items():
-        failed += 1
         say(f"plot: {name} failed: {why}")
     groups: dict[tuple, list[Page]] = {}                     # a set's pages: one folder each
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
     for root, _ in groups:
         _clear(root, keep=OLDER_DRAWINGS)
-    say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until this returns (a stop names them)
+    say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until finished (a stop names them)
     _with_statistics(todo, errand)                           # V160: a legend's numbers, before the page is drawn
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none
     cells: dict[str, list[Page]] = {}                        # a page set: one folder of pages (a cell's, or a merged figure's in it)
     for page in todo:
         cells.setdefault(page.name.rpartition("/")[0], []).append(page)
-    say.step("plot (mpl)", sum(len(c) for c in cells.values()), "page")
-    failed += mpl().draw(cells, plot_figures.drawing_settings(errand.plot), say, page_log)
-    say.end("plot (mpl)")                                    # its last line, its own
-    for (root, set_), pages_ in groups.items():
-        drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
-        if drawn:
-            write_index(root, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
-    for root in {root.parent for root, set_ in groups if set_ and root is not None}:
-        write_sets_index(root, title)                      # V164: plots/index.html, every set drawn there
-    say.cleared.difference_update(set_ or "" for _, set_ in groups)
-    return failed
+    listed = mpl().jobs(cells, plot_figures.drawing_settings(errand.plot), group)
+
+    def finish(outcome) -> int:
+        failed = len(refused) + mpl().said_of(listed, outcome, len(cells), say, page_log)
+        cut = {id(page) for job, page in listed if job.id in outcome.stopped}
+        for (root, set_), pages_ in groups.items():
+            drawn = [p for p in pages_ if p in todo and any(p.output.with_name(f"{p.output.name}.{f}").is_file() for f in FORMATS)]
+            if drawn:
+                write_index(root, f"{title} · {set_}" if set_ else title, [(p.cell, p.rel, p.output) for p in drawn])
+            if not any(id(p) in cut for p in pages_):
+                say.cleared.discard(set_ or "")
+        for root in {root.parent for root, set_ in groups if set_ and root is not None}:
+            write_sets_index(root, title)                  # V164: plots/index.html, every set drawn there
+        return failed
+    return Pass([job for job, _ in listed], finish)

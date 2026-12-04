@@ -175,9 +175,9 @@ def test_the_plot_stage_computes_each_pages_numbers_and_paint_draws_only(stage, 
     errand, configuration, plans = stage
     drawn = []
     mpl = plot_figures.mpl()
-    real_draw = mpl.draw
-    monkeypatch.setattr(mpl, "draw", lambda cells, s, say, log=None: drawn.extend(p for c in cells.values() for p in c)
-                        or real_draw(cells, s, say, log))
+    real_jobs = mpl.jobs                                         # round 41: the stage lists its pages as mpl's jobs
+    monkeypatch.setattr(mpl, "jobs", lambda cells, s, group="plot": drawn.extend(p for c in cells.values() for p in c)
+                        or real_jobs(cells, s, group))
     monkeypatch.setattr(plot, "mpl", lambda: mpl)
     said = []
     assert painted(errand, configuration, plans, said.append, stats=False) == 0, said

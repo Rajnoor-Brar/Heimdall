@@ -175,3 +175,29 @@ def test_stop_a_worker_is_deaf_to_sigint(scratch, six):
         os.kill(worker, signal.SIGINT)
     again = pool.run(Graph([py(f"v{i}", "pid", 0.05) for i in range(4)]), workers=2)
     assert set(again.done.values()) & set(outcome.done.values())
+
+
+# ── a stage's pass stopped half way (P2.2) ──────────────────────────────────────────────────────────
+
+def test_cleared_a_stop_lets_go_only_of_the_sets_drawn_whole(scratch, six):
+    """plot._draw's pass stopped after the 3rd page of two sets of three, at one worker: set A was drawn whole and is
+    let go of; set B, cleared and not drawn, stays in `say.cleared` for the stop to name."""
+    from types import SimpleNamespace
+
+    from runner import plot, progress
+    from test_mpl_drawing import curve, histogram, page
+    todo = []
+    for set_ in ("A", "B"):
+        (scratch / set_).mkdir()
+        for i in range(3):
+            made = page(scratch, f"{set_}/p{i}", [curve(histogram(scratch, f"{set_}{i}", [5.0, 3.0, 4.0, float(i)]))])
+            made.set, made.root = set_, scratch / set_
+            todo.append(made)
+    said = []
+    say = progress.of(said.append)
+    settled = []
+    say.count = lambda name, done, total=None, **_: settled.append(done)
+    failed = plot._draw(SimpleNamespace(plot={"workers": 1}), todo, "t", say, should_stop=lambda: len(settled) >= 3)
+    assert say.cleared == {"B"}
+    assert failed == 3 and "plot (mpl): 3 of 6 page(s) drawn in 2 page set(s)" in said
+    assert (scratch / "A" / "p2.png").is_file() and not (scratch / "B" / "p0.png").exists()

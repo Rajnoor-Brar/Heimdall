@@ -2,7 +2,7 @@
 
 doc:events. A `Reporter` is what the plot stage, its statistics and the report are handed in place of a bare
 `say`: called, it says a line, as `say` did. Its steps are the stage's blocks ("plot (root)", "stats",
-"plot (mpl)", "report"), each a `step` event onto the run's bus,
+"draw", "report"), each a `step` event onto the run's bus,
 
     step  state = started | counted | ended (stage, name, done, total, unit, extra, line)
 
@@ -74,6 +74,38 @@ class Reporter:
         if self._stepped:
             self._emit("", "ended", line=verdict)
             self._stepped = False
+
+
+def plural(word: str) -> str:
+    return word[:-1] + "ies" if word.endswith("y") else word + "s"
+
+
+def kinds(done: dict, totals: dict, failed: int = 0) -> str:
+    """A drawing step's note, its jobs counted by kind (round 41, W2): `pages 212/340 · bars 31/48 · 4 failed`."""
+    shown = [f"{plural(kind)} {done.get(kind, 0)}/{total}" for kind, total in totals.items()]
+    return " · ".join(shown + ([f"{failed} failed"] if failed else []))
+
+
+class Drawn:
+    """A pass's `say_done` (draw.pool): each job settled counts the `draw` step, its note by kind (`kinds`)."""
+
+    def __init__(self, say, jobs):
+        self.count = getattr(say, "count", None)
+        self.totals: dict[str, int] = {}
+        for job in jobs:
+            self.totals[job.label or "job"] = self.totals.get(job.label or "job", 0) + 1
+        self.done: dict[str, int] = {}
+        self.settled, self.failed = 0, 0
+
+    def __call__(self, job, state: str) -> None:
+        self.settled += 1
+        kind = job.label or "job"
+        if state == "done":
+            self.done[kind] = self.done.get(kind, 0) + 1
+        elif state in ("failed", "skipped"):
+            self.failed += 1
+        if self.count:
+            self.count("draw", self.settled, note=kinds(self.done, self.totals, self.failed))
 
 
 class Counted(Reporter):

@@ -27,6 +27,22 @@ The design is [19 P3](../../design_plans/19_cluster/P3_image_param.md), steps 1 
 
 **The stack on `param`** (the developer, 2026-12-05: "Install all the current stack"): the lab PC's whole stack (`heimdall u-env stack status` there: the core, the extra group, HepMC2, QD, BlackHat, OpenLoops, Collier, Recola, OpenMPI, QCDLoop, MadGraph, MadAnalysis5, WHIZARD, ONNX Runtime, Geant4 with its data), natively (P12.1's answer) or in the image's recipe. Its downloads are named with sizes in Progress first.
 
+**P12.0 The lab PC's stack on `hpc`** (M, a Slurm build job; the developer, 2026-12-05: "schedule hpc with param as well"). `hpc` lacks 14 of the lab PC's packages. A dry run there at `751b3ec` (`build_stack.py packages="…" --dry-run --resume`) planned exactly these and nothing already built:
+- HepMC2 2.06.11, HDF5 2.3.0, OpenMPI 5.0.11;
+- QD 2.3.24, BlackHat 0.9.9, OpenLoops 2.1.5 (with its process libraries, about 30 MB), Collier 1.2.10, Recola 1.5.1;
+- QCDLoop 1.9.0, MadGraph 3.8.1, MadAnalysis5 1.11.3, WHIZARD 3.2.0;
+- ONNX Runtime 1.29.0, Geant4 11.4.3 (with about 2.2 GB of data).
+
+The tarballs come to about 250 MB, the whole about 2.4 GB, each from its project's release site.
+
+1. The same-version tarballs (all but HDF5, MadAnalysis5, WHIZARD and Geant4) are rsynced from the lab PC's `forge/downloads/` into `hpc`'s, so only the rest are fetched.
+2. `machine.toml` is backed up, and the packages added.
+3. `bifrost -b <the 14>` on the login node submits one build job: 8 CPUs, `--exclude=n76`, no `--mem`.
+4. `hpc`'s rc block is not touched.
+
+Run it before or beside P12.6, so both sites get their stacks in one stretch. The downloads are named here and in Progress before they run. They are this round's to make: the developer ordered the stack on 2026-12-05.
+- Check: `heimdall u-env stack status` on `hpc` lists every package as built, and `heimdall u-env stack doctor` is clean; the job's log is in Progress.
+
 **P12.6 The image built and `param`** (L, download (c): Ubuntu 24.04 from Docker Hub and the stack's packages, a few GB, named with its size in Progress first; I-85).
 1. Built on the lab PC, detached and light (`setsid nohup taskset -c 0-5 nice -n 10 …`).
 2. Copied to `param`.

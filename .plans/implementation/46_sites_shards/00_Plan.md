@@ -61,7 +61,7 @@ Assumptions standing (correct any):
 | [P9](P9_sync.md) | 19 P5 | `[clients]`, `[slurm] sync`, the sync job, the locked key; on `hpc` and the lab PC | `python -m pytest -q tests/runner/test_sync.py`; the Demo in the lab PC's inbox by itself | P8 | M |
 | [P10](P10_update.md) | 19 P5 (gate 3 item 6) | `git pull --ff-only` as a site's update; the one push (X7) | `hpc` pulled to the pushed head | P9 | S |
 | [P11](P11_sites.md) | 19 P4 | `[sites]`, ssh profiles and master, the twin, `run --on`, remote views, `retrieve` (from the inbox too), `unify` | `python -m pytest -q tests/runner/test_sites.py`; 07's closed-when from the lab PC | P10 | L |
-| [P12](P12_image_param.md) | 19 P3 | the 2.17 floor tried; state and program roots apart; binds; shim; planning inside; the image built; `param` | `python -m pytest -q tests/runner/test_image.py tests/runner/test_roots.py`; the Demo on `param` | P11 | XL (downloads, an image build) |
+| [P12](P12_image_param.md) | 19 P3 | the lab PC's stack on `hpc` (P12.0); the 2.17 floor tried; state and program roots apart; binds; shim; planning inside; the image built; `param` | `python -m pytest -q tests/runner/test_image.py tests/runner/test_roots.py`; the Demo on `param` | P11 | XL (downloads, an image build) |
 | [P13](P13_close.md) | — | live docs, generated references, the fast suite, then the slow suite | `tests/runner/test_docs.py`; both suites | P0–P12 | S |
 
 A test file named in a check that does not exist yet is new, made by the first step that names it.
@@ -105,6 +105,7 @@ Work dirs used on sites: `~/heimdall-demo`, `~/heimdall-probe-work`, and new one
 ## Decision log
 
 - 2026-12-05: X1–X7, the developer's.
+- 2026-12-05: the lab PC's whole stack on both sites, `hpc`'s scheduled with `param`'s at P12 (P12.0), not before (the developer: "Install all the current stack", "schedule hpc with param as well").
 - 2026-12-05, made in writing, open to correction:
   - the sync job and a worker's merge both run `heimdall run <A>/<E>/<R> --as-configured …` forms, so a job is still an ordinary `heimdall run` (design 19's Always);
   - `<point>/<shard>` (22 P5) addresses a shard on the client as on the site: `hpc:A/E/R` for a fetched Run, then `<point>/<shard>`;

@@ -22,13 +22,13 @@ code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, f
   | `marginals` | each quantity's values: matched effect, its error, level, best; the rank spread of the value's points (`rank_median`, `rank_16`, `rank_84`, `rank_best`, `rank_worst`; V8) |
   | `best_by_value` | each value's best points |
   | `categories` | each point's cost per category and its share of the squared loss |
-  | `profiles/<q>` | each value of q: best, mean and worst over its points, of the loss, each category and each metric (a metric's best by its polarity; a descriptor's none) |
-  | `duets/<q>-<r>` | each stratum q = a, r = b: mean, best, worst loss; each axis's sections. `.matrix`: a row a panel and cell, `panel_row`, `panel_column` and the panel's tiers as columns |
+  | `profiles/<q>` | each value of q: best, mean and worst over its points, of the loss, each category and each metric (a metric's best by its polarity; a descriptor's none); `log_mean` for the loss and a cost |
+  | `duets/<q>-<r>` | each stratum q = a, r = b: mean, `log_mean`, best, worst loss; each axis's sections. `.matrix`: a row a panel and cell, `panel_row`, `panel_column` and the panel's tiers as columns |
   | `slices/<o>` | each (quantity, value): its points' mean loss, metric values and costs on o; `slices/worst` the leader's 10 worst observables |
   | `baseline` | each point against the named baseline |
   | `head_to_head` | the named observables' points pairwise: the loss and each metric's cost, a − b |
 
-  A mean over points (profiles, duets, slices) is weighted by their priors (`[ranking] priors`).
+  A mean over points (profiles, duets, slices) is weighted by their priors (`[ranking] priors`). `log_mean` is the mean in ℓ = ln(δ + L), as the marginals average, turned back into a loss: one far-off point moves it by its ratio, not its size (on the copy, a duet cell with the worst pdf in it: mean 3.21, `log_mean` 2.13, its best 1.39).
 - **The duet matrix** (`duets.split`, V553): a panel per stratum of R, the other varied quantities. One: a row of panels; two: a grid; three or more: every split of R into two axes, each the product of its quantities' values, the one nearest 8–12 panels on both (ties: the more even). No split keeps both at 12 or fewer: the quantity with the fewest values is averaged, until one does, and the duet says so in the record (`{a: 3, b: 4, c: 2, d: 5}` → a × b = 12, c × d = 10).
 - **The summary's per-metric detail** (P5.4) shows each point's `values` number, the median over its pages, and says so; it keeps no mean of its own.
 

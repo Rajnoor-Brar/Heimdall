@@ -111,3 +111,16 @@ def test_the_duets_need_two_varied_quantities():
     ranked = chain.rank(rows, ranking.settings_of({}), None, one)
     ids, left = analyses.chosen(ranked.settings, one)
     assert "duets" not in ids and left["duets"] == "fewer than two quantities are varied" and "profiles" in ids
+
+
+def test_a_log_mean_is_the_marginals_mean_in_ln_turned_back_and_one_far_point_does_not_swamp_it():
+    from stats.analyses.common import log_mean
+    from stats.analyses.marginals import DELTA
+    assert math.isclose(log_mean([(1.0, 1.0), (100.0, 1.0)]), math.sqrt((1 + DELTA) * (100 + DELTA)) - DELTA, rel_tol=1e-12)
+    assert math.isclose(log_mean([(2.0, 3.0), (2.0, 1.0)]), 2.0, rel_tol=1e-12) and math.isnan(log_mean([]))
+    ranked, values, results = ran()
+    for r in [r for r in results["profiles"].tables["pdf"].rows if r["of"] == "loss"]:
+        rest = [p.loss for p in ranked.points if values[p.point]["pdf"] == r["value"]]
+        assert math.isclose(r["log_mean"], log_mean((x, 1.0) for x in rest), rel_tol=1e-12) and r["log_mean"] <= r["mean"]
+    cells = [c for c in results["duets"].tables["pdf-tune"].rows if c["axis"] == ""]
+    assert all(c["best"] <= c["log_mean"] <= c["mean"] for c in cells)

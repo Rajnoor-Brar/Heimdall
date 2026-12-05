@@ -1,14 +1,15 @@
 """`duets` (round 42 P5.2, S-15; K2, K3, Q3, Q3b, V553): each pair of varied quantities (q, r). A cell (a, b) is the stratum
-q = a, r = b: its points' mean loss (weighted by their priors), best and worst; each axis's sections (a value's best,
-mean and worst over all its points). The matrix: a panel per stratum of the rest R (the other varied quantities), each
-the pair's grid of its points' losses; the duet is the panels' cell-wise mean. The panels are laid out by `split`."""
+q = a, r = b: its points' mean loss (weighted by their priors), its mean in ln(δ + L) (`log_mean`), best and worst; each
+axis's sections (a value's best, mean and worst over all its points). The matrix: a panel per stratum of the rest R (the
+other varied quantities), each the pair's grid of its points' losses; the duet is the panels' cell-wise mean. The panels
+are laid out by `split`."""
 
 from __future__ import annotations
 
 import itertools
 import math
 
-from .common import prior, quantities, scored, spread, weighted_mean
+from .common import log_mean, prior, quantities, scored, spread, weighted_mean
 
 #: An axis of panels reads well at 8 to 12 entries (Q3).
 NEAR = (8, 12)
@@ -45,7 +46,7 @@ def split(rest: dict[str, int]) -> tuple[tuple, tuple, tuple]:
     return rows, cols, (fewest, *averaged)
 
 
-CELL_COLUMNS = ("axis", "q", "r", "mean", "best", "worst", "best_point", "points")
+CELL_COLUMNS = ("axis", "q", "r", "mean", "log_mean", "best", "worst", "best_point", "points")
 
 
 def run(i):
@@ -79,6 +80,7 @@ def run(i):
 def _cell(axis: str, a: str, b: str, mine: list, i) -> dict:
     best, _, worst = spread([p.loss for p in mine])
     return {"axis": axis, "q": a, "r": b, "mean": weighted_mean((p.loss, prior(i, p.point)) for p in mine),
+            "log_mean": log_mean((p.loss, prior(i, p.point)) for p in mine),
             "best": best, "worst": worst, "best_point": min(mine, key=lambda p: p.loss).point if mine else "",
             "points": len(mine)}
 

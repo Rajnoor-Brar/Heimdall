@@ -1,6 +1,7 @@
 """`profiles` (round 42 P5.2, S-15): one quantity at a time, each of its values' best, mean and worst over the rest (the
 points with that value), of the loss, of each category's cost and of each metric's value (its median over the point's
-observables); the mean weighted by the points' priors. A `given` value of another quantity is a filter on the rows of
+observables); the mean weighted by the points' priors, and for the loss and a cost its mean in ln(δ + L) as the
+marginals average (`log_mean`), which one far-off point does not swamp. A `given` value of another quantity is a filter on the rows of
 `duets`, which hold each pair's strata."""
 
 from __future__ import annotations
@@ -8,9 +9,9 @@ from __future__ import annotations
 import math
 
 from .. import metrics
-from .common import prior, quantities, scored, weighted_mean
+from .common import log_mean, prior, quantities, scored, weighted_mean
 
-COLUMNS = ("of", "value", "best", "mean", "worst", "best_point", "points")
+COLUMNS = ("of", "value", "best", "mean", "log_mean", "worst", "best_point", "points")
 
 
 def run(i):
@@ -31,6 +32,8 @@ def run(i):
                 rows.append({"of": metrics.CATEGORIES[of] if of in used else of, "value": tag,
                              "best": ordered[0][0] if ordered else math.nan,
                              "mean": weighted_mean((x, prior(i, p.point)) for x, p in have),
+                             "log_mean": log_mean((x, prior(i, p.point)) for x, p in have) if of == "loss" or of in used
+                             else math.nan,
                              "worst": ordered[-1][0] if ordered else math.nan,
                              "best_point": ordered[0][1].point if ordered else "", "points": len(have)})
         tables[q] = Table(COLUMNS, rows)

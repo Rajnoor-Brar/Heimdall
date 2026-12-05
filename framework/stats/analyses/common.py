@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 
 from ..chain import point_weight
-from .marginals import varied
+from .marginals import DELTA, varied
 
 
 def scored(ranked) -> list:
@@ -35,3 +35,11 @@ def spread(column: list[float]) -> tuple[float, float, float]:
     """(best, mean, worst) of finite values, lower being better; NaNs when none."""
     have = [x for x in column if x == x]
     return (min(have), sum(have) / len(have), max(have)) if have else (math.nan, math.nan, math.nan)
+
+
+def log_mean(pairs) -> float:
+    """The mean in ℓ = ln(δ + L), as the marginals average, turned back into a loss: exp(Σ w·ℓ / Σ w) − δ over (L, w)
+    with L finite and at least 0. A far-off point moves it by its ratio, not its size; NaN when none."""
+    have = [(math.log(DELTA + x), w) for x, w in pairs if x == x and math.isfinite(x) and x >= 0 and w > 0]
+    total = sum(w for _, w in have)
+    return math.exp(sum(ell * w for ell, w in have) / total) - DELTA if total else math.nan

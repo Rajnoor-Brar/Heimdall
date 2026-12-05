@@ -11,11 +11,22 @@ import numpy as np
 from runner.errors import HeimdallError
 
 from .. import chain, means
-from ..method import EFFECT_FORMULA, TRIM_FORMULA, Choice
+from ..method import Choice
 from ..settings import Settings
 
 if TYPE_CHECKING:
     from ..ranking import Ranking
+
+
+EFFECT_FORMULA = (r"\ell(p) = \ln\bigl(\delta + L(p)\bigr), \qquad "                                       # marginals()
+                  r"E = \mathrm{trimmed\ mean}_g \bigl[\overline{\ell}_v(g) - \overline{\ell}(g)\bigr], \qquad \mbox{shown: } e^{E}",
+                  "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points in g − "
+                  "mean ℓ of all g's points ] ; shown: e^E")
+
+
+TRIM_FORMULA = (r"g = \max\bigl(1, \lfloor \alpha n \rfloor\bigr) \mbox{ when } n \ge 3,\ n \ge n_{\min} \mbox{ and } \alpha > 0;"
+                r" \mbox{ else } g = 0",                                                             # means.trim_count
+                "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0")
 
 
 DELTA = 0.01            # a point's log loss is ln(δ + L): finite for a point within good everywhere

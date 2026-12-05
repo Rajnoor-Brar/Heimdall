@@ -252,3 +252,78 @@ def test_two_cells_are_never_one_board_whatever_their_objects():
         r["cell"] = "x" if r["point"].endswith("t1") else "y"     # the same observables, the same references
     out = chain.rank(rows, ranking.settings_of({}), None, values)
     assert not out.flat and not hasattr(ranking, "_flat")
+
+
+# ── P4.5: the record ──────────────────────────────────────────────────────────────────────────
+
+#: A changed value of each stat set key and where it is recorded: "record" (it moves a ranking's numbers, and the
+#: ranking's record names it), "set" (it moves which points or curves are read: set.json, `described()`, holds it),
+#: "drawing" (it moves no number). A key of `spec.KEYS` without a row fails the test by name.
+CHANGED = {"objects": ((("d01-*", 3.0),), "record"), "groups": ((("pair", ("d01-*", "d02-*")),), "record"),
+           "within": (("generator",), "record"), "ranking": ({"over_pages": "median"}, "record"),
+           "where": ({"pdf": "a"}, "set"), "lens": ("raw", "set"), "like": ("plot:mine", "set"),
+           "analyses": (("ana",), "set"), "coverage": ("any", "one value"),
+           "views": ({"duets": False}, "drawing"), "look": ({"bars": {"width": 2}}, "drawing")}
+
+
+def ranked_as(one) -> object:
+    """A built cube's rows ranked as the stage ranks set `one` (runner/measure.py, statstable.set_tables)."""
+    rows, values = cube_rows(missing=0.0)
+    for r in rows if one.within else ():
+        r["cell"] = spec.stratum(one, values[r["point"]])
+    weights = spec.group_weights(one, OBSERVABLES)
+    sources = {k: f"set {one.name}" for k in one.ranking}
+    return chain.rank(rows, ranking.settings_of(dict(one.ranking), None, sources),
+                      weights if one.objects or one.groups else None, values)
+
+
+@pytest.mark.parametrize("key", spec.KEYS)
+def test_every_set_key_that_moves_a_number_moves_the_record(key):
+    if key not in CHANGED:
+        pytest.fail(f"stat set key {key} has no row in CHANGED: give it a changed value and where it is recorded")
+    value, where = CHANGED[key]
+    base, one = spec.StatSet("S"), spec.StatSet("S", **{key: value})
+    if where == "record":
+        before, after = ranked_as(base), ranked_as(one)
+        moved = [(p.point, p.loss, p.rank, p.cell) for p in after.points] != [(p.point, p.loss, p.rank, p.cell) for p in before.points]
+        was, now = before.method.as_dict(), after.method.as_dict()
+        assert moved and now != was, key
+        changed = [c for stage in now for c in now[stage] if c not in was[stage]]
+        assert changed, key
+    elif where == "set":
+        assert one.described() != base.described(), key
+    elif where == "drawing":
+        assert one.described() == base.described() or key in ("views", "look")
+
+
+def test_a_weights_glob_keyed_by_page_is_read_as_keyed_by_observable_and_said():
+    """X6: `NNPDF*/d02*` matched a plot set's page; on a stat set it is read on the observable (`d02*`), said by the
+    stage and in the record's line for each observable it weighs."""
+    from types import SimpleNamespace
+    from runner import measures
+    rows, values = cube_rows(missing=0.0)
+    st = ranking.settings_of({"weights": {"NNPDF*/d02*": 3.0}})
+    weight, source, note = chain.weight_of("/ana/d02-x01-y01", "ana/d02-x01-y01", st, None)
+    assert (weight, source) == (3.0, "[ranking]") and "read as keyed by observable ('d02*')" in note
+    assert chain.weight_of("/ana/d01-x01-y01", "ana/d01-x01-y01", st, None)[0] == 1.0
+    assert losses({"weights": {"NNPDF*/d02*": 3.0}}) == losses({"weights": {"d02*": 3.0}})
+    lines = measures.ranking_bridges(SimpleNamespace(ranking={"weights": {"NNPDF*/d02*": 3.0, "d03*": 2.0}}, plot={}), [],
+                                     OBSERVABLES)
+    assert lines == ["stats: [ranking] weights 'NNPDF*/d02*' is keyed by a page: read as keyed by observable 'd02*' "
+                     "(round 44 refuses it; its script rewrites it)"]
+
+
+def test_each_chain_step_lists_its_weights_not_at_one_and_the_bridges_used():
+    rows, values = cube_rows(missing=0.0)
+    out = chain.rank(rows, ranking.settings_of({"metrics": {"chi2_sigma": 2.0, "tilt": 1.0, "log_dev_shrunk": 0.5},
+                                                "category_weights": {"trend": 2.0}, "over_pages": "median"}), None, values)
+    record = out.method.as_dict()
+    [unequal] = [c for c in record["category"] if c["name"] == "metric weights not at 1"]
+    assert unequal["value"] == ["chi2_sigma 2", "log_dev_shrunk 0.5"] and unequal["note"] == "every other metric 1 (1 of 3)"
+    names = [c["name"] for c in record["category"]]
+    assert names.index("metric weights not at 1") == 1                                # after the mean, before the rest
+    assert [c["name"] for c in record["page_loss"]][1] == "weight of category trend"
+    [bridge] = [c for c in record["pages"] if c["name"] == "over_pages read as over_objects"]
+    assert bridge["source"] == "[ranking]" and "round 44 refuses it" in bridge["note"]
+    plain = chain.rank(rows, ranking.settings_of({}), None, values).method.as_dict()
+    assert not [c for s in plain.values() for c in s if c["name"] in ("metric weights not at 1", "over_pages read as over_objects")]

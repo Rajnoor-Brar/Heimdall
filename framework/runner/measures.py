@@ -312,7 +312,7 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
     stats = dict(getattr(errand, "stats", None) or {})
     plots = plot_sets(errand)
     sets, lines = spec.sets_of(stats, list(plots))
-    lines += ranking_bridges(errand, list(plots))
+    lines += ranking_bridges(errand, list(plots), [o.name for o in chosen])
     present: dict = {}
     for m in members:
         for q, i in values_of(m).items():
@@ -324,13 +324,25 @@ def stat_sets(errand, members: list, chosen: list[Observable]) -> tuple[dict, li
     return sets, lines
 
 
-def ranking_bridges(errand, plot_sets: list) -> list[str]:
-    """X6's line for `[ranking] over_pages`, read as `over_objects`: once for the errand's [ranking], once a plot set's own."""
+def ranking_bridges(errand, plot_sets: list, observables=()) -> list[str]:
+    """X6's lines, each once for the errand's [ranking] and once a plot set's own: `over_pages` read as `over_objects`;
+    a `weights` glob keyed by a plot set's page (`<cell>/d01*`) that matches no observable, read as keyed by its last
+    part (stats.chain.bridged), where that matches one of `observables`."""
+    import fnmatch
+    from stats.chain import bridged
     from .statstable import own_ranking
     tables = [("[ranking]", dict(getattr(errand, "ranking", None) or {})),
               *((f"[plot.sets.{name}].ranking", own_ranking(errand, name)) for name in plot_sets)]
-    return [f"stats: {where} over_pages: read as over_objects, the chain's last step (round 44 refuses it; its script "
-            f"rewrites it)" for where, table in tables if "over_pages" in table and "over_objects" not in table]
+    out = [f"stats: {where} over_pages: read as over_objects, the chain's last step (round 44 refuses it; its script "
+           f"rewrites it)" for where, table in tables if "over_pages" in table and "over_objects" not in table]
+    for where, table in tables:
+        for glob in table.get("weights") or {}:
+            names = [(o, o.rsplit("/", 1)[-1]) for o in observables]
+            if (tail := bridged(glob)) and not any(fnmatch.fnmatch(o, glob) or fnmatch.fnmatch(s, glob) for o, s in names) \
+                    and any(fnmatch.fnmatch(s, tail) for _, s in names):
+                out.append(f"stats: {where} weights '{glob}' is keyed by a page: read as keyed by observable '{tail}' "
+                           f"(round 44 refuses it; its script rewrites it)")
+    return out
 
 
 def set_members(errand, one, members: list) -> list:

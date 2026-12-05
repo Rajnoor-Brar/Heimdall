@@ -157,15 +157,6 @@ POINT_FORMULA = (r"L = \sqrt{\frac{\sum w_{\mathrm{page}}\, L_{\mathrm{page}}^2}
                  "L = √( Σ w_page L_page² / Σ w_page )")
 
 
-EFFECT_FORMULA = (r"\ell(p) = \ln\bigl(\delta + L(p)\bigr), \qquad "                                       # marginals()
-                  r"E = \mathrm{trimmed\ mean}_g \bigl[\overline{\ell}_v(g) - \overline{\ell}(g)\bigr], \qquad \mbox{shown: } e^{E}",
-                  "ℓ(p) = ln(δ + L(p)) ; E = trimmed mean over the peer groups g of [ mean ℓ of the value's points in g − "
-                  "mean ℓ of all g's points ] ; shown: e^E")
-
-
-TRIM_FORMULA = (r"g = \max\bigl(1, \lfloor \alpha n \rfloor\bigr) \mbox{ when } n \ge 3,\ n \ge n_{\min} \mbox{ and } \alpha > 0;"
-                r" \mbox{ else } g = 0",                                                             # means.trim_count
-                "g = max(1, ⌊α n⌋) when n ≥ 3, n ≥ trim_min and α > 0; else g = 0")
 
 
 OPTIN_NOTES = {
@@ -198,6 +189,9 @@ def pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: di
                     ("The rms of its pages' losses" if rms else f"Its pages' losses averaged by {key} = {st.over_objects}")
                     + ", each page weighted (1 by default). This is the number the leaderboard ranks.",
                     *(POINT_FORMULA if rms else ("", "")), lead="Loss of a point" + ("" if rms else f": {st.over_objects}"))]
+    if st.read_as.get("over_pages"):
+        stage.append(Choice("over_pages read as over_objects", "over_objects", st.source("over_pages"),
+                            "A bridge (round 42): the name before the chain; round 44 refuses it and its script rewrites it."))
     if st.objects_by != "equal":
         stage.append(Choice("objects_by", st.objects_by, st.source("objects_by"),
                             "Each page's weight is divided by its summed |ρ| (Spearman, over points) with the other pages' "
@@ -222,6 +216,16 @@ def pages_stage(rows: list[dict], obs: list[Obs], st: Settings, page_weights: di
     if empty:
         stage.append(Choice("pages without a cost", len(empty), "table", "no metric on has a number there"))
     return tuple(stage)
+
+
+def _unequal(result: "Ranking", st: Settings) -> tuple:
+    """The chain's first mean, its weights not at 1 first (A7): each metric's, as given times CRITIC's when learned."""
+    used = {n: result.weights.get(n, w) for n, w in st.metrics.items()}
+    off = [f"{n} {w:.3g}" for n, w in used.items() if w != 1.0]
+    if not off:
+        return ()
+    return (Choice("metric weights not at 1", off, st.source("metrics") if st.weights_by == "equal" else st.source("weights_by"),
+                   f"every other metric 1 ({len(used) - len(off)} of {len(used)})"),)
 
 
 def stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
@@ -264,6 +268,7 @@ def stages(result: "Ranking", rows: list[dict], obs: list[Obs]) -> dict:
                        f"Its metrics' costs averaged by over_metrics = {st.over_metrics}, each metric weighted as "
                        "[ranking].metrics gives it (1 by default).", *(CATEGORY_FORMULA if st.over_metrics == "rms" else ("", "")),
                        lead="Cost of a category"),
+                *_unequal(result, st),
                 *(Choice(f"category {key}", names, "registry") for key, names in used.items()))
     had = list(dict.fromkeys(k for o in obs for k in o.categories))
     plain = st.over_categories == "rms" and not st.category_weights

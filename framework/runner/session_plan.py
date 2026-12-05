@@ -140,6 +140,9 @@ def refusals(request, planned: Planned, *, alone: bool = True) -> None:
     if request.restat and "stats" not in stages:
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint="leave --restat out, or name stats in --stages")
+    if request.redraw and "stats" not in stages:
+        raise HeimdallError("--redraw draws stats' drawings again, and this job's stages have no stats",
+                            hint="leave --redraw out, or name stats in --stages")
     if alone and stages == {"post"} and post_plan is None:
         raise HeimdallError(f"configuration '{configuration.key}' has no post tools", where=f"{errand.path}: {schema.key_path('cfgs', configuration.key, 'post')}")
     if alone and stages == {"pre"} and pre_plan is None:

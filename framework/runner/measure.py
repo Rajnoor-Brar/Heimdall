@@ -27,7 +27,7 @@ def measures_nothing(errand) -> bool:
 NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
 
 
-def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, prefix: str = "stats"):
+def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, prefix: str = "stats", redraw: bool = False):
     """Each set's statistics (V160, V164), computed here a set after another, then drawn as one pass (round 41 P4.2):
     statistics/<set>/statistics.csv, cleared first, then its bar graphs, landscapes and summary as jobs, a group a set
     (`<prefix>:<set>`), each job stamped in the set's stamps.json (draw.stamps, V545). A set whose numbers' stamp is
@@ -36,7 +36,8 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
     did; else what is drawn again, and why: _redrawn). The pass's finish stamps each set measured whose group is whole
     (V444: out first, in last), and drops from a whole set's stamps.json what it no longer draws, with its files; a set
     whose summary pdflatex fails is said, unstamped, and failed, what it wrote kept; a set a stop cut stays in
-    `say.cleared`, unstamped. (the pass, `rows()`: (the rows written or kept, the sets failed) once it is finished.)"""
+    `say.cleared`, unstamped. `redraw` (--redraw, V546): no drawing kept by its stamp, every one drawn again, nothing
+    measured that is unchanged. (the pass, `rows()`: (the rows written or kept, the sets failed) once it is finished.)"""
     from draw.graph import Pass
     say = progress.of(say)
     bars = statstable.bars()                                    # V162
@@ -70,7 +71,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
         group = f"{prefix}:{set_ or numbers.name}"
         while any(group == g for _, _, _, g, _, _ in sets):     # two roots' sets of one name
             group += "+"
-        books[group] = book = Stamps(numbers, formats, fresh=not same)
+        books[group] = book = Stamps(numbers, formats, redraw=redraw, fresh=not same)
         heard = say if not same else (lambda line: line == bars.NO_TEX or say(line))   # said when it was measured
         jobs, finished = statstable.jobs(made, formats, bars, look=look, work=_summary_work(pages_), say=heard,
                                          bars=drawing, landscape=landscaped, group=group, stamp=stamp)
@@ -135,6 +136,8 @@ def _redrawn(moved: list, book) -> str:
     parts = ([f"{bars_} bar graph(s)"] if bars_ else []) + ([f"{lands} landscape(s)"] if lands else []) \
         + (["the summary"] if any(job.label == "summary" for job in moved) else [])
     what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    if book.redraw:
+        return f"{what} drawn again (--redraw)"
     whys = {book.why(job) for job in moved} - {""}
     keys = sorted(whys - {"formats", "drawing code"}) or [k for k in ("formats", "drawing code") if k in whys]
     return f"{what} drawn again (look changed: {keys[0]})" if keys else f"{what} drawn (not drawn before)"
@@ -188,18 +191,19 @@ def measured(errand, picked=None):
     return replace(errand, plot=settings)
 
 
-def measure(errand, configuration, plans, say, picked=None, force=False) -> int:
+def measure(errand, configuration, plans, say, picked=None, force=False, redraw=False) -> int:
     """The stats stage, `heimdall u-res stats`'s pass (V168), its failures logged as a drawing's (V204): see _measure."""
     say = progress.of(say)
     plot_data.say_left(errand, say)
     token = plot_data._LOGS.set(plot_data.logs_of(plans) or plot_data._LOGS.get())
     try:
-        return plot.run_stages([listed(errand, configuration, plans, say, picked, force)], errand, say)[0]
+        return plot.run_stages([listed(errand, configuration, plans, say, picked, force, redraw=redraw)], errand, say)[0]
     finally:
         plot_data._LOGS.reset(token)
 
 
-def listed(errand, configuration, plans, say, picked=None, force=False, group: str = "stats") -> plot.Stage:
+def listed(errand, configuration, plans, say, picked=None, force=False, group: str = "stats",
+           redraw: bool = False) -> plot.Stage:
     """The statistics alone (V168), listed (round 41 P4.2): the pages [plot] defines (as `measured` reads them), their
     documents in the working folder's stats/, read by the engine (numbers, no images: their stats.json); each set's
     statistics/<set>/ (_tables), its drawing one pass, its jobs in `group`:<set>; then the metric figures' pages. Its
@@ -231,7 +235,7 @@ def listed(errand, configuration, plans, say, picked=None, force=False, group: s
     groups: dict[tuple, list[plot_figures.Page]] = {}
     for page in todo:
         groups.setdefault((page.root, page.set), []).append(page)
-    sets, rows = _tables(numbers, groups, outcomes, say, force, group)
+    sets, rows = _tables(numbers, groups, outcomes, say, force, group, redraw)
     read = [p for p in todo if outcomes[str(p.config)][0]]
     title = f"{plot._run_name(errand, configuration)} · {configuration.folder}"
 
@@ -260,7 +264,8 @@ def _metric_figures(errand, configuration, todo: list, plans: list, say) -> int:
     return failed
 
 
-def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None) -> list[str]:
+def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None,
+               redraw: bool = False) -> list[str]:
     """`heimdall u-res stats … --plan`: each set the stats stage would measure, and whether it is kept or measured. A set is
     kept when its stamp is newer than every input this can see without reading a page (the plot document, the complete points'
     YODA files) and --restat is not given; the measuring itself compares the full stamp (statstable.stamp_of), which
@@ -295,5 +300,5 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
             lines.append(f"set {name}: measured (an input is newer than its numbers)")
         else:
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamp.stat().st_mtime))
-            lines.append(f"set {name}: kept (measured {when}, no input newer)")
+            lines.append(f"set {name}: drawn again (--redraw)" if redraw else f"set {name}: kept (measured {when}, no input newer)")
     return lines

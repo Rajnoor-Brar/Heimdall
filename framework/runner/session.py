@@ -369,7 +369,7 @@ def run_one(request, key: str, stopper: stopping.Stopper, *, number: int = 0, fo
     if threading.current_thread() is threading.main_thread():
         catch_signals(stopper)
     ctx = stagesmod.Context(planned, stopper, bus, runs_recorder.Tally(), logs=paths.keeping("logs"), rerun=request.rerun,
-                         wait_held=request.wait, force=request.restat, compares=compares,
+                         wait_held=request.wait, force=request.restat, redraw=request.redraw, compares=compares,
                          narrowed="--points" if request.points else None,
                          names=names, known=record.constants(every, errand, configuration) if every else {})
     outcomes: list = []

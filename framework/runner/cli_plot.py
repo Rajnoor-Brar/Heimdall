@@ -322,7 +322,7 @@ def plot_here(args, say, voice) -> int:
         plot_checks.check_texts(doc, members)
         names = document_stages(args)
         failed = on_document(doc, target, configuration, members, voice(target), names,
-                             narrowed=narrowed_by(args), force=args.restat) or failed
+                             narrowed=narrowed_by(args), force=args.restat, redraw=getattr(args, "redraw", False)) or failed
         if "plot" in names:
             drawn.append((doc, target, configuration, members))
         if "stats" not in names:
@@ -334,7 +334,7 @@ def plot_here(args, say, voice) -> int:
 
 def document_stages(args) -> frozenset[str]:
     """The stages of a plot document a `heimdall plot` or `stats` runs: `--stages`'s, else the command's own one. A
-    stage a plot document has not, or --restat with no stats among them, is refused."""
+    stage a plot document has not, or --restat or --redraw with no stats among them, is refused."""
     given = args.stages
     names = session_plan.stage_list(given) if given is not None else frozenset([args.command])
     for stage in sorted(names - set(stagesmod.DOCUMENT_STAGES)):
@@ -343,6 +343,9 @@ def document_stages(args) -> frozenset[str]:
     if getattr(args, "restat", False) and "stats" not in names:     # plot's and stats' --restat; report has none
         raise HeimdallError("--restat measures again, and this job's stages have no stats",
                             hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --restat")
+    if getattr(args, "redraw", False) and "stats" not in names:
+        raise HeimdallError("--redraw draws stats' drawings again, and this job's stages have no stats",
+                            hint=f"{groups.spelled(args.command)} … --stages {','.join(s for s in stagesmod.STAGES if s in names | {'stats'})} --redraw")
     return names
 
 
@@ -389,9 +392,11 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
         plot_checks.validate(doc)
         plot_checks.check_figures(measure.measured(doc, picked), configuration)
         if args.plan:
-            say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target)))
+            say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target,
+                                             redraw=getattr(args, "redraw", False))))
             continue
-        failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=force)
+        failed += on_document(doc, target, configuration, members, voice(target), {"stats"}, picked=picked, force=force,
+                              redraw=getattr(args, "redraw", False))
     return 1 if failed else 0
 
 

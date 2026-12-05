@@ -22,6 +22,7 @@ class RunRequest:
     show_config: bool = False
     card: str | None = None
     restat: bool = False
+    redraw: bool = False                            # --redraw: every stats drawing drawn again (V546)
     wait: bool = False
     mark: str | None = None
     detach: bool = False

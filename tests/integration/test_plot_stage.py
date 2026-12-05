@@ -935,6 +935,8 @@ def test_heimdall_stats_measures_a_runs_document(stage, capsys):
     assert (plans[0].folders.statistics / "totality" / "statistics.csv").is_file() and not plans[0].folders.plots.exists()
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan"])) == 0
     assert "set totality: kept (measured " in capsys.readouterr().out
+    assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder, "--plan", "--redraw"])) == 0
+    assert "set totality: drawn again (--redraw)" in capsys.readouterr().out                # round 41 P5.3
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     assert "unchanged since" in capsys.readouterr().out
 

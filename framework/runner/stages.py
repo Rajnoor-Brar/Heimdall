@@ -48,6 +48,7 @@ class Context:
     logs: bool = False
     rerun: object = False
     force: bool = False
+    redraw: bool = False                      # --redraw: every stats drawing drawn again (V546)
     narrowed: str | None = None
     wait_held: bool = False
     compares: bool = True                     # the plot stage draws the compare figures (False: the sweep's, once)
@@ -173,7 +174,7 @@ def run_plot(ctx: Context) -> Outcome:
 
 def run_stats(ctx: Context) -> Outcome:
     found = _document(ctx)
-    bad = on_document(*found, ctx.voice, {"stats"}, force=ctx.force) if found else 0
+    bad = on_document(*found, ctx.voice, {"stats"}, force=ctx.force, redraw=ctx.redraw) if found else 0
     ctx.failed += bad > 0
     return Outcome("stats", 1 if bad else 0, f"stats: {bad} failed" if bad else "stats done", failed=bad)
 
@@ -455,9 +456,10 @@ def draw_compares(found: list[tuple], say) -> int:
 
 
 def on_document(doc, target: Path, configuration, members: list, say, names, *, picked: list | None = None,
-                narrowed: str | None = None, force: bool = False, already: int = 0) -> int:
+                narrowed: str | None = None, force: bool = False, redraw: bool = False, already: int = 0) -> int:
     """A plot document's own stages of `names`, in DOCUMENT_STAGES' order: `plot` draws its pages and `stats` measures
-    them (measure.py; `picked`: these sets; `force`: every set, unchanged or not, --restat), both under its drawing lock
+    them (measure.py; `picked`: these sets; `force`: every set, unchanged or not, --restat; `redraw`: every stats
+    drawing, --redraw), both under its drawing lock
     (`drawing`) and drawn in one pass (_drawn); then `report` builds its report (`report_after`; `already`: what failed
     in this job's stages before these), the lock let go, since a report reads the pages and writes only reports/. Each
     is a section of the drawing's progress (SECTIONS). The pages and sets that failed, and the report's 1 when it
@@ -467,14 +469,14 @@ def on_document(doc, target: Path, configuration, members: list, say, names, *, 
     failed = 0
 
     with drawing(target) if {"plot", "stats"} & set(names) else contextlib.nullcontext():
-        failed += _drawn(doc, configuration, members, say, names, picked, force)
+        failed += _drawn(doc, configuration, members, say, names, picked, force, redraw)
     if "report" in names:                         # the lock let go: a report reads the pages and writes reports/
         failed += _sectioned(say, "report", lambda voice: report_after(doc, target, voice, narrowed=narrowed,
                                                                       failed=failed + already))
     return failed
 
 
-def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool) -> int:
+def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool, redraw: bool = False) -> int:
     """plot's and stats' stages of `names` listed, each in its section (plot.listed, measure.listed), then drawn as one
     pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the first's section; each finished
     in its order, plot's lines then stats', and its section closed. What failed."""
@@ -489,7 +491,7 @@ def _drawn(doc, configuration, members: list, say, names, picked: list | None, f
         for stage, voice in zip(order, voices):
             plot_data.say_left(doc, voice)
             stages.append(plot.listed(doc, configuration, members, voice) if stage == "plot" else
-                          measure.listed(doc, configuration, members, voice, picked=picked, force=force))
+                          measure.listed(doc, configuration, members, voice, picked=picked, force=force, redraw=redraw))
         failed = plot.run_stages(stages, doc, voices[0],
                                  each=lambda i, bad: closed.append(voices[i].close("FAILED" if bad else "ok")))
     except BaseException as raised:

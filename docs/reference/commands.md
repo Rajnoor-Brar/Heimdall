@@ -34,6 +34,7 @@ plan and run a configuration
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
 | `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
+| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
 | `--journal` | also write every event but heartbeats to records/…/status.jsonl (for heimdall runs -w --file and replay): about 2 MB a point per million events at one thread, for Pythia |
 | `--logs` | keep every tool's whole output in records/…/logs/<point>/<tool>.full.log (its digest, <tool>.log, is always kept) |
@@ -52,6 +53,7 @@ draw Runs' pages from their plot documents
 | `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
+| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--working` | also draw each page's working file, <page>.working.<fmt>: what the engine did, marked (the page itself unchanged) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |
@@ -292,6 +294,7 @@ measure Runs' statistics from their plot documents, drawing no page
 | `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
 | `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
+| `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | the summary plays this page's curves pairwise ("<cell>/<object>", a page's name, or all), over [ranking].head_to_head |

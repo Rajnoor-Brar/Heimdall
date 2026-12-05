@@ -1,0 +1,29 @@
+---
+id: live-stamps
+summary: stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw
+affects: plots-statistics, plots-summary, plot-stage, commands
+issue: none
+---
+
+# Stats' stamps (live)
+
+Drawing as jobs is [drawing](drawing.md)'s; these are what a stats drawing is drawn from, and what a rerun keeps.
+
+## Now holds
+
+- **The numbers' stamp** (P5.1, V545): a set's `inputs.sha256` is `2:<sha256>` of its pages' `stats.json`, `[stats]` without its drawing keys (`summary`, `landscape_map`, `bars`, `landscape`, `formats`), `best_n`, `[ranking]`, the set's own ranking, fits and the numbers' code (`statstable.NUMBERS_CODE`: a file that computes a table under `statistics/<set>/`); the drawing code (`DRAWING_CODE`) is in none. A stored stamp of round 40's form is measured again once: `stats: <set>: numbers' stamp changed form (round 41): measured again`.
+- **A drawing's stamp** (P5.2, V545): `draw/stamps.py`'s `stamps.json` in each set's folder, `{job id: {stamp, look, formats, writes}}`. A bar graph's or a landscape's stamp holds the numbers' stamp, its slice of the look (`USES`: bars `colours, page`; a landscape `colours, page, landscape`; the job is given that slice alone), its formats, the drawing code and what it draws; the summary's, summary.tex's bytes and whether the PDF is copied; a summary page's, the PDF's bytes, its format, resolution and number. `pool.run(stamps=)` keeps a job whose stamp is stored and whose files are there (`Outcome.kept`, counted on the draw row as done), still asking its `after`, and records each job done at once, so a stop leaves the stamps of what it finished.
+- **A set whose numbers are unchanged** keeps its numbers and folder: its tables computed in memory, its drawing listed, only the jobs whose stamps moved drawn. It says `stats: <set>: unchanged since <when>: kept` when none moved, else `stats: <set>: numbers unchanged since <when>; 2 bar graph(s), 1 landscape(s) and the summary drawn again (look changed: <key>)`, the key the first look key that moved, else `formats`, else `drawing code` (`… drawn (not drawn before)` for a kind new to it). A whole set drops from `stamps.json` what it no longer draws, with its files; a job drawn in other formats removes its old files.
+- **`--redraw`** (P5.3, V546): on `heimdall run`, `plot` and `stats`, beside `--restat`: every stats drawing drawn again, no stamp kept, nothing measured whose inputs are unchanged; a set says `… drawn again (--redraw)`, `--plan` says `set <name>: drawn again (--redraw)`. Refused, as `--restat` is, when no stats stage runs. `--restat --redraw` is `--restat`.
+
+## Decisions
+
+- **V545** Two stamps. The numbers' stamp holds no look, so a look, a format or a drawing choice measures nothing again; a drawing's stamp is its inputs' stamps, its sliced resolved look, its formats and its code, and a job is given only the look it hashes.
+
+- **V546** `--redraw` draws every stats drawing again and measures nothing unchanged; plot's pages stay cleared and drawn again each time (G7), so it is stats' alone.
+
+## Stable pages need
+
+- `plots-statistics`: the numbers' stamp holds no look; a look, a format or bars turned on draw again and measure nothing; a set's line when it is drawn again; `stamps.json`.
+- `plots-summary`: the summary typeset again only when its TeX moved; its pages kept by their PDF.
+- `commands`: `--redraw` on run, plot and stats.

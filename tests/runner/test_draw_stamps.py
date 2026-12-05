@@ -195,3 +195,39 @@ def test_drawing_a_stop_after_two_redrawn_jobs_keeps_their_stamps_and_the_next_d
     assert not (set(second.done) - second.kept) & done and set(second.done) - second.kept
     _, third = measured(errand, groups, outcomes)
     assert third.kept == set(third.done)
+
+
+# ── P5.3: --redraw ───────────────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("command", [["run", "A/E"], ["plot", "A/E/R1"], ["stats", "A/E/R1"]])
+def test_redraw_is_a_flag_of_each_command_that_measures_and_a_mode(command):
+    from runner import cli_parse
+    assert cli_parse.parser().parse_args([*command, "--redraw"]).redraw is True
+    assert cli_parse.parser().parse_args(command).redraw is False
+    assert cli_parse.NOT_PREFERENCES["redraw"][0].startswith("a mode")
+
+
+def test_redraw_with_no_stats_stage_is_refused():
+    from runner import cli_parse, cli_plot
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match="--redraw draws stats' drawings again, and this job's stages have no stats"):
+        cli_plot.document_stages(cli_parse.parser().parse_args(["plot", "A/E/R1", "--redraw"]))
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_redraw_draws_every_drawing_and_writes_no_table(one):
+    """--redraw: every job drawn again, none kept, no table written; the set says so. --restat --redraw is --restat."""
+    from draw import pool
+    from draw.graph import Graph
+    errand, groups, outcomes, folder = one
+    before = tables_of(folder)
+    said = []
+    drawn, _ = measure._tables(errand, groups, outcomes, said.append, redraw=True)
+    outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps)
+    drawn.finish(outcome)
+    assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"bar", "landscape", "summary", "page"}
+    assert tables_of(folder) == before
+    assert said[0].endswith("; 2 bar graph(s), 1 landscape(s) and the summary drawn again (--redraw)")
+    said.clear()
+    measure._tables(errand, groups, outcomes, said.append, force=True, redraw=True)
+    assert not any("unchanged" in line for line in said)          # measured, as --restat alone

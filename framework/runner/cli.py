@@ -101,7 +101,7 @@ def cmd_run(args) -> int:
 
 
 #: heimdall run's options that heimdall cluster has no counterpart for: on a login node they need --here.
-RUN_ONLY = ("detach", "queued_to", "grand", "priority", "overwrite", "new_serial", "mark", "rerun_since", "restat", "wait",
+RUN_ONLY = ("detach", "queued_to", "grand", "priority", "overwrite", "new_serial", "mark", "rerun_since", "restat", "redraw", "wait",
             "journal", "logs", "card")
 
 

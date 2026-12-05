@@ -152,6 +152,8 @@ def parser() -> argparse.ArgumentParser:
                           "(comma-separated; skip-unchanged, --rerun to run one again)")
     run.add_argument("--restat", action="store_true",
                      help="the stats stage measures every set again, even one whose inputs are unchanged")
+    run.add_argument("--redraw", action="store_true",
+                     help="draws every stats drawing again; measures nothing whose inputs are unchanged")
     run.add_argument("--wait", action="store_true",
                      help="a point another session is running: wait for it (default: skip it, naming who runs it)")
     run.add_argument("--journal", action="store_true",
@@ -178,6 +180,7 @@ def parser() -> argparse.ArgumentParser:
     draw.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="plot"))
     draw.add_argument("--restat", action="store_true", dest="restat",
                       help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    draw.add_argument("--redraw", action="store_true", help="draws every stats drawing again; measures nothing whose inputs are unchanged")
     draw.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
                      help="measure without the per-page bar graphs (the tables and summary are kept)")
     draw.add_argument("--working", action="store_true",
@@ -200,6 +203,7 @@ def parser() -> argparse.ArgumentParser:
     measuring.add_argument("--stages", metavar="LIST", help=DOCUMENT_STAGES_HELP.format(own="stats"))
     measuring.add_argument("--restat", action="store_true",
                            help="measure every set again, even one whose inputs are unchanged since it was last measured")
+    measuring.add_argument("--redraw", action="store_true", help="draws every stats drawing again; measures nothing whose inputs are unchanged")
     measuring.add_argument("--plan", action="store_true", help="say each set, and whether it is kept or measured; read nothing")
     measuring.add_argument("--no-stat-bars", action="store_true", dest="no_stat_bars",
                      help="measure without the per-page bar graphs (the tables and summary are kept)")
@@ -629,7 +633,7 @@ PREFERENCES = ("rerun", "wait", "detach", "plain", "journal", "logs", "keep", "q
 #: selection one run's choice, and the study's own settings are [errand]'s keys.
 NOT_PREFERENCES = {
     **dict.fromkeys(("plan", "why", "show_config", "status", "cancel", "probe", "probe_wait", "force", "here",
-                     "no_wait", "hold", "restat", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
+                     "no_wait", "hold", "restat", "redraw", "json", "working"), ("a mode: what this one command does", "type it on the command line")),
     **dict.fromkeys(("card", "file", "with_file", "targets", "index", "resume", "forget", "dispatch"),
                     ("a target: what this one command acts on", "type it on the command line")),
     **dict.fromkeys(("points", "draw_sets", "stages"),

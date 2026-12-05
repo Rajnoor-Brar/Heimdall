@@ -4,7 +4,7 @@ Pending work, one issue a task: what, why, done when. Rules: [work](../docs/rule
 
 **Status:** `open` · `decision` (waits for the developer) · `blocked` · `held` (ask first) · `idea`. **Priority:** P1 this cycle · P2 next · P3 when convenient.
 
-**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02. **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-87, I-81.
+**Next:** the rounds in [the implementation index](implementation/00_Index.md)'s order; each issue's round is there. Round 13, the safety net, and round 21, the records, closed 2026-11-30; rounds 22–35 of design plan 16 (matplotlib only) closed 2026-12-01 and 2026-12-02 (their records in [Notes](Notes.md)); rounds 36–37 (runs control, command groups) closed 2026-12-02; rounds 38–39 (the cluster on `hpc`, a site's role) closed 2026-12-05. **Order of phases:** 4 retirements (I-25, I-29, I-30, I-68) → 5 session and CLI (I-100, I-101, I-131, I-132, I-139, I-160, I-166, I-167, I-172) → 6 plot model (I-41, I-44, I-48, I-97, I-99, I-133, I-169, I-185) → 7 packages (I-50–52) → 8 stack (I-55–66, I-88) → 9 roots, cluster images (I-75, I-86) → 10 throughput (I-95, I-96, I-98, I-67, I-102) → 11 physics (I-103, I-104). Phase 3 (one dialect) is done by the restructure rounds (2026-11-23 to 29). Their record: `git show 85ce241:.plans/Notes.md`. Parked: I-80, I-82, I-85, I-81.
 
 **Decided (2026-10-25), standing:** drop v2 (a work dir's `configs/legacy/` stays as history) · `plot.toml` stays a drawing's source · retire `plot_points`, old documents still draw · delete the yoda backend, mpl may drift from mkhtml · `[heimdall]` keeps preference switches only · `editor/` stays · doctor's row goes to Himinbjorg, published on purpose · downloads to `<root>/downloads/` · identity golden file approved · `--logs` and `--journal` stay as shorthands · plan inside the image · Herwig for MadGraph, plus MG5aMC_PY8.
 
@@ -264,13 +264,31 @@ Stays here (decided); check the icon bank's Vecteezy licence before any public r
 Unproven on macOS. **Done when:** rebuilt there, suites run, a support row recorded.
 
 ### I-85 A real Apptainer image · P2 · held
-Fake runtime only; `apptainer` is now on this machine. Name downloads first. **Done when:** built and run.
+Fake runtime only; `apptainer` is now on this machine. Name downloads first. Round 46's P12.6. **Done when:** built and run.
 
 ### I-86 `[cluster] image` plans inside · P2 · decided
-**Done when:** planning runs in the image and writes a `submit.sh` the host runs.
+Round 46's P12.4. **Done when:** planning runs in the image and writes a `submit.sh` the host runs.
 
-### I-87 `heimdall cluster` on a real Slurm · P3 · open
-Also whether `flock` (`PointLock`, the library, the prepare cache) holds across nodes there: on Lustre's `localflock` or old NFS it may not, then `lockf` or an `O_EXCL` lock file with host and pid. **Done when:** `--dry-run`, then a submission, on a real site, and two nodes contend for one library entry.
+### I-220 A node's clock runs ahead of `hpc`'s login node · P3 · open
+Measured by round 38's probe: +61.5 s on n38, at least +4.6 s on n87. What compares a file's mtime written on a node with a time taken on the login node (`--rerun-since`, a resumed `--rerun`, the registry's ages) may be off by a minute there. **Done when:** those comparisons take times from one clock (the file system's), or the probe's clock row warns past a threshold and the guide says which commands it touches.
+
+### I-221 ROOT's configure turns builtins off silently on a node without network · P3 · open
+On `hpc`'s n76 (no DNS) ROOT 6.42 switched `clad` and `builtin_vdt` off and went on (round 38 P6.3), so a build could finish with less than the recipe asks. **Done when:** the ROOT recipe passes `-Dfail-on-missing=ON` and a build without network stops naming the feature.
+
+### I-222 `bootstrap.sh --slurm` has no `--exclude` · P3 · open
+A node without network (n76) took the bootstrap's job; `[cluster] sbatch` is read by Heimdall's jobs, not the bootstrap's. **Done when:** `--exclude` (or `--sbatch ARGS`) passes to its `sbatch`, tested.
+
+### I-223 A rebuild installs over the old install folder · P2 · open
+Round 38 P6.4: Rivet's configure found a stale `stack/hepmc3/lib64/` beside the new `lib/` and linked against it. **Done when:** a package's install folder is cleared (moved aside, then removed on success) before it is installed again, and a test sees a stale file gone.
+
+### I-224 The stack build writes the rc block unasked · P3 · decision
+A build ends by writing `# >>> Heimdall >>>` into `~/.bashrc` and `~/.zshrc` (shell_rc's default), as it did on `hpc` (round 38 P6.3). The invariants ask first for the rc block. **Done when:** you choose: the build asks (or says `--shell install` instead) on a machine whose rc has no block, or the default stays and the docs say it.
+
+### I-225 The probe asks for `[cluster] time`, not its own 5 minutes · P3 · open
+Round 38 P6.4: the probe's job asked for the work dir's 04:00:00, so it waited longer in the queue. **Done when:** the probe asks for its own time whatever `[cluster] time` says, or `[cluster.probe] time` is a layer.
+
+### I-226 The base's fetch has no retry · P3 · open
+Round 38 P6.3: job 173438 failed after 79 min on one cut stream from conda-forge (`stream error received`). Also round 38's postponed `build_stack.py --fetch-only`, built if a site's nodes cannot reach the network. **Done when:** `pixi install` is retried with backoff, said in the log.
 
 ## Ideas
 

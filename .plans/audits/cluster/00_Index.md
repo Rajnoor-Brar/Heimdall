@@ -6,6 +6,8 @@ Stage 1 (docs/rules/work.md § Auditing). Read from the code at `fed075e`: `fram
 
 `heimdall cluster X` configures the Run on the login node exactly as `heimdall run` would (every refusal, its `config/`, its registry entry), then writes three scripts under `records/<A>/<E>/<R>/cluster/<stamp>/` and chains them with `sbatch`: a pre job, an array with one task per incomplete point (`afterok` on pre), and a finish job (combine, post, plot, stats; `afterany`). Each job sources `gjallarhorn.sh` and runs `heimdall run <A>/<E>/<R> --as-configured`, so it plans the point again on the node and runs it only if its identity matches the login node's. `--status` merges sacct and squeue per task; `--cancel` scancels. Nothing about the cluster enters an identity. The design is sound and small (438 lines). What is weak is everything around that core: identities that depend on the machine that plans, the submission's life in the usual views, and nothing ever run on a real site.
 
+**Closed by round 38 (2026-12-02 to 03):** C1, C2's refusal (its fix is round 46's P12), C3, S2, C5, A9, F2, A1, C6, D1, D2, D3, D4. Open, homed in round 46: A2, A4, A5, A10, C4, S1, S3, S4, F1, F3, 06, 07. A6, A8 are design 19's later, on evidence.
+
 ## Findings, by score
 
 Score = (impact + risk) × (6 − effort), the tech-debt scale; each file has the evidence.

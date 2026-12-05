@@ -95,6 +95,7 @@ Assumptions: the lab PC stays on and on the institute network; one always-on cli
 - [x] Audit (`.plans/audits/cluster/`).
 - [x] Gate 1 answered.
 - [x] Gate 2 answered; plan approved (2026-12-02).
+- [x] P1 built (round 38) and a site's role (round 39), both closed 2026-12-05 (Notes).
 - [x] Rounds written: P1 (round 38); P2–P5 with design 22 as [round 46](../../implementation/46_sites_shards/00_Plan.md) (2026-12-05).
 - [x] P5 appended (2026-12-05): results pushed to an always-on client, `git pull` as a site's update.
 - [x] Gate 3 answered (2026-12-05).

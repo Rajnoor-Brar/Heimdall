@@ -59,7 +59,9 @@ Rounds 36 and 37 closed 2026-12-02 (their record in [Notes](../Notes.md)); their
 
 | Round | Phase of design 19 | Size | Ask-first inside | Status |
 |---|---|---|---|---|
-| [38 the cluster, safe on `hpc`](38_cluster_hpc/00_Plan.md) | P1 | L (hours of build on `hpc`) | the downloads and the build on `hpc` (gate 2: yes); a pause before P6 | written 2026-12-02, not started |
+| 38 the cluster, safe on `hpc` | P1 | L (hours of build on `hpc`) | the downloads and the build on `hpc` (gate 2: yes); a pause before P6 | closed 2026-12-05 ([Notes](../Notes.md)); its folder in git at the close's parent |
+| 39 a site's role | ahead of P2 (audit A5) | M | the build on `hpc` | closed 2026-12-05 ([Notes](../Notes.md)), with round 38 |
+| 46 sites and shards | P2–P5, with design 22 | XL | see its row below | written 2026-12-05 |
 
 The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there, and round 20 keeps I-75 alone.
 

@@ -79,6 +79,27 @@ Each is what the code does now. The live docs that marked them "Off the plan" we
 
 ## Rounds
 
+### Rounds 38–39, the cluster safe on `hpc` and a site's role, 2026-12-02 to 05 (stages 3 to 5)
+- **Source:** design plan 19's P1 (round 38) and the audit's A5 with round 38's P6 (round 39, "write implementation plan and implement right away"). In git at the close commit's parent: `.plans/implementation/38_cluster_hpc/`, `39_site_role/`.
+- **Commits:** round 38 `a0b8cd8` … `92e545d` (`git log 1bd9da4..92e545d`, with the recipe fixes of P6.3: `04ed987`, `eca6f08`, `5f6c3a9`); round 39 `82bdf42`, `751b3ec`, `81fc7fa`, `466d228`.
+- **Built:**
+  - `threads = 0` and `[cluster] image` refused; the guard fails closed;
+  - `--status` and `--cancel` from the record; a tool's `cores = 0`; the CPUs a job asks for, explained;
+  - `recipes/bootstrap.sh`; `heimdall cluster --probe` (V508–V517, `docs/live/cluster-hpc.md`);
+  - a site's role: a login node sends runs and builds to Slurm, `--here` keeps them (V518, V519, `docs/live/site-role.md`).
+- **On `hpc`:**
+  - the stack built in eight jobs (each failure and its fix in the round's issues, now I-220–I-226);
+  - the Demo's 4 points and finish run (`docs/live/cluster-hpc-proven.md`);
+  - Sherpa from `@primary` built as a job from the login node (job 176228).
+  - `hpc`'s rc block kept (the developer, 2026-12-03).
+- **Suites:** at round 38's pause, fast 3939 passed, 7 failed (I-207's six and one of the round's, fixed in `67bda2f`); slow 159 passed. At round 39's P1–P4, fast 3997 passed, 7 failed (I-207's six and `test_encoding`, fixed before the commit).
+- **Review** (stage 4): a quick review in the implementing session, at the developer's word ("quick review and clear them", 2026-12-05), not another session's. At `619e6d0`, `test_cluster`, `test_cluster_probe`, `test_bootstrap`, `test_site`, `test_parallel` and `tests/integration/test_cluster_emulated.py` gave 96 passed. V508–V519 are each in their live doc. The implementer's choices (round 38's notes) are in V510, V513–V515. One more is for your yes: a stable page's cell, `internals/runner.md`'s rank row naming `cluster_probe.py`, edited without an order to crystallise because `test_docs` holds the table to `RANKS`.
+- **Homed elsewhere:**
+  - the login node's locks not meeting the nodes' (V516) is round 45's K7;
+  - the rest of design 19 is round 46;
+  - I-87 is closed (a real Slurm; nodes share `flock`, the login node does not: V516).
+- **Filed:** I-220–I-226.
+
 ### Round 41, drawing and looks, 2026-12-04 to 05 (stages 3 to 5)
 - **Source:** design plan 20's R41 (approved 2026-12-04; the design stays open for rounds 42–44 and 43), on the developer's order "do implementation planning for next round" and "implement round 41 now". The round's files were never committed: kept as `forge/scratch/round42/closed/41_drawing.tar.gz` on the build machine.
 - **Commits:** `791b0e7` … `3044fe5` (21, `git log 6866e04..3044fe5`). Review fixes, round 42's P0: `b49164b`, `48881ab`, `a520d04`; the close after them.

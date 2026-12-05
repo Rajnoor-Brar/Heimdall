@@ -1,0 +1,113 @@
+"""stats/analyses' new tables (round 42 P5.2, S-15): categories, profiles, duets, slices and the marginals' rank spread,
+each against an answer known on a built cube."""
+
+from __future__ import annotations
+
+import math
+
+from stats import analyses, chain, metrics, ranking
+from stats.analyses import duets
+from test_chain import OBSERVABLES, cube_rows
+
+
+def ran(table: dict | None = None, narrowed=None):
+    rows, values = cube_rows(missing=0.0)
+    ranked = chain.rank(rows, ranking.settings_of(table or {}), None, values)
+    return ranked, values, analyses.run(analyses.Inputs(rows, ranked, values), narrowed)[0]
+
+
+def test_the_duet_is_its_matrixs_cell_wise_mean():
+    ranked, values, results = ran()
+    tables = results["duets"].tables
+    assert set(tables) == {"generator-pdf", "generator-pdf.matrix", "generator-tune", "generator-tune.matrix", "pdf-tune",
+                           "pdf-tune.matrix"}
+    for name in [n for n in tables if not n.endswith(".matrix")]:
+        q, r = name.split("-")
+        cells = [c for c in tables[name].rows if c["axis"] == ""]
+        matrix = tables[f"{name}.matrix"].rows
+        rest = {"generator": 2, "pdf": 3, "tune": 2}[({"generator", "pdf", "tune"} - {q, r}).pop()]
+        assert len({(m["panel_row"], m["panel_column"]) for m in matrix}) == rest        # a panel a value of the rest
+        for c in cells:
+            panels = [m["loss"] for m in matrix if m[q] == c["q"] and m[r] == c["r"]]
+            assert len(panels) == rest and math.isclose(c["mean"], sum(panels) / rest, rel_tol=1e-12), (name, c)
+            assert c["best"] == min(panels) and c["worst"] == max(panels)
+
+
+def test_an_axis_section_is_its_values_best_mean_and_worst():
+    ranked, values, results = ran()
+    rows = results["duets"].tables["pdf-tune"].rows
+    for c in [c for c in rows if c["axis"] == "pdf"]:
+        losses = [p.loss for p in ranked.points if values[p.point]["pdf"] == c["q"]]
+        assert c["points"] == 4 and c["best"] == min(losses) and c["worst"] == max(losses)
+        assert math.isclose(c["mean"], sum(losses) / 4, rel_tol=1e-12)
+
+
+def test_the_rest_splits_nearest_eight_to_twelve_on_both_axes():
+    assert duets.split({"a": 3, "b": 4, "c": 2, "d": 5}) == (("a", "b"), ("c", "d"), ())
+    assert duets.split({"g": 2}) == ((), ("g",), ())
+    assert duets.split({"g": 2, "h": 30}) == (("g",), ("h",), ())        # two: a grid, as they are
+
+
+def test_an_unfittable_split_averages_the_smallest_and_says_so(monkeypatch):
+    assert duets.split({"a": 13, "b": 13, "c": 2}) == (("a",), ("b",), ("c",))
+    rows, values = cube_rows(missing=0.0)
+    wide = {p: {**v, "x": str(k), "y": str(k), "z": str(k % 2)} for k, (p, v) in enumerate(values.items())}
+    ranked = chain.rank(rows, ranking.settings_of({}), None, wide)
+    every = {q: [str(k) for k in range(13)] for q in ("x", "y")}
+    every |= {"z": ["0", "1"], "generator": ["py8", "sh3"], "pdf": ["a", "b", "c"], "tune": ["t1", "t2"]}
+    i = analyses.Inputs(rows, ranked, wide)
+    monkeypatch.setattr(duets, "quantities", lambda _: every)         # 13 values: more than the cube's 12 points
+    said = dict(duets.run(i).choices)
+    assert "averaged over" in said["generator-pdf"] and "Q3b" in said["generator-pdf"]
+
+
+def test_a_profiles_best_is_the_min_over_its_rest():
+    ranked, values, results = ran()
+    rows = results["profiles"].tables["pdf"].rows
+    for r in [r for r in rows if r["of"] == "loss"]:
+        rest = [p for p in ranked.points if values[p.point]["pdf"] == r["value"]]
+        assert r["best"] == min(p.loss for p in rest) and r["worst"] == max(p.loss for p in rest)
+        assert r["best_point"] == min(rest, key=lambda p: p.loss).point and r["points"] == 4
+    assert {r["of"] for r in rows} >= {"loss", *ranked.points[0].values} and len(ranked.points[0].values) > 1
+
+
+def test_a_points_categories_are_the_rankings():
+    ranked, values, results = ran()
+    table = results["categories"].tables[""]
+    first = ranked.points[0]
+    row = next(r for r in table.rows if r["point"] == first.point)
+    for k, v in first.categories.items():
+        name = metrics.CATEGORIES[k]
+        assert row[name] == v and row[f"{name} share"] == first.shares[k]
+
+
+def test_a_slices_loss_is_its_points_mean_and_worst_holds_the_leaders_worst():
+    ranked, values, results = ran()
+    tables = results["slices"].tables
+    assert set(tables) == {*OBSERVABLES, "worst"}
+    page = OBSERVABLES[0]
+    row = next(r for r in tables[page].rows if r["quantity"] == "pdf" and r["value"] == "a")
+    mine = [p.pages[page] for p in ranked.points if values[p.point]["pdf"] == "a"]
+    assert row["points"] == 4 and math.isclose(row["loss"], sum(mine) / 4, rel_tol=1e-9)
+    leader = ranked.points[0]
+    worst = tables["worst"].rows
+    assert [w["observable"] for w in worst] == sorted(leader.pages, key=lambda o: -leader.pages[o])
+    assert all(w["point"] == leader.point for w in worst)
+
+
+def test_a_marginal_holds_its_values_rank_spread():
+    ranked, values, results = ran()
+    for r in results["marginals"].tables[""].rows:
+        ranks = sorted(p.rank for p in ranked.points if p.rank is not None and values[p.point][r["quantity"]] == r["value"])
+        assert (r["rank_best"], r["rank_worst"]) == (ranks[0], ranks[-1])
+        mid = len(ranks) // 2
+        assert r["rank_median"] == (ranks[mid] if len(ranks) % 2 else (ranks[mid - 1] + ranks[mid]) / 2)
+        assert r["rank_16"] <= r["rank_median"] <= r["rank_84"]
+
+
+def test_the_duets_need_two_varied_quantities():
+    rows, values = cube_rows(missing=0.0)
+    one = {p: {"pdf": v["pdf"]} for p, v in values.items()}
+    ranked = chain.rank(rows, ranking.settings_of({}), None, one)
+    ids, left = analyses.chosen(ranked.settings, one)
+    assert "duets" not in ids and left["duets"] == "fewer than two quantities are varied" and "profiles" in ids

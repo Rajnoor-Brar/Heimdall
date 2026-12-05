@@ -51,7 +51,13 @@ class Analysis:
 NEEDS = {"values": (lambda st, values: bool(values), "no point's values are known"),
          "baseline": (lambda st, values: bool(values) and bool(st.baseline), "no baseline is named ([ranking] baseline)"),
          "observables_named": (lambda st, values: bool(st.head_to_head),
-                               "no observable is named ([ranking] head_to_head)")}
+                               "no observable is named ([ranking] head_to_head)"),
+         "two_varied": (lambda st, values: _varied(values) >= 2, "fewer than two quantities are varied")}
+
+
+def _varied(values: dict) -> int:
+    from .marginals import varied
+    return len(varied(values)) if values else 0
 
 
 def _float(v):
@@ -77,11 +83,25 @@ def _values(i: Inputs) -> Result:
     return Result({"": Table(("point", "cell", *names, *(f"{n} debiased" for n in debiased)), rows)})
 
 
+RANK_SPREAD = ("rank_median", "rank_16", "rank_84", "rank_best", "rank_worst")
+
+
+def _rank_spread(i: Inputs, quantity: str, value: str) -> dict:
+    """V8: the ranks of a value's ranked points: median, 16 and 84 % (linear between ranks), best and worst."""
+    import numpy as np
+    ranks = [p.rank for p in i.ranked.points if p.rank is not None and str(i.values.get(p.point, {}).get(quantity)) == value]
+    if not ranks:
+        return dict.fromkeys(RANK_SPREAD)
+    q = np.percentile(ranks, [50, 16, 84])
+    return dict(zip(RANK_SPREAD, (float(q[0]), float(q[1]), float(q[2]), min(ranks), max(ranks))))
+
+
 def _marginals(i: Inputs) -> Result:
     from .marginals import MarginalRow
     fields = tuple(f.name for f in dataclasses.fields(MarginalRow))
-    rows = [{"quantity": m.quantity, **dataclasses.asdict(r)} for m in i.ranked.marginals for r in m.rows]
-    return Result({"": Table(("quantity", *fields), rows)})
+    rows = [{"quantity": m.quantity, **dataclasses.asdict(r), **_rank_spread(i, m.quantity, r.value)}
+            for m in i.ranked.marginals for r in m.rows]
+    return Result({"": Table(("quantity", *fields, *RANK_SPREAD), rows)})
 
 
 def _best_by_value(i: Inputs) -> Result:
@@ -120,6 +140,11 @@ def _head_to_head(i: Inputs) -> Result:
     return Result({"": Table(("observable", "a", "b", "loss", *names), rows)})
 
 
+def _new(name: str, i: Inputs) -> Result:
+    import importlib
+    return importlib.import_module(f"{__name__}.{name}").run(i)
+
+
 #: Every analysis, in the order it is computed and listed.
 REGISTRY = {a.id: a for a in (
     Analysis("leaderboard", (), _leaderboard, "each point's loss and rank, its worst observable, its observables n of N"),
@@ -127,6 +152,13 @@ REGISTRY = {a.id: a for a in (
     Analysis("observables", (), _observables, "point × observable loss; each observable's own leaderboard"),
     Analysis("marginals", ("values",), _marginals, "each value of a quantity: its matched effect, standard error, best"),
     Analysis("best_by_value", ("values",), _best_by_value, "each value's best points"),
+    Analysis("categories", (), lambda i: _new("categories", i), "each point's cost per category and its share"),
+    Analysis("profiles", ("values",), lambda i: _new("profiles", i),
+             "each value of a quantity: the best, mean and worst over the rest, of the loss, a category or a metric"),
+    Analysis("duets", ("two_varied",), lambda i: _new("duets", i),
+             "each pair of quantities: each stratum's mean loss, each axis's section, a panel per stratum of the rest"),
+    Analysis("slices", ("values",), lambda i: _new("slices", i),
+             "each observable: each value's mean metrics, costs and loss; the leader's worst observables"),
     Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
     Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
 )}

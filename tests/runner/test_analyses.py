@@ -50,12 +50,13 @@ def test_an_analysis_runs_when_its_needs_are_met_and_a_set_narrows_them():
     """K1: baseline when one is named, head_to_head when observables are, the value-wise ones when values are known."""
     rows, values, ranked = ranked_of()
     ids, left = analyses.chosen(ranked.settings, values)
-    assert ids == ["leaderboard", "values", "observables", "marginals", "best_by_value"]
+    assert ids == ["leaderboard", "values", "observables", "marginals", "best_by_value", "categories", "profiles", "duets",
+                   "slices"]
     assert left == {"baseline": "no baseline is named ([ranking] baseline)",
                     "head_to_head": "no observable is named ([ranking] head_to_head)"}
     named = ranking.settings_of({"baseline": {"pdf": "a"}, "head_to_head": "ana/d01-x01-y01"})
     assert analyses.chosen(named, values)[0][-2:] == ["baseline", "head_to_head"]
-    assert analyses.chosen(named, {})[0] == ["leaderboard", "values", "observables", "head_to_head"]
+    assert analyses.chosen(named, {})[0] == ["leaderboard", "values", "observables", "categories", "head_to_head"]
     ids, left = analyses.chosen(ranked.settings, values, ("leaderboard", "marginals"))
     assert ids == ["leaderboard", "marginals"] and left["values"] == "not in the set's analyses"
 

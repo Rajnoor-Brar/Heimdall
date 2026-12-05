@@ -4466,6 +4466,15 @@
       "barycentre"
      ],
      "default": "mid"
+    },
+    "lens": {
+     "description": "the lens every stat set measures through: \"drawn\" ([plot]'s curve keys, [stats]'s over them) or a name of [stats.lenses]",
+     "type": "string",
+     "default": "drawn"
+    },
+    "lenses": {
+     "description": "named lenses, `{ shape = { normalise = \"area\", window = \"reference\" } }`: each laid over the drawn one\n\na lens is how a curve is looked at before it is measured, so a number belongs to (point, observable, lens) and never to a page. Its keys: `normalise` (false, `\"area\"`, `\"data\"`, `\"reference\"`, `\"first\"`); `window` (`\"reference\"`: the reference's filled bins, `pad` of its bins either side; `\"full\"`; or `[lo, hi]`); `pad`; `void_empty`; `min_entries`; `reference` (`\"data\"`, `\"point:<selector>\"`: one point by its name, a glob or `quantity=tag` pairs, or `\"none\"`); `fallback` (a filter, `{ generator = \"py8\" }`, naming the one point compared with where an observable has no data; without one, the set's ensemble, shown and never in a cost); `rebin` (`\"exact\"`: a reference bin compared where the curve's bins tile it; `\"nested\"`: also where the reference's tile a coarser curve bin; never interpolated, the bins neither covers left out and counted); `logx`; `centres` (as `[stats] centres`). The drawn lens takes `[plot]`'s `curves.normalise`, `void_empty`, `min_entries`, `axes.auto_range` (its window `\"reference\"`, else `\"full\"`) and `range_pad` (its `pad`), `[stats]`'s same-named keys over them",
+     "type": "object"
     }
    },
    "additionalProperties": false

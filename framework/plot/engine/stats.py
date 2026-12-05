@@ -30,6 +30,7 @@ class Statistics:
     ndf: int = 0
     compared: int = 0
     measured: tuple = field(default_factory=tuple)     # (lo, hi, curve y, curve err, reference y, reference err) a bin
+    left_out: int = 0                                  # reference bins in the span no rebin rule covers (engine.measure)
 
 
 def inside(lo: float, hi: float, start: float, end: float) -> bool:

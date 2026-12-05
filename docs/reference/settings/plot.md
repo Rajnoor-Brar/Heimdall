@@ -649,7 +649,7 @@ Quantities of the Runs (or `"@events"`) that are no axis across them: an ignored
 
 # `[stats]`
 
-[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres)
+[`sets`](#sets-1) · [`objects`](#objects-2) · [`reference`](#reference) · [`normalise`](#normalise-1) · [`void_empty`](#void_empty-1) · [`min_entries`](#min_entries-1) · [`auto_range`](#auto_range-1) · [`range_pad`](#range_pad-1) · [`metrics`](#metrics) · [`summary`](#summary) · [`best_n`](#best_n) · [`bars`](#bars) · [`formats`](#formats-1) · [`landscape`](#landscape) · [`landscape_map`](#landscape_map) · [`centres`](#centres) · [`lens`](#lens) · [`lenses`](#lenses)
 
 ## `sets`
 
@@ -780,6 +780,22 @@ A colour map, as `heat.map` takes one (design plan 21): the lowest loss, the bes
 | string | `"mid"` | `"mid"`, `"barycentre"` |
 
 Where a bin sits in x for tilt and roughness: its middle, or the centre of gravity of the reference's local exponential.
+
+## `lens`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"drawn"` | — |
+
+The lens every stat set measures through: "drawn" ([plot]'s curve keys, [stats]'s over them) or a name of [stats.lenses].
+
+## `lenses`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| table | — | — |
+
+A lens is how a curve is looked at before it is measured, so a number belongs to (point, observable, lens) and never to a page. Its keys: `normalise` (false, `"area"`, `"data"`, `"reference"`, `"first"`); `window` (`"reference"`: the reference's filled bins, `pad` of its bins either side; `"full"`; or `[lo, hi]`); `pad`; `void_empty`; `min_entries`; `reference` (`"data"`, `"point:<selector>"`: one point by its name, a glob or `quantity=tag` pairs, or `"none"`); `fallback` (a filter, `{ generator = "py8" }`, naming the one point compared with where an observable has no data; without one, the set's ensemble, shown and never in a cost); `rebin` (`"exact"`: a reference bin compared where the curve's bins tile it; `"nested"`: also where the reference's tile a coarser curve bin; never interpolated, the bins neither covers left out and counted); `logx`; `centres` (as `[stats] centres`). The drawn lens takes `[plot]`'s `curves.normalise`, `void_empty`, `min_entries`, `axes.auto_range` (its window `"reference"`, else `"full"`) and `range_pad` (its `pad`), `[stats]`'s same-named keys over them.
 
 # `[ranking]`
 

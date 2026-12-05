@@ -184,6 +184,8 @@ stats.formats | list of strings | "default"
 stats.landscape | true or false | true
 stats.landscape_map | string or list | "viridis"
 stats.centres | string | "mid"
+stats.lens | string | "drawn"
+stats.lenses | table | -
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"
 ranking.thresholds | table | -

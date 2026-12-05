@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`hatch_width`](#hatch_width) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`band_style`](#band_style) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`hatch_width`](#hatch_width) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`band_style`](#band_style) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range) · [`min_spread`](#min_spread)
 
 ## `palette`
 
@@ -286,6 +286,14 @@ The colours a value takes: a colour map (docs/reference/colormaps.md; _r reverse
 | list | `[0.0, 1.0]` | — |
 
 The part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end.
+
+## `min_spread`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+A sweep's colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log scale); false: its values' least to greatest.
 
 # `data`
 
@@ -811,7 +819,7 @@ Points between the main frame and the ratio's: 0 joins them (mkhtml's)
 
 # `heat`
 
-[`map`](#map) · [`whole_bins`](#whole_bins)
+[`map`](#map) · [`whole_bins`](#whole_bins) · [`min_spread`](#min_spread-1)
 
 ## `map`
 
@@ -828,3 +836,11 @@ A colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", 
 | true or false | `true` | — |
 
 An explicit x or y range widened to the whole bins holding its ends; false: the ends given.
+
+## `min_spread`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| true or false | `false` | — |
+
+The colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest.

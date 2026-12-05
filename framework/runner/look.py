@@ -116,6 +116,16 @@ def _ticks(name, value, spec, where, maps):
     return True
 
 
+def _spread(name, value, spec, where, maps):
+    from plot.scale import spread_of
+    try:
+        spread_of(value)
+    except ValueError:
+        raise HeimdallError(f"style '{name}' = {value!r} is not a least spread", where=where,
+                            hint='a number 0 or more (0.5), a percentage of the larger end ("1%"), or false') from None
+    return True
+
+
 def _colormap(name, value, spec, where, maps):
     colormaps.check(f"style '{name}'", value, where, names_too=False, user=maps)
     return True
@@ -177,6 +187,7 @@ CHECKS = {
     "unit_range": lambda n, v, s, w, m: isinstance(v, list) and len(v) == 2 and all(_number(x) for x in v) and 0 <= v[0] < v[1] <= 1,
     "fill_style": lambda n, v, s, w, m: fill_style_ok(v),
     "colour_by": lambda n, v, s, w, m: v is False or (isinstance(v, str) and bool(v)),
+    "spread": _spread,
     "colormap": _colormap,
     "palette": _palette,
     "colour": _colour,

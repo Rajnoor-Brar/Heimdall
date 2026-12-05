@@ -95,6 +95,7 @@ CHANGED: dict[str, tuple] = {
     "ratio.scale": ("log", {}),
     "heat.map": ("cividis", {}),
     "heat.whole_bins": (False, {"page:x_range": [0.5, 3.5]}),   # ends inside bins
+    "heat.min_spread": (1000.0, {}),                  # wider than the bins' spread: their colours closer
     "axes.edge_labels": ("drop", {"ratio.gap": 0.0}),                 # a joined pad's joint (round 27)
     "axes.x.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),
     "axes.y.grid": ("both", {"axes.grid": "none", "output.dpi": 300}),
@@ -121,6 +122,7 @@ CHANGED: dict[str, tuple] = {
     "curves.colour_by_after": (1, {"page:sweep": {**SWEPT, "auto": True}}),   # "auto"'s two curves: past 1, not 8
     "curves.colormap": ("magma", {"page:sweep": SWEPT}),
     "curves.colormap_range": ([0.2, 0.8], {"page:sweep": SWEPT}),       # plan 21: a part of the map
+    "curves.min_spread": (100.0, {"page:sweep": SWEPT}),                # 1 and 2 near the map's middle
     "legend.quantities_at": ("bottom-left", {"legend.quantities": "corner", "page:quantities": ["pdf = one"]}),
     "legend.key": (False, {"page:legend_key": [{"title": "lepton", "entries": [{"label": "em", "line": "solid"},
                                                                          {"label": "ep", "line": "dashed"}]}]}),   # round 40
@@ -130,6 +132,8 @@ CHANGED: dict[str, tuple] = {
 
 # key: the step that makes mpl draw it
 UNREAD: dict[str, str] = {
+    "heat.min_spread": "round 44 P2.3",
+    "curves.min_spread": "round 44 P2.3",
 }
 
 

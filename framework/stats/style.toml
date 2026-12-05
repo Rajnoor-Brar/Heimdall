@@ -28,6 +28,24 @@ dpis  = [100, 150]            # text measured at the figure's own resolution and
 [landscape]
 map = "viridis"               # the loss's colour map
 
+[scale]                       # a colour scale's least spread (plot/scale.py, K11): a number, or "<p>%" of its larger
+min_spread = false            # end (a factor on a log scale); false: its values' least to greatest. A kind's own wins
+
+[scale.kind.loss]
+min_spread = "1%"
+
+[scale.kind.cost]
+min_spread = 0.1
+
+[scale.kind.share]
+min_spread = 0.05
+
+[scale.kind.correlation]
+min_spread = false
+
+[scale.kind.value]
+min_spread = false
+
 [summary]
 density   = "normal"          # how tightly it is set: compact, dense, normal, roomy, spacious
 map       = "report_scale"    # its tables' shades, one hue light to dark (framework/plot/colormaps.toml)

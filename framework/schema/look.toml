@@ -55,6 +55,10 @@ check = "colours"
 type  = "any"
 check = "palette"
 
+[kinds.spread]                 # a colour scale's least spread: a number 0 or more, "<p>%", or false (round 44, K11)
+type  = "any"
+check = "spread"
+
 [kinds.colormap]               # a colour map's name (with _r), or its stops (design plan 21)
 type  = "any"
 check = "colormap"
@@ -143,6 +147,7 @@ type = "list"
 "curves.colour_by_after"        = { kind = "int", min = 0 }
 "curves.colormap"               = { kind = "colormap" }
 "curves.colormap_range"         = { kind = "unit_range" }
+"curves.min_spread"             = { kind = "spread" }
 "data.colour"                   = { kind = "colour" }
 "data.marker"                   = { kind = "marker" }
 "data.marker_size"              = { kind = "length" }
@@ -206,6 +211,7 @@ type = "list"
 "ratio.gap"                     = { kind = "length", min = 0, says = "must be 0 or more points" }
 "heat.map"                      = { kind = "colormap" }
 "heat.whole_bins"               = { kind = "bool" }
+"heat.min_spread"               = { kind = "spread" }
 
 [keys.stats]
 "colours.ink"         = { kind = "colour" }
@@ -223,6 +229,12 @@ type = "list"
 "page.small"          = { kind = "text_size", above = 0, says = "must be above 0" }
 "page.dpis"           = { kind = "list", above = 0, says = "each must be above 0" }
 "landscape.map"       = { kind = "colormap" }
+"scale.min_spread"    = { kind = "spread" }
+"scale.kind.loss.min_spread" = { kind = "spread" }
+"scale.kind.cost.min_spread" = { kind = "spread" }
+"scale.kind.share.min_spread" = { kind = "spread" }
+"scale.kind.correlation.min_spread" = { kind = "spread" }
+"scale.kind.value.min_spread" = { kind = "spread" }
 "summary.density"     = { kind = "choice", choices = ["compact", "dense", "normal", "roomy", "spacious"] }
 "summary.map"         = { kind = "colormap" }
 "summary.ratio_map"   = { kind = "colormap" }

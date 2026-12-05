@@ -84,3 +84,39 @@ def test_off_is_none_false_or_zero_and_no_value_is_zero_to_one():
     assert scale.spread_of(None) is scale.spread_of(False) is scale.spread_of(0) is scale.spread_of("0%") is None
     assert scale.range_of([], "loss") == scale.Range(0.0, 1.0)
     assert scale.range_of([math.nan, -1.0], "loss", log=True) == scale.Range(0.1, 1.0)
+
+
+# ── its keys (P2.2) ──────────────────────────────────────────────────────────────────────────────
+
+def test_plots_least_spreads_are_off_by_default():
+    from runner import plot_style
+    base = plot_style.base_style()
+    assert base["heat"]["min_spread"] is False and base["curves"]["min_spread"] is False
+
+
+def test_stats_look_resolves_a_least_spread_per_kind():
+    from runner import plot_style
+    look = plot_style.stats_look()
+    assert [scale.least_of(look, k) for k in scale.KINDS] == ["1%", 0.1, False, 0.05, False]
+    assert scale.least_of({"scale": {"min_spread": 0.2, "kind": {"value": {"min_spread": False}}}}, "value") == 0.2
+
+
+@pytest.mark.parametrize("owner, layer, key", [("plot", {"heat": {"min_spread": "x%"}}, "heat.min_spread"),
+                                               ("plot", {"curves": {"min_spread": -1}}, "curves.min_spread"),
+                                               ("stats", {"scale": {"kind": {"loss": {"min_spread": "1"}}}},
+                                                "scale.kind.loss.min_spread")])
+def test_a_spread_not_a_number_or_percentage_is_refused_naming_its_key(owner, layer, key):
+    from runner import look
+    from runner.errors import HeimdallError
+    with pytest.raises(HeimdallError, match=key.replace(".", r"\.")):
+        look.check(owner, layer, "here", look.defaults(owner))
+
+
+def test_a_number_on_a_log_heat_map_is_refused_a_percentage_taken():
+    from runner import plot_style
+    from runner.errors import HeimdallError
+    log = plot_style.merge_style(plot_style.base_style(), {"axes": {"z": {"scale": "log"}}, "heat": {"min_spread": 0.5}})
+    with pytest.raises(HeimdallError, match="heat.min_spread"):
+        plot_style.check_spreads(log, "here")
+    plot_style.check_spreads(plot_style.merge_style(log, {"heat": {"min_spread": "1%"}}), "here")
+    plot_style.check_spreads(plot_style.merge_style(plot_style.base_style(), {"heat": {"min_spread": 0.5}}), "here")

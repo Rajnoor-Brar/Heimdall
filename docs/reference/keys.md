@@ -302,6 +302,7 @@ plot.curves.colour_by | string | "auto"
 plot.curves.colour_by_after | integer | 8
 plot.curves.colormap | string | "viridis"
 plot.curves.colormap_range | list | [0.0, 1.0]
+plot.curves.min_spread | true or false | false
 plot.data.colour | string | "#000000"
 plot.data.marker | string | "circle"
 plot.data.marker_size | number | 2.5
@@ -365,6 +366,7 @@ plot.ratio.unity | true or false | false
 plot.ratio.gap | number | 4.0
 plot.heat.map | string | "viridis"
 plot.heat.whole_bins | true or false | true
+plot.heat.min_spread | true or false | false
 stack.machine | string | ""
 stack.base | string | "conda"
 stack.base_python | string | "3.12"

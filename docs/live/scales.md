@@ -3,7 +3,7 @@ id: live-scales
 summary: a colour scale's range, one rule for every scale: the values' least to greatest, floored by min_spread, centred, clipped to its kind, said when widened
 affects: plots-style, plots-statistics
 issue: none
-code: framework/plot/scale.py
+code: framework/plot/scale.py, framework/runner/look.py, framework/runner/plot_style.py, framework/schema/look.toml, framework/stats/style.toml, framework/plot/style/base.toml
 ---
 
 # A colour scale's range (live)
@@ -17,6 +17,10 @@ code: framework/plot/scale.py
   - **On a log scale** the floor is a percentage only, read as a factor (`"1%"`: hi/lo at least 1.01), centred on the geometric midpoint; an absolute one is refused.
   - **Values all equal** and no floor to part them: ±10 %; (−1, 1) about 0; ×/÷ 1.1 on a log scale.
   - **`said`**, the footer's line when widened: "colour scale widened to its least spread, 0.9815 = 1 % of 98.15; the values span 0.01".
+- **Its keys** (P2.2), each of the looks' kind `spread` (`look.toml`; `look.py` checks it by `scale.spread_of`, naming the key):
+  - **plot:** `[heat] min_spread` and `[curves] min_spread` in `base.toml` and its layers, default `false`: today's pages keep their bytes. `heimdall check` refuses a number in `heat.min_spread` where `axes.z.scale` is log (`plot_style.check_spreads`); a sweep's scale is log by its values (above 0, a factor 100 apart), so `curves.min_spread` is refused where it is drawn.
+  - **stats:** `framework/stats/style.toml`'s `[scale] min_spread` (`false`) and `[scale.kind.<kind>] min_spread`: loss `"1%"`, cost `0.1`, share `0.05`, correlation and value `false`. `scale.least_of(look, kind)`: the kind's own, else (false) `[scale]`'s. Laid over by the house's `style.toml` `[stats]` tables, as every stats look.
+  - A look, not a statistic: in a drawing's stamp, never the numbers stamp or the method record.
 - **R42's worked table** (`test_scale.py`), the values 98.14 and 98.15:
 
   | `min_spread` | Range | They fall at |

@@ -62,6 +62,7 @@ colour_by  = "auto"          # a sweep's curves coloured by its value (round 33)
 colour_by_after = 8          # "auto" colours a sweep of more curves than this
 colormap   = "viridis"       # the colours a value takes: a colour map (docs/reference/colormaps.md; _r reversed), or its stops
 colormap_range = [0.0, 1.0]  # the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end
+min_spread = false           # a sweep's colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log scale); false: its values' least to greatest
 
 [data]                       # the reference data
 colour      = "#000000"
@@ -171,3 +172,4 @@ gap       = 4.0              # points between the main frame and the ratio's: 0 
 [heat]                       # a heat map's colours
 map = "viridis"              # a colour map (docs/reference/colormaps.md; _r reversed), or its stops: ["#fff", {"0.3" = "#f80"}, "#800"]
 whole_bins = true            # an explicit x or y range widened to the whole bins holding its ends; false: the ends given
+min_spread = false           # the colour scale spans at least this: a number, or "<p>%" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest

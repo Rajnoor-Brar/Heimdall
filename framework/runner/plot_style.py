@@ -108,6 +108,16 @@ def check_maps(style: dict, where: str) -> None:
             colormaps.check(f"style '{name}'", value, where, user=style.get(MAPS))
 
 
+def check_spreads(style: dict, where: str) -> None:
+    """A merged style's heat.min_spread on a log z: a percentage only, read as a factor (K11); a number is refused,
+    naming the key. A sweep's scale is log by its values, so curves.min_spread is checked where it is drawn."""
+    value = style.get("heat", {}).get("min_spread", False)
+    if style.get("axes", {}).get("z", {}).get("scale") == "log" and isinstance(value, (int, float)) \
+            and not isinstance(value, bool) and value:
+        raise HeimdallError(f"style 'heat.min_spread' = {value!r} is a number, and axes.z.scale is log: a log scale's "
+                            "least spread is a factor", where=where, hint='a percentage: "1%" spans at least a factor 1.01')
+
+
 def colormap_of(style: dict, name: str):
     """A page's colour map at the look key `name` (MAP_KEYS'), as matplotlib draws it."""
     table, key = name.split(".")
@@ -342,7 +352,9 @@ def errand_style(errand) -> dict:
     layer = style_file(named, errand.assignment, f"{where}.style_file", getattr(errand, "folder", None)) if named != DEFAULT else {}
     check_style(look_of(settings), where)
     merged = merge_style(house_style(), layer, look_of(settings))
-    check_maps(merge_style(base_style(), merged), where)
+    whole = merge_style(base_style(), merged)
+    check_maps(whole, where)
+    check_spreads(whole, where)
     return merged
 
 

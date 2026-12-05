@@ -2940,6 +2940,11 @@
        "description": "the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end",
        "type": "string",
        "default": "[0.0, 1.0]"
+      },
+      "min_spread": {
+       "description": "a sweep's colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log scale); false: its values' least to greatest",
+       "type": "string",
+       "default": "false"
       }
      },
      "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -3202,6 +3207,11 @@
        "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
        "type": "string",
        "default": "true"
+      },
+      "min_spread": {
+       "description": "the colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest",
+       "type": "string",
+       "default": "false"
       }
      },
      "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
@@ -3977,6 +3987,11 @@
           "description": "the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end",
           "type": "string",
           "default": "[0.0, 1.0]"
+         },
+         "min_spread": {
+          "description": "a sweep's colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log scale); false: its values' least to greatest",
+          "type": "string",
+          "default": "false"
          }
         },
         "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -4271,6 +4286,11 @@
           "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
           "type": "string",
           "default": "true"
+         },
+         "min_spread": {
+          "description": "the colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest",
+          "type": "string",
+          "default": "false"
          }
         },
         "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"
@@ -5771,6 +5791,11 @@
             "description": "the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end",
             "type": "string",
             "default": "[0.0, 1.0]"
+           },
+           "min_spread": {
+            "description": "a sweep's colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log scale); false: its values' least to greatest",
+            "type": "string",
+            "default": "false"
            }
           },
           "description": "[plot.curves]: the MC curves: band, between, normalise, void_empty, min_entries, and their look\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -6033,6 +6058,11 @@
             "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
             "type": "string",
             "default": "true"
+           },
+           "min_spread": {
+            "description": "the colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest",
+            "type": "string",
+            "default": "false"
            }
           },
           "description": "[plot.heat]: a heat map's colours (map)\n\na heat map's colour map: base.toml's `[heat]`"
@@ -6808,6 +6838,11 @@
                "description": "the part of the colour map a sweep's values spread over, 0 to 1: [0.0, 0.85] leaves out a light end",
                "type": "string",
                "default": "[0.0, 1.0]"
+              },
+              "min_spread": {
+               "description": "a sweep's colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log scale); false: its values' least to greatest",
+               "type": "string",
+               "default": "false"
               }
              },
              "description": "as [plot].curves, for these pages\n\nwhat the curves are (`band`, `between`, `normalise`, `void_empty`, `min_entries`) and how they look (base.toml's `[curves]`: palette, width, lines, errors, fill, alphas)"
@@ -7102,6 +7137,11 @@
                "description": "an explicit x or y range widened to the whole bins holding its ends; false: the ends given",
                "type": "string",
                "default": "true"
+              },
+              "min_spread": {
+               "description": "the colour scale spans at least this: a number, or \"<p>%\" of its larger end (a factor on a log z, where a number is refused); false: the bins' least to greatest",
+               "type": "string",
+               "default": "false"
               }
              },
              "description": "as [plot].heat, for these pages\n\na heat map's colour map: base.toml's `[heat]`"

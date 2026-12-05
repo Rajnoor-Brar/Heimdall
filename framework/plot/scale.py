@@ -52,6 +52,13 @@ def spread_of(given) -> tuple[str, float] | None:
     raise ValueError(f"min_spread is a number 0 or more, or \"<p>%\": got {given!r}")
 
 
+def least_of(look: dict, kind: str):
+    """A stats look's least spread for `kind`: its `[scale.kind.<kind>] min_spread`, else (false) `[scale] min_spread`."""
+    table = look.get("scale", {})
+    own = table.get("kind", {}).get(kind, {}).get("min_spread", False)
+    return own if own is not False else table.get("min_spread", False)
+
+
 def _g(x: float) -> str:
     return f"{x:.4g}"
 

@@ -124,3 +124,69 @@ def test_a_log_mean_is_the_marginals_mean_in_ln_turned_back_and_one_far_point_do
         assert math.isclose(r["log_mean"], log_mean((x, 1.0) for x in rest), rel_tol=1e-12) and r["log_mean"] <= r["mean"]
     cells = [c for c in results["duets"].tables["pdf-tune"].rows if c["axis"] == ""]
     assert all(c["best"] <= c["log_mean"] <= c["mean"] for c in cells)
+
+
+# ── round 44 P1: sensitivity, correlations, robustness, pareto, ensemble ─────────────────────────────────────────
+
+def grid(*sizes):
+    """Every combination of quantities q0, q1, … with `sizes` values: their tags."""
+    import itertools
+    return [dict(zip((f"q{k}" for k in range(len(sizes))), map(str, combo)))
+            for combo in itertools.product(*(range(n) for n in sizes))]
+
+
+def every_of(tags):
+    return {q: sorted({t[q] for t in tags}) for q in tags[0]}
+
+
+def test_sensitivity_a_quantity_that_alone_moves_the_loss_has_it_all_by_either_method():
+    from stats.analyses import sensitivity
+    tags = grid(3, 2, 2)
+    ell = [1.7 * int(t["q0"]) ** 2 for t in tags]
+    rows = {r["term"]: r for r in sensitivity.decompose(ell, tags, every_of(tags))}
+    assert rows["q0"]["method"] == "matched" and abs(rows["q0"]["share"] - 1) < 1e-9
+    assert all(abs(r["share"]) < 1e-9 for t, r in rows.items() if t != "q0")
+    unequal = [t for t in grid(3, 2) for _ in range(1 + int(t["q1"]))]       # proportional counts: not full, orthogonal
+    ell = [1.7 * int(t["q0"]) ** 2 for t in unequal]
+    rows = {r["term"]: r for r in sensitivity.decompose(ell, unequal, every_of(unequal))}
+    assert rows["q0"]["method"] == "anova" and abs(rows["q0"]["share"] - 1) < 1e-9
+
+
+def test_sensitivity_on_a_balanced_grid_anova_is_the_matched_effects():
+    import numpy as np
+    from stats.analyses import sensitivity
+    tags = grid(3, 2, 2) * 2
+    ell = list(np.random.default_rng(5).normal(size=len(tags)))
+    every = every_of(tags)
+    a, m = sensitivity.anova(ell, tags, every), sensitivity.matched(ell, tags, every)
+    assert set(a) == set(m) and all(abs(a[t][1] - m[t][1]) < 1e-9 and a[t][0] == m[t][0] for t in m)
+
+
+def test_sensitivity_type_two_sums_on_an_unbalanced_set_are_the_nested_fits():
+    import numpy as np
+    from stats.analyses import sensitivity
+    tags = [t for t in grid(3, 2) for _ in range(1 + (int(t["q0"]) + 2 * int(t["q1"])) % 3)]
+    ell = np.random.default_rng(9).normal(size=len(tags))
+
+    def rss(*terms):
+        cols = [np.ones(len(tags))]
+        for term in terms:
+            levels = [sorted({tuple(t[q] for q in term) for t in tags})[1:]][0]
+            cols += [np.array([float(tuple(t[q] for q in term) == lv) for t in tags]) for lv in levels]
+        x = np.column_stack(cols)
+        beta = np.linalg.lstsq(x, ell, rcond=None)[0]
+        return float(((ell - x @ beta) ** 2).sum())
+    # dummies of a pair's cells span its interaction with both mains: RSS of the full model is the cells' model
+    got = sensitivity.anova(list(ell), tags, every_of(tags))
+    assert abs(got["q0"][1] - (rss(("q1",)) - rss(("q0",), ("q1",)))) < 1e-9
+    assert abs(got["q1"][1] - (rss(("q0",)) - rss(("q0",), ("q1",)))) < 1e-9
+    assert abs(got["q0 × q1"][1] - (rss(("q0",), ("q1",)) - rss(("q0", "q1")))) < 1e-9
+
+
+def test_sensitivity_runs_on_a_set_and_says_its_method():
+    ranked, values, results = ran()
+    rows = results["sensitivity"].tables[""].rows
+    assert {r["term"] for r in rows} >= {"generator", "pdf", "tune", "generator × pdf", "residual"}
+    assert {r["method"] for r in rows} == {"matched"} and abs(sum(r["share"] for r in rows) - 1) < 1e-9
+    assert {r["observable"] for r in results["sensitivity"].tables["observables"].rows} == set(OBSERVABLES)
+    assert "full grid" in dict(results["sensitivity"].choices)["sensitivity"]

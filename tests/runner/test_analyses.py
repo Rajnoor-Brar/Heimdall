@@ -51,7 +51,7 @@ def test_an_analysis_runs_when_its_needs_are_met_and_a_set_narrows_them():
     rows, values, ranked = ranked_of()
     ids, left = analyses.chosen(ranked.settings, values)
     assert ids == ["leaderboard", "values", "observables", "marginals", "best_by_value", "categories", "profiles", "duets",
-                   "slices"]
+                   "slices", "sensitivity"]
     assert left == {"baseline": "no baseline is named ([ranking] baseline)",
                     "head_to_head": "no observable is named ([ranking] head_to_head)"}
     named = ranking.settings_of({"baseline": {"pdf": "a"}, "head_to_head": "ana/d01-x01-y01"})

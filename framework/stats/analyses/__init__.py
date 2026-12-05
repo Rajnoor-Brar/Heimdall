@@ -159,6 +159,8 @@ REGISTRY = {a.id: a for a in (
              "each pair of quantities: each stratum's mean loss, each axis's section, a panel per stratum of the rest"),
     Analysis("slices", ("values",), lambda i: _new("slices", i),
              "each observable: each value's mean metrics, costs and loss; the leader's worst observables"),
+    Analysis("sensitivity", ("values",), lambda i: _new("sensitivity", i),
+             "each varied quantity's and pair's share of the ln-loss variance; the same per observable"),
     Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
     Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
 )}

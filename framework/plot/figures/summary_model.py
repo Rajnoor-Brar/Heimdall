@@ -574,32 +574,39 @@ def summary_files(rows: list[dict], target: Path, formats: list[str], heading: s
     return made
 
 
-def summary_jobs(summary: Summary | None, group: str, say=print) -> list:
+#: The look's sections the summary reads (round 41 P5.2, V545): written into its TeX in the parent, kept beside its stamp.
+USES = ("colours", "page", "summary")
+
+
+def summary_jobs(summary: Summary | None, group: str, say=print, stamped: dict | None = None) -> list:
     """The summary's typesetting as a drawing job (round 41, draw.graph): one command, pdflatex three times in its
     working folder (the contents move the pages), then the PDF copied to `target`.pdf when "pdf" is a format. Once it is
-    done, in this process, the old pages are removed and a job added a page and format: a PNG (pdftoppm, at the look's
-    last resolution) or an SVG (pdftocairo), <target name>_<NN>.<fmt> in the folder `target`, in the PDF's order;
-    without pdftoppm or pdftocairo, `say` says so and those pages are not made. No job without summary.tex."""
+    done (or kept), in this process, a job is added a page and format: a PNG (pdftoppm, at the look's last resolution)
+    or an SVG (pdftocairo), <target name>_<NN>.<fmt> in the folder `target`, in the PDF's order, and any other page file
+    there removed; without pdftoppm or pdftocairo, `say` says so and those pages are not made. `stamped`: what every
+    stamp holds (draw.stamps, V545): the typesetting's stamp it, summary.tex's bytes and whether the PDF is copied; a
+    page's, the PDF's bytes, its format and resolution. No job without summary.tex."""
+    import hashlib
+
     from draw.graph import Job
+    from draw.stamps import sliced, stamp_of
     if summary is None or summary.source is None:
         return []
     source, target, formats = summary.source, summary.target, summary.formats
     pdf, latex = source.with_suffix(".pdf"), ["pdflatex", "-interaction=batchmode", "-halt-on-error", source.name]
     copied = [(["cp", str(pdf), str(target.with_suffix(".pdf"))], None)] if "pdf" in formats else []
     typeset_id = f"{group}:summary"
+    dpi = summary.look["page"]["dpis"][-1]
 
     def pages(_result) -> list:
-        for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
-            old.unlink()
-        tools = [(fmt, tool) for fmt, tool in (("png", ["pdftoppm", "-r", str(summary.look["page"]["dpis"][-1]), "-png"]),
+        tools = [(fmt, tool) for fmt, tool in (("png", ["pdftoppm", "-r", str(dpi), "-png"]),
                                                 ("svg", ["pdftocairo", "-svg"])) if fmt in formats]
         for fmt, tool in tools:
             if not shutil.which(tool[0]):
                 say(f"stats: summary {fmt.upper()} pages not made: {tool[0]} is not on PATH")
         tools = [(fmt, tool) for fmt, tool in tools if shutil.which(tool[0])]
-        if not tools:
-            return []
-        count = _page_count(pdf)
+        count = _page_count(pdf) if tools else 0
+        made = hashlib.sha256(pdf.read_bytes()).hexdigest() if stamped and tools else ""
         listed = []
         for fmt, tool in tools:
             for n in range(1, count + 1):
@@ -607,11 +614,18 @@ def summary_jobs(summary: Summary | None, group: str, say=print) -> list:
                 out = [str(path)] if fmt == "svg" else ["-singlefile", str(path.with_suffix(""))]
                 listed.append(Job(f"{group}:summary:{fmt}:{n:02d}", "cmd",
                                   (([*tool, "-f", str(n), "-l", str(n), str(pdf), *out], None),), needs=(typeset_id,),
-                                  writes=(path,), group=group, label="summary page"))
+                                  writes=(path,), group=group, label="summary page", look={"page": {"dpis": [dpi]}},
+                                  stamp=stamp_of(code=stamped["code"], pdf=made, format=fmt, dpi=dpi, page=n) if stamped else ""))
+        wanted = {job.writes[0] for job in listed}
+        for old in target.glob(f"{target.name}_*.*") if target.is_dir() else []:
+            if old not in wanted:                      # a page beyond the new count, or of a format no longer made
+                old.unlink()
         return listed
+    stamp = (stamp_of(**stamped, tex=hashlib.sha256(source.read_bytes()).hexdigest(), pdf="pdf" in formats, what="summary")
+             if stamped else "")
     return [Job(typeset_id, "cmd", tuple([(latex, str(source.parent))] * 3 + copied),
                 writes=(pdf, *([target.with_suffix(".pdf")] if copied else [])), group=group, label="summary",
-                cost=1e9, after=pages)]                  # first in its set: the longest, and its pages wait on it
+                cost=1e9, after=pages, look=sliced(summary.look, USES), stamp=stamp)]   # first in its set: the longest
 
 
 def summary_typeset(summary: Summary | None, outcome, group: str) -> list[Path]:

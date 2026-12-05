@@ -246,8 +246,9 @@ class Scale:
     shown, note_numbers = staticmethod(shown), staticmethod(note_numbers)
 
     def __init__(self, look: dict):
-        colours, page = look["colours"], look["page"]
-        self.colours, self.maps = colours, {"map": look["summary"]["map"], "ratio_map": look["summary"]["ratio_map"]}
+        colours, page, summary = look["colours"], look["page"], look.get("summary") or {}
+        self.colours = colours                        # a job given its slice of the look alone has no [summary] maps
+        self.maps = {role: summary[role] for role in ("map", "ratio_map") if role in summary}
         self.INK, self.MUTED, self.GRID, self.SURFACE = (colours[k] for k in ("ink", "muted", "gridline", "surface"))
         self.SERIES, self.ACCENT, self.ABOVE, self.BELOW = (colours[k] for k in ("series", "accent", "bar_above", "bar_below"))
         self.PAGE = tuple(page["size"])

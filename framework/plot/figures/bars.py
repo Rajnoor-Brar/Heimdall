@@ -54,22 +54,28 @@ METHOD, POLARITY, facts_of, metrics_on = summary.METHOD, summary.POLARITY, summa
 
 def jobs(pages: list[tuple[str, list[dict]]], folder: Path, formats: list[str], summary: Path | None = None,
          heading: str = "", ranking=None, work: Path | None = None, say=print, bars: bool = True, best_n: int = 5,
-         landscapes=(), labels=None, *, look: dict, group: str = "stats") -> tuple[list, Callable]:
+         landscapes=(), labels=None, *, look: dict, group: str = "stats", stamped: dict | None = None) -> tuple[list, Callable]:
     """draw's work as one pass's jobs in `group` (round 41, V542): each page's bar graph a `py` job (label "bar", its
-    curves its cost); the summary's web page and summary.tex written here, its typesetting and its pages `cmd` jobs
-    (summary_jobs). (the jobs, `finish(outcome)`: the images made, a bar graph each and the summary; its typesetting's
-    failure raised as Typesetting.)"""
+    curves its cost), given its slice of `look` alone (bars_page.USES); the summary's web page and summary.tex written
+    here, its typesetting and its pages `cmd` jobs (summary_jobs). `stamped`: what every stamp holds (the numbers'
+    stamp, the drawing code), each job's stamp it and what the job is drawn from (draw.stamps, V545); none without.
+    (the jobs, `finish(outcome)`: the images made, a bar graph each and the summary; its typesetting's failure raised
+    as Typesetting.)"""
     from draw.graph import Call, Job
+    from draw.stamps import sliced, stamp_of
     st = ranking.settings if ranking is not None else S.settings_of()
     formats = [f for f in formats if f in ("png", "pdf", "svg")] or ["png"]
     every = [r for _, rows in pages for r in rows]
     names = metrics_on(every, st) or default_names()
-    listed = [Job(f"{group}:bar:{name}", "py", Call(_here / "bars_page.py", "page_job", (rows, folder / name, formats, name, names, look)),
-                  writes=tuple(bars_page.files(rows, folder / name, formats, names, look=look)), group=group, label="bar",
-                  cost=float(len(rows))) for name, rows in pages if rows and bars]
+    given = sliced(look, bars_page.USES)
+    listed = [Job(f"{group}:bar:{name}", "py", Call(_here / "bars_page.py", "page_job", (rows, folder / name, formats, name, names, given)),
+                  writes=tuple(bars_page.files(rows, folder / name, formats, names, look=given)), group=group, label="bar",
+                  cost=float(len(rows)), look=given,
+                  stamp=stamp_of(**stamped, look=given, formats=formats, what=name) if stamped else "")
+              for name, rows in pages if rows and bars]
     made = summary_files(every, summary or folder / "summary", formats, heading, ranking, work, say, best_n, landscapes,
                          labels, look=look)
-    listed += summary_jobs(made, group, say)
+    listed += summary_jobs(made, group, say, stamped)
 
     def finish(outcome) -> int:
         drawn = sum(1 for job in listed if job.label == "bar" and job.id in outcome.done)

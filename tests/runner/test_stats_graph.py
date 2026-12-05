@@ -121,15 +121,16 @@ def test_a_bar_graph_that_fails_is_said_and_the_rest_are_drawn(tmp_path, monkeyp
 SETS = ("s1", "s2", "s3")
 
 
-def three_sets(tmp_path: Path, formats: list[str], workers: int = 1) -> tuple[SimpleNamespace, dict, dict]:
-    """Three sets of a_set's pages in one run, as measure._tables takes them: (an errand measuring them, the pages by
-    (root, set), the engine's outcome a page)."""
+def three_sets(tmp_path: Path, formats: list[str], workers: int = 1, sets=SETS,
+               landscape: bool = False) -> tuple[SimpleNamespace, dict, dict]:
+    """Three sets (or `sets`) of a_set's pages in one run, as measure._tables takes them: (an errand measuring them, the
+    pages by (root, set), the engine's outcome a page)."""
     groups = {}
-    for set_ in SETS:
+    for set_ in sets:
         pages, _ = a_set(tmp_path, set_=set_)
         groups[(pages[0].root, set_)] = pages
     outcomes = {str(p.config): (True, "") for pages in groups.values() for p in pages}
-    errand = SimpleNamespace(plot={"workers": workers}, stats={"formats": formats, "landscape": False},
+    errand = SimpleNamespace(plot={"workers": workers}, stats={"formats": formats, "landscape": landscape},
                              ranking={"metrics": ["chi2_ndf"]}, path="", included={})
     return errand, groups, outcomes
 
@@ -181,19 +182,24 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
 
 
 def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
-    """A second measuring with nothing changed keeps every set ("unchanged since …: kept") and lists no job."""
+    """A second measuring with nothing changed keeps every set ("unchanged since …: kept"): its drawing listed, every
+    job kept by its stamp (round 41 P5.2), no file written again."""
+    from draw.graph import Graph
     bars = statstable.bars()
     real = shutil.which
     monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     drawn, _ = measure._tables(errand, groups, outcomes, print)
     plot.run_passes([drawn], errand, progress.of(print))
+    times = {p: p.stat().st_mtime_ns for p in (tmp_path / "run" / "statistics").rglob("*") if p.suffix in (".png", ".csv")}
     said = []
     again, rows = measure._tables(errand, groups, outcomes, said.append)
-    assert again.jobs == [] and [line.rpartition(": ")[2] for line in said] == ["kept"] * 3
-    again.finish(pool.Outcome())
+    assert [line.rpartition(": ")[2] for line in said] == ["kept"] * 3
+    outcome = pool.run(Graph(again.jobs), workers=1, stamps=again.stamps)
+    assert outcome.kept == {job.id for job in again.jobs} and not outcome.failed
+    again.finish(outcome)
     assert said[-1] == "stats: 3 set(s) kept, their inputs unchanged (--restat measures them again)" and rows() == (18, 0)
-
+    assert times == {p: p.stat().st_mtime_ns for p in times}
 
 def pages_of(pdf: Path, target: Path, fmt: str, tool: list[str]) -> list[Path]:
     """6866e04's summary_model._pages_of, poppler called a page after another: what the page jobs are checked against."""

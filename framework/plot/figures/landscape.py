@@ -219,6 +219,10 @@ def outputs(landscape, folder: Path, formats: list[str]) -> list[Path]:
     return [folder / f"{name_of(landscape)}.{fmt}" for fmt in formats_of(formats)]
 
 
+#: The look's sections a landscape reads (round 41 P5.2, V545): all it is given, and all its stamp holds.
+USES = ("colours", "page", "landscape")
+
+
 def draw_one(landscape, folder: Path, formats: list[str], look: dict, *, writes) -> list[Path]:
     """One landscape's figure as a drawing job (round 41, draw.pool): each of `outputs`' files written as the job's
     partial one, `writes`."""

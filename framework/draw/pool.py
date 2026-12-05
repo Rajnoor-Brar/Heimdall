@@ -45,6 +45,7 @@ class Outcome:
     failed: dict = field(default_factory=dict)        # id → (why, traceback)
     skipped: dict = field(default_factory=dict)       # id → the failed job it needed
     stopped: set = field(default_factory=set)
+    kept: set = field(default_factory=set)            # done before: its stamp stored and its files there (draw.stamps)
     whole: set = field(default_factory=set)           # groups every job of which is done
     incomplete: set = field(default_factory=set)
 
@@ -181,15 +182,17 @@ class _Commands:
 # ── the scheduler ───────────────────────────────────────────────────────────────────────────────
 
 def run(graph: Graph, *, workers: int, say_done=None, should_stop=lambda: False, grace: float = 10.0,
-        tasks_per_child: int = 100) -> Outcome:
+        tasks_per_child: int = 100, stamps: dict | None = None) -> Outcome:
     """Every job of `graph` run (see the module's text); `say_done(job, state)` in this process as each settles,
-    state one of done, failed, skipped, stopped."""
-    return _Pass(graph, workers, say_done, should_stop, grace, tasks_per_child).run()
+    state one of done, kept, failed, skipped, stopped. `stamps`: a group's draw.stamps.Stamps; a job of it whose stamp
+    is stored and whose files are there is kept, done without running (its `after` asked all the same), and one done
+    is recorded there at once."""
+    return _Pass(graph, workers, say_done, should_stop, grace, tasks_per_child, stamps or {}).run()
 
 
 class _Pass:
-    def __init__(self, graph, workers, say_done, should_stop, grace, tasks_per_child):
-        self.graph, self.say_done, self.should_stop = graph, say_done, should_stop
+    def __init__(self, graph, workers, say_done, should_stop, grace, tasks_per_child, stamps):
+        self.graph, self.say_done, self.should_stop, self.stamps = graph, say_done, should_stop, stamps
         self.grace, self.tasks = float(grace), int(tasks_per_child)
         self.slots = max(1, min(len(graph) or 1, cores(), int(workers)))
         self.outcome = Outcome()
@@ -217,6 +220,8 @@ class _Pass:
                     partial(path).replace(path)
         if result[0] == "ok":
             self.outcome.done[job.id] = result[1]
+            if job.group in self.stamps:
+                self.stamps[job.group].done(job)
             self._say(job, "done")
             if job.after and not self._stopping:
                 self.graph.add(job.after(result[1]) or [])
@@ -229,6 +234,21 @@ class _Pass:
             if later not in self._settled():
                 self.outcome.skipped[later] = job.id
                 self._say(self.graph.jobs[later], "skipped")
+
+    def _keep(self) -> None:
+        """Every ready job whose stamp is stored and whose files are there settled as kept, and what their `after`s add
+        looked at too."""
+        while not self._stopping:
+            kept = [job for job in self.graph.ready(self.outcome.done, self._settled() | {j.id for j in self.running.values()})
+                    if job.group in self.stamps and self.stamps[job.group].kept(job)]
+            if not kept:
+                return
+            for job in kept:
+                self.outcome.done[job.id] = None
+                self.outcome.kept.add(job.id)
+                self._say(job, "kept")
+                if job.after:
+                    self.graph.add(job.after(None) or [])
 
     def _start(self, job: Job):
         for path in job.writes:
@@ -261,6 +281,7 @@ class _Pass:
         while True:
             if self._stopping or self.should_stop():
                 break
+            self._keep()
             ready = self.graph.ready(self.outcome.done, self._settled())
             if not ready:
                 return
@@ -280,6 +301,7 @@ class _Pass:
             if self._stopping or self.should_stop():
                 self._stop()
                 return
+            self._keep()
             busy = set(j.id for j in self.running.values())
             try:
                 for job in self.graph.ready(self.outcome.done, self._settled() | busy)[:self.slots - len(self.running)]:

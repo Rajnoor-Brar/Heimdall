@@ -87,3 +87,111 @@ def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, mo
     said.clear()
     measure._tables(errand, groups, outcomes, said.append)
     assert not [line for line in said if "form" in line] and all(line.endswith(": kept") for line in said)
+
+
+# ── P5.2: a drawing's stamp ──────────────────────────────────────────────────────────────────────────────────────
+
+TEX = all(shutil.which(tool) for tool in ("pdflatex", "pdfinfo", "pdftoppm"))
+
+
+def measured(errand, groups, outcomes, should_stop=lambda settled: False) -> tuple[list[str], object]:
+    """One measuring of the sets, its pass run at one worker: (what it said, the pass's outcome)."""
+    from draw import pool
+    from draw.graph import Graph
+    said = []
+    drawn, _ = measure._tables(errand, groups, outcomes, said.append)
+    settled = []
+    outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps,
+                       say_done=lambda job, state: state != "done" or settled.append(job.id),
+                       should_stop=lambda: should_stop(settled))
+    drawn.finish(outcome)
+    return said, outcome
+
+
+def redrawn(outcome) -> set[str]:
+    """The kinds of the jobs a pass drew (not kept): bar, landscape, summary, page."""
+    kinds = {"bar": "bar", "landscape": "landscape"}
+    return {kinds.get(i.split(":")[2], "page" if i.count(":") > 3 else "summary") for i in set(outcome.done) - outcome.kept}
+
+
+@pytest.fixture
+def one(tmp_path, monkeypatch):
+    """One set with a landscape, measured and drawn once (png, pdflatex's dates pinned): (errand, groups, outcomes, its
+    folder)."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    monkeypatch.setenv("FORCE_SOURCE_DATE", "1")
+    errand, groups, outcomes = three_sets(tmp_path, ["png"], sets=("s1",), landscape=True)
+    said, outcome = measured(errand, groups, outcomes)
+    assert not outcome.failed and redrawn(outcome) >= {"bar", "landscape"}
+    return errand, groups, outcomes, tmp_path / "run" / "statistics" / "s1"
+
+
+def tables_of(folder) -> dict:
+    return {p.name: p.stat().st_mtime_ns for p in folder.glob("*.csv")} | {"json": (folder / "statistics.json").stat().st_mtime_ns}
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_a_house_ink_redraws_what_reads_colours_and_measures_nothing(one, monkeypatch):
+    """`[stats] colours.ink` in a house style.toml: the bar graphs and the landscape drawn again (it draws with ink: the
+    plan's "never a landscape" contradicts its uses, Notes), no table written, `colours.ink` named. The summary is not
+    typeset again: its TeX holds no ink (its preamble's colours are written in code, Issues), so its stamp is the same."""
+    from runner import plot_style
+    errand, groups, outcomes, folder = one
+    before = tables_of(folder)
+    monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"colours": {"ink": "#ff0000"}}}])
+    said, outcome = measured(errand, groups, outcomes)
+    assert redrawn(outcome) == {"bar", "landscape"} and tables_of(folder) == before
+    assert said[0].startswith("stats: s1: numbers unchanged since ") and said[0].endswith(
+        "; 2 bar graph(s) and 1 landscape(s) drawn again (look changed: colours.ink)")
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_a_landscape_map_redraws_the_landscapes_alone(one):
+    errand, groups, outcomes, folder = one
+    errand.stats["landscape_map"] = "magma"
+    said, outcome = measured(errand, groups, outcomes)
+    assert redrawn(outcome) == {"landscape"} and said[0].endswith("1 landscape(s) drawn again (look changed: landscape.map)")
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_a_density_retypesets_the_summary_alone(one):
+    errand, groups, outcomes, folder = one
+    errand.stats["summary"] = {"density": "compact"}
+    said, outcome = measured(errand, groups, outcomes)
+    assert redrawn(outcome) <= {"summary", "page"} and "summary" in redrawn(outcome)
+    assert said[0].endswith("the summary drawn again (look changed: summary.density)")
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_new_formats_draw_in_them_and_remove_the_old_files(one):
+    errand, groups, outcomes, folder = one
+    assert (folder / "bars" / "d01-x01-y01.png").is_file()
+    errand.stats["formats"] = ["svg"]
+    said, outcome = measured(errand, groups, outcomes)
+    assert {"bar", "landscape"} <= redrawn(outcome) and "(look changed: formats)" in said[0]
+    assert (folder / "bars" / "d01-x01-y01.svg").is_file() and not (folder / "bars" / "d01-x01-y01.png").exists()
+    assert (folder / "landscape" / "a-b.svg").is_file() and not (folder / "landscape" / "a-b.png").exists()
+    assert list((folder / "summary").glob("*.svg")) and not list((folder / "summary").glob("*.png"))
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_a_statistical_key_measures_again(one):
+    errand, groups, outcomes, folder = one
+    errand.stats["metrics"] = ["chi2_ndf"]
+    said, outcome = measured(errand, groups, outcomes)
+    assert not any("unchanged" in line for line in said) and redrawn(outcome) >= {"bar", "landscape", "summary"}
+
+
+@pytest.mark.skipif(not TEX, reason="pdflatex and poppler's tools typeset the summary")
+def test_drawing_a_stop_after_two_redrawn_jobs_keeps_their_stamps_and_the_next_draws_the_rest(one, monkeypatch):
+    """A stop after 2 of the jobs a look change moved: those 2 stamped; the next rerun draws the others alone."""
+    from runner import plot_style
+    errand, groups, outcomes, folder = one
+    monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: {"colours": {"ink": "#ff0000"}}}])
+    _, first = measured(errand, groups, outcomes, should_stop=lambda settled: len(settled) >= 2)
+    done = set(first.done) - first.kept
+    assert len(done) == 2 and first.stopped
+    _, second = measured(errand, groups, outcomes)
+    assert not (set(second.done) - second.kept) & done and set(second.done) - second.kept
+    _, third = measured(errand, groups, outcomes)
+    assert third.kept == set(third.done)

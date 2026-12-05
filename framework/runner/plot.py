@@ -540,7 +540,8 @@ def _pooled(passes: list, errand, say, should_stop=None, finish: bool = True):
     try:
         outcome = pool.run(Graph(jobs), workers=int(settings.get("workers", 4)), say_done=progress.Drawn(say, jobs),   # Q25
                            should_stop=should_stop or (lambda: False), grace=float(settings.get("stop_grace", 10)),
-                           tasks_per_child=int(settings.get("max_tasks_per_child", 100)))
+                           tasks_per_child=int(settings.get("max_tasks_per_child", 100)),
+                           stamps={group: book for p in passes for group, book in p.stamps.items()})
     except KeyboardInterrupt as stop:
         for p in passes if finish else ():
             p.finish(stop.outcome)

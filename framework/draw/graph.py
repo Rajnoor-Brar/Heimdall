@@ -3,7 +3,7 @@
 A `Job` is one thing drawn or typeset: a `py` job a function called in a worker (`Call`: a plugin file loaded there by
 path, or a dotted module), a `cmd` job one or more argv run in order. It names the jobs it `needs`, the files it
 `writes`, its `group` (`plot:<set>`, `stats:<set>`, `report:<drawing>`: what is stamped whole) and its `cost` (a
-page's objects). `after`, a callable kept in the parent and never pickled, adds jobs once it is done (a typeset
+page's objects); a stats drawing its `stamp` and the `look` it was given (draw.stamps, V545). `after`, a callable kept in the parent and never pickled, adds jobs once it is done (a typeset
 summary's pages). A `Graph` refuses what cannot run: a duplicate id, a need that is no job, a cycle, two jobs writing
 one file. Its jobs are ready in the order listed by group, the costliest first within one.
 """
@@ -37,6 +37,8 @@ class Job:
     label: str = ""
     cost: float = 1.0
     after: Callable[[object], list] | None = field(default=None, compare=False)
+    stamp: str = ""                       # what it is drawn from (draw.stamps): kept when stored and its files are there
+    look: dict | None = field(default=None, compare=False)   # the look it was given, its stamp's: kept beside it
 
     def __post_init__(self):
         if self.kind == "py" and not isinstance(self.run, Call):
@@ -51,6 +53,7 @@ class Pass:
     is over (stopped or not): its lines, indexes and stamps. Several callers' passes run as one graph."""
     jobs: list
     finish: Callable[[object], int]
+    stamps: dict = field(default_factory=dict)       # group → its draw.stamps.Stamps: a job stamped is kept or recorded
 
 
 class Graph:

@@ -109,7 +109,7 @@ class Drawn:
             self.totals[kind] = self.totals.get(kind, 0) + 1
             if self.count:
                 self.count("draw", self.settled - 1, total=len(self.known))
-        if state == "done":
+        if state in ("done", "kept"):                 # kept: drawn before, its stamp unchanged (draw.stamps)
             self.done[kind] = self.done.get(kind, 0) + 1
         elif state in ("failed", "skipped"):
             self.failed += 1

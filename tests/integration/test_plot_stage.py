@@ -67,7 +67,7 @@ def stage(scratch, request):
 
 
 def _unreported(pages, folder, formats, summary=None, heading="", ranking=None, work=None, say=print, bars=True,
-                best_n=5, landscapes=(), labels=None, *, look, group="stats") -> tuple:
+                best_n=5, landscapes=(), labels=None, *, look, group="stats", stamped=None) -> tuple:
     """bars.jobs listing no drawing: the report (bar graphs, a summary typeset and split into pages) is ~10 s of every
     drawing here, and only the tests marked `report` read it."""
     return [], lambda outcome: 0
@@ -79,7 +79,7 @@ def no_report(request, monkeypatch):
     sets are stamped apart (the code's hash), so a reported test never keeps a set drawn without its report."""
     if request.node.get_closest_marker("report") is None:
         monkeypatch.setattr(statstable.bars(), "jobs", _unreported)      # the one module, loaded once a process
-        monkeypatch.setattr(statstable, "code_hash", lambda: "unreported")
+        monkeypatch.setattr(statstable, "code_hash", lambda patterns=None: "unreported")
 
 
 @pytest.fixture(autouse=True)
@@ -723,7 +723,7 @@ def test_statistics_are_a_table_and_a_legend_may_show_them(stage):
     table = plans[0].folders.statistics / "totality" / "statistics.csv"       # V164: a set's own
     assert any(line.startswith("stats: statistics of") and str(table.parent) in line for line in said)
     stamp = table.parent / statstable.STAMP                                   # what the numbers were made from, written last
-    assert len(stamp.read_text(encoding="utf-8").strip()) == 64
+    assert statstable.stamp_form(stamp.read_text(encoding="utf-8").strip())             # 2:<sha256> (round 41 P5.1)
     assert max(table.parent.rglob("*"), key=lambda f: f.stat().st_mtime_ns) == stamp
     rows = list(csv.DictReader(open(table, encoding="utf-8")))
     d01 = [r for r in rows if r["page"] == "em/d01-x01-y01"]
@@ -984,8 +984,9 @@ def test_a_set_whose_inputs_are_unchanged_is_kept_and_restat_measures_it(stage, 
 
 @pytest.mark.report
 def test_a_set_measured_without_bars_is_measured_again_with_them_and_no_restat(stage, capsys):
-    """--no-stat-bars (design 16 § B): the tables and summary without bars/; then a measuring with bars on is not
-    "kept", since whether bars were drawn is in the stamp, and draws them."""
+    """--no-stat-bars (design 16 § B): the tables and summary without bars/; then a measuring with bars on draws them,
+    no --restat needed, and measures nothing (round 41 P5.2, V545: whether bars are drawn is in no numbers' stamp; the
+    bar graphs have none stored)."""
     from runner import cli_parse, cli_plot
     errand, configuration, plans = stage
     staged(errand, configuration, plans, lambda line: None, names=())
@@ -997,10 +998,11 @@ def test_a_set_measured_without_bars_is_measured_again_with_them_and_no_restat(s
     assert "bar graphs off" in capsys.readouterr().out
     assert (numbers / "statistics.csv").is_file() and (numbers / "statistics.json").is_file()
     assert (numbers / "summary.html").is_file() and not (numbers / "bars").exists()
+    table = (numbers / "statistics.csv").stat().st_mtime_ns
     assert cli_plot.cmd_stats(cli_parse.parse(["stats", folder])) == 0
     out = capsys.readouterr().out
-    assert "stats: statistics of" in out and "unchanged since" not in out
-    assert any((numbers / "bars").iterdir())
+    assert "stats: totality: numbers unchanged since " in out and " bar graph(s)" in out and "drawn (not drawn before)" in out
+    assert any((numbers / "bars").iterdir()) and (numbers / "statistics.csv").stat().st_mtime_ns == table
 
 
 @pytest.mark.report

@@ -194,6 +194,10 @@ def files(rows: list[dict], target: Path, formats: list[str], names=None, *, loo
     return _named(target, formats, len(_laid(rows, names, document.Scale(look))[4]))
 
 
+#: The look's sections a bar graph reads (round 41 P5.2, V545): all it is given, and all its stamp holds.
+USES = ("colours", "page")
+
+
 def page_job(rows: list[dict], target: Path, formats: list[str], title: str, names, look: dict, *, writes) -> list[Path]:
     """`page` as a drawing job (draw.pool): each of `files`' paths written as the job's partial one, `writes`."""
     to = dict(zip(files(rows, target, formats, names, look=look), writes))

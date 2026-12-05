@@ -318,16 +318,18 @@ class Tables:
     ranked: object
     values: dict
     best_n: int
+    written: bool = True                      # false: computed alone, its numbers unchanged on disk (round 41 P5.2)
 
 
 def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
-           set_name: str = "", preset=(), best_n: int = 5) -> Tables | None:
+           set_name: str = "", preset=(), best_n: int = 5, write: bool = True) -> Tables | None:
     """A set's numbers, statistics/<set>/ (V160, V164): statistics.csv and statistics.json (the metrics `names`, ranked
     as the errand's `ranking` with the set's own `over` it says), fits.csv, best_by_value.csv and the pages' boards, in
     this process. The rows are made once and ranked once: the sidecar holds the ranking's sources, the figures' page
     weights and the method record, and the drawing (`jobs`) is listed from that same ranking. None when no page has
     numbers. `best_n` ([stats] best_n): the points a value of each quantity lists in best_by_value.csv and the summary
-    (item 11)."""
+    (item 11). `write` false: nothing written, the rows and ranking computed alone to list a drawing (a set whose
+    numbers' stamp is unchanged, round 41 P5.2); its count is statistics.csv's."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -335,7 +337,8 @@ def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, 
     merged = {name: members for page in pages for name, members in getattr(page, "merged", {}).items()}
     drawn = [(p.rel, statistics_of(p, names) or []) for p in pages]
     rows = [r for _, page_rows in drawn for r in page_rows]
-    _csv(numbers / FITS, FIT_COLUMNS, fit_rows(pages))         # no fits, no file
+    if write:
+        _csv(numbers / FITS, FIT_COLUMNS, fit_rows(pages))     # no fits, no file
     if not rows:
         return None
     flags = FLAGS.get()
@@ -343,6 +346,8 @@ def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, 
     page_weights = {(p.rel or p.name): float(p.weight) for p in pages if getattr(p, "weight", None) is not None}
     shown = [r for r in rows if not str(r.get("object", "")).startswith("/overlay/")]
     ranked = engine.rank(shown, engine.settings_of(table, flags, sources), page_weights or None, values)
+    if not write:
+        return Tables(numbers, drawn, len(read(numbers / "statistics.csv")), ranked, values, int(best_n), written=False)
     count = write_statistics(pages, numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, merged=merged, rows=rows,
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
                                     "best_n": int(best_n)})
@@ -352,27 +357,34 @@ def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, 
 
 
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
-         bars: bool = True, landscape: bool = False, group: str = "stats") -> tuple[list, Callable]:
+         bars: bool = True, landscape: bool = False, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:
     """A set's drawing as one pass's jobs in `group` (round 41, V542), all in `look` (stats', resolved:
     plot_style.stats_look): with `landscape`, each pair of the varied quantities' landscape a job (its csv written here)
     into statistics/<set>/landscape/, shown on the summary's web page (round 34); then each page's bar graph and the
     summary (bars.jobs; `module`: bars, loaded once by the caller), typeset in `work`, the set's working folder under
     .cache/; `say`, its line when pdflatex is not on PATH, and each drawing that failed; `bars` false: no page's bar
-    graph (bars_wanted). (the jobs, `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as
-    bars.Typesetting.)"""
+    graph (bars_wanted). `stamp`: the set's numbers' stamp, every job's stamp holding it and the drawing code
+    (draw.stamps, V545); none without. A landscape is given its slice of `look` alone (landscape.USES). (the jobs,
+    `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as bars.Typesetting.)"""
     from draw.graph import Call, Job
+    from draw.stamps import sliced, stamp_of
     numbers, listed, shown_landscapes = made.numbers, [], []
+    stamped = {"numbers": stamp, "code": code_hash(DRAWING_CODE)} if stamp else None
     if landscape:
         from stats.landscape import landscapes
         drawn = landscapes(made.ranked, made.values, quantity_numbers(numbers), made.best_n, quantity_labels(numbers, axis=True))
         drawer, folder = landscape_module(), numbers / LANDSCAPE
         for one in drawn:
             folder.mkdir(parents=True, exist_ok=True)
-            drawer.write_csv(one, folder / f"{drawer.name_of(one)}.csv")
+            table, given = folder / f"{drawer.name_of(one)}.csv", sliced(look, drawer.USES)
+            if made.written or not table.is_file():           # a table: written with the set's numbers
+                drawer.write_csv(one, table)
             listed.append(Job(f"{group}:landscape:{drawer.name_of(one)}", "py",
-                              Call(Path(drawer.__file__), "draw_one", (one, folder, formats, look)),
+                              Call(Path(drawer.__file__), "draw_one", (one, folder, formats, given)),
                               writes=tuple(drawer.outputs(one, folder, formats)), group=group, label="landscape",
-                              cost=float(len(one.cells))))
+                              cost=float(len(one.cells)), look=given,
+                              stamp=stamp_of(**stamped, look=given, formats=formats, what=drawer.name_of(one))
+                              if stamped else ""))
         shown = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
         shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
                             for m in drawn] if shown else []
@@ -380,7 +392,7 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     drawing, finished = module.jobs(made.drawn, numbers / "bars", formats, summary=numbers / "summary",
                                     heading=heading_of(numbers), ranking=made.ranked, work=work, say=say, bars=bars,
                                     best_n=made.best_n, landscapes=shown_landscapes, labels=quantity_labels(numbers),
-                                    look=look, group=group)
+                                    look=look, group=group, stamped=stamped)
 
     def finish(outcome) -> tuple[int, int]:
         for job in listed + drawing:                           # a drawing that failed is said; the rest are kept

@@ -12,6 +12,8 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from draw.stamps import Stamps
+
 from . import fileio, plot, plot_checks, plot_data, plot_figures, plot_pages, plot_style, progress, statstable
 
 
@@ -28,8 +30,11 @@ NOTHING_MEASURED = "stats: nothing measured: presets = false and no [stats]"
 def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, prefix: str = "stats"):
     """Each set's statistics (V160, V164), computed here a set after another, then drawn as one pass (round 41 P4.2):
     statistics/<set>/statistics.csv, cleared first, then its bar graphs, landscapes and summary as jobs, a group a set
-    (`<prefix>:<set>`). A set whose stamp is what its inputs give now (statstable.stamp_of) is kept as it is, and says so,
-    unless `force` (--restat). The pass's finish stamps each set whose group is whole (V444: out first, in last); a set
+    (`<prefix>:<set>`), each job stamped in the set's stamps.json (draw.stamps, V545). A set whose numbers' stamp is
+    what its inputs give now (statstable.stamp_of) keeps its numbers and folder, unless `force` (--restat): its tables
+    computed alone, its drawing listed, and only the jobs whose stamps moved drawn (`unchanged since …: kept` when none
+    did; else what is drawn again, and why: _redrawn). The pass's finish stamps each set measured whose group is whole
+    (V444: out first, in last), and drops from a whole set's stamps.json what it no longer draws, with its files; a set
     whose summary pdflatex fails is said, unstamped, and failed, what it wrote kept; a set a stop cut stays in
     `say.cleared`, unstamped. (the pass, `rows()`: (the rows written or kept, the sets failed) once it is finished.)"""
     from draw.graph import Pass
@@ -41,7 +46,7 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
     measured_ = [(set_, pages_) for (_, set_), pages_ in groups.items() if pages_[0].numbers is not None]
     if measured_:
         say.step("stats", len(measured_), "set")               # its sets; their drawing is the draw row's (W2)
-    done, counted, kept, listed, sets = 0, 0, [], [], []
+    done, counted, kept, listed, sets, books = 0, 0, [], [], [], {}
     for set_, pages_ in measured_:
         numbers = pages_[0].numbers
         read = [p for p in pages_ if outcomes[str(p.config)][0]]
@@ -49,39 +54,45 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
         stamped = numbers / statstable.STAMP
         stored = stamped.read_text(encoding="utf-8").strip() if stamped.is_file() else None
         done += 1
-        if not force and stored == stamp and (numbers / "statistics.csv").is_file():
-            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
-            say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept")
-            kept.append(len(statstable.read(numbers / "statistics.csv")))
-            say.count("stats", done)
-            continue
-        if not force and stored is not None and not statstable.stamp_form(stored):    # W6: once, after round 41
-            say(f"stats: {set_ or numbers.name}: numbers' stamp changed form (round 41): measured again")
-        stamped.unlink(missing_ok=True)                         # out first, in last: a torn pair is measured again (V444)
-        plot._clear(numbers)
+        same = not force and stored == stamp and (numbers / "statistics.csv").is_file()
+        if not same:
+            if not force and stored is not None and not statstable.stamp_form(stored):    # W6: once, after round 41
+                say(f"stats: {set_ or numbers.name}: numbers' stamp changed form (round 41): measured again")
+            stamped.unlink(missing_ok=True)                     # out first, in last: a torn pair is measured again (V444)
+            plot._clear(numbers)
         made = statstable.tables(read, numbers, statstable.metric_names(errand.stats, statstable.ranking_of(errand, set_)),
                                  errand.ranking, over=statstable.own_ranking(errand, set_), set_name=set_,
                                  preset=plot._preset_given(errand, "ranking"),
-                                 best_n=int((errand.stats or {}).get("best_n", 5)))
+                                 best_n=int((errand.stats or {}).get("best_n", 5)), write=not same)
         if made is None:                                        # a set with no rows: its pages read, none drawn
             say.count("stats", done)
             continue
         group = f"{prefix}:{set_ or numbers.name}"
-        while any(group == g for *_, g, _ in sets):             # two roots' sets of one name
+        while any(group == g for _, _, _, g, _, _ in sets):     # two roots' sets of one name
             group += "+"
-        jobs, finished = statstable.jobs(made, formats, bars, look=look, work=_summary_work(pages_), say=say,
-                                         bars=drawing, landscape=landscaped, group=group)
-        say.cleared.add(set_ or "")                             # half drawn until finished (a stop names it)
+        books[group] = book = Stamps(numbers, formats, fresh=not same)
+        heard = say if not same else (lambda line: line == bars.NO_TEX or say(line))   # said when it was measured
+        jobs, finished = statstable.jobs(made, formats, bars, look=look, work=_summary_work(pages_), say=heard,
+                                         bars=drawing, landscape=landscaped, group=group, stamp=stamp)
         listed += jobs
-        sets.append((set_, numbers, stamp, group, finished))
+        sets.append((set_, numbers, stamp, group, finished, not same))
+        if same:                                                # its numbers kept; its drawings whose stamps moved drawn
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamped.stat().st_mtime))
+            moved = [job for job in jobs if not book.kept(job)]
+            say(f"stats: {set_ or numbers.name}: unchanged since {when}: kept" if not moved else
+                f"stats: {set_ or numbers.name}: numbers unchanged since {when}; {_redrawn(moved, book)}")
+            kept.append(made.count)
+            say.count("stats", done)
+            continue
+        say.cleared.add(set_ or "")                             # half drawn until finished (a stop names it)
         counted += made.count
-        say.count("stats", done, note=f"{counted} curve(s), {len(sets)} set(s)")
+        say.count("stats", done, note=f"{counted} curve(s), {sum(1 for *_, m in sets if m)} set(s)")
     got = [sum(kept), 0]
 
     def finish(outcome) -> int:
         counted, tables, images, failed = 0, [], 0, 0
-        for set_, numbers, stamp, group, finished in sets:
-            if not any(job.group == group and job.id in outcome.stopped for job in listed):
+        for set_, numbers, stamp, group, finished, measured in sets:
+            if measured and not any(job.group == group and job.id in outcome.stopped for job in listed):
                 say.cleared.discard(set_ or "")
             try:
                 count, drawn = finished(outcome)
@@ -89,7 +100,13 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
                 say(f"stats: {set_ or numbers.name}: summary.pdf failed: {error.line} (log: {error.log})")
                 failed += 1
                 continue
-            if group not in outcome.incomplete:                 # last: a set a stop cut has none
+            whole = group not in outcome.incomplete
+            if whole:                                           # what is no longer drawn: its files and stamps gone
+                books[group].prune({i for i in (*outcome.done, *outcome.failed, *outcome.skipped, *outcome.stopped)
+                                    if i.startswith(f"{group}:")})
+            if not measured:
+                continue
+            if whole:                                           # last: a set a stop cut has none
                 fileio.write_atomic(numbers / statstable.STAMP, stamp + "\n")
             counted += count
             tables.append(numbers)
@@ -106,7 +123,21 @@ def _tables(errand, groups: dict, outcomes: dict, say, force: bool = False, pref
         elif measured_:
             say.end("stats")
         return failed
-    return Pass(listed, finish), lambda: tuple(got)
+    return Pass(listed, finish, books), lambda: tuple(got)
+
+
+def _redrawn(moved: list, book) -> str:
+    """What a set whose numbers are unchanged draws again, and why (round 41 P5.2): `2 bar graph(s), 1 landscape(s) and
+    the summary drawn again (look changed: colours.ink)`; the key the first look key that moved, sorted, else `formats`,
+    else `drawing code`."""
+    bars_ = sum(1 for job in moved if job.label == "bar")
+    lands = sum(1 for job in moved if job.label == "landscape")
+    parts = ([f"{bars_} bar graph(s)"] if bars_ else []) + ([f"{lands} landscape(s)"] if lands else []) \
+        + (["the summary"] if any(job.label == "summary" for job in moved) else [])
+    what = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    whys = {book.why(job) for job in moved} - {""}
+    keys = sorted(whys - {"formats", "drawing code"}) or [k for k in ("formats", "drawing code") if k in whys]
+    return f"{what} drawn again (look changed: {keys[0]})" if keys else f"{what} drawn (not drawn before)"
 
 
 def _imaged(images: int, drawing: bool) -> str:

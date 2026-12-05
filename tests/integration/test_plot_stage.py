@@ -1288,7 +1288,7 @@ def test_the_summary_is_scored_by_category(stage):
     assert "Compared bins" in notes(items["chi2_ndf"])
 
     table = items["chi2_ndf"]
-    assert table.headers == ["d01", "rms"]                                     # a column an observable, then the mean
+    assert table.headers == ["d01", "median"]                                  # a column an observable, then the engine's value
     assert len(table.rows) == 4 and not any(r.band for r in table.rows)        # a row a point; no cell, no band
     for key in measured:                                   # every block fits the page; the mean on the last
         lines = bars.typeset.table(items[key], {}, bars.document.Scale(look.resolve("stats")), bars.layout.tex,
@@ -1296,7 +1296,7 @@ def test_the_summary_is_scored_by_category(stage):
         specs = [[float(w) for w in re.findall(r"p\{([\d.]+)bp\}", line)] for line in lines if line.startswith(r"\begin{hdTable}")]
         assert sum(len(spec) - 1 for spec in specs) == 2                          # the label column, then the data's
         assert all(sum(w + 2 * bars.typeset.PAD for w in spec) <= bars.typeset.TEXT_W for spec in specs)
-        assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{rms}\\")
+        assert [line for line in lines if line.startswith(" & ")][-1].endswith(r"\textbf{median}\\")
 
     scores = ranking.rank(bars.rows_of(rows), st)                                # the standings are the engine's
     assert [p.n_pages for p in scores.points] == [1, 1, 1, 1]                   # only d01 has data: one page each
@@ -1313,7 +1313,7 @@ def test_the_summary_is_scored_by_category(stage):
         assert len(shown.values) == len(have) >= 2                            # a point with no number is left out
         assert shown.values == sorted(shown.values, key=lambda m: abs(math.log10(m)) if ratio else m)
         assert all(re.search(r"  \(\d+\)$", n) for n in shown.names)         # the pages it was compared on, in brackets
-        assert "the root mean square" in notes(shown)
+        assert "the engine's value, the median" in notes(shown)
         assert shown.base == (1.0 if ratio else 0.0)
     match, _ = sections["head-to-head"].items                                   # the one observable asked, and its "Made by"
     assert match.headers == [p.point.name for p in plans] + ["loss ↓0"] and match.title.endswith("photo_eic/d01-x01-y01")

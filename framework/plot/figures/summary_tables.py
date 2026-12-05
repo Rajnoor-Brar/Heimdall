@@ -21,12 +21,12 @@ INK, MUTED, SURFACE, SERIES = document.INK, document.MUTED, document.SURFACE, do
 COMPARED = ("Each page as drawn (after voiding, alignment and normalisation), over its x span (after auto-range and the gutters), against its "
             "reference: the page's data, else its first curve. Compared bins: the reference's bins that the curve "
             "covers exactly, its own bins summed onto them.")
-TABLE_NOTE = ("A row per point (its label, under its page cell's band), a column per object; rms: the root mean square of the "
-              "row's numbers. ref: the page's reference curve itself (compared with nothing); –: no number (no bins "
+TABLE_NOTE = ("A row per point (its label, under its page cell's band), a column per object; median: the point's value, "
+              "the median of the row's numbers (the engine's, as its ranking shows). ref: the page's reference curve itself (compared with nothing); –: no number (no bins "
               "compared, or not on that page).")
-RANKING_NOTE = ("Per point (its page cell · its label), the {mean} of its {name} over the pages where it was "
-                "compared (their number in brackets), {order}.")
-CROSSED_NOTE = ("Page cells against curves: each entry a point's mean over the pages where it was compared "
+RANKING_NOTE = ("Per point (its page cell · its label), its {name}: the engine's value, the median over the pages where "
+                "it was compared (their number in brackets), {order}.")
+CROSSED_NOTE = ("Page cells against curves: each entry a point's median over the pages where it was compared "
                 "(its ranking's number), its page cell one way and its curve the other; rms: the root mean square of the "
                 "row's, the column's, or all the entries; bold: the best in its row, closest to agreement; –: no "
                 "such point, or no number.")
@@ -118,13 +118,17 @@ def rows_of(rows: list[dict]) -> list[dict]:
     return [r for r in rows if not str(r.get("object", "")).startswith("/overlay/")]
 
 
-def means_of(rows: list[dict], key: str, st=None) -> dict[str, tuple[float, int]]:
-    """Each point's mean of a metric over the pages where it was compared, and their number."""
+def means_of(rows: list[dict], key: str, st=None, ranked=None) -> dict[str, tuple[float, int]]:
+    """Each point's number of a metric over the pages where it was compared, and their number: the engine's value (the
+    `values` table's, its median over the pages) when `ranked` is given, else the rows' `over_pages` mean."""
     rule = _rule(key)
     by: dict[str, list[float]] = {}
     for r in rows:
         if not r["is_reference"] and is_finite(r.get(key)) and (rule != "ratio" or r[key] > 0):
             by.setdefault(r["point"], []).append(float(r[key]))
+    if ranked is not None:
+        told = {p.point: p.values.get(key) for p in ranked.points}
+        return {p: (v if is_finite(v := told.get(p)) else None, len(found)) for p, found in by.items()}
     return {p: (_mean(v, rule, st), len(v)) for p, v in by.items()}
 
 
@@ -181,12 +185,12 @@ def _notes_of(name: str, st, notes: dict) -> None:
     notes[f"stat-{name}"] = M.describe(name, st.thresholds.get(name))
 
 
-def _ranking(rows: list[dict], key: str, notes: dict, st):
+def _ranking(rows: list[dict], key: str, notes: dict, st, ranked=None):
     """A metric's ranking (V174): each point's mean over the pages where it was compared, as sorted bars, best first (a
     ratio: closest to 1 first, bars from 1); None when no point has one."""
     rule = _rule(key)
     rows = rows_of(rows)
-    points, means = point_labels(rows), means_of(rows, key, st)
+    points, means = point_labels(rows), means_of(rows, key, st, ranked)
     means = {p: v for p, v in means.items() if v[0] is not None}
     if not means:
         return None
@@ -196,30 +200,26 @@ def _ranking(rows: list[dict], key: str, notes: dict, st):
     order = "closest to 1 first, bars from 1: blue above, orange below" if ratio else "highest first" if polarity == "higher" \
         else "closest to 0 first" if polarity == "zero" else "lowest first"
     name = M.title_of(key)
-    notes[f"ranking-{key}"] = RANKING_NOTE.format(name=name, order=order, mean=_mean_name(st))
+    notes[f"ranking-{key}"] = RANKING_NOTE.format(name=name, order=order)
     _notes_of(key, st, notes)
     notes["compared"] = COMPARED
     values = [means[p][0] for p in ranked]
     if document.any_cut([v - 1.0 if ratio else max(v, 0.0) for v in values]):
         order += ". " + document.CUT_KEY                                       # V205
-    return document.Ranking(f"{key}-ranking", f"{name}: each point's {_mean_name(st)} over its pages (pages compared)",
+    return document.Ranking(f"{key}-ranking", f"{name}: each point's median over its pages (pages compared)",
                          [f"{points[p]}  ({means[p][1]})" for p in ranked], values,
                          subtitle=order, base=1.0 if ratio else 0.0,
                          colours=(DARK, WARM) if ratio else (SERIES, SERIES),
                          notes=("legend", f"ranking-{key}", f"stat-{key}", "compared"))
 
 
-def _mean_name(st) -> str:
-    return "root mean square" if st is None or st.over_pages == "rms" else st.over_pages.replace("_", " ")
-
-
-def _crossed(rows: list[dict], key: str, notes: dict, st):
+def _crossed(rows: list[dict], key: str, notes: dict, st, ranked=None):
     """A metric's page cells against its curves (V198): each entry that point's mean over its pages (as its
     ranking's), the longer list down the rows, a mean column and a mean row, each row's best bold. None with one cell,
     when no curve is in two cells, or when a cell repeats a label."""
     rule = _rule(key)
     rows = rows_of(rows)
-    parts, means = _parts(rows), means_of(rows, key, st)
+    parts, means = _parts(rows), means_of(rows, key, st, ranked)
     cells = list(dict.fromkeys(c for c, _ in parts.values()))
     curves = list(dict.fromkeys(v for _, v in parts.values()))
     if len(cells) < 2 or len(curves) < 2 or not all(cells) or len(set(parts.values())) < len(parts):
@@ -268,7 +268,7 @@ def _natural(objects) -> list[str]:
     return sorted(objects, key=lambda o: [int(s) if s.isdigit() else s for s in re.split(r"(\d+)", o)])
 
 
-def _table_of(rows: list[dict], key: str, notes: dict, st):
+def _table_of(rows: list[dict], key: str, notes: dict, st, ranked=None):
     """A metric's table (V174): a row per point (in curve order, its page cell before its label) and a column per
     object, each cell the point's number on that object's page, then its mean; the reference curve's cell says "ref", a
     missing one "–". Shaded by its rule, its text white on dark. None when no point has a number."""
@@ -286,7 +286,9 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
     def number(point, obj):
         r = cells.get((point, obj))
         return None if r is None or r["is_reference"] or not is_finite(r.get(key)) else float(r[key])
-    means = {point: _mean([v for o in objects if (v := number(point, o)) is not None], rule, st) for point in points}
+    told = {p: v[0] for p, v in means_of(rows, key, st, ranked).items()} if ranked is not None else None
+    means = {point: told.get(point) if told is not None else _mean([v for o in objects if (v := number(point, o)) is not None],
+                                                                   rule, st) for point in points}
     found = [v for p in points for o in objects if (v := number(p, o)) is not None]
     if rule == "ratio":
         found = [v for v in found if v > 0]
@@ -320,5 +322,6 @@ def _table_of(rows: list[dict], key: str, notes: dict, st):
         styled = [styled[at[p]] for p in order]
     return _table(key, f"{M.title_of(key)}{against}\n{SHADING[rule]}",
                   [parts[p][1] if grouped else points[p] for p in order],
-                  [short[o] for o in objects] + ["rms"], styled, ("legend", f"stat-{key}", "compared", "table"), tail=1,
+                  [short[o] for o in objects] + ["median" if told is not None else "rms"], styled,
+                  ("legend", f"stat-{key}", "compared", "table"), tail=1,
                   groups=[parts[p][0] for p in order] if grouped else None)

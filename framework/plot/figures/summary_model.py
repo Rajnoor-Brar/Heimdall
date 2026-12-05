@@ -197,7 +197,8 @@ def _detail(rows: list[dict], key: str, notes: dict, st, ranked):
     when it has no number."""
     made = ranked.method.made_by("detail", [key])
     drawn = []
-    for item in (_ranking(rows, key, notes, st), _crossed(rows, key, notes, st), _table_of(rows, key, notes, st)):
+    for item in (_ranking(rows, key, notes, st, ranked), _crossed(rows, key, notes, st, ranked),
+                 _table_of(rows, key, notes, st, ranked)):
         if item is not None:
             drawn += _made(item, made)
     return document.Section(key, M.title_of(key), drawn) if drawn else None

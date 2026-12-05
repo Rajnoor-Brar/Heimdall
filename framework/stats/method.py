@@ -118,7 +118,7 @@ class Method:
         parts = {"leaderboard": [("gates", not_vetoed), ("cost",), ("category",), ("page_loss",), ("pages",), ("order",)],
                  "values": [("metrics", of_metrics)],
                  "category": [("metrics", of_metrics), ("category",), ("pages",)],
-                 "detail": [("metrics", of_metrics), ("pages", over_pages), ("optin", lambda c: c.name == "detail")],
+                 "detail": [("metrics", of_metrics), ("optin", lambda c: c.name == "detail")],
                  "marginal": [("marginals", lambda c: c.name != "key metrics"
                                and (not c.name.startswith("strata of ") or c.name == f"strata of {quantity}"))],
                  "key_metrics": [("metrics", of_metrics), ("marginals", lambda c: c.name == "key metrics")],

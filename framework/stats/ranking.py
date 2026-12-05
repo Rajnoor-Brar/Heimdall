@@ -93,12 +93,12 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
     groups: dict = {}
     for o in obs:
         groups.setdefault((o.cell, o.point), []).append(o)
+    shown = dict.fromkeys((*TOLD, *st.metrics, *(n for r in rows[:1] for n in r if n in metrics.REGISTRY)))
     out = []
     for (cell, point), group in groups.items():
         good = [o for o in group if not math.isnan(o.loss)]
         ps = PointLoss(cell=cell, point=point, n_pages=len(good), pages={o.page: o.loss for o in good},
-                       values={name: median([o.row.get(name, math.nan) for o in group])
-                               for name in dict.fromkeys((*TOLD, *st.metrics))})
+                       values={name: median([o.row.get(name, math.nan) for o in group]) for name in shown})
         if st.debias:
             ps.debiased = chain.debiased(ps.values)
         if good:

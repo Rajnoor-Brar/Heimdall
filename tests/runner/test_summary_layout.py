@@ -143,7 +143,17 @@ def test_rows_in_curve_order_are_grouped_under_their_cells():
 
 # ── page cells against curves (V198) ─────────────────────────────────────────────────────────────────
 
-def test_cells_against_curves_hold_each_points_mean_the_longer_list_down():
+def _medians(rows: list[dict], key: str) -> dict[str, tuple[float, int]]:
+    """Each point's median of `key` over its compared pages: the engine's `values`, worked out by hand."""
+    import statistics
+    by: dict = {}
+    for r in rows:
+        if not r["is_reference"] and r.get(key) == r.get(key) and r.get(key) is not None:
+            by.setdefault(r["point"], []).append(float(r[key]))
+    return {p: (statistics.median(v), len(v)) for p, v in by.items()}
+
+
+def test_cells_against_curves_hold_each_points_median_the_longer_list_down():
     import math
     rows = worst_rows()
     document = summary(rows, "", ALL)
@@ -155,13 +165,13 @@ def test_cells_against_curves_hold_each_points_mean_the_longer_list_down():
     assert crossed.headers == ["lepton QED shower on", "lepton QED shower off", "rms"]   # 38 cells down, 2 across
     assert [r.label for r in crossed.rows][:2] == ["NNPDF23lo_lpdfon", "NNPDF23lo_lpdfoff"]
     assert crossed.rows[-1].label == "rms" and crossed.rows[-1].bold and len(crossed.rows) == 39
-    means = bars.means_of(rows, "chi2_ndf")
+    means = _medians(rows, "chi2_ndf")
     first = crossed.rows[0]
     on, off = means["NNPDF23lo_lpdfon_on"][0], means["NNPDF23lo_lpdfon_off"][0]
     assert [c.text for c in first.cells] == [bars.shown_value(on), bars.shown_value(off), bars.shown_value(math.sqrt((on * on + off * off) / 2))]
     assert [c.bold for c in first.cells[:2]] == [on <= off, off <= on]          # the best in its row
     ratio = items["yield_ratio-crossed"].rows[0].cells
-    a, b = (means_ := bars.means_of(rows, "yield_ratio"))["NNPDF23lo_lpdfon_on"][0], means_["NNPDF23lo_lpdfon_off"][0]
+    a, b = (means_ := _medians(rows, "yield_ratio"))["NNPDF23lo_lpdfon_on"][0], means_["NNPDF23lo_lpdfon_off"][0]
     assert ratio[2].text == bars.shown_value(math.sqrt((a * a + b * b) / 2))        # a ratio's too
 
 

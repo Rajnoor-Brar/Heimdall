@@ -157,13 +157,16 @@ def native_slot(tables: tuple) -> str:
     return chosen(TITLE_NATIVE, schema.default("titles", TITLE_NATIVE), "top_center", layers)
 
 
-FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label")
+#: A curves.between entry's keys; its fill_style and hatch as a curve style's (round 47).
+FILL_BETWEEN_KEYS = ("from", "to", "colour", "alpha", "label", "fill_style", "hatch_colour", "hatch_alpha", "hatch_width")
+FILL_BETWEEN_LOOK = ("fill_style", "hatch_colour", "hatch_alpha", "hatch_width")
 
 
 def check_fill_between(errand, entries, where: str) -> None:
     """A curves.between list ([plot]'s, a set's, a figure's) at plan time: each entry's keys FILL_BETWEEN_KEYS; `from` and
     `to` curve filters naming the errand's quantities and tags; `colour` a colour (sweep_sets.COLOUR); `alpha` from 0 to
-    1; `label` text. Which curves they match is each page's (fill_between_of)."""
+    1; `label` text; `fill_style`, `hatch_colour`, `hatch_alpha`, `hatch_width` as a curve style's. Which curves they
+    match is each page's (fill_between_of)."""
     if entries == DEFAULT:
         return
     if not isinstance(entries, list):
@@ -184,6 +187,7 @@ def check_fill_between(errand, entries, where: str) -> None:
                 filter_values(errand, q, what, f"{at}.{end}")
         if "colour" in entry:
             check_curve_style({"colour": entry["colour"]}, at)
+        check_curve_style({k: entry[k] for k in FILL_BETWEEN_LOOK if k in entry}, at)
         if "alpha" in entry and not (_number(entry["alpha"]) and 0 <= entry["alpha"] <= 1):
             raise HeimdallError(f"curves.between alpha = {entry['alpha']!r} must be from 0 to 1", where=at)
         if "label" in entry and not isinstance(entry["label"], str):
@@ -214,6 +218,7 @@ def fill_between_of(errand, entries, folded: list, yodas: dict, name: str, fill=
                                 hint="a fill between two curves is bin by bin: name two curves with one binning")
         out.append({"from": ends[0], "to": ends[1], **({"colour": entry["colour"]} if "colour" in entry else {}),
                     **({"alpha": entry["alpha"]} if "alpha" in entry else {}),
+                    **{k: entry[k] for k in FILL_BETWEEN_LOOK if k in entry},
                     **({"label": canonical(fill(entry["label"]))} if "label" in entry else {})})
     return out
 

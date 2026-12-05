@@ -98,7 +98,7 @@ type  = "list"
 check = "lines"
 names = ["solid", "dashed", "dashdot", "dotted"]
 
-[kinds.fill_style]             # solid | outline | hatch:<pattern> (round 28)
+[kinds.fill_style]             # solid | outline | hatch:<pattern> (round 28) | solid+hatch:<pattern> (round 47)
 type  = "any"
 check = "fill_style"
 
@@ -133,6 +133,8 @@ type = "list"
 "curves.errors"                 = { kind = "choice", choices = ["bars", "band", "none"] }
 "curves.fill"                   = { kind = "choice", choices = ["none", "zero", "axis"] }
 "curves.fill_style"             = { kind = "fill_style" }
+"curves.hatch_width"            = { kind = "length", above = 0, says = "must be above 0 points" }
+"curves.band_style"             = { kind = "fill_style" }
 "curves.stack"                  = { kind = "bool" }
 "curves.alpha"                  = { kind = "alpha", min = 0, max = 1, range = true }
 "curves.band_alpha"             = { kind = "alpha", min = 0, max = 1, range = true }

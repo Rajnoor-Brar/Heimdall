@@ -113,6 +113,8 @@ CHANGED: dict[str, tuple] = {
     "legend.header_gap": (20.0, {}),                                    # round 28
     "legend.scale": (2.0, {}),
     "curves.fill_style": ("hatch:x", {"curves.fill": "zero"}),
+    "curves.hatch_width": (3.0, {"curves.fill": "zero", "curves.fill_style": "hatch:x"}),   # round 47
+    "curves.band_style": ("hatch:x", {"curves.errors": "band"}),
     "curves.stack": (True, {}),
     "legend.quantities": ("corner", {"page:quantities": ["pdf = one"]}),
     "curves.colour_by": (False, {"page:sweep": SWEPT}),                 # a sweep named: coloured, then the palette

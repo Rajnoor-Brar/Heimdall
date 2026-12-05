@@ -37,15 +37,24 @@ CURVE_FILLS = ("none", "zero", "axis")
 HATCHES = "/\\|-+xoO.*"
 
 
+#: The fill styles' words, for a hint.
+FILL_STYLES = f"solid | outline | hatch:<pattern> | solid+hatch:<pattern>, a pattern of {HATCHES}"
+
+
 def fill_style_ok(value) -> bool:
-    """solid | outline | hatch:<pattern>, the pattern of HATCHES' marks (repeated for density: "hatch://")."""
+    """solid | outline | hatch:<pattern> | solid+hatch:<pattern> (round 47: the fill under the hatch), the pattern of
+    HATCHES' marks (repeated for density: "hatch://")."""
     if value in ("solid", "outline"):
         return True
-    return isinstance(value, str) and value.startswith("hatch:") and bool(value[6:]) and set(value[6:]) <= set(HATCHES)
+    if not isinstance(value, str):
+        return False
+    pattern = value.removeprefix("solid+").removeprefix("hatch:") if value.startswith(("hatch:", "solid+hatch:")) else ""
+    return bool(pattern) and set(pattern) <= set(HATCHES)
 
 
-#: A look's keys: its line's, then its fill's.
-LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_colour", "fill_style")
+#: A look's keys: its line's, then its fill's, then its hatch's (round 47).
+LOOK_KEYS = ("colour", "line", "width", "alpha", "fill", "fill_alpha", "fill_colour", "fill_style", "hatch_colour",
+             "hatch_alpha", "hatch_width")
 
 
 #: Every drawn colour, in both backends: #rrggbb, or #rrggbbaa with an alpha.
@@ -62,7 +71,8 @@ def is_colour(value) -> bool:
 def check_curve_style(look, where: str) -> None:
     """A quantity value's curve look (V67): colour (COLOUR), line, width (points), alpha (its line's, 0 to 1, over its
     colour's own); its fill (CURVE_FILLS),
-    fill_alpha (0 to 1), fill_colour (a colour; the curve's own when left out) and fill_style (`fill_style_ok`);
+    fill_alpha (0 to 1), fill_colour (a colour; the curve's own when left out) and fill_style (`fill_style_ok`); its
+    hatch's hatch_colour (the fill's when left out), hatch_alpha (its line's when left out) and hatch_width (points);
     "default" for a key is the
     style's, as if left out."""
     if not isinstance(look, dict):
@@ -71,28 +81,30 @@ def check_curve_style(look, where: str) -> None:
         if value == schema.DEFAULT:
             continue
         number = isinstance(value, (int, float)) and not isinstance(value, bool)
-        if key in ("colour", "fill_colour"):
+        if key in ("colour", "fill_colour", "hatch_colour"):
             ok = is_colour(value)
         elif key == "line":
             ok = value in CURVE_LINES
-        elif key == "width":
+        elif key in ("width", "hatch_width"):
             ok = number and value > 0
         elif key == "fill":
             ok = value in CURVE_FILLS
         elif key == "fill_style":
             ok = fill_style_ok(value)
-        elif key in ("alpha", "fill_alpha"):
+        elif key in ("alpha", "fill_alpha", "hatch_alpha"):
             ok = number and 0 <= value <= 1
         else:
             raise HeimdallError(f"a style has no key '{key}'", where=where, hint=did_you_mean(key, list(LOOK_KEYS))
                            or f"its keys: {', '.join(LOOK_KEYS)}")
         if not ok:
             raise HeimdallError(f"style {key} = {value!r} is not one", where=where,
-                           hint={"colour": COLOUR_HINT, "fill_colour": COLOUR_HINT, "line": " | ".join(CURVE_LINES),
-                                 "width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
+                           hint={"colour": COLOUR_HINT, "fill_colour": COLOUR_HINT, "hatch_colour": COLOUR_HINT,
+                                 "line": " | ".join(CURVE_LINES), "width": "a number of points > 0",
+                                 "hatch_width": "a number of points > 0", "fill": " | ".join(CURVE_FILLS),
                                  "alpha": "a number from 0 (clear) to 1 (opaque)",
                                  "fill_alpha": "a number from 0 (clear) to 1 (opaque)",
-                                 "fill_style": f"solid | outline | hatch:<pattern> of {HATCHES}"}[key])
+                                 "hatch_alpha": "a number from 0 (clear) to 1 (opaque)",
+                                 "fill_style": FILL_STYLES}[key])
 
 
 #: What a merge entry may carry besides its quantity.

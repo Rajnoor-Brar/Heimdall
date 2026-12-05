@@ -290,9 +290,11 @@ plot.curves.x_bars | true or false | true
 plot.curves.errors | string | "bars"
 plot.curves.fill | string | "none"
 plot.curves.fill_style | string | "solid"
+plot.curves.hatch_width | number | 1.0
 plot.curves.stack | true or false | false
 plot.curves.alpha | number | 0.9
 plot.curves.band_alpha | number | 0.25
+plot.curves.band_style | string | "solid"
 plot.curves.fill_alpha | number | 0.25
 plot.curves.colour_by | string | "auto"
 plot.curves.colour_by_after | integer | 8

@@ -386,7 +386,8 @@ def _fill_of(curve: dict, style: dict) -> dict | None:
     if how == "none":
         return None
     return {"to": how, "own": own.get("fill_alpha"), "colour": own.get("fill_colour"),
-            "style": own.get("fill_style", style["curves"]["fill_style"])}
+            "style": own.get("fill_style", style["curves"]["fill_style"]),
+            "hatch": {k: own.get(f"hatch_{k}") for k in ("colour", "alpha", "width")}}
 
 
 def _r(values):
@@ -486,12 +487,58 @@ def _pens(curves: list, style: dict, given: frozenset = frozenset(), sweep: dict
                     "linewidth": float(look["width"]) if look.get("width") else float(style["curves"]["width"]),
                     "alpha": _alpha(look.get("alpha"), given, "curves.alpha", style, name, 1.0),
                     "band_alpha": _alpha(None, given, "curves.band_alpha", style, name, alphas["band_alpha"]), "own": name})
+        pen = out[-1]
+        pen["band"] = _looks(style["curves"]["band_style"], pen["color"], pen["band_alpha"],
+                             _hatch({}, name, pen["alpha"], style))
         fill = c.get("fill")
         if fill:
             shade = fill["colour"] or name
-            out[-1]["fill"] = {"to": fill["to"], "colour": colour(shade), "style": fill["style"],
-                               "alpha": _alpha(fill["own"], given, "curves.fill_alpha", style, shade, alphas["fill_alpha"])}
+            alpha = _alpha(fill["own"], given, "curves.fill_alpha", style, shade, alphas["fill_alpha"])
+            pen["fill"] = {"to": fill["to"], "colour": colour(shade), "alpha": alpha,
+                           "looks": _looks(fill["style"], colour(shade), alpha, _hatch(fill["hatch"], shade, pen["alpha"], style),
+                                           "facecolor")}
     return out
+
+
+def _hatch(own: dict, shade: str, line_alpha: float, style: dict) -> dict:
+    """A hatch's look (round 47): its own colour (`own`, else the fill's `shade`), alpha (its own, else its own colour's
+    aa, else the curve line's `line_alpha`, as a hatch was drawn before) and width in points (its own, else
+    curves.hatch_width)."""
+    name = own.get("colour") or shade
+    return {"colour": colour(name), "alpha": _alpha(own.get("alpha"), frozenset(), "", style, own.get("colour") or "", line_alpha),
+            "width": float(own.get("width") or style["curves"]["hatch_width"])}
+
+
+def _looks(how: str, shade: str, alpha: float, hatch: dict, solid_key: str = "color") -> list[dict]:
+    """How a fill, a shading or a band is drawn (`fill_style`'s grammar), each a fill_between's keywords, the lowest
+    first: solid, `shade` at `alpha`; outline, its edge alone at the hatch's alpha; hatch:<p>, the pattern in the hatch's
+    colour, alpha and width; solid+hatch:<p>, the solid and the hatch over it (round 47, V554). `solid_key`: a solid's
+    colour keyword as each drew it before (a band's and a shading's `color`, a fill's `facecolor`: a PDF's and an SVG's
+    bytes differ), so no page drawn before moves."""
+    solid = {solid_key: shade, "alpha": alpha, "linewidth": 0}
+    if how == "solid":
+        return [solid]
+    if how == "outline":
+        return [{"facecolor": "none", "edgecolor": shade, "alpha": hatch["alpha"],
+                 "linewidth": float(_rc_value("lines.linewidth"))}]
+    pattern = how.split("hatch:", 1)[1]
+    hatched = {"facecolor": "none", "hatch": pattern, "hatchcolor": hatch["colour"], "hatch_linewidth": hatch["width"],
+               "edgecolor": "none", "alpha": hatch["alpha"], "linewidth": 0}
+    return [solid, hatched] if how.startswith("solid+") else [hatched]
+
+
+def _shade(fill_between, looks: list[dict], *args, **kwargs) -> tuple:
+    """`fill_between(*args, **kwargs)` once a look, the lowest first; the legend's box, a Patch a look (a tuple of
+    them, drawn overlaid)."""
+    for look in looks:
+        fill_between(*args, **kwargs, **look)
+    return _boxes(looks)
+
+
+def _boxes(looks: list[dict]) -> tuple:
+    """A legend's boxes for these looks, a Patch each (a solid's colour its face's alone, as a box was drawn before)."""
+    from matplotlib.patches import Patch
+    return tuple(Patch(**{("facecolor" if k == "color" else k): v for k, v in look.items()}) for look in looks)
 
 
 def _size(style: dict, ratio: bool, below: list | None = None) -> tuple[float, float]:
@@ -560,8 +607,7 @@ def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: s
             mine = next(f.curve for f in numbers.fits if f.label == pad.against[4:]) if pad.against.startswith("fit:") \
                 else [c.label for c in numbers.curves].index(pad.against)
             edges = np.append(s.lo, s.hi[-1])
-            _band(pax, edges, _r(s.y - s.err), _r(s.y + s.err), pens[mine]["color"], pens[mine]["band_alpha"],
-                  _curve_layer(mine))
+            _band(pax, edges, _r(s.y - s.err), _r(s.y + s.err), pens[mine], _curve_layer(mine))
     for i, s in zip(pad.indices, pad.series):
         pen, c = pens[i], curves[i]
         edges, y, err = np.append(s.lo, s.hi[-1]), _r(s.y), _r(s.err)
@@ -572,7 +618,7 @@ def _pad(pax, pad, curves: list, pens: list, numbers, style: dict, data_label: s
         if pad.kind == "pull":
             continue
         if c["band"] or errors == "band":
-            _band(pax, edges, y - err, y + err, pen["color"], pen["band_alpha"], zorder)
+            _band(pax, edges, y - err, y + err, pen, zorder)
         elif errors == "bars":
             pax.errorbar(x, y, yerr=err, fmt="none", ecolor=pen["color"], elinewidth=pen["linewidth"],
                          xerr=[x - s.lo, s.hi - x] if style["curves"]["x_bars"] else None, alpha=pen["alpha"],
@@ -703,7 +749,7 @@ def _fits(ax, numbers, pens: list, style: dict) -> list[tuple]:
         ax.plot(x, one.fit.at(x), zorder=zorder, **look)
         if one.draw == "band":
             low, high = one.fit.band(x)
-            ax.fill_between(x, low, high, color=pen["color"], alpha=pen["band_alpha"], linewidth=0, zorder=zorder)
+            _shade(ax.fill_between, pen["band"], x, low, high, zorder=zorder)
         text = {"legend": "\n".join(_fit_lines(one)), "box": _text(one.label), "none": ""}[one.show]
         out.append((Line2D([], [], **look) if text else None, text))
     return out
@@ -781,8 +827,10 @@ def _figure(curves: list, reference: dict | None, page, numbers, window):
 
     def shading(b):                                 # its colour as written, else its `from` curve's; its alpha by the rule
         name = b.get("colour") or pens[b["from"]]["own"]
-        return {"from": b["from"], "to": b["to"], "colour": colour(name), "label": b.get("label"),
-                "alpha": _alpha(b.get("alpha"), given, "curves.fill_alpha", style, name, style["curves"]["fill_alpha"])}
+        alpha = _alpha(b.get("alpha"), given, "curves.fill_alpha", style, name, style["curves"]["fill_alpha"])
+        hatch = _hatch({k: b.get(f"hatch_{k}") for k in ("colour", "alpha", "width")}, name, pens[b["from"]]["alpha"], style)
+        return {"from": b["from"], "to": b["to"], "label": b.get("label"),
+                "looks": _looks(b.get("fill_style", "solid"), colour(name), alpha, hatch)}
     between = [shading(b) for b in page.document.get("fill_between", [])]
     handles, overflow = _curves(ax, rax, curves, reference, pens, style, (ylim[0], logy), between, given)
     fitted = _fits(ax, numbers, pens, style)               # round 31 P5e.2: each valid fit over its range
@@ -1207,7 +1255,7 @@ def _legend(fig, ax, handles: list, labels: list[str], header: str, style: dict,
     legend = ax.legend(handles, labels, title=header or None, borderaxespad=0.0, borderpad=0.0, frameon=False,
                        labelspacing=max(0.0, float(s["spacing"]) - 1.0), handlelength=float(s["symbol"]) * scale / size,
                        handletextpad=float(s["gap"]) * scale / size, alignment="right" if right else "left",
-                       markerfirst=not right, **place)
+                       markerfirst=not right, handler_map=_handlers(), **place)
     _header_gap(legend, style)
     legend.set_zorder(LAYER["legend"])
     ax.add_artist(legend)
@@ -1292,7 +1340,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
         styles[k] = {"color": pen["color"]}
         if pen.get("fill"):                          # a stack's from the curve below (round 28 P5b.3)
             base = below if below is not None else 0.0 if pen["fill"]["to"] == "zero" else bottom[0]
-            fills[k] = _fill(ax, edges, y, {**pen["fill"], "line_alpha": pen["alpha"]}, base, bottom[1])
+            fills[k] = _fill(ax, edges, y, pen["fill"], base, bottom[1])
         if style["curves"]["stack"]:                 # the engine's stack: every curve on one binning
             below = y
         as_band = c["band"] or errors == "band"
@@ -1304,13 +1352,13 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
         else:
             _steps(ax, edges, y, pen, zorder)
             if as_band:
-                _band(ax, edges, y - down, y + up, pen["color"], pen["band_alpha"], zorder)
+                _band(ax, edges, y - down, y + up, pen, zorder)
             elif errors == "bars":
                 ax.errorbar(x, y, xerr=[x - edges[:-1], edges[1:] - x] if style["curves"]["x_bars"] else None,
                             yerr=np.array([down, up]), fmt="none", ecolor=pen["color"], elinewidth=pen["linewidth"],
                             alpha=pen["alpha"], zorder=zorder)
             drawn = _plus(ax, pen)
-        handles[k] = (fills[k], drawn) if k in fills else drawn       # a filled curve: its "+" over a box
+        handles[k] = (*fills[k], drawn) if k in fills else drawn      # a filled curve: its "+" over its boxes
 
     if rax is not None:
         first = reference["scatter"] if reference is not None else curves[0]["scatter"]
@@ -1347,7 +1395,7 @@ def _curves(ax, rax, curves: list, reference: dict | None, pens: list, style: di
                          xerr=[ref_x - ref_edges[:-1], ref_edges[1:] - ref_x] if bars and style["curves"]["x_bars"] else None,
                          elinewidth=pen["linewidth"], alpha=pen["alpha"], zorder=zorder)
             if as_band:
-                _band(rax, ref_edges, ratio - downs, ratio + ups, pen["color"], pen["band_alpha"], zorder)
+                _band(rax, ref_edges, ratio - downs, ratio + ups, pen, zorder)
     _between(ax, rax, between, styles, shown, ratios, handles, bottom)
     return handles, overflow
 
@@ -1370,12 +1418,13 @@ def _steps(ax, edges, y, pen: dict, zorder: float) -> None:
                 zorder=zorder, **_line(pen))
 
 
-def _band(ax, edges, low, high, shade: str, alpha: float, zorder: float) -> None:
-    """An error band (or an envelope), per run of bins finite in both edges, in the curve's colour."""
+def _band(ax, edges, low, high, pen: dict, zorder: float) -> None:
+    """An error band (or an envelope), per run of bins finite in both edges, in the curve's colour, drawn as
+    curves.band_style says (the pen's `band` looks)."""
     import numpy as np
     for i, j in _runs(np.isfinite(low) & np.isfinite(high)):
-        ax.fill_between(edges[i:j + 1], np.append(low[i:j], low[j - 1]), np.append(high[i:j], high[j - 1]),
-                        step="post", color=shade, alpha=alpha, linewidth=0, zorder=zorder)
+        _shade(ax.fill_between, pen["band"], edges[i:j + 1], np.append(low[i:j], low[j - 1]),
+               np.append(high[i:j], high[j - 1]), step="post", zorder=zorder)
 
 
 def _plus(ax, pen: dict):
@@ -1429,9 +1478,7 @@ def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, ha
     curve's edges and values) and the ratio panel (`ratios`, over the reference); its colour `from`'s when it names
     none. On a log axis a value below the frame's bottom is taken at it."""
     import numpy as np
-    from matplotlib.patches import Patch
     for n, b in enumerate(between):
-        colour = b["colour"] or styles[b["from"]]["color"]
         panels = [(ax, shown, bottom[1])] + ([(rax, ratios, False)] if rax is not None else [])
         for axis, values, logy in panels:
             if b["from"] not in values or b["to"] not in values:
@@ -1441,36 +1488,37 @@ def _between(ax, rax, between: list, styles: dict, shown: dict, ratios: dict, ha
             if logy:
                 a, z = np.maximum(a, bottom[0]), np.maximum(z, bottom[0])
             for i, j in _runs(finite):
-                axis.fill_between(edges[i:j + 1], np.append(a[i:j], a[j - 1]), np.append(z[i:j], z[j - 1]), step="post",
-                                  color=colour, alpha=b["alpha"], linewidth=0, zorder=LAYER["between"])
+                _shade(axis.fill_between, b["looks"], edges[i:j + 1], np.append(a[i:j], a[j - 1]),
+                       np.append(z[i:j], z[j - 1]), step="post", zorder=LAYER["between"])
         if b["label"]:
-            handles[("between", n)] = Patch(facecolor=colour, alpha=b["alpha"], linewidth=0)
+            boxes = _boxes(b["looks"])
+            handles[("between", n)] = boxes[0] if len(boxes) == 1 else boxes
 
 
-def _fill(ax, edges, y, fill: dict, base, logy: bool):
-    """One fill (`_pens`': its colour and alpha): per run of finite bins (a voided bin is a gap), the steps closed down
-    to `base` (a number, or a stack's curve below, bin by bin); below every line (LAYER's fill). On a log axis a bin
-    below the base fills nothing. curves.fill_style (round 28 P5b.3): solid; outline, its edge alone; hatch:<pattern>,
-    the pattern in the fill's colour; an outline's and a hatch's lines at the curve's line alpha. Its legend box, a
-    Patch drawn the same way, is returned."""
+def _fill(ax, edges, y, fill: dict, base, logy: bool) -> tuple:
+    """One fill (`_pens`': its looks): per run of finite bins (a voided bin is a gap), the steps closed down to `base`
+    (a number, or a stack's curve below, bin by bin); below every line (LAYER's fill). On a log axis a bin below the
+    base fills nothing. curves.fill_style (round 28 P5b.3; round 47's solid+hatch and a hatch's own colour, alpha and
+    width): `_looks`. Its legend boxes, Patches drawn the same way, are returned."""
     import numpy as np
-    from matplotlib.patches import Patch
-    colour, how = fill["colour"], fill.get("style", "solid")
-    if how == "solid":
-        look = {"facecolor": colour, "alpha": fill["alpha"], "linewidth": 0}
-    elif how == "outline":
-        look = {"facecolor": "none", "edgecolor": colour, "alpha": fill.get("line_alpha", 1.0),
-                "linewidth": float(_rc_value("lines.linewidth"))}
-    else:
-        look = {"facecolor": "none", "hatch": how[len("hatch:"):], "hatchcolor": colour, "edgecolor": "none",
-                "alpha": fill.get("line_alpha", 1.0), "linewidth": 0}
     bases = np.broadcast_to(np.asarray(base, dtype=float), np.shape(y))
     for i, j in _runs(np.isfinite(y)):
         floor = bases[i:j]
         top = np.maximum(y[i:j], floor) if logy else y[i:j]
-        ax.fill_between(edges[i:j + 1], np.append(top, top[-1]), np.append(floor, floor[-1]), step="post",
-                        zorder=LAYER["fill"], **look)
-    return Patch(**look)
+        _shade(ax.fill_between, fill["looks"], edges[i:j + 1], np.append(top, top[-1]), np.append(floor, floor[-1]),
+               step="post", zorder=LAYER["fill"])
+    return _boxes(fill["looks"])
+
+
+def _handlers() -> dict:
+    """The legend's handlers: a fill's box keeps its hatch's width, which matplotlib's copy of a Patch leaves out."""
+    from matplotlib.legend_handler import HandlerPatch
+    from matplotlib.patches import Patch
+
+    def keep(box, patch):
+        box.update_from(patch)
+        box.set_hatch_linewidth(patch.get_hatch_linewidth())
+    return {Patch: HandlerPatch(update_func=keep)}
 
 
 def _rc_value(name: str):
@@ -1508,7 +1556,7 @@ def _outside(fig, ax, rax, legend, style: dict, data: bool = False, below: list 
     for spot in spots:                                   # the most columns that fit the frame's width
         shown, named = _columns(handles, labels, spot["ncol"], alone)
         placed = fig.legend(shown, named, title=title or None, bbox_transform=fig.transFigure, borderaxespad=0.0,
-                            frameon=False, **spot)
+                            frameon=False, handler_map=_handlers(), **spot)
         _header_gap(placed, style)
         placed.set_zorder(LAYER["legend"])
         if spot is spots[-1] or placed.get_window_extent(renderer).width <= frame.width * width_in * fig.dpi:

@@ -149,7 +149,7 @@ The right_up, right_middle, right_bottom and right_ratio titles, beside the fram
 
 # `curves`
 
-[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range)
+[`palette`](#palette) · [`width`](#width) · [`lines`](#lines) · [`x_bars`](#x_bars) · [`errors`](#errors) · [`fill`](#fill) · [`fill_style`](#fill_style) · [`hatch_width`](#hatch_width) · [`stack`](#stack) · [`alpha`](#alpha) · [`band_alpha`](#band_alpha) · [`band_style`](#band_style) · [`fill_alpha`](#fill_alpha) · [`colour_by`](#colour_by) · [`colour_by_after`](#colour_by_after) · [`colormap`](#colormap) · [`colormap_range`](#colormap_range)
 
 ## `palette`
 
@@ -205,7 +205,15 @@ Bars (at the bin centres) | band | none.
 |---|---|---|
 | string | `"solid"` | — |
 
-How a fill is drawn: solid | outline (its edge alone) | hatch:<pattern>, matplotlib's marks / \ | - + x o O . * (repeated for density: "hatch://"), in the fill's colour.
+How a fill is drawn: solid | outline (its edge alone) | hatch:<pattern>, matplotlib's marks / \ | - + x o O . * (repeated for density: "hatch://"), in the fill's colour | solid+hatch:<pattern> (the fill at fill_alpha, the hatch over it). A curve style's hatch_colour, hatch_alpha and hatch_width are its hatch's own.
+
+## `hatch_width`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | `1.0` | — |
+
+Points: a hatch's lines, in a fill, a curves.between and a band.
 
 ## `stack`
 
@@ -230,6 +238,14 @@ True: each curve drawn as the sum of those before it and itself, in order (a sta
 | number | `0.25` | — |
 
 0 to 1: a band's opacity (errors = "band", an envelope), when its colour has no alpha.
+
+## `band_style`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| string | `"solid"` | — |
+
+How a band (errors = "band", an envelope, a fit's) is drawn, as fill_style: its solid at band_alpha, its hatch in the curve's colour at its line's alpha.
 
 ## `fill_alpha`
 

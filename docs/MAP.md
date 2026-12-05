@@ -39,7 +39,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 ## stable/guide
 
 - [chains](stable/guide/chains.md): chains of tools: file chains, other generators, comparing generators and setups, stages made once (5 KB)
-- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-stats-chain, live-stats-sets
+- [errand-file](stable/guide/errand-file.md): an errand file's anatomy, a complete example, which value wins, imports and starting a new assignment (10 KB) ⟵ live: live-looks, live-quantity-labels, live-stats-analyses, live-stats-chain, live-stats-sets
 - [guide-failures](stable/guide/failures.md): what to do when a point fails, and what each common refusal means (4 KB)
 - [housekeeping](stable/guide/housekeeping.md): check, status, clean, reproduce, diff, and pinning which stack a study was made with (3 KB) ⟵ live: live-command-groups
 - [outputs](stable/guide/outputs.md): what a run writes and where: records, results, reports, cache; what is kept; what may be deleted (8 KB)
@@ -50,12 +50,12 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [plots-data](stable/guide/plots-data.md): reference data on pages, why the map is explicit, and ratio pads (1 KB) ⟵ live: live-canonical, live-fits, live-sources
 - [plots-figures](stable/guide/plots-figures.md): figure classes and what each builds, types, and how a figure inherits [plot] (6 KB)
 - [plots-sets](stable/guide/plots-sets.md): pages of chosen points: the totality set, named sets with page axes and curve groups, where, a list of pages, derived axes, looks, short forms, split (10 KB) ⟵ live: live-legend, live-quantity-labels
-- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-stamps, live-stats-chain, live-stats-sets
+- [plots-statistics](stable/guide/plots-statistics.md): the numbers behind each page: when a set is measured, [stats], statistics.csv's columns and sidecar, the metrics, the bar graphs (8 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets
 - [plots-style](stable/guide/plots-style.md): how a page's look is layered, a style file, legends outside the frame, and seeing the merged style (7 KB) ⟵ live: live-axes, live-canonical, live-colormaps, live-legend, live-looks, live-mpl-native, live-pads, live-quantity-labels, live-sweep-colours, live-working
-- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-chain, live-stats-sets, live-stats-speed
+- [plots-summary](stable/guide/plots-summary.md): a set's summary: summary.pdf typeset by pdflatex, summary.html, its sections and leaderboard, density, its words, and what happens without TeX (6 KB) ⟵ live: live-colormaps, live-drawing, live-landscape, live-looks, live-mpl-native, live-stamps, live-stats-analyses, live-stats-chain, live-stats-sets, live-stats-speed
 - [plots](stable/guide/plots.md): how a run's pages get made, and how to get the ones you want; objects, figures, pages and sets (10 KB)
 - [programs](stable/guide/programs.md): your own programs in a chain: a module, an integrated program, an exec tool, a tool folder of your own (4 KB)
-- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-stats-chain, live-stats-sets
+- [ranking](stable/guide/ranking.md): the Grand Ranking: how statistics.csv becomes each point's loss and rank; costs, gates, the leaderboard, marginals, baseline, the method record, heimdall u-res rank (11 KB) ⟵ live: live-landscape, live-stats-analyses, live-stats-chain, live-stats-sets
 - [reports](stable/guide/reports.md): heimdall u-res report: an A4 report of Runs' pages and numbers; recipes, sections, what it draws for itself, where it is built (8 KB) ⟵ live: live-drawing
 - [results-python](stable/guide/results-python.md): reading a run's results from Python, for notebooks and statistics tools (1 KB)
 - [scale](stable/guide/scale.md): making a study bigger: more Rivets, several points at once, replicas and combine, seeds, several event counts, Slurm (6 KB) ⟵ live: live-cluster-hpc, live-seeds-library, live-site-role
@@ -165,8 +165,9 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)
+- [live-stats-analyses](live/stats-analyses.md): a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split (4 KB)
 - [live-stats-chain](live/stats-chain.md): a stat set's ranking as a chain of registry means with their weights; coverage any, within's boards, the record by step (5 KB)
-- [live-stats-sets](live/stats-sets.md): stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens) (10 KB)
+- [live-stats-sets](live/stats-sets.md): stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens) (11 KB)
 - [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard (5 KB)
 - [live-sweep-colours](live/sweep-colours.md): a sweep's curves coloured by its value from a colour map, with a colour bar in place of their legend entries (3 KB)
 - [live-watch-eta](live/watch-eta.md): the live view's summary line ends in a rough time left: the events left over the events a second now (2 KB)

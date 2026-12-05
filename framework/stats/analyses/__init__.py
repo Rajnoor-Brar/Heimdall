@@ -1,4 +1,4 @@
-"""The analyses of a ranked stat set (round 42 S-14): a registry, as metrics and means are. An analysis is an id,
+"""The analyses of a ranked stat set (round 42 S-14, V552): a registry, as metrics and means are. An analysis is an id,
 what it needs, and a pure function of the ranked set to its tables; every one whose needs are met is computed (K1), a
 set's `analyses = [...]` narrows them, and one left out says why (`--plan`, the record). Each table is written by one
 writer, `write`: statistics/<set>/<id>.csv, and <id>/<name>.csv for a table of its own (a float at 10 digits, an absent

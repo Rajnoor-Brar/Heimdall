@@ -1,4 +1,4 @@
-"""`duets` (round 42 P5.2, S-15; K2, K3, Q3, Q3b): each pair of varied quantities (q, r). A cell (a, b) is the stratum
+"""`duets` (round 42 P5.2, S-15; K2, K3, Q3, Q3b, V553): each pair of varied quantities (q, r). A cell (a, b) is the stratum
 q = a, r = b: its points' mean loss (weighted by their priors), best and worst; each axis's sections (a value's best,
 mean and worst over all its points). The matrix: a panel per stratum of the rest R (the other varied quantities), each
 the pair's grid of its points' losses; the duet is the panels' cell-wise mean. The panels are laid out by `split`."""

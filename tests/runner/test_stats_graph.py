@@ -149,7 +149,7 @@ def numbered(errand, groups: dict, outcomes: dict) -> list:
         work = Path(os.path.commonpath([str(p.config.parent) for p in pages])) / "summary"
         out.append(measure.SetNumbers(set_, pages[0].numbers, rows, {}, names, {},
                                       statstable.stamp_of(pages, errand, set_, measured=lambda page: outcomes[str(page.config)][0]),
-                                      {"set": set_}, work))
+                                      {"set": {"name": set_}}, work))
     return out
 
 

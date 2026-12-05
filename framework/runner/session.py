@@ -24,7 +24,7 @@ from . import runs_recorder
 from .errors import HeimdallError
 from .request import RunRequest
 from .paths import records_root
-from .events import Bus, Hub, Journal, RunBus, RunLog
+from .events import Bus, Hub, Journal, RunBus, RunLog, Writer
 from .watch import view
 from .stages import draw_run
 from .session_plan import (
@@ -133,7 +133,8 @@ def run_command(request: RunRequest) -> int:
         )
         bus.subscribe(hub)
         hub.tell = bus.say
-        bus.subscribe(recorder)
+        recording = Writer(recorder, "recorder")            # K4: the registry's writes off the emitting thread
+        bus.subscribe(recording)
         if entry:
             control_thread(stopper, entry, bus, recorder)
     code, crashed = 2, None
@@ -157,8 +158,8 @@ def run_command(request: RunRequest) -> int:
     finally:
         if bus is not None:
             paused = code == 6 and stopper.paused and crashed is None
-            runs.finish(entry, code, crashed, state="paused" if paused else None,
-                        **{**recorder.close(), "records": recorder.records, "verdicts": recorder.verdicts,
+            runs.finish(entry, code, crashed, state="paused" if paused else None,   # every event drained first
+                        **{**recording.close(), "records": recorder.records, "verdicts": recorder.verdicts,
                            "counts": recorder.counts()})                                     # before the
             hub.close()                                                                              # stream ends
             notify(errand, code, paused)
@@ -427,10 +428,10 @@ def _listeners(request, planned: Planned, bus, tally) -> list:
     V202), the tally (the verdict's counts and failures, V200), the run log (always, V202), the journal (--journal)."""
     errand, configuration, plans = planned.errand, planned.configuration, planned.plans
     shown = view(request.plain, every=paths.log_settings()["worker_every"] if request.worker else 5.0)
-    run_log = RunLog(tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
-                     runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"])
-    journal = Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]) \
-        if plans and paths.keeping("journal") else None
+    run_log = Writer(RunLog(tools_point.run_folders(errand, configuration).run_log, run=getattr(bus, "run", None),
+                            runs=paths.log_settings()["runs"], compact=paths.log_settings()["compact"]), "runlog")
+    journal = Writer(Journal(plans[0].folders.journal, run=getattr(bus, "run", None), runs=paths.log_settings()["runs"]),
+                     "journal") if plans and paths.keeping("journal") else None
     return [shown, tally, run_log, *([journal] if journal else [])]
 
 

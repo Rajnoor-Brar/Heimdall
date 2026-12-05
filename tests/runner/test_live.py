@@ -1155,3 +1155,44 @@ def test_a_live_view_prints_a_snapshots_grids_with_their_hints():
             view._show(item)
     assert "── 8 points done" in said and " p01 | p02 | p03 | p04 | p05" in said
     assert "── 3 points failed (heimdall log Demo/jets/01_pdf/<point> says why)" in said
+
+
+def test_a_slow_writer_never_holds_the_bus(scratch):
+    """K4: the Journal, the run log and the Recorder hear the bus through a Writer, a queue and a thread of their own,
+    so a subscriber that takes 0.2 s an event leaves emit at once; close() drains, in order, then closes what it wraps."""
+    import json
+    import threading
+    import time
+    from runner.events import Bus, Journal, Writer
+    heard, threads = [], set()
+
+    class Slow:
+        def event(self, event):
+            threads.add(threading.current_thread().name)
+            time.sleep(0.2)
+            heard.append(event["n"])
+
+        def close(self):
+            return {"heard": len(heard)}
+
+    class Broken:
+        def event(self, event):
+            raise OSError("disk full")
+
+    bus, slow = Bus(), Writer(Slow(), "slow")
+    journal = Writer(Journal(scratch / "status.jsonl"), "journal")
+    broken = Writer(Broken())
+    for each in (slow, journal, broken):
+        bus.subscribe(each)
+    began = time.monotonic()
+    for n in range(10):
+        bus.emit("p", "t", {"k": "say", "msg": "x" * 100_000, "n": n})       # 1 MB said
+    assert time.monotonic() - began < 0.5                                   # not 10 × 0.2 s
+    assert slow.close() == {"heard": 10} and heard == list(range(10))
+    assert threads == {"heimdall-writer-slow"} and threading.current_thread().name not in threads
+    journal.close()
+    broken.close()
+    lines = (scratch / "status.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["n"] for line in lines] == list(range(10))
+    bus.emit("p", "t", {"k": "say", "msg": "late", "n": 10})              # after close: dropped
+    assert heard == list(range(10))

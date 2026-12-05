@@ -172,6 +172,47 @@ class RunBus:
         self.bus.unsubscribe(subscriber)
 
 
+class Writer:
+    """A subscriber that writes off the emitting thread (K4): each event is put on its own queue at once, and a thread
+    of its own hands them, in order, to the object it wraps (a Journal, a RunLog, the Recorder), so a slow disk never
+    holds the bus's lock, and with it a tool's reader. `close()` drains, joins, then closes what it wraps and returns
+    what that returns. An error of the wrapped object is said once on stderr, and the writer goes on."""
+
+    _END = object()
+
+    def __init__(self, wrapped, name: str = ""):
+        self.wrapped = wrapped
+        self._queue: queue.SimpleQueue = queue.SimpleQueue()
+        self._said = False
+        self._closed = False
+        self._thread = threading.Thread(target=self._drain, name=f"heimdall-writer{'-' + name if name else ''}",
+                                        daemon=True)
+        self._thread.start()
+
+    def event(self, event: dict) -> None:
+        if not self._closed:                        # after close, what it wraps hears nothing more
+            self._queue.put_nowait(event)
+
+    def _drain(self) -> None:
+        hand = getattr(self.wrapped, "event", self.wrapped)
+        while (event := self._queue.get()) is not self._END:
+            try:
+                hand(event)
+            except Exception as error:              # never the run's end: said once
+                if not self._said:
+                    self._said = True
+                    print(f"heimdall: a writer ({type(self.wrapped).__name__}) failed: {type(error).__name__}: {error}; "
+                          "it goes on", file=sys.stderr)
+
+    def close(self):
+        self._closed = True
+        if self._thread.is_alive():
+            self._queue.put_nowait(self._END)
+            self._thread.join()
+        closing = getattr(self.wrapped, "close", None)
+        return closing() if closing is not None else None
+
+
 class Journal:
     """--journal: every event of one run in its status.jsonl, the last run's only (V467): the run before is moved to
     log/status-<when it began>.jsonl beside it first, and log/ keeps `runs - 1` of them (`[run] log.runs`; 0 keeps

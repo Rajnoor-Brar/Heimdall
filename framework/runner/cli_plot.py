@@ -16,7 +16,7 @@ from . import config as configmod
 from . import stages as stagesmod
 from .cli_parse import heimdall_flags
 from .errors import HeimdallError
-from .events import Bus, Hub
+from .events import Bus, Hub, Writer
 from .paths import records_root, results_root
 from .request import RunRequest
 from .stages import drawing, on_document, shown_target, write_documents
@@ -262,7 +262,8 @@ def plot_worker(args, worker: str) -> int:
     bus.subscribe(shown)
     bus.subscribe(hub)
     hub.tell = bus.say
-    bus.subscribe(recorder)
+    recording = Writer(recorder, "recorder")              # K4: the registry's writes off the emitting thread
+    bus.subscribe(recording)
     voices: dict[Path, progress.Reporter] = {}
 
     def voice(target: Path) -> progress.Reporter:
@@ -291,7 +292,7 @@ def plot_worker(args, worker: str) -> int:
     finally:
         bus.unsubscribe(shown)
         shown.end()
-        recorder.close()
+        recording.close()                                   # every event drained first
         runs.finish(entry, code, crashed, stage=None, step=None)
         hub.close()
 

@@ -33,7 +33,7 @@ shell_rc    = true         # after a build: `gjallarhorn` and `bifrost` into ~/.
 # The Python packages (in the base, from conda-forge; or in the venv, from pip): the framework's. Add the
 # analysis ones you want (scipy, pandas, pyhf, …). iminuit: the plots' fits of models other than polynomials.
 python_packages = ["numpy", "cython", "tomli_w", "rich", "pyyaml", "pillow", "matplotlib", "uproot",
-                   "awkward", "pytest", "iminuit"]
+                   "awkward", "pytest", "iminuit", "scipy", "pandas", "statsmodels", "jinja2"]
 
 # What the `ufo-models` package (toolkit @bsm-models) fetches into MadGraph's models/: URLs of UFO
 # archives (.tgz, .tar.gz or .zip), e.g. from the FeynRules model database. Empty: nothing.

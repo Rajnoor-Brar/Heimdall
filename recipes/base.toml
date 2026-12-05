@@ -50,6 +50,7 @@ framework = ["tomlplusplus"]                 # Paint, App_Pythia, the module kit
 [base.tools]
 build = ["make", "cmake", "pkg-config", "autoconf", "automake", "libtool", "patch", "pip"]
 decks = ["pandoc", "poppler"]                # heimdall deck, sheets; TeX stays the OS's (doc:base)
+explorer = ["nodejs"]                        # round 43's explorer, round 42's parity test (Q7)
 whizard = ["ocaml >=4.08"]                   # O'Mega's compiler. ">=4.08", Whizard's floor: a lock keeps an old
                                              # OCaml that "*" allows (4.06.1, chosen beside ocaml-findlib, whose
                                              # builds hold OCaml at 4.14 with GCC 13-14 only; Whizard does not use

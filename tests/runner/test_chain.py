@@ -1,4 +1,4 @@
-"""stats/chain.py (round 42 P4, S-10 to S-13): the ranking as a chain of registry means over a stat set's cube,
+"""stats/chain.py (round 42 P4, S-10 to S-13, V551): the ranking as a chain of registry means over a stat set's cube,
 held to today's ranking (tests/runner/legacy_ranking.py, frozen at P3's end) to the last bit."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""The ranking's chain (design 20 § The chain; round 42 S-10): a stat set's values through four steps, each a mean
+"""The ranking's chain (design 20 § The chain; round 42 S-10, V551): a stat set's values through four steps, each a mean
 of `means.REGISTRY` with its weights.
 
     v[p,o,m] --cost--> c[p,o,m] --over_metrics--> C[p,o,k] --over_categories--> L[p,o] --over_objects--> L[p]

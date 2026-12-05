@@ -13,7 +13,8 @@ its name when the job is done; a file not made fails the job. A job's failure is
 skipped, its group is incomplete. A dead worker breaks the pool: it is made again and the jobs that were running are
 run again one at a time, each alone, so the one that kills its worker is failed and the rest go on. A stop (`should_stop`
 or a KeyboardInterrupt) starts nothing more, gives running `py` jobs `grace` seconds, ends running `cmd` jobs at once,
-and leaves every group with a job not done incomplete; the KeyboardInterrupt is raised again, carrying the outcome.
+removes a stopped `py` job's `.part` files once its process is ended, and leaves every group with a job not done
+incomplete; the KeyboardInterrupt is raised again, carrying the outcome.
 """
 
 from __future__ import annotations
@@ -90,9 +91,14 @@ def _drop(*, wait: bool, kill: bool = False) -> None:
     global _pool, _shape
     if _pool is None:
         return
-    if kill:
-        for process in list((getattr(_pool, "_processes", None) or {}).values()):
-            process.terminate()
+    processes = list((getattr(_pool, "_processes", None) or {}).values()) if kill else []
+    for process in processes:
+        process.terminate()
+    for process in processes:                          # ended before anything of theirs is cleared
+        process.join(5.0)
+        if process.is_alive():
+            process.kill()
+            process.join()
     _pool.shutdown(wait=wait, cancel_futures=True)
     _pool, _shape = None, (0, 0)
 
@@ -390,6 +396,8 @@ class _Pass:
         for job in self.graph:
             if job.id not in self._settled():
                 self.outcome.stopped.add(job.id)
+                for path in job.writes if job.kind == "py" else ():   # its process ended: nothing writes them now
+                    partial(path).unlink(missing_ok=True)
                 self._say(job, "stopped")
 
     def _groups(self) -> None:

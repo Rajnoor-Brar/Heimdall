@@ -6,6 +6,8 @@ from __future__ import annotations
 import os
 import signal
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -166,6 +168,40 @@ def test_stop_ends_a_running_command_at_once(scratch, six):
     outcome = pool.run(Graph(jobs), workers=2, say_done=lambda job, state: settled.append(job.id),
                        should_stop=lambda: "quick" in settled, grace=5)
     assert time.monotonic() - started < 10 and "long" in outcome.stopped and "quick" in outcome.done
+
+
+def test_stop_leaves_no_part_file(scratch, six):
+    """Four py jobs still writing when the stop comes, `grace` too short for them: each is ended, and nothing of
+    theirs is left half written."""
+    started = time.monotonic()
+    jobs = [py(f"p{i}", "scribbles", 30, writes=[scratch / f"p{i}.txt"]) for i in range(4)]
+    outcome = pool.run(Graph(jobs), workers=4, should_stop=lambda: time.monotonic() - started > 1.5, grace=0.5)
+    assert outcome.stopped == {"p0", "p1", "p2", "p3"}
+    assert list(scratch.glob("*.part*")) == [] and list(scratch.glob("p*.txt")) == []
+
+
+def test_stop_by_a_keyboard_interrupt_leaves_no_part_file(scratch, six):
+    started = time.monotonic()
+
+    def interrupted():
+        if time.monotonic() - started > 1.5:
+            raise KeyboardInterrupt
+        return False
+    jobs = [py(f"q{i}", "scribbles", 30, writes=[scratch / f"q{i}.txt"]) for i in range(4)]
+    with pytest.raises(KeyboardInterrupt) as caught:
+        pool.run(Graph(jobs), workers=4, should_stop=interrupted, grace=0.5)
+    assert caught.value.outcome.stopped == {"q0", "q1", "q2", "q3"}
+    assert list(scratch.glob("*.part*")) == []
+
+
+def test_stop_at_one_slot_leaves_no_part_file(scratch, six):
+    """At one slot the job runs in this process: a Ctrl-C lands inside it."""
+    timer = threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGINT))
+    timer.start()
+    with pytest.raises(KeyboardInterrupt) as caught:
+        pool.run(Graph([py("r0", "scribbles", 30, writes=[scratch / "r0.txt"])]), workers=1)
+    timer.join()
+    assert caught.value.outcome.stopped == {"r0"} and list(scratch.glob("*.part*")) == []
 
 
 def test_stop_a_worker_is_deaf_to_sigint(scratch, six):

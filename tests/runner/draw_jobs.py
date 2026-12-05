@@ -48,3 +48,12 @@ def dies(code: int, seconds: float = 0.0) -> None:
 
 def forgets(*, writes) -> None:
     """Writes nothing of what it said it would."""
+
+
+def scribbles(seconds: float, *, writes) -> int:
+    """Writes its file again and again for `seconds`, opening it anew each time, as a slow drawing would."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        Path(writes[0]).write_text(f"{time.monotonic_ns()}\n", encoding="utf-8")
+        time.sleep(0.02)
+    return os.getpid()

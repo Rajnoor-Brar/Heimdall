@@ -1,0 +1,36 @@
+# P12 · The image, and `param` (design 19 P3)
+
+The design is [19 P3](../../design_plans/19_cluster/P3_image_param.md), steps 1 and 3–10 (step 2, the rename, was P1.3). Gate 2 item 4: downloads (b) before (c), each named in Progress before it runs.
+
+**P12.1 The 2.17 floor tried** (S, download (b): pixi's static binary, about 25 MB, and conda-forge's repodata, about 100 MB, on `param`).
+- `base_glibc` (default: the host's `ldd --version`) is written into the base's manifest as `system-requirements`.
+- A pixi solve on `param`'s login node, nothing installed.
+- If it solves: `param` is a native site through round 38's bootstrap, with Spack's Python as the helper (19 P3), and P12.6's image is still built (it is the only stack of the lab PC's own binaries). If it does not, the solve's error goes in Progress, and the image is the route.
+- Check: `python -m pytest -q tests/runner/test_bootstrap.py -k glibc`; the solve's output in Progress.
+
+**P12.2 Roots apart, binds** (M), steps 3 and 4:
+- the program root from `HIMINBJORG_IMAGE`, else `HIMINBJORG`; the state root always `HIMINBJORG`;
+- binds by one rule, `--cleanenv`.
+- Check: `python -m pytest -q tests/runner/test_roots.py tests/runner/test_image.py` (a read-only fake image root; every write lands in the scratch state root).
+
+**P12.3 The shim** (S, step 5): `apptainer run x.sif --install-shim ~/bin`.
+- Check: `python -m pytest -q tests/runner/test_image.py -k shim`.
+
+**P12.4 Planning inside, Slurm outside** (M, step 6; I-86, C2).
+- `submit.sh` is written inside the image and run by the shim on the host.
+- `squeue`, `sacct` and `scancel` run on the host.
+- D9's refusal is lifted for an image.
+- Check: `python -m pytest -q tests/runner/test_image.py -k submit tests/integration/test_cluster_emulated.py`.
+
+**P12.5 User code, PDF sets, F3** (S, steps 7–9): `<work>/build/<image revision>/`; `pdf_sets` plus a bound `LHAPDF_DATA_PATH` folder; the image's revision in a record.
+- Check: `python -m pytest -q tests/runner/test_image.py -k "build or pdf or revision"`.
+
+**P12.6 The image built and `param`** (L, download (c): Ubuntu 24.04 from Docker Hub and the stack's packages, a few GB, named with its size in Progress first; I-85).
+1. Built on the lab PC, detached and light (`setsid nohup taskset -c 0-5 nice -n 10 …`).
+2. Copied to `param`.
+3. `heimdall run --with slurm --probe` through the shim (or natively, by P12.1).
+4. The Demo `--with slurm` on `param` (`spread = true`, 19 P2), with one job re-planned and agreeing with the plan (no `changed`).
+
+- Check: the probe's table and the Demo's outcome in Progress; `squeue -u $USER` on `param` empty at the end.
+
+Blocked by: P11. Log:

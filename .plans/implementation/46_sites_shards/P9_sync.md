@@ -1,0 +1,40 @@
+# P9 · Results pushed to the lab PC (design 19 P5)
+
+The design is [19 P5](../../design_plans/19_cluster/P5_sync.md), under the new names: `[slurm] sync`, `[slurm.sync]`, `heimdall run <A>/<E>/<R> --with slurm --sync`. Gate 3 items 1–5 and 7.
+
+**P9.1 The code** (M).
+- `[clients.<name>]` in machine.toml (`ssh`, `inbox`), and `[slurm] sync = [<client>, …]`.
+- A client not in machine.toml is refused at `--plan`.
+- The sync job comes after the finish job (`afterany`, 1 CPU, `[slurm.sync]` over `[slurm]`, 30 min by default). It runs `heimdall run <A>/<E>/<R> --with slurm --sync`, which for each client:
+  - rsyncs `records/<A>/<E>/<R>/` without `logs/`, plus `results/…` and `reports/…`, into `<inbox>/<site>/<work name>/`;
+  - uses `--copy-unsafe-links` (X5), `--partial`, no `--delete`, three tries 1, 4 and 16 min apart;
+  - writes `sync.toml` last;
+  - records the outcome in `jobs.toml` (`synced`), printed by `--status`.
+- A failing sync never changes the Run's verdict.
+- Acceptance: 19 P5 § Checks' tests, plus a pooled point (a library link) arriving as a real folder with its files.
+- Check: `python -m pytest -q tests/runner/test_sync.py tests/runner/test_cluster.py`.
+- Files: `cluster.py` (or `cluster_sync.py`), `cli_parse.py`, the schema (own hunks), `tests/runner/test_sync.py` (new). Stub `rsync`, `ssh`, `sbatch` first on PATH.
+
+**P9.2 The probe's row** (XS): "reach client lab", meaning the client's port 22 from the login node and from the probe's node.
+- Check: `python -m pytest -q tests/runner/test_cluster_probe.py`.
+
+**P9.3 The key and the client** (S, gate 3 item 7). On `hpc`:
+- `ssh-keygen -t ed25519 -N "" -f ~/.ssh/heimdall_sync`;
+- `~/.ssh/config` backed up, and `Host lab` added (HostName 172.19.7.227, the lab PC's user, IdentityFile `~/.ssh/heimdall_sync`, IdentitiesOnly yes);
+- `machine.toml` backed up, and `[clients.lab] ssh = "lab", inbox = "Himinbjorg/inbox"` added.
+
+On the lab PC:
+- `~/.ssh/authorized_keys` backed up;
+- one line added: `restrict,from="<hpc's addresses>",command="rrsync -wo <home>" <the key>`. The addresses are read from the lab PC's sshd log after one connection with the key, before `restrict` is added, or from `hpc`'s login and node addresses (`hostname -I` on each).
+- `~/Himinbjorg/inbox/` is made.
+
+Each command and backup path goes in Progress.
+
+**P9.4 The milestone** (S).
+1. The Demo with `[slurm] sync = ["lab"]`: its Run appears in the lab PC's `~/Himinbjorg/inbox/hpc/<demo>/` with nothing typed on the lab PC, `sync.toml` last.
+2. The key cannot read (`rsync -e "ssh -i ~/.ssh/heimdall_sync" lab:x .` refused) and opens no shell.
+3. `Host lab` is pointed at a closed port, and a second run records `failed`. The port is restored, and `--sync` by hand sends it. Nothing on the lab PC is stopped.
+
+- Check: the above, in Progress.
+
+Blocked by: P8. Log:

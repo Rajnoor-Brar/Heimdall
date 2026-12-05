@@ -165,10 +165,12 @@ Assumptions until corrected:
 - 2026-12-05: the developer's design taken as the source; `split` renamed `append`; the mode set per combined quantity (both kinds in one point). Gate 1 asked.
 - 2026-12-05: a plain split by `shards` and `shard_events` (the developer's precedence rule), events combined, and `name_event` brought to the gate (items 9–12).
 - 2026-12-05: gate 1 answered, every item as recommended; plan approved; phase files written. Two choices made in writing them, open to correction: an index shard's folder tag is `shard<k>`; a mode's table may carry `args` (extra arguments, appended) beside the handler's options.
+- 2026-12-05: written as round 46 with design 19; on Slurm a point's merge runs in the worker that ends its last shard, the finish job merging what is left.
 
 ## Progress
 
 - [x] Plan written (2026-12-05).
 - [x] Gate 1 answered; plan approved (2026-12-05).
 - [x] Phase files written.
+- [x] Phases written as [round 46](../../implementation/46_sites_shards/00_Plan.md), combined with design 19's P2–P5 (2026-12-05).
 - [ ] P0 audit.

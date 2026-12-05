@@ -68,3 +68,9 @@ The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there
 | Round | Source | Size | Ask-first inside | Status |
 |---|---|---|---|---|
 | [45 concurrency](45_concurrency/00_Plan.md) | [audit concurrency](../audits/concurrency/00_Index.md) K1, K7, K2, K3, K4; `core_weight` | M, 5 phases | none (gate answered 2026-12-05; no identity moves) | written 2026-12-05; not ordered built. Design 22's P4 needs its P1 |
+
+## Designs 19 (P2–P5) and 22's round
+
+| Round | Source | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| [46 sites and shards](46_sites_shards/00_Plan.md) | [design 19](../design_plans/19_cluster/00_Plan.md) P2–P5, [design 22](../design_plans/22_shards/00_Plan.md) P0–P6 | XL, 14 phases | settled at its gate X1–X7: the identity change of combined points (22 item 1), the downloads and the image (19 gate 2), the key and `hpc`'s setup (19 gate 3), one push of `main` | written 2026-12-05; not ordered built; after round 45 |

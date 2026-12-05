@@ -88,12 +88,13 @@ Assumptions: the lab PC stays on and on the institute network; one always-on cli
 - 2026-12-02: gate 2 answered as recommended: `sites/<site>/`; inputs by rsync; `site init` sends by rsync; the three downloads, each at its phase; the stack built on `hpc` in a job. Plan approved.
 - 2026-12-05: P5 appended at the developer's ask ("append 22 as part of 19"): results pushed by a site to an always-on client, and `git pull` as a site's update; it would amend D17 for one transfer and replace D21. Gate 3 asked.
 - 2026-12-05: gate 3 answered, every item as recommended: the site pushes in a sync job (D17 amended for this transfer); the inbox, without `logs/`; the address a Host line, its lease unknown; `git pull --ff-only` replaces D21; the setup of item 7 approved for P5's round, the closed port for the offline test.
+- 2026-12-05: P2–P5 written as round 46, combined with design 22 (the developer's ask): renames first, `hpc` before `param` (P4 before P3), no pauses at milestones, one push of `main` at P5's update step, transfers copy library links (`--copy-unsafe-links`).
 
 ## Progress
 
 - [x] Audit (`.plans/audits/cluster/`).
 - [x] Gate 1 answered.
 - [x] Gate 2 answered; plan approved (2026-12-02).
-- [ ] Rounds written: P1, then each phase after the previous phase's milestone.
+- [x] Rounds written: P1 (round 38); P2–P5 with design 22 as [round 46](../../implementation/46_sites_shards/00_Plan.md) (2026-12-05).
 - [x] P5 appended (2026-12-05): results pushed to an always-on client, `git pull` as a site's update.
 - [x] Gate 3 answered (2026-12-05).

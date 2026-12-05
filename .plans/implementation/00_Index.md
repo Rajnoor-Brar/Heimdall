@@ -62,3 +62,9 @@ Rounds 36 and 37 closed 2026-12-02 (their record in [Notes](../Notes.md)); their
 | [38 the cluster, safe on `hpc`](38_cluster_hpc/00_Plan.md) | P1 | L (hours of build on `hpc`) | the downloads and the build on `hpc` (gate 2: yes); a pause before P6 | written 2026-12-02, not started |
 
 The wrap-up's round 20 (I-75, I-86) overlaps design 19's P3: I-86 is built there, and round 20 keeps I-75 alone.
+
+## The concurrency audit's round
+
+| Round | Source | Size | Ask-first inside | Status |
+|---|---|---|---|---|
+| [45 concurrency](45_concurrency/00_Plan.md) | [audit concurrency](../audits/concurrency/00_Index.md) K1, K7, K2, K3, K4; `core_weight` | M, 5 phases | none (gate answered 2026-12-05; no identity moves) | written 2026-12-05; not ordered built. Design 22's P4 needs its P1 |

@@ -228,18 +228,35 @@ def run_keys(measured) -> dict:
     return {f"{point}\t{observable}": entry["key"] for point, observable, entry in measured if "measured" in entry}
 
 
+#: The code a Run table's metrics are made by (round 44 P0.2): its sha256 is in the sidecar, so a change to a metric
+#: rewrites the table though no key moved. Names under framework/stats/.
+RUN_CODE = ("metrics.py", "bins.py", "presets.py", "table.py")
+
+
+def run_code() -> str:
+    """One sha256 over RUN_CODE's bytes, in its order."""
+    import hashlib
+    digest, here = hashlib.sha256(), Path(__file__).parent
+    for name in RUN_CODE:
+        digest.update(name.encode())
+        digest.update((here / name).read_bytes())
+    return digest.hexdigest()
+
+
 def write_run(measured, target: Path, names, *, lens: dict, logx: bool = False, normalised: bool = False,
               centres: str = "mid") -> bool:
-    """statistics/table/<lens>.csv and its <lens>.json: written only when a row's measurement key or the metric list
-    moved (the sidecar holds both), else left as it is, its mtime kept. Whether it was written."""
+    """statistics/table/<lens>.csv and its <lens>.json: written only when a row's measurement key, the metric list or
+    the metrics' code (run_code) moved (the sidecar holds all three), else left as it is, its mtime kept. Whether it
+    was written."""
     measured = list(measured)
-    keys, wanted = run_keys(measured), intrinsic(names)
+    keys, wanted, code = run_keys(measured), intrinsic(names), run_code()
     side = target.with_suffix(".json")
     try:
         stored = json.loads(side.read_text(encoding="utf-8")) if side.is_file() and target.is_file() else None
     except (OSError, ValueError):
         stored = None
-    if stored and stored.get("format") == RUN_FORMAT and stored.get("keys") == keys and stored.get("metrics") == wanted:
+    if stored and stored.get("format") == RUN_FORMAT and stored.get("keys") == keys and stored.get("metrics") == wanted \
+            and stored.get("code") == code:
         return False
     rows = run_rows(measured, wanted, logx=logx, normalised=normalised, centres=centres)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -251,7 +268,7 @@ def write_run(measured, target: Path, names, *, lens: dict, logx: bool = False, 
                       for k, v in row.items()})
     _whole(target, handle.getvalue())
     _whole(side, json.dumps({"format": RUN_FORMAT, "lens": lens, "columns": [*RUN_COLUMNS, *wanted], "metrics": wanted,
-                             "keys": keys}, indent=1, sort_keys=True) + "\n")
+                             "keys": keys, "code": code}, indent=1, sort_keys=True) + "\n")
     return True
 
 

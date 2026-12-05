@@ -134,3 +134,20 @@ def test_an_errand_file_holds_regions(scratch):
     data = raw()
     data["stats"] = {"observables": {"d01@low": {"object": "d01-x01-y01", "window": [0.0, 5.0]}}}
     assert parse(data, scratch).stats["observables"]["d01@low"]["window"] == [0.0, 5.0]
+
+
+def test_the_job_that_shapes_an_entry_is_in_its_key_and_the_listing_is_not(run, scratch, monkeypatch):
+    """Round 44 P0.2: measure_job.py (measure_point, _numbers, _exact) is in measures.CODE, so a change to it measures
+    every point again; measures.py (the listing and the sets) is not, so a change to it measures none."""
+    from runner.paths import heimdall_root
+    root = scratch / "checkout"
+    for rel in (*measures.CODE, "runner/measures.py"):
+        (root / "framework" / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / "framework" / rel).write_bytes((heimdall_root() / "framework" / rel).read_bytes())
+    monkeypatch.setattr(measures, "heimdall_root", lambda: root)
+    measured(run)
+    job, listing = root / "framework" / "runner" / "measure_job.py", root / "framework" / "runner" / "measures.py"
+    listing.write_text(listing.read_text(encoding="utf-8") + "\n# moved\n", encoding="utf-8")
+    assert ran(measured(run)) == set()
+    job.write_text(job.read_text(encoding="utf-8") + "\n# moved\n", encoding="utf-8")
+    assert ran(measured(run)) == {f"measure:p{i}" for i in range(4)}

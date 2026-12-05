@@ -56,3 +56,16 @@ def test_its_numbers_read_back_exactly(run, scratch):
     entry = measures.read(run, Lens(), "p3")["ana/d01-x01-y01"]
     row = next(r for r in table.read_run(target) if r["point"] == "p3")
     assert (row["area"], row["chi2"], row["ratio_sum"]) == (entry["area"], entry["chi2"], entry["ratio_sum"])
+
+
+def test_it_is_rewritten_when_a_metrics_code_moves(run, scratch, monkeypatch):
+    """Round 44 P0.2: the sidecar holds the sha256 of the metrics' code (table.RUN_CODE): a change to metrics.py
+    rewrites the table though no key moved; an unchanged code keeps it."""
+    stored(run)
+    target = scratch / "t" / "drawn.csv"
+    assert measures.table(run, Lens(), NAMES, target)
+    assert not measures.table(run, Lens(), NAMES, target)
+    assert "metrics.py" in table.RUN_CODE
+    monkeypatch.setattr(table, "run_code", lambda: "another")
+    assert measures.table(run, Lens(), NAMES, target)
+    assert not measures.table(run, Lens(), NAMES, target)

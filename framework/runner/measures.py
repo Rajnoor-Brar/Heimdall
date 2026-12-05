@@ -22,24 +22,22 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
-import math
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 from .errors import HeimdallError, did_you_mean
+from .measure_job import FORMAT, TOTALS  # noqa: F401 (re-exported: the store's format, an entry's numbers)
 from .paths import heimdall_root
 
-FORMAT = 1
 GROUP = "measure"
 FOLDER = "measures"
 #: What a measurement is made by: its hash is in every key.
+#: The job that shapes an entry is runner/measure_job.py (round 44 P0.2), named here; this module (the listing and the
+#: sets) is not, so a change to it measures nothing again.
 CODE = ("plot/engine/measure.py", "plot/engine/stats.py", "plot/engine/load.py", "plot/engine/transform.py",
         "plot/engine/ratio.py", "plot/engine/ranges.py", "plot/engine/series.py", "plot/engine/cmath.py",
-        "stats/lens.py", "stats/reference.py")
-#: A measurement's numbers, in the order its entry holds them.
-TOTALS = ("bins", "area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2", "ratio_area", "ratio_sum",
-          "ratio_width", "ndf", "compared", "left_out")
+        "stats/lens.py", "stats/reference.py", "runner/measure_job.py")
 
 
 @dataclass(frozen=True)
@@ -155,7 +153,7 @@ def listed(run: Run, lenses: list, chosen: list[Observable], redo: bool = False)
                 {key: {name: r for name, r in by.items()} for key, by in refs.items()}, code)
         stamp = stamp_of(yoda=shas[point], code=code, lenses=[lens.key for lens in lenses], references=shown,
                          observables=[(o.name, o.object, o.window) for o in chosen], format=FORMAT)
-        jobs.append(Job(f"{GROUP}:{point}", "py", Call("runner.measures", "measure_point", args), writes=writes,
+        jobs.append(Job(f"{GROUP}:{point}", "py", Call("runner.measure_job", "measure_point", args), writes=writes,
                         group=GROUP, label="measure", cost=float(len(chosen) * len(lenses) or 1), stamp=stamp))
 
     def finish(outcome) -> int:
@@ -186,90 +184,6 @@ def yoda_shas(run: Run) -> dict:
         cache.parent.mkdir(parents=True, exist_ok=True)
         fileio.write_atomic(cache, json.dumps(fresh, sort_keys=True, indent=1) + "\n")
     return out
-
-
-# ── the job ─────────────────────────────────────────────────────────────────────────────────────
-
-def measure_point(yoda: str, point: str, chosen: list, lenses: list, refs: dict, code: str, *, writes) -> int:
-    """A point's job: its YODA read once, every observable measured under every lens, a file a lens (`writes`, in
-    the order of `lenses`). An object the point lacks is an entry `missing`, one the engine refuses `refused: <why>`.
-    The observables measured."""
-    from plot.engine import load
-    from plot.engine.measure import measure
-    from stats.reference import bins_sha
-    from . import hepfiles
-    reader = load.Reader()
-    have = set(hepfiles.objects(Path(yoda)))
-    raws = hepfiles.raw_twins(Path(yoda))
-    series = {}
-    for name, obj, _ in chosen:
-        if obj in have and obj not in series:
-            series[obj] = load.series(reader, yoda, obj, raw=("/RAW" + obj) if "/RAW" + obj in raws else None)
-    for lens, target in zip(lenses, writes):
-        entries = {}
-        for name, obj, window in chosen:
-            ref = refs[lens.key][name]
-            if obj not in series:
-                entries[name] = {"missing": True}
-                continue
-            curve = series[obj]
-            own = replace(lens, window=window) if window else lens
-            key = _key(bins_sha(curve) + _raw_sha(curve), ref.identity, ref.sha256, own.key, code)
-            if ref.set_level:                               # the set's ensemble is its reference (P3.2): its bins
-                try:
-                    own_bins = measure(curve, curve, own)       # the curve as the lens shapes it: its own reference
-                except HeimdallError as error:
-                    entries[name] = {"key": key, "reference": ref.identity, "set_level": True, "refused": error.message}
-                    continue
-                entries[name] = {"key": key, "reference": ref.identity, "set_level": True,
-                                 **{k: v for k, v in _numbers(measure(curve, None, own)).items() if k != "measured"},
-                                 "curve": [list(row[:4]) for row in own_bins.measured]}
-                continue
-            try:
-                numbers = measure(curve, ref.series, own)
-            except HeimdallError as error:
-                entries[name] = {"key": key, "reference": ref.identity, "refused": error.message}
-                continue
-            entries[name] = {"key": key, "reference": ref.identity, "reference_sha": ref.sha256, **_numbers(numbers)}
-        _write(Path(target), {"format": FORMAT, "point": point, "lens": lens.described(), "lens_key": lens.key,
-                              "code": code, "observables": entries})
-    return len(chosen)
-
-
-def _key(*parts: str) -> str:
-    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
-
-
-def _raw_sha(curve) -> str:
-    return hashlib.sha256(curve.raw.tobytes()).hexdigest() if len(curve.raw) else ""
-
-
-def _numbers(s) -> dict:
-    """A Statistics as an entry holds it: each total, and the compared bins (lo, hi, y, err, ref y, ref err)."""
-    out = {name: getattr(s, name) for name in TOTALS}
-    if not out["left_out"]:
-        del out["left_out"]
-    out["measured"] = [list(row) for row in s.measured]
-    return out
-
-
-def _exact(value) -> str:
-    """A number as an entry holds it: 17 significant digits (V255), null for NaN."""
-    if isinstance(value, bool) or isinstance(value, int):
-        return json.dumps(value)
-    if isinstance(value, float):
-        return "%.17g" % value if math.isfinite(value) else "null"
-    if isinstance(value, list):
-        return "[" + ", ".join(_exact(v) for v in value) + "]"
-    if isinstance(value, dict):
-        return "{" + ", ".join(f"{json.dumps(k)}: {_exact(v)}" for k, v in value.items()) + "}"
-    return json.dumps(value)
-
-
-def _write(path: Path, body: dict) -> None:
-    from stats.table import _whole
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _whole(path, _exact(body) + "\n")
 
 
 # ── reading back ────────────────────────────────────────────────────────────────────────────────

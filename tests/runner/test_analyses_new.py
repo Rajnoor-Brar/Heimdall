@@ -200,6 +200,39 @@ def test_sensitivity_too_few_points_drop_the_interactions_then_say_not_estimable
     assert sensitivity.decompose([-0.5, 0.3], two, every_of(two)) == []
 
 
+def test_sensitivity_a_pairs_df_is_what_its_points_estimate():
+    """3 × 3 with one stratum empty: the interaction's nominal 4 df, 3 estimable (statsmodels says 4)."""
+    import numpy as np
+    from stats.analyses import sensitivity
+    tags = [t for t in grid(3, 3) for _ in range(2) if (t["q0"], t["q1"]) != ("2", "2")]
+    ell = list(np.random.default_rng(2).normal(size=len(tags)))
+    got, _ = sensitivity.anova(ell, tags, every_of(tags))
+    assert (got["q0"][0], got["q1"][0], got["q0 × q1"][0]) == (2, 2, 3)
+    rows = {r["term"]: r for r in sensitivity.decompose(ell, tags, every_of(tags))}
+    assert rows["q0 × q1"]["empty_strata"] == 1
+
+
+def test_sensitivity_is_anova_lm_on_a_full_rank_design_and_bounded_where_one_is_not():
+    import numpy as np
+    import pandas as pd
+    import statsmodels.formula.api as smf
+    from statsmodels.stats.anova import anova_lm
+    from stats.analyses import sensitivity
+    tags = [t for t in grid(3, 2) for _ in range(1 + (int(t["q0"]) + 2 * int(t["q1"])) % 3)]
+    ell = np.random.default_rng(9).normal(size=len(tags))
+    frame = pd.DataFrame({"ell": ell, "q0": [t["q0"] for t in tags], "q1": [t["q1"] for t in tags]})
+    table = anova_lm(smf.ols("ell ~ C(q0) + C(q1) + C(q0):C(q1)", data=frame).fit(), typ=2)
+    got, _ = sensitivity.anova(list(ell), tags, every_of(tags))
+    for term, name in (("C(q0)", "q0"), ("C(q1)", "q1"), ("C(q0):C(q1)", "q0 × q1")):
+        assert abs(got[name][1] - table.loc[term, "sum_sq"]) < 1e-9 and got[name][0] == table.loc[term, "df"]
+    rng = np.random.default_rng(1)                  # the copy's antikt set's shape: 6 × 6, 22 strata held, 24 points
+    held = [grid(6, 6)[k] for k in sorted(rng.choice(36, 22, replace=False))]
+    sparse = held + held[:2]
+    ell = list(rng.normal(size=len(sparse)) * 0.3 + [int(t["q0"]) ** 2 for t in sparse])
+    rows = sensitivity.decompose(ell, sparse, every_of(sparse))
+    assert all(0 <= r["share"] <= 1 + 1e-12 for r in rows)          # anova_lm's Wald sums gave pdf 2.16 of the total
+
+
 def test_sensitivity_runs_on_a_set_and_says_its_method():
     ranked, values, results = ran()
     rows = results["sensitivity"].tables[""].rows

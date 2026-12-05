@@ -25,6 +25,8 @@ The design is [19 P3](../../design_plans/19_cluster/P3_image_param.md), steps 1 
 **P12.5 User code, PDF sets, F3** (S, steps 7–9): `<work>/build/<image revision>/`; `pdf_sets` plus a bound `LHAPDF_DATA_PATH` folder; the image's revision in a record.
 - Check: `python -m pytest -q tests/runner/test_image.py -k "build or pdf or revision"`.
 
+**The stack on `param`** (the developer, 2026-12-05: "Install all the current stack"): the lab PC's whole stack (`heimdall u-env stack status` there: the core, the extra group, HepMC2, QD, BlackHat, OpenLoops, Collier, Recola, OpenMPI, QCDLoop, MadGraph, MadAnalysis5, WHIZARD, ONNX Runtime, Geant4 with its data), natively (P12.1's answer) or in the image's recipe. Its downloads are named with sizes in Progress first.
+
 **P12.6 The image built and `param`** (L, download (c): Ubuntu 24.04 from Docker Hub and the stack's packages, a few GB, named with its size in Progress first; I-85).
 1. Built on the lab PC, detached and light (`setsid nohup taskset -c 0-5 nice -n 10 …`).
 2. Copied to `param`.

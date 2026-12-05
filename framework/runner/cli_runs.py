@@ -642,10 +642,10 @@ def set_jobs(ref: str | int, count: int, force: bool = False) -> int:
     print(f"{shown} {entry.id}: points at once " + (f"{was} → {count}" if was else f"→ {count}")
           + (": the running points over it with the least progress stop now and run again later from their start"
              if force else "") + " (it reads the request now; heimdall runs -i shows it, and a watch says it when it does)")
-    each = entry.point_cores or 1
-    if count * each > (os.cpu_count() or 1):
-        print(f"  note: {count} at once × ~{each} core(s) a point is more than the {os.cpu_count()} here: it will be oversubscribed",
-              file=sys.stderr)
+    each, usable = entry.point_cores or 1, paths.usable_cores()
+    if count * each > usable:
+        print(f"  note: {count} at once × ~{each} core(s) a point is more than the {usable} usable here: it will be "
+              "oversubscribed", file=sys.stderr)
     return 0
 
 

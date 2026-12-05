@@ -174,13 +174,13 @@ def test_a_wait_for_a_prepare_entry_hears_a_stop(scratch, monkeypatch):
         child.wait()
 
 
-def test_auto_parallelism_is_the_cores_over_a_points_cores(scratch, monkeypatch):
-    """V75: "auto" is os.cpu_count() // the costliest point's cores, at least 1."""
-    import os
-    monkeypatch.setattr(os, "cpu_count", lambda: 24)
+def test_auto_parallelism_is_the_most_points_whose_need_fits(scratch, monkeypatch):
+    """V75, K3: "auto" is the largest P whose weighted demand fits the usable cores, at least 1; with every weight 1,
+    the usable cores // a point's cores, as before."""
+    monkeypatch.setattr(execute, "usable_cores", lambda: 24)
     _, conf, p = plan(raw(errand__threads=6, errand__parallelism="auto"), scratch)
     assert conf.parallelism_auto and execute.auto_parallelism([p]) == 24 // execute.cores(p)
-    monkeypatch.setattr(os, "cpu_count", lambda: 2)
+    monkeypatch.setattr(execute, "usable_cores", lambda: 2)
     assert execute.auto_parallelism([p]) == 1
     with pytest.raises(HeimdallError, match="one of auto"):
         parse(raw(errand__parallelism="many"), scratch)
@@ -254,6 +254,42 @@ def test_a_tool_of_cores_zero_counts_no_core(scratch):
     """A group of a generator (threads 4) and a table: 4 + 1 with no `cores`, 4 with `cores = 0`."""
     _, _, p = plan(raw(errand__threads=4), scratch)
     assert execute.cores(p) == 5
-    assert execute.cores_parts(p) == [("pythia", 4, "threads"), ("rivet", 1, "one")]
+    assert [(t.table, t.instances, t.count, t.why, t.weight) for t in execute.cores_parts(p)] == [
+        ("pythia", 1, 4, "threads", 1.0), ("rivet", 1, 1, "one", 0.5)]
     _, _, p = plan(raw(errand__threads=4, tools__rivet__cores=0), scratch)
-    assert execute.cores(p) == 4 and execute.cores_parts(p)[1] == ("rivet", 0, "cores = 0")
+    assert execute.cores(p) == 4 and (execute.cores_parts(p)[1].count, execute.cores_parts(p)[1].why) == (0, "cores = 0")
+
+
+def test_cores_are_the_ceiling_of_each_tables_weighted_demand(scratch, monkeypatch):
+    """The developer's rule (round 45 P3.3): a table's cores are ⌈points at once × instances × cores × weight⌉, summed
+    over the busiest group's tables. Pythia (threads 1) + Rivet (one, its folder's 0.5)."""
+    _, _, p = plan(raw(errand__threads=1), scratch)
+    assert (execute.demand(p, 1), execute.demand(p, 2)) == (2, 3)          # 1 + ⌈0.5⌉; 2 + ⌈1⌉, not 4
+    monkeypatch.setattr(execute, "usable_cores", lambda: 6)
+    assert execute.auto_parallelism([p]) == 4                              # 4 + ⌈2⌉ = 6; 5 + ⌈2.5⌉ = 8
+    [_, rivet] = execute.cores_parts(p)
+    assert rivet.said(4) == "rivet ⌈4 × 1 × 1 (one) × 0.5⌉ = 2"
+    _, _, sharded = plan(raw(errand__threads=1, tools__rivet__shards=4), scratch)
+    [_, rivet] = execute.cores_parts(sharded)
+    assert (rivet.table, rivet.instances, execute.demand(sharded, 1)) == ("rivet", 4, 3)   # 1 + ⌈4 × 0.5⌉
+    _, _, own = plan(raw(errand__threads=1, tools__rivet__core_weight=1), scratch)
+    assert execute.demand(own, 2) == 4                                     # a table's weight wins over its folder's
+
+
+def test_a_negative_core_weight_is_refused_naming_the_table(scratch):
+    with pytest.raises(HeimdallError) as raised:
+        parse(raw(tools__rivet__core_weight=-0.5), scratch)
+    assert "rivet" in raised.value.render() and "core_weight" in raised.value.render()
+
+
+def test_the_usable_cores_are_this_processs_and_threads_0_stays_the_machines(scratch, monkeypatch):
+    """K3, G2: what counts cores to use reads the affinity; threads = 0 stays os.cpu_count(), and --plan says so."""
+    import os
+    from runner import paths, session_plan
+    monkeypatch.setattr(os, "cpu_count", lambda: 24)
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1})
+    assert paths.usable_cores() == 2
+    _, conf, p = plan(raw(errand__threads=0, errand__parallelism="auto"), scratch)
+    assert conf.threads_auto and p.threads == 24
+    assert execute.auto_parallelism([p]) == 1
+    assert session_plan.threads_note(conf) == "threads = 0 is this machine's 24 cores; this process may use 2 (taskset)"

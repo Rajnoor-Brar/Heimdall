@@ -324,7 +324,8 @@ def cmd_build(args) -> int:
             return 1
     goals = list(args.targets) or ["all"]
     goals += ["tests"] if args.tests and "tests" not in goals else []
-    jobs = str(args.jobs or (min(os.cpu_count() or 1, site.login_cores()) if site.role() == "login" else os.cpu_count() or 1))
+    usable = paths.usable_cores()
+    jobs = str(args.jobs or (min(usable, site.login_cores()) if site.role() == "login" else usable))
     if not args.framework and not args.plan and goals == ["all"]:
         print(_build_line(make, jobs), file=sys.stderr, flush=True)
     os.execvp("make", make + ["-j", jobs, *(["-n"] if args.plan else []), *goals])

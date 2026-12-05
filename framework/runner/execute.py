@@ -42,6 +42,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -58,7 +59,7 @@ from pathlib import Path
 
 from . import hepfiles, library
 from .errors import HeimdallError
-from .paths import keeping, log_settings, placeholders, portable
+from .paths import keeping, log_settings, placeholders, portable, usable_cores
 from .record import (LOCK_FILE, PointLock, append_attempt, attempts, card_hashes, complete_marker, held_by, holder,
                      is_complete, marker_text, now, stale, provenance, provenance_file, write_identity)
 from .fileio import write_atomic
@@ -180,40 +181,83 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
     return done, failed, stopped or stopper.halted
 
 
-def cores_parts(plan: PointPlan) -> list[tuple[str, int, str]]:
-    """The busiest group's tools, each as (tag, cores, why): a generator counts its threads ("threads"), a table's own
-    `cores` what it says ("cores = N"; 0 counts none), an integrated program (a program with a config file, in a point
-    whose context has a generator that does not run as a process of its own: generate_cards) the generator's threads
-    and one more ("threads + 1"), anything else one ("one") (V60: no tool named)."""
-    busiest: list[tuple[str, int, str]] = []
+@dataclass(frozen=True)
+class CoreTerm:
+    """One table of a point's busiest group, as it counts in the cores (doc:live-concurrency): its instances (a sharded
+    table's copies), each one's cores and why, and its `core_weight`, the share of them it keeps busy."""
+    table: str
+    instances: int
+    count: int
+    why: str
+    weight: float
+
+    def need(self, at: int = 1) -> int:
+        """⌈at × instances × count × weight⌉: its cores with `at` points at once (the ceiling, not the floor)."""
+        return math.ceil(at * self.instances * self.count * self.weight - 1e-9)
+
+    def said(self, at: int = 1) -> str:
+        return (f"{self.table} ⌈{at} × {self.instances} × {self.count} ({self.why}) × {self.weight:g}⌉ = "
+                f"{self.need(at)}")
+
+
+def cores_parts(plan: PointPlan) -> list[CoreTerm]:
+    """The busiest group's tables, each a CoreTerm. A copy's cores: a generator counts its threads ("threads"), a
+    table's own `cores` what it says ("cores = N"; 0 counts none), an integrated program (a program with a config file,
+    in a point whose context has a generator that does not run as a process of its own: generate_cards) the
+    generator's threads and one more ("threads + 1"), anything else one ("one") (V60: no tool named). Its weight: the
+    table's `core_weight`, else its folder's, else 1. The busiest group is the one needing most with one point."""
+    busiest: list[CoreTerm] = []
     integrated = any(s.group < 0 and s.folder.get("tool", "produces_events") for s in plan.rendered.values())
     for group in plan.groups:
-        parts = []
+        tables: dict[str, list] = {}
         for step in group:
+            tables.setdefault(step.tool.shard_of or step.tag, []).append(step)
+        terms = []
+        for table, steps in tables.items():
+            step = steps[0]
             if step.folder.get("tool", "produces_events"):
-                parts.append((step.tag, plan.threads, "threads"))
+                count, why = plan.threads, "threads"
             elif step.tool.cores is not None:
-                parts.append((step.tag, step.tool.cores, f"cores = {step.tool.cores}"))
+                count, why = step.tool.cores, f"cores = {step.tool.cores}"
             elif integrated and step.folder.get("tool", "config_file"):
-                parts.append((step.tag, plan.threads + 1, "threads + 1"))
+                count, why = plan.threads + 1, "threads + 1"
             else:
-                parts.append((step.tag, 1, "one"))
-        if not busiest or sum(n for _, n, _ in parts) > sum(n for _, n, _ in busiest):
-            busiest = parts
+                count, why = 1, "one"
+            weight = step.tool.core_weight
+            if weight is None:
+                weight = step.folder.get("tool", "core_weight")
+            terms.append(CoreTerm(table, len(steps), count, why, 1.0 if weight is None else float(weight)))
+        if not busiest or sum(t.need() for t in terms) > sum(t.need() for t in busiest):
+            busiest = terms
     return busiest
 
 
+def demand(plan: PointPlan, at: int = 1) -> int:
+    """The cores `at` points like this one keep busy at once: Σ over its busiest group's tables of
+    ⌈at × instances × per-instance cores × weight⌉ (the developer's rule, the ceiling instead of the floor)."""
+    return sum(term.need(at) for term in cores_parts(plan))
+
+
 def cores(plan: PointPlan) -> int:
-    """About how many cores a point keeps busy, for the plan's note, `parallelism = "auto"` and a cluster job's CPUs:
-    its busiest group's (cores_parts), at least one."""
-    return max(sum(n for _, n, _ in cores_parts(plan)), 1)
+    """About how many cores a point keeps busy, for the plan's note, a cluster job's CPUs and the registry's
+    point_cores: demand at one point, at least one."""
+    return max(demand(plan, 1), 1)
+
+
+def costliest(plans: list[PointPlan], at: int = 1) -> PointPlan | None:
+    """The plan whose `at` points at once need the most cores."""
+    return max(plans, key=lambda p: demand(p, at), default=None)
 
 
 def auto_parallelism(plans: list[PointPlan]) -> int:
-    """`parallelism = "auto"` (V75): as many points at once as the machine's cores hold, by the
-    costliest point's cores (at least one)."""
-    each = max((cores(p) for p in plans), default=1)
-    return max(1, (os.cpu_count() or 1) // each)
+    """`parallelism = "auto"` (V75): the largest P whose weighted demand, by the costliest point, fits the cores this
+    process may use (site.usable_cores); at least one."""
+    usable, best = usable_cores(), 1
+    for at in range(2, usable + 1):
+        if max((demand(p, at) for p in plans), default=at) > usable:
+            break
+        best = at
+    return best
 
 
 _PREPARE_LOCKS: dict[Path, threading.Lock] = {}

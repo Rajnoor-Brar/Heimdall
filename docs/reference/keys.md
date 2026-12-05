@@ -97,6 +97,7 @@ tools.<name>.streamable | true or false | -
 tools.<name>.consumes_events | true or false | -
 tools.<name>.settings | table | -
 tools.<name>.cores | integer | -
+tools.<name>.core_weight | number | -
 tools.<name>.shards | integer | 1
 tools.<name>.keep | true or false | true
 plot.objects | list of strings | -

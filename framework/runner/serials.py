@@ -35,8 +35,8 @@ from .tools_point import label_of, name_of, run_folders, serials_taken
 from .tools_cards import executable_of, sha256_file
 from .tools_folders import folder_of
 
-# a tool table's keys that say how it runs, not what it is given: never in a baseline
-RUNTIME = ("mark", "timeout", "stall_after", "status", "cores")
+# a tool table's keys that say how it runs, not what it is given, and a shard copy's table: never in a baseline
+RUNTIME = ("mark", "timeout", "stall_after", "status", "cores", "core_weight", "shard_of")
 #: A tool's fields under the names the Runs on disk hold them by: a baseline is compared with theirs.
 STORED = {"uses": "tool", "output": "output_file"}
 

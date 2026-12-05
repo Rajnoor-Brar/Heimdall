@@ -584,6 +584,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -683,6 +688,11 @@
       "cores": {
        "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
        "minimum": 0
       },
       "shards": {
@@ -786,6 +796,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -887,6 +902,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -986,6 +1006,11 @@
       "cores": {
        "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
        "minimum": 0
       },
       "shards": {
@@ -1093,6 +1118,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -1192,6 +1222,11 @@
       "cores": {
        "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
        "minimum": 0
       },
       "shards": {
@@ -1295,6 +1330,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -1394,6 +1434,11 @@
       "cores": {
        "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
        "minimum": 0
       },
       "shards": {
@@ -1509,6 +1554,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -1610,6 +1660,11 @@
        "type": "integer",
        "minimum": 0
       },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
+       "minimum": 0
+      },
       "shards": {
        "description": "K > 1: K processes of this tool, each on a share of the events, merged into its `output` by the folder's merge tool (rivet). The chain is unchanged.",
        "type": "integer",
@@ -1709,6 +1764,11 @@
       "cores": {
        "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
        "type": "integer",
+       "minimum": 0
+      },
+      "core_weight": {
+       "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+       "type": "number",
        "minimum": 0
       },
       "shards": {
@@ -1815,6 +1875,11 @@
      "cores": {
       "description": "cores it keeps busy, for --plan's note and a cluster job's CPUs (default: estimated); 0: counts no core (a tool whose use is negligible)\n\nhow many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more",
       "type": "integer",
+      "minimum": 0
+     },
+     "core_weight": {
+      "description": "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)\n\na tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉",
+      "type": "number",
       "minimum": 0
      },
      "shards": {

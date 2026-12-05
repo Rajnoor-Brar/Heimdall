@@ -233,6 +233,8 @@ class Tool:
     shards: int = 1                                  # K > 1: K processes on a share of the events each (V31)
     settings: dict = field(default_factory=dict)     # native card settings, as written (V59)
     cores: int | None = None                         # cores it keeps busy, for --plan's note (None: estimated, V60; 0: none)
+    core_weight: float | None = None                 # the share of them it keeps busy (None: its folder's, else 1); scheduling only
+    shard_of: str = ""                               # a shard copy's table (tools._shard): its cores count with the table's
     filters: str = ""                                # its own filters.toml (beside the errand file), V61
     extra: dict = field(default_factory=dict)       # tool-specific keys and export requests
 

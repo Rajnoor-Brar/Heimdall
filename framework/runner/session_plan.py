@@ -214,7 +214,7 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
     """A run's title, two lines (the user's form, 2026-10-26):
 
         zeus_validation · 12  ·  generator_pdf [nlo]
-           - 16 point(s), 1000000 events, 1 threads, 19 at once (~38 of 24 cores)
+           - 16 point(s), 1000000 events, 1 threads, 19 at once (~38 of 24 usable cores)
 
     the run's name, its serial (none when it has none) and the configuration, with its tag when it has one; then its
     size."""
@@ -227,22 +227,46 @@ def run_title(errand, configuration, plans, mark: str | None = None) -> str:
 
 
 def parallel_note(configuration, plans) -> str:
-    """', 4 at once (~52 of 24 cores)' for the title and --plan; nothing when one at a time (V36)."""
+    """', 4 at once (~6 of 24 usable cores)' for the title and --plan; nothing when one at a time (V36): the costliest
+    point's weighted demand at that parallelism (execute.demand)."""
     if configuration.parallelism <= 1 or not plans:
         return ""
-    each = max(execute.cores(p) for p in plans)
-    return f", {configuration.parallelism} at once (~{configuration.parallelism * each} of {os.cpu_count()} cores)"
+    at = configuration.parallelism
+    need = execute.demand(execute.costliest(plans, at), at)
+    return f", {at} at once (~{need} of {paths.usable_cores()} usable cores)"
+
+
+def cores_line(configuration, plans) -> str:
+    """--plan's account of the cores the points at once need (doc:live-concurrency): each table's terms of the
+    costliest point's busiest group; nothing when one at a time."""
+    if configuration.parallelism <= 1 or not plans:
+        return ""
+    at = configuration.parallelism
+    worst = execute.costliest(plans, at)
+    terms = " + ".join(term.said(at) for term in execute.cores_parts(worst))
+    how = "parallelism \"auto\": the most whose need fits" if configuration.parallelism_auto else f"parallelism {at}"
+    return (f"cores: {execute.demand(worst, at)} of {paths.usable_cores()} usable ({how}), the costliest point's "
+            f"busiest group, ⌈at once × instances × cores × weight⌉ a table: {terms}")
+
+
+def threads_note(configuration) -> str:
+    """G2: `threads = 0` is the machine's count, in each identity, though this process may use fewer."""
+    usable, machine = paths.usable_cores(), os.cpu_count() or 1
+    if not configuration.threads_auto or usable >= machine:
+        return ""
+    return f"threads = 0 is this machine's {machine} cores; this process may use {usable} (taskset)"
 
 
 def crowded(configuration, plans) -> str:
-    """A warning when the points at once want more cores than the machine has."""
+    """A warning when the points at once want more cores than this process may use."""
     if configuration.parallelism <= 1 or not plans:
         return ""
-    each = max(execute.cores(p) for p in plans)
-    if configuration.parallelism * each <= (os.cpu_count() or 1):
+    at, usable = configuration.parallelism, paths.usable_cores()
+    need = execute.demand(execute.costliest(plans, at), at)
+    if need <= usable:
         return ""
-    return (f"parallelism {configuration.parallelism} × ~{each} cores a point is more than the {os.cpu_count()} "
-            f"here: lower threads, shards or parallelism, or accept the oversubscription")
+    return (f"parallelism {at} needs ~{need} cores, more than the {usable} usable here: lower threads, shards or "
+            f"parallelism, or accept the oversubscription")
 
 
 def totality_pages(errand, configuration, points: list) -> tuple[int, str]:
@@ -280,8 +304,12 @@ def print_plan(errand, configuration, plans, post_plan=None, pre_plan=None, comb
     print(writes_line(len(plans), configuration, paths.keep()))
     if mark[0]:
         print(f"mark: {mark[0]} ({mark[1]})")
+    if line := cores_line(configuration, plans):
+        print(line)
     if crowded(configuration, plans):
         print(f"note: {crowded(configuration, plans)}")
+    if note := threads_note(configuration):
+        print(f"note: {note}")
     for note in notes_of(plans):
         print(f"note: {note}")
     if own := library.own_line(plans, configuration):

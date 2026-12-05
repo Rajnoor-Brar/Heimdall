@@ -233,8 +233,8 @@ def active(ids: list[str]) -> list[str]:
 
 def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
     """A job's --cpus-per-task and how it was reached, as its line's tail: [cluster] cpus (or the job's own table's)
-    when set; else the finish job's one, or the busiest plan's busiest group, each tool's count and why
-    (execute.cores_parts)."""
+    when set; else the finish job's one, or the busiest plan's busiest group, each table's terms, weighted
+    (execute.cores_parts: ⌈instances × cores × weight⌉ a table)."""
     own = merged.get(job, {}) if job in ("pre", "finish") else {}
     if own.get("cpus"):
         return int(own["cpus"]), f" ([cluster.{job}] cpus)"
@@ -243,7 +243,7 @@ def cpus(merged: dict, job: str, plans: list) -> tuple[int, str]:
     if merged.get("cpus"):
         return int(merged["cpus"]), " ([cluster] cpus)"
     busiest = max(plans, key=cores)
-    parts = " + ".join(f"{tag} {n} ({why})" for tag, n, why in cores_parts(busiest))
+    parts = " + ".join(term.said() for term in cores_parts(busiest))
     return cores(busiest), (": the busiest point's busiest group, " if job == "points" else ": its busiest group, ") + parts
 
 

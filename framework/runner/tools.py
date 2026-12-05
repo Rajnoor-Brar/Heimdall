@@ -188,7 +188,7 @@ def _shard(errand, configuration, groups_tags: list[list[str]], out: Path):
             if copy in tables:
                 raise HeimdallError(f"[tools.{copy}] exists, and it is the name of {tag}'s shard {i}", where=where)
             part = str(out / "shards" / f"{product.stem}.s{i}{product.suffix}")
-            tables[copy] = replace(tool, tag=copy, input=[member], output=[part], shards=1)
+            tables[copy] = replace(tool, tag=copy, input=[member], output=[part], shards=1, shard_of=tag)
             copies.append(copy)
             parts.append(part)
         shard_products.update(parts)

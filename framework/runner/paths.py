@@ -46,6 +46,16 @@ CONFIGS_VAR = "HEIMDALL_CONFIGS"
 REPORTS_VAR = "HEIMDALL_REPORTS"
 
 
+def usable_cores() -> int:
+    """The cores this process may run on (`taskset` narrows them, K3), else the machine's (macOS has no affinity); at
+    least one. What counts cores to use (parallelism = "auto", --plan's note, utils build's -j, a draw pool) reads this;
+    `threads = 0` stays the machine's os.cpu_count(), since it is in an identity."""
+    try:
+        return max(len(os.sched_getaffinity(0)), 1)
+    except AttributeError:
+        return os.cpu_count() or 1
+
+
 def is_heimdall(path: Path) -> bool:
     return all((path / marker).exists() for marker in MARKERS)
 

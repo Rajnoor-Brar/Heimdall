@@ -17,7 +17,7 @@ from .tools_packages import Folder, package_states
 
 FOLDER_SECTIONS = {
     "tool": {"category", "executable", "streamable", "status", "consumes_events", "produces_events", "config_file",
-             "config_always", "template", "packages"},
+             "config_always", "template", "packages", "core_weight"},
     "card": {"style", "ext", "comment", "bools", "seed", "seed_parallel", "seed_range", "line", "footer",
              "drop", "trailing", "drop_inside_braces", "repeatable", "owned", "inert", "order", "leading", "group",
              "directives"},

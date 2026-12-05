@@ -5,6 +5,7 @@ category   = "analysis-application"
 executable = "rivet-merge"
 packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimdall utils tools)
 status     = "none"
+core_weight = 0.25                  # it waits on its producer most of the time: scheduling only (doc:live-concurrency)
 
 [card]
 style = "none"

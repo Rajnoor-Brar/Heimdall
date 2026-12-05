@@ -675,6 +675,15 @@ notes = """\
   how many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no \
   core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more"""
 
+[tool.core_weight]
+type = "float"
+min  = 0
+doc  = "the share of its per-instance cores it keeps busy, for scheduling only (parallelism = \"auto\", --plan's note, a cluster job's CPUs); never in an identity (default: its tool folder's, else 1)"
+notes = """\
+  a tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, \
+  yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are \
+  ⌈points at once × instances × per-instance cores × weight⌉"""
+
 [tool.shards]
 type    = "int"
 min     = 1

@@ -220,7 +220,7 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
 def test_the_cpus_a_job_asks_for_say_how_they_were_reached(work):
     done = work.heimdall("cluster", "P/c", "--plan")
     assert done.returncode == 0, done.stderr
-    assert "  points: 3 CPUs: the busiest point's busiest group, make 3 (cores = 3)\n" in done.stdout
+    assert "  points: 3 CPUs: the busiest point's busiest group, make ⌈1 × 1 × 3 (cores = 3) × 1⌉ = 3\n" in done.stdout
     assert "  finish: 1 CPU (the finish job's default)\n" in done.stdout
     work.config(cluster_lines='time = "00:10:00"\ncpus = 4\nfinish = { cpus = 2 }')
     done = work.heimdall("cluster", "P/c")

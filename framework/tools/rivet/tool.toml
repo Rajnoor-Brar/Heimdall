@@ -6,6 +6,7 @@ packages        = ["rivet", "yoda"] # the recipes it runs (bifrost -b|-c, heimda
 streamable      = true
 status          = "filters"
 consumes_events = true
+core_weight     = 0.5             # it waits on its producer most of the time: scheduling only (doc:live-concurrency)
 
 [card]
 style = "none"                      # everything is a flag

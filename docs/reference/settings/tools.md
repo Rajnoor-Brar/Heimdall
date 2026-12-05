@@ -9,7 +9,7 @@ Generated from the code; change it there. `heimdall utils explain <key>` says th
 
 # `[tools.<name>]`
 
-[`uses`](#uses) · [`card`](#card) · [`input`](#input) · [`output`](#output) · [`timeout`](#timeout) · [`stall_after`](#stall_after) · [`status`](#status) · [`filters`](#filters) · [`executable`](#executable) · [`arguments`](#arguments) · [`consumes`](#consumes) · [`config`](#config) · [`streamable`](#streamable) · [`consumes_events`](#consumes_events) · [`settings`](#settings) · [`cores`](#cores) · [`shards`](#shards) · [`keep`](#keep)
+[`uses`](#uses) · [`card`](#card) · [`input`](#input) · [`output`](#output) · [`timeout`](#timeout) · [`stall_after`](#stall_after) · [`status`](#status) · [`filters`](#filters) · [`executable`](#executable) · [`arguments`](#arguments) · [`consumes`](#consumes) · [`config`](#config) · [`streamable`](#streamable) · [`consumes_events`](#consumes_events) · [`settings`](#settings) · [`cores`](#cores) · [`core_weight`](#core_weight) · [`shards`](#shards) · [`keep`](#keep)
 
 ## `uses`
 
@@ -138,6 +138,14 @@ Native card settings as written, `"HeavyIon:mode" = 1`, with no base card needed
 | integer | — | at least 0 |
 
 How many cores it keeps busy, for `--plan`'s note, the crowded warning and a cluster job's CPUs; 0 counts no core (a tool whose use is negligible); an integrated program is estimated as the generator's threads and one more.
+
+## `core_weight`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| number | — | at least 0 |
+
+A tool that waits on its producer most of the time keeps less than its cores busy: Rivet's folder says 0.5, yd2rt's and merge's 0.25; a table's own wins over its folder's; the cores of a table are ⌈points at once × instances × per-instance cores × weight⌉.
 
 ## `shards`
 

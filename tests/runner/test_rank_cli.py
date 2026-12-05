@@ -366,3 +366,28 @@ def test_by_page_prints_one_pages_leaderboard_and_refuses_an_unknown_page(result
     assert [line.split()[1] for line in out.splitlines() if line[:2] in ("1.", "2.")] == ["py8_a", "py8_b"]
     with pytest.raises(HeimdallError, match="no page 'p9'"):
         rankcmd.run(args("A/E/R1", by_page="p9"))
+
+
+def test_an_older_table_is_skipped_with_a_line_and_an_absolute_path_ranks(results, capsys):
+    """Round 44 P0.3, V555: a Run measured before round 42 keeps a format-3 `totality/` beside `all/`: rank reads `all`,
+    says `totality` is skipped and exits 0; an absolute Run path ranks (its leading / was stripped)."""
+    run = make_run(results, "A/E/R1", sweep_rows())
+    shutil.copytree(run / "statistics" / "totality", run / "statistics" / "all")
+    side = run / "statistics" / "totality" / "statistics.json"
+    side.write_text(json.dumps({**json.loads(side.read_text(encoding="utf-8")), "format": 3}), encoding="utf-8")
+    assert [t.set for t in rankcmd.tables_of("A/E/R1", None, False)] == ["all"]
+    assert "statistics/totality/ is format 3, from before round 42: skipped (heimdall u-res stats A/E/R1 removes it)" \
+        in capsys.readouterr().err
+    assert rankcmd.run(args("A/E/R1")) == 0 and "A/E/R1 · all" in capsys.readouterr().out
+    assert [t.set for t in rankcmd.tables_of(str(run) + "/", None, False)] == ["all"]
+
+
+def test_the_stats_age_line_skips_an_older_table(results):
+    run = make_run(results, "A/E/R1", sweep_rows())
+    shutil.copytree(run / "statistics" / "totality", run / "statistics" / "all")
+    side = run / "statistics" / "totality" / "statistics.json"
+    side.write_text(json.dumps({**json.loads(side.read_text(encoding="utf-8")), "format": 3}), encoding="utf-8")
+    said = []
+    cli_plot.stats_age(run, said.append)
+    assert said[0] == "stats: statistics/totality/ is format 3, from before round 42: skipped (heimdall u-res stats A/E/R1 removes it)"
+    assert said[1].startswith("stats: kept as measured")

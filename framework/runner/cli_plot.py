@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import (
     groups, house, measure, overlay, paths, plot, plot_checks, plot_data, plot_figures, plotdoc, progress, record_snapshot,
-    runs, runs_recorder, session_plan, session_queue, tools_packages, tools_point)
+    runs, runs_recorder, session_plan, session_queue, statstable, tools_packages, tools_point)
 from . import config as configmod
 from . import stages as stagesmod
 from .cli_parse import heimdall_flags
@@ -352,7 +352,14 @@ def document_stages(args) -> frozenset[str]:
 def stats_age(run: Path, say) -> None:
     """After a drawing without the stats stage: how old each set's numbers are, from its statistics.csv (one set: no
     name)."""
-    tables = sorted((run / "statistics").glob("*/statistics.csv"))
+    from .rankcmd import older_line
+    tables = []
+    for table in sorted((run / "statistics").glob("*/statistics.csv")):
+        if (found := statstable.format_of(table)) < statstable.FORMAT:   # V555: skipped until the stage removes it
+            shown = run.relative_to(results_root()) if run.is_relative_to(results_root()) else run
+            say(f"stats: {older_line(str(shown), table, found)}")
+        else:
+            tables.append(table)
     if not tables:
         say("stats: none measured yet")
     for table in tables:

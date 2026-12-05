@@ -55,11 +55,17 @@ def across_of(target: str) -> tuple[str, bool]:
     return (name[: -len("/across")], True) if name.endswith("/across") and name.count("/") >= 2 else (target, False)
 
 
+def older_line(run: str, csv: Path, found: int) -> str:
+    """The line a reader says of a table of an older format (V555), skipped."""
+    return (f"statistics/{csv.parent.name}/ is format {found}, from before round 42: skipped "
+            f"(heimdall u-res stats {run} removes it)")
+
+
 def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     """The statistics tables the target names: a Run's folder, `<A>/<E>`'s Runs (a folder of folders), or with `across` the
     errand's own; `sets` (comma-separated) those sets, else every set found."""
     wanted = {s.strip() for s in sets.split(",") if s.strip()} if sets else None
-    name = target.strip("/")
+    name = target.rstrip("/") or target                      # an absolute path keeps its leading /
     base = Path(name) if name.startswith("/") else results_root() / name
     if not base.is_dir():
         raise HeimdallError(f"no results folder '{name}'", hint="a Run <A>/<E>/<R>, or <A>/<E> for each of its Runs")
@@ -69,8 +75,12 @@ def tables_of(target: str, sets: str | None, across: bool) -> list[Table]:
     for folder in folders:
         shown = str(folder.relative_to(results_root())) if folder.is_relative_to(results_root()) else str(folder)
         for csv in sorted((folder / "statistics").glob("*/statistics.csv")):
-            if wanted is None or csv.parent.name in wanted:
-                found.append(Table(shown, _serial(folder), csv.parent.name, csv))
+            if wanted is not None and csv.parent.name not in wanted:
+                continue
+            if (old := statstable.format_of(csv)) < statstable.FORMAT:   # V555: a plot set's, from before round 42
+                print(older_line(shown, csv, old), file=sys.stderr)
+                continue
+            found.append(Table(shown, _serial(folder), csv.parent.name, csv))
     if not found:
         raise HeimdallError(f"no statistics in {name}" + (f" for {', '.join(sorted(wanted))}" if wanted else ""),
                             hint="heimdall u-res stats <run> measures them")

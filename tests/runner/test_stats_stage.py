@@ -109,3 +109,29 @@ def test_a_point_in_two_batches_of_a_plot_set_is_once_in_all(staged):
         assert len(keys) == len(set(keys))
     assert len(statstable.read(statistics / "twice" / "statistics.csv")) == 8                  # 4 points × 2 observables
     assert any("names the plot set twice" in line for line in said)
+
+
+def older(folder: Path, found: int = 3) -> Path:
+    """A plot set's statistics folder from before round 42: a table and a sidecar of format `found`."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "statistics.csv").write_text("page,point\n", encoding="utf-8")
+    (folder / "statistics.json").write_text(f'{{"format": {found}}}', encoding="utf-8")
+    return folder
+
+
+def test_an_older_folder_no_set_owns_is_removed_and_said(staged, monkeypatch):
+    """Round 44 P0.3, V555: a format-3 folder no set owns is removed after the sets are written; `table/`, the sets'
+    and a format-4 folder no set owns are kept; --plan says what it would remove."""
+    errand, plans = staged()
+    statistics = plans[0].folders.statistics
+    run_stage(errand, plans)
+    older(statistics / "totality")
+    older(statistics / "both", 2)
+    kept = older(statistics / "someone", 4)
+    monkeypatch.setattr(plot_data, "yoda_of", lambda member: None)              # --plan reads no YODA here
+    plan = measure.plan_lines(errand, errand.pick(None), plans)
+    assert "stats: would remove statistics/totality/, a plot set's measuring from before round 42 (format 3)" in plan
+    said = run_stage(errand, plans)
+    assert "stats: removed statistics/both/, a plot set's measuring from before round 42 (format 2)" in said
+    assert "stats: removed statistics/totality/, a plot set's measuring from before round 42 (format 3)" in said
+    assert sorted(p.name for p in statistics.iterdir()) == ["all", "someone", "table"] and kept.is_dir()

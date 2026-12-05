@@ -280,10 +280,49 @@ def listed(errand, configuration, plans, say, picked=None, force=False, group: s
     def then() -> int:
         if rows() == (0, 0):
             say("stats: no set has numbers")
+        if plans:                                               # V555: after its sets are written
+            remove_stale(plans[0].folders.statistics, errand, say)
         if plots is not None and (plots / "index.html").is_file():    # drawn before it was measured: its sets now link
             plot.write_sets_index(plots, title)
         return 0
     return plot.Stage([sets], then, failed)
+
+
+def owned(errand) -> set[str]:
+    """The names a statistics folder may have as a stat set's: `all`, each `[stats.sets.<name>]`, each name `[stats]
+    sets` lists, chosen or not this time."""
+    from stats.spec import ALL
+    stats = dict(getattr(errand, "stats", None) or {})
+    tables = stats.get("sets")
+    return {ALL, *(tables if isinstance(tables, (dict, list)) else ())}
+
+
+def stale(statistics: Path, names: set[str]) -> list[tuple[Path, int]]:
+    """Each statistics/<folder>/ of a format older than stats.table.FORMAT (round 42's 4) that no stat set of `names`
+    owns, and is not the Run tables' `table/` (V555), with its format: a plot set's measuring from before round 42."""
+    from stats.table import FORMAT, format_of
+    out = []
+    for folder in sorted(p for p in statistics.iterdir() if p.is_dir()) if statistics.is_dir() else ():
+        if folder.name in names or folder.name == "table":
+            continue
+        if (folder / "statistics.csv").is_file() or (folder / "statistics.json").is_file():
+            found = format_of(folder / "statistics.csv")
+            if found < FORMAT:
+                out.append((folder, found))
+    return out
+
+
+def stale_line(folder: Path, found: int, removed: bool = True) -> str:
+    return (f"stats: {'removed' if removed else 'would remove'} statistics/{folder.name}/, a plot set's measuring "
+            f"from before round 42 (format {found})")
+
+
+def remove_stale(statistics: Path, errand, say) -> None:
+    """V555: each folder `stale` names removed, a line each."""
+    import shutil
+    for folder, found in stale(statistics, owned(errand)):
+        shutil.rmtree(folder)
+        say(stale_line(folder, found))
 
 
 def plan_lines(errand, configuration, plans, picked=None, force=False, document: Path | None = None,
@@ -310,6 +349,7 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
     if document is not None and document.is_file():
         inputs.append(document)
     newest = max((p.stat().st_mtime for p in inputs), default=0.0)
+    lines += [stale_line(folder, found, removed=False) for folder, found in stale(complete[0].folders.statistics, owned(errand))]
     for name, one in sets.items():
         kept = measures.set_members(errand, one, complete)
         lens = measures.set_lens(errand, one, run.tags.get(kept[0].point.name) if kept else None)

@@ -1,6 +1,6 @@
 # P5 · Results pushed to an always-on client; updating a site
 
-A site sends a Run's results to a client that is always on (the lab PC) when the Run ends, if a work dir asks for it; and Heimdall on a site is updated by `git pull`. The developer's asks of 2026-12-05 ("configure heimdall on cluster to recognise clients, specifically always on clients, so that it can trigger rsync from its end at end of a run and sync automatically if configured so"; "simple git and pull would suffice"). Gate 3 in [00_Plan](00_Plan.md).
+A site sends a Run's results to a client that is always on (the lab PC) when the Run ends, if a work dir asks for it; and Heimdall on a site is updated by `git pull`. The developer's asks of 2026-12-05 ("configure heimdall on cluster to recognise clients, specifically always on clients, so that it can trigger rsync from its end at end of a run and sync automatically if configured so"; "simple git and pull would suffice"). Gate 3 in [00_Plan](00_Plan.md), answered 2026-12-05: every item as recommended.
 
 ## Context
 
@@ -66,7 +66,7 @@ A sync that fails never fails the Run: the Run's verdict is the finish job's.
 - **On `hpc`, the Demo** with `sync = ["lab"]`:
   - its results appear in the lab PC's `~/Himinbjorg/inbox/hpc/<demo>/` with no command typed on the lab PC;
   - the key cannot read (`rsync hpc-key lab:… .` refused) and cannot open a shell;
-  - a second run with the lab PC's sshd stopped records `failed`, then `--sync` by hand sends it.
+  - a second run with `Host lab` pointed at a closed port records `failed`; with the port restored, `--sync` by hand sends it. Nothing on the lab PC is stopped.
 - **Update:** `git pull --ff-only` on `hpc` from GitHub, from `751b3ec` to the pushed head.
 
 ## Milestone
@@ -76,4 +76,4 @@ The Demo synced to the lab PC by itself, and `hpc` updated by `git pull`. **Paus
 ## Not yet specified
 
 - The site's addresses for `from=`: read from the lab PC's sshd log after the first connection, at the phase.
-- Whether the lab PC's 172.19.7.227 is a fixed lease: asked of the developer (G3-5); a change is one line in `hpc`'s `~/.ssh/config`.
+- Whether the lab PC's 172.19.7.227 is a fixed lease: unknown to the developer (G3-5). A change is one line in `hpc`'s `~/.ssh/config`; the probe's "reach client lab" row is the first to show it.

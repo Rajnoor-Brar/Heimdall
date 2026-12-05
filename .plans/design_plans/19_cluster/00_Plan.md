@@ -1,6 +1,6 @@
 # 19 Clusters and sites
 
-Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **approved 2026-12-02.** Gate 1 answered 2026-12-02 (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"); gate 2 answered the same day, every item as recommended. **P5 appended 2026-12-05; gate 3 open.**
+Stage 2 of [work](../../../docs/rules/work.md). Source: the audit [cluster](../../audits/cluster/00_Index.md) (01–07), its measurements on `hpc` and probes of `param` (05), and the developer's decisions made while it was written. Status: **approved 2026-12-02.** Gate 1 answered 2026-12-02 (the developer: "rest design as you recommend, with documented reasons; then we learn from errors as we go"); gate 2 answered the same day, every item as recommended. **P5 appended 2026-12-05; gate 3 answered the same day, every item as recommended.**
 
 ## What it makes
 
@@ -56,9 +56,9 @@ The developer: "site it is"; "yes rsync, always intended that"; "sure do all tha
 
 Assumptions standing until corrected: the clusters are `hpc` and `param`; both Slurm with sacct; one user per checkout; studies are chains of tens to hundreds of points, minutes each; the developer's work dirs are git repositories not pushed anywhere.
 
-## Gate 3 (2026-12-05): P5, open
+## Gate 3 (2026-12-05): P5, answered, every item as recommended
 
-The developer's asks: an always-on client that a site sends results to by itself at a Run's end, when configured; updating Heimdall on a site by `git pull`. Each with a recommendation.
+The developer's asks: an always-on client that a site sends results to by itself at a Run's end, when configured; updating Heimdall on a site by `git pull`. Each with a recommendation. The developer chose every recommendation, item 7 in full (the closed port in place of stopping sshd). On item 5 the developer does not know whether 172.19.7.227 is a fixed lease: it stays one line in `hpc`'s `~/.ssh/config`.
 
 1. **The site pushes** to an always-on client, by a key locked on the client to `rrsync -wo` in one folder (no read, no shell, `from=` the site's addresses). The other way: the client pulls on a timer with the key it has: safer, but a daemon on the client and no trigger at the Run's end. Recommended: push. **Amends D17** ("the client drives") for this one transfer; everything else stays driven by the client.
 2. **A sync job after the finish job** (`afterany`, 1 CPU, `[cluster.sync]` keys, 30 min unless given), not a last step of the finish job: a failing finish still sends what exists, and a failing sync never fails the Run. Recommended: the job.
@@ -87,6 +87,7 @@ Assumptions: the lab PC stays on and on the institute network; one always-on cli
 - 2026-12-02: departures put to gate 2: the folder's name (`sites/`), inputs by rsync.
 - 2026-12-02: gate 2 answered as recommended: `sites/<site>/`; inputs by rsync; `site init` sends by rsync; the three downloads, each at its phase; the stack built on `hpc` in a job. Plan approved.
 - 2026-12-05: P5 appended at the developer's ask ("append 22 as part of 19"): results pushed by a site to an always-on client, and `git pull` as a site's update; it would amend D17 for one transfer and replace D21. Gate 3 asked.
+- 2026-12-05: gate 3 answered, every item as recommended: the site pushes in a sync job (D17 amended for this transfer); the inbox, without `logs/`; the address a Host line, its lease unknown; `git pull --ff-only` replaces D21; the setup of item 7 approved for P5's round, the closed port for the offline test.
 
 ## Progress
 
@@ -95,4 +96,4 @@ Assumptions: the lab PC stays on and on the institute network; one always-on cli
 - [x] Gate 2 answered; plan approved (2026-12-02).
 - [ ] Rounds written: P1, then each phase after the previous phase's milestone.
 - [x] P5 appended (2026-12-05): results pushed to an always-on client, `git pull` as a site's update.
-- [ ] Gate 3 answered.
+- [x] Gate 3 answered (2026-12-05).

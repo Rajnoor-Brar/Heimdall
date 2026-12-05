@@ -231,3 +231,74 @@ def test_redraw_draws_every_drawing_and_writes_no_table(one):
     said.clear()
     measure._tables(errand, groups, outcomes, said.append, force=True, redraw=True)
     assert not any("unchanged" in line for line in said)          # measured, as --restat alone
+
+
+# ── P5.4: every key ──────────────────────────────────────────────────────────────────────────────────────────────
+
+#: Each key of stats' look (stats/style.toml), its changed value; a key without a row fails the test.
+CHANGED = {
+    "colours.ink": "#101820", "colours.muted": "#606060", "colours.gridline": "#d0d0d0", "colours.surface": "#fffff0",
+    "colours.series": "#1f9e89", "colours.accent": "#aa3377", "colours.bar_above": "#2266aa", "colours.bar_below": "#dd6600",
+    "colours.bar_too_big": ["#5533cc", "#ccaa00"], "colours.bar_wild": ["#ee3388", "#cc1111"],
+    "page.size": [8.5, 11.0], "page.body": 7.5, "page.small": 6.0, "page.dpis": [100, 120],
+    "landscape.map": "magma", "summary.density": "compact", "summary.map": "lapaz", "summary.ratio_map": "vik",
+}
+#: The errand's own look keys of stats, and what each sets.
+ERRAND = {"landscape_map": "cividis", "summary.density": "roomy", "formats": ["png", "svg"]}
+#: Keys of the summary's sections its TeX does not hold, so its stamp, summary.tex's bytes, does not move with them
+#: (found by this test, pinned here): typeset.py writes a cell's ink and fill only where they differ from the look's own
+#: and its frame colours in its preamble (Issues: written in code); its type sizes come from [summary] density, not
+#: [page]; the bar colours are the bar graphs' alone; this set has no ratio for ratio_map to paint.
+NOT_IN_TEX = {"colours.ink", "colours.muted", "colours.gridline", "colours.surface", "colours.bar_above",
+              "colours.bar_below", "colours.bar_too_big", "colours.bar_wild", "page.size", "page.body", "page.small",
+              "summary.ratio_map"}
+
+
+def uses() -> dict:
+    from runner import statstable as table
+    bars = table.bars()
+    return {"bar": bars.bars_page.USES, "landscape": table.landscape_module().USES, "summary": bars.summary.USES}
+
+
+def expected(section: str, key: str) -> set[str]:
+    kinds = {kind for kind, sections in uses().items() if section in sections}
+    if "summary" in kinds and key in NOT_IN_TEX:
+        kinds.discard("summary")
+    return kinds | ({"page"} if "summary" in kinds or key == "page.dpis" else set())
+
+
+def test_every_key_draws_again_exactly_the_jobs_that_read_it(one, monkeypatch):
+    """P5.4 (G-9): each leaf key of stats/style.toml, each errand look key and one stop of the landscape's map changed in
+    turn: exactly the jobs whose uses hold the key's section drawn again, and no table written."""
+    from draw.stamps import leaves
+    from runner import colormaps, plot_style
+    errand, groups, outcomes, folder = one
+    assert set(leaves(look.defaults("stats"))) == set(CHANGED), "a key of stats' look without a CHANGED row"
+    before, layer, wrong = tables_of(folder), {}, {}
+    monkeypatch.setattr(plot_style, "_house_layers", lambda: [{plot_style.STATS: layer}])
+    for key, value in CHANGED.items():
+        section, _, name = key.partition(".")
+        layer.setdefault(section, {})[name] = value
+        _, outcome = measured(errand, groups, outcomes)
+        if redrawn(outcome) != expected(section, key):
+            wrong[key] = (sorted(redrawn(outcome)), sorted(expected(section, key)))
+    for key, value in ERRAND.items():
+        if key == "summary.density":
+            errand.stats["summary"] = {"density": value}
+        else:
+            errand.stats[key] = value
+        _, outcome = measured(errand, groups, outcomes)
+        want = {"landscape_map": {"landscape"}, "summary.density": {"summary", "page"},
+                "formats": {"bar", "landscape", "page"}}[key]
+        if redrawn(outcome) != want:
+            wrong[key] = (sorted(redrawn(outcome)), sorted(want))
+    errand.stats["landscape_map"] = "acton"                     # a shipped map of stops (crameri's)
+    measured(errand, groups, outcomes)
+    real = colormaps.shipped()
+    moved = {**real, "crameri": {**real["crameri"], "acton": ["#000000", *real["crameri"]["acton"][1:]]}}
+    monkeypatch.setattr(colormaps, "shipped", lambda: moved)
+    _, outcome = measured(errand, groups, outcomes)
+    if redrawn(outcome) != {"landscape"}:
+        wrong["a stop of acton"] = (sorted(redrawn(outcome)), ["landscape"])
+    assert not wrong, wrong
+    assert tables_of(folder) == before

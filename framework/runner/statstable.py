@@ -368,6 +368,8 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     `finish(outcome)`: (rows written, images made), a TeX error in the summary raised as bars.Typesetting.)"""
     from draw.graph import Call, Job
     from draw.stamps import sliced, stamp_of
+
+    from . import colormaps
     numbers, listed, shown_landscapes = made.numbers, [], []
     stamped = {"numbers": stamp, "code": code_hash(DRAWING_CODE)} if stamp else None
     if landscape:
@@ -383,8 +385,9 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
                               Call(Path(drawer.__file__), "draw_one", (one, folder, formats, given)),
                               writes=tuple(drawer.outputs(one, folder, formats)), group=group, label="landscape",
                               cost=float(len(one.cells)), look=given,
-                              stamp=stamp_of(**stamped, look=given, formats=formats, what=drawer.name_of(one))
-                              if stamped else ""))
+                              stamp=stamp_of(**stamped, look=given, formats=formats, what=drawer.name_of(one),
+                                             stops=colormaps.stops(given["landscape"]["map"], where="[stats] landscape_map"))
+                              if stamped else ""))                  # a shipped map's stops: its name alone names no colour
         shown = next((f for f in ("png", "svg") if f in drawer.formats_of(formats)), None)
         shown_landscapes = [(f"{LANDSCAPE}/{drawer.name_of(m)}.{shown}", f"{m.x.quantity} × {m.y.quantity}")
                             for m in drawn] if shown else []

@@ -415,7 +415,7 @@ def test_a_stopped_plot_job_names_what_it_left_half_drawn_and_a_refused_one_star
     assert refused.returncode == 2 and not entries(scratch), refused.stdout + refused.stderr
     assert heimdall(environment, "plot", address, "--detach").returncode == 0
     (entry,) = entries(scratch)
-    wait_until(lambda: "plot (mpl)" in json.dumps(entries(scratch)[0].get("step") or {}), timeout=60)    # mpl draws
+    wait_until(lambda: (entries(scratch)[0].get("step") or {}).get("name") == "draw", timeout=60)   # the pool draws (W2)
     done = heimdall(environment, "stop", f"pid:{entry['pid']}")
     assert done.returncode == 0, done.stdout + done.stderr
     entry = ended(scratch, entry["id"])

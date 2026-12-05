@@ -688,14 +688,15 @@ def test_the_choices_with_a_formula_carry_it_in_latex_and_plain():
     assert not other.cost[0].formula and not other.pages[0].formula             # a formula only where it is the one applied
 
 
-def test_cells_are_one_order_when_their_pages_match_else_an_order_a_cell():
+def test_cells_are_strata_an_order_each_whatever_their_pages():
+    """A cell is a stratum of the set's `within` (round 42 A9): never ranked with another, even of the same pages."""
     same = [row("a", cell="x", chi2_ndf=3.0), row("b", cell="y", chi2_ndf=1.0)]
     out = ranking.rank(same, ranking.settings_of(CHI2))
-    assert out.flat and [(p.point, p.rank) for p in out.points] == [("b", 1), ("a", 2)]
-    apart = [row("a", cell="x", chi2_ndf=3.0), row("b", cell="y", obj="run/pt/other", chi2_ndf=1.0)]
-    out = ranking.rank(apart, ranking.settings_of(CHI2))
     assert not out.flat and [(p.point, p.rank) for p in out.points] == [("a", 1), ("b", 1)]
-    assert out.method.lines("order")[-1].startswith("cells: banded (table).")
+    assert out.method.lines("order")[-1].startswith("boards: a stratum each (table).")
+    one = ranking.rank([row("a", chi2_ndf=3.0), row("b", chi2_ndf=1.0)], ranking.settings_of(CHI2))
+    assert one.flat and [(p.point, p.rank) for p in one.points] == [("b", 1), ("a", 2)]
+    assert one.method.lines("order")[-1].startswith("boards: one (table).")
 
 
 # ── compression and the record of how a loss is made ────────────────────────────────────────────

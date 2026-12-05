@@ -402,7 +402,8 @@ class PointLoss:
     pages: dict = field(default_factory=dict)         # page → loss
     values: dict = field(default_factory=dict)        # metric → median over its pages of its value, for default and shown metrics
     dominated: bool | None = None
-    n_pages: int = 0
+    n_pages: int = 0                                  # the observables it is ranked over (coverage any, A8) …
+    of_pages: int = 0                                 # … of those its leaderboard holds: short of them, it is marked
     debiased: dict = field(default_factory=dict)      # metric → its value less its null (`debias = true`): shown, never a cost
 
 
@@ -570,6 +571,11 @@ def rank(rows: list[dict], settings: Settings | None = None, page_weights: dict 
             total = sum(v * v for v in ps.categories.values())
             ps.shares = {p: (v * v / total if total else 0.0) for p, v in ps.categories.items()}
         out.append(ps)
+    held: dict = {}
+    for o in obs:
+        held.setdefault(o.cell, set()).add(o.page)
+    for ps in out:
+        ps.of_pages = len(held.get(ps.cell, ()))
     result = Ranking(settings=st, points=out, cells=list(dict.fromkeys(r["cell"] for r in rows)), flat=True, method=Method(),
                      weights=used, values=dict(values or {}))
     if st.aggregate != "rms":
@@ -766,23 +772,19 @@ def _gates(result: Ranking, obs: list[Obs], groups: dict) -> tuple:
     return tuple(stage)
 
 
-def _flat(obs: list[Obs]) -> tuple[bool, str]:
-    """One order over every cell when each cell's scored pages are the same objects against the same reference."""
-    cells: dict = {}
-    for o in obs:
-        cells.setdefault(o.cell, set()).add((o.object.rsplit("/", 1)[-1], str(o.row.get("reference", ""))))
+def _boards(cells: list) -> tuple[bool, str]:
+    """One leaderboard, or one a cell: a row's `cell` is its point's stratum when the set declares `within` (A9), and
+    strata are never ranked together, whatever their observables (no rule judges two cells alike by their objects)."""
     if len(cells) <= 1:
-        return True, "one page cell"
-    if len({frozenset(v) for v in cells.values()}) == 1:
-        return True, f"the {len(cells)} page cells have the same objects against the same reference"
-    return False, f"the {len(cells)} page cells differ in their objects or their reference, so a point is ranked within its cell"
+        return True, "one leaderboard"
+    return False, f"a leaderboard each of {len(cells)} strata ({', '.join(c or '–' for c in cells)}): a point ranked in its own"
 
 
 def _order(result: Ranking, obs: list[Obs]) -> tuple:
     """Put the points in rank order and number the passing ones; the record's Order stage. The key: passing points with a
     loss, then those with no scored page, then the vetoed (fewer failed pages first); then the loss (NaN last), then the
     name. Losses equal to three significant figures share a rank: 1, 2, 2, 4."""
-    result.flat, why = _flat(obs)
+    result.flat, why = _boards(result.cells)
 
     def key(p: PointLoss):
         group = 2 if p.vetoed else 1 if p.loss != p.loss else 0
@@ -808,7 +810,20 @@ def _order(result: Ranking, obs: list[Obs]) -> tuple:
                    "above one that is not.", lead="Order of the leaderboard"),
             Choice("ties", "equal to 3 significant figures share a rank (1, 2, 2, 4), tied points by name", "default",
                    "Losses equal to three significant figures share a rank (1, 2, 2, 4), and are listed by name.", lead="Ties"),
-            Choice("cells", "flat" if result.flat else "banded", "table", why))
+            Choice("boards", "one" if result.flat else "a stratum each", "table", why),
+            *_short(result))
+
+
+def _short(result: Ranking) -> tuple:
+    """Coverage `any` (A8): the points ranked over fewer observables than their leaderboard holds, marked (E3)."""
+    short = [p for p in result.points if 0 < p.n_pages < p.of_pages]
+    if not short:
+        return ()
+    named = [f"{p.cell + '/' if len(result.cells) > 1 else ''}{p.point} ({p.n_pages} of {p.of_pages})" for p in short]
+    return (Choice("short of observables", named, "table",
+                   "Coverage any: each is ranked over the observables it has, its loss their mean; a loss over fewer "
+                   "observables is not the others' over all, so it is marked in the leaderboard (observables n of N).",
+                   lead="Points short of observables"),)
 
 
 def _dominated(result: Ranking) -> None:

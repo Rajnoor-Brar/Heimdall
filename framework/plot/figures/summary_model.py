@@ -119,10 +119,11 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
     quantities = list(S.varied(ranked.values, {s.point for s in shown}))
     categories = [c for c in M.CATEGORIES if any(M.REGISTRY[n].category == c for n in names)]
     vetoed = any(s.vetoed for s in shown)
+    short = any(0 < s.n_pages < s.of_pages for s in shown)       # coverage any (A8): n of N, where a point is short
     top = max([1.0] + [v for s in shown for v in (s.loss, s.worst_loss, *s.categories.values()) if math.isfinite(v)])
     headers = ["rank", *quantities, *(_header(h) for h in S.BOARD_HEADERS),
                *(f"{M.CATEGORIES[c]} {LOSS}" for c in categories), f"n_eff {_glyph('n_eff')}"] + \
-        (["gate"] if vetoed else []) + (["dominated"] if st.dominated else [])
+        (["observables"] if short else []) + (["gate"] if vetoed else []) + (["dominated"] if st.dominated else [])
 
     def label(s):
         return parts[s.point][1] if banded else points[s.point]
@@ -135,6 +136,8 @@ def _leaderboard(rows: list[dict], names: list[str], st, notes: dict, ranked) ->
                  _cost_cell(s.loss, top), (s.worst_page.rsplit("/", 1)[-1] if s.worst_page else "–", SURFACE, INK, False, "left"),
                  _cost_cell(s.worst_loss, top), *(_cost_cell(s.categories.get(c, math.nan), top) for c in categories),
                  (shown_value(n_eff) if is_finite(n_eff) else "–", SURFACE, INK)]
+        if short:
+            cells.append((f"{s.n_pages} of {s.of_pages}", SURFACE, INK, s.n_pages < s.of_pages))
         if vetoed:
             cells.append((s.gate_reason, SURFACE, INK, False, "left"))
         if st.dominated:

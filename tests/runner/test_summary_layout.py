@@ -62,6 +62,11 @@ def worst_rows() -> list[dict]:
     return rows
 
 
+def one_board(rows: list[dict]) -> list[dict]:
+    """`rows` as a stat set's are (round 42): no cell, a page its observable; its 76 points on one leaderboard."""
+    return [dict(r, cell="", page=r["object"].rsplit("/", 1)[-1]) for r in rows]
+
+
 #: Every metric the fixture has a column for: the defaults, chi2_ndf and the old columns.
 LEGACY = ("yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev")
 ALL = ranking.settings_of({"metrics": ["chi2_ndf", "log_yield_ratio", "log_dev_shrunk", "tilt", "peak_pull2", *LEGACY], "veto_loss": 10.0,
@@ -124,14 +129,12 @@ def test_rows_in_curve_order_are_grouped_under_their_cells():
     bands = [r.label for r in table.rows if r.band]
     assert len(bands) == 38 and bands[0] == "NNPDF23lo_lpdfon"
     assert {r.label for r in table.rows if not r.band} == {"lepton QED shower on", "lepton QED shower off"}
-    standings = items["leaderboard"]                     # the cells share their objects and reference: one order, no cell's band
+    standings = items["leaderboard"]                     # a cell a stratum: a band each, whatever their objects (A9)
     cells = {r["cell"] for r in worst_rows()}
-    labels = [r.label for r in standings.rows if not r.band]
-    assert not any(r.band and r.label in cells for r in standings.rows) and " · lepton QED shower" in labels[0]
-    apart = [dict(r, object=r["object"] + "_" + r["cell"]) for r in worst_rows()]          # each cell its own objects
-    banded = next(i for s in summary(apart, "", ALL).sections for i in s.items if i.key == "leaderboard")
-    assert len([r for r in banded.rows if r.band and r.label in cells]) == 38
-    assert labels[0] not in [r.label for r in banded.rows] and "lepton QED shower on" in [r.label for r in banded.rows]
+    assert len([r for r in standings.rows if r.band and r.label in cells]) == 38
+    assert "lepton QED shower on" in [r.label for r in standings.rows]
+    flat = next(i for s in summary(one_board(worst_rows()), "", ALL).sections for i in s.items if i.key == "leaderboard")
+    assert not any(r.band and r.label in cells for r in flat.rows) and len([r for r in flat.rows if not r.band]) == 76
     at = standings.headers.index("worst page (highest loss)")
     assert all(c.cells[at].align == "left" for c in standings.rows if not c.band)    # the worst page's name
     one = summary([dict(r, cell="") for r in worst_rows() if r["cell"] == "NNPDF23lo_lpdfon"], "", ALL)
@@ -506,7 +509,7 @@ def test_a_category_ranking_speaks_of_the_vetoed_only_when_a_point_is():
 
 
 def test_a_vetoed_point_is_last_in_the_leaderboard_unnumbered_under_a_rule_and_its_gate_says_why():
-    rows = [dict(r, peak_bin_ratio=0.0, yield_sign=0.0) for r in worst_rows()]
+    rows = [dict(r, peak_bin_ratio=0.0, yield_sign=0.0) for r in one_board(worst_rows())]
     st = ranking.settings_of({"gates": True})
     best = ranking.rank(bars.rows_of(rows), st).points[0].point
     rows = [dict(r, yield_sign=1.0) if r["point"] == best and not r["is_reference"] else r for r in rows]
@@ -574,20 +577,19 @@ def test_every_table_has_its_made_by_under_it_and_the_legend_as_its_first_note(f
     assert not any("Made by" in title for title in re.findall(r"\\hdStatSection\{([^}]*)\}", tex))   # an aside is not in the contents
 
 
-def test_the_leaderboard_is_flat_when_its_cells_share_objects_and_reference_else_banded_and_made_by_says_why():
-    rows = worst_rows()
+def test_the_leaderboard_is_one_without_strata_else_banded_a_stratum_each_and_made_by_says_which():
+    rows = one_board(worst_rows())
     flat = summary(rows, "", ranking.settings_of())
     board = item_of(flat, "leaderboard")
     assert all(r.only == "pdf" for r in board.rows if r.band)                    # no cell's band: one order
-    assert "cells: flat (table). the 38 page cells have the same objects against the same reference" in made_by(flat, "leaderboard")
+    assert "boards: one (table). one leaderboard" in made_by(flat, "leaderboard")
     ranks = [str(p.rank) for p in ranking.rank(bars.rows_of(rows), ranking.settings_of()).points]
     assert [r.cells[0].text for r in board.rows if not r.band] == ranks and ranks[0] == "1"     # the engine's ranks, ties shared
-    other = [dict(r, reference="H1 2009") if r["cell"] == "NNPDF23lo_lpdfon" else r for r in rows]
-    banded = summary(other, "", ranking.settings_of())
+    banded = summary(worst_rows(), "", ranking.settings_of())                    # 38 cells, the same objects: 38 boards
     board = item_of(banded, "leaderboard")
     bands = [r.label for r in board.rows if r.band and r.only != "pdf"]
     assert bands[:2] == ["NNPDF23lo_lpdfon", "NNPDF23lo_lpdfoff"] and len(bands) == 38
-    assert "cells: banded (table). the 38 page cells differ in their objects or their reference" in made_by(banded, "leaderboard")
+    assert "boards: a stratum each (table). a leaderboard each of 38 strata" in made_by(banded, "leaderboard")
 
 
 def test_the_leaderboard_holds_every_cell_s_points_when_two_cells_name_a_point_alike():
@@ -659,7 +661,7 @@ def test_a_page_s_table_sets_its_headers_at_one_size_small_enough_for_the_widest
 
 
 def test_the_pdf_holds_the_first_25_points_and_every_vetoed_one_and_says_how_many_more_the_page_holds():
-    document = summary(worst_rows(), "", ranking.settings_of())
+    document = summary(one_board(worst_rows()), "", ranking.settings_of())
     board = item_of(document, "leaderboard")
     assert sum(1 for r in board.rows if r.only == "html") == 76 - 25
     (more,) = [r for r in board.rows if r.only == "pdf"]

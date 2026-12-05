@@ -222,6 +222,8 @@ def numbers_of(errand, plans, say, picked=None, force: bool = False, should_stop
         over = dict(one.ranking)
         names = statstable.metric_names(stats, spec_ranking(errand, over))
         rows = set_rows(entries, names, logx=bool(lens.logx), normalised=bool(lens.normalise), centres=lens.centres)
+        for row in rows if one.within else ():                   # a leaderboard a stratum (A9): the row's cell
+            row["cell"] = spec.stratum(one, run.tags.get(row["point"], {}))
         cube = cubes.cube_of(entries, intrinsic(names), points=points, observables=list(weights),
                              point_values=run.tags, weights=weights, logx=bool(lens.logx),
                              normalised=bool(lens.normalise), centres=lens.centres)

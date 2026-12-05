@@ -204,3 +204,9 @@ def group_weights(one: StatSet, observables) -> dict:
         for o in members:
             out[o] = out[o] / len(members)
     return out
+
+
+def stratum(one: StatSet, values: dict) -> str:
+    """A point's stratum (A9): its tag of each quantity the set ranks `within` ("energies=5x41, pdf=a"), its rows' `cell`,
+    a leaderboard each; "" without `within`, one leaderboard."""
+    return ", ".join(f"{q}={values.get(q, '–')}" for q in one.within)

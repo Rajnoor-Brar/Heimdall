@@ -220,7 +220,7 @@ def test_each_terminal_table_has_its_made_by_line_under_it(results, capsys):
     lines = capsys.readouterr().out.splitlines()
     board = lines.index("Leaderboard:")
     blank = lines.index("", board)
-    assert lines[blank - 1].startswith("  made by: ") and any(l.startswith("  made by: cells: flat (table).") for l in lines[board:blank])
+    assert lines[blank - 1].startswith("  made by: ") and any(l.startswith("  made by: boards: one (table).") for l in lines[board:blank])
     for quantity in ("generator", "pdf"):
         at = next(i for i, l in enumerate(lines) if l.startswith(f"By {quantity}: "))
         under = lines[at:lines.index("", at)]

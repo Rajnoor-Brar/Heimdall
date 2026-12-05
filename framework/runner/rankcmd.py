@@ -142,12 +142,17 @@ def plain_terminal() -> bool:
     return encoding != "utf8"
 
 
+def observables(n: int, of: int) -> str:
+    """The leaderboard's observables column (A8): n of N, a point short of them marked (E3)."""
+    return f"{n} of {of}" + (" *" if 0 < n < of else "")
+
+
 def leaderboard_of(result) -> list[dict]:
     """The ranking's points in its order: `rank` is None for a vetoed point and one with no loss."""
     from stats import metrics
     return [{"cell": p.cell, "rank": p.rank, "point": p.point, "loss": p.loss, "worst_page": p.worst_page,
              "worst": p.worst_loss, "vetoed": p.vetoed, "failed_pages": p.failed_pages, "gate_reason": p.gate_reason,
-             "dominated": p.dominated, "pages": p.n_pages,
+             "dominated": p.dominated, "pages": p.n_pages, "of_pages": p.of_pages,
              "values": {k: v if math.isfinite(v) else None for k, v in p.values.items()},     # NaN: no page had a number
              "categories": {metrics.CATEGORIES[k]: v for k, v in p.categories.items()},
              "shares": {metrics.CATEGORIES[k]: v for k, v in p.shares.items()}} for p in result.points]
@@ -255,9 +260,12 @@ def lines_of(report: dict) -> list[str]:
     board = report["leaderboard"]
     categories = list(dict.fromkeys(k for s in board for k in s["categories"]))
     cells = len({s["cell"] for s in board}) > 1
-    headers = ["", "point", *(_header(h, ascii) for h in ranking.BOARD_HEADERS), *(_header((c, "↓0"), ascii) for c in categories)]
+    short = any(0 < s["pages"] < s.get("of_pages", 0) for s in board)        # coverage any (A8): n of N, said where short
+    headers = ["", "point", *(_header(h, ascii) for h in ranking.BOARD_HEADERS), *(_header((c, "↓0"), ascii) for c in categories),
+               *(["observables"] if short else [])]
     body = [[(f"{s['rank']}." if s["rank"] else "–") + (f" {s['cell']}" if cells else ""), s["point"], _num(s["loss"]), s["worst_page"].rsplit("/", 1)[-1] or "–",
-             _num(s["worst"]), *(_num(s["categories"].get(p, math.nan)) for p in categories)] for s in board]
+             _num(s["worst"]), *(_num(s["categories"].get(p, math.nan)) for p in categories),
+             *([observables(s["pages"], s.get("of_pages", 0))] if short else [])] for s in board]
     out += ["Leaderboard:", *_grid(headers, body, 2)]
     out += [f"  vetoed: {s['point']}: {s['gate_reason']}" for s in board if s["vetoed"]]
     out += _made(report["made_by"]["leaderboard"]) + [""]

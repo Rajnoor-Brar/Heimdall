@@ -205,3 +205,50 @@ def test_each_chain_key_is_checked_naming_itself(bad, where):
     with pytest.raises(HeimdallError) as caught:
         ranking.settings_of(bad)
     assert where in str(caught.value.where)
+
+
+# ── P4.3: coverage and within ─────────────────────────────────────────────────────────────────
+
+def test_coverage_any_ranks_a_point_over_what_it_has_and_marks_it():
+    """A8, E3: a point missing an observable is ranked over the others, n of N in the leaderboard, named in the record."""
+    from runner import rankcmd
+    rows, values = cube_rows(missing=0.0)
+    rows = [r for r in rows if not (r["point"] == "py8_a_t1" and r["page"] == "ana/d03-x01-y01")]
+    out = chain.rank(rows, ranking.settings_of({}), None, values)
+    [p] = [p for p in out.points if p.point == "py8_a_t1"]
+    assert p.rank is not None and (p.n_pages, p.of_pages) == (4, 5) and "ana/d03-x01-y01" not in p.pages
+    assert all((q.n_pages, q.of_pages) == (5, 5) for q in out.points if q is not p)
+    [said] = [c for c in out.method.as_dict()["order"] if c["name"] == "short of observables"]
+    assert said["value"] == ["py8_a_t1 (4 of 5)"]
+    board = rankcmd.leaderboard_of(out)
+    assert rankcmd.observables(board[0]["pages"], board[0]["of_pages"]) in ("5 of 5", "4 of 5 *")
+    assert rankcmd.observables(4, 5) == "4 of 5 *" and rankcmd.observables(5, 5) == "5 of 5"
+    full = chain.rank(cube_rows(missing=0.0)[0], ranking.settings_of({}), None, values)
+    assert not [c for c in full.method.as_dict()["order"] if c["name"] == "short of observables"]
+
+
+def test_within_gives_a_leaderboard_a_stratum_each_point_once():
+    """A9, I2: a set's `within` makes a row's cell its point's stratum; a board each, its ranks from 1, a point in one."""
+    rows, values = cube_rows(missing=0.0)
+    one = spec.StatSet("w", within=("generator",))
+    for r in rows:
+        r["cell"] = spec.stratum(one, values[r["point"]])
+    out = chain.rank(rows, ranking.settings_of({}), None, values)
+    assert not out.flat and out.cells == ["generator=py8", "generator=sh3"]
+    for cell in out.cells:
+        mine = [p for p in out.points if p.cell == cell]
+        assert len(mine) == 6 and sorted(p.rank for p in mine)[0] == 1
+        assert {values[p.point]["generator"] for p in mine} == {cell.split("=")[1]}
+    assert len({p.point for p in out.points}) == len(out.points) == 12
+    [boards] = [c for c in out.method.as_dict()["order"] if c["name"] == "boards"]
+    assert boards["value"] == "a stratum each" and "generator=py8" in boards["note"]
+    assert spec.stratum(spec.StatSet("all"), values["py8_a_t1"]) == ""
+
+
+def test_two_cells_are_never_one_board_whatever_their_objects():
+    """No rule judges two cells alike by their objects' names and references; `_flat` is gone."""
+    rows, values = cube_rows(missing=0.0)
+    for r in rows:
+        r["cell"] = "x" if r["point"].endswith("t1") else "y"     # the same observables, the same references
+    out = chain.rank(rows, ranking.settings_of({}), None, values)
+    assert not out.flat and not hasattr(ranking, "_flat")

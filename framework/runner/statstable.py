@@ -377,14 +377,15 @@ SET_JSON = "set.json"
 
 def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
                set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
-               described: dict | None = None, values: dict | None = None, analyses=None) -> Tables | None:
+               described: dict | None = None, values: dict | None = None, analyses=None, seed: int = 0) -> Tables | None:
     """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
     observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
     says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
     each observable's leaderboard; set.json, `described`. `drawn`, what the drawing lists: each observable and its rows.
     `values` {point: {quantity: tag}}: the stage's own (it runs before plot writes the Run's plot document), else that
     document's. The analyses (stats/analyses, V552) each its tables, `analyses` (the set's) narrowing them, each named
-    in the record. None when no row has numbers. `write` false: computed alone (its numbers unchanged on disk)."""
+    in the record. `seed`, the resampling's (robustness: its stamp's first 16 hex digits). None when no row has numbers.
+    `write` false: computed alone (its numbers unchanged on disk)."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -400,7 +401,7 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     from stats import chain
     ranked = chain.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
     from stats import analyses as registry
-    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n)), analyses)
+    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n), page_weights or None, seed), analyses)
     ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left))
     if not write:
         return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),
@@ -415,12 +416,23 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
 
 
 def analysis_choices(results: dict, left: dict) -> tuple:
-    """The record's Analyses stage: each analysis computed, its tables, and each left out with why (K1)."""
+    """The record's Analyses stage: each analysis computed, its tables and what it chose (its `choices`: a Choice, or a
+    (name, line) pair, named "<id> <name>", or "<id>" when its name is the id's), and each left out with why (K1)."""
     from stats import analyses as registry
     from stats.method import Choice
-    return (*(Choice(id_, sorted(f"{id_}.csv" if n == "" else f"{id_}/{n}.csv" for n, t in r.tables.items() if t.rows)
-                     or "no row", "table", registry.REGISTRY[id_].answers) for id_, r in results.items()),
-            *(Choice(id_, "left out", "table", why) for id_, why in left.items()))
+    out = []
+    for id_, r in results.items():
+        out.append(Choice(id_, sorted(f"{id_}.csv" if n == "" else f"{id_}/{n}.csv" for n, t in r.tables.items() if t.rows)
+                          or "no row", "table", registry.REGISTRY[id_].answers))
+        out += [c if isinstance(c, Choice) else Choice(id_ if c[0] == id_ else f"{id_} {c[0]}", c[1], "table")
+                for c in r.choices]
+    return (*out, *(Choice(id_, "left out", "table", why) for id_, why in left.items()))
+
+
+def seed_of(stamp: str) -> int:
+    """A stat set's seed (I5) from its numbers stamp ("<form>:<hex>"): its first 16 hex digits as an integer."""
+    digits = (stamp or "").rsplit(":", 1)[-1][:16]
+    return int(digits, 16) if digits else 0
 
 
 def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict) -> str:

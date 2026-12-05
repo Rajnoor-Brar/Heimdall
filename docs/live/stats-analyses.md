@@ -3,14 +3,14 @@ id: live-stats-analyses
 summary: a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split
 affects: plots-statistics, plots-summary, ranking, errand-file
 issue: none
-code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, framework/stats/analyses/profiles.py, framework/stats/analyses/slices.py, framework/stats/analyses/categories.py, framework/stats/analyses/sensitivity.py, framework/stats/analyses/correlations.py, framework/stats/analyses/rankstats.py, framework/runner/statstable.py
+code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, framework/stats/analyses/profiles.py, framework/stats/analyses/slices.py, framework/stats/analyses/categories.py, framework/stats/analyses/robustness.py, framework/stats/analyses/sensitivity.py, framework/stats/analyses/correlations.py, framework/stats/analyses/rankstats.py, framework/runner/statstable.py
 ---
 
 # A stat set's analyses (live)
 
 ## Now holds
 
-- **The registry** (`stats/analyses/__init__.py`, P5.1, V552): an analysis is an id, its needs (`values`: the points' values known; `baseline`; `observables_named`: `[ranking] head_to_head`; `two_varied`) and a function of the ranked set (`Inputs`: its rows, ranking, values, `best_n`) to its tables. Every one whose needs are met is computed; a set's `analyses = [...]` narrows them, each name checked. `--plan` says a line a set, and the record's Analyses stage names each computed with its tables and each left out with why.
+- **The registry** (`stats/analyses/__init__.py`, P5.1, V552): an analysis is an id, its needs (`values`: the points' values known; `baseline`; `observables_named`: `[ranking] head_to_head`; `two_varied`) and a function of the ranked set (`Inputs`: its rows, ranking, values, `best_n`) to its tables. Every one whose needs are met is computed; a set's `analyses = [...]` narrows them, each name checked. `--plan` says a line a set, and the record's Analyses stage names each computed with its tables and what it chose (its `choices`, e.g. robustness' B and seed), and each left out with why.
 - **The writer** (`analyses.write`): `statistics/<set>/<id>.csv`, or `<id>/<name>.csv` for a table of its own; a float at 10 digits, an absent value empty; an analysis not computed, or a table with no row, leaves no file. `best_by_value.csv` and `observables/<o>.csv` are byte for byte the writers' before them.
 - **The tables:**
 
@@ -27,6 +27,7 @@ code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, f
   | `slices/<o>` | each (quantity, value): its points' mean loss, metric values and costs on o; `slices/worst` the leader's 10 worst observables |
   | `sensitivity` | each varied quantity's and pair's share of the scored points' ln-loss variance, ℓ = ln(δ + L): `term`, `kind` (main, interaction, residual), `df`, `ss`, `share` of Σ(ℓ − ℓ̄)², `method`, `empty_strata` (a pair's strata with no point), `points`. On a full grid (every combination, each as often) by matched effects; else statsmodels' type-II ANOVA, dummy-coded; its main effects alone where the points leave the interactions no residual, and none where not even those ("not estimable" in the record). `sensitivity/observables`: the same per observable, of its loss |
   | `correlations` | Spearman's ρ with its n (pairwise-complete): `metrics` (metric × metric over point and observable), `observables` (observable × observable over the points' losses), `quantities` (a number-valued quantity against each metric's median and the loss; a word-valued one left out and said). `<x>.tree`: each square matrix's average-linkage tree on 1 − |ρ|, its merges (`parent`, `child`, `height`) and its leaves' order. A constant metric has no ρ, said |
+  | `robustness` | each point's `rank`, and over B = `[ranking] bootstrap` (200, at least 20) resamples of the observables, drawn with replacement and ranked again by the chain: `rank_median`, `rank_16`, `rank_84`, `p_best` (the share it leads its board in), `resamples` (those that rank it). Seeded by the set's numbers stamp, its first 16 hex digits (I5): the same set, the same bytes. `robustness/chains`: Kendall's τ-b of the recorded order against each other chain's (each of `over_metrics`, `over_categories`, `over_objects` set to `linear`, the arithmetic mean, then `max`; each weighting away from 1 set to 1), its n, and the 3 points that move most |
   | `baseline` | each point against the named baseline |
   | `head_to_head` | the named observables' points pairwise: the loss and each metric's cost, a − b |
 

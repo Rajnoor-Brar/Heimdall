@@ -29,6 +29,9 @@ CRITIC_MIN = 15          # observations CRITIC needs for a correlation matrix wo
 P_FLOOR = 1e-300
 
 
+BOOTSTRAP_MIN = 20       # resamples below which a rank interval is noise
+
+
 @dataclass(frozen=True, kw_only=True)
 class Settings:
     metrics: dict = field(default_factory=dict)        # id → weight
@@ -50,6 +53,7 @@ class Settings:
     dominated: bool = False
     trim: float = 0.2                                  # α of a marginal's trimmed means
     trim_min: int = 5                                  # fewer values than this, and a trimmed mean trims nothing
+    bootstrap: int = 200                               # robustness' resamples of the observables (round 44)
     by: tuple = ()
     baseline: object = None
     head_to_head: str | None = None                    # "<cell>/<object>" or "all": the pages the summary plays as matches
@@ -77,7 +81,7 @@ class Settings:
 
 #: The keys of [ranking], in Settings' order: what a source is kept for.
 KEYS = ("metrics", "cost", "thresholds", "weights", "weights_by", "over_pages", "veto_loss", "gates", "aggregate", "dominated",
-        "trim", "trim_min", "by", "baseline", "head_to_head", "detail", *CHAIN_KEYS)
+        "trim", "trim_min", "bootstrap", "by", "baseline", "head_to_head", "detail", *CHAIN_KEYS)
 
 
 def overlaid(table: dict | None = None, over: dict | None = None) -> dict:
@@ -151,7 +155,11 @@ def settings_of(table: dict | None = None, flags: dict | None = None, sources: d
     if isinstance(trim_min, bool) or not isinstance(trim_min, int) or trim_min < 0:
         raise HeimdallError("[ranking].trim_min is a whole number, 0 or more",
                             hint=f"got {trim_min!r}; 5 trims nothing below five values, 0 trims from three")
-    return Settings(trim=float(trim), trim_min=trim_min, metrics=weights, cost=merged.get("cost", "thresholds"), thresholds=thresholds,
+    bootstrap = merged.get("bootstrap", 200)
+    if isinstance(bootstrap, bool) or not isinstance(bootstrap, int) or bootstrap < BOOTSTRAP_MIN:
+        raise HeimdallError(f"[ranking].bootstrap is a whole number, {BOOTSTRAP_MIN} or more",
+                            hint=f"got {bootstrap!r}; 200 by default")
+    return Settings(trim=float(trim), trim_min=trim_min, bootstrap=bootstrap, metrics=weights, cost=merged.get("cost", "thresholds"), thresholds=thresholds,
                     weights=dict(merged.get("weights") or {}), weights_by=merged.get("weights_by", "equal"),
                     over_metrics=merged.get("over_metrics", "rms"), over_categories=merged.get("over_categories", "rms"),
                     over_objects=merged.get("over_objects", "rms"),

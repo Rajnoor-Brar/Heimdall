@@ -81,7 +81,8 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
                                      preset=plot._preset_given(errand, "ranking"),
                                      best_n=int((errand.stats or {}).get("best_n", 5)), write=not same,
                                      weights=one.weights, described=one.described, values=one.values,
-                                     analyses=(one.described.get("set") or {}).get("analyses"))
+                                     analyses=(one.described.get("set") or {}).get("analyses"),
+                                     seed=statstable.seed_of(one.stamp))
         if made is None:                                        # a set with no rows: nothing measured for it
             say(f"stats: {one.name}: no point of it has a number")
             say.count("stats", done)

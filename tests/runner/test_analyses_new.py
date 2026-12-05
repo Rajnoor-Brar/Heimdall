@@ -3,10 +3,14 @@ each against an answer known on a built cube."""
 
 from __future__ import annotations
 
+import json
 import math
 
+import pytest
+
+from runner.errors import HeimdallError
 from stats import analyses, chain, metrics, ranking
-from stats.analyses import duets
+from stats.analyses import duets, robustness
 from test_chain import OBSERVABLES, cube_rows
 
 
@@ -229,3 +233,67 @@ def test_correlations_a_constant_metric_is_nan_with_its_n_and_said_and_words_are
     ranked = chain.rank(rows, ranking.settings_of({}), None, numbered)
     got = analyses.REGISTRY["correlations"].run(analyses.Inputs(rows, ranked, numbered)).tables["quantities"].rows
     assert {r["a"] for r in got} == {"seed"} and {r["b"] for r in got} >= {"loss", "chi2_ndf"}
+
+
+def robust(table: dict | None = None, rows=None, seed: int = 7):
+    rows, values = rows or cube_rows(missing=0.0)
+    ranked = chain.rank(rows, ranking.settings_of({"bootstrap": 20, **(table or {})}), None, values)
+    return analyses.REGISTRY["robustness"].run(analyses.Inputs(rows, ranked, values, seed=seed))
+
+
+def test_robustness_a_point_best_on_every_observable_leads_every_resample():
+    rows, values = cube_rows(missing=0.0)
+    lead = next(iter(values))
+    rows = [{**r, **{n: 0.0 for n in r if n in metrics.REGISTRY and n != "chi2_ndf"}, "chi2_ndf": 1.0}
+            if r["point"] == lead else r for r in rows]
+    got = {r["point"]: r for r in robust(rows=(rows, values)).tables[""].rows}
+    assert got[lead]["p_best"] == 1.0 and got[lead]["rank_84"] == 1.0
+    assert sum(r["p_best"] for r in got.values()) == 1.0
+
+
+def test_robustness_is_the_same_twice_and_moves_with_its_seed_and_its_b():
+    first, again = robust(), robust()
+    assert first.tables[""].rows == again.tables[""].rows and first.tables["chains"].rows == again.tables["chains"].rows
+    assert robust(seed=8).tables[""].rows != first.tables[""].rows
+    assert robust({"bootstrap": 40}).tables[""].rows != first.tables[""].rows
+    assert all(r["resamples"] == 20 for r in first.tables[""].rows)
+
+
+def test_robustness_tau_b_of_the_recorded_chain_against_itself_is_one():
+    rows, values = cube_rows(missing=0.0)
+    ranked = chain.rank(rows, ranking.settings_of({}), None, values)
+    recorded = robustness.ranks_of(ranked)
+    tau, n, moved = robustness.against(recorded, recorded)
+    assert tau == pytest.approx(1.0, abs=1e-12) and n == len(recorded) and moved == ""
+    chains = robust().tables["chains"].rows
+    assert [c["alternative"] for c in chains] == [f"{s} = {m}" for s in robustness.STEPS for m in robustness.MEANS]
+    weighted = robust({"metrics": {"chi2_ndf": 2.0, "log_yield_ratio": 1.0}}).tables["chains"].rows
+    assert weighted[-1]["alternative"] == "metric weights at 1" and weighted[-1]["changed"] == "chi2_ndf 2"
+
+
+def test_robustness_a_drawn_twice_observable_counts_twice():
+    rows = [{"page": "a", "point": "p"}, {"page": "b", "point": "p"}]
+    got, weights = robustness.resampled(rows, ["a", "a"], {"a": 2.0})
+    assert [r["page"] for r in got] == ["a", "a#2"] and weights == {"a": 2.0, "a#2": 2.0}
+
+
+def test_robustness_bootstrap_is_in_the_record_and_its_table(tmp_path):
+    from runner import statstable
+    rows, values = cube_rows(missing=0.0)
+
+    def made(b: int):
+        out = tmp_path / str(b)
+        out.mkdir()
+        statstable.set_tables(rows, out, ranking={"bootstrap": b}, values=values, seed=7)
+        record = json.loads((out / "statistics.json").read_text())
+        return ([c for c in record["method"]["analyses"] if c["name"] == "bootstrap"],
+                (out / "robustness.csv").read_text())
+    (twenty, table20), (forty, table40) = made(20), made(40)
+    assert twenty[0]["value"] == 20 and forty[0]["value"] == 40 and table20 != table40
+    assert (tmp_path / "20" / "robustness" / "chains.csv").is_file()
+
+
+def test_robustness_bootstrap_is_twenty_or_more():
+    with pytest.raises(HeimdallError):
+        ranking.settings_of({"bootstrap": 19})
+    assert ranking.settings_of({}).bootstrap == 200

@@ -815,7 +815,7 @@ A region's name holds an `@`; its `object` is one object of the Run (its name, o
 
 # `[ranking]`
 
-[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`over_metrics`](#over_metrics) · [`over_categories`](#over_categories) · [`over_objects`](#over_objects) · [`category_weights`](#category_weights) · [`priors`](#priors) · [`stratum_weights`](#stratum_weights) · [`objects_by`](#objects_by) · [`debias`](#debias) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
+[`metrics`](#metrics-1) · [`cost`](#cost) · [`thresholds`](#thresholds) · [`weights`](#weights) · [`weights_by`](#weights_by) · [`over_pages`](#over_pages) · [`over_metrics`](#over_metrics) · [`over_categories`](#over_categories) · [`over_objects`](#over_objects) · [`category_weights`](#category_weights) · [`priors`](#priors) · [`stratum_weights`](#stratum_weights) · [`objects_by`](#objects_by) · [`debias`](#debias) · [`by`](#by) · [`baseline`](#baseline) · [`veto_loss`](#veto_loss) · [`gates`](#gates) · [`aggregate`](#aggregate) · [`trim`](#trim) · [`trim_min`](#trim_min) · [`bootstrap`](#bootstrap) · [`dominated`](#dominated) · [`head_to_head`](#head_to_head) · [`detail`](#detail)
 
 ## `metrics`
 
@@ -984,6 +984,14 @@ A marginal's trim α: ⌊α n⌋ values off each end of its trimmed means, at le
 | integer | `5` | at least 0 |
 
 A marginal's trimmed means trim nothing below this many values, and its record says so; 0 trims from three.
+
+## `bootstrap`
+
+| Type | Default | Acceptable |
+|---|---|---|
+| integer | `200` | at least 20 |
+
+Robustness' resamples of a set's observables, each ranked again: a point's median rank, its 16–84 % ranks and P(rank 1); seeded by the set's numbers stamp.
 
 ## `dominated`
 

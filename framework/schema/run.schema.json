@@ -4730,6 +4730,12 @@
      "minimum": 0,
      "default": 5
     },
+    "bootstrap": {
+     "description": "robustness' resamples of a set's observables, each ranked again: a point's median rank, its 16–84 % ranks and P(rank 1); seeded by the set's numbers stamp",
+     "type": "integer",
+     "minimum": 20,
+     "default": 200
+    },
     "dominated": {
      "description": "add a column marking a point that another beats on every category",
      "type": "boolean",

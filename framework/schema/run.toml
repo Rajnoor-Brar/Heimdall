@@ -1517,6 +1517,12 @@ min     = 0
 default = 5
 doc     = "a marginal's trimmed means trim nothing below this many values, and its record says so; 0 trims from three"
 
+[ranking.bootstrap]
+type    = "int"
+min     = 20
+default = 200
+doc     = "robustness' resamples of a set's observables, each ranked again: a point's median rank, its 16–84 % ranks and P(rank 1); seeded by the set's numbers stamp"
+
 [ranking.dominated]
 type    = "bool"
 default = false

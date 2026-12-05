@@ -20,17 +20,11 @@ Work dir 2's Lambda card (its copy of the Decay fixture's card) sets `HeavyIon:S
 Built 2026-11-07 and never read by the developer. Yours: read one real Run's `statistics/<set>/summary.pdf`; accept or reject each rule the implementer chose alone, defaults first: weights precedence (figure `weight` > first glob > 1), data pages beating curve-measured pages in a mixed table, an Errand's row over only the pages every Run has; then the opt-in ones (`mad`'s floor at 10 % of the good-to-bad span, `median` floored at \|good\|, `promethee` q = 0.1 and p = 1.0, `topsis` as 1 − closeness, `fisher`'s p capped at 1e-300, no renormalisation of a merged file, marginals over (cell, point) scores). Also: `[figure].weight` is checked but the summary never reads it (read it, or refuse the key); keep or drop the `<metric>:crossed` table and `statistics.csv`'s `area` column. **Done when:** each rule is a decision note or an issue, and the summary is read. In part answered by the Grand Ranking (2026-11-11, its record in `git show 85ce241:.plans/Notes.md`): figure weights read, the crossed table opt-in, marginals redesigned. To read: B1–B4 rescored into `~/Himinbjorg/forge/scratch/grand-ranking/after/<B>/` (each `summary.pdf`, `.html`), a report of B1 and B4 in `report/out/report.pdf`; the comparison with each Run's old summary in that record.
 
 
-### I-155 A flat leaderboard judges "the same reference" by its label · P2 · decision
-**Cause:** `ranking._flat` (`stats/ranking.py:655`) compares each cell's (object, `reference` label); the label is "data" or the first curve's, not which histogram. **A user sees:** cells measured against different data under one label (two beams, two energies) ranked as one order, a point's rank saying more of its cell than of itself, and the record saying "the same reference", untrue. `test_plot_stage.py`'s em and ep cells are a case. **Urgency:** medium: a multi-beam study gets a wrong order silently. **Size:** a proper plan: the reference's identity (its path, or a hash of its bins) as a table column (`stats/table.py`), a format-4 table and sidecar, today's label rule kept for older tables and said in the record. **Done when:** two cells with different data under one label are banded, and the record says why.
-
 ### I-178 `test_the_runs_together_by_their_marks` fails in the fast suite and passes in its file · P3 · open
 Seen in round 09's full suite and round 10's fast suite; `tests/integration/test_plot_stage.py` alone passes, and the test alone passes. The failing line compares page documents after the mark is cleared with never-marked ones, so an earlier file leaves state it reads (a scratch root, a plot document, `Demo`'s across document). Since round 13 the fast suite from the root holds it (I-164's answer), and it has not failed since: round 13 (P5.3) ran it 5 times in its file and 5 times with `tests/runner`, then the root suite twice, and its review once more, all passing. It failed again on 2026-12-02, in the whole suite at rounds 27–35's ends and at `7edb13d`, and once alone in its file: `assert drawn() == never`, differing hashes for the same page documents, so a page document's bytes vary between two drawings of the same Runs. **Done when:** the two dicts are diffed and the cause fixed.
 
 ### I-154 An errand's Run row counts its vetoed points · P3 · open
 **Cause:** `rankcmd.runs_of` (`runner/rankcmd.py`, its `good` list) takes every point with a finite loss, vetoed or not, for the Run's loss and its best. **A user sees:** with `gates = true` only, `rank` over an errand's Runs can name a vetoed point a Run's "best" and average vetoed losses in, while the leaderboard calls it vetoed. **Urgency:** low: gates on and an errand-level `rank`. **Size:** quick fix and one decision: the best is the rank-1 point, the loss over passing points, the vetoed counted beside. **Done when:** a vetoed point is never a Run's best.
-
-### I-156 The per-metric detail tables average with their own mean · P3 · open
-**Cause:** `bars._ranking`, `_crossed`, `_table_of` (`plot/figures/bars.py:375`, `:406`, `:461`) average pages with `bars._mean`, unweighted; their notes (`RANKING_NOTE`, `TABLE_NOTE`, `CROSSED_NOTE`) state the rule in prose, where the engine's record should. **A user sees:** with figure weights or `[ranking].weights`, a metric's own section gives a point a number weighted unlike the leaderboard's, and its "Made by" does not say page weights are left out. **Urgency:** low: detail is opt-in, weights rare. **Size:** light planning: the engine returns each point's per-metric mean over pages with page weights, as it returns `values`, and records it; bars draws that and drops `_mean` and the three notes. **Done when:** the detail tables read the engine's numbers.
 
 ### I-159 Retune the thresholds on real studies · P3 · decision
 V254's thresholds were kept by the Grand Ranking. On B1–B4 every ordinary point is past bad on χ²/ndf and tilt; `poisson_dev` owns 20–41 % of an ordinary point's squared loss and `tilt` 26–31 %; `pull_autocorr` 0.2–1.1 % and `log_ratio_roughness` 3.2–5.5 %, so neither of those needs a retune. `log_dev_shrunk`'s τ is nearly mute against data with 10–20 % errors (2–5 %). **Yours:** the target a threshold is tuned to (a true curve's percentile, a study's spread). **Done when:** decided, and the registry's `why` says the target.
@@ -66,9 +60,6 @@ A member worker keeps `compares=True` (`stages.py:52`, `:163-164`), so once all 
 
 ### I-191 A refusal names the wrong file: an import's nested keys, a `-D` key · P2 · open
 `config_imports._form` (`:25-35`) checks an imported file's top-level tables only; the walk runs once on the merged tables (`config.py:197`), so `[cfgs.x.typo]`, `[plot.bogus]`, `[quantities.q.bogus]`, `[stats.bogus]` or an unknown key in an imported file are refused naming the importer, against V421; the loader's `origins` know the file. Alike, `-D errand.tag=x` is refused as `where: <file>: [errand]`. No fixture file imports another. **Done when:** each names the file, or the command line, that wrote it, with a fixture that imports.
-
-### I-192 `[stats] centres` is accepted and read by nothing · P2 · open
-`run.toml:1094` and `plots-statistics.md:30` offer `"mid"` or `"barycentre"`; the one call of a metric, `stats/table.py:98`, never passes `centres_mode`, so `tilt` and `log_ratio_roughness` always use `mid` (`metrics.py:265`, `:440`). Its test asserts only that it is stored. **Done when:** it reaches the metrics, with a test whose number moves, or the key goes.
 
 ### I-193 Hints that name removed or refused forms · P2 · open
 - `stages.run_plot` (`:166-169`) says `heimdall plot <A>/<E> --across`; `plot` takes `<A>/<E>/across`. Printed on every run with `[plot.across]`.
@@ -179,9 +170,6 @@ Found by round 41 (P3.3). The schema's `[stats.landscape_map]` default (`viridis
 ### I-215 The documents' colours written in code, and their engine · P2 · held (round 43)
 From round 41 (P3.3, Postponed): `typeset.PREAMBLE`'s `\definecolor{hdink}…{hdband}` and `webpage.CSS`'s `--ink … --link` equal stats' and `[report]`'s defaults but read neither, so `[stats] colours.ink` recolours cells and bars, not a summary's body text (and its stamp, its TeX, does not move: round 41 P5.4's `NOT_IN_TEX`). Also round 43's: latexmk and lualatex for the summary (pdflatex three times today, one job), the documents' own look (`framework/documents/style.toml`), and `palettes.toml`'s `[report]` retired (W8). **Done when:** round 43 builds them (design 20's R43).
 
-### I-216 `plot/figures/landscape.py` is numbers code · P3 · open
-Found by round 41 (P5.1): its `write_csv` lays out a table under `statistics/<set>/`, so the file is in `statstable.NUMBERS_CODE` and a change to how a landscape is drawn measures every set again. Round 42's P3.4 moves the landscape's numbers to the set's ranking, `write_csv` and `BLOCKS` into `framework/stats/`. **Done when:** `landscape.py` is drawing code only (`test_draw_stamps.py`'s code-split test).
-
 ### I-217 A landscape draws again on any colour change · P3 · decision
 Round 41's P5.2 named "`[stats] colours.ink` … never a landscape" and gave the landscape the uses `("colours", "page", "landscape")`; built by the uses, so an ink change draws every landscape again (`landscape.py` draws in ink). If a landscape should keep its look through a colour it does not read, its uses name the colour keys it reads, not the section. **Done when:** the developer decides, and `statstable`'s `USES` says it.
 
@@ -190,6 +178,24 @@ Round 41's Postponed (R41 G7, G2). Plot pages are cleared and drawn whole each t
 
 ### I-219 `extending.md`'s step 5 names functions that are gone · P3 · open
 `docs/stable/internals/extending.md` step 5 names `plot.pages` and `_pages`, in `runner/plot.py` neither at `6866e04` nor since (`pages` is `plot_pages.pages`). Found by round 41 (P6.1); a stable page, not edited without an order to crystallise. **Done when:** the next crystallise rewrites the step from the code.
+
+### I-227 A large Run's table is written whole · P3 · open
+From round 42 (P2.3, Y5 of round 44: CSV kept). `stats.run_table.write_run` rewrites `statistics/table/<lens>.csv` whole when a key, the metric list or the metrics' code moves; at 10⁴ points × 10³ observables that is about 5.3 GB and 41 min (measured: 10⁵ rows 24.6 s, 52.6 MB; 5·10⁵ rows 122.1 s, linear; the time the metrics', 0.25 ms a row). The largest real table seen holds 5 760 rows. Ways out, none chosen: a table a set, metrics cached beside the store by key, a binary format. **Done when:** revisited past 10⁵ rows, or one way chosen.
+
+### I-228 Debias has no null for the log deviations · P3 · open
+From round 42 (P4.2). `chain.NULLS` holds the fixed nulls only (χ²/ndf less 1, `chi2_sigma`, `tail_excess_sigma` less 0). `log_dev_shrunk`, `log_dev_l4`, `log_yield_ratio` expect, under a true curve, a noise floor set by its own errors, which the store's entry has (design 20's "noise floor for the log deviations"). **Done when:** a metric's `null(entry)` in the registry, or the developer drops it.
+
+### I-229 `stats/metrics.py` and `means.py` do not open "One job:" · P3 · open
+From round 42 (P4.4): 755 and 549 lines, under `test_sizes`' 800 but over the round's 300; neither cut nor reworded. **Done when:** each is cut, or its docstring opens "One job:".
+
+### I-230 The stable `guide/ranking.md` names `stats/ranking.py` · P3 · open
+From round 42 (P4.4): its `code:` line names the file P4.4 cut into `settings`, `chain`, `aggregate`, `method`, `order`, `ranking` and `stats/analyses/`; `docs/live/stats-chain.md` says the need. A stable page. **Done when:** the next crystallise names the files.
+
+### I-231 `docs/stable/internals/runner.md` is at its cap · P3 · open
+From round 42 (P2.1: 2 bytes under its cap when `measures.py` joined `measure.py`'s row); round 44's P0.2 added `measure_job.py` to that row, rewording it to fit. Another module needs the page split. **Done when:** split, or the next module's row fits.
+
+### I-232 A stat set's head-to-head and leaderboards name points, not their labels · P2 · open (round 48)
+From round 42 (P3.3): a stat set's row's `curve` is its point's name (`em_MSTW08lo`), where a page's was its legend label (`MSTW 2008 LO`). A label from the points' values, as a plot set's legend makes it, is round 48's. **Done when:** the summary, `rank` and the views show labels, the CSVs keep names.
 
 ### I-169 The documents' layout leftovers · P3 · open
 Each found by round 05b and blocking nothing: `heimdall rank`'s marginal table is 120 wide (the robustness mark, `×0.23 (n = 2: not robust)`, is 25 characters), so no header brings it under 80; the registry's notes write powers with a caret, printed as `e^0.6` and `^¼` (`stats/metrics.py:682, 692`); a "Made by" may leave one line alone on a page, since each of its sentences is a paragraph that no widow penalty binds. **Done when:** each is fixed.

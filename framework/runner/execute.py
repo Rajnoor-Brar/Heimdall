@@ -156,7 +156,7 @@ def run_points(plans: list[PointPlan], errand, configuration, *, bus=None, stopp
                 twins = shared[plan.library] > 1 if plan.library else False
                 own = PointStop(stopper)
                 future = pool.submit(run_point, plan, errand, configuration, bus=bus, stopper=own, logs=logs,
-                                     wait=wait_held or twins, twins=twins)
+                                     wait=wait_held or twins, twins=twins, rerun=rerun)
                 each[future] = (plan, own)
                 running.add(future)
             if not running:
@@ -484,10 +484,11 @@ def _describe(code: int) -> str:
 # ── one point ──────────────────────────────────────────────────────────────────────────────────
 
 def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stopper | None = None,
-              logs: bool = False, wait: bool = False, twins: bool = False) -> PointResult:
+              logs: bool = False, wait: bool = False, twins: bool = False, rerun=False) -> PointResult:
     """One point, under its lock: a point another session runs is skipped, naming who runs it,
-    or (`wait`) waited for, then skipped if that session completed it. `twins`: another point of this run has its
-    library entry, so one completed by the time the lock is had came from the library."""
+    or (`wait`) waited for. Once the lock is had, completeness is read again (K1): a point another session completed
+    since run_points read it is skipped, unless `rerun` (record.stale). `twins`: another point of this run has its
+    library entry, so one completed by the time the lock is had came from the library, even under --rerun."""
     bus = _bus(bus)
     stopper = stopper or Stopper()
     lock = PointLock(plan)
@@ -500,8 +501,9 @@ def run_point(plan: PointPlan, errand, configuration, *, bus=None, stopper: Stop
         bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, "msg": message, **stage})
         return PointResult(False, held=True, message=message)
     try:
-        if wait and is_complete(plan):                # the other session (or a twin of this run) completed it meanwhile
-            said = {"msg": "from the library: another point of this run ran its entry"} if twins else {}
+        if (twins and is_complete(plan)) or not stale(plan, rerun):   # completed meanwhile, by a twin or another session
+            said = {"msg": "from the library: another point of this run ran its entry" if twins
+                    else "completed in another session: skipped"}
             if plan.library:
                 library.link(plan)
             bus.emit(plan.point.name, "", {"k": "point", "state": "skipped", "index": plan.point.index, **said, **stage})

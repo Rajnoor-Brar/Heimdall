@@ -48,7 +48,7 @@ def test_the_scheduler_keeps_k_points_running_in_order(monkeypatch):
     live, peak, started = [0], [0], []
     lock = threading.Lock()
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False, rerun=False):
         with lock:
             live[0] += 1
             peak[0] = max(peak[0], live[0])
@@ -70,7 +70,7 @@ def test_the_scheduler_keeps_k_points_running_in_order(monkeypatch):
 def test_a_stop_starts_nothing_more(monkeypatch):
     stopper, started = Stopper(), []
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False, rerun=False):
         started.append(plan.point.name)
         time.sleep(0.05)
         stopper.requested = True                                     # Ctrl-C while the first ones run
@@ -178,7 +178,7 @@ def _watched_points(monkeypatch, seconds: float = 0.25):
     state = {"live": 0, "peak": 0, "log": []}
     lock = threading.Lock()
 
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False, rerun=False):
         with lock:
             state["live"] += 1
             state["peak"] = max(state["peak"], state["live"])

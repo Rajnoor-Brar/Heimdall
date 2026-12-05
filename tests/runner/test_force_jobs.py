@@ -20,7 +20,7 @@ from test_parallel import fake_plans
 
 def _progressing(monkeypatch, progress: dict[str, float], started: list, ended: list):
     """run_point faked: each point tracks a real ToolState at its progress and runs until its own stop or 0.6 s."""
-    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False):
+    def run_point(plan, errand, configuration, *, bus, stopper, logs, wait=False, twins=False, rerun=False):
         name = plan.point.name
         state = ToolState(point=name, tag="gen")
         state.total, state.done = 100, int(100 * progress.get(name, 0.0))

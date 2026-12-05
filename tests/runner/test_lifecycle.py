@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from dataclasses import replace
 
 import pytest
 
@@ -79,6 +80,36 @@ def test_a_point_another_session_runs_is_skipped_naming_it(trees):
     finally:
         lock.release()
     assert record.holder(plan) is None and record.state_of(plan)[0] == "to run"
+
+
+def test_a_point_completed_elsewhere_while_queued_is_not_run_again(trees, monkeypatch):
+    """K1: run_points reads completeness once; a point another session completes before this one takes its lock is
+    read again under the lock and skipped, saying so. --rerun still runs it."""
+    from runner.stopping import Stopper
+    p = planned("Demo/jets", "pdf", OWN)
+    first, second = p.every[:2]
+    for rerun, expected in ((False, [first.point.name]), (True, [first.point.name, second.point.name])):
+        for plan in (first, second):
+            record.complete_marker(plan).unlink(missing_ok=True)
+        ran, heard = [], []
+
+        def fake(plan, errand, configuration, *, bus, stopper, logs):
+            ran.append(plan.point.name)
+            if plan is first:
+                finished(second)                     # as a second session would, while this one runs
+            return execute.PointResult(True)
+
+        class Bus:
+            def emit(self, point, tag, event):
+                heard.append((point, event))
+
+        monkeypatch.setattr(execute, "_run_point", fake)
+        done, failed, stopped = execute.run_points([first, second], p.errand, replace(p.configuration, parallelism=1),
+                                                   bus=Bus(), stopper=Stopper(), rerun=rerun)
+        assert ran == expected and failed == 0 and not stopped
+        if not rerun:
+            said = [e for n, e in heard if n == second.point.name and e.get("state") == "skipped"]
+            assert said and said[-1]["msg"] == "completed in another session: skipped"
 
 
 def test_a_lock_dies_with_its_process(trees):

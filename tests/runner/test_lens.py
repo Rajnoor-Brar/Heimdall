@@ -19,7 +19,17 @@ def test_the_drawn_lens_is_plots_curve_keys_with_stats_over_them():
            ("drawn", "area", True, 3, "reference", 2)
     over = Lens.of({"normalise": "data", "auto_range": False, "min_entries": 0}, plot)
     assert (over.normalise, over.window, over.min_entries) == ("data", "full", 0)
-    assert Lens.of({}, {}).window == "full" and Lens.of({}, {}).normalise is False
+    assert Lens.of({}, {}).window == "reference" and Lens.of({}, {}).normalise is False
+
+
+def test_an_unset_key_is_its_schema_default_as_a_page_draws_it():
+    """auto_range unset is true (the schema's default): the drawn lens's window is the reference's, as the page's span."""
+    import tomllib
+    from runner.paths import heimdall_root
+    from stats.lens import PLOT_DEFAULTS, PLOT_KEYS
+    schema = tomllib.loads((heimdall_root() / "framework" / "schema" / "run.toml").read_text(encoding="utf-8"))
+    assert {key: schema[table][name]["default"] for key, (table, name) in PLOT_KEYS.items()} == PLOT_DEFAULTS
+    assert Lens.of({}, {"axes": {"auto_range": False}}).window == "full"
 
 
 def test_todays_stats_normalise_gives_todays_behaviour():

@@ -27,6 +27,8 @@ KEYS = ("normalise", "window", "pad", "void_empty", "min_entries", "reference", 
 PLOT_KEYS = {"normalise": ("curves", "normalise"), "void_empty": ("curves", "void_empty"),
              "min_entries": ("curves", "min_entries"), "auto_range": ("axes", "auto_range"),
              "range_pad": ("axes", "range_pad")}
+#: Their schema defaults (`schema/run.toml`; test_lens holds them to it): an unset key is its default, as a page draws it.
+PLOT_DEFAULTS = {"normalise": False, "void_empty": False, "min_entries": 0, "auto_range": True, "range_pad": 0}
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,7 @@ class Lens:
         name = name or stats.get("lens", DRAWN)
         given = {key: _plot_key(plot, *path) for key, path in PLOT_KEYS.items()}
         given.update({key: stats[key] for key in PLOT_KEYS if key in stats})
+        given = {key: PLOT_DEFAULTS[key] if value is None else value for key, value in given.items()}
         base = {"normalise": given["normalise"] if given["normalise"] is not None else False,
                 "window": "reference" if given["auto_range"] else "full",
                 "pad": int(given["range_pad"] or 0), "void_empty": bool(given["void_empty"]),

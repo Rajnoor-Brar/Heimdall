@@ -158,7 +158,8 @@ def test_sensitivity_on_a_balanced_grid_anova_is_the_matched_effects():
     tags = grid(3, 2, 2) * 2
     ell = list(np.random.default_rng(5).normal(size=len(tags)))
     every = every_of(tags)
-    a, m = sensitivity.anova(ell, tags, every), sensitivity.matched(ell, tags, every)
+    (a, method), m = sensitivity.anova(ell, tags, every), sensitivity.matched(ell, tags, every)
+    assert method == "anova"
     assert set(a) == set(m) and all(abs(a[t][1] - m[t][1]) < 1e-9 and a[t][0] == m[t][0] for t in m)
 
 
@@ -177,10 +178,22 @@ def test_sensitivity_type_two_sums_on_an_unbalanced_set_are_the_nested_fits():
         beta = np.linalg.lstsq(x, ell, rcond=None)[0]
         return float(((ell - x @ beta) ** 2).sum())
     # dummies of a pair's cells span its interaction with both mains: RSS of the full model is the cells' model
-    got = sensitivity.anova(list(ell), tags, every_of(tags))
+    got, _ = sensitivity.anova(list(ell), tags, every_of(tags))
     assert abs(got["q0"][1] - (rss(("q1",)) - rss(("q0",), ("q1",)))) < 1e-9
     assert abs(got["q1"][1] - (rss(("q0",)) - rss(("q0",), ("q1",)))) < 1e-9
     assert abs(got["q0 × q1"][1] - (rss(("q0",), ("q1",)) - rss(("q0", "q1")))) < 1e-9
+
+
+def test_sensitivity_too_few_points_drop_the_interactions_then_say_not_estimable():
+    from stats.analyses import sensitivity
+    tags = [{"q0": "0", "q1": "0"}, {"q0": "1", "q1": "0"}, {"q0": "0", "q1": "1"}, {"q0": "1", "q1": "1"},
+            {"q0": "0", "q1": "0"}][:4] + [{"q0": "2", "q1": "0"}]     # 5 points, 6 cells: the pair saturates
+    got, method = sensitivity.anova([0.1, 0.4, 0.2, 0.9, 0.3], tags, every_of(tags))
+    assert method == "anova, main effects" and set(got) == {"q0", "q1"}
+    two = [{"q0": "a", "q1": "x"}, {"q0": "b", "q1": "y"}]                 # the stage's fixture: two points, confounded
+    got, why = sensitivity.anova([-0.5, 0.3], two, every_of(two))
+    assert got == {} and why.startswith("not estimable")
+    assert sensitivity.decompose([-0.5, 0.3], two, every_of(two)) == []
 
 
 def test_sensitivity_runs_on_a_set_and_says_its_method():

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import warnings
 
 from .common import quantities, scored
 from .marginals import DELTA
@@ -50,18 +51,33 @@ def matched(ell: list[float], tags: list[dict], every: dict) -> dict:
     return out
 
 
-def anova(ell: list[float], tags: list[dict], every: dict) -> dict:
-    """{term: (df, ss)} by type-II ANOVA (statsmodels), main effects and pairwise interactions."""
+def anova(ell: list[float], tags: list[dict], every: dict) -> tuple[dict, str]:
+    """({term: (df, ss)}, its method) by type-II ANOVA (statsmodels): main effects and pairwise interactions; main effects
+    alone ("anova, main effects") when the points leave the interactions no residual; ({}, why) when not even those."""
     import pandas as pd
     import statsmodels.formula.api as smf
     from statsmodels.stats.anova import anova_lm
+    from statsmodels.tools.sm_exceptions import SingularMatrixWarning
     names = {q: f"q{k}" for k, q in enumerate(every)}
     frame = pd.DataFrame({"ell": ell, **{names[q]: [str(t[q]) for t in tags] for q in every}})
-    terms = [f"C({names[q]})" for q in every] + [f"C({names[q]}):C({names[r]})" for q, r in itertools.combinations(every, 2)]
-    table = anova_lm(smf.ols("ell ~ " + " + ".join(terms), data=frame).fit(), typ=2)
+    mains = [f"C({names[q]})" for q in every]
+    pairs = [f"C({names[q]}):C({names[r]})" for q, r in itertools.combinations(every, 2)]
+    for terms, method in ((mains + pairs, "anova"), (mains, "anova, main effects")):
+        if terms is mains and not pairs:
+            continue
+        with warnings.catch_warnings():               # an empty stratum leaves the dummies rank-deficient: its rows say so
+            warnings.simplefilter("ignore", SingularMatrixWarning)
+            fit = smf.ols("ell ~ " + " + ".join(terms), data=frame).fit()
+        if fit.df_resid >= 1:
+            break
+    else:
+        return {}, f"not estimable: {len(ell)} points, no residual left by the main effects"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SingularMatrixWarning)
+        table = anova_lm(fit, typ=2)
     back = {f"C({names[q]})": q for q in every} | {f"C({names[q]}):C({names[r]})": f"{q} × {r}"
                                                    for q, r in itertools.combinations(every, 2)}
-    return {back[t]: (float(row["df"]), float(row["sum_sq"])) for t, row in table.iterrows() if t in back}
+    return {back[t]: (float(row["df"]), float(row["sum_sq"])) for t, row in table.iterrows() if t in back}, method
 
 
 def decompose(ell: list[float], tags: list[dict], every: dict) -> list[dict]:
@@ -69,10 +85,11 @@ def decompose(ell: list[float], tags: list[dict], every: dict) -> list[dict]:
     import numpy as np
     y = np.asarray(ell, dtype=float)
     total = float(((y - y.mean()) ** 2).sum())
-    method = "matched" if full(tags, every) else "anova"
     if len(y) < 2 or not every:
         return []
-    terms = matched(ell, tags, every) if method == "matched" else anova(ell, tags, every)
+    terms, method = (matched(ell, tags, every), "matched") if full(tags, every) else anova(ell, tags, every)
+    if not terms:
+        return []
     rows = []
     for term, (df, ss) in terms.items():
         empty = 0
@@ -106,6 +123,9 @@ def run(i):
         per += [{"observable": o, **r} for r in decompose([math.log(DELTA + p.pages[o]) for p, _ in held],
                                                           [t for _, t in held], mine)]
     method = rows[0]["method"] if rows else ""
-    choices = (("sensitivity", f"{'matched effects: a full grid' if method == 'matched' else 'type-II ANOVA (statsmodels): the grid is not full'}"
-                               f" of {', '.join(every)}"),) if rows else ()
+    said = {"matched": "matched effects: a full grid", "anova": "type-II ANOVA (statsmodels): the grid is not full",
+            "anova, main effects": "type-II ANOVA (statsmodels) of the main effects alone: the grid is not full, and "
+                                   "its points leave the pairs' interactions no residual",
+            "": f"not estimable: {len(points)} points leave the main effects no residual"}[method]
+    choices = (("sensitivity", f"{said}, over {', '.join(every)}"),) if every else ()
     return Result({"": Table(COLUMNS, rows), "observables": Table(OBSERVABLE_COLUMNS, per)}, choices)

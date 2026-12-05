@@ -167,7 +167,7 @@ Generated: `heimdall utils build --framework docs`. One line a page: what it hol
 - [live-site-role](live/site-role.md): Heimdall knows its role on a Slurm site: a login node sends runs and stack builds to Slurm by itself, --here keeps one there; a compute node never submits (3 KB)
 - [live-sources](live/sources.md): Rivet's reference data as data: overlay --ref ANALYSIS[:GLOB] and --data FILE; a rivet:<Analysis> value in [plot.data].map (2 KB)
 - [live-stamps](live/stamps.md): stats' two stamps: the numbers' (no look) and a drawing's (stamps.json); what a rerun keeps, draws again and says; --redraw (5 KB)
-- [live-stats-analyses](live/stats-analyses.md): a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split (4 KB)
+- [live-stats-analyses](live/stats-analyses.md): a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split (6 KB)
 - [live-stats-chain](live/stats-chain.md): a stat set's ranking as a chain of registry means with their weights; coverage any, within's boards, the record by step (5 KB)
 - [live-stats-sets](live/stats-sets.md): stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens) (10 KB)
 - [live-stats-speed](live/stats-speed.md): the stats stage's bar graphs drawn in a pool; bars.py cut in four; best points per quantity value; a page's leaderboard (6 KB)

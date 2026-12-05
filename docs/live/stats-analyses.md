@@ -3,7 +3,7 @@ id: live-stats-analyses
 summary: a ranked stat set's analyses as a registry, each a pure function of the ranked set to its tables; the duet matrix's axis split
 affects: plots-statistics, plots-summary, ranking, errand-file
 issue: none
-code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, framework/stats/analyses/profiles.py, framework/stats/analyses/slices.py, framework/stats/analyses/categories.py, framework/runner/statstable.py
+code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, framework/stats/analyses/profiles.py, framework/stats/analyses/slices.py, framework/stats/analyses/categories.py, framework/stats/analyses/sensitivity.py, framework/stats/analyses/correlations.py, framework/stats/analyses/rankstats.py, framework/runner/statstable.py
 ---
 
 # A stat set's analyses (live)
@@ -25,6 +25,8 @@ code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, f
   | `profiles/<q>` | each value of q: best, mean and worst over its points, of the loss, each category and each metric (a metric's best by its polarity; a descriptor's none); `log_mean` for the loss and a cost |
   | `duets/<q>-<r>` | each stratum q = a, r = b: mean, `log_mean`, best, worst loss; each axis's sections. `.matrix`: a row a panel and cell, `panel_row`, `panel_column` and the panel's tiers as columns |
   | `slices/<o>` | each (quantity, value): its points' mean loss, metric values and costs on o; `slices/worst` the leader's 10 worst observables |
+  | `sensitivity` | each varied quantity's and pair's share of the scored points' ln-loss variance, ℓ = ln(δ + L): `term`, `kind` (main, interaction, residual), `df`, `ss`, `share` of Σ(ℓ − ℓ̄)², `method`, `empty_strata` (a pair's strata with no point), `points`. On a full grid (every combination, each as often) by matched effects; else statsmodels' type-II ANOVA, dummy-coded; its main effects alone where the points leave the interactions no residual, and none where not even those ("not estimable" in the record). `sensitivity/observables`: the same per observable, of its loss |
+  | `correlations` | Spearman's ρ with its n (pairwise-complete): `metrics` (metric × metric over point and observable), `observables` (observable × observable over the points' losses), `quantities` (a number-valued quantity against each metric's median and the loss; a word-valued one left out and said). `<x>.tree`: each square matrix's average-linkage tree on 1 − |ρ|, its merges (`parent`, `child`, `height`) and its leaves' order. A constant metric has no ρ, said |
   | `baseline` | each point against the named baseline |
   | `head_to_head` | the named observables' points pairwise: the loss and each metric's cost, a − b |
 
@@ -36,6 +38,7 @@ code: framework/stats/analyses/__init__.py, framework/stats/analyses/duets.py, f
 
 - **V552** An analysis is a registry entry, a pure function of the ranked set to its tables; every one whose inputs exist is computed, a set's `analyses` narrows. Gave up: a figure computing its own numbers.
 - **V553** The duet matrix's axis split: R's quantities on two axes nearest 8–12 panels each; past 12 on both, the fewest-valued quantity averaged and said. Gave up: a panel axis per quantity.
+- **V556** The five analyses R42 gives scipy and statsmodels run on them: the base holds both since round 44 (P1.0), imported inside a function alone (pandas beside statsmodels, as its formulas' frame). A pair with empty strata keeps ANOVA's estimate over the strata it has, its `empty_strata` counted; the points that leave no residual drop the interactions, then the term. Gave up: numpy re-implementations held to the packages by skipped tests (Y1), and "not estimable" for every pair with an empty stratum.
 
 ## Stable pages need
 

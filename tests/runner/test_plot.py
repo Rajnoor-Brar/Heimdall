@@ -948,7 +948,7 @@ def reports(monkeypatch, tmp_path):
         return report_plan.Plan(name=first, title="", subtitle="", sources=[], sections=[],
                            out=tmp_path / "reports" / "A" / "E" / "01_r")
 
-    def build(plan, say=print):
+    def build(plan, say=print, should_stop=None):
         asked.append(("build",))
         return []
     monkeypatch.setattr(report_plan, "planned", planned)
@@ -977,7 +977,7 @@ def test_the_report_stage_builds_after_a_whole_drawing_and_skips_when_failed_or_
 def test_a_report_that_fails_is_said_and_is_one(tmp_path, reports, monkeypatch):
     from runner import cli, report
 
-    def build(plan, say=print):
+    def build(plan, say=print, should_stop=None):
         raise cli.HeimdallError("pdflatex is not there")
     monkeypatch.setattr(report, "build", build)
     target = tmp_path / "plot.toml"

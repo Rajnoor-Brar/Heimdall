@@ -160,10 +160,12 @@ def _document(ctx: Context) -> tuple | None:
 def run_plot(ctx: Context) -> Outcome:
     p = ctx.planned
     errand = p.errand
-    found = _document(ctx)
-    pages = on_document(*found, ctx.voice, {"plot"}, narrowed=ctx.narrowed) if found else 0
-    if found and ctx.compares:
-        pages += draw_compares([found], ctx.voice)
+    found, voice = _document(ctx), ctx.voice
+    pages = on_document(*found, voice, {"plot"}, narrowed=ctx.narrowed, should_stop=_stopping(ctx)) if found else 0
+    if found and ctx.compares and not ctx.stopper.halted:
+        pages += draw_compares([found], voice, should_stop=_stopping(ctx))
+    if ctx.stopper.halted:
+        return _cut(ctx, "plot", voice)
     ctx.failed += pages > 0
     across, written = plotdoc.write_across(errand) if errand.name is not None else (None, False)   # V169: the Runs together
     if across is not None:
@@ -173,17 +175,43 @@ def run_plot(ctx: Context) -> Outcome:
 
 
 def run_stats(ctx: Context) -> Outcome:
-    found = _document(ctx)
-    bad = on_document(*found, ctx.voice, {"stats"}, force=ctx.force, redraw=ctx.redraw) if found else 0
+    found, voice = _document(ctx), ctx.voice
+    bad = on_document(*found, voice, {"stats"}, force=ctx.force, redraw=ctx.redraw,
+                      should_stop=_stopping(ctx)) if found else 0
+    if ctx.stopper.halted:
+        return _cut(ctx, "stats", voice)
     ctx.failed += bad > 0
     return Outcome("stats", 1 if bad else 0, f"stats: {bad} failed" if bad else "stats done", failed=bad)
 
 
 def run_report(ctx: Context) -> Outcome:
     found = _document(ctx)
-    bad = on_document(*found, ctx.voice, {"report"}, narrowed=ctx.narrowed, already=ctx.failed) if found else 0
+    bad = on_document(*found, ctx.voice, {"report"}, narrowed=ctx.narrowed, already=ctx.failed,
+                      should_stop=_stopping(ctx)) if found else 0
+    if ctx.stopper.halted:
+        return halted(ctx, "report")
     ctx.failed += bad
     return Outcome("report", 1 if bad else 0, "report: failed" if bad else "report done", failed=bad)
+
+
+def _stopping(ctx: Context):
+    """A drawing stage's `should_stop` (round 42 P0.2): a run's stop or pause ends its drawing as it ends its points."""
+    return lambda: ctx.stopper.halted
+
+
+def _cut(ctx: Context, stage: str, voice) -> Outcome:
+    """A drawing stage a stop or a pause ended: the sets it cleared and did not finish named, with the command that
+    draws them, as a Ctrl-C of `heimdall plot` names them; then the halt's outcome (`halted`)."""
+    half = sorted(f"{voice.of}{'/' + s if s else ''}" for s in voice.cleared)
+    if half:
+        line = (f"half drawn, their folders cleared: {', '.join(half)}; "
+                f"heimdall {'stats' if stage == 'stats' else 'plot'} {voice.of} draws them again")
+        if ctx.stopper.paused:
+            ctx.bus.say(f"{stage}: {line}")
+        else:
+            ctx.verdict = f"stopped: {line}"
+            ctx.bus.say(ctx.verdict)
+    return halted(ctx, stage)
 
 
 #: Each stage's adapter, found by name when the walk reaches it.
@@ -381,7 +409,7 @@ def drawing(target: Path):
             _DRAWING.discard(folder)
 
 
-def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -> int:
+def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int, should_stop=None) -> int:
     """The report stage (doc:plot-stage): the report of the drawn folder (a Run's, or an errand's own) built
     after its pages, inside the same drawing; skipped, with a line, when a page failed, `narrowed` names what narrowed
     the drawing, or it has no sections (presets = false and none of its own). A report that fails is said, and is 1."""
@@ -402,10 +430,12 @@ def report_after(doc, target: Path, say, *, narrowed: str | None, failed: int) -
         say(f"report: failed: {getattr(error, 'message', None) or error}")
         return 1
     try:
-        reportmod.build(plan, say)
+        reportmod.build(plan, say, should_stop=should_stop)
     except Exception as error:                              # the pages stay drawn; a run's verdicts stand
         say(f"report: failed: {getattr(error, 'message', None) or error}")
         return 1
+    if should_stop is not None and should_stop():
+        return 0
     say(f"report: {target.parent.name} → {plan.out / 'report.pdf'}")
     return 0
 
@@ -444,39 +474,42 @@ def draw_run(errand, configuration, members: list, say, narrowed: str | None = N
     return on_document(*found, say, {"plot"}, narrowed=narrowed) + draw_compares([found], say) if found else 0
 
 
-def draw_compares(found: list[tuple], say) -> int:
+def draw_compares(found: list[tuple], say, should_stop=None) -> int:
     """A job's compare figures (V83), each drawn once: from the last of its documents (doc, target, configuration,
     members) whose configuration the figure names, under that document's drawing lock. The pages that failed."""
     done: set = set()
     failed = 0
     for doc, target, configuration, members in reversed(found):
         with drawing(target):
-            failed += plot.draw_compares(doc, configuration, members, say, done)
+            failed += plot.draw_compares(doc, configuration, members, say, done, should_stop=should_stop)
     return failed
 
 
 def on_document(doc, target: Path, configuration, members: list, say, names, *, picked: list | None = None,
-                narrowed: str | None = None, force: bool = False, redraw: bool = False, already: int = 0) -> int:
+                narrowed: str | None = None, force: bool = False, redraw: bool = False, already: int = 0,
+                should_stop=None) -> int:
     """A plot document's own stages of `names`, in DOCUMENT_STAGES' order: `plot` draws its pages and `stats` measures
     them (measure.py; `picked`: these sets; `force`: every set, unchanged or not, --restat; `redraw`: every stats
     drawing, --redraw), both under its drawing lock
     (`drawing`) and drawn in one pass (_drawn); then `report` builds its report (`report_after`; `already`: what failed
     in this job's stages before these), the lock let go, since a report reads the pages and writes only reports/. Each
-    is a section of the drawing's progress (SECTIONS). The pages and sets that failed, and the report's 1 when it
-    failed."""
+    is a section of the drawing's progress (SECTIONS). `should_stop`: a run's stop, which ends the drawing as a Ctrl-C
+    does (a bare `heimdall plot` keeps none: Ctrl-C is its stop). The pages and sets that failed, and the report's 1
+    when it failed."""
     say = progress.of(say)
     say.of = say.of or shown_target(target)
     failed = 0
 
     with drawing(target) if {"plot", "stats"} & set(names) else contextlib.nullcontext():
-        failed += _drawn(doc, configuration, members, say, names, picked, force, redraw)
-    if "report" in names:                         # the lock let go: a report reads the pages and writes reports/
+        failed += _drawn(doc, configuration, members, say, names, picked, force, redraw, should_stop)
+    if "report" in names and not (should_stop and should_stop()):   # the lock let go: a report reads the pages
         failed += _sectioned(say, "report", lambda voice: report_after(doc, target, voice, narrowed=narrowed,
-                                                                      failed=failed + already))
+                                                                      failed=failed + already, should_stop=should_stop))
     return failed
 
 
-def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool, redraw: bool = False) -> int:
+def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool, redraw: bool = False,
+           should_stop=None) -> int:
     """plot's and stats' stages of `names` listed, each in its section (plot.listed, measure.listed), then drawn as one
     pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the first's section; each finished
     in its order, plot's lines then stats', and its section closed. What failed."""
@@ -492,8 +525,9 @@ def _drawn(doc, configuration, members: list, say, names, picked: list | None, f
             plot_data.say_left(doc, voice)
             stages.append(plot.listed(doc, configuration, members, voice) if stage == "plot" else
                           measure.listed(doc, configuration, members, voice, picked=picked, force=force, redraw=redraw))
-        failed = plot.run_stages(stages, doc, voices[0],
-                                 each=lambda i, bad: closed.append(voices[i].close("FAILED" if bad else "ok")))
+        failed = plot.run_stages(stages, doc, voices[0], should_stop,
+                                 each=lambda i, bad: closed.append(voices[i].close(
+                                     "stopped" if should_stop and should_stop() else "FAILED" if bad else "ok")))
     except BaseException as raised:
         for voice in voices[len(closed):]:                      # each section closed once
             voice.close("stopped" if isinstance(raised, KeyboardInterrupt) else "FAILED")

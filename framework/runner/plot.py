@@ -243,7 +243,7 @@ def listed(errand, configuration, plans, say, group: str = "plot") -> Stage:
                  lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"]))
 
 
-def draw_compares(errand, configuration, plans, say, done: set, others=None) -> int:
+def draw_compares(errand, configuration, plans, say, done: set, others=None, should_stop=None) -> int:
     """The compare figures (V83) that name this configuration and are not in `done` (the names a job has drawn,
     added to as each is): each drawn once all of its configurations have complete points, else said to wait.
     `others(key)`: another configuration's plans, for an errand file (a plot document has its own). The pages that
@@ -275,7 +275,7 @@ def draw_compares(errand, configuration, plans, say, done: set, others=None) -> 
             made = compare_pages(errand, figure, sets)
             say(f"plot: compare {figure.name}, {len(named)} configurations")
             passes.append(_listed(errand, made, f"{_errand_shown(errand)} · {figure.name}", say, "compare"))
-        return run_passes(passes, errand, say) if passes else 0            # every figure's pages in one pass (V542)
+        return run_passes(passes, errand, say, should_stop) if passes else 0   # every figure's pages in one pass (V542)
     finally:
         _LOGS.reset(token)
 
@@ -500,8 +500,8 @@ def run_passes(passes: list, errand, say, should_stop=None) -> int:
 def run_stages(stages: list[Stage], errand, say, should_stop=None, each=None) -> list[int]:
     """Stages' passes as one graph (run_passes' pool, its `draw` row said by `say`), then each stage in its order: its
     passes finished, then its `then`, then `each(i, failed)`; a stage's `logs`, where its failures' logs go, set the while
-    (a report's drawings: each its own). On a stop, every stage's passes finished with the stop's outcome, and raised.
-    What failed, a stage each."""
+    (a report's drawings: each its own). On a Ctrl-C, every stage's passes finished with the stop's outcome, and raised;
+    on `should_stop` (a run's stop, round 42 P0.2), finished with it and no `then` run. What failed, a stage each."""
     from draw.pool import Outcome
     passes = [p for s in stages for p in s.passes]
     try:
@@ -513,7 +513,8 @@ def run_stages(stages: list[Stage], errand, say, should_stop=None, each=None) ->
         raise
     failed = []
     for i, s in enumerate(stages):
-        failed.append(s.failed + _logged(s, lambda s=s: sum(p.finish(outcome) for p in s.passes) + s.then()))
+        failed.append(s.failed + _logged(s, lambda s=s: sum(p.finish(outcome) for p in s.passes)
+                                         + (0 if outcome.stopped else s.then())))
         if each is not None:
             each(i, failed[-1])
     return failed

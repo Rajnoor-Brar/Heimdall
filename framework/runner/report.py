@@ -39,7 +39,7 @@ def _drawing_code() -> list[str]:
     return [_sha(f) for f in files if f.is_file()]
 
 
-def _draw_for(plan: Plan, say) -> None:
+def _draw_for(plan: Plan, say, should_stop=None) -> bool:
     """Each drawing the report asks for (P6): the source's plot document loaded with its outputs sent to the
     drawing's folders, its [plot] with the look over it, drawing only the sets wanted, in pdf and png, its compare,
     sheet and statistic figures left out (the report shows a run's compare pages as drawn); its pages listed
@@ -47,7 +47,8 @@ def _draw_for(plan: Plan, say) -> None:
     after another; then every drawing's jobs drawn in one pass (plot.run_stages, round 41 P4.4), their groups
     `report:<drawing>:plot:<set>` and `…:stats:<set>`. Drawn again only when its document, its points' YODAs, the look,
     the sets or the drawing's code changed (its stamp, drawn.key, written once every group of it is whole); a drawing
-    no section asks for any more is removed. The source's results/ and records/ are only read."""
+    no section asks for any more is removed. The source's results/ and records/ are only read. `should_stop`: a run's
+    stop, which ends the pass (its drawings unstamped, drawn again by the next build). Whether it was stopped."""
     from draw.graph import Pass
 
     from . import plot_data
@@ -101,7 +102,7 @@ def _draw_for(plan: Plan, say) -> None:
         drawing.failed, keys[folder.name], errand = 0, key, errand or doc
     seen = []                                         # the pass's outcome, for the groups left incomplete
     ran = plotting.run_stages([*stages, plotting.Stage([Pass([], lambda outcome: seen.append(outcome) or 0)])], errand,
-                              say) if stages else []
+                              say, should_stop) if stages else []
     for drawing, failed in zip(owners, ran):
         drawing.failed += failed
     for drawing in {id(d): d for d in owners}.values():
@@ -115,6 +116,7 @@ def _draw_for(plan: Plan, say) -> None:
     names = {_drawing_name(d) for d in plan.drawings}
     for old in (p for p in root.iterdir() if p.is_dir() and p.name not in names) if root.is_dir() else ():
         shutil.rmtree(old)
+    return bool(seen and seen[0].stopped)
 
 
 def _settle(plan: Plan) -> None:
@@ -162,17 +164,20 @@ def _typeset(source: Path, phase) -> None:
         raise ValueError(f"pdflatex could not lay out the report: {errors[0] if errors else why[0]}")
 
 
-def build(plan: Plan, say=print) -> list[Path]:
+def build(plan: Plan, say=print, should_stop=None) -> list[Path]:
     """The report, into plan.out (P6): first what it draws for itself, into its cache (_draw_for); then
     figures/ (each figure copied as drawn, its PNG beside it), stats/ (the chosen statistics and bar graphs, drawn
     from each source's statistics.csv, or the numbers measured for it), report.tex (A4, naming only files in the
     folder), report.pdf (pdflatex, twice: the contents) and index.html. Only what changed is copied or drawn again
-    (`.stamps.json`, a drawing's drawn.key), and what no section holds any more is removed. The files made."""
+    (`.stamps.json`, a drawing's drawn.key), and what no section holds any more is removed. The files made; none when
+    `should_stop` (a run's stop) cut its drawing, which the next build draws again."""
     out = plan.out
     for place in (results_root(), *(s.folder for s in plan.sources)):
         if out.resolve().is_relative_to(Path(place).resolve()):
             raise HeimdallError(f"a report is never built into results/: {out}", hint="leave -o out (reports/ mirrors results/), or name another folder")
-    _draw_for(plan, say)
+    if _draw_for(plan, say, should_stop):
+        say("report: stopped while drawing; the next build draws it again")
+        return []
     _settle(plan)
     if plan.drawn():
         raise HeimdallError(f"{len(plan.drawn())} figure(s) or part(s) were not drawn for the report", where=str(drawings_root(plan)),

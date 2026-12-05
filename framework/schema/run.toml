@@ -809,7 +809,7 @@ doc     = "jobs a drawing worker runs before it is replaced: a leak in one drawi
 type    = "float"
 min     = 0
 default = 10
-doc     = "seconds a stop lets running drawings finish before they are ended"
+doc     = "seconds a stop (Ctrl-C, heimdall stop, a pause) lets running drawings finish before they are ended"
 
 [plot.style_file]
 path = "style_file"

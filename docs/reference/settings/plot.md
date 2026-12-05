@@ -107,7 +107,7 @@ Jobs a drawing worker runs before it is replaced: a leak in one drawing stays sm
 |---|---|---|
 | number | `10` | at least 0 |
 
-Seconds a stop lets running drawings finish before they are ended.
+Seconds a stop (Ctrl-C, heimdall stop, a pause) lets running drawings finish before they are ended.
 
 ## `style_file`
 

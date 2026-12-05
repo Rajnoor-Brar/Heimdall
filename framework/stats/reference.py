@@ -39,6 +39,20 @@ class Reference:
         return self.kind == ENSEMBLE
 
 
+def shown(identity: str) -> str:
+    """A reference as a reader reads it (round 42 P3.4: a figure's "against …", a report's table): `data (<its file's
+    name>)`, a point's name, `the ensemble of <set>`; anything else (a page's label) as it is. The tables keep the
+    identity whole."""
+    kind, _, rest = str(identity or "").partition(":")
+    if kind == DATA and rest:
+        return f"data ({rest.partition('#')[0].replace(chr(92), '/').rsplit('/', 1)[-1]})"
+    if kind == POINT and rest:
+        return rest
+    if kind == ENSEMBLE:
+        return f"the ensemble of {rest}" if rest else "the ensemble"
+    return str(identity or "")
+
+
 def bins_sha(series) -> str:
     """sha256 over a series' edges, values and errors, as float64 bytes."""
     digest = hashlib.sha256()

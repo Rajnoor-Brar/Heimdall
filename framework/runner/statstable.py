@@ -28,11 +28,10 @@ from .paths import heimdall_root, results_root
 #: The code a set's numbers are made by (doc:plot-stage): a file that computes what goes into a table under
 #: statistics/<set>/ (csv, json); a change to any of these measures every set again. Patterns under the checkout; each
 #: names at least one file (a test holds it), so deleting one changes this.
-NUMBERS_CODE = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/plot/figures/landscape.py",
-                "framework/runner/statstable.py")
+NUMBERS_CODE = ("framework/stats/*.py", "framework/plot/engine/*.py", "framework/runner/statstable.py")
 #: The code a set's drawings are made by (round 41 P5.1): a file that only draws (bar graphs, the summary, its web page);
 #: a change to it draws again and measures nothing (a drawing's stamp, P5.2).
-DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py",
+DRAWING_CODE = ("framework/plot/figures/bars*.py", "framework/plot/figures/summary_*.py", "framework/plot/figures/landscape.py",
                 "framework/plot/figures/document.py", "framework/plot/figures/layout.py",
                 "framework/plot/figures/typeset.py", "framework/plot/figures/webpage.py")
 #: Every file of either: each in exactly one (a test holds it).
@@ -442,14 +441,14 @@ def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Pat
     numbers, listed, shown_landscapes = made.numbers, [], []
     stamped = {"numbers": stamp, "code": code_hash(DRAWING_CODE)} if stamp else None
     if landscape:
-        from stats.landscape import landscapes
+        from stats.landscape import landscapes, write_csv
         drawn = landscapes(made.ranked, made.values, quantity_numbers(numbers), made.best_n, quantity_labels(numbers, axis=True))
         drawer, folder = landscape_module(), numbers / LANDSCAPE
         for one in drawn:
             folder.mkdir(parents=True, exist_ok=True)
             table, given = folder / f"{drawer.name_of(one)}.csv", sliced(look, drawer.USES)
             if made.written or not table.is_file():           # a table: written with the set's numbers
-                drawer.write_csv(one, table)
+                write_csv(one, table)
             listed.append(Job(f"{group}:landscape:{drawer.name_of(one)}", "py",
                               Call(Path(drawer.__file__), "draw_one", (one, folder, formats, given)),
                               writes=tuple(drawer.outputs(one, folder, formats)), group=group, label="landscape",

@@ -115,3 +115,12 @@ def test_a_selector_matching_two_points_or_none_is_refused_naming_them():
     assert "py8_a, py8_b" in str(two.value)
     with pytest.raises(HeimdallError, match="matches 0 point"):
         resolved(Lens(reference="point:sherpa*"), {})
+
+
+def test_a_reference_is_shown_by_a_short_name_and_kept_whole_in_the_tables():
+    """Round 42 P3.4: a figure's "against …" and a report's read the data by its file's name, a point by its own, the
+    ensemble by its set; a page's label as it is."""
+    assert reference.shown("data:/a/b/ZEUS_2010.yoda.gz#/REF/ZEUS/d01-x01-y01") == "data (ZEUS_2010.yoda.gz)"
+    assert reference.shown("point:py8_a") == "py8_a"
+    assert reference.shown("ensemble:all") == "the ensemble of all" and reference.shown("ensemble") == "the ensemble"
+    assert reference.shown("MSTW 2008 LO") == "MSTW 2008 LO" and reference.shown("") == ""

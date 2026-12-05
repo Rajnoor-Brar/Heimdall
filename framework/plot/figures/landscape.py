@@ -9,11 +9,11 @@ page says why. Loaded by its path, as bars.py is (statstable.landscape_module). 
 
 from __future__ import annotations
 
-import csv
 import math
 from pathlib import Path
 
 from runner import colormaps, plugins
+from stats.landscape import write_csv  # the numbers' table, beside the figure (round 42 P3.4)
 
 _here = Path(__file__).parent
 document = plugins.load(_here / "document.py", "document")
@@ -179,34 +179,6 @@ def _marginal(ax, axis, side: dict, k: int, norm, scale) -> None:
         lo, hi = ax.get_ylim() if k == 0 else ax.get_xlim()
         ticks = [v for v in mpl.ticker.MaxNLocator(4).tick_values(lo, hi) if lo + 0.25 * (hi - lo) <= v <= hi]
         (ax.set_yticks if k == 0 else ax.set_xticks)(ticks)
-
-
-BLOCKS = (("best L (lowest over the pair's ranked points)", 2), ("mean L (arithmetic, over the pair's ranked points)", 4),
-          ("worst L (highest over the pair's ranked points)", 5))     # a csv block's corner, and its cell's index
-
-
-def write_csv(landscape, path: Path) -> Path:
-    """<x>-<y>.csv: the pairs' best, mean and worst loss as three matrices side by side, x's values across the one top
-    row (each block's), y's down the one left column, in the order they sit on their axes; each block's corner says
-    how its numbers are made; a pair no ranked point has is empty. 10 significant digits."""
-    xs = sorted(landscape.x.values, key=landscape.x.of)
-    ys = sorted(landscape.y.values, key=landscape.y.of)
-    cell = {(c[0], c[1]): c for c in landscape.cells}
-    head = []
-    for b, (name, _) in enumerate(BLOCKS):
-        head += [f"{landscape.y.quantity} \\ {landscape.x.quantity}: {name}" if b == 0 else name, *xs]
-    rows = [head]
-    for y in ys:
-        row = []
-        for b, (_, k) in enumerate(BLOCKS):
-            row.append(y if b == 0 else "")
-            for x in xs:
-                c = cell.get((landscape.x.of(x), landscape.y.of(y)))
-                row.append("" if c is None else "%.10g" % c[k])
-        rows.append(row)
-    with path.open("w", encoding="utf-8", newline="") as out:
-        csv.writer(out, lineterminator="\n").writerows(rows)
-    return path
 
 
 def formats_of(formats: list[str]) -> list[str]:

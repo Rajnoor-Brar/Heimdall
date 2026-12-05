@@ -321,6 +321,7 @@ def _raw_rows(path: Path) -> list[dict]:
 def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bool = False, density: str = "normal") -> Typeset:
     """A source's pages' statistics, a table each (a row a curve, a column a statistic, each a small bar and its
     value), from its statistics.csv; beside each, its rows: stats/<section>/<MM>_<source>/<NNN>_<page>.csv."""
+    from stats.reference import shown as read_as
     rows = _raw_rows(item.csv)
     pages: dict[str, list[dict]] = {}
     for row in rows:
@@ -337,8 +338,9 @@ def _bars(build: _Build, bars, item: Bars, folder: Path, number: int, method: bo
     lines, data = [], []
     for k, name in enumerate(names, 1):
         mine = pages[name]
-        title = ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)
-        against = next((r.get("reference", "") for r in mine if r.get("reference")), "")
+        title = name if not mine[0].get("cell") else \
+            ", ".join(part for part in (cell_label(item.source.doc, _cell(name)), name.rsplit("/", 1)[-1]) if part)   # a stat set's: its observable (V549)
+        against = read_as(next((r.get("reference", "") for r in mine if r.get("reference")), ""))
         lines += typeset.bars(mine, title, f"against {against}" if against else "", shown, typeset.measured(_scale(bars), density),
                               tex, TEXT_W)
         buffer = io.StringIO()

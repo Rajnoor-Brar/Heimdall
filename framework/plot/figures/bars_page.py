@@ -144,7 +144,8 @@ def page_figure(rows: list[dict], title: str, columns: int, bar: float, label: f
     panel = (scale.WIDTH - label - (columns - 1) * PANEL_GAP) / columns
     height = bar * len(rows)
     size = 8 if bar >= 0.16 else 7
-    reference = rows[0]["reference"] if rows else ""
+    from stats.reference import shown as read_as
+    reference = read_as(rows[0]["reference"]) if rows else ""             # a stat set's identity, as a reader reads it
     fig.text(document.SIDE / w, 1 - (document.EDGE + STRIP / 2) / h, f"{title}  ·  against {latex_label(reference)}",
              color=scale.MUTED, fontsize=9, ha="left", va="center")
     cut = False

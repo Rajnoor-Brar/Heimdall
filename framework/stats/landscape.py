@@ -7,8 +7,10 @@ measured again."""
 
 from __future__ import annotations
 
+import csv
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 from .ranking import Ranking, varied
 
@@ -120,3 +122,33 @@ def _side(good, values, quantity: str, axis: Axis) -> dict:
         if tag in axis.values:
             by.setdefault(tag, []).append(p)
     return {tag: _summed(by[tag]) for tag in axis.values if tag in by}
+
+
+# ── its table (round 42 P3.4: moved from plot/figures/landscape.py, numbers, not drawing) ─────────────────────
+
+BLOCKS = (("best L (lowest over the pair's ranked points)", 2), ("mean L (arithmetic, over the pair's ranked points)", 4),
+          ("worst L (highest over the pair's ranked points)", 5))     # a csv block's corner, and its cell's index
+
+
+def write_csv(landscape, path: Path) -> Path:
+    """<x>-<y>.csv: the pairs' best, mean and worst loss as three matrices side by side, x's values across the one top
+    row (each block's), y's down the one left column, in the order they sit on their axes; each block's corner says
+    how its numbers are made; a pair no ranked point has is empty. 10 significant digits."""
+    xs = sorted(landscape.x.values, key=landscape.x.of)
+    ys = sorted(landscape.y.values, key=landscape.y.of)
+    cell = {(c[0], c[1]): c for c in landscape.cells}
+    head = []
+    for b, (name, _) in enumerate(BLOCKS):
+        head += [f"{landscape.y.quantity} \\ {landscape.x.quantity}: {name}" if b == 0 else name, *xs]
+    rows = [head]
+    for y in ys:
+        row = []
+        for b, (_, k) in enumerate(BLOCKS):
+            row.append(y if b == 0 else "")
+            for x in xs:
+                c = cell.get((landscape.x.of(x), landscape.y.of(y)))
+                row.append("" if c is None else "%.10g" % c[k])
+        rows.append(row)
+    with path.open("w", encoding="utf-8", newline="") as out:
+        csv.writer(out, lineterminator="\n").writerows(rows)
+    return path

@@ -231,6 +231,29 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     assert page.index('<section class="block" id="method"') < page.index('<section class="block" id="s01-001"')
 
 
+def test_a_stat_sets_bars_are_one_an_observable_titled_by_it(trees):
+    """Round 42 P3.4: a stat set's statistics.csv (format 4: `page` the observable, no cell, a row a point) is shown by a
+    bars section a table an observable, titled by its name, as a page's were by their cell and object."""
+    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
+    rows = [r for r in csv.DictReader(open(numbers, encoding="utf-8")) if r["cell"] == CELLS[0]]
+    for r in rows:
+        r.update(page="ZEUS/" + r["page"].rsplit("/", 1)[-1], cell="", curve=r["point"],
+                 reference="data:/somewhere/ZEUS_2010.yoda#/REF/ZEUS/" + r["page"].rsplit("/", 1)[-1])
+    with open(numbers, "w", encoding="utf-8", newline="") as handle:
+        out = csv.DictWriter(handle, fieldnames=statstable.STATISTIC_COLUMNS)
+        out.writeheader()
+        out.writerows(rows)
+    recipe(trees, "observed", '[report]\nfrom = ["P/validation/01_pdf"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
+    built("P/observed.toml", [])
+    out = trees / "reports" / "P" / "validation" / "01_pdf"
+    tables = out / "stats" / "01_Bars" / "01_01_pdf"
+    assert sorted(p.name for p in tables.iterdir()) == ["001_ZEUS_d01-x01-y01.csv"]
+    assert [r["curve"] for r in csv.DictReader(open(tables / "001_ZEUS_d01-x01-y01.csv", encoding="utf-8"))] == ["A", "B"]
+    tex = (out / "report.tex").read_text(encoding="utf-8")
+    assert "ZEUS/d01-x01-y01" in tex.replace(r"\allowbreak{}", "") and "ZEUS, d01-x01-y01" not in tex
+    assert "against data (ZEUS\\_2010.yoda)" in tex.replace(r"\allowbreak{}", "") and "somewhere" not in tex   # its identity, read
+
+
 def test_what_no_section_holds_is_removed_and_own_files_are_copied(trees):
     (trees / "configs" / "P" / "extras").mkdir(parents=True)
     page(trees / "configs" / "P" / "extras" / "sketch.pdf", "grey", png=False)

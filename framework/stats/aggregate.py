@@ -1,0 +1,137 @@
+"""The null distributions and the other aggregators (round 42 P4.4, S-12): χ² and a gate metric's p-value under a true
+curve (for `cost = "surprisal"` and `aggregate = "fisher"`), and `aggregate` = fisher, topsis or promethee in place of
+the chain's last step, each saying in its note what it costs."""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from runner.errors import HeimdallError
+
+from .settings import P_FLOOR
+
+if TYPE_CHECKING:
+    from .chain import Obs
+    from .ranking import Ranking
+
+def _gammaincc(a: float, x: float) -> float:
+    """The regularised upper incomplete gamma Q(a, x): the chi-square survival function is Q(ν/2, χ²/2)."""
+    if x <= 0:
+        return 1.0
+    lg = math.lgamma(a)
+    if x < a + 1:                                         # series for P, then Q = 1 − P
+        term = total = 1.0 / a
+        n = a
+        for _ in range(1000):
+            n += 1
+            term *= x / n
+            total += term
+            if abs(term) < abs(total) * 1e-15:
+                break
+        return max(0.0, 1.0 - total * math.exp(-x + a * math.log(x) - lg))
+    b, c, d = x + 1 - a, 1e300, 1 / (x + 1 - a)          # Lentz's continued fraction
+    h = d
+    for i in range(1, 1000):
+        an = -i * (i - a)
+        b += 2
+        d = an * d + b
+        d = 1e-300 if abs(d) < 1e-300 else d
+        c = b + an / c
+        c = 1e-300 if abs(c) < 1e-300 else c
+        d = 1 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1) < 1e-15:
+            break
+    return min(1.0, math.exp(-x + a * math.log(x) - lg) * h)
+
+
+def chi2_p(chi2: float, ndf: float) -> float:
+    return _gammaincc(ndf / 2.0, chi2 / 2.0)
+
+
+def null_p(name: str, value: float, row: dict) -> float:
+    """The probability that a true curve gives a value this large, for the metrics with a known null: chi2_ndf (with the
+    row's ndf), chi2_sigma (one-sided Gaussian) and tail_excess_sigma (two-sided Gaussian). Others have none."""
+    if name == "chi2_ndf":
+        ndf = row.get("ndf") or 0
+        if not ndf:
+            return math.nan
+        return chi2_p(value * ndf, ndf)
+    if name == "chi2_sigma":
+        return 0.5 * math.erfc(value / math.sqrt(2))
+    if name == "tail_excess_sigma":
+        return math.erfc(abs(value) / math.sqrt(2))
+    raise HeimdallError(f"'{name}' has no null distribution, so no surprisal or Fisher p-value",
+                        hint="chi2_ndf, chi2_sigma and tail_excess_sigma have one; use cost = \"thresholds\" for the rest")
+
+
+def aggregated(result: Ranking, obs: list[Obs], groups: dict) -> None:
+    st = result.settings
+    if st.aggregate == "fisher":
+        result.notes.append("fisher: Σ −2 ln p over each page's χ² and tail p-values; needs chi2_ndf (with ndf) and optionally tail_excess_sigma; "
+                            "a p-value under 1e-300 is capped, so hopeless fits tie")
+        for p in result.points:
+            terms, weights = [], []
+            for o in groups[(p.cell, p.point)]:
+                x = 0.0
+                for name in ("chi2_ndf", "tail_excess_sigma"):
+                    if name in st.metrics or name == "chi2_ndf":
+                        v = o.row.get(name, math.nan)
+                        if not math.isnan(v):
+                            pv = null_p(name, v, o.row)
+                            if not math.isnan(pv):
+                                x += -2 * math.log(max(pv, P_FLOOR))
+                terms.append(x)
+                weights.append(o.weight)
+            p.loss = float(np.average(terms, weights=weights)) if terms else math.nan
+        return
+    if st.aggregate == "topsis":
+        result.notes.append("topsis: 1 − closeness to the best and worst page loss among the cell's points; pool-dependent: adding "
+                            "a curve changes the others' losses (rank reversal)")
+        pages: dict = {}
+        for o in obs:
+            pages.setdefault((o.cell, o.page), []).append(o)
+        best = {k: min((o.loss for o in v if not math.isnan(o.loss)), default=math.nan) for k, v in pages.items()}
+        worst = {k: max((o.loss for o in v if not math.isnan(o.loss)), default=math.nan) for k, v in pages.items()}
+        for p in result.points:
+            dp = dm = 0.0
+            for o in groups[(p.cell, p.point)]:
+                k = (o.cell, o.page)
+                span = worst[k] - best[k]
+                if math.isnan(o.loss) or not span > 0:
+                    continue
+                dp += (o.weight * (o.loss - best[k]) / span) ** 2
+                dm += (o.weight * (worst[k] - o.loss) / span) ** 2
+            p.loss = 1 - math.sqrt(dm) / (math.sqrt(dp) + math.sqrt(dm)) if dp + dm > 0 else 0.0
+        return
+    result.notes.append("promethee: net outranking flow Φ over the curves of each page, per metric with indifference 0.1 and strict "
+                        "preference 1.0 of the good-to-bad span; loss (1 − Φ)/2; pool-dependent, and a 100× blow-up costs no more than a 5×")
+    names = list(st.metrics)
+    pages = {}
+    for o in obs:
+        pages.setdefault((o.cell, o.page), []).append(o)
+    flows: dict = {}
+    total_w = sum(result.weights[n] for n in names) or 1.0
+    for key, group in pages.items():
+        for a in group:
+            phi = 0.0
+            for b in group:
+                if a is b:
+                    continue
+                for n in names:
+                    g, bd = st.thresholds_of(n) or (0.0, 1.0)
+                    span = abs(bd - g) or 1.0
+                    ca, cb = a.cost[n], b.cost[n]
+                    if math.isnan(ca) or math.isnan(cb):
+                        continue
+                    psi = lambda d: min(1.0, max(0.0, (d - 0.1) / 0.9))      # in spans of the hinged cost
+                    phi += result.weights[n] / total_w * (psi(cb - ca) - psi(ca - cb))
+            flows[id(a)] = phi / max(len(group) - 1, 1)
+    for p in result.points:
+        vals = [(1 - flows[id(o)]) / 2 for o in groups[(p.cell, p.point)] if id(o) in flows]
+        w = [o.weight for o in groups[(p.cell, p.point)] if id(o) in flows]
+        p.loss = float(np.average(vals, weights=w)) if vals else math.nan

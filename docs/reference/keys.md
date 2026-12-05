@@ -186,6 +186,7 @@ stats.landscape_map | string or list | "viridis"
 stats.centres | string | "mid"
 stats.lens | string | "drawn"
 stats.lenses | table | -
+stats.observables | table | -
 ranking.metrics | list of strings or table | -
 ranking.cost | string | "thresholds"
 ranking.thresholds | table | -

@@ -1364,6 +1364,14 @@ notes = """\
   `min_entries`, `axes.auto_range` (its window `\"reference\"`, else `\"full\"`) and `range_pad` (its `pad`), \
   `[stats]`'s same-named keys over them"""
 
+[stats.observables]
+type = "table"
+doc  = "regions, `{ \"d01@low\" = { object = \"d01-x01-y01\", window = [0, 5] } }`: an object cut to a window, measured as an observable of its own"
+notes = """\
+  a region's name holds an `@`; its `object` is one object of the Run (its name, or `<analysis>/<object>` where two \
+  analyses share it; naming none or several is refused as the stage is listed); its `window`, `[lo, hi]`, is laid \
+  over the lens's. The store keeps it apart from its object"""
+
 # ── [ranking]: how the statistics become each point's loss and its rank ─────────────────────────
 # Unset, a key is the default. A set's `ranking = { … }` lays over this table for its pages.
 

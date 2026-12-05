@@ -18,6 +18,7 @@ issue: none
   - Its axes are the values' numbers, from the run's `plot.toml` (`statstable.quantity_numbers`). Where a value is not a number, every value sits at its place, 0, 1, …. An axis is logarithmic when its numbers are above 0 and span more than a factor 100.
   - Nothing is measured again: these are the ranking's losses.
   - A set varying one quantity has no landscape.
+  - Round 42's `profiles` and `duets` analyses ([stats-analyses](stats-analyses.md)) write the same kind of numbers as tables, their means weighted by the points' priors; the landscape still computes its own (arithmetic, V507).
 - **The page** (P7c.2): `framework/plot/figures/landscape.py`, loaded by its path as `bars.py` is; it draws. Its csv is `stats.landscape.write_csv`, written with the set's numbers (round 42 P3.4).
   - The pairs' losses are filled by `tricontourf` on a Delaunay triangulation, made in log10 on a log axis. The scale is `[stats] landscape_map` ([colour maps](colormaps.md); default `viridis`, low loss dark, since 2026-12-03: was `viridis_r`, low loss bright), and logarithmic when the losses span more than a factor 100.
   - The points that ran are dots and the vetoed are crosses. The best is starred, and the rest of the top `best_n` are ringed.

@@ -1,7 +1,7 @@
 ---
 id: live-stats-sets
 summary: stats decoupled from plot sets: lenses, references and the page-free measure; a number belongs to (point, observable, lens)
-affects: plots-statistics, plots-summary, ranking, errand-file, plot-stage
+affects: plots-statistics, plots-summary, ranking, errand-file, plot-stage, stages, run-flow, plots, plots-across, plots-figures, data-model, engine, extending
 issue: I-155
 ---
 
@@ -25,6 +25,20 @@ Round 42 builds design 20's R42, phases 1–4. Drawing as jobs is [drawing](draw
 - **The ranking** of a set: the chain, its weights, coverage, `within` and the record, in [stats-chain](stats-chain.md).
 - **The analyses** of a ranked set, their registry and tables, in [stats-analyses](stats-analyses.md).
 
+## Words
+
+| word | means |
+|---|---|
+| observable | one object across points (`ana/d01-x01-y01`), with its reference and window |
+| lens | how a curve is shaped before it is measured: its x span, normalisation, centres |
+| stat set | the points and observables a ranking reads (`[stats.sets.<name>]`), apart from any plot set |
+| stratum | the points at fixed values of some quantities |
+| peer group | a point's stratum with every other quantity fixed |
+| slice | a stratum's curves on one observable |
+| section | a value's points across the other quantities (a profile's, a duet's axis) |
+| series | a point's curves |
+| Y over X | "over series" (a mean of its points' losses) and "over curves" (of all its curves at once) agree only when each series has as many curves, which coverage `any` breaks: the record says which |
+
 ## Decisions
 
 - **V547** A number belongs to (point, observable, lens), measured from the curve and its reference alone, never from a page's span or its mates. Supersedes V160 (a curve's numbers as its page draws it, over the page's x span). Gave up: a page's numbers equal to its table's where page-mates widen the span.
@@ -37,3 +51,8 @@ Round 42 builds design 20's R42, phases 1–4. Drawing as jobs is [drawing](draw
 - `plots-statistics`: lenses, references and the measure; `[stats] centres` read.
 - `errand-file`: `[stats] lens`, `[stats.lenses]`, `[stats.observables]`, `[stats.sets]`, `[stats] compute` (generated from the schema).
 - `runner`: `measures.py` beside `measure.py` (its row written; its page at its cap).
+- `plots-summary`: the detail tables' median ([stats-analyses](stats-analyses.md)).
+- `ranking`: the chain ([stats-chain](stats-chain.md)).
+- `plot-stage`, `stages`, `run-flow`: stats runs before plot, a stage of its own; a stop reaches its drawing.
+- `plots`, `plots-across`, `plots-figures`, `data-model`: a plot set is measured no more.
+- `engine`, `extending`: `engine/measure.py` and `engine/stats.py` measure a curve against its reference under a lens, not over a page's span (V547); the summary's tables read the engine's values.

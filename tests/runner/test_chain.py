@@ -262,7 +262,7 @@ def test_two_cells_are_never_one_board_whatever_their_objects():
 CHANGED = {"objects": ((("d01-*", 3.0),), "record"), "groups": ((("pair", ("d01-*", "d02-*")),), "record"),
            "within": (("generator",), "record"), "ranking": ({"over_pages": "median"}, "record"),
            "where": ({"pdf": "a"}, "set"), "lens": ("raw", "set"), "like": ("plot:mine", "set"),
-           "analyses": (("ana",), "set"), "coverage": ("any", "one value"),
+           "analyses": (("leaderboard",), "set"), "coverage": ("any", "one value"),
            "views": ({"duets": False}, "drawing"), "look": ({"bars": {"width": 2}}, "drawing")}
 
 

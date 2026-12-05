@@ -1,2 +1,181 @@
-"""The analyses of a ranked stat set (round 42 P4.4: moved from stats/ranking.py, their numbers unchanged; P5.1 gives
-them a registry, each a pure function of the ranked set)."""
+"""The analyses of a ranked stat set (round 42 S-14): a registry, as metrics and means are. An analysis is an id,
+what it needs, and a pure function of the ranked set to its tables; every one whose needs are met is computed (K1), a
+set's `analyses = [...]` narrows them, and one left out says why (`--plan`, the record). Each table is written by one
+writer, `write`: statistics/<set>/<id>.csv, and <id>/<name>.csv for a table of its own (a float at 10 digits, an absent
+value empty). The functions they are made of moved here from stats/ranking.py (P4.4), their numbers unchanged.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+
+@dataclass(frozen=True)
+class Table:
+    columns: tuple
+    rows: list
+
+
+@dataclass(frozen=True)
+class Result:
+    tables: dict                                     # name → Table: "" is <id>.csv, any other <id>/<name>.csv
+    choices: tuple = ()                              # what it chose, for the record (stats.method.Choice)
+
+
+@dataclass(frozen=True)
+class Inputs:
+    """What an analysis reads: the set's rows, its ranking (its points, marginals, baseline, settings), the points'
+    values ({point: {quantity: tag}}) and `best_n`."""
+    rows: list
+    ranked: object
+    values: dict = field(default_factory=dict)
+    best_n: int = 5
+
+    @property
+    def settings(self):
+        return self.ranked.settings
+
+
+@dataclass(frozen=True)
+class Analysis:
+    id: str
+    needs: tuple                                     # names of NEEDS
+    run: Callable[[Inputs], Result]
+    answers: str                                     # what it answers, a line for `heimdall utils explain` and the record
+
+
+#: What an analysis may need, each a test of (settings, values) and the line said when it fails.
+NEEDS = {"values": (lambda st, values: bool(values), "no point's values are known"),
+         "baseline": (lambda st, values: bool(values) and bool(st.baseline), "no baseline is named ([ranking] baseline)"),
+         "observables_named": (lambda st, values: bool(st.head_to_head),
+                               "no observable is named ([ranking] head_to_head)")}
+
+
+def _float(v):
+    return "" if v is None else ("%.10g" % v) if isinstance(v, float) else v
+
+
+LEADERBOARD_COLUMNS = ("rank", "point", "cell", "loss", "worst_observable", "worst_loss", "vetoed", "failed_observables",
+                       "gate", "observables", "of", "dominated")
+
+
+def _leaderboard(i: Inputs) -> Result:
+    rows = [{"rank": p.rank, "point": p.point, "cell": p.cell, "loss": p.loss, "worst_observable": p.worst_page,
+             "worst_loss": p.worst_loss, "vetoed": p.vetoed, "failed_observables": p.failed_pages, "gate": p.gate_reason,
+             "observables": p.n_pages, "of": p.of_pages, "dominated": p.dominated} for p in i.ranked.points]
+    return Result({"": Table(LEADERBOARD_COLUMNS, rows)})
+
+
+def _values(i: Inputs) -> Result:
+    names = list(dict.fromkeys(n for p in i.ranked.points for n in p.values))
+    debiased = list(dict.fromkeys(n for p in i.ranked.points for n in p.debiased))
+    rows = [{"point": p.point, "cell": p.cell, **p.values, **{f"{n} debiased": v for n, v in p.debiased.items()}}
+            for p in i.ranked.points]
+    return Result({"": Table(("point", "cell", *names, *(f"{n} debiased" for n in debiased)), rows)})
+
+
+def _marginals(i: Inputs) -> Result:
+    from .marginals import MarginalRow
+    fields = tuple(f.name for f in dataclasses.fields(MarginalRow))
+    rows = [{"quantity": m.quantity, **dataclasses.asdict(r)} for m in i.ranked.marginals for r in m.rows]
+    return Result({"": Table(("quantity", *fields), rows)})
+
+
+def _best_by_value(i: Inputs) -> Result:
+    from .best_by_value import BEST_COLUMNS, best_by_value
+    return Result({"": Table(BEST_COLUMNS, best_by_value(i.ranked, i.values, i.best_n))})
+
+
+OBSERVABLE_COLUMNS = ("point", "cell", "observable", "loss")
+
+
+def _observables(i: Inputs) -> Result:
+    from .observables import PAGE_COLUMNS, page_board, pages_of
+    every = [{"point": p.point, "cell": p.cell, "observable": o, "loss": loss}
+             for p in i.ranked.points for o, loss in p.pages.items()]
+    return Result({"": Table(OBSERVABLE_COLUMNS, every),
+                   **{page: Table(PAGE_COLUMNS, page_board(i.ranked, page)) for page in pages_of(i.ranked)}})
+
+
+BASELINE_COLUMNS = ("cell", "point", "partner", "loss", "base", "delta", "is_baseline")
+
+
+def _baseline(i: Inputs) -> Result:
+    found = i.ranked.baseline
+    rows = [{c: getattr(r, c) for c in BASELINE_COLUMNS} for r in (found.rows if found is not None else [])]
+    return Result({"": Table(BASELINE_COLUMNS, rows)})
+
+
+def _head_to_head(i: Inputs) -> Result:
+    from .head_to_head import head_to_head, matched_pages
+    names = list(i.settings.metrics)
+    rows = []
+    for page in matched_pages(i.rows, i.settings.head_to_head):
+        played = head_to_head(i.rows, page, i.settings)
+        rows += [{"observable": played["page"], "a": pair["a"], "b": pair["b"], "loss": pair["loss"], **pair["metrics"]}
+                 for pair in played["pairs"]]
+    return Result({"": Table(("observable", "a", "b", "loss", *names), rows)})
+
+
+#: Every analysis, in the order it is computed and listed.
+REGISTRY = {a.id: a for a in (
+    Analysis("leaderboard", (), _leaderboard, "each point's loss and rank, its worst observable, its observables n of N"),
+    Analysis("values", (), _values, "each point's median of each metric over its observables; debiased beside it when asked"),
+    Analysis("observables", (), _observables, "point × observable loss; each observable's own leaderboard"),
+    Analysis("marginals", ("values",), _marginals, "each value of a quantity: its matched effect, standard error, best"),
+    Analysis("best_by_value", ("values",), _best_by_value, "each value's best points"),
+    Analysis("baseline", ("baseline",), _baseline, "each point against the baseline"),
+    Analysis("head_to_head", ("observables_named",), _head_to_head, "the named observables' points pairwise"),
+)}
+
+
+def chosen(settings, values: dict, narrowed=None) -> tuple[list[str], dict[str, str]]:
+    """The analyses computed and those left out with why: every one whose needs are met (K1), within `narrowed` (a
+    set's `analyses`; None: every one)."""
+    out, left = [], {}
+    for a in REGISTRY.values():
+        if narrowed is not None and a.id not in narrowed:
+            left[a.id] = "not in the set's analyses"
+            continue
+        failed = [NEEDS[n][1] for n in a.needs if not NEEDS[n][0](settings, values)]
+        if failed:
+            left[a.id] = failed[0]
+        else:
+            out.append(a.id)
+    return out, left
+
+
+def run(inputs: Inputs, narrowed=None) -> tuple[dict, dict]:
+    """Each analysis chosen, run: ({id: Result}, {id: why it was left out})."""
+    ids, left = chosen(inputs.settings, inputs.values, narrowed)
+    return {i: REGISTRY[i].run(inputs) for i in ids}, left
+
+
+def write(folder: Path, results: dict) -> None:
+    """Every result's tables under `folder` (statistics/<set>/), written whole; an analysis not computed leaves no table
+    (its <id>.csv and <id>/ removed), nor does a table with no row."""
+    import csv
+    import io
+    import shutil
+    from runner import fileio
+    folder = Path(folder)
+    for id_ in REGISTRY:
+        shutil.rmtree(folder / id_, ignore_errors=True)
+        if id_ not in results:
+            (folder / f"{id_}.csv").unlink(missing_ok=True)
+    for id_, result in results.items():
+        for name, table in result.tables.items():
+            path = folder / (f"{id_}.csv" if name == "" else f"{id_}/{name}.csv")
+            if not table.rows:
+                path.unlink(missing_ok=True)
+                continue
+            out = io.StringIO()
+            writer = csv.writer(out, lineterminator="\n")
+            writer.writerow(table.columns)
+            for r in table.rows:
+                writer.writerow([_float(r.get(c)) for c in table.columns])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fileio.write_atomic(path, out.getvalue())

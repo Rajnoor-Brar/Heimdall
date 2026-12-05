@@ -4,7 +4,7 @@ A stat set is its points (`where`, a filter as a plot set's: {quantity: a tag, a
 list of those}), its observables (`objects`, a glob each, `{ "d01-*" = 2.0 }` with a weight, or a list of globs, weight
 1), `groups` of observables (name → globs; a group's weight W split as W/n over its n members, A6), the `lens` it reads
 the store through, `coverage`, `within` (the quantities it ranks inside), `ranking` (laid over [ranking]),
-`analyses` (None: every one), `views` and `look` (kept for round 44), and `like = "plot:<name>"`: that plot set's
+`analyses` (the stat analyses computed, stats/analyses; None: every one whose needs are met), `views` and `look` (kept for round 44), and `like = "plot:<name>"`: that plot set's
 points and reference, read by the plot set's own resolver, never copied (F8).
 
 `all` is always there: every point, every observable, the default lens. `[stats] sets` names the sets computed (every
@@ -59,8 +59,6 @@ class StatSet:
         """An observable's weight in the set (A6), None when the set leaves it out: its `objects` glob's (the first
         that matches; every observable, weight 1, when it names none); then, in a group, that weight over the group's
         size (`split`, set by the caller from the observables present)."""
-        if self.analyses is not None and observable.split("/", 1)[0].split(":")[0] not in self.analyses:
-            return None
         if not self.objects:
             return 1.0
         for glob, weight in self.objects:
@@ -122,6 +120,11 @@ def parse(name: str, table, where: str) -> StatSet:
             if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
                 raise HeimdallError(f"{where}.{key} is a list of names", where=where)
             out[key] = tuple(value)
+    from .analyses import REGISTRY
+    for name in out.get("analyses", ()):
+        if name not in REGISTRY:
+            raise HeimdallError(f"{where}.analyses names '{name}', which is no analysis", where=f"{where}.analyses",
+                                hint=did_you_mean(name, list(REGISTRY)) or f"analyses: {', '.join(REGISTRY)}")
     for key in ("ranking", "views", "look"):
         if key in table:
             if not isinstance(table[key], dict):

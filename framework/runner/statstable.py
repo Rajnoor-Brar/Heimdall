@@ -14,6 +14,7 @@ import hashlib
 import json
 from contextlib import contextmanager
 from contextvars import ContextVar
+import dataclasses
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -373,13 +374,14 @@ SET_JSON = "set.json"
 
 def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
                set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
-               described: dict | None = None, values: dict | None = None) -> Tables | None:
+               described: dict | None = None, values: dict | None = None, analyses=None) -> Tables | None:
     """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
     observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
     says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
     each observable's leaderboard; set.json, `described`. `drawn`, what the drawing lists: each observable and its rows.
     `values` {point: {quantity: tag}}: the stage's own (it runs before plot writes the Run's plot document), else that
-    document's. None when no row has numbers. `write` false: computed alone (its numbers unchanged on disk)."""
+    document's. The analyses (stats/analyses, V552) each its tables, `analyses` (the set's) narrowing them, each named
+    in the record. None when no row has numbers. `write` false: computed alone (its numbers unchanged on disk)."""
     from stats import ranking as engine
     table = engine.overlaid(ranking, over)
     names = list(names) if names is not None else metric_names(None, table)
@@ -394,17 +396,28 @@ def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None
     page_weights = {o: float(w) for o, w in (weights or {}).items() if o in drawn}
     from stats import chain
     ranked = chain.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
+    from stats import analyses as registry
+    results, left = registry.run(registry.Inputs(rows, ranked, values, int(best_n)), analyses)
+    ranked.method = dataclasses.replace(ranked.method, analyses=analysis_choices(results, left))
     if not write:
         return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),
                       written=False)
     count = write_statistics([], numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, rows=rows,
                              extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
                                     "best_n": int(best_n)})
-    write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
-    write_pages(numbers / OBSERVABLES, ranked)
+    registry.write(numbers, results)
     if described is not None:
         _whole_text(numbers / SET_JSON, json.dumps(described, indent=1, sort_keys=True, default=str) + "\n")
     return Tables(numbers, list(drawn.items()), count, ranked, values, int(best_n))
+
+
+def analysis_choices(results: dict, left: dict) -> tuple:
+    """The record's Analyses stage: each analysis computed, its tables, and each left out with why (K1)."""
+    from stats import analyses as registry
+    from stats.method import Choice
+    return (*(Choice(id_, sorted(f"{id_}.csv" if n == "" else f"{id_}/{n}.csv" for n, t in r.tables.items() if t.rows)
+                     or "no row", "table", registry.REGISTRY[id_].answers) for id_, r in results.items()),
+            *(Choice(id_, "left out", "table", why) for id_, why in left.items()))
 
 
 def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict) -> str:
@@ -412,7 +425,8 @@ def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict)
     key in place of the pages' stats.json (its own ranking is in its spec); the errand's [stats] but the drawing's keys,
     best_n, [ranking], and the numbers' code."""
     stats = dict(getattr(errand, "stats", None) or {})
-    body = {"form": FORM, "set": described, "lens": lens_key, "keys": keys,
+    from stats.analyses import REGISTRY
+    body = {"form": FORM, "set": described, "lens": lens_key, "keys": keys, "analyses": list(REGISTRY),
             "stats": {k: v for k, v in stats.items() if k not in (*DRAWING_KEYS, "best_n")},
             "best_n": int(stats.get("best_n", 5)), "ranking": dict(getattr(errand, "ranking", None) or {}),
             "code": code_hash()}

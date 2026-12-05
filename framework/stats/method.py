@@ -76,10 +76,12 @@ class Method:
     order: tuple = ()
     marginals: tuple = ()
     optin: tuple = ()
-    STAGES: ClassVar[tuple] = ("gates", "metrics", "cost", "category", "page_loss", "pages", "order", "marginals", "optin")
+    analyses: tuple = ()                              # each analysis computed, or left out and why (stats/analyses)
+    STAGES: ClassVar[tuple] = ("gates", "metrics", "cost", "category", "page_loss", "pages", "order", "marginals", "optin",
+                               "analyses")
     TITLES: ClassVar[dict] = {"gates": "Gates", "metrics": "Metrics", "cost": "Cost", "category": "Category",
                               "page_loss": "Page loss", "pages": "Pages", "order": "Order", "marginals": "Marginals",
-                              "optin": "Opt-in aggregators and views"}
+                              "optin": "Opt-in aggregators and views", "analyses": "Analyses"}
 
     def as_dict(self) -> dict:
         return {stage: [{"name": c.name, "value": c.value, "source": c.source, "note": c.note}

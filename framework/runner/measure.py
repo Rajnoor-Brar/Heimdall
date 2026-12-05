@@ -80,7 +80,8 @@ def _tables(errand, numbered: list, say, force: bool = False, prefix: str = "sta
         made = statstable.set_tables(one.rows, numbers, one.names, errand.ranking, over=one.over, set_name=one.name,
                                      preset=plot._preset_given(errand, "ranking"),
                                      best_n=int((errand.stats or {}).get("best_n", 5)), write=not same,
-                                     weights=one.weights, described=one.described, values=one.values)
+                                     weights=one.weights, described=one.described, values=one.values,
+                                     analyses=(one.described.get("set") or {}).get("analyses"))
         if made is None:                                        # a set with no rows: nothing measured for it
             say(f"stats: {one.name}: no point of it has a number")
             say.count("stats", done)
@@ -324,4 +325,13 @@ def plan_lines(errand, configuration, plans, picked=None, force=False, document:
         else:
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(stamp.stat().st_mtime))
             lines.append(f"{head}: drawn again (--redraw)" if redraw else f"{head}: kept (measured {when}, no input newer)")
+        lines.append(analyses_line(errand, one, {p.point.name: run.tags.get(p.point.name, {}) for p in kept}))
     return lines
+
+
+def analyses_line(errand, one, values: dict) -> str:
+    """`--plan`'s line of a set's analyses (K1): those computed, and each left out with why."""
+    from stats import analyses, ranking
+    settings = ranking.settings_of(spec_ranking(errand, dict(one.ranking)))
+    ids, left = analyses.chosen(settings, values, one.analyses)
+    return (f"  analyses: {', '.join(ids)}" + "".join(f"; {i} left out: {why}" for i, why in left.items()))

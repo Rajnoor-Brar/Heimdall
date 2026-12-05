@@ -157,6 +157,21 @@ points = [{ tag = "18x275", value = [275, 18], label = "18x275 GeV" }]
     assert "Beams:eA = 100" in card and "Beams:eB = 9" in card
 
 
+def test_a_field_of_several_native_keys_is_refused_not_a_traceback(scratch):
+    """A field names one native key per tool: a list of them is refused where it is written, naming the tool."""
+    binding = 'fields = { nucleus = { pythia = ["PDF:nPDFBeamA", "PDF:nPDFBeamB"] } }'
+    rows = 'points = [{ tag = "p", nucleus = 2212 }]'
+    text = V3.replace('[cfgs.pdf]\npoints = "pdf"', f'''[cfgs.nuclei]
+points = "collision"
+
+[quantities.collision]
+{binding}
+{rows}''')
+    with pytest.raises(HeimdallError, match="one native key per tool") as caught:
+        plans_of(written(scratch, text), "nuclei")
+    assert "pythia" in str(caught.value) and "collision" in caught.value.where
+
+
 def test_events_as_a_list_make_one_configuration_per_count(scratch):
     errand = load(scratch, V3.replace('[cfgs.pdf]\npoints = "pdf"', '[cfgs.pdf]\npoints = "pdf"\nevents = [100, 2500]'))
     assert errand.runs("pdf") == ["pdf_100", "pdf_2.5k"]

@@ -156,6 +156,11 @@ def _read_quantity(name: str, table, where: str) -> tuple[dict[str, dict], dict[
         if isinstance(binding, str):
             qname, q = binding, {}                                          # a vocabulary word: its own name binds it
         elif isinstance(binding, dict):
+            several = [tool for tool, key in binding.items() if not isinstance(key, str)]
+            if several:
+                raise HeimdallError(f"field {field_name} gives {', '.join(several)} more than one native key: "
+                                    "a field sets one native key per tool", where=f"{where}.fields",
+                                    hint="one field per key, each with its own value in the rows")
             qname, q = (name if n == 0 else f"{name}_{field_name}"), {"key": binding}
         else:
             raise HeimdallError(f"field {field_name} is bound by a vocabulary word or {{ tool = \"key\" }}", where=f"{where}.fields")

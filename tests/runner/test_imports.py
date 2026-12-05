@@ -169,11 +169,19 @@ STATS = REPO / "framework" / "stats"
 
 
 def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_errors():
-    """framework/stats computes and never draws: no plotting library, no other runner module."""
-    allowed_runner = {"errors"}
+    """framework/stats computes and never draws: no plotting library, no other runner module (the analyses' writer
+    `runner.fileio`'s atomic write aside); scipy and statsmodels only inside a function (round 44 P1), never at a
+    module's top."""
+    allowed_runner = {"errors", "fileio"}
     violations = []
-    for path in sorted(STATS.glob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    for path in sorted(STATS.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and not getattr(node, "level", 0):
+                tops = [a.name.split(".")[0] for a in node.names] if isinstance(node, ast.Import) else \
+                    [(node.module or "").split(".")[0]]
+                violations += [f"{path.name} imports {t} at its top" for t in tops if t in ("scipy", "statsmodels")]
+        for node in ast.walk(tree):
             names = []
             if isinstance(node, ast.Import):
                 names = [a.name.split(".")[0] for a in node.names]
@@ -184,7 +192,7 @@ def test_the_stats_package_imports_only_numpy_the_standard_library_and_runner_er
                     if not set(target) <= allowed_runner:
                         violations.append(f"{path.name} imports runner.{target}")
             for name in names:
-                if name in ("matplotlib", "ROOT", "yoda", "rivet", "pandas", "scipy"):
+                if name in ("matplotlib", "ROOT", "yoda", "rivet", "pandas"):
                     violations.append(f"{path.name} imports {name}")
     assert not violations, "\n".join(violations)
 

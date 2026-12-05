@@ -213,7 +213,7 @@ def test_a_dry_run_writes_the_scripts_and_submits_nothing(work):
                  f"export HEIMDALL_WORK={work.root}", '--points "$point" --stages points --plain'):
         assert line in text, line
     assert text.index("echo node") < text.index("source ")              # the setup lines first
-    assert "--stages combine,post,plot" in (folder / "finish.sbatch").read_text(encoding="utf-8")
+    assert "--stages combine,post,stats,plot" in (folder / "finish.sbatch").read_text(encoding="utf-8")
     assert "#SBATCH --cpus-per-task=1" in (folder / "finish.sbatch").read_text(encoding="utf-8")
 
 

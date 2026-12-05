@@ -23,7 +23,7 @@ from .errors import HeimdallError
 from .paths import config_name, records_root, results_root
 
 #: A job's stages, in order (G2). `--stages` names some of them; the default is all but `report`.
-STAGES = ("pre", "points", "combine", "post", "plot", "stats", "report")
+STAGES = ("pre", "points", "combine", "post", "stats", "plot", "report")
 DEFAULT = frozenset(STAGES) - {"report"}
 #: The stages `--stages` takes, as its help names them once.
 NAMED = ", ".join(STAGES)
@@ -451,7 +451,7 @@ def shown_target(target: Path) -> str:
 
 
 #: The stages a plot document has of its own, in order, and the section each is in a drawing's progress.
-DOCUMENT_STAGES = ("plot", "stats", "report")
+DOCUMENT_STAGES = ("stats", "plot", "report")
 SECTIONS = {"plot": "plotting", "stats": "measuring", "report": "reporting"}
 
 
@@ -511,11 +511,11 @@ def on_document(doc, target: Path, configuration, members: list, say, names, *, 
 
 def _drawn(doc, configuration, members: list, say, names, picked: list | None, force: bool, redraw: bool = False,
            should_stop=None) -> int:
-    """plot's and stats' stages of `names` listed, each in its section (plot.listed, measure.listed), then drawn as one
-    pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the first's section; each finished
-    in its order, plot's lines then stats', and its section closed. What failed."""
+    """stats' and plot's stages of `names` listed, each in its section (measure.listed: the store measured first; then
+    plot.listed), then drawn as one pass through the command's pool (plot.run_stages, round 41 P4.2), its draw row in the
+    first's section; each finished in its order, stats' lines then plot's (A3), and its section closed. What failed."""
     from . import measure
-    order = [stage for stage in ("plot", "stats") if stage in names]
+    order = [stage for stage in ("stats", "plot") if stage in names]   # A3: stats, then plot (round 42 P3.3)
     if not order:
         return 0
     voices = [say if say.stage == SECTIONS[stage] else say.stage_of(SECTIONS[stage]) for stage in order]
@@ -525,7 +525,8 @@ def _drawn(doc, configuration, members: list, say, names, picked: list | None, f
         for stage, voice in zip(order, voices):
             plot_data.say_left(doc, voice)
             stages.append(plot.listed(doc, configuration, members, voice) if stage == "plot" else
-                          measure.listed(doc, configuration, members, voice, picked=picked, force=force, redraw=redraw))
+                          measure.listed(doc, configuration, members, voice, picked=picked, force=force, redraw=redraw,
+                                         should_stop=should_stop))
         failed = plot.run_stages(stages, doc, voices[0], should_stop,
                                  each=lambda i, bad: closed.append(voices[i].close(
                                      "stopped" if should_stop and should_stop() else "FAILED" if bad else "ok")))

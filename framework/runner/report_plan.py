@@ -475,7 +475,7 @@ def _from_drawing(source: Source, set_: str, look: dict, why: str, kind: str, se
                   drawings: list[Drawing]) -> tuple[Drawing | None, bool]:
     """A source's set drawn (or measured) for the report: (its drawing, True), or (None, False) when its document
     cannot draw it and the section is optional (refused when it is not)."""
-    if not source.drawable(set_, look):
+    if not source.drawable(set_, look, measured=kind == "measured"):
         if section.get("optional"):
             return None, False
         _refuse_missing(source, set_, where, kind == "measured")
@@ -623,7 +623,7 @@ def _section(spec: dict, found: list[Source], at: str, base: Path, drawings: lis
     """A recipe's section over its sources (`base`: where its files are): (None, why) when it is optional and none
     of them has what it shows."""
     section = Section(spec["title"], spec.get("note", ""), plot=dict(spec.get("plot", {})), spec=spec, found=found, at=at)
-    set_, look = spec.get("set", "totality"), bool(spec.get("plot"))
+    set_, look = spec.get("set", "totality" if "pages" in spec else "all"), bool(spec.get("plot"))   # numbers: a stat set's (V549)
     if "pages" in spec:
         section.grids = _pages_section(spec, found, at, drawings)
     elif "compare" in spec:

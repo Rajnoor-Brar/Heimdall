@@ -14,7 +14,7 @@ from runner import events, measure, plot, plot_data, progress, runs_recorder, st
 
 from test_mpl_drawing import curve, histogram, page
 from test_stages import FakePlanned
-from test_stats_graph import SETS, stamps, three_sets
+from test_stats_graph import SETS, numbered, stamps, three_sets
 
 
 def stopped_after(monkeypatch, stopper: stopping.Stopper, jobs: int, pause: bool = False) -> None:
@@ -87,7 +87,7 @@ def test_a_stop_during_the_stats_stage_stamps_only_the_whole_sets(scratch, run_o
     errand, groups, outcomes = three_sets(scratch, ["png"])
 
     def listed(doc, configuration, members, say, **_):
-        drawn, _ = measure._tables(errand, groups, outcomes, say)
+        drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), say)
         return plot.Stage([drawn])
     monkeypatch.setattr(measure, "listed", listed)
     ctx, lines = run_of(errand, {"stats"})

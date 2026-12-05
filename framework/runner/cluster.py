@@ -155,7 +155,7 @@ def entry_fields(planned) -> dict:
 
 
 #: The stages a finish job may run, in their order: what comes after the points.
-FINISH = ("combine", "post", "plot", "stats", "report")
+FINISH = ("combine", "post", "stats", "plot", "report")
 
 
 def finish_stages(configuration) -> str:

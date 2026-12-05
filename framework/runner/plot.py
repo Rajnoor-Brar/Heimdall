@@ -240,7 +240,23 @@ def listed(errand, configuration, plans, say, group: str = "plot") -> Stage:
         say("plot: no complete point has a YODA product to draw")
         return Stage()
     return Stage([_listed(errand, todo, f"{_run_name(errand, configuration)} · {configuration.folder}", say, group)],
-                 lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"]))
+                 lambda: sum(sheet(errand, figure, todo, say) for figure in by_class(errand)["sheet"])
+                 + metric_figures(errand, todo, plans, say))
+
+
+def metric_figures(errand, todo: list, plans: list, say) -> int:
+    """The metric figures' pages (V160): from the numbers of the drawn pages, drawn into statistics/<set>/figures/
+    (round 42 P3.3: plot's, its pages' numbers the engine's; the stats stage reads no page). The cache folder keeps the
+    name `statistic`, as the pages' object `/statistic/<name>` does. The pages that failed."""
+    failed = 0
+    for figure in by_class(errand)["metric"] if todo else ():
+        drawn = metric_pages(errand, figure, todo, plans[0].folders.pages / "statistic" / figure.name)
+        if drawn:
+            say(f"plot: metric {figure.name}, {len(drawn)} page(s)")
+            failed += _draw(errand, drawn, f"{_errand_shown(errand)} · {figure.name}", say)
+        else:
+            say(f"plot: metric {figure.name}: no drawn page of {', '.join(figure.objects)} has its numbers")
+    return failed
 
 
 def draw_compares(errand, configuration, plans, say, done: set, others=None, should_stop=None) -> int:
@@ -563,6 +579,9 @@ def _listed(errand, todo: list[Page], title: str, say, group: str = "plot"):
         groups.setdefault((page.root, page.set), []).append(page)
     for root, _ in groups:
         _clear(root, keep=OLDER_DRAWINGS)
+    for (root, _), pages_ in groups.items():                 # fits are plot's: plots/<set>/fits.csv (round 42 P3.3)
+        if root is not None:
+            statstable.write_fits(root / statstable.FITS, pages_)
     say.cleared.update(set_ or "" for _, set_ in groups)     # half drawn until finished (a stop names them)
     _with_statistics(todo, errand)                           # V160: a legend's numbers, before the page is drawn
     todo = [p for p in todo if p.ranges]                     # a page the engine refused has none

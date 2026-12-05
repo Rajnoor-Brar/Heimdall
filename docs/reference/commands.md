@@ -32,7 +32,7 @@ plan and run a configuration
 | `--here` | on a Slurm login node (machine.toml has [cluster]): run it on this node, not as Slurm jobs |
 | `--mark NAME` | mark each Run this job makes or resumes (over the one it has and its configuration's mark): a letter or digit, then letters, digits, . _ + -, at most 40 |
 | `--rerun` | ignore skip-unchanged; under a serial the file sets, overwrite points made from other inputs |
-| `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, plot, stats, report (comma-separated; skip-unchanged, --rerun to run one again) |
+| `--stages LIST` | these stages, in their order, in place of the configuration's [errand] stages: pre, points, combine, post, stats, plot, report (comma-separated; skip-unchanged, --rerun to run one again) |
 | `--restat` | the stats stage measures every set again, even one whose inputs are unchanged |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--wait` | a point another session is running: wait for it (default: skip it, naming who runs it) |
@@ -51,7 +51,7 @@ draw Runs' pages from their plot documents
 | `--sets NAMES` | draw these sets only (comma-separated; default: the document's [plot].draw, else every set); points=SEL, last, is a set of those points, in SEL's order, in the folder points/ |
 | `--points SEL` | only these points: tags, indices, names, globs or quantity=tag, comma-separated |
 | `--plan` | say each set's page cells and their curves, from the complete points; draw nothing; with --keep style: what would change, written nowhere |
-| `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: plot, stats, report (comma-separated) |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of plot alone: stats, plot, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
@@ -292,7 +292,7 @@ measure Runs' statistics from their plot documents, drawing no page
 |---|---|
 | `AE\|AER…` | a Run <A>/<E>/<R>, <A>/<E> (each of its Runs), <A>/<E>/across (the errand's own), or a folder holding a plot.toml |
 | `--sets NAMES` | measure these sets only (comma-separated; default: [stats].sets, else [plot].draw, else every set) |
-| `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: plot, stats, report (comma-separated) |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of stats alone: stats, plot, report (comma-separated) |
 | `--restat` | measure every set again, even one whose inputs are unchanged since it was last measured |
 | `--redraw` | draws every stats drawing again; measures nothing whose inputs are unchanged |
 | `--plan` | say each set, and whether it is kept or measured; read nothing |
@@ -328,7 +328,7 @@ a quick report of Runs' pages and numbers, built only when asked into reports/, 
 | `RECIPE.toml\|SOURCE…` | sources alone: one folder's report.toml (else the default report), or the default over several: <A>/<E>/<R>, <A>/<E>, a path or a glob; or a recipe first, always named .toml (<A>/<E>.toml under configs/, ./… or /…: a recipe of its own, an errand file's [report], a report.toml), then its sources, which replace its [report].from |
 | `--plan` | say what it would do: its sources, sections and figures, each copied or drawn for the report; nothing written |
 | `--init SOURCE` | write the recipe RECIPE.toml (<A>/<E>.toml) once: SOURCE's sets and pages, listed |
-| `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: plot, stats, report (comma-separated) |
+| `--stages LIST` | these of a plot document's stages, in their order, in place of report alone: stats, plot, report (comma-separated) |
 | `-o, --output DIR` | build into DIR (default: its recipe's [report].output, else reports/<A>/<E>/<R>/ as results/ has its sources) |
 | `--no-stat-bars` | measure without the per-page bar graphs (the tables and summary are kept) |
 | `--head-to-head PAGE\|all` | its statistics play this page's curves pairwise ("<cell>/<object>", a page's name, or all) |

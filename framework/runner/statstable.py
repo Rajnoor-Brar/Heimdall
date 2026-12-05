@@ -41,7 +41,7 @@ CODE_FILES = NUMBERS_CODE + DRAWING_CODE
 STAMP = "inputs.sha256"
 #: The stamp's form, its first part (`<form>:<sha256>`): a stored stamp of another form (round 40's, a bare sha256, which
 #: held the looks) is measured again once, and says so (W6).
-FORM = 2
+FORM = 3
 #: [stats]'s keys that choose how a set is drawn, not what its numbers are: in no numbers' stamp.
 DRAWING_KEYS = ("summary", "landscape_map", "bars", "landscape", "formats")
 
@@ -292,6 +292,15 @@ def fit_rows(pages: list) -> list[dict]:
     return rows
 
 
+def write_fits(path: Path, pages: list) -> None:
+    """A plot set's fits.csv (round 42 P3.3: fits are plot's, written as its pages are measured): fit_rows of `pages`;
+    no fit, no file."""
+    rows = fit_rows(pages)
+    if rows:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    _csv(path, FIT_COLUMNS, rows)
+
+
 def write_best(path: Path, rows: list[dict]) -> None:
     """best_by_value's rows as a csv (ranking.BEST_COLUMNS), written whole; no rows, no file."""
     from stats.ranking import BEST_COLUMNS
@@ -355,6 +364,66 @@ def tables(pages: list, numbers: Path, names=None, ranking: dict | None = None, 
     write_pages(numbers / PAGES, ranked)
     return Tables(numbers, drawn, count, ranked, values, int(best_n))
 
+
+
+#: A stat set's per-observable leaderboards (round 42 P3.3: `pages/` before).
+OBSERVABLES = "observables"
+#: A stat set's resolved spec, lens, references and counts.
+SET_JSON = "set.json"
+
+
+def set_tables(rows: list[dict], numbers: Path, names=None, ranking: dict | None = None, *, over: dict | None = None,
+               set_name: str = "", preset=(), best_n: int = 5, write: bool = True, weights: dict | None = None,
+               described: dict | None = None, values: dict | None = None) -> Tables | None:
+    """A stat set's numbers, statistics/<set>/ (round 42 P3.3, V549): statistics.csv (format 4, a row per point and
+    observable: stats.table.set_rows) and statistics.json, ranked as the errand's `ranking` with the set's own `over`
+    says, each observable weighted by `weights` (stats.spec.group_weights); best_by_value.csv; observables/<o>.csv,
+    each observable's leaderboard; set.json, `described`. `drawn`, what the drawing lists: each observable and its rows.
+    `values` {point: {quantity: tag}}: the stage's own (it runs before plot writes the Run's plot document), else that
+    document's. None when no row has numbers. `write` false: computed alone (its numbers unchanged on disk)."""
+    from stats import ranking as engine
+    table = engine.overlaid(ranking, over)
+    names = list(names) if names is not None else metric_names(None, table)
+    values = point_values(numbers) if values is None else values
+    if not rows:
+        return None
+    drawn: dict = {}
+    for row in rows:
+        drawn.setdefault(row["page"], []).append(row)
+    flags = FLAGS.get()
+    sources = {**sources_of(ranking, over, set_name, preset), **{k: "--" + k.replace("_", "-") for k in flags}}
+    page_weights = {o: float(w) for o, w in (weights or {}).items() if o in drawn}
+    ranked = engine.rank(rows, engine.settings_of(table, flags, sources), page_weights or None, values)
+    if not write:
+        return Tables(numbers, list(drawn.items()), len(read(numbers / "statistics.csv")), ranked, values, int(best_n),
+                      written=False)
+    count = write_statistics([], numbers / "statistics.csv", names, ranking={**table, **flags}, values=values, rows=rows,
+                             extra={"ranking_sources": sources, "page_weights": page_weights, "method": ranked.method.as_dict(),
+                                    "best_n": int(best_n)})
+    write_best(numbers / BEST, engine.best_by_value(ranked, values, best_n))
+    write_pages(numbers / OBSERVABLES, ranked)
+    if described is not None:
+        _whole_text(numbers / SET_JSON, json.dumps(described, indent=1, sort_keys=True, default=str) + "\n")
+    return Tables(numbers, list(drawn.items()), count, ranked, values, int(best_n))
+
+
+def set_stamp(errand, set_name: str, described: dict, lens_key: str, keys: dict) -> str:
+    """A stat set's numbers' stamp (V545's form, round 42 P3.3): its spec, its lens's key and each row's measurement
+    key in place of the pages' stats.json (its own ranking is in its spec); the errand's [stats] but the drawing's keys,
+    best_n, [ranking], and the numbers' code."""
+    stats = dict(getattr(errand, "stats", None) or {})
+    body = {"form": FORM, "set": described, "lens": lens_key, "keys": keys,
+            "stats": {k: v for k, v in stats.items() if k not in (*DRAWING_KEYS, "best_n")},
+            "best_n": int(stats.get("best_n", 5)), "ranking": dict(getattr(errand, "ranking", None) or {}),
+            "code": code_hash()}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8"))
+    return f"{FORM}:{digest.hexdigest()}"
+
+
+def _whole_text(path: Path, text: str) -> None:
+    from stats.table import _whole
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _whole(path, text)
 
 def jobs(made: Tables, formats: list[str], module=None, *, look: dict, work: Path | None = None, say=print,
          bars: bool = True, landscape: bool = False, group: str = "stats", stamp: str = "") -> tuple[list, Callable]:

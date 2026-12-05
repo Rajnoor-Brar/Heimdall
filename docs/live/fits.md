@@ -26,7 +26,7 @@ issue: none
   - `show = "legend"`: the legend entry is the label, each parameter as value ± error, and χ²/ndf. `"box"`: the entry is the label alone, and the numbers sit in a box at the frame's lower left. `"none"`: no entry.
   - An invalid fit is not drawn, and the page's warnings say why.
 - **A pad against a fit:** a pad's `reference = "fit:<label>"` compares with the fit on its curve's bins (see [pads](pads.md)).
-- **The numbers:** the method record's `fits` lists each fit's label, curve (numbered from 1), model, range and validity, only on a page with fits. `statistics/<set>/fits.csv` has one row for each fitted parameter: page, fit, curve, model, lo, hi, chi2, ndf, valid, parameter, value, error. A set without fits has no such file. It is written from the engine's numbers in the stats stage's process.
+- **The numbers:** the method record's `fits` lists each fit's label, curve (numbered from 1), model, range and validity, only on a page with fits. `plots/<set>/fits.csv` has one row for each fitted parameter: page, fit, curve, model, lo, hi, chi2, ndf, valid, parameter, value, error. A set without fits has no such file. It is written from the engine's numbers in the plot stage's process, as the set's pages are measured (round 42: fits are plot's; a stat set has none).
 
 ## Decisions
 
@@ -35,5 +35,5 @@ issue: none
 ## Stable pages need
 
 - `plots-curves`: `[[plot.fits]]` and its keys.
-- `plots-data`: `fits.csv` beside `statistics.csv`.
+- `plots-data`: `fits.csv` beside a plot set's pages.
 - `plot-backends`: `_fits`, `_fit_box`; the environment page: iminuit as an optional package.

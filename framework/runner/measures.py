@@ -340,14 +340,50 @@ def set_members(errand, one, members: list) -> list:
     return picked
 
 
-def set_lens(errand, one):
+def set_lens(errand, one, first: dict | None = None):
     """A stat set's lens: its own name's, else [stats] lens; with `like`, where the plot set names a reference
     curve (`reference = { … }`), that filter is the lens's fallback where an observable has no data, as its page
-    moves that curve first."""
+    moves that curve first; `[stats] reference = { … }` too; `[stats] reference = "curves"`, a page's first curve
+    before (V168), the set's first point (`first`, its tags)."""
     from dataclasses import replace as replaced
     from stats.lens import Lens
     lens = Lens.of(getattr(errand, "stats", None), errand.plot, name=one.lens or None)
     reference = plot_sets(errand).get(one.plot_set, {}).get("reference") if one.plot_set else None
+    if reference is None:                                       # [stats] reference = { … }: that curve, where no data
+        reference = (getattr(errand, "stats", None) or {}).get("reference")
+    if reference == "curves" and first:                         # the set's first point, as a page's first curve was
+        reference = dict(first)
     if isinstance(reference, dict) and lens.fallback is None:
         lens = replaced(lens, fallback=tuple(sorted(reference.items())))
     return lens
+
+
+def run_of(errand, complete: list, yodas: dict) -> Run:
+    """The Run the stats stage measures: each complete point's YODA (`yodas`, plot_pages.point_yodas: a derived
+    figure's objects too), its tags, its cache folder, and the data map ([plot.data].map, its file found once; a
+    `rivet:<Analysis>` value that analysis's /REF/<Analysis>/<object>). `[stats] reference` other than "data" turns
+    the data off: the set's lens's fallback, else its ensemble, is then the reference."""
+    from .plot_data import data_source, rivet_analysis, rivet_reference
+    from .sweep_sets import values_of
+    from .values import tag_of
+    table = (errand.plot or {}).get("data") or {}
+    reference = (getattr(errand, "stats", None) or {}).get("reference", "data")
+    mapped = (table.get("map") or {}) if reference == "data" and table.get("use", True) is not False else {}
+    found: dict = {}
+
+    def data(short: str):
+        value = mapped.get(short)
+        if not value:
+            return None
+        if analysis := rivet_analysis(value):
+            if analysis not in found:
+                found[analysis] = rivet_reference(analysis, f"[plot.data].map.{short}")
+            return str(found[analysis]), f"/REF/{analysis}/{short}"
+        if "" not in found:
+            found[""] = data_source(table["file"], errand)
+        return str(found[""]), value
+
+    tags = {m.point.name: {q: tag_of(errand.quantities[q], i) for q, i in values_of(m).items() if q in errand.quantities}
+            for m in complete}
+    return Run({m.point.name: Path(yodas[m.point.name]) for m in complete if yodas.get(m.point.name)},
+               complete[0].folders.cache, tags, data)

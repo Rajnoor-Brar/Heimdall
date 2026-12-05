@@ -96,7 +96,7 @@ def folder(results, name: str, label: str, events: int, complete: bool = True, c
                              "ref_area": 1.0, "cmp_area": 1.0, "abs_area": 0.1, "rel_abs_area": 0.1, "area_ratio": 1.0,
                              "ratio_mean": 1.0, "ratio_dev": 0.1, "chi2": 9.0, "ndf": 9, "chi2_ndf": 1.0})
     (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
-    numbers = where / "statistics" / "totality" / "statistics.csv"
+    numbers = where / "statistics" / "all" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
         out = csv.DictWriter(handle, fieldnames=COLUMNS)
@@ -310,7 +310,8 @@ def test_what_a_source_has_not_drawn_is_drawn_for_the_report(trees):
     assert plan.left == ["f: no source has none drawn, or a page of it to draw"]
     own, area = plan.drawings
     assert (own.look, own.sets, own.measured) == ({}, {"few": "not drawn there"}, {"few": "not measured there"})
-    assert area.look == {"curves": {"normalise": "area"}} and area.sets == area.measured == {"totality": "its section's plot keys"}
+    assert area.look == {"curves": {"normalise": "area"}} and area.sets == {"totality": "its section's plot keys"}
+    assert area.measured == {"all": "its section's plot keys"}                    # numbers: a stat set's (V549)
     a, b, c, d, e = plan.sections
     assert [(f.page, f.file, f.why) for g in a.grids for f in g.figures] == [("*", None, "not drawn there")]
     assert [p.csv for p in b.parts] == [None] and [(x.csv, x.look) for x in d.bars] == [(None, True)]
@@ -318,7 +319,7 @@ def test_what_a_source_has_not_drawn_is_drawn_for_the_report(trees):
     said = report_plan.listing(plan)
     assert "  drawn for the report: P/validation/03_few: pages of few (not drawn there); numbers of few (not measured there)" in said
     assert ('  drawn for the report: P/validation/03_few with curves.normalise = "area" over its [plot]: pages of totality '
-            "(its section's plot keys); numbers of totality (its section's plot keys)") in said
+            "(its section's plot keys); numbers of all (its section's plot keys)") in said
     assert "  1 a: 0 figure(s) in 0 grid(s), the pages of P/validation/03_few drawn for the report" in said
     assert report_plan.drawings_root(plan) == Path(os.environ["HEIMDALL_CACHE"]) / "P" / "reports" / "validation" / "03_few" / ".drawn"
     for page in (trees / "results" / "P" / "validation" / "03_few" / "plots").rglob("*.pdf"):
@@ -445,7 +446,7 @@ def test_any_recipe_may_take_each_set_drawn_and_its_statistics_on_the_first_set_
     recipe.write_text('[report]\ntitle = "Every"\n\n[[report.section]]\ntitle = "Pages of {set}"\nset = "*"\npages = ["d01-*"]\n\n'
                       '[[report.section]]\ntitle = "Head"\nstats = ["leaderboard"]\n', encoding="utf-8")
     plan = report_plan.planned("Demo/every.toml", ["P/validation/01_pdf"])
-    assert [(s.title, s.spec.get("set")) for s in plan.sections] == [("Pages of totality", "totality"), ("Head", "totality")]
+    assert [(s.title, s.spec.get("set")) for s in plan.sections] == [("Pages of totality", "totality"), ("Head", "all")]
 
 
 def test_presets_false_and_no_sections_refuses_a_report_and_the_report_stage_skips(study, trees, monkeypatch):
@@ -505,7 +506,7 @@ def test_the_run_writes_its_report_toml_from_the_config(study, trees):
     assert "the default report (Demo/validation.toml has no [report])" in text
     assert report_sources.load_recipe(written)["section"] == [
         {"title": "Tools", "tools": ["*"], "optional": True},
-        {"title": "Leaderboard", "set": "totality", "stats": list(report_sources.HEADLINE), "optional": True},
+        {"title": "Leaderboard", "set": "all", "stats": list(report_sources.HEADLINE), "optional": True},
         {"title": "Pages: totality", "set": "totality", "pages": ["*"], "optional": True}]
     assert not list(where.glob("*.partial"))
 

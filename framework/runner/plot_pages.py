@@ -69,10 +69,9 @@ def set_path(table: dict, dotted: str, value) -> None:
     table[last] = value
 
 
-def pages(errand, configuration, plans, notes: list | None = None, documents: str = "") -> list[Page]:
+def pages(errand, configuration, plans, notes: list | None = None) -> list[Page]:
     """Write the document of every page from the points whose record is complete (drawable); returns the
-    pages. `notes`: what the sets say (V163), for the stage to say. `documents`: a folder of the working
-    folder's for the page documents (the statistics' own, V168), the merged sweep shared."""
+    pages. `notes`: what the sets say (V163), for the stage to say."""
     complete = drawable(plans)[0]
     if not complete:
         return []
@@ -85,14 +84,14 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
     standins = merged_curves(errand, complete, sources, out_dir / "sets")       # set-merge: a `merge` entry's curves
     classes = group(declared)
     drawn = [f for f in declared if f in classes["defined"] or f in classes["overlay"]] + derived_figures(declared)
-    made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir / documents if documents else out_dir,
+    made = _pages(errand, complete, sources, drawn, page_groups, curve_groups, out_dir,
                   here.plots, here.statistics, implicit=True, labels_from=_labels_from(declared, sources), notes=notes,
                   standins=standins)
     for figure in classes["merged"]:        # V82: points merged over an axis, for it alone
         members, yodas = _merged(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "merged" / figure.name)
         kept = [g for g in curve_groups if not set(g) & set(figure.over)]
         made += _pages(errand, members, yodas, [replace(figure, kind="defined")], page_groups, kept,
-                       out_dir / documents if documents else out_dir, here.plots, here.statistics, implicit=False,
+                       out_dir, here.plots, here.statistics, implicit=False,
                        folder=figure.name, grouped=False)
     for figure in classes["scan"]:                                   # V85: a number per point against a quantity
         members, yodas = _scanned(errand, figure, complete, sources, page_groups + curve_groups, out_dir / "scan" / figure.name)
@@ -101,7 +100,7 @@ def pages(errand, configuration, plans, notes: list | None = None, documents: st
                         figure.table)
         made += _pages(errand, members, yodas, [replace(figure, kind="defined", objects=(f"/FIGURES/{figure.name}",),
                                                               table=table, type=figure.type or "Scatter2D")],
-                       page_groups, kept, out_dir / documents if documents else out_dir, here.plots, here.statistics,
+                       page_groups, kept, out_dir, here.plots, here.statistics,
                        implicit=False, grouped=False)
     return made
 

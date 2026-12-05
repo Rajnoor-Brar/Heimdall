@@ -134,12 +134,16 @@ class Source:
         path = (root or self.folder) / "statistics" / set_ / "statistics.csv"
         return path if path.is_file() else None
 
-    def drawable(self, set_: str, look: dict) -> bool:
+    def drawable(self, set_: str, look: dict, measured: bool = False) -> bool:
         """Whether its document can draw or measure a set for the report (P6): a [plot] (its own, the section's
-        plot keys over it), the set the totality or one of its sets, and a complete point with its YODA."""
+        plot keys over it), the set the totality or one of its sets (measured: `all`, a stat set, or a plot set, read
+        as the stat set like it), and a complete point with its YODA."""
         plot = looked(self.doc.plot or {}, look)
-        return bool(plot) and set_ in {TOTALITY, *named_sets(plot.get("sets"))} and \
-            any(m.yoda is not None and m.yoda.is_file() for m in self.complete())
+        sets = {TOTALITY, *named_sets(plot.get("sets"))}
+        if measured:
+            stats = (self.doc.stats or {}).get("sets")
+            sets |= {"all", *(stats if isinstance(stats, dict) else ())}
+        return bool(plot) and set_ in sets and any(m.yoda is not None and m.yoda.is_file() for m in self.complete())
 
     def facts(self) -> dict:
         """Where it came from (N2): its config and configuration, its tag (V223), Heimdall's revision and when its
@@ -361,10 +365,17 @@ def expanded(specs: list[dict], sets: list[str], measured: list[str]) -> list[di
     return out
 
 
+def measured_sets(stats: dict | None, plot_sets) -> list[str]:
+    """The stat sets a document measures (round 42, V549): `all` and each [stats.sets.<name>], or those [stats] sets
+    (a list) or compute names; a plot set's name there is the stat set like it."""
+    from stats import spec
+    return list(spec.sets_of(stats, plot_sets)[0])
+
+
 def sets_of(plot: dict, stats: dict) -> tuple[list[str], list[str]]:
-    """A plot document's sets drawn, and those it measures ([stats].sets, else the sets drawn)."""
+    """A plot document's sets drawn, and the stat sets it measures."""
     sets = _drawn_sets(plot)
-    return sets, list((stats or {}).get("sets") or sets)
+    return sets, measured_sets(stats, list((plot or {}).get("sets") or {}) or sets)
 
 
 def sources_sets(found: list[Source]) -> tuple[list[str], list[str]]:
@@ -374,7 +385,8 @@ def sources_sets(found: list[Source]) -> tuple[list[str], list[str]]:
     for source in found:
         own = _drawn_sets(source.doc.plot or {}) or source.sets()
         sets += [s for s in own if s not in sets]
-        measured += [s for s in ((source.doc.stats or {}).get("sets") or own) if s not in measured]
+        measured += [s for s in measured_sets(source.doc.stats, list((source.doc.plot or {}).get("sets") or {}) or own)
+                     if s not in measured]
     return sets, measured
 
 

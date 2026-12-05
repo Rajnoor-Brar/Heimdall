@@ -135,6 +135,24 @@ def three_sets(tmp_path: Path, formats: list[str], workers: int = 1, sets=SETS,
     return errand, groups, outcomes
 
 
+def numbered(errand, groups: dict, outcomes: dict) -> list:
+    """The sets of `groups` as measure._tables takes them (round 42 P3.3: a stat set's rows, not its pages): each set's
+    rows its pages' (statistics_of), its stamp their stats.json's (statstable.stamp_of), its summary typeset beside the
+    pages' documents."""
+    import os
+    from stats.table import statistics_of
+    names = statstable.metric_names(errand.stats, errand.ranking)
+    out = []
+    for (_, set_), pages in groups.items():
+        read = [p for p in pages if outcomes[str(p.config)][0]]
+        rows = [r for p in read for r in statistics_of(p, names) or []]
+        work = Path(os.path.commonpath([str(p.config.parent) for p in pages])) / "summary"
+        out.append(measure.SetNumbers(set_, pages[0].numbers, rows, {}, names, {},
+                                      statstable.stamp_of(pages, errand, set_, measured=lambda page: outcomes[str(page.config)][0]),
+                                      {"set": set_}, work))
+    return out
+
+
 def stamps(tmp_path: Path) -> dict:
     return {set_: (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).is_file() for set_ in SETS}
 
@@ -149,12 +167,12 @@ def test_three_sets_are_one_pass_the_same_at_one_worker_and_at_six(tmp_path, pin
         errand, groups, outcomes = three_sets(where, ["png", "pdf"], workers)
         said = []
         began = time.perf_counter()
-        drawn, rows = measure._tables(errand, groups, outcomes, said.append)
+        drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
         assert plot.run_passes([drawn], errand, progress.of(said.append)) == 0
         took[workers] = time.perf_counter() - began
         assert {job.group for job in drawn.jobs} == {f"stats:{set_}" for set_ in SETS}
         assert rows() == (18, 0) and stamps(where) == dict.fromkeys(SETS, True)
-        assert said[-1].startswith("stats: statistics of 18 curve(s), 3 set(s), 9 bar graph(s) → ")
+        assert said[-1].startswith("stats: statistics of 18 row(s), 3 set(s), 9 bar graph(s) → ")
         out[workers] = {set_: files(where / "run" / "statistics" / set_) for set_ in SETS}
     print(f"three sets: {took[1]:.1f} s at one worker, {took[6]:.1f} s at six")
     assert out[1] == out[6]
@@ -169,7 +187,7 @@ def test_a_stop_stamps_the_whole_sets_and_names_the_others(tmp_path, monkeypatch
     monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
     say = progress.of(lambda line: None)
-    drawn, rows = measure._tables(errand, groups, outcomes, say)
+    drawn, rows = measure._tables(errand, numbered(errand, groups, outcomes), say)
     assert say.cleared == set(SETS)
     settled = []
     outcome = pool.run(Graph(drawn.jobs), workers=1, say_done=lambda job, state: state == "stopped" or settled.append(job.id),
@@ -189,11 +207,11 @@ def test_a_set_kept_is_said_and_drawn_by_no_job(tmp_path, monkeypatch):
     real = shutil.which
     monkeypatch.setattr(bars.summary.shutil, "which", lambda tool: None if tool == "pdflatex" else real(tool))
     errand, groups, outcomes = three_sets(tmp_path, ["png"])
-    drawn, _ = measure._tables(errand, groups, outcomes, print)
+    drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), print)
     plot.run_passes([drawn], errand, progress.of(print))
     times = {p: p.stat().st_mtime_ns for p in (tmp_path / "run" / "statistics").rglob("*") if p.suffix in (".png", ".csv")}
     said = []
-    again, rows = measure._tables(errand, groups, outcomes, said.append)
+    again, rows = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     assert [line.rpartition(": ")[2] for line in said] == ["kept"] * 3
     outcome = pool.run(Graph(again.jobs), workers=1, stamps=again.stamps)
     assert outcome.kept == {job.id for job in again.jobs} and not outcome.failed

@@ -92,7 +92,7 @@ def source(results: Path, name: str, png: bool) -> Path:
                          "ref_area": 1.0, "cmp_area": 1.0 + off, "abs_area": off, "yield_weighted_abs_dev": off, "yield_ratio": 1.0 + off,
                          "mean_bin_ratio": 1.0 + off, "mean_abs_ratio_dev": off, "chi2": 9.0 * (1 + off), "ndf": 9, "chi2_ndf": 1.0 + off})
     (where / "plots" / "totality" / "index.html").write_text("<html></html>\n", encoding="utf-8")   # as a drawing writes it
-    numbers = where / "statistics" / "totality" / "statistics.csv"
+    numbers = where / "statistics" / "all" / "statistics.csv"
     numbers.parent.mkdir(parents=True)
     with open(numbers, "w", encoding="utf-8", newline="") as handle:
         out = csv.DictWriter(handle, fieldnames=statstable.STATISTIC_COLUMNS)
@@ -133,7 +133,7 @@ def named(tex: Path) -> list[str]:
 
 
 def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path):
-    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality"
+    numbers = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all"
     (numbers / "summary.html").write_text("<p>a summary</p>\n", encoding="utf-8")
     plan, said = built("P/validation", [])
     out = trees / "reports" / "P" / "validation"
@@ -151,8 +151,8 @@ def test_the_default_report_is_a4_and_holds_everything_it_shows(trees, tmp_path)
                    capture_output=True)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "figures/02_Pages_totality/001_01_pdf_18x275_d01-x01-y01.png" in page and "P/validation/02_more" in page
-    assert (out / "stats" / "summaries" / "P_validation_01_pdf__totality.html").is_file()
-    assert 'href="stats/summaries/P_validation_01_pdf__totality.html"' in page
+    assert (out / "stats" / "summaries" / "P_validation_01_pdf__all.html").is_file()
+    assert 'href="stats/summaries/P_validation_01_pdf__all.html"' in page
     body = (out / "report.tex").read_text(encoding="utf-8").split(r"\begin{document}")[1]
     assert report_plan.METHOD_TITLE == statstable.bars().METHOD                        # one title, the summary's and the report's
     method = body[body.index(r"\section*{How the numbers are made}"):]
@@ -181,8 +181,8 @@ def test_a_rebuild_makes_nothing_and_a_changed_page_is_copied_again(trees):
 
 def test_a_statistics_part_holds_the_sections_chosen(trees):
     bars = statstable.bars()
-    rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality" / "statistics.csv")
-    csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality" / "statistics.csv"
+    rows = statstable.read(trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv")
+    csv_path = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
     keys = ["leaderboard", "chi2_ndf:ranking", "area:ranking"]
     whole = bars.summary_model(rows, "here", report_place._ranked(csv_path, rows))
     assert not any(s.key == "chi2_ndf" for s in whole.sections)                   # [ranking].detail is off
@@ -198,10 +198,10 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
                              'stats = ["chi2_ndf:ranking"]\n\n[[report.section]]\ntitle = "Bars"\nbars = ["*d01*"]\n')
     _, said = built("P/numbers.toml", [])
     out = trees / "reports" / "P" / "validation" / "01_pdf"                     # where results/ has its source
-    source = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "totality" / "statistics.csv"
+    source = trees / "results" / "P" / "validation" / "01_pdf" / "statistics" / "all" / "statistics.csv"
     standings = out / "stats" / "01_Leaderboard"                                   # typeset; its numbers beside it
-    assert sorted(p.name for p in standings.iterdir()) == ["01_01_pdf__totality.csv", "01_01_pdf__totality.html"]
-    assert (standings / "01_01_pdf__totality.csv").read_bytes() == source.read_bytes()
+    assert sorted(p.name for p in standings.iterdir()) == ["01_01_pdf__all.csv", "01_01_pdf__all.html"]
+    assert (standings / "01_01_pdf__all.csv").read_bytes() == source.read_bytes()
     assert not list(out.rglob("stats/**/*.pdf")) and not list(out.rglob("stats/**/*.png"))
     text = subprocess.run(["pdftotext", str(out / "report.pdf"), "-"], capture_output=True, text=True, encoding="utf-8").stdout
     assert "Head to head" not in text and "top five" not in text.lower() and "PDF B" in text and "Notes" in text.title()
@@ -225,7 +225,7 @@ def test_a_statistics_part_holds_the_sections_chosen(trees):
     assert "Per point" in notes and "1 is a true curve" not in notes and "Each page as drawn" not in notes
     assert r"\hyperref[hd:method]{How the numbers are made, page~\pageref*{hd:method}}" in body
     assert "1 is a true curve" in " ".join(text.split())                                  # in the PDF, as prose
-    html_part = (standings / "01_01_pdf__totality.html").read_text(encoding="utf-8")
+    html_part = (standings / "01_01_pdf__all.html").read_text(encoding="utf-8")
     assert "per bin with an error; 1 is a true curve" in html_part                                    # its own page keeps them all
     page = (out / "index.html").read_text(encoding="utf-8")
     assert page.index('<section class="block" id="method"') < page.index('<section class="block" id="s01-001"')

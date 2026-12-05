@@ -20,7 +20,7 @@ import os
 import threading
 from pathlib import Path
 
-FORMAT = 3
+FORMAT = 4
 STATISTIC_COLUMNS = ("page", "cell", "object", "curve", "point", "reference", "is_reference", "bins", "area", "area_err",
                      "ref_area", "cmp_area", "abs_area", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio",
                      "mean_abs_ratio_dev", "chi2", "ndf",
@@ -153,6 +153,36 @@ def write_statistics(todo: list, target: Path, names=None, *, ranking: dict | No
 
 
 
+
+def set_rows(entries, names=None, *, logx: bool = False, normalised: bool = False, centres: str = "mid") -> list[dict]:
+    """A stat set's rows (round 42 P3.3, V549), in STATISTIC_COLUMNS then the extra metrics of `names`: one per (point,
+    observable) of `entries` [(point, observable, entry)] whose entry has measured bins; `page` and `object` the
+    observable (`/<path>`), no cell, `curve` and `point` the point, `reference` its identity. Every metric from the
+    measured bins; a pooled one (consensus_dev) pooled over the set's points on that observable, as a page's curves
+    were."""
+    import numpy as np
+    from . import bins, metrics
+    extra = [n for n in (default_metrics() if names is None else names) if n not in STATISTIC_COLUMNS]
+    by_observable: dict = {}
+    for point, observable, entry in entries:
+        if "measured" in entry:
+            by_observable.setdefault(observable, []).append((point, entry))
+    rows = []
+    for observable, held in by_observable.items():
+        curves = [bins.Curve(*(np.array([[np.nan if v is None else v for v in r] for r in e["measured"]],
+                                        dtype=float).reshape(-1, 6)[:, k] for k in range(6)),
+                             logx=logx, normalised=normalised) for _, e in held]
+        for (point, entry), curve in zip(held, curves):
+            row = {"page": observable, "cell": "", "object": "/" + observable, "curve": point, "point": point,
+                   "reference": entry.get("reference", ""), "is_reference": False, "bins": entry.get("bins", 0),
+                   **{k: (math.nan if entry.get(k) is None else entry[k])
+                      for k in ("area", "area_err", "ref_area", "cmp_area", "abs_area", "chi2")},
+                   "ndf": entry.get("ndf", 0)}
+            for name in (*REGISTRY_COLUMNS, *extra):
+                row[name] = metrics.evaluate(name, curve, pool=curves, centres_mode=centres)
+            rows.append(row)
+    return rows
+
 # ── the Run table (round 42 P2.3, V548): a row per (point, observable), from the measurement store ───────────────
 
 RUN_FORMAT = 4
@@ -252,7 +282,7 @@ def _raw(path: Path) -> dict | None:
 
 
 def sidecar(path: Path) -> dict:
-    """The statistics.json beside a csv, of format 3: one of another format, or a csv with none, is refused."""
+    """The statistics.json beside a csv, of FORMAT: one of another format, or a csv with none, is refused."""
     side = _raw(path)
     found = int(side.get("format", 1)) if side else 1
     if found != FORMAT:

@@ -177,10 +177,10 @@ notes = """\
 [errand.stages]
 type         = "list"
 items        = "str"
-item_choices = ["pre", "points", "combine", "post", "plot", "stats", "report"]
+item_choices = ["pre", "points", "combine", "post", "stats", "plot", "report"]
 default      = ["pre", "points", "combine", "post", "plot", "stats"]
 inherit      = true
-doc          = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, plot, stats, report"
+doc          = "the stages a run of this errand walks, in their order whatever the list's: pre, points, combine, post, stats, plot, report"
 notes = """\
   the stages `heimdall run` walks, always in this order: `pre` (the prelim tools), `points` (each point's \
   tool chain, into points/), `combine` (each combined group's merged files), `post` (the post tools), \
@@ -387,7 +387,7 @@ doc        = "as [errand].library, for this configuration: true, \"fill_only\", 
 [cfg.stages]
 type         = "list"
 items        = "str"
-item_choices = ["pre", "points", "combine", "post", "plot", "stats", "report"]
+item_choices = ["pre", "points", "combine", "post", "stats", "plot", "report"]
 default_ok   = true
 doc          = "as [errand].stages, for this configuration"
 

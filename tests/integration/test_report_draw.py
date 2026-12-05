@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -81,17 +82,17 @@ def test_a_folder_never_drawn_is_drawn_for_its_report(folder):
     plan = report_plan.planned(address, [])
     (drawing,) = plan.drawings
     assert drawing.sets == {"totality": "not drawn there", "by_pdf": "not drawn there"}
-    assert drawing.measured == {"totality": "not measured there"}
+    assert drawing.measured == {"all": "not measured there"}                    # numbers: a stat set's (V549)
     said: list[str] = []
     report.build(plan, said.append)
     assert tree(here.results, here.record) == before, "the source was written"
     assert f"report: drawing {address}: pages of totality (not drawn there), by_pdf (not drawn there); " \
-           "numbers of totality (not measured there)" in said
+           "numbers of all (not measured there)" in said
     root = report_plan.drawings_root(plan)
     assert root == paths.cache_root() / errand.assignment / "reports" / Path(address).relative_to(errand.assignment) / ".drawn"
     drawn = root / report_plan.slug(address) / "results"
     assert (drawn / "plots" / "totality" / "em" / "d01-x01-y01.pdf").is_file()       # pdf and png, for the report
-    assert (drawn / "statistics" / "totality" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
+    assert (drawn / "statistics" / "all" / "statistics.csv").is_file() and (root / report_plan.slug(address) / "drawn.key").is_file()
     out = paths.reports_root() / address
     assert plan.out == out and (out / "report.pdf").is_file()
     assert [s.title for s in plan.sections] == ["Leaderboard", "Pages: totality", "Pages: by_pdf"] and not plan.drawn()
@@ -169,7 +170,7 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     plan = report_plan.planned(str(recipe), [address])
     own, area, mine = plan.drawings
     assert own.sets == {"totality": "drawn there as PNG alone"} and not own.measured
-    assert area.look == {"curves": {"normalise": "area"}} and set(area.sets) == set(area.measured) == {"totality"}
+    assert area.look == {"curves": {"normalise": "area"}} and set(area.sets) == {"totality"} and set(area.measured) == {"all"}
     assert set(mine.sets) == {"mine"}
     said: list[str] = []
     report.build(plan, said.append)
@@ -177,8 +178,11 @@ plot = { sets = { mine = { pages = { lepton = "all" }, curves = { pdf = "all" },
     root = report_plan.drawings_root(plan)
     page = tomllib.loads((area.folder / "work" / "totality" / "em" / "d01-x01-y01.toml").read_text(encoding="utf-8"))
     assert page["page"]["normalise"] == "area"
-    rows = list(csv.DictReader(open(area.results / "statistics" / "totality" / "statistics.csv", encoding="utf-8")))
-    assert rows and all(abs(float(r["area"]) - 1) < 1e-6 for r in rows if r["area"] and r["is_reference"] != "True")
+    rows = list(csv.DictReader(open(area.results / "statistics" / "all" / "statistics.csv", encoding="utf-8")))
+    measured = json.loads((area.results / "statistics" / "all" / "set.json").read_text(encoding="utf-8"))
+    assert measured["lens"]["normalise"] == "area"                                    # the section's plot keys, its lens
+    own = {r["point"]: r["area"] for r in csv.DictReader(open(here.results / "statistics" / "all" / "statistics.csv", encoding="utf-8"))}
+    assert rows and all(r["area"] != own[r["point"]] for r in rows)       # normalised, then cut to the data's window (V547)
     assert sorted(p.name for p in root.iterdir()) == sorted(d.folder.name for d in plan.drawings)
     out = plan.out
     assert out == paths.reports_root() / address
@@ -208,8 +212,8 @@ def test_the_report_stage_ends_a_drawing_in_the_runs_report(folder):
 
 
 def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
-    """A run's plot stage on its bus: `plotting`, its jobs counted on the draw row as they settle (round 41 W2: plot's
-    pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then pass 1 of 2
+    """A run's drawing on its bus: `measuring` (stats first, round 42), the store's jobs then the one drawing pass's
+    counted on its draw row as they settle (round 41 W2: plot's pages and stats' drawings in one pass), and `reporting`, its figures counted as they are placed, then pass 1 of 2
     and pass 2 of 2 around pdflatex; one block a stage."""
     from runner import events, progress
     from runner.watch_reducer import State
@@ -218,19 +222,24 @@ def test_a_drawing_with_its_report_is_three_stages_counted_on_the_bus(folder):
     bus.subscribe(heard.append)
     assert staged(errand, configuration, plans, progress.Reporter(bus=bus, of=address)) == 0
     steps = [(e["stage"], e["name"], e["state"], e.get("extra", {}).get("phase")) for e in heard if e["k"] == "step"]
-    assert ("plotting", "draw", "started", None) in steps and ("plotting", "", "ended", None) in steps
-    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "plotting" and e["name"] == "draw"
+    # stats runs first (round 42, A3): the one pass, plot's pages and stats' drawings, is counted on its draw row
+    assert ("measuring", "draw", "started", None) in steps and ("measuring", "", "ended", None) in steps
+    root = [e["done"] for e in heard if e["k"] == "step" and e["stage"] == "measuring" and e["name"] == "draw"
             and e["state"] == "counted"]
-    assert root and root == sorted(root) and len(root) > 1                  # job by job
+    runs = [[]]                                                             # the store's pass, then the drawing's
+    for done in root:
+        runs[-1:] = [runs[-1], [done]] if runs[-1] and done < runs[-1][-1] else [runs[-1] + [done]]
+    assert len(runs) == 2 and all(len(r) > 1 for r in runs)                  # each counted job by job
     reporting = [s for s in steps if s[0] == "reporting"]
     figures = [e for e in heard if e["k"] == "step" and e["name"] == "report" and e["state"] == "counted"
                and not e.get("extra")]
     assert ("report", "started") in [r[1:3] for r in reporting] and reporting[-1][1:3] == ("", "ended")   # its own
     # drawing first, if it draws for itself (its steps under `reporting` too)
     assert [s[3] for s in reporting if s[3]] == ["pass 1 of 2", "pass 2 of 2"] and len(figures) >= 1
-    assert steps.index(("plotting", "", "ended", None)) < steps.index(reporting[0])   # plotting, then reporting
+    assert steps.index(("measuring", "", "ended", None)) < steps.index(reporting[0])  # the drawing, then reporting
     state, blocks = State(), []
     for event in heard:
         blocks += [item for item in state.apply(event) if item[0] == "block"]
-    assert [(b[1].prefix, b[2]) for b in blocks] == [("── plotting · ", "ok"), ("── measuring · ", "ok"), ("── reporting · ", "ok")]
-    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[2][4])
+    # stats first: the drawing pass is measuring's block; plot's listing has no row, so no block of its own (Issues)
+    assert [(b[1].prefix, b[2]) for b in blocks] == [("── measuring · ", "ok"), ("── reporting · ", "ok")]
+    assert any(line.startswith("   report: ") and "report.pdf" in line for line in blocks[1][4])

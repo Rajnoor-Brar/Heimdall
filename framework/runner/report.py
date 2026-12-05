@@ -105,7 +105,7 @@ def _draw_for(plan: Plan, say, should_stop=None) -> bool:
                 stages.append(replace(plotting.listed(drawn, configuration, members, say, group=f"{group}:plot"), logs=logs))
                 owners.append(drawing)
             if drawing.measured:
-                plot_checks.check_figures(measure.measured(doc, list(drawing.measured)), configuration)
+                plot_checks.check_figures(doc, configuration)
                 plot_data.say_left(doc, say)
                 stages.append(replace(measure.listed(doc, configuration, members, say, picked=list(drawing.measured),
                                                      group=f"{group}:stats"), logs=logs))

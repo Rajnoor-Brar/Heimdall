@@ -138,7 +138,7 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
     target = tmp_path / "statistics.csv"
     statstable.write_statistics([page], target)
     side = json.loads((tmp_path / "statistics.json").read_text(encoding="utf-8"))
-    assert side["format"] == 3 == statstable.FORMAT and statstable.format_of(target) == 3
+    assert side["format"] == 4 == statstable.FORMAT and statstable.format_of(target) == 4
     assert side["columns"] == list(statstable.read(target)[0])
     assert set(side["metrics"]) == {"chi2_ndf", "yield_weighted_abs_dev", "yield_ratio", "mean_bin_ratio", "mean_abs_ratio_dev",
                                     "chi2_sigma", "poisson_dev", "log_yield_ratio", "log_dev_shrunk", "log_dev_l4", "tilt",
@@ -151,17 +151,17 @@ def test_the_sidecar_says_what_the_columns_are(tmp_path):
 
 
 def test_a_table_of_another_format_is_refused(tmp_path):
-    """Format 3 alone: a csv with no sidecar (format 1) or a sidecar of format 2 is refused, saying how to measure it again."""
+    """Format 4 alone (round 42): a csv with no sidecar (format 1), or a sidecar of format 2 or 3, is refused, saying how to measure it again."""
     old = tmp_path / "statistics.csv"
     old.write_text(",".join(statstable.STATISTIC_COLUMNS) + "\n"
                    + "d01,em,/A/d01,NNPDF,p1,Data,False,9,1.0,0.1,2.0,1.0,1.0,0.5,0.5,0.4,0.3,20.0,9,2.2\n", encoding="utf-8")
     assert statstable.format_of(old) == 1
-    for side in (None, {"format": 2}):
+    for side in (None, {"format": 2}, {"format": 3}):
         if side:
             (tmp_path / "statistics.json").write_text(json.dumps(side), encoding="utf-8")
         for read in (statstable.sidecar, statstable.read):
             with pytest.raises(HeimdallError, match=f"statistics.json is format {side['format'] if side else 1}; "
-                                                    "this Heimdall reads format 3") as caught:
+                                                    "this Heimdall reads format 4") as caught:
                 read(old)
             assert caught.value.hint == "heimdall u-res stats <AER> --restat measures it again"
     assert statstable.columns_for(["log_yield_ratio", "chi2_ndf", "log_yield_ratio"]) == [*statstable.STATISTIC_COLUMNS, "log_yield_ratio"]

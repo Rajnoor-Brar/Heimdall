@@ -157,7 +157,7 @@ def plot_configured(args) -> list[Path]:
         if document_stages(args) == {"stats"}:
             if doc.plot:
                 plot_checks.validate(doc)
-                plot_checks.check_figures(measure.measured(doc, picked), configuration)
+                plot_checks.check_figures(doc, configuration)
         else:
             doc = _narrowed(args, doc, target)
             if not doc.plot:
@@ -390,7 +390,7 @@ def stats_here(args, say, voice, force: bool | None = None) -> int:
             say(f"stats: {target} has no [plot]: no pages to measure")
             continue
         plot_checks.validate(doc)
-        plot_checks.check_figures(measure.measured(doc, picked), configuration)
+        plot_checks.check_figures(doc, configuration)
         if args.plan:
             say("\n".join(measure.plan_lines(doc, configuration, members, picked, force, document=target,
                                              redraw=getattr(args, "redraw", False))))

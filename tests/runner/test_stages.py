@@ -51,7 +51,7 @@ def walk(monkeypatch):
 def test_the_stages_are_walked_in_order(walk):
     run, called, _, _ = walk
     ctx, outcomes = run()
-    assert called == ["pre", "points", "combine", "post", "plot", "stats"] and [o.stage for o in outcomes] == called
+    assert called == ["pre", "points", "combine", "post", "stats", "plot"] and [o.stage for o in outcomes] == called
     assert ctx.finished and stages.code_of(ctx, outcomes) == 0
 
 
@@ -79,7 +79,7 @@ def test_a_failed_post_does_not_stop_the_plot(walk):
     run, called, results, _ = walk
     results["post"] = 1
     ctx, outcomes = run()
-    assert called == ["pre", "points", "combine", "post", "plot", "stats"] and ctx.finished
+    assert called == ["pre", "points", "combine", "post", "stats", "plot"] and ctx.finished
 
 
 def test_a_stage_not_named_is_not_run_and_combine_needs_its_groups(walk):
@@ -175,4 +175,4 @@ def test_the_across_document_the_cluster_scripts_and_a_sets_stamp_are_written_wh
     tables = inspect.getsource(measure._tables)
     assert "fileio.write_atomic(numbers / statstable.STAMP" in tables and ".write_text(" not in tables
     assert tables.index("stamped.unlink(missing_ok=True)") < tables.index("plot._clear(numbers)") \
-        < tables.index("statstable.tables(") < tables.index("fileio.write_atomic(numbers")
+        < tables.index("statstable.set_tables(") < tables.index("fileio.write_atomic(numbers")

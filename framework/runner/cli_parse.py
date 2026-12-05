@@ -62,7 +62,7 @@ def job_ref(text: str) -> str:
 
 
 #: `--stages` of plot and stats: a plot document's own stages, the command's one by default.
-DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in place of {own} alone: plot, stats, report "
+DOCUMENT_STAGES_HELP = ("these of a plot document's stages, in their order, in place of {own} alone: stats, plot, report "
                         "(comma-separated)")
 
 

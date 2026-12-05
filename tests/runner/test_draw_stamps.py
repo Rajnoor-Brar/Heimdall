@@ -12,7 +12,7 @@ from runner import look, measure, progress, statstable
 from runner.paths import heimdall_root
 
 from test_statstable import NUMBERS, page_with_numbers, stamp_errand
-from test_stats_graph import SETS, three_sets
+from test_stats_graph import SETS, numbered, three_sets
 
 
 @pytest.fixture
@@ -79,13 +79,13 @@ def test_numbers_stamp_of_round_40s_form_is_measured_again_and_said(tmp_path, mo
     for set_ in SETS:
         (tmp_path / "run" / "statistics" / set_ / statstable.STAMP).write_text("ab" * 32 + "\n", encoding="utf-8")
     said = []
-    drawn, _ = measure._tables(errand, groups, outcomes, said.append)
+    drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     assert [line for line in said if "form" in line] == [
-        f"stats: {set_}: numbers' stamp changed form (round 41): measured again" for set_ in SETS]
+        f"stats: {set_}: numbers' stamp changed form (round 42: stat sets): measured again" for set_ in SETS]
     from runner import plot
     plot.run_passes([drawn], errand, progress.of(said.append))
     said.clear()
-    measure._tables(errand, groups, outcomes, said.append)
+    measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     assert not [line for line in said if "form" in line] and all(line.endswith(": kept") for line in said)
 
 
@@ -99,7 +99,7 @@ def measured(errand, groups, outcomes, should_stop=lambda settled: False) -> tup
     from draw import pool
     from draw.graph import Graph
     said = []
-    drawn, _ = measure._tables(errand, groups, outcomes, said.append)
+    drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append)
     settled = []
     outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps,
                        say_done=lambda job, state: state != "done" or settled.append(job.id),
@@ -222,14 +222,14 @@ def test_redraw_draws_every_drawing_and_writes_no_table(one):
     errand, groups, outcomes, folder = one
     before = tables_of(folder)
     said = []
-    drawn, _ = measure._tables(errand, groups, outcomes, said.append, redraw=True)
+    drawn, _ = measure._tables(errand, numbered(errand, groups, outcomes), said.append, redraw=True)
     outcome = pool.run(Graph(drawn.jobs), workers=1, stamps=drawn.stamps)
     drawn.finish(outcome)
     assert not outcome.kept and not outcome.failed and redrawn(outcome) == {"bar", "landscape", "summary", "page"}
     assert tables_of(folder) == before
     assert said[0].endswith("; 2 bar graph(s), 1 landscape(s) and the summary drawn again (--redraw)")
     said.clear()
-    measure._tables(errand, groups, outcomes, said.append, force=True, redraw=True)
+    measure._tables(errand, numbered(errand, groups, outcomes), said.append, force=True, redraw=True)
     assert not any("unchanged" in line for line in said)          # measured, as --restat alone
 
 

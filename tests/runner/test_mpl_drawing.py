@@ -570,13 +570,13 @@ def test_a_pages_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
 def test_a_bar_graphs_pdf_embeds_its_fonts_as_truetype_and_is_undated(scratch):
     """The bar graphs as a page: one chunk (savefig) and several (PdfPages), each the same bytes drawn twice."""
     from plot.figures import bars
-    from test_summary_layout import worst_rows
+    from test_summary_layout import LOOK, worst_rows
     rows = [r for r in worst_rows() if r["page"] == "NNPDF23lo_lpdfon/d01"]
     many = [dict(rows[0], point=f"p{i}", curve=f"curve {i}") for i in range(200)]
     for name, these in (("one", rows), ("many", many)):
-        first = bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes()
+        first = bars.page(these, scratch / "bars" / name, ["pdf"], name, look=LOOK)[0].read_bytes()
         assert embedded_truetype(first), name
-        assert bars.page(these, scratch / "bars" / name, ["pdf"], name)[0].read_bytes() == first, name
+        assert bars.page(these, scratch / "bars" / name, ["pdf"], name, look=LOOK)[0].read_bytes() == first, name
 
 
 def test_a_frame_keeps_one_hierarchy_of_layers(scratch, monkeypatch):

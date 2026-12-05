@@ -13,7 +13,7 @@ import pytest
 
 
 from runner import (
-    cli, library, measure, paths, plot, plot_checks, plot_data, record, record_snapshot, session, session_plan, stages)
+    cli, library, paths, plot_checks, plot_data, record, record_snapshot, session, session_plan, stages)
 from runner import cli_parse, cli_plot, fileio
 from runner.request import RunRequest
 from runner.errors import HeimdallError
@@ -406,15 +406,11 @@ def test_heimdall_plot_draws_under_the_runs_lock_and_is_refused_while_another_dr
     target = p.every[0].folders.results / plotdoc.FILE
     drawn = []
 
-    def draw(errand, configuration, plans, say, fallback=None) -> int:
+    def draw(*args, **kwargs) -> int:                        # plot's and stats' one pass (round 41 P4.2)
         drawn.append(target.parent in stages._DRAWING)
         return 0
 
-    def measured(errand, configuration, plans, say, picked=None, force=False) -> int:
-        return 0
-
-    monkeypatch.setattr(plot, "draw", draw)
-    monkeypatch.setattr(measure, "measure", measured)
+    monkeypatch.setattr(stages, "_drawn", draw)
     monkeypatch.setattr(plot_checks, "check_texts", lambda doc, members: None)
     rel = str(p.every[0].folders.record.relative_to(paths.records_root()))
     args = cli_parse.parse(["plot", rel])
